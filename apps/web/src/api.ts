@@ -57,6 +57,59 @@ export type Conditions = {
   current_drift_knots: number;
 };
 
+/** A series' provenance: what produced it, how, and how old the copy is. */
+export type ProvenanceMode = "forecast" | "archived" | "prediction";
+
+export type Provenance = {
+  source: string;
+  mode: ProvenanceMode;
+  detail: string;
+  resolution_km: number | null;
+  retrieved_at: string;
+  model_run_at: string | null;
+  age_hours: number;
+};
+
+/** The minimal provenance block a plan carries back to its sheet. */
+export type ConditionsSource = {
+  source: string;
+  mode: ProvenanceMode;
+  retrieved_at: string;
+  resolution_km?: number | null;
+  detail?: string | null;
+};
+
+export type WindSampleOut = { at: string; from_deg: number; knots: number };
+export type CurrentSampleOut = { at: string; set_deg: number; drift_knots: number };
+export type TideSampleOut = { at: string; height_m: number };
+
+/** One conditions request: wind, current and tide for a point and window, with their sources. */
+export type WaveSampleOut = {
+  at: string;
+  height_m: number;
+  period_s: number | null;
+  direction_deg: number | null;
+};
+
+export type ConditionsReport = {
+  latitude: number;
+  longitude: number;
+  start: string;
+  end: string;
+  wind: Provenance & { samples: WindSampleOut[] };
+  current: Provenance & { stations: string[]; samples: CurrentSampleOut[] };
+  tide: {
+    station: string;
+    station_name: string;
+    datum: string;
+    provenance: Provenance;
+    samples: TideSampleOut[];
+  } | null;
+  /** Reference only: the grid is too coarse to resolve a pass, and the plan never uses it. */
+  waves: (Provenance & { samples: WaveSampleOut[] }) | null;
+  warnings: string[];
+};
+
 /**
  * The body the plan, the GPX and the CSV all take.
  *
@@ -71,6 +124,8 @@ export type PlanRequest = {
   starts_at: string;
   conditions: Conditions;
   change_margin: number;
+  /** Present only when the two vectors were sampled from a fetched series. */
+  conditions_source?: ConditionsSource;
 };
 
 export type PlannedLeg = {

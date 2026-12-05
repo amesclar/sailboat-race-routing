@@ -1,0 +1,90 @@
+{
+  "recordings": [
+    {
+      "kind": "wind",
+      "detail": "ncep_hrrr_conus",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "latitude": 48.53,
+      "longitude": -122.95,
+      "file": "readings/2026-11-07-san-juan/wind-hrrr.json",
+      "source": "Open-Meteo Historical Forecast API, models=ncep_hrrr_conus (NOAA HRRR, 3 km)",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "wind",
+      "detail": "ncep_gfs_seamless",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "latitude": 48.53,
+      "longitude": -122.95,
+      "file": "readings/2026-11-07-san-juan/wind-gfs.json",
+      "source": "Open-Meteo Historical Forecast API, models=ncep_gfs_seamless (NOAA GFS, 0.11\u00b0)",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "current",
+      "detail": "PUG1703",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/currents-PUG1703.json",
+      "source": "NOAA CO-OPS currents_predictions, station PUG1703, bin 17, units=english, interval=60",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "current",
+      "detail": "PUG1718",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/currents-PUG1718.json",
+      "source": "NOAA CO-OPS currents_predictions, station PUG1718, bin 36, units=english, interval=60",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "tide",
+      "detail": "9449880",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/tide-9449880.json",
+      "source": "NOAA CO-OPS predictions, station 9449880 (Friday Harbor), datum MLLW, units=english, interval=60",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "current",
+      "detail": "PUG1717",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/currents-PUG1717.json",
+      "source": "NOAA CO-OPS currents_predictions, station PUG1717, bin 35, units=english, interval=60",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "current",
+      "detail": "PUG1721",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/currents-PUG1721.json",
+      "source": "NOAA CO-OPS currents_predictions, station PUG1721, bin 17, units=english, interval=60",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "current",
+      "detail": "PUG1724",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/currents-PUG1724.json",
+      "source": "NOAA CO-OPS currents_predictions, station PUG1724, bin 31, units=english, interval=60",
+      "retrieved": "2026-12-05T21:16Z"
+    },
+    {
+      "kind": "waves",
+      "detail": "ncep_gfswave025",
+      "start": "2026-11-07",
+      "end": "2026-11-08",
+      "file": "readings/2026-11-07-san-juan/waves-gfswave.json",
+      "source": "Open-Meteo Marine API, models=ncep_gfswave025 (NOAA GFS Wave, 0.25\u00b0)",
+      "retrieved": "2026-12-05T21:16Z",
+      "note": "Every hour is 0.0 m: the 0.25\u00b0 cell covers land inside the San Juans, so the reading is no sea point rather than calm water."
+    }
+  ]
+}

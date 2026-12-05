@@ -261,6 +261,90 @@ describe("RunPage", () => {
     expect(screen.queryByLabelText(/name of WP03/i)).not.toBeInTheDocument();
   });
 
+
+const CONDITIONS = {
+  latitude: 48.53,
+  longitude: -122.95,
+  start: "2026-11-07T10:00:00Z",
+  end: "2026-11-07T16:00:00Z",
+  wind: {
+    source: "NOAA HRRR (3 km) via Open-Meteo",
+    mode: "archived",
+    detail: "an archived model forecast — a reconstruction, not an observation of the wind",
+    resolution_km: 3,
+    retrieved_at: "2026-12-05T21:30:00Z",
+    model_run_at: null,
+    age_hours: 0,
+    samples: [
+      { at: "2026-11-07T10:00:00Z", from_deg: 212, knots: 15.4 },
+      { at: "2026-11-07T12:00:00Z", from_deg: 212, knots: 15.4 },
+    ],
+  },
+  current: {
+    source: "Wasp Passage narrows, San Juan Channel, south entrance",
+    mode: "prediction",
+    detail: "harmonic current predictions from NOAA CO-OPS, not measurements",
+    resolution_km: null,
+    retrieved_at: "2026-12-05T21:30:00Z",
+    model_run_at: null,
+    age_hours: 0,
+    stations: ["Wasp Passage narrows"],
+    samples: [
+      { at: "2026-11-07T10:00:00Z", set_deg: 20, drift_knots: 0.82 },
+      { at: "2026-11-07T12:00:00Z", set_deg: 20, drift_knots: 0.82 },
+    ],
+  },
+  tide: null,
+  warnings: [],
+};
+
+it("fills the form from the fetched series and sends its source with the plan", async () => {
+  const { posted } = mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
+  );
+  render(<RunPage />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(screen.getByTestId("fetch-conditions"));
+
+  await waitFor(() =>
+    expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
+  );
+  expect((screen.getByLabelText(/wind, kn/i) as HTMLInputElement).value).toBe("15.4");
+  expect((screen.getByLabelText(/current, kn/i) as HTMLInputElement).value).toBe("0.82");
+
+  const form = screen.getByRole("form", { name: /conditions/i });
+  fireEvent.submit(form);
+  const schedule = await screen.findByTestId("schedule");
+  expect(within(schedule).getByTestId("illustrative")).toHaveTextContent(/NOAA HRRR/);
+
+  const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+  const body = plan?.body as { conditions_source?: { source: string; mode: string } };
+  expect(body.conditions_source?.source).toBe("NOAA HRRR (3 km) via Open-Meteo");
+  expect(body.conditions_source?.mode).toBe("archived");
+});
+
+it("drops the fetched provenance when a person types over a number", async () => {
+  const { posted } = mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
+  );
+  render(<RunPage />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(screen.getByTestId("fetch-conditions"));
+  await waitFor(() =>
+    expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
+  );
+
+  fireEvent.change(screen.getByLabelText(/wind, kn/i), { target: { value: "9" } });
+  expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/hand-entered/);
+
+  fireEvent.submit(screen.getByRole("form", { name: /conditions/i }));
+  await screen.findByTestId("schedule");
+  const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+  expect(plan?.body).not.toHaveProperty("conditions_source");
+});
+
   it("will not plan a course with one mark", async () => {
     const { fetchMock } = mockApi(ROUTES);
     render(<RunPage />);

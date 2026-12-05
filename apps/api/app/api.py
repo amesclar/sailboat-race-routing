@@ -12,7 +12,7 @@ import base64
 import binascii
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
-from typing import Annotated, NamedTuple
+from typing import Annotated, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
-from app.exports import csv_document, gpx_document
+from app.exports import csv_document, format_time, gpx_document
 from app.models import (
     BoatProfile,
     Course,
@@ -48,8 +48,12 @@ from app.schemas import (
     BoatIn,
     BoatOut,
     BoatPatch,
+    ConditionsOut,
+    ConditionsSourceIn,
     CourseIn,
     CourseOut,
+    CurrentOut,
+    CurrentSampleOut,
     EventIn,
     EventOut,
     PlanIn,
@@ -59,13 +63,21 @@ from app.schemas import (
     PolarSetIn,
     PolarSetOut,
     PolarSpeedOut,
+    ProvenanceOut,
     RunDocument,
     RunIn,
     RunOut,
     SailIn,
     SailOrder,
     SailOut,
+    TideOut,
+    TideSampleOut,
+    WaveSampleOut,
+    WavesOut,
+    WindOut,
+    WindSampleOut,
 )
+from app.weather import ConditionsError, ConditionsService, Provenance
 
 router = APIRouter(prefix="/v1", tags=["race planning"])
 
@@ -364,6 +376,97 @@ def polar_speed(
     )
 
 
+def _provenance_out(provenance: Provenance, now: datetime) -> ProvenanceOut:
+    """A series' provenance with the age computed once, at the moment it is served."""
+    return ProvenanceOut(
+        source=provenance.source,
+        mode=provenance.mode,
+        detail=provenance.detail,
+        resolution_km=provenance.resolution_km,
+        retrieved_at=provenance.retrieved_at,
+        model_run_at=provenance.model_run_at,
+        age_hours=provenance.age_hours(now),
+    )
+
+
+@router.get("/conditions", response_model=ConditionsOut)
+def read_conditions(
+    request: Request,
+    latitude: Annotated[float, Query(ge=-90, le=90)],
+    longitude: Annotated[float, Query(ge=-180, le=180)],
+    start: Annotated[datetime, Query(description="window start, with a timezone")],
+    end: Annotated[datetime, Query(description="window end, with a timezone")],
+    mode: Annotated[Literal["auto", "forecast", "archived"], Query()] = "auto",
+) -> ConditionsOut:
+    """Wind, current and tide for one point and window, each with its source and age.
+
+    A past window is answered from the archived model output, a future one from the forecast, and a
+    window that lands outside either is refused with the window named rather than approximated.
+    """
+    service: ConditionsService = request.app.state.conditions
+    try:
+        report = service.report(latitude, longitude, start, end, mode)
+    except ConditionsError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    now = service.clock()
+    wind = _provenance_out(report.wind.provenance, now)
+    current = _provenance_out(report.current.provenance, now)
+    return ConditionsOut(
+        latitude=report.latitude,
+        longitude=report.longitude,
+        start=report.start,
+        end=report.end,
+        wind=WindOut(
+            **wind.model_dump(),
+            samples=[
+                WindSampleOut(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
+                for sample in report.wind.samples
+            ],
+        ),
+        current=CurrentOut(
+            **current.model_dump(),
+            stations=list(report.current.stations),
+            samples=[
+                CurrentSampleOut(
+                    at=sample.at, set_deg=sample.set_deg, drift_knots=sample.drift_knots
+                )
+                for sample in report.current.samples
+            ],
+        ),
+        tide=(
+            TideOut(
+                station=report.tide.station.id,
+                station_name=report.tide.station.name,
+                datum=report.tide.datum,
+                provenance=_provenance_out(report.tide.provenance, now),
+                samples=[
+                    TideSampleOut(at=sample.at, height_m=sample.height_m)
+                    for sample in report.tide.samples
+                ],
+            )
+            if report.tide is not None
+            else None
+        ),
+        waves=(
+            WavesOut(
+                **_provenance_out(report.waves.provenance, now).model_dump(),
+                samples=[
+                    WaveSampleOut(
+                        at=sample.at,
+                        height_m=sample.height_m,
+                        period_s=sample.period_s,
+                        direction_deg=sample.direction_deg,
+                    )
+                    for sample in report.waves.samples
+                ],
+            )
+            if report.waves is not None
+            else None
+        ),
+        warnings=list(report.warnings),
+    )
+
+
 @router.post("/events", response_model=EventOut, status_code=status.HTTP_201_CREATED)
 def create_event(payload: EventIn, session: SessionDep) -> Event:
     """Create a race weekend with its legs."""
@@ -494,6 +597,18 @@ class _Planning(NamedTuple):
     polars: PolarSet
 
 
+def _conditions_note(source: ConditionsSourceIn | None) -> str | None:
+    """One sentence naming a plan's fetched conditions, or nothing when they were typed."""
+    if source is None:
+        return None
+    resolution = f", {source.resolution_km:g} km" if source.resolution_km else ""
+    detail = f" {source.detail}" if source.detail else ""
+    return (
+        f"conditions: {source.source} ({source.mode}{resolution}), retrieved "
+        f"{format_time(source.retrieved_at)}.{detail}"
+    )
+
+
 def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
     """Check ownership, filter the crossover table, evaluate — the one path all three routes use.
 
@@ -531,6 +646,7 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
             step_seconds=payload.step_seconds,
             change_margin=payload.change_margin,
             course_kind=course.kind,
+            conditions_note=_conditions_note(payload.conditions_source),
         )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
@@ -539,7 +655,10 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
 
 @router.post("/legs/{leg_id}/plans", response_model=PlanOut)
 def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
-    """Plan one leg from a posted course and hand-entered conditions.
+    """Plan one leg from a posted course and one wind and one current vector.
+
+    The vectors may be typed or sampled from a fetched series; `conditions_source` carries the
+    provenance back onto the sheet when they were fetched.
 
     Nothing is saved: the plan is a pure function of the course, the polar and the two vectors, so
     the same inputs give the same schedule. Saving arrives with the run page, which is where a
@@ -599,6 +718,25 @@ def export_plan_pdf(leg_id: int, payload: PlanIn, session: SessionDep) -> Respon
         change_margin=payload.change_margin,
         generated_at=datetime.now(UTC),
         rounding=tuple(mark.rounding for mark in planning.course.marks),
+        conditions_source=(
+            payload.conditions_source.source if payload.conditions_source is not None else None
+        ),
+        conditions_mode=(
+            payload.conditions_source.mode if payload.conditions_source is not None else None
+        ),
+        conditions_detail=(
+            payload.conditions_source.detail if payload.conditions_source is not None else None
+        ),
+        conditions_retrieved_at=(
+            payload.conditions_source.retrieved_at
+            if payload.conditions_source is not None
+            else None
+        ),
+        conditions_resolution_km=(
+            payload.conditions_source.resolution_km
+            if payload.conditions_source is not None
+            else None
+        ),
     )
     return Response(
         content=pdf_document(planning.plan, planning.marks, source),

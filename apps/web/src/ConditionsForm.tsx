@@ -1,6 +1,6 @@
 // The conditions the plan is walked with: one wind vector, one current vector, a start, and the
-// sail-change margin. Every number here is typed by a person, which is why the schedule that follows
-// carries it as illustrative.
+// sail-change margin. A fetch fills the two vectors and leaves the provenance beside them; typing
+// over a fetched number drops that provenance, because the number is no longer the source's.
 
 import { type ConditionInputs } from "./conditions";
 
@@ -8,14 +8,20 @@ export function ConditionsForm({
   value,
   onChange,
   onPlan,
+  onFetch,
+  provenance = null,
   busy = false,
   canPlan = true,
+  canFetch = false,
 }: {
   value: ConditionInputs;
   onChange: (value: ConditionInputs) => void;
   onPlan: () => void;
+  onFetch?: () => void;
+  provenance?: string | null;
   busy?: boolean;
   canPlan?: boolean;
+  canFetch?: boolean;
 }) {
   const set = (change: Partial<ConditionInputs>) => onChange({ ...value, ...change });
   const margin = Number(value.marginPercent);
@@ -32,8 +38,8 @@ export function ConditionsForm({
       <div className="panel-head">
         <h2>Conditions</h2>
         <p className="panel-note">
-          Illustrative — hand-entered. One wind and one current for the whole leg, the way a
-          forecast is read at the start.
+          One wind and one current for the whole leg, the way a forecast is read at the start.
+          Fetch them for the first mark, or type them.
         </p>
       </div>
 
@@ -113,9 +119,29 @@ export function ConditionsForm({
         % here is {(Number(value.marginPercent) / 100).toFixed(3)} in the request.
       </p>
 
-      <button type="submit" disabled={busy || !canPlan}>
-        Plan the leg
-      </button>
+      <div className="conditions-actions">
+        <button
+          type="button"
+          data-testid="fetch-conditions"
+          disabled={busy || !canFetch}
+          onClick={() => onFetch?.()}
+        >
+          Fetch wind and current
+        </button>
+        <button type="submit" disabled={busy || !canPlan}>
+          Plan the leg
+        </button>
+      </div>
+
+      {provenance ? (
+        <p className="panel-note" data-testid="conditions-provenance">
+          {provenance}
+        </p>
+      ) : (
+        <p className="panel-note" data-testid="conditions-provenance">
+          Illustrative — hand-entered, with no source and no timestamp.
+        </p>
+      )}
     </form>
   );
 }

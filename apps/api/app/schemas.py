@@ -161,6 +161,109 @@ class ConditionsIn(BaseModel):
     current_drift_knots: float = Field(ge=0)
 
 
+class ConditionsSourceIn(BaseModel):
+    """Where a plan's conditions came from, when they were fetched rather than typed.
+
+    This travels back with the plan so the sheet can print it. It is the client's account of the
+    provenance block it received, not a claim the server verifies: a plan is a pure function of
+    what it was posted, and re-fetching on export would let the weather move between the screen and
+    the paper.
+    """
+
+    source: str = Field(min_length=1, max_length=240)
+    mode: Literal["forecast", "archived", "prediction"]
+    retrieved_at: datetime
+    resolution_km: float | None = Field(default=None, gt=0)
+    detail: str | None = Field(default=None, max_length=480)
+
+
+class WindSampleOut(BaseModel):
+    """One hour of wind: the direction it blows from, and its speed."""
+
+    at: datetime
+    from_deg: float
+    knots: float
+
+
+class CurrentSampleOut(BaseModel):
+    """One hour of current: the direction it sets towards, and its drift."""
+
+    at: datetime
+    set_deg: float
+    drift_knots: float
+
+
+class WaveSampleOut(BaseModel):
+    """One hour of model waves, shown for reference and never used to plan."""
+
+    at: datetime
+    height_m: float
+    period_s: float | None
+    direction_deg: float | None
+
+
+class TideSampleOut(BaseModel):
+    """One hour of predicted water level above the chart datum."""
+
+    at: datetime
+    height_m: float
+
+
+class ProvenanceOut(BaseModel):
+    """Where a series came from: source, mode, resolution, and how old the copy is."""
+
+    source: str
+    mode: str
+    detail: str
+    resolution_km: float | None
+    retrieved_at: datetime
+    model_run_at: datetime | None
+    age_hours: float
+
+
+class WindOut(ProvenanceOut):
+    """A wind series and its provenance."""
+
+    samples: list[WindSampleOut]
+
+
+class CurrentOut(ProvenanceOut):
+    """A current series blended from stations, with those stations named."""
+
+    stations: list[str]
+    samples: list[CurrentSampleOut]
+
+
+class TideOut(BaseModel):
+    """A predicted water-level series at one station."""
+
+    station: str
+    station_name: str
+    datum: str
+    provenance: ProvenanceOut
+    samples: list[TideSampleOut]
+
+
+class WavesOut(ProvenanceOut):
+    """A model wave series: reference only, and coarse enough to miss a pass."""
+
+    samples: list[WaveSampleOut]
+
+
+class ConditionsOut(BaseModel):
+    """Everything one conditions request asked for, with every reason not to trust it."""
+
+    latitude: float
+    longitude: float
+    start: datetime
+    end: datetime
+    wind: WindOut
+    current: CurrentOut
+    tide: TideOut | None
+    waves: WavesOut | None
+    warnings: list[str]
+
+
 class SailRuleIn(BaseModel):
     """One band of the crossover table: a sail, the angles and winds it is for, and its factor."""
 
@@ -194,6 +297,7 @@ class PlanIn(BaseModel):
     polar_set_id: int
     starts_at: datetime
     conditions: ConditionsIn
+    conditions_source: ConditionsSourceIn | None = None
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
     step_seconds: float = Field(default=5.0, gt=0, le=3600)
     change_margin: float = Field(default=0.02, ge=0, lt=1)

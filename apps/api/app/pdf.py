@@ -80,6 +80,14 @@ class PlanSource:
     change_margin: float
     generated_at: datetime
     rounding: tuple[str | None, ...] = ()
+    # Left out, the sheet says the conditions were typed. Supplied, it prints the source, the mode,
+    # the retrieval time and the model's resolution, because a plan built on an archived forecast
+    # and one built on numbers somebody guessed are different documents.
+    conditions_source: str | None = None
+    conditions_mode: str | None = None
+    conditions_detail: str | None = None
+    conditions_retrieved_at: datetime | None = None
+    conditions_resolution_km: float | None = None
 
 
 def format_margin(margin: float) -> str:
@@ -212,12 +220,7 @@ def _full_plan(
             f"{format_number(source.current_drift_knots, 2)} kn.",
             body,
         ),
-        Paragraph(
-            "<b>Source of the conditions: entered by hand for this plan.</b> There is no forecast "
-            "or observation behind them and no timestamp but the plan's own, so treat every speed "
-            "and arrival below as illustrative.",
-            styles["note"],
-        ),
+        Paragraph(_conditions_note(source), styles["note"]),
         Spacer(1, 3 * mm),
         Paragraph("Waypoints", styles["heading"]),
         _waypoints(plan, marks, labels, source, zone, styles),
@@ -243,8 +246,9 @@ def _full_plan(
                     "flagged.",
                     "A sail changes only when the next one beats the one in force by more than "
                     f"the change margin of {format_margin(source.change_margin)}.",
-                    "One wind vector and one current vector apply to the whole leg: the weather is "
-                    "not expected to be constant, only to be unknown here.",
+                    "One wind vector and one current vector apply to the whole leg, sampled at "
+                    "the start; the weather along the track varies and this plan does not vary "
+                    "with it.",
                 ],
                 body,
             ),
@@ -382,11 +386,44 @@ def _sources(plan: Plan, source: PlanSource, labels: Sequence[str]) -> list[str]
             if rounded
             else " No rounding instruction was given for any mark."
         ),
-        "Conditions: entered by hand for this plan; no source and no observation timestamp.",
+        _source_of_conditions(source),
         "Times: shown in the event's zone; every time is stored and exported as UTC.",
         f"Plan generated {format_time(source.generated_at)} (UTC) from an evaluation of the course "
         "above; nothing was measured on the water.",
     ]
+
+
+def _conditions_note(source: PlanSource) -> str:
+    """The paragraph that says where the weather came from, or that nobody knows."""
+    if source.conditions_source is None or source.conditions_retrieved_at is None:
+        return (
+            "<b>Source of the conditions: entered by hand for this plan.</b> There is no forecast "
+            "or observation behind them and no timestamp but the plan's own, so treat every speed "
+            "and arrival below as illustrative."
+        )
+    resolution = (
+        f", model resolution {source.conditions_resolution_km:g} km"
+        if source.conditions_resolution_km
+        else ""
+    )
+    return (
+        f"<b>Source of the conditions: {_escape(source.conditions_source)} "
+        f"({_escape(source.conditions_mode or 'unknown mode')}{resolution}), retrieved "
+        f"{format_time(source.conditions_retrieved_at)}.</b> "
+        f"{_escape(source.conditions_detail or '')} The two vectors below are one reading of "
+        "that series at the start time, not a claim that the weather is constant."
+    )
+
+
+def _source_of_conditions(source: PlanSource) -> str:
+    """The same fact in one line, for the closing sources block."""
+    if source.conditions_source is None or source.conditions_retrieved_at is None:
+        return "Conditions: entered by hand for this plan; no source and no observation timestamp."
+    return (
+        f"Conditions: {source.conditions_source} ({source.conditions_mode}), retrieved "
+        f"{format_time(source.conditions_retrieved_at)}; "
+        f"{source.conditions_detail or 'no further detail given'}."
+    )
 
 
 def _bullets(lines: Sequence[str], style: ParagraphStyle) -> list[Flowable]:
