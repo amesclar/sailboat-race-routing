@@ -126,7 +126,7 @@ export function Schedule({
         {plan.distance_nm.toFixed(2)} nm · {elapsed(plan.duration_seconds)} · arrive{" "}
         {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}.{" "}
         {conditionsNote
-          ? "The two vectors were sampled from the series named above, not typed."
+          ? "Wind and current were sampled from the series named above at each leg's start time."
           : "Every number above comes from hand-entered wind and current."}
       </p>
 

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConditionsReport } from "./api";
-import { changeMargin, DEFAULT_CONDITIONS, fromReport, startsAt, toConditions } from "./conditions";
+import {
+  changeMargin,
+  DEFAULT_CONDITIONS,
+  fromReport,
+  seriesFromReport,
+  startsAt,
+  toConditions,
+} from "./conditions";
 
 describe("conditions", () => {
   it("turns the percent a person types into the fraction the API takes", () => {
@@ -98,6 +105,12 @@ describe("fromReport", () => {
     expect(got.note).toContain("archived, 3 km");
     expect(got.note).toContain("wind 13.2 kn from 205°");
     expect(got.note).toContain("Tide at Friday Harbor: 1.23 m");
+  });
+
+  it("posts the report's own hours as the series the plan walks", () => {
+    const series = seriesFromReport(REPORT);
+    expect(series.wind).toEqual(REPORT.wind.samples);
+    expect(series.current).toEqual(REPORT.current.samples);
   });
 
   it("says so when there is no tide or no model resolution", () => {

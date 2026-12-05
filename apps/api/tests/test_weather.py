@@ -31,6 +31,7 @@ from app.weather import (
     WindSample,
     _current_at,
     _wind_at,
+    conditions_series,
     parse_currents,
     parse_tide,
     parse_waves,
@@ -617,3 +618,39 @@ def test_a_wave_series_travels_as_reference_only_never_as_a_plan_input() -> None
     assert report.waves.provenance.mode == "archived"
     assert report.waves.samples[0].height_m == 0.6
     assert any("shown for reference only" in warning for warning in report.warnings)
+
+
+def test_a_series_is_sampled_at_a_moment_and_knows_its_ends() -> None:
+    """A plan asks the series for an hour, and is told whether that hour is actually covered."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=10.0),
+            WindSample(at=START + timedelta(hours=2), from_deg=90.0, knots=14.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=1.0),
+            CurrentSample(at=START + timedelta(hours=2), set_deg=0.0, drift_knots=3.0),
+        ),
+    )
+    assert series.covers(START + timedelta(hours=1)) is True
+    assert series.covers(START - timedelta(seconds=1)) is False
+    assert series.covers(START + timedelta(hours=3)) is False
+    sample = series.at(START + timedelta(hours=1))
+    assert sample.wind_knots == pytest.approx(12.0)
+    assert sample.current_drift_knots == pytest.approx(2.0)
+
+
+def test_a_series_is_ordered_and_refuses_what_cannot_be_walked() -> None:
+    """A client's samples are sorted, and one with no hours or a naive time is refused by name."""
+    late = WindSample(at=START + timedelta(hours=1), from_deg=90.0, knots=12.0)
+    early = WindSample(at=START, from_deg=90.0, knots=10.0)
+    current = CurrentSample(at=START, set_deg=0.0, drift_knots=0.5)
+    series = conditions_series((late, early), (current,))
+    assert [sample.knots for sample in series.wind] == [10.0, 12.0]
+    with pytest.raises(ConditionsError, match="at least one wind and one current"):
+        conditions_series((), (current,))
+    with pytest.raises(ConditionsError, match="timezone"):
+        conditions_series(
+            (early,),
+            (CurrentSample(at=datetime(2026, 11, 7), set_deg=0.0, drift_knots=0.5),),
+        )

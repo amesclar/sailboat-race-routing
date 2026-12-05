@@ -19,11 +19,13 @@ import {
   request,
 } from "./api";
 import { ConditionsForm } from "./ConditionsForm";
+import { ConditionsPanel } from "./ConditionsPanel";
 import {
   DEFAULT_CONDITIONS,
   type ConditionInputs,
   changeMargin,
   fromReport,
+  seriesFromReport,
   startsAt,
   toConditions,
 } from "./conditions";
@@ -48,6 +50,8 @@ export function RunPage() {
   const [conditions, setConditions] = useState<ConditionInputs>(DEFAULT_CONDITIONS);
   // What a fetch put in the form, and the provenance the plan must carry while it is there.
   const [fetched, setFetched] = useState<{ note: string; source: ConditionsSource } | null>(null);
+  // The whole fetched report, kept so the tide and waves can be shown and the plan can walk it.
+  const [report, setReport] = useState<ConditionsReport | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -157,10 +161,13 @@ export function RunPage() {
         start: starts,
         end: ends,
       });
-      const report = await request<ConditionsReport>(`/api/v1/conditions?${query.toString()}`);
-      const got = fromReport(report, starts);
+      const fetchedReport = await request<ConditionsReport>(
+        `/api/v1/conditions?${query.toString()}`,
+      );
+      const got = fromReport(fetchedReport, starts);
       setConditions({ ...conditions, ...got.inputs });
       setFetched({ note: got.note, source: got.source });
+      setReport(fetchedReport);
     });
 
   const createRace = () =>
@@ -199,6 +206,8 @@ export function RunPage() {
         conditions: toConditions(conditions),
         change_margin: changeMargin(conditions),
         ...(fetched ? { conditions_source: fetched.source } : {}),
+        // The series travels with every export: the screen and the files walk the same hours.
+        ...(fetched && report ? { conditions_series: seriesFromReport(report) } : {}),
       };
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
@@ -411,6 +420,7 @@ export function RunPage() {
                 canPlan={ready}
                 canFetch={course.length > 0}
               />
+              {report ? <ConditionsPanel report={report} /> : null}
             </div>
 
             <div className="run-column">

@@ -242,6 +242,25 @@ def _long_leg(index: int) -> PlannedLeg:
     )
 
 
+def test_a_plan_sampled_per_leg_says_so_instead_of_claiming_one_reading() -> None:
+    """A series walked leg by leg is a different promise from one reading held for the plan."""
+    text = _text(
+        pdf_document(
+            _plan(_leg(1), _leg(2)),
+            MARKS,
+            _source(
+                conditions_source="NOAA HRRR (3 km) via Open-Meteo",
+                conditions_mode="forecast",
+                conditions_retrieved_at=datetime(2026, 11, 6, 21, 30, tzinfo=UTC),
+                conditions_per_leg=True,
+            ),
+        )
+    )
+    assert "sampled from that series at each leg's start time" in text
+    assert "sampled at each leg's start time" in text
+    assert "one reading of that series at the start time" not in text
+
+
 def test_a_long_course_keeps_every_mark_on_paper() -> None:
     """Past fourteen marks the type shrinks and the table spills rather than losing a mark."""
     marks = tuple((f"Mark {index}", 48.5 + index * 0.01, -122.9) for index in range(25))

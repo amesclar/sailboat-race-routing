@@ -119,8 +119,18 @@ carries `waves: null` with a warning. Printing that zero would be a claim no mod
 
 `PlanIn.conditions_source` is the bridge to the sheet: when the run page fetched the series it sends
 the provenance along, the plan stores it, and the PDF prints the source, mode, resolution and
-retrieval time instead of the "entered by hand" sentence. Edit one of the numbers and the page drops
-the provenance, because the vector is no longer the one that was fetched.
+retrieval time instead of the "entered by hand" sentence. `PlanIn.conditions_series` carries the
+fetched wind and current hours themselves, and `app/evaluate.py` samples both at each leg's start
+rather than holding one reading from the gun: a forecast that builds or backs between marks shows up
+in the schedule. A leg that starts outside the posted hours is flagged on its row, because the
+nearest hour is then held rather than interpolated. Edit one of the numbers and the page drops both
+the provenance and the series, because the vector is no longer the one that was fetched.
+
+The tide and the model waves are displayed, never planned with. `ConditionsPanel` on the run page
+shows the tide series at Friday Harbor above MLLW and the wave series with the reference-only
+warning — or the warning that says why there is no wave series at all — each with its source, mode,
+resolution and age. The plan receives only wind and current: a tide height is not a steering input,
+and a 0.25° wave cell is not a sea state.
 
 ## The run page
 
@@ -133,9 +143,12 @@ course rather than mutating one — the audit trail is the version history.
 
 Two labels are not decoration. Every number derived from hand-entered wind and current carries
 "illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
-the schedule, because a seed or an estimate is not a measurement. The sail-change margin is entered
-as a percentage and sent as a fraction; each leg's own `warnings` render directly beneath that leg,
-while `PlanOut.warnings` keeps the whole list, including the course-level one.
+the schedule, because a seed or an estimate is not a measurement. When conditions were fetched, the
+banner names the source and the schedule says the wind and current were sampled at each leg's
+start; the tide-and-waves panel beside the form shows what was fetched but not planned with. The
+sail-change margin is entered as a percentage and sent as a fraction; each leg's own `warnings`
+render directly beneath that leg, while `PlanOut.warnings` keeps the whole list, including the
+course-level one.
 
 The map's interaction cannot be tested here: jsdom has no WebGL, so the canvas is never instantiated
 under `MODE === "test"`, and click, drag and renumbering are checked by a person in a browser. What

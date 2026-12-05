@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -17,6 +17,7 @@ from app.evaluate import (
     rules_for_inventory,
 )
 from app.polars import PolarTable, generic_j120
+from app.weather import CurrentSample, WindSample, conditions_series
 
 START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
 POLAR = PolarTable.from_points(generic_j120())
@@ -301,6 +302,48 @@ def test_an_empty_inventory_is_refused() -> None:
     """A boat with no sails on its profile cannot be given one."""
     with pytest.raises(ValueError, match="carries no sails"):
         rules_for_inventory(DEFAULT_RULES, ["", "   "])
+
+
+def test_a_plan_samples_the_series_at_each_legs_start_time() -> None:
+    """A forecast that builds between the marks is read where each leg begins, not at the gun."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=8.0),
+            WindSample(at=START + timedelta(hours=3), from_deg=90.0, knots=20.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=3), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    sampled = evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START)
+    assert sampled.legs[0].tws_knots == pytest.approx(8.0)
+    assert sampled.legs[1].tws_knots > sampled.legs[0].tws_knots
+    # The same course on one reading would give both legs the same wind.
+    held = evaluate(TWO_LEG_COURSE, POLAR, _conditions(wind_from=90.0, wind=8.0), starts_at=START)
+    assert held.legs[0].tws_knots == held.legs[1].tws_knots == 8.0
+
+
+def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:
+    """The nearest hour is used past the end, and the leg says that is what happened."""
+    series = conditions_series(
+        (WindSample(at=START, from_deg=0.0, knots=12.0),),
+        (CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),),
+    )
+    plan = evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
+    assert plan.legs[0].warnings == ()
+    assert any("outside the posted series" in warning for warning in plan.legs[1].warnings)
+    assert any("nearest hour is held" in warning for warning in plan.legs[1].warnings)
+
+
+def test_a_calm_hour_in_the_series_is_refused_naming_the_leg() -> None:
+    """A forecast hour of no wind is not a speed from zero; it is refused where it happens."""
+    series = conditions_series(
+        (WindSample(at=START, from_deg=0.0, knots=0.0),),
+        (CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),),
+    )
+    with pytest.raises(ValueError, match="leg 1: wind speed"):
+        evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START)
 
 
 def test_sail_names_match_case_and_whitespace() -> None:

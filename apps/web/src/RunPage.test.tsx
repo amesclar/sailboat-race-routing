@@ -294,8 +294,37 @@ const CONDITIONS = {
       { at: "2026-11-07T12:00:00Z", set_deg: 20, drift_knots: 0.82 },
     ],
   },
-  tide: null,
-  warnings: [],
+  tide: {
+    station: "9449880",
+    station_name: "Friday Harbor",
+    datum: "MLLW",
+    provenance: {
+      source: "NOAA CO-OPS tide predictions, Friday Harbor",
+      mode: "prediction",
+      detail: "harmonic tide predictions above mean lower low water, not a measured level",
+      resolution_km: null,
+      retrieved_at: "2026-12-05T21:30:00Z",
+      model_run_at: null,
+      age_hours: 0,
+    },
+    samples: [
+      { at: "2026-11-07T10:00:00Z", height_m: 1.23 },
+      { at: "2026-11-07T11:00:00Z", height_m: 1.45 },
+    ],
+  },
+  waves: {
+    source: "NOAA GFS Wave (0.25°) via Open-Meteo",
+    mode: "archived",
+    detail: "a model wave field on a 0.25° grid, not a measurement at this spot",
+    resolution_km: 25,
+    retrieved_at: "2026-12-05T21:30:00Z",
+    model_run_at: null,
+    age_hours: 0,
+    samples: [
+      { at: "2026-11-07T10:00:00Z", height_m: 0.6, period_s: 7.2, direction_deg: 210 },
+    ],
+  },
+  warnings: ["waves are shown for reference only: the plan does not use them"],
 };
 
 it("fills the form from the fetched series and sends its source with the plan", async () => {
@@ -343,6 +372,72 @@ it("drops the fetched provenance when a person types over a number", async () =>
   await screen.findByTestId("schedule");
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
   expect(plan?.body).not.toHaveProperty("conditions_source");
+  expect(plan?.body).not.toHaveProperty("conditions_series");
+});
+
+it("shows the tide and the reference-only waves from the fetched report", async () => {
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
+  );
+  render(<RunPage />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(screen.getByTestId("fetch-conditions"));
+
+  const panel = await screen.findByTestId("tide-waves");
+  expect(within(panel).getByTestId("tide")).toHaveTextContent(/friday harbor/i);
+  expect(within(panel).getByTestId("tide")).toHaveTextContent("1.23 m");
+  expect(within(panel).getByTestId("waves")).toHaveTextContent(/reference only/i);
+  expect(within(panel).getByTestId("waves")).toHaveTextContent("0.60 m");
+  expect(within(panel).getByTestId("waves")).toHaveTextContent(/does not use them/i);
+});
+
+it("posts the fetched series so every leg is sampled at its own time", async () => {
+  const { posted } = mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
+  );
+  render(<RunPage />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(screen.getByTestId("fetch-conditions"));
+  await waitFor(() =>
+    expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
+  );
+  fireEvent.submit(screen.getByRole("form", { name: /conditions/i }));
+  await screen.findByTestId("schedule");
+
+  const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+  const series = (
+    plan?.body as { conditions_series?: { wind: { at: string }[]; current: { at: string }[] } }
+  ).conditions_series;
+  expect(series?.wind.map((sample) => sample.at)).toEqual([
+    "2026-11-07T10:00:00Z",
+    "2026-11-07T12:00:00Z",
+  ]);
+  expect(series?.current).toHaveLength(2);
+});
+
+it("shows why there are no waves when the grid cell is land", async () => {
+  const noWaves = {
+    ...CONDITIONS,
+    tide: null,
+    waves: null,
+    warnings: [
+      "waves are not shown: the 0.25° wave model reports 0 m at every hour here — that is a land cell with no sea point, not calm water",
+    ],
+  };
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: noWaves } : ROUTES(method, url, null),
+  );
+  render(<RunPage />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(screen.getByTestId("fetch-conditions"));
+
+  const panel = await screen.findByTestId("tide-waves");
+  expect(within(panel).getByTestId("tide")).toHaveTextContent(/no tide series/i);
+  expect(within(panel).getByTestId("waves")).toHaveTextContent(/no wave series/i);
+  expect(within(panel).getByTestId("waves")).toHaveTextContent(/land cell/i);
 });
 
   it("will not plan a course with one mark", async () => {

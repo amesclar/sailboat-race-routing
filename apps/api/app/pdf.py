@@ -88,6 +88,8 @@ class PlanSource:
     conditions_detail: str | None = None
     conditions_retrieved_at: datetime | None = None
     conditions_resolution_km: float | None = None
+    # True when the plan sampled the series at each leg instead of holding one reading at the gun.
+    conditions_per_leg: bool = False
 
 
 def format_margin(margin: float) -> str:
@@ -406,12 +408,18 @@ def _conditions_note(source: PlanSource) -> str:
         if source.conditions_resolution_km
         else ""
     )
+    sampling = (
+        "Wind and current were sampled from that series at each leg's start time, not held "
+        "constant for the whole plan."
+        if source.conditions_per_leg
+        else "The two vectors below are one reading of that series at the start time, not a claim "
+        "that the weather is constant."
+    )
     return (
         f"<b>Source of the conditions: {_escape(source.conditions_source)} "
         f"({_escape(source.conditions_mode or 'unknown mode')}{resolution}), retrieved "
         f"{format_time(source.conditions_retrieved_at)}.</b> "
-        f"{_escape(source.conditions_detail or '')} The two vectors below are one reading of "
-        "that series at the start time, not a claim that the weather is constant."
+        f"{_escape(source.conditions_detail or '')} {sampling}"
     )
 
 
@@ -419,9 +427,10 @@ def _source_of_conditions(source: PlanSource) -> str:
     """The same fact in one line, for the closing sources block."""
     if source.conditions_source is None or source.conditions_retrieved_at is None:
         return "Conditions: entered by hand for this plan; no source and no observation timestamp."
+    sampling = ", sampled at each leg's start time" if source.conditions_per_leg else ""
     return (
         f"Conditions: {source.conditions_source} ({source.conditions_mode}), retrieved "
-        f"{format_time(source.conditions_retrieved_at)}; "
+        f"{format_time(source.conditions_retrieved_at)}{sampling}; "
         f"{source.conditions_detail or 'no further detail given'}."
     )
 
