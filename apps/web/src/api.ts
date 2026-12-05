@@ -83,6 +83,12 @@ export type WindSampleOut = { at: string; from_deg: number; knots: number };
 export type CurrentSampleOut = { at: string; set_deg: number; drift_knots: number };
 export type TideSampleOut = { at: string; height_m: number };
 
+/** The hourly series a fetched plan walks, trimmed to the fields the plan needs. */
+export type ConditionsSeries = {
+  wind: WindSampleOut[];
+  current: CurrentSampleOut[];
+};
+
 /** One conditions request: wind, current and tide for a point and window, with their sources. */
 export type WaveSampleOut = {
   at: string;
@@ -126,6 +132,8 @@ export type PlanRequest = {
   change_margin: number;
   /** Present only when the two vectors were sampled from a fetched series. */
   conditions_source?: ConditionsSource;
+  /** Present only when the plan samples that series at each leg, not one reading. */
+  conditions_series?: ConditionsSeries;
 };
 
 export type PlannedLeg = {

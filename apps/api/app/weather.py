@@ -39,6 +39,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal, Protocol
 
+from app.evaluate import Conditions as PlanConditions
 from app.evaluate import distance_nm
 
 # Open-Meteo serves 16 days of forecast and archives per-model output back to 2018; ERA5, the
@@ -219,6 +220,57 @@ class Conditions:
     tide: Tide | None
     waves: Waves | None
     warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ConditionsSeries:
+    """The fetched wind and current series a plan walks, sampled at each leg's start time.
+
+    A plan used to be walked on one reading for the whole course. Read leg by leg instead, the
+    series is sampled where the boat actually is, so a forecast that builds or backs between marks
+    shows up in the schedule rather than being averaged away at the gun.
+    """
+
+    wind: tuple[WindSample, ...]
+    current: tuple[CurrentSample, ...]
+
+    def covers(self, moment: datetime) -> bool:
+        """Whether a moment is inside both series, where reading it is interpolation, not a hold."""
+        return (
+            self.wind[0].at <= moment <= self.wind[-1].at
+            and self.current[0].at <= moment <= self.current[-1].at
+        )
+
+    def at(self, moment: datetime) -> PlanConditions:
+        """The wind and current at a moment, read the way the sources themselves are read."""
+        wind = _wind_at(self.wind, moment)
+        current = _current_at(self.current, moment)
+        return PlanConditions(
+            wind_from_deg=wind.from_deg,
+            wind_knots=wind.knots,
+            current_set_deg=current.set_deg,
+            current_drift_knots=current.drift_knots,
+        )
+
+
+def conditions_series(
+    wind: Sequence[WindSample], current: Sequence[CurrentSample]
+) -> ConditionsSeries:
+    """Order a posted series so its ends are its earliest and latest hours.
+
+    These samples arrive from a client rather than from a parser, so they are sorted here rather
+    than trusted: `covers` reads the first and last element to decide whether an hour is inside.
+    """
+    if not wind or not current:
+        raise ConditionsError("a conditions series needs at least one wind and one current sample")
+    samples: list[WindSample | CurrentSample] = [*wind, *current]
+    for sample in samples:
+        if sample.at.tzinfo is None:
+            raise ConditionsError("series times must carry a timezone; times are compared in UTC")
+    return ConditionsSeries(
+        wind=tuple(sorted(wind, key=lambda sample: sample.at)),
+        current=tuple(sorted(current, key=lambda sample: sample.at)),
+    )
 
 
 class Source(Protocol):

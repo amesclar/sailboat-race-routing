@@ -77,7 +77,15 @@ from app.schemas import (
     WindOut,
     WindSampleOut,
 )
-from app.weather import ConditionsError, ConditionsService, Provenance
+from app.weather import (
+    ConditionsError,
+    ConditionsSeries,
+    ConditionsService,
+    CurrentSample,
+    Provenance,
+    WindSample,
+    conditions_series,
+)
 
 router = APIRouter(prefix="/v1", tags=["race planning"])
 
@@ -597,15 +605,16 @@ class _Planning(NamedTuple):
     polars: PolarSet
 
 
-def _conditions_note(source: ConditionsSourceIn | None) -> str | None:
+def _conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) -> str | None:
     """One sentence naming a plan's fetched conditions, or nothing when they were typed."""
     if source is None:
         return None
     resolution = f", {source.resolution_km:g} km" if source.resolution_km else ""
     detail = f" {source.detail}" if source.detail else ""
+    sampling = " Each leg is sampled from the series at its own start time." if per_leg else ""
     return (
         f"conditions: {source.source} ({source.mode}{resolution}), retrieved "
-        f"{format_time(source.retrieved_at)}.{detail}"
+        f"{format_time(source.retrieved_at)}.{detail}{sampling}"
     )
 
 
@@ -629,7 +638,25 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
         else None
     )
     marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
+    posted = payload.conditions_series
     try:
+        # A posted series is walked leg by leg; without one the plan holds the start reading.
+        conditions: Conditions | ConditionsSeries = (
+            Conditions(**payload.conditions.model_dump())
+            if posted is None
+            else conditions_series(
+                [
+                    WindSample(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
+                    for sample in posted.wind
+                ],
+                [
+                    CurrentSample(
+                        at=sample.at, set_deg=sample.set_deg, drift_knots=sample.drift_knots
+                    )
+                    for sample in posted.current
+                ],
+            )
+        )
         # A table the caller wrote down must fit this boat exactly; the class default is filtered
         # down to what is on board, so a boat carrying three of the eight sails can still plan.
         rules = rules_for_inventory(
@@ -640,13 +667,13 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
         plan = evaluate(
             marks,
             table,
-            Conditions(**payload.conditions.model_dump()),
+            conditions,
             rules,
             starts_at=payload.starts_at,
             step_seconds=payload.step_seconds,
             change_margin=payload.change_margin,
             course_kind=course.kind,
-            conditions_note=_conditions_note(payload.conditions_source),
+            conditions_note=_conditions_note(payload.conditions_source, posted is not None),
         )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
@@ -737,6 +764,7 @@ def export_plan_pdf(leg_id: int, payload: PlanIn, session: SessionDep) -> Respon
             if payload.conditions_source is not None
             else None
         ),
+        conditions_per_leg=payload.conditions_series is not None,
     )
     return Response(
         content=pdf_document(planning.plan, planning.marks, source),

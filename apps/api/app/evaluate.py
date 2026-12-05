@@ -24,6 +24,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from app.exports import waypoint_labels
 from app.polars import PolarTable
@@ -75,6 +76,23 @@ class Conditions:
             raise ValueError(f"current set {self.current_set_deg} is outside 0–360°")
         if self.current_drift_knots < 0:
             raise ValueError(f"current drift {self.current_drift_knots} kn cannot be negative")
+
+
+class ConditionsAt(Protocol):
+    """A series a plan walks: the conditions at a moment, and whether that moment is inside it.
+
+    A fetched forecast is a series, not one reading. Sampling it at each leg's start is what makes
+    the schedule follow the weather it was built from; `covers` is how the plan knows to say so
+    when a leg runs past the end of the hours it was given.
+    """
+
+    def at(self, moment: datetime) -> Conditions:
+        """The wind and current at a moment, read from the series."""
+        ...
+
+    def covers(self, moment: datetime) -> bool:
+        """Whether the moment is inside the series rather than held at its nearest end."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -242,7 +260,7 @@ def distance_nm(start: LatLon, end: LatLon) -> float:
 def evaluate(
     marks: Sequence[tuple[str, float, float]],
     polar: PolarTable,
-    conditions: Conditions,
+    conditions: Conditions | ConditionsAt,
     rules: Sequence[SailRule] = DEFAULT_RULES,
     *,
     starts_at: datetime,
@@ -256,6 +274,10 @@ def evaluate(
     Every refusal here is a leg that cannot be sailed as given — too short to be a leg, faster than
     the water would allow, or with no sail in the crossover table — because a schedule with a hole
     in it is worse than a refusal that says which leg and why.
+
+    Conditions may be one vector for the whole plan or a series sampled at each leg's start. The
+    second is what a fetched forecast is: a plan walked on one reading hides the build or the back
+    that happens between marks, which is exactly what a crew is planning around.
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -284,13 +306,26 @@ def evaluate(
                 "the same mark is in the course twice"
             )
         leg_bearing = bearing_deg((from_lat, from_lon), (to_lat, to_lon))
-        twa = abs(((leg_bearing - conditions.wind_from_deg + 180.0) % 360.0) - 180.0)
-        tws = conditions.wind_knots
+        leg_warnings: list[str] = []
+        if isinstance(conditions, Conditions):
+            leg_conditions = conditions
+        else:
+            if not conditions.covers(cursor):
+                leg_warnings.append(
+                    f"leg {index} starts at {cursor:%Y-%m-%d %H:%M} UTC, outside the posted "
+                    "series; the nearest hour is held rather than extrapolated"
+                )
+            try:
+                leg_conditions = conditions.at(cursor)
+            except ValueError as error:
+                raise ValueError(f"leg {index}: {error}") from error
+        twa = abs(((leg_bearing - leg_conditions.wind_from_deg + 180.0) % 360.0) - 180.0)
+        tws = leg_conditions.wind_knots
         in_force = _choose_sail(rules, twa, tws, in_force, change_margin, index)
         polar_speed, outside = polar.speed(twa, tws)
         boat_speed = polar_speed * in_force.factor
-        along = conditions.current_drift_knots * math.cos(
-            math.radians(conditions.current_set_deg - leg_bearing)
+        along = leg_conditions.current_drift_knots * math.cos(
+            math.radians(leg_conditions.current_set_deg - leg_bearing)
         )
         ground_speed = boat_speed + along
         if ground_speed <= 0:
@@ -298,7 +333,6 @@ def evaluate(
                 f"leg {index} ({from_name} -> {to_name}) cannot be made good: "
                 f"{boat_speed:.2f} kn through the water against {along:.2f} kn of current"
             )
-        leg_warnings: list[str] = []
         if outside:
             if twa < polar.twa[0]:
                 # No keelboat holds a heading inside its own upwind edge. The clamped speed is the

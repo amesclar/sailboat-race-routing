@@ -1,7 +1,7 @@
 // The conditions form's state and the two conversions into the API's shape. Separate from the
 // component so the margin's percent-to-fraction step is proved by a test rather than by reading.
 
-import type { Conditions, ConditionsReport, ConditionsSource } from "./api";
+import type { Conditions, ConditionsReport, ConditionsSeries, ConditionsSource } from "./api";
 
 export type ConditionInputs = {
   windFrom: string;
@@ -54,11 +54,27 @@ function nearest<T extends { at: string }>(samples: T[], at: string): T {
 }
 
 /**
- * Turn a conditions report into the two vectors the form holds, plus what the plan must carry.
+ * Turn a conditions report into the two vectors the form shows, plus what the plan must carry.
  *
- * The report is a series, not a single reading; taking the sample nearest the start is the same
- * choice the evaluator makes implicitly by planning with one vector, and saying so beats hiding it.
+ * The form displays the hour the plan begins in. The plan itself walks the whole series, sampling
+ * wind and current at each leg's start, so this reading is a preview rather than the plan's input.
  */
+/** The hours the plan walks: the report's own samples, in the shape the plan body takes. */
+export function seriesFromReport(report: ConditionsReport): ConditionsSeries {
+  return {
+    wind: report.wind.samples.map((sample) => ({
+      at: sample.at,
+      from_deg: sample.from_deg,
+      knots: sample.knots,
+    })),
+    current: report.current.samples.map((sample) => ({
+      at: sample.at,
+      set_deg: sample.set_deg,
+      drift_knots: sample.drift_knots,
+    })),
+  };
+}
+
 export function fromReport(
   report: ConditionsReport,
   at: string,

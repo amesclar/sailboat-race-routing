@@ -29,8 +29,9 @@ estimates and their dependencies live in epic
 - **The course** from the Notice of Race and the Sailing Instructions, with a mandatory human check
   on the map before anything routes from it.
 - **Conditions**: wind, current and tide from free public sources, each value carrying its source,
-  mode and age — measured or archived for a past race, forecast for a near one, refused beyond the
-  forecast window.
+  mode and age — archived for a past race, forecast for a near one, refused beyond the forecast
+  window — with the tide and the reference-only waves shown beside the track and the plan walking
+  wind and current leg by leg.
 - **The route**: an isochrone solver scored on elapsed time, with land and restricted areas excluded.
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
   place.
@@ -82,8 +83,9 @@ docker compose up --build
   inventory, polar sets (imported from CSV or Excel with a column mapping, seeded with the generic
   J/120 table, or estimated from hull dimensions, each carrying its source and confidence), events
   with legs, `GET /v1/conditions` (wind, current, tide and waves from free sources, each with its
-  provenance), courses, plans (a given track walked with one wind and current — typed or fetched —
-  giving a sail and an arrival time per leg) and their GPX 1.1, CSV and printable-PDF exports, and
+  provenance), courses, plans (a given track walked with wind and current sampled at each leg from a
+  fetched series, or one typed reading per plan — giving a sail and an arrival time per leg) and
+  their GPX 1.1, CSV and printable-PDF exports, and
   runs that pin the values
   they were planned from and export to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the

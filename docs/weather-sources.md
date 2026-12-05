@@ -4,7 +4,9 @@ The printable plan used to admit that the conditions were typed by hand, with no
 source. This page records where the real numbers now come from, what each source actually is, and
 what the planner refuses to say. It is the deliverable of the research spike
 [SCRUM-614](https://nehes.atlassian.net/browse/SCRUM-614) and the contract behind
-[SCRUM-603](https://nehes.atlassian.net/browse/SCRUM-603).
+[SCRUM-603](https://nehes.atlassian.net/browse/SCRUM-603), extended by
+[SCRUM-637](https://nehes.atlassian.net/browse/SCRUM-637) when the plan began sampling the series
+leg by leg.
 
 Every fact below was checked on **2026-12-05**. The data itself is not redistributed in the
 repository beyond the reference weekend recorded in `fixtures/weather/`, which is what the offline
@@ -69,6 +71,18 @@ no sea point to report. The API treats an all-zero series as exactly that — `w
 warning that says the cell is land — rather than printing "0.0 m" as if it had been forecast. The
 recorded response is kept in `fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json` so
 the refusal stays tested.
+
+## How the plan uses them
+
+The run page shows all four series, but the plan walks only two. Wind and current travel with the
+plan body as `conditions_series`, and the evaluator samples both at each leg's start time, so a
+forecast that builds between marks changes the schedule at that leg instead of being averaged into
+one reading at the gun. A leg that starts outside the posted hours carries a warning saying the
+nearest hour is held rather than extrapolated.
+
+The tide is shown at Friday Harbor above MLLW, and the waves as the model's own field — with the
+reference-only warning, or the warning that says the cell is land. Neither is a plan input: a tide
+height is not steering, and a 0.25° wave cell is not a sea state inside the islands.
 
 ## Offline: the recording
 

@@ -209,6 +209,27 @@ class TideSampleOut(BaseModel):
     height_m: float
 
 
+class ConditionsSeriesIn(BaseModel):
+    """The fetched hourly series a plan samples at each leg's start time.
+
+    Both lists are required when the block is sent: a plan that says it walked a series but has only
+    one of the two would silently fall back to the typed vector for the other. Times must carry a
+    timezone, because the evaluator compares them with the leg times.
+    """
+
+    wind: list[WindSampleOut] = Field(min_length=1)
+    current: list[CurrentSampleOut] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _times_carry_a_zone(self) -> ConditionsSeriesIn:
+        """Refuse a naive timestamp before it reaches an interpolation that cannot compare it."""
+        moments = [sample.at for sample in self.wind] + [sample.at for sample in self.current]
+        for at in moments:
+            if at.tzinfo is None or at.utcoffset() is None:
+                raise ValueError("series times must carry a timezone; times are compared in UTC")
+        return self
+
+
 class ProvenanceOut(BaseModel):
     """Where a series came from: source, mode, resolution, and how old the copy is."""
 
@@ -285,11 +306,12 @@ class SailRuleIn(BaseModel):
 
 
 class PlanIn(BaseModel):
-    """A leg to plan from a posted course, one polar and one hand-entered set of conditions.
+    """A leg to plan from a posted course, one polar and the conditions it is walked with.
 
-    `crossover` is optional: left out, the evaluator's starting table is used and the plan says so
-    through the sails it names. `starts_at` must carry a timezone — every time in the plan follows
-    from it.
+    `conditions` is the vector at the start; `conditions_series`, when sent, is the fetched wind and
+    current the plan samples at each leg's start instead of holding that one reading. `crossover`
+    is optional: left out, the evaluator's starting table is used and the plan says so through the
+    sails it names. `starts_at` must carry a timezone — every time in the plan follows from it.
     """
 
     course_id: int
@@ -298,9 +320,17 @@ class PlanIn(BaseModel):
     starts_at: datetime
     conditions: ConditionsIn
     conditions_source: ConditionsSourceIn | None = None
+    conditions_series: ConditionsSeriesIn | None = None
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
     step_seconds: float = Field(default=5.0, gt=0, le=3600)
     change_margin: float = Field(default=0.02, ge=0, lt=1)
+
+    @model_validator(mode="after")
+    def _series_needs_a_source(self) -> PlanIn:
+        """A series with no provenance is the hand-entered case the sheet must not mislabel."""
+        if self.conditions_series is not None and self.conditions_source is None:
+            raise ValueError("conditions_series must travel with conditions_source")
+        return self
 
 
 class PlanLegOut(BaseModel):

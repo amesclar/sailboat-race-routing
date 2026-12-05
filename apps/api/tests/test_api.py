@@ -1304,3 +1304,81 @@ def test_the_conditions_endpoint_shows_waves_but_says_they_are_not_planned_with(
         }
     ]
     assert any("shown for reference only" in warning for warning in body["warnings"])
+
+
+def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> None:
+    """The hours in the payload are read where each leg starts, and the sheet says so."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    polars = _seeded(weather_client, boat["id"])
+    course = weather_client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "Peapod Rocks", "latitude": 48.6, "longitude": -122.8, "position": 1},
+                {"name": "Finish", "latitude": 48.55, "longitude": -122.7, "position": 2},
+            ],
+        },
+    ).json()
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_source"] = {
+        "source": "NOAA HRRR (3 km) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+        "resolution_km": 3.0,
+    }
+    body["conditions_series"] = {
+        "wind": [
+            {"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 8.0},
+            {"at": "2026-11-07T22:00:00Z", "from_deg": 90.0, "knots": 20.0},
+        ],
+        "current": [
+            {"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.5},
+            {"at": "2026-11-07T22:00:00Z", "set_deg": 0.0, "drift_knots": 0.5},
+        ],
+    }
+
+    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert len(plan["legs"]) == 2
+    assert plan["legs"][0]["tws_knots"] == 8.0
+    assert plan["legs"][1]["tws_knots"] > 8.0
+    assert any("Each leg is sampled from the series" in warning for warning in plan["warnings"])
+
+    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "sampled from that series at each leg's start time" in text
+
+
+def test_a_plan_series_without_a_timezone_is_refused(weather_client: TestClient) -> None:
+    """A series time without a zone cannot be compared with a leg, so it is refused up front."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_series"] = {
+        "wind": [{"at": "2026-11-07T16:00:00", "from_deg": 90.0, "knots": 8.0}],
+        "current": [{"at": "2026-11-07T16:00:00", "set_deg": 0.0, "drift_knots": 0.0}],
+    }
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "series times must carry a timezone" in response.text
+
+
+def test_a_plan_series_must_name_its_source(weather_client: TestClient) -> None:
+    """A series from nowhere would print as hand-entered, which is the gap this feature closes."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_series"] = {
+        "wind": [{"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 8.0}],
+        "current": [{"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.5}],
+    }
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "must travel with conditions_source" in response.text

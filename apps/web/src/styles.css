@@ -392,6 +392,7 @@ h1 {
 .course-panel,
 .conditions-form,
 .schedule-panel,
+.water-panel,
 .setup-form {
   display: flex;
   flex-direction: column;
@@ -519,6 +520,11 @@ h1 {
   background: #2a2118;
   color: var(--ink);
   font-size: 0.8rem;
+}
+
+.water-panel h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1rem;
 }
 
 .course-warnings {
