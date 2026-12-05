@@ -20,12 +20,9 @@ the earlier draft is kept for the reasoning trail.
 
 | Page | What it fixes |
 | --- | --- |
+| [si-nor-intake.md](si-nor-intake.md) | The prompt, the ten questions and the JSON template a crew uses to turn a NOR and SI into an importable course, with the field rules, the post-import checks and the follow-up question to ask when a reply comes back wrong. |
 | [reference-round-the-county-2026.md](reference-round-the-county-2026.md) | The reference race the planner is measured against: Margaret II's PHRF 2 and ORC 3 lines, the day scores, the scoring rules, the comparison caveats and the provenance of the results pages. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
-
-Not in this tree yet: the SI/NOR intake contract, `si-nor-intake.md`. It exists on `master`
-(PR #7, SCRUM-610) but not on `develop`; SCRUM-610 brings it onto the trunk. Until then the
-importer's contract is the extraction section of the `claude v0` document.
 
 ## Where the three disagree
 
