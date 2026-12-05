@@ -5,7 +5,7 @@
   "params": {
     "project_key": "SCRUM",
     "tracker": "Jira",
-    "trunk": "master",
+    "trunk": "develop",
     "release_branch": "master",
     "required_checks": "rules check",
     "file_size": 400

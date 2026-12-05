@@ -1,13 +1,13 @@
 # The rules check for this copy, from ai-rules ONBOARDING.md step 5.
 #
 # `scripts/rules.py check` fails when a generated target, a vendored core file or a declared override
-# no longer matches its source. Make this check required on `master`.
+# no longer matches its source. Make this check required on `develop` and `master`.
 name: Rules
 
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [develop, master]
 
 permissions:
   contents: read

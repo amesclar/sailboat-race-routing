@@ -34,11 +34,11 @@ placeholders from `rules.json`; it does not rewrite them.
 - **The ticket appears in the branch, the commit and the pull request.** The project key is
   `SCRUM`.
 - **Branch naming:** `feature/SCRUM-123-<description>` or `fix/SCRUM-123-<description>`,
-  created from an up-to-date `master`.
+  created from an up-to-date `develop`.
 - **Commit messages:** `SCRUM-123: <summary>` — the key, a colon, then what changed.
 - **Pull request titles:** `[SCRUM-123] <summary>`.
 - **Every change goes on a branch** and is merged through a pull request. Never commit directly to
-  `master` or `master`, not even for a one-line or rules-only change. If you notice uncommitted
+  `develop` or `master`, not even for a one-line or rules-only change. If you notice uncommitted
   work on either branch, create the branch first and commit there.
 - **Nothing is complete until the required checks pass.** Merge only when every check branch protection
   requires is green: rules check. Do not use an administrator bypass; if a bypass seems necessary,
@@ -52,9 +52,9 @@ placeholders from `rules.json`; it does not rewrite them.
 - **Delete the branch after its merge,** locally and on the remote, as part of completing the merge. Do
   not wait to be asked. Verify first that it is fully merged (`git merge-base --is-ancestor`, then
   `git branch -d`, never `-D`); if the check fails, report it and ask instead of forcing.
-- **Stacked pull requests:** retarget the dependent pull request to `master` before deleting the branch
+- **Stacked pull requests:** retarget the dependent pull request to `develop` before deleting the branch
   it was based on, or the merge closes it.
-- **Never delete** `master` or `master`.
+- **Never delete** `develop` or `master`.
 - **Estimate every ticket** with Fibonacci story points (1, 2, 3, 5, 8, 13) when you create it, and
   estimate a ticket you pick up that has none. Line count is an anchor, not the definition: weigh
   complexity, uncertainty and work that is not code. Split anything above 8 points.
@@ -87,7 +87,7 @@ The policy here is stack-blind. Which command runs is the stack profile's busine
   repository whose gate commands are unknown is not finished, whatever the code looks like.
 - **Run the same checks CI runs before you push.** The commands come from the stack profile
   (`.rules/stack.md`), not from memory.
-- **Branch protection is the enforcement.** `master` and `master` require the checks to pass;
+- **Branch protection is the enforcement.** `develop` and `master` require the checks to pass;
   do not push through them and do not use an administrator bypass without asking.
 - **Fix findings; do not hide them.** Never make a check pass by disabling it, lowering a coverage
   threshold or adding a blanket suppression. A suppression needs a one-line reason next to it, in the
@@ -180,15 +180,15 @@ CI gates the release, the review produces tickets.
 - **Release notes for every release,** one file per version, covering features, fixes, performance and
   rules, committed with the version bump. A release whose notes are missing is not a release.
 - **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
-- **Dependency updates ride the next release.** They merge into `master` like any other change, and
-  `master` deploys nothing.
+- **Dependency updates ride the next release.** They merge into `develop` like any other change, and
+  `develop` deploys nothing.
 - **A security fix may go straight to production:** cherry-pick the bump onto a
   `fix/SCRUM-123-<description>` branch from `master`, open the pull request against
   `master`, and cut a patch release so the image tag and the health endpoint stay traceable.
 - **Dependency updates are scheduled, grouped and reviewed:** a weekly bot opens pull requests against
-  `master`, routine minor and patch bumps grouped per ecosystem, a major version on its own. The queue is
+  `develop`, routine minor and patch bumps grouped per ecosystem, a major version on its own. The queue is
   read at review time rather than left to age.
-- **Deploys are deliberate.** Nothing deploys `master` automatically; a release is the only routine way
+- **Deploys are deliberate.** Nothing deploys `develop` automatically; a release is the only routine way
   production changes. A deploy from anywhere else is asked for by name, and the repository's deployment
   rule says where that is allowed.
 
@@ -249,11 +249,15 @@ with the real gates in the change that adds the first code, and propose that pro
 
 # Trunk
 
-- **Trunk is `master`.** It is also the release branch: there is one branch and one commit, and no
-  integration/release split to create. `rules.json` records both `trunk` and `release_branch` as
-  `master`; split the release branch out when the first tagged release needs it, not before.
-- **The history before this onboarding is pre-convention.** One commit, `Initial commit`, with no
-  ticket key and no pull request. That is the shape the repository was created in, not drift. The
-  convention starts at the onboarding epic in Jira; every change after it carries its ticket key.
-- **Why:** a fresh clone with no arguments lands on `master`, which holds the only maintained tree.
-  Nothing else exists to be stale.
+- **Trunk is `develop`; the release branch is `master`.** Every change branches from `develop` and
+  merges back into it through a pull request. `master` receives a release merge; work does not land
+  there.
+- **`develop` is the repository's default branch**, so a fresh clone with no arguments lands on the
+  maintained tree.
+- **The split exists from the start, on purpose.** The repository has no code yet; without the split the
+  first feature would land on the release branch and every release would need a branch cut from it.
+- **The history before this split is pre-convention:** one `Initial commit` with no ticket key and no
+  pull request, then the onboarding merge. That is the shape the repository was created in, not drift.
+  The convention starts at the onboarding epic in Jira; every change after it carries its ticket key.
+- **Why:** one integration branch takes many small merges; the release branch takes only reviewed
+  releases.
