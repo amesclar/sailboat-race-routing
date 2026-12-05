@@ -32,6 +32,7 @@ from app.models import (
     Run,
     Sail,
 )
+from app.pdf import PlanSource, pdf_document
 from app.polars import (
     ESTIMATE_SOURCE,
     GENERIC_CONFIDENCE,
@@ -471,6 +472,17 @@ def list_courses(leg_id: int, session: SessionDep) -> list[Course]:
     return list(leg.courses)
 
 
+def _dimensions(boat: BoatProfile) -> str:
+    """A boat's measurements as one line, naming only the ones the profile actually carries."""
+    parts = [
+        f"LOA {boat.loa_m:g} m" if boat.loa_m is not None else "",
+        f"beam {boat.beam_m:g} m" if boat.beam_m is not None else "",
+        f"draft {boat.draft_m:g} m" if boat.draft_m is not None else "",
+    ]
+    named = [part for part in parts if part]
+    return ", ".join(named) if named else "no dimensions recorded"
+
+
 class _Planning(NamedTuple):
     """Everything the plan routes need once the inputs have been checked and the table filtered."""
 
@@ -479,13 +491,15 @@ class _Planning(NamedTuple):
     boat: BoatProfile
     leg: Leg
     course: Course
+    polars: PolarSet
 
 
 def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
     """Check ownership, filter the crossover table, evaluate — the one path all three routes use.
 
-    The JSON plan, the GPX and the CSV call this, so a 404, a 409, a refused sail or a warning
-    cannot differ between what a reader sees on screen and what they load into a plotter.
+    The JSON plan, the GPX, the CSV and the PDF call this, so a 404, a 409, a refused sail or a
+    warning cannot differ between what a reader sees on screen and what they print or load into a
+    plotter.
     """
     leg = _leg(session, leg_id)
     boat = _boat(session, payload.boat_id)
@@ -520,7 +534,7 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
         )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    return _Planning(plan=plan, marks=marks, boat=boat, leg=leg, course=course)
+    return _Planning(plan=plan, marks=marks, boat=boat, leg=leg, course=course, polars=polars)
 
 
 @router.post("/legs/{leg_id}/plans", response_model=PlanOut)
@@ -542,17 +556,54 @@ def export_plan_gpx(leg_id: int, payload: PlanIn, session: SessionDep) -> Respon
     through `_plan_for`, so the two cannot describe different courses.
     """
     planning = _plan_for(session, leg_id, payload)
-    document = gpx_document(
-        planning.plan,
-        planning.marks,
-        boat_name=planning.boat.name,
-        course_name=planning.leg.name,
-        change_margin=payload.change_margin,
-    )
+    try:
+        document = gpx_document(
+            planning.plan,
+            planning.marks,
+            boat_name=planning.boat.name,
+            course_name=planning.leg.name,
+            change_margin=payload.change_margin,
+        )
+    except ValueError as error:
+        # A course the conservative GPX shape cannot hold is refused with the count, not trimmed.
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     return Response(
         content=document,
         media_type="application/gpx+xml",
         headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.gpx"'},
+    )
+
+
+@router.post("/legs/{leg_id}/plans.pdf", response_class=Response)
+def export_plan_pdf(leg_id: int, payload: PlanIn, session: SessionDep) -> Response:
+    """The same schedule as a printable plan: a cockpit sheet, then the plan behind it.
+
+    The margin printed is the one this request carried, not the default: a crew has to be able to
+    tell whether a sail change was suppressed by the threshold they chose.
+    """
+    planning = _plan_for(session, leg_id, payload)
+    source = PlanSource(
+        boat_name=planning.boat.name,
+        boat_dimensions=_dimensions(planning.boat),
+        course_name=planning.leg.name,
+        course_kind=planning.course.kind,
+        course_version=planning.course.version,
+        polar_name=planning.polars.name,
+        polar_source=planning.polars.source,
+        polar_confidence=planning.polars.confidence,
+        wind_from_deg=payload.conditions.wind_from_deg,
+        wind_knots=payload.conditions.wind_knots,
+        current_set_deg=payload.conditions.current_set_deg,
+        current_drift_knots=payload.conditions.current_drift_knots,
+        time_zone=planning.leg.event.time_zone,
+        change_margin=payload.change_margin,
+        generated_at=datetime.now(UTC),
+        rounding=tuple(mark.rounding for mark in planning.course.marks),
+    )
+    return Response(
+        content=pdf_document(planning.plan, planning.marks, source),
+        media_type="application/pdf",
+        headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.pdf"'},
     )
 
 

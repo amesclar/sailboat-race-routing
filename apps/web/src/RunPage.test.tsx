@@ -197,6 +197,44 @@ describe("RunPage", () => {
     expect(exportBody).toEqual(planBody);
   });
 
+  it("downloads the CSV from the route the API serves", async () => {
+    const { posted } = mockApi(ROUTES);
+    render(<RunPage />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("export-csv"));
+
+    await waitFor(() =>
+      expect(posted.some((call) => call.url === "/api/v1/legs/5/plans.csv")).toBe(true),
+    );
+  });
+
+  it("offers the printable plan only once a plan exists", async () => {
+    mockApi(ROUTES);
+    render(<RunPage />);
+
+    await screen.findByTestId("sample-course");
+    expect(screen.queryByTestId("export-pdf")).not.toBeInTheDocument();
+
+    await drawAndPlan();
+    expect(screen.getByRole("button", { name: /printable plan \(pdf\)/i })).toBeEnabled();
+  });
+
+  it("posts the printable plan the same body that produced the schedule", async () => {
+    const { posted } = mockApi(ROUTES);
+    render(<RunPage />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("export-pdf"));
+
+    await waitFor(() =>
+      expect(posted.some((call) => call.url === "/api/v1/legs/5/plans.pdf")).toBe(true),
+    );
+    const planBody = posted.find((call) => call.url === "/api/v1/legs/5/plans")?.body;
+    const exportBody = posted.find((call) => call.url === "/api/v1/legs/5/plans.pdf")?.body;
+    expect(exportBody).toEqual(planBody);
+  });
+
   it("renders the API's refusal in the alert panel", async () => {
     mockApi((method, url) =>
       method === "POST" && url === "/api/v1/legs/5/plans"

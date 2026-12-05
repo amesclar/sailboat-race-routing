@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+
+import pytest
 
 from app.evaluate import Plan, PlannedLeg
 from app.exports import (
     CSV_COLUMNS,
+    MAX_GPX_WAYPOINTS,
     csv_document,
     format_number,
     format_time,
@@ -119,3 +123,36 @@ def test_a_plan_with_no_warnings_says_none() -> None:
     )
     assert "warnings: none" in document
     assert "sail-change margin: 3.5%" in document
+
+
+def test_a_course_past_the_gpx_limit_is_refused() -> None:
+    """The limit is enforced where the file is written, with the count in the message."""
+    marks = tuple((f"Mark {index}", 48.5, -122.9) for index in range(MAX_GPX_WAYPOINTS + 1))
+    legs = tuple(
+        replace(_leg(1), index=index, arrived_at=START + timedelta(minutes=index))
+        for index in range(1, MAX_GPX_WAYPOINTS + 1)
+    )
+    with pytest.raises(ValueError, match=f"at most {MAX_GPX_WAYPOINTS} waypoints"):
+        gpx_document(
+            _plan(*legs),
+            marks,
+            boat_name="Margaret II",
+            course_name="Day one",
+            change_margin=0.02,
+        )
+
+
+def test_a_label_a_plotter_cannot_hold_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future label longer than eight characters must fail here, not on the water."""
+    monkeypatch.setattr(
+        "app.exports.waypoint_labels",
+        lambda names: [f"WAYPOINT-NUMBER-{index}" for index in range(1, len(names) + 1)],
+    )
+    with pytest.raises(ValueError, match="8 characters"):
+        gpx_document(
+            _plan(_leg(1)),
+            MARKS,
+            boat_name="Margaret II",
+            course_name="Day one",
+            change_margin=0.02,
+        )

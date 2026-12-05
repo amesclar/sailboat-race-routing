@@ -11,6 +11,15 @@ const CONFIDENCE_NOTE: Record<PolarSet["confidence"], string> = {
   estimated: "estimate — not verified",
 };
 
+/** The three files a plan leaves as. All take the body that produced this table. */
+export type ExportFormat = "gpx" | "csv" | "pdf";
+
+const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
+  { format: "gpx", label: "Download GPX", testId: "export-gpx" },
+  { format: "csv", label: "Download CSV", testId: "export-csv" },
+  { format: "pdf", label: "Printable plan (PDF)", testId: "export-pdf" },
+];
+
 export function Schedule({
   plan,
   polar,
@@ -21,7 +30,7 @@ export function Schedule({
   plan: Plan;
   polar: PolarSet | null;
   marginPercent: string;
-  onExport: (format: "gpx" | "csv") => void;
+  onExport: (format: ExportFormat) => void;
   exporting?: boolean;
 }) {
   const course = courseWarnings(plan);
@@ -114,12 +123,17 @@ export function Schedule({
       </p>
 
       <div className="schedule-actions">
-        <button type="button" disabled={exporting} onClick={() => onExport("gpx")}>
-          Download GPX
-        </button>
-        <button type="button" disabled={exporting} onClick={() => onExport("csv")}>
-          Download CSV
-        </button>
+        {EXPORTS.map(({ format, label, testId }) => (
+          <button
+            key={format}
+            type="button"
+            disabled={exporting}
+            data-testid={testId}
+            onClick={() => onExport(format)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
     </section>
   );

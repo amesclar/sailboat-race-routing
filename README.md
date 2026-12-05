@@ -13,10 +13,11 @@ held in San Juan County over 7–8 November 2026.
 persists the domain model (boats and their sails, polar sets, events, legs, courses and runs pinned
 to their inputs) and plans a leg from a track and one hand-entered wind and current. The web page
 draws the course mark by mark on the map, shows the boat polar, turns the entered conditions into a
-timed schedule with a sail per leg — and that schedule leaves as GPX 1.1 or CSV. What is missing is
-the rest of the promise: the route is not optimised, the conditions are entered rather than fetched,
-and there is no printable plan. The prioritised increments, their estimates and their dependencies
-live in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
+timed schedule with a sail per leg — and that schedule leaves as GPX 1.1, CSV or a printable PDF
+whose first page is a cockpit sheet. What is missing is the rest of the promise: the route is not
+optimised and the conditions are entered rather than fetched. The prioritised increments, their
+estimates and their dependencies live in epic
+[SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
 ## What it will do
 
@@ -75,7 +76,8 @@ docker compose up --build
   inventory, polar sets (imported from CSV or Excel with a column mapping, seeded with the generic
   J/120 table, or estimated from hull dimensions, each carrying its source and confidence), events
   with legs, courses, plans (a given track walked with one hand-entered wind and current, giving a
-  sail and an arrival time per leg) and their GPX 1.1 and CSV exports, and runs that pin the values
+  sail and an arrival time per leg) and their GPX 1.1, CSV and printable-PDF exports, and runs that
+  pin the values
   they were planned from and export to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.

@@ -69,6 +69,27 @@ official GPX 1.1 schema vendored at `apps/api/tests/schemas/gpx.xsd` (topografix
 2026-12-05, sha256 recorded beside it), with `xmlschema` pinned as a development dependency. A
 flagged leg appears in the CSV's column and in the GPX track description, never dropped.
 
+## The printed plan
+
+`app/pdf.py` renders the same plan as a PDF (`POST /v1/legs/<leg>/plans.pdf`, one body, one
+evaluation): page 1 is the cockpit sheet — waypoint sequence and sail changes only, black on white,
+type shrinking from 15 pt for six marks to 8.5 pt at fourteen so it stays on one side of A4, and
+continuing overleaf with every mark rather than dropping one if the course is longer. Pages 2+ carry
+the summary, the conditions with their provenance, the waypoint table with rounding instructions,
+the segment sail plan, the warnings, the assumptions and a source-and-time block.
+
+**The margin printed is the one the request used**, taken from `change_margin` rather than the
+default, because a schedule that suppressed a sail change at 7.5 % looks identical to one planned at
+2 % unless the sheet says which. A flagged leg is marked in its row and spelled out below the
+table on the full pages. `reportlab` is pinned, `pypdf` is the pinned dev dependency that reads the
+rendered pages back in the tests, and the mypy override for `reportlab.*` carries its reason in
+`pyproject.toml` (the package ships no types; the tests assert the output instead).
+
+**The GPX carries the conservative shape**: names match `[A-Za-z0-9_]{1,8}`, and a course longer than
+`MAX_GPX_WAYPOINTS` (100) is refused with a 422 naming the limit and the count, never trimmed. The
+chartplotter is not chosen yet, so no device profile is invented and the limit lives in one constant;
+the readable mark names travel in the PDF.
+
 ## The run page
 
 `apps/web` has no router: one page, `RunPage`, owns the single request body a plan is made from. The

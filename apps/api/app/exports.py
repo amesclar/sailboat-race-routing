@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -29,6 +30,16 @@ if TYPE_CHECKING:
 
 GPX_NAMESPACE = "http://www.topografix.com/GPX/1/1"
 GPX_CREATOR = "sailboat-race-routing"
+
+# No chartplotter profile is built (SCRUM-608): the owner has not chosen a device and its limits are
+# unknown, so the safe side of every plotter is taken until one is. A course longer than this is
+# refused with the count rather than truncated, because a plotter that silently lost a mark would be
+# worse than one that never received the file. The readable mark names travel in the PDF.
+MAX_GPX_WAYPOINTS = 100
+
+# What a plotter can be relied on to hold: ASCII, short. `WP01`..`WP100` already satisfy it; the
+# check is here so a future label change cannot break the file quietly.
+GPX_NAME = re.compile(r"[A-Za-z0-9_]{1,8}\Z")
 
 CSV_COLUMNS: tuple[str, ...] = (
     "time",
@@ -89,6 +100,17 @@ def gpx_document(
     visible here rather than dropped, because the file is what someone sails from.
     """
     labels = waypoint_labels([name for name, _, _ in marks])
+    if len(labels) > MAX_GPX_WAYPOINTS:
+        raise ValueError(
+            f"a GPX export carries at most {MAX_GPX_WAYPOINTS} waypoints and this course has "
+            f"{len(labels)}"
+        )
+    for label in labels:
+        if not GPX_NAME.match(label):
+            raise ValueError(
+                f"the waypoint name {label!r} is not ASCII letters, digits or underscore within "
+                "8 characters"
+            )
     root = ElementTree.Element(
         f"{{{GPX_NAMESPACE}}}gpx",
         {"version": "1.1", "creator": GPX_CREATOR},
