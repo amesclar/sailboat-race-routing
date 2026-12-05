@@ -1,0 +1,337 @@
+"""The JSON API: boats, their inventory and polars, events, courses and pinned runs.
+
+Every route works inside one transaction (`get_session`), and every route that names more than one
+object checks the relation between them: a polar set must belong to the boat being planned, a
+course must belong to the leg being planned. A payload that names something it does not own is
+refused with 409 rather than quietly used.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import session_scope
+from app.models import (
+    BoatProfile,
+    Course,
+    Event,
+    Leg,
+    Mark,
+    PolarPoint,
+    PolarSet,
+    Run,
+    Sail,
+)
+from app.schemas import (
+    BoatIn,
+    BoatOut,
+    BoatPatch,
+    CourseIn,
+    CourseOut,
+    EventIn,
+    EventOut,
+    PolarSetIn,
+    PolarSetOut,
+    RunDocument,
+    RunIn,
+    RunOut,
+    SailIn,
+    SailOrder,
+    SailOut,
+)
+
+router = APIRouter(prefix="/v1", tags=["race planning"])
+
+
+def get_session(request: Request) -> Iterator[Session]:
+    """One transaction per request: commit when the handler returns, roll back when it raises."""
+    with session_scope(request.app.state.session_factory) as session:
+        yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def _boat(session: Session, boat_id: int) -> BoatProfile:
+    boat = session.get(BoatProfile, boat_id)
+    if boat is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"boat {boat_id} not found")
+    return boat
+
+
+def _leg(session: Session, leg_id: int) -> Leg:
+    leg = session.get(Leg, leg_id)
+    if leg is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"leg {leg_id} not found")
+    return leg
+
+
+def _run(session: Session, run_id: int) -> Run:
+    run = session.get(Run, run_id)
+    if run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"run {run_id} not found")
+    return run
+
+
+def _sail(boat: BoatProfile, sail_id: int) -> Sail:
+    for sail in boat.sails:
+        if sail.id == sail_id:
+            return sail
+    raise HTTPException(status.HTTP_404_NOT_FOUND, f"sail {sail_id} is not on boat {boat.id}")
+
+
+def _course_for(session: Session, course_id: int, leg: Leg) -> Course:
+    course = session.get(Course, course_id)
+    if course is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"course {course_id} not found")
+    if course.leg_id != leg.id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"course {course.id} does not belong to leg {leg.id}",
+        )
+    return course
+
+
+def _polars_for(session: Session, polar_set_id: int, boat: BoatProfile) -> PolarSet:
+    polars = session.get(PolarSet, polar_set_id)
+    if polars is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"polar set {polar_set_id} not found")
+    if polars.boat_profile_id != boat.id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"polar set {polars.id} does not belong to boat {boat.id}",
+        )
+    return polars
+
+
+@router.post("/boats", response_model=BoatOut, status_code=status.HTTP_201_CREATED)
+def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
+    """Create a boat; its inventory starts from the default sails."""
+    boat = BoatProfile.create(
+        payload.name,
+        loa_m=payload.loa_m,
+        beam_m=payload.beam_m,
+        draft_m=payload.draft_m,
+    )
+    session.add(boat)
+    # Flushed here, not left to the transaction's commit: the response is serialised before the
+    # dependency closes, and an unflushed row has no id to serialise.
+    session.flush()
+    return boat
+
+
+@router.get("/boats", response_model=list[BoatOut])
+def list_boats(session: SessionDep) -> list[BoatProfile]:
+    """Every boat, oldest first."""
+    return list(session.scalars(select(BoatProfile).order_by(BoatProfile.id)))
+
+
+@router.get("/boats/{boat_id}", response_model=BoatOut)
+def read_boat(boat_id: int, session: SessionDep) -> BoatProfile:
+    """One boat and its inventory."""
+    return _boat(session, boat_id)
+
+
+@router.patch("/boats/{boat_id}", response_model=BoatOut)
+def update_boat(boat_id: int, payload: BoatPatch, session: SessionDep) -> BoatProfile:
+    """Change a boat's details; every edit bumps its version, so later runs see a new one."""
+    boat = _boat(session, boat_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        if value is not None:
+            setattr(boat, field, value)
+    boat.version += 1
+    session.flush()
+    return boat
+
+
+@router.delete("/boats/{boat_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_boat(boat_id: int, session: SessionDep) -> Response:
+    """Remove a boat, its inventory and its polar sets. Saved runs keep their pins."""
+    session.delete(_boat(session, boat_id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/boats/{boat_id}/sails", response_model=SailOut, status_code=status.HTTP_201_CREATED)
+def add_sail(boat_id: int, payload: SailIn, session: SessionDep) -> Sail:
+    """Add a sail to the inventory, after the ones already there."""
+    boat = _boat(session, boat_id)
+    sail = Sail(name=payload.name, position=len(boat.sails))
+    boat.sails.append(sail)
+    boat.version += 1
+    session.flush()
+    return sail
+
+
+@router.patch("/boats/{boat_id}/sails/{sail_id}", response_model=SailOut)
+def rename_sail(boat_id: int, sail_id: int, payload: SailIn, session: SessionDep) -> Sail:
+    """Rename a sail; its position is unchanged."""
+    boat = _boat(session, boat_id)
+    sail = _sail(boat, sail_id)
+    sail.name = payload.name
+    boat.version += 1
+    return sail
+
+
+@router.delete("/boats/{boat_id}/sails/{sail_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_sail(boat_id: int, sail_id: int, session: SessionDep) -> Response:
+    """Remove a sail from the inventory."""
+    boat = _boat(session, boat_id)
+    boat.sails.remove(_sail(boat, sail_id))
+    boat.version += 1
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/boats/{boat_id}/sails/order", response_model=list[SailOut])
+def reorder_sails(boat_id: int, payload: SailOrder, session: SessionDep) -> list[Sail]:
+    """Set the inventory order; the payload must name every sail of the boat exactly once."""
+    boat = _boat(session, boat_id)
+    by_id = {sail.id: sail for sail in boat.sails}
+    if set(payload.ids) != set(by_id) or len(payload.ids) != len(by_id):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"ids must name every sail of boat {boat.id} exactly once",
+        )
+    for position, sail_id in enumerate(payload.ids):
+        by_id[sail_id].position = position
+    boat.version += 1
+    return [by_id[sail_id] for sail_id in payload.ids]
+
+
+@router.post(
+    "/boats/{boat_id}/polar-sets",
+    response_model=PolarSetOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_polar_set(boat_id: int, payload: PolarSetIn, session: SessionDep) -> PolarSet:
+    """Attach a polar table to a boat, labelled with its source and confidence."""
+    boat = _boat(session, boat_id)
+    polars = PolarSet(
+        name=payload.name,
+        source=payload.source,
+        confidence=payload.confidence,
+        points=[
+            PolarPoint(
+                twa_deg=point.twa_deg,
+                tws_knots=point.tws_knots,
+                speed_knots=point.speed_knots,
+            )
+            for point in payload.points
+        ],
+    )
+    boat.polar_sets.append(polars)
+    session.flush()
+    return polars
+
+
+@router.post("/events", response_model=EventOut, status_code=status.HTTP_201_CREATED)
+def create_event(payload: EventIn, session: SessionDep) -> Event:
+    """Create a race weekend with its legs."""
+    event = Event(
+        name=payload.name,
+        starts_on=payload.starts_on,
+        time_zone=payload.time_zone,
+        legs=[
+            Leg(number=leg.number, name=leg.name, starts_at=leg.starts_at) for leg in payload.legs
+        ],
+    )
+    session.add(event)
+    session.flush()
+    return event
+
+
+@router.get("/events", response_model=list[EventOut])
+def list_events(session: SessionDep) -> list[Event]:
+    """Every event, oldest first."""
+    return list(session.scalars(select(Event).order_by(Event.id)))
+
+
+@router.post(
+    "/legs/{leg_id}/courses", response_model=CourseOut, status_code=status.HTTP_201_CREATED
+)
+def create_course(leg_id: int, payload: CourseIn, session: SessionDep) -> Course:
+    """Add a course to a leg: the published one, or the one the crew confirmed on the map."""
+    leg = _leg(session, leg_id)
+    course = Course(
+        kind=payload.kind,
+        source_quote=payload.source_quote,
+        marks=[
+            Mark(
+                name=mark.name,
+                latitude=mark.latitude,
+                longitude=mark.longitude,
+                rounding=mark.rounding,
+                position=mark.position,
+            )
+            for mark in payload.marks
+        ],
+    )
+    leg.courses.append(course)
+    session.flush()
+    return course
+
+
+@router.post("/runs", response_model=RunOut, status_code=status.HTTP_201_CREATED)
+def create_run(payload: RunIn, session: SessionDep) -> Run:
+    """Save a named run, pinned to the boat, polar set and course it was planned from."""
+    leg = _leg(session, payload.leg_id)
+    boat = _boat(session, payload.boat_id)
+    polars = _polars_for(session, payload.polar_set_id, boat)
+    course = _course_for(session, payload.course_id, leg)
+
+    run = Run.plan(payload.name, leg=leg, boat=boat, polars=polars, course=course)
+    session.add(run)
+    session.flush()
+    return run
+
+
+@router.get("/runs", response_model=list[RunOut])
+def list_runs(session: SessionDep) -> list[Run]:
+    """Every saved run, oldest first."""
+    return list(session.scalars(select(Run).order_by(Run.id)))
+
+
+@router.get("/runs/{run_id}", response_model=RunOut)
+def read_run(run_id: int, session: SessionDep) -> Run:
+    """One saved run and the values it pinned."""
+    return _run(session, run_id)
+
+
+@router.delete("/runs/{run_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_run(run_id: int, session: SessionDep) -> Response:
+    """Remove a saved run."""
+    session.delete(_run(session, run_id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/runs/{run_id}/export", response_model=RunDocument)
+def export_run(run_id: int, session: SessionDep) -> RunDocument:
+    """Write a run out as a file: its name and the values it pinned, unchanged."""
+    run = _run(session, run_id)
+    return RunDocument(name=run.name, exported_at=datetime.now(UTC), pins=run.pins)
+
+
+@router.post(
+    "/legs/{leg_id}/runs/import",
+    response_model=RunOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def import_run(leg_id: int, payload: RunDocument, session: SessionDep) -> Run:
+    """Read a run back in beside the leg it is planned for, keeping its name and its pins."""
+    leg = _leg(session, leg_id)
+    run = Run(name=payload.name, leg=leg, pins=payload.pins)
+    session.add(run)
+    session.flush()
+    return run
+
+
+@router.get("/legs/{leg_id}/courses", response_model=list[CourseOut])
+def list_courses(leg_id: int, session: SessionDep) -> list[Course]:
+    """The courses of one leg, published and verified alike."""
+    leg = _leg(session, leg_id)
+    return list(leg.courses)
