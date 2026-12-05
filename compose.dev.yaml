@@ -1,0 +1,55 @@
+# The development overlay: `docker compose -f compose.yaml -f compose.dev.yaml up api web-dev`,
+# or simply `./dev up`.
+#
+# It is a separate file on purpose. A `compose.override.yaml` would load automatically and change
+# what CI's `stack smoke test` runs; this one is opted into by name, and `docker compose up` on its
+# own still builds and runs exactly what a release does.
+#
+# What it buys: an edit costs a reload, not a rebuild. The API container runs uvicorn with --reload
+# over a bind-mounted `apps/api/app`, and Vite serves the front end with HMR from port 5173 instead
+# of nginx serving a bundle from 8080.
+name: sailboat-race-routing
+
+services:
+  api:
+    volumes:
+      - api-data:/data
+      # The image's copy of the package is replaced by the working tree, so a save is visible.
+      - ./apps/api/app:/app/app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    develop:
+      watch:
+        # `docker compose watch` syncs saves into the running container and restarts uvicorn.
+        - action: sync+restart
+          path: ./apps/api/app
+          target: /app/app
+
+  # The front end in development mode. `web` (nginx over the built bundle) stays in the base file
+  # for the production-shaped stack; start this one instead when you are editing the UI.
+  web-dev:
+    image: node:24.22.1-alpine
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -d node_modules/vite ]; then
+          npm ci --no-audit --no-fund
+        fi
+        exec npm run dev -- --host 0.0.0.0 --port 5173
+    environment:
+      # Vite proxied the API to 127.0.0.1 on the host; inside the compose network it is the
+      # `api` service. vite.config.ts reads this.
+      VITE_API_TARGET: http://api:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/web:/app
+      # A named volume keeps the installed tree off the host and survives a restart.
+      - web-modules:/app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  web-modules:

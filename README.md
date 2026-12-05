@@ -77,11 +77,29 @@ docker compose up --build
 Nothing in the stack calls the internet: the placeholder map has no tile source, and the fixtures
 service stands in for the documents and the weather archive.
 
-Without Docker, the two halves run on their own:
+## The development loop
+
+`./dev` is the entry point, and it exists because the quickest loop should also be the easiest to
+type:
+
+| Command | What it runs | Rebuild on an edit? |
+| --- | --- | --- |
+| `./dev api` | the API on the host, `uvicorn --reload`, port 8000 | no |
+| `./dev web` | the Vite dev server on the host, port 5173, proxying to the API | no |
+| `./dev up` | the API and Vite in containers, source bind-mounted, `--reload` and HMR | no |
+| `./dev watch` | the same, syncing saves into the running containers (Compose 2.22+) | no |
+| `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
+
+Only `./dev stack` bakes the source into an image. The overlay it leaves out, `compose.dev.yaml`,
+is loaded by name (`docker compose -f compose.yaml -f compose.dev.yaml`) rather than as
+`compose.override.yaml`, so a plain `docker compose up` and the CI smoke test still run exactly what
+a release runs.
+
+Without Docker at all, the two halves run on their own:
 
 ```sh
-uv --directory apps/api sync && uv --directory apps/api run uvicorn app.main:app --reload
-npm --prefix apps/web install && npm --prefix apps/web run dev
+uv --directory apps/api sync && ./dev api      # or: uv --directory apps/api run uvicorn app.main:app --reload
+npm --prefix apps/web install && ./dev web     # or: npm --prefix apps/web run dev
 ```
 
 ## Gates
