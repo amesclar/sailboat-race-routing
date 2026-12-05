@@ -9,8 +9,9 @@ Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/r
 held in San Juan County over 7–8 November 2026.
 
 **Status: skeleton.** The repository holds the documents, the decision record
-([ADR 0001](docs/adr/0001-v1-decisions.md)), and a running but empty application: an API that
-answers a health check and a web page with a placeholder map. The planned route, the conditions,
+([ADR 0001](docs/adr/0001-v1-decisions.md)), and a running but shallow application: an API that
+answers a health check and persists the domain model (boats and their sails, polar sets, events,
+legs, courses and runs pinned to their inputs), and a web page with a placeholder map. The planned route, the conditions,
 the sail plan and the exports do not exist yet. The prioritised increments, their estimates and
 their dependencies live in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
