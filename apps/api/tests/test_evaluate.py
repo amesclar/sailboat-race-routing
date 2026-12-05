@@ -14,6 +14,7 @@ from app.evaluate import (
     bearing_deg,
     distance_nm,
     evaluate,
+    rules_for_inventory,
 )
 from app.polars import PolarTable, generic_j120
 
@@ -246,3 +247,36 @@ def test_a_leg_past_the_downwind_edge_names_the_edge_it_used() -> None:
     assert leg.outside_range is True
     assert leg.twa_deg > 150.0
     assert any("nearest edge" in warning for warning in plan.warnings)
+
+
+def test_a_supplied_rule_naming_an_absent_sail_is_refused() -> None:
+    """A table someone wrote down is a statement about this boat: a missing sail is a mistake."""
+    rules = (SailRule("Code zero", 0.0, 180.0, 0.0, 60.0, 1.0),)
+    with pytest.raises(ValueError, match="'Code zero'"):
+        rules_for_inventory(rules, ["Mainsail", "Genoa 3"], require_all=True)
+
+
+def test_the_default_table_keeps_only_the_sails_on_board() -> None:
+    """A boat with two of the eight sails plans with the rules for those two, in table order."""
+    kept = rules_for_inventory(DEFAULT_RULES, ["Mainsail", "Genoa 3"])
+    assert [rule.sail for rule in kept] == ["Mainsail", "Genoa 3", "Genoa 3"]
+
+
+def test_a_table_with_nothing_in_common_is_refused_even_when_not_strict() -> None:
+    """Filtering that keeps nothing is a refusal, not a plan with no sails."""
+    rules = (SailRule("Code zero", 0.0, 180.0, 0.0, 60.0, 1.0),)
+    with pytest.raises(ValueError, match="inventory is Mainsail"):
+        rules_for_inventory(rules, ["Mainsail"])
+
+
+def test_an_empty_inventory_is_refused() -> None:
+    """A boat with no sails on its profile cannot be given one."""
+    with pytest.raises(ValueError, match="carries no sails"):
+        rules_for_inventory(DEFAULT_RULES, ["", "   "])
+
+
+def test_sail_names_match_case_and_whitespace() -> None:
+    """A crew's ` Genoa 3 ` and a certificate's `genoa 3` are the same sail."""
+    rules = (SailRule(" Genoa 3 ", 0.0, 180.0, 0.0, 60.0, 1.0),)
+    kept = rules_for_inventory(rules, ["genoa 3"])
+    assert [rule.sail for rule in kept] == [" Genoa 3 "]

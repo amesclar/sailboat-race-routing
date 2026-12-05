@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import session_scope
-from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate
+from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
 from app.models import (
     BoatProfile,
     Course,
@@ -485,12 +485,19 @@ def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
     table = PolarTable.from_points(
         (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
     )
-    rules = (
+    supplied = (
         tuple(SailRule(**rule.model_dump()) for rule in payload.crossover)
         if payload.crossover
-        else DEFAULT_RULES
+        else None
     )
     try:
+        # A table the caller wrote down must fit this boat exactly; the class default is filtered
+        # down to what is on board, so a boat carrying three of the eight sails can still plan.
+        rules = rules_for_inventory(
+            DEFAULT_RULES if supplied is None else supplied,
+            [sail.name for sail in boat.sails],
+            require_all=supplied is not None,
+        )
         return evaluate(
             [(mark.name, mark.latitude, mark.longitude) for mark in course.marks],
             table,

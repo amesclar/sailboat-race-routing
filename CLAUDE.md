@@ -244,7 +244,10 @@ bearing only** — the track is given, so cross-track set has nothing steering a
 that cannot be made good is refused by name rather than given an arrival time, a leg outside the
 polar's grid keeps the clamped speed and carries a warning, and a leg closer to the wind than the
 table's edge says plainly that it needs a tack as drawn. The default table is a starting order, not
-a fitted one.
+a fitted one. Either way the table is checked against the boat's inventory: a table the caller
+writes down must name sails the boat carries — a rule naming a `Code zero` it does not own is
+refused by name, listing the inventory — while the class default is filtered down to the sails
+on board, so a boat without kites still plans. Names are compared, not sail types.
 
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in
