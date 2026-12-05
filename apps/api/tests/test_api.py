@@ -1335,8 +1335,8 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
             {"at": "2026-11-07T22:00:00Z", "from_deg": 90.0, "knots": 20.0},
         ],
         "current": [
-            {"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.5},
-            {"at": "2026-11-07T22:00:00Z", "set_deg": 0.0, "drift_knots": 0.5},
+            {"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.2},
+            {"at": "2026-11-07T22:00:00Z", "set_deg": 90.0, "drift_knots": 0.8},
         ],
     }
 
@@ -1344,6 +1344,11 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
     assert len(plan["legs"]) == 2
     assert plan["legs"][0]["tws_knots"] == 8.0
     assert plan["legs"][1]["tws_knots"] > 8.0
+    # The sampled direction and current travel with the leg, not only as TWS and TWA.
+    assert plan["legs"][0]["wind_from_deg"] == 90.0
+    assert plan["legs"][0]["current_set_deg"] == 0.0
+    assert plan["legs"][0]["current_drift_knots"] == 0.2
+    assert plan["legs"][1]["current_drift_knots"] > 0.2
     assert any("Each leg is sampled from the series" in warning for warning in plan["warnings"])
 
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))

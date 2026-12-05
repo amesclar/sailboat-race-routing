@@ -38,8 +38,11 @@ wherever it appears.
 
 ## The fixed-track evaluator
 
-`app/evaluate.py` turns a given track into a schedule: one wind vector and one current vector in,
-a leg-by-leg schedule out (`POST /v1/legs/<leg>/plans`). Each leg resolves the current **along its
+`app/evaluate.py` turns a given track into a schedule: a wind and current series in (or one vector
+when nothing was fetched), sampled at each leg's start, a leg-by-leg schedule out
+(`POST /v1/legs/<leg>/plans`). Each leg carries the direction the wind blew from and the set and
+drift of the current it was walked on, so the JSON, the screen and the sheet show what moved that
+leg rather than only the gun reading. Each leg resolves the current **along its
 bearing only** — the track is given, so cross-track set has nothing steering against it — and TWA is
 `|bearing − wind_from|` wrapped to 0–180. The sail comes from an ordered crossover table whose
 `factor` scales the polar speed; a sail changes only when the new one beats the one in force by
@@ -77,8 +80,8 @@ type shrinking from 15 pt for six marks to 8.5 pt at fourteen so it stays on one
 continuing overleaf with every mark rather than dropping one if the course is longer. Pages 2+ carry
 the summary, the conditions with their provenance — headed "Conditions at the start" and labelled
 as the gun reading when the plan sampled a series at each leg, so one vector is never read as the
-whole plan's weather — the waypoint table with rounding instructions, the segment sail plan, the
-warnings, the assumptions and a source-and-time block.
+whole plan's weather — the waypoint table with rounding instructions, the segment sail plan with each leg's sampled wind direction, current, TWS and TWA, the warnings,
+the assumptions and a source-and-time block.
 
 **The margin printed is the one the request used**, taken from `change_margin` rather than the
 default, because a schedule that suppressed a sail change at 7.5 % looks identical to one planned at

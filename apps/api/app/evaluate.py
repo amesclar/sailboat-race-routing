@@ -173,6 +173,9 @@ class PlannedLeg:
     distance_nm: float
     twa_deg: float
     tws_knots: float
+    wind_from_deg: float
+    current_set_deg: float
+    current_drift_knots: float
     boat_speed_knots: float
     ground_speed_knots: float
     sail: str
@@ -364,6 +367,9 @@ def evaluate(
                 distance_nm=round(leg_distance, 4),
                 twa_deg=round(twa, 2),
                 tws_knots=round(tws, 2),
+                wind_from_deg=round(leg_conditions.wind_from_deg, 2),
+                current_set_deg=round(leg_conditions.current_set_deg, 2),
+                current_drift_knots=round(leg_conditions.current_drift_knots, 2),
                 boat_speed_knots=round(boat_speed, 3),
                 ground_speed_knots=round(ground_speed, 3),
                 sail=in_force.sail,
