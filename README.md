@@ -72,7 +72,9 @@ docker compose up --build
 - the JSON API is under <http://localhost:8000/v1> (proxied at `/api/v1`): boats and their sail
   inventory, polar sets (imported from CSV or Excel with a column mapping, seeded with the generic
   J/120 table, or estimated from hull dimensions, each carrying its source and confidence), events
-  with legs, courses, and runs that pin the values they were planned from and export to a document;
+  with legs, courses, plans (a given track walked with one hand-entered wind and current, giving a
+  sail and an arrival time per leg), and runs that pin the values they were planned from and export
+  to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.
 

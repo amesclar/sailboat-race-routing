@@ -233,6 +233,19 @@ first version multiplied hull speed by a hand-picked fraction per angle and came
 against the class polar, so it was replaced rather than shipped slow. It is labelled `estimated`
 wherever it appears.
 
+## The fixed-track evaluator
+
+`app/evaluate.py` turns a given track into a schedule: one wind vector and one current vector in,
+a leg-by-leg schedule out (`POST /v1/legs/<leg>/plans`). Each leg resolves the current **along its
+bearing only** — the track is given, so cross-track set has nothing steering against it — and TWA is
+`|bearing − wind_from|` wrapped to 0–180. The sail comes from an ordered crossover table whose
+`factor` scales the polar speed; a sail changes only when the new one beats the one in force by
+`change_margin` (2%), which is the change penalty, so two rules a hundredth apart never flap. A leg
+that cannot be made good is refused by name rather than given an arrival time, a leg outside the
+polar's grid keeps the clamped speed and carries a warning, and a leg closer to the wind than the
+table's edge says plainly that it needs a tack as drawn. The default table is a starting order, not
+a fitted one.
+
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in
 the other; a gate CI runs in a different form than this page describes is the bug this profile

@@ -579,3 +579,212 @@ def test_a_polar_import_with_a_wrong_mapping_names_the_row(client: TestClient) -
     )
     assert response.status_code == 400
     assert "header row 8" in response.json()["detail"]
+
+
+def _plan_body(course_id: int, boat_id: int, polar_set_id: int) -> dict[str, Any]:
+    """One plan request: a posted course, the seeded polar and a beam reach in a northerly."""
+    return {
+        "course_id": course_id,
+        "boat_id": boat_id,
+        "polar_set_id": polar_set_id,
+        "starts_at": "2026-11-07T16:00:00+00:00",
+        "conditions": {
+            "wind_from_deg": 90.0,
+            "wind_knots": 12.0,
+            "current_set_deg": 0.0,
+            "current_drift_knots": 0.5,
+        },
+    }
+
+
+def _seeded(client: TestClient, boat_id: int) -> dict[str, Any]:
+    response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+def test_a_leg_is_planned_from_a_course_polar_and_two_vectors(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+
+    response = client.post(
+        f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], boat["id"], polars["id"])
+    )
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["course_kind"] == "verified"
+    assert len(plan["legs"]) == 1
+    leg_plan = plan["legs"][0]
+    assert leg_plan["sail"]
+    assert leg_plan["arrived_at"] > leg_plan["started_at"]
+    assert plan["duration_seconds"] > 0
+    assert not any("not verified" in warning for warning in plan["warnings"])
+
+
+def test_an_official_course_plans_with_a_warning(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"], kind="official")
+    polars = _seeded(client, boat["id"])
+
+    plan = client.post(
+        f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], boat["id"], polars["id"])
+    ).json()
+    assert plan["course_kind"] == "official"
+    assert any("not verified by the crew" in warning for warning in plan["warnings"])
+
+
+def test_a_custom_crossover_table_is_used(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["crossover"] = [
+        {
+            "sail": "Test kite",
+            "twa_min": 0.0,
+            "twa_max": 180.0,
+            "tws_min": 0.0,
+            "tws_max": 60.0,
+            "factor": 1.0,
+        }
+    ]
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert [leg_plan["sail"] for leg_plan in plan["legs"]] == ["Test kite"]
+
+
+def test_planning_unknown_things_is_a_404(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+
+    assert (
+        client.post(
+            "/v1/legs/9999/plans", json=_plan_body(course["id"], boat["id"], polars["id"])
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/v1/legs/{leg['id']}/plans", json=_plan_body(9999, boat["id"], polars["id"])
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], 9999, polars["id"])
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], boat["id"], 9999)
+        ).status_code
+        == 404
+    )
+
+
+def test_a_plan_naming_what_it_does_not_own_is_a_409(client: TestClient) -> None:
+    first = _boat(client, "Margaret II")
+    second = _boat(client, "Selkie")
+    event = _event(client)
+    first_leg = event["legs"][0]["id"]
+    other_course = _course(client, event["legs"][1]["id"])
+    own_polars = _seeded(client, first["id"])
+
+    wrong_course = client.post(
+        f"/v1/legs/{first_leg}/plans",
+        json=_plan_body(other_course["id"], first["id"], own_polars["id"]),
+    )
+    assert wrong_course.status_code == 409, wrong_course.text
+    assert "does not belong to leg" in wrong_course.json()["detail"]
+
+    same_leg_course = _course(client, first_leg)
+    other_polars = _seeded(client, second["id"])
+    wrong_boat = client.post(
+        f"/v1/legs/{first_leg}/plans",
+        json=_plan_body(same_leg_course["id"], first["id"], other_polars["id"]),
+    )
+    assert wrong_boat.status_code == 409, wrong_boat.text
+    assert "does not belong to boat" in wrong_boat.json()["detail"]
+
+
+def test_a_plan_with_a_start_without_a_timezone_is_refused(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["starts_at"] = "2026-11-07T16:00:00"
+
+    response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "timezone" in response.json()["detail"]
+
+
+def test_a_course_with_a_duplicate_mark_is_refused_by_name(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    polars = _seeded(client, boat["id"])
+    course = client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {"name": "Start", "latitude": 48.5, "longitude": -122.9},
+                {"name": "Start again", "latitude": 48.5, "longitude": -122.9},
+            ],
+        },
+    ).json()
+
+    response = client.post(
+        f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], boat["id"], polars["id"])
+    )
+    assert response.status_code == 422, response.text
+    assert "leg 1" in response.json()["detail"]
+
+
+def test_a_reversed_crossover_band_is_refused_before_it_plans(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["crossover"] = [
+        {
+            "sail": "Reversed",
+            "twa_min": 120.0,
+            "twa_max": 60.0,
+            "tws_min": 20.0,
+            "tws_max": 10.0,
+            "factor": 1.0,
+        }
+    ]
+    response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "reversed" in response.text
+
+
+def test_a_reversed_wind_band_is_refused_before_it_plans(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["crossover"] = [
+        {
+            "sail": "Reversed wind",
+            "twa_min": 0.0,
+            "twa_max": 180.0,
+            "tws_min": 20.0,
+            "tws_max": 10.0,
+            "factor": 1.0,
+        }
+    ]
+    response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "reversed" in response.text

@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import session_scope
+from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate
 from app.models import (
     BoatProfile,
     Course,
@@ -49,6 +50,8 @@ from app.schemas import (
     CourseOut,
     EventIn,
     EventOut,
+    PlanIn,
+    PlanOut,
     PolarEstimateIn,
     PolarImportIn,
     PolarSetIn,
@@ -465,3 +468,38 @@ def list_courses(leg_id: int, session: SessionDep) -> list[Course]:
     """The courses of one leg, published and verified alike."""
     leg = _leg(session, leg_id)
     return list(leg.courses)
+
+
+@router.post("/legs/{leg_id}/plans", response_model=PlanOut)
+def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
+    """Plan one leg from a posted course and hand-entered conditions.
+
+    Nothing is saved: the plan is a pure function of the course, the polar and the two vectors, so
+    the same inputs give the same schedule. Saving arrives with the run page, which is where a
+    person decides a plan is worth keeping.
+    """
+    leg = _leg(session, leg_id)
+    boat = _boat(session, payload.boat_id)
+    polars = _polars_for(session, payload.polar_set_id, boat)
+    course = _course_for(session, payload.course_id, leg)
+    table = PolarTable.from_points(
+        (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
+    )
+    rules = (
+        tuple(SailRule(**rule.model_dump()) for rule in payload.crossover)
+        if payload.crossover
+        else DEFAULT_RULES
+    )
+    try:
+        return evaluate(
+            [(mark.name, mark.latitude, mark.longitude) for mark in course.marks],
+            table,
+            Conditions(**payload.conditions.model_dump()),
+            rules,
+            starts_at=payload.starts_at,
+            step_seconds=payload.step_seconds,
+            change_margin=payload.change_margin,
+            course_kind=course.kind,
+        )
+    except ValueError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
