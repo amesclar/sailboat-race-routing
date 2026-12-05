@@ -8,8 +8,10 @@ The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the S
 Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
 held in San Juan County over 7–8 November 2026.
 
-**Status: documents only.** There is no code yet. The first code increment is SCRUM-602, the
-repository skeleton and the real quality gates; the prioritised increments, their estimates and
+**Status: skeleton.** The repository holds the documents, the decision record
+([ADR 0001](docs/adr/0001-v1-decisions.md)), and a running but empty application: an API that
+answers a health check and a web page with a placeholder map. The planned route, the conditions,
+the sail plan and the exports do not exist yet. The prioritised increments, their estimates and
 their dependencies live in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
 ## What it will do
@@ -36,13 +38,19 @@ their dependencies live in epic [SCRUM-597](https://nehes.atlassian.net/browse/S
 - Free and public met-ocean data only.
 - No accounts: an unlisted URL, per-address rate limits and a daily run cap.
 
-The three design documents disagree in places; the decision register on epic SCRUM-597 records the
-call for version 1 and what would reopen each one. The documents themselves are in [`docs/`](docs/README.md).
+The three design documents disagree in places. [`docs/adr/0001-v1-decisions.md`](docs/adr/0001-v1-decisions.md)
+records the call for version 1, the four answers of 2026-12-05 and what would reopen each one; the
+documents themselves are in [`docs/`](docs/README.md).
 
 ## Layout
 
 ```
+apps/api/           FastAPI service: app/ and tests/, locked with uv
+apps/web/           React, TypeScript, Vite and MapLibre
+compose.yaml        api, web and fixtures, with a named volume for the API's data
+fixtures/           recorded weather for offline runs (empty until SCRUM-603)
 docs/               every long document, indexed in docs/README.md
+docs/adr/           the decisions of record, starting with version 1
 docs/fixtures/      race documents kept as test fixtures, with provenance
 scripts/            rules.py, the generator and checker for the rule files
 .rules/             the rule layers; the agent files are generated from them
@@ -50,12 +58,42 @@ scripts/            rules.py, the generator and checker for the rule files
 
 ## Running it
 
-Nothing to run yet. The only command is the rules check, and it verifies that the generated rule
-files match their source:
+The whole stack, from a fresh clone, with Docker and Compose installed:
 
 ```sh
-python3 scripts/rules.py check
+docker compose up --build
 ```
+
+- the placeholder map is at <http://localhost:8080>;
+- the API's health check is at <http://localhost:8000/health>, and the web container proxies it at
+  <http://localhost:8080/health>;
+- the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
+  recorded weather at <http://localhost:8001/weather/>.
+
+Nothing in the stack calls the internet: the placeholder map has no tile source, and the fixtures
+service stands in for the documents and the weather archive.
+
+Without Docker, the two halves run on their own:
+
+```sh
+uv --directory apps/api sync && uv --directory apps/api run uvicorn app.main:app --reload
+npm --prefix apps/web install && npm --prefix apps/web run dev
+```
+
+## Gates
+
+The same commands run locally and in CI (`.github/workflows/gates.yml`); `.rules/stack.md` is the
+profile that documents them, and `python3 scripts/rules.py check` verifies the generated rule files
+still match their source.
+
+| Gate | API | Web |
+| --- | --- | --- |
+| Install | `uv --directory apps/api sync --frozen` | `npm --prefix apps/web ci` |
+| Build | none — the service is interpreted | `npm --prefix apps/web run build` |
+| Lint and format | `uv --directory apps/api run ruff check .` and `uv --directory apps/api run ruff format --check .` | `npm --prefix apps/web run lint` |
+| Types | `uv --directory apps/api run mypy .` | `npm --prefix apps/web run typecheck` |
+| Test | `uv --directory apps/api run pytest --cov=app --cov-report=term-missing` | `npm --prefix apps/web run test:coverage` |
+| Audit | `uv --directory apps/api run pip-audit` | `npm --prefix apps/web audit --audit-level=high` |
 
 ## Rules
 
