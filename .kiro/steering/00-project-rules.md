@@ -205,8 +205,8 @@ with the real gates in the change that adds the first code, and propose that pro
 
 ## Gates
 
-1. **Build** — none: no artifact is built. The deliverable is the Markdown and the architecture
-   documents at the repository root.
+1. **Build** — none: no artifact is built. The deliverable is the front page, the Markdown and the
+   architecture documents in `docs/`.
 2. **Test** — none: there is no suite. `python scripts/rules.py check` is the only automated check, and
    it is the rules gate, not a test gate; it does not pretend to cover anything.
 3. **Lint and format-check** — none: no linter is configured. None is invented before the stack is
