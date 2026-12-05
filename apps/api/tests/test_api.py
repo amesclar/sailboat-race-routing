@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import base64
+import io
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import Workbook
 
 from app.config import Settings
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
+from app.polars import SEED_TWA, SEED_TWS, generic_j120
 
 
 @pytest.fixture
@@ -362,3 +366,216 @@ def test_an_unknown_run_is_a_404(client: TestClient) -> None:
     assert client.get("/v1/runs/999").status_code == 404
     assert client.get("/v1/runs/999/export").status_code == 404
     assert client.delete("/v1/runs/999").status_code == 404
+
+
+def _seed_polar(client: TestClient, boat_id: int) -> dict[str, Any]:
+    response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+def _seed_csv() -> str:
+    grid = {(twa, tws): speed for twa, tws, speed in generic_j120()}
+    lines = ["TWA/TWS," + ",".join(f"{tws:g}" for tws in SEED_TWS)]
+    lines += [
+        f"{twa:g}," + ",".join(f"{grid[(twa, tws)]:g}" for tws in SEED_TWS) for twa in SEED_TWA
+    ]
+    return "\n".join(lines)
+
+
+def test_the_seed_polar_is_labelled_generic_and_omits_the_24_kt_column(
+    client: TestClient,
+) -> None:
+    boat = _boat(client)
+    polars = _seed_polar(client, boat["id"])
+
+    assert polars["confidence"] == "generic"
+    assert "windregatta.com" in polars["source"]
+    assert {point["tws_knots"] for point in polars["points"]} == set(SEED_TWS)
+    assert len(polars["points"]) == len(SEED_TWA) * len(SEED_TWS)
+    assert [item["id"] for item in client.get(f"/v1/boats/{boat['id']}/polar-sets").json()] == [
+        polars["id"]
+    ]
+
+
+def test_a_boatspeed_is_interpolated_and_carries_its_label(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _seed_polar(client, boat["id"])
+    url = f"/v1/boats/{boat['id']}/polar-sets/{polars['id']}/speed"
+
+    exact = client.get(url, params={"twa": 90, "tws": 10}).json()
+    assert exact["speed_knots"] == pytest.approx(7.80)
+    assert exact["outside_range"] is False
+    assert exact["confidence"] == "generic"
+    assert exact["source"] == polars["source"]
+
+    between = client.get(url, params={"twa": 67.5, "tws": 9}).json()
+    assert between["speed_knots"] == pytest.approx((7.08 + 7.61 + 7.22 + 7.74) / 4)
+
+    beyond = client.get(url, params={"twa": 90, "tws": 24}).json()
+    assert beyond["speed_knots"] == pytest.approx(9.00)
+    assert beyond["outside_range"] is True
+
+
+def test_a_polar_query_outside_the_grid_is_refused(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _seed_polar(client, boat["id"])
+    url = f"/v1/boats/{boat['id']}/polar-sets/{polars['id']}/speed"
+
+    assert client.get(url, params={"twa": 200, "tws": 10}).status_code == 422
+    assert client.get(url, params={"twa": 90, "tws": 0}).status_code == 422
+    assert client.get(url, params={"twa": 90, "tws": 10}).status_code == 200
+
+
+def test_another_boats_polar_is_refused(client: TestClient) -> None:
+    mine = _boat(client, "Margaret II")
+    other = _boat(client, "Sockeye")
+    polars = _seed_polar(client, mine["id"])
+
+    response = client.get(
+        f"/v1/boats/{other['id']}/polar-sets/{polars['id']}/speed",
+        params={"twa": 90, "tws": 10},
+    )
+    assert response.status_code == 409
+    assert (
+        client.get(
+            f"/v1/boats/{mine['id']}/polar-sets/999/speed", params={"twa": 90, "tws": 10}
+        ).status_code
+        == 404
+    )
+    assert client.get("/v1/boats/999/polar-sets").status_code == 404
+
+
+def test_a_csv_polar_is_imported_with_its_label(client: TestClient) -> None:
+    boat = _boat(client)
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={"name": "Class page", "data": _seed_csv()},
+    )
+    assert response.status_code == 201, response.text
+    imported = response.json()
+    assert imported["confidence"] == "measured"
+    assert imported["source"] == "CSV upload through the JSON API"
+    assert len(imported["points"]) == len(SEED_TWA) * len(SEED_TWS)
+
+    url = f"/v1/boats/{boat['id']}/polar-sets/{imported['id']}/speed"
+    seeded = _seed_polar(client, boat["id"])
+    seeded_url = f"/v1/boats/{boat['id']}/polar-sets/{seeded['id']}/speed"
+    for params in ({"twa": 90, "tws": 10}, {"twa": 45.5, "tws": 11.5}):
+        assert client.get(url, params=params).json()["speed_knots"] == pytest.approx(
+            client.get(seeded_url, params=params).json()["speed_knots"]
+        )
+
+
+def test_a_malformed_polar_is_refused_with_the_cell_at_fault(client: TestClient) -> None:
+    boat = _boat(client)
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={"name": "Broken", "data": "TWA/TWS,4,6\n52,4.16,abc"},
+    )
+    assert response.status_code == 400
+    assert "row 2, column 3" in response.json()["detail"]
+
+
+def test_a_bad_workbook_is_refused(client: TestClient) -> None:
+    boat = _boat(client)
+    url = f"/v1/boats/{boat['id']}/polar-sets/import"
+
+    not_base64 = client.post(url, json={"name": "x", "format": "xlsx", "data": "%%%"})
+    assert not_base64.status_code == 400
+
+    not_a_workbook = client.post(
+        url,
+        json={
+            "name": "x",
+            "format": "xlsx",
+            "data": base64.b64encode(b"not a spreadsheet").decode(),
+        },
+    )
+    assert not_a_workbook.status_code == 400
+    assert "could not be read" in not_a_workbook.json()["detail"]
+
+
+def test_a_workbook_polar_is_imported(client: TestClient) -> None:
+    boat = _boat(client)
+    grid = {(twa, tws): speed for twa, tws, speed in generic_j120()}
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    sheet.append(["TWA/TWS", *SEED_TWS])
+    for twa in SEED_TWA:
+        sheet.append([twa, *(grid[(twa, tws)] for tws in SEED_TWS)])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "From Excel",
+            "format": "xlsx",
+            "data": base64.b64encode(buffer.getvalue()).decode(),
+            "source": "Spreadsheet from the owner",
+            "confidence": "measured",
+        },
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["source"] == "Spreadsheet from the owner"
+    assert len(body["points"]) == len(SEED_TWA) * len(SEED_TWS)
+
+
+def test_an_estimated_polar_is_labelled_as_one(client: TestClient) -> None:
+    boat = _boat(client)
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/estimate",
+        json={"name": "Estimated", "loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1},
+    )
+    assert response.status_code == 201, response.text
+    estimated = response.json()
+    assert estimated["confidence"] == "estimated"
+    assert "not a measurement" in estimated["source"]
+
+    url = f"/v1/boats/{boat['id']}/polar-sets/{estimated['id']}/speed"
+    speed = client.get(url, params={"twa": 120, "tws": 20}).json()
+    assert speed["confidence"] == "estimated"
+    assert speed["speed_knots"] > 0
+
+
+def test_an_estimate_without_a_usable_length_is_refused(client: TestClient) -> None:
+    boat = _boat(client)
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/estimate", json={"name": "Estimated", "loa_m": 0}
+    )
+    assert response.status_code == 422
+
+
+def test_a_polar_is_imported_through_a_column_mapping(client: TestClient) -> None:
+    boat = _boat(client)
+    text = "\n".join(
+        [
+            "J/120 class polar, windregatta.com,,",
+            "Note,TWA/TWS,4,6",
+            "ignore,52,4.16,5.76",
+            "ignore,60,4.49,6.07",
+        ]
+    )
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={"name": "Mapped", "data": text, "header_row": 1, "twa_column": 1},
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert len(body["points"]) == 4
+    url = f"/v1/boats/{boat['id']}/polar-sets/{body['id']}/speed"
+    speed = client.get(url, params={"twa": 60, "tws": 6}).json()
+    assert speed["speed_knots"] == pytest.approx(6.07)
+
+
+def test_a_polar_import_with_a_wrong_mapping_names_the_row(client: TestClient) -> None:
+    boat = _boat(client)
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={"name": "Mapped", "data": "TWA/TWS,4,6\n52,1,2", "header_row": 7},
+    )
+    assert response.status_code == 400
+    assert "header row 8" in response.json()["detail"]

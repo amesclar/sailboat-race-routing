@@ -1,0 +1,230 @@
+// Importing a polar from a file the crew already has: a CSV or an Excel workbook. The mapping
+// inputs exist because no two exports agree on where the table starts — one boat's sheet has a
+// title in row 0 and the angles in column 2. The operator says which row and column hold the grid,
+// the API applies it, and a refused cell comes back with its coordinates rather than a shrug.
+
+import { type ChangeEvent, type FormEvent, useState } from "react";
+
+import type { Confidence, PolarSet } from "./PolarView";
+
+const CONFIDENCE_CHOICES: { value: Confidence; label: string }[] = [
+  { value: "measured", label: "measured" },
+  { value: "generic", label: "generic" },
+  { value: "estimated", label: "estimated" },
+];
+
+type Upload = {
+  fileName: string;
+  format: "csv" | "xlsx";
+  /** CSV text, or base64 for a workbook. */
+  data: string;
+  preview: string[];
+};
+
+function formatOf(fileName: string): "csv" | "xlsx" {
+  return fileName.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv";
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary);
+}
+
+async function read(file: File): Promise<Upload> {
+  const format = formatOf(file.name);
+  if (format === "xlsx") {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return { fileName: file.name, format, data: toBase64(bytes), preview: [] };
+  }
+  const text = await file.text();
+  const preview = text
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .slice(0, 6);
+  return { fileName: file.name, format, data: text, preview };
+}
+
+/** POST a polar, keeping the API's `detail` when it refuses the file. */
+async function importPolar(url: string, payload: unknown): Promise<PolarSet> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    let detail = `POST ${url} answered ${response.status}`;
+    try {
+      const body: unknown = await response.json();
+      if (body && typeof body === "object" && "detail" in body) {
+        const candidate = (body as { detail: unknown }).detail;
+        if (typeof candidate === "string") {
+          detail = candidate;
+        }
+      }
+    } catch {
+      // The refusal was not JSON; the status line is what is left to say.
+    }
+    throw new Error(detail);
+  }
+  return (await response.json()) as PolarSet;
+}
+
+export function PolarImport({
+  boatId,
+  disabled = false,
+  onImported,
+  onError,
+}: {
+  boatId: number | null;
+  disabled?: boolean;
+  onImported: (set: PolarSet) => void | Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const [upload, setUpload] = useState<Upload | null>(null);
+  const [name, setName] = useState("");
+  const [source, setSource] = useState("");
+  const [confidence, setConfidence] = useState<Confidence>("measured");
+  const [headerRow, setHeaderRow] = useState("0");
+  const [twaColumn, setTwaColumn] = useState("0");
+  const [busy, setBusy] = useState(false);
+
+  const choose = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
+    if (!chosen) {
+      return;
+    }
+    void (async () => {
+      try {
+        const loaded = await read(chosen);
+        setUpload(loaded);
+        if (!name) {
+          setName(chosen.name.replace(/\.(csv|xlsx)$/i, ""));
+        }
+      } catch (reason) {
+        onError(reason instanceof Error ? reason.message : String(reason));
+      }
+    })();
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (boatId === null || upload === null) {
+      onError("Choose a CSV or Excel file first.");
+      return;
+    }
+    setBusy(true);
+    void (async () => {
+      try {
+        const created = await importPolar(`/api/v1/boats/${boatId}/polar-sets/import`, {
+          name: name.trim() || upload.fileName,
+          format: upload.format,
+          data: upload.data,
+          source: source.trim() || `imported from ${upload.fileName}`,
+          confidence,
+          header_row: Number(headerRow),
+          twa_column: Number(twaColumn),
+        });
+        await onImported(created);
+      } catch (reason) {
+        onError(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+
+  const header = Number(headerRow);
+
+  return (
+    <form className="polar-import" onSubmit={submit} aria-label="Import a polar">
+      <h3>Import a polar</h3>
+      <p className="polar-note">
+        A CSV or Excel table of boatspeed by true wind angle and true wind speed. Say which row holds
+        the wind speeds and which column holds the angles; the rest of the grid is read from there.
+      </p>
+
+      <label>
+        File
+        <input
+          type="file"
+          accept=".csv,.xlsx"
+          onChange={choose}
+          disabled={disabled || busy}
+          aria-label="Polar file"
+        />
+      </label>
+
+      {upload?.preview.length ? (
+        <ol className="polar-preview" data-testid="polar-preview">
+          {upload.preview.map((line, index) => (
+            <li key={`${index}-${line}`} className={index === header ? "polar-preview-head" : ""}>
+              <span className="polar-preview-number">row {index}</span> <code>{line}</code>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      <div className="polar-import-fields">
+        <label>
+          Name
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="ORC certificate 2025"
+          />
+        </label>
+        <label>
+          Source
+          <input
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+            placeholder="where this table came from, and when"
+          />
+        </label>
+        <label>
+          Confidence
+          <select
+            value={confidence}
+            onChange={(event) => setConfidence(event.target.value as Confidence)}
+          >
+            {CONFIDENCE_CHOICES.map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Header row
+          <input
+            type="number"
+            min={0}
+            value={headerRow}
+            onChange={(event) => setHeaderRow(event.target.value)}
+          />
+        </label>
+        <label>
+          TWA column
+          <input
+            type="number"
+            min={0}
+            value={twaColumn}
+            onChange={(event) => setTwaColumn(event.target.value)}
+          />
+        </label>
+      </div>
+
+      <p className="polar-note">
+        Row and column are counted from zero. Only the importer knows whether a table was measured,
+        so the confidence you pick is stored as-is and shown with every speed.
+      </p>
+
+      <button type="submit" disabled={disabled || busy || upload === null}>
+        Import polar
+      </button>
+    </form>
+  );
+}

@@ -104,6 +104,50 @@ class PolarSetOut(BaseModel):
     points: list[PolarPointOut]
 
 
+class PolarSpeedOut(BaseModel):
+    """A boatspeed read out of a polar, with the label that says whether to trust it.
+
+    `outside_range` is True when the query was held at the edge of the table rather than
+    interpolated, which is the difference between a prediction and a clamp.
+    """
+
+    speed_knots: float
+    twa_deg: float
+    tws_knots: float
+    outside_range: bool
+    confidence: str
+    source: str
+
+
+class PolarImportIn(BaseModel):
+    """A polar file to import: CSV text, or a base64 Excel workbook.
+
+    The confidence is chosen by the importer, not sniffed from the file: only a person knows whether
+    a table was measured, lifted from a class page or estimated.
+
+    `header_row` and `twa_column` are the column-mapping step: the 0-based row that holds the wind
+    speeds (blank lines and `#` comments are skipped first) and the 0-based column that holds the
+    wind angle. The defaults read the plain shape the parser has always accepted.
+    """
+
+    name: str = Field(min_length=1, max_length=120)
+    format: Literal["csv", "xlsx"] = "csv"
+    data: str = Field(min_length=1)
+    source: str | None = Field(default=None, max_length=240)
+    confidence: Literal["measured", "estimated", "generic"] = "measured"
+    header_row: int = Field(default=0, ge=0)
+    twa_column: int = Field(default=0, ge=0)
+
+
+class PolarEstimateIn(BaseModel):
+    """The hull dimensions a parametric polar is estimated from."""
+
+    name: str = Field(min_length=1, max_length=120)
+    loa_m: float = Field(gt=0)
+    beam_m: float | None = Field(default=None, gt=0)
+    draft_m: float | None = Field(default=None, gt=0)
+
+
 class MarkIn(BaseModel):
     """A rounding mark, with the side to leave it on when the documents say so."""
 
