@@ -11,3 +11,5 @@ coverage/
 *.tsbuildinfo
 .coverage
 .coverage.*
+# The API's default SQLite file when it runs outside the container
+apps/api/data/

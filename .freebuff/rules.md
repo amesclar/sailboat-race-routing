@@ -204,10 +204,17 @@ CI gates the release, the review produces tickets.
 `compose.yaml` runs both beside a fixtures service that serves `docs/fixtures` and `fixtures/`,
 so the stack needs no network.
 
-Storage is SQLite through SQLAlchemy (`2.1.10`), opened by `app/db.py` from `DATABASE_URL` and
-defaulting to `sqlite:///./data/app.db` — the path the `api-data` volume mounts in compose. The
-schema is created from the declarative models in `app/models.py`; a migration tool arrives with the
-change that first needs to alter a shipped table, not before.
+Storage is SQLite through SQLAlchemy (`2.1.10`), opened by `app/db.py` from `DATABASE_URL`. It
+defaults to `sqlite:///./data/app.db` for a process run from `apps/api`; compose sets
+`DATABASE_URL=sqlite:////data/app.db` so the file lands on the `api-data` volume instead of in the
+container's writable layer, which a rebuild would throw away. The schema is created from the
+declarative models in `app/models.py`; a migration tool arrives with the change that first needs to
+alter a shipped table, not before.
+
+The JSON API lives under `/v1`: boats and their sail inventory, polar sets, events with legs,
+courses, and runs — which are created from a boat, a polar set and a course, listed, read,
+deleted, exported as a document and imported back. Every route runs in one transaction, and a
+payload naming a polar set or course the boat or leg does not own is refused with 409.
 
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in

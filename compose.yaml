@@ -13,6 +13,9 @@ services:
     build: ./apps/api
     environment:
       APP_ENV: local
+      # The database lives on the named volume. The image's default would put it inside the
+      # container's writable layer, where a rebuild would lose it.
+      DATABASE_URL: sqlite:////data/app.db
     ports:
       - "8000:8000"
     volumes:

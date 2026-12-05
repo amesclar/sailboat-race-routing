@@ -68,6 +68,9 @@ docker compose up --build
 - the placeholder map is at <http://localhost:8080>;
 - the API's health check is at <http://localhost:8000/health>, and the web container proxies it at
   <http://localhost:8080/health>;
+- the JSON API is under <http://localhost:8000/v1> (proxied at `/api/v1`): boats and their sail
+  inventory, polar sets, events with legs, courses, and runs that pin the values they were planned
+  from and export to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.
 
