@@ -58,6 +58,19 @@ the change that lifts the number to 80, which means a real browser suite for the
 
 - One lockfile per ecosystem — `apps/api/uv.lock` and `apps/web/package-lock.json` — committed,
   installed by the lockfile, never edited by hand.
+- **Every declared version is an exact pin, never a range.** Python dependencies are `==` in
+  `pyproject.toml`; npm dependencies are a bare version, and `apps/web/.npmrc` sets
+  `save-exact=true` so a later `npm install` writes a pin rather than a caret. A range — `>=`,
+  `^`, `~`, `*` — is a promise to resolve something else tomorrow: the lockfile only fixes
+  today's answer for whoever runs `uv sync --frozen` or `npm ci`, while the next `uv lock` or
+  `npm install` is free to move a dependency, and with it a transitive advisory, without a
+  ticket. A version is raised deliberately, in the change that needs it, and that change
+  carries the rebuilt lockfile and the audit run.
+- **Images and tools are pinned the same way.** A patch tag for every base image
+  (`python:3.12.16-slim`, `node:24.22.1-alpine`, `nginx:1.27.5-alpine`), and the uv binary the
+  API image installs is the one CI installs (`uv==0.13.13`), so both resolve with the same
+  uv. Bumping any of them is a dependency change like the others: its own change, its own
+  audit.
 - An advisory found by an audit is fixed or pinned, not suppressed. The first run of `pip-audit`
   here found `pytest 8.4.2` carrying PYSEC-2026-1845; the floor moved to 9.0.3 rather than the gate
   being lowered.

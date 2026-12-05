@@ -2,20 +2,25 @@
 name = "sailboat-api"
 version = "0.1.0"
 description = "Race planning API: course, conditions and route for one boat."
-requires-python = ">=3.12"
+# The minor is bounded, the patch is not: the image and CI pin the interpreter (3.12.16),
+# and the manifest only states which minor the code needs.
+requires-python = ">=3.12,<3.13"
+# Exact pins, never ranges: a `>=` is a promise to resolve something else tomorrow, and
+# uv.lock only fixes today's answer for whoever runs `uv sync --frozen`. Raising one of
+# these is a deliberate change that carries its lockfile and its audit run with it.
 dependencies = [
-    "fastapi>=0.115,<1",
-    "uvicorn[standard]>=0.32,<1",
+    "fastapi==0.165.2",
+    "uvicorn[standard]==0.55.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28,<1",
-    "mypy>=1.13,<2",
-    "pip-audit>=2.7,<3",
-    "pytest>=9.0.3,<10",
-    "pytest-cov>=6,<7",
-    "ruff>=0.8,<1",
+    "httpx==0.29.0",
+    "mypy==1.20.2",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "pytest-cov==6.3.0",
+    "ruff==0.17.6",
 ]
 
 [tool.ruff]
