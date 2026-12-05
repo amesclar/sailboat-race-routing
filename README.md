@@ -88,6 +88,7 @@ type:
 | `./dev web` | the Vite dev server on the host, port 5173, proxying to the API | no |
 | `./dev up` | the API and Vite in containers, source bind-mounted, `--reload` and HMR | no |
 | `./dev watch` | the same, syncing saves into the running containers (Compose 2.22+) | no |
+| `./dev verify` | every gate CI runs: rules check, ruff, mypy, pytest, ESLint, tsc, vitest | no |
 | `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
 
 Only `./dev stack` bakes the source into an image. The overlay it leaves out, `compose.dev.yaml`,

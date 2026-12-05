@@ -229,6 +229,11 @@ production-shaped stack. `compose.dev.yaml` is loaded by name, never as `compose
 neither `docker compose up` nor the CI smoke test changes because of it. Only the stack loop bakes
 the source into an image, which is why it is the slow one.
 
+`./dev verify` runs the gates below with the same command strings this page and
+`.github/workflows/gates.yml` carry, so a green run locally is the check to make before a
+push. It runs every gate even when one fails and names them all at the end; the audits and
+the image builds need the network and stay in CI.
+
 ## Gates
 
 1. **Build** — `npm --prefix apps/web run build` runs `tsc --noEmit` and then emits the bundle to
@@ -330,6 +335,15 @@ the change that lifts the number to 80, which means a real browser suite for the
   and an HTML `/` on 8080, dumping `docker compose ps` and the logs when an assertion fails and always
   bringing the stack down. It proves the containers serve; it does not exercise the map or any path
   that needs a browser.
+- **The smoke test creates and reads a boat through `/v1` from SCRUM-627.** After the health checks it
+  POSTs a boat to 8000, asserts the 201, the echoed name and the default sail inventory, then lists
+  boats through nginx on 8080 at `/api/v1/boats` and asserts the row is there. That covers the router,
+  the SQLite write on the `api-data` volume and the `/api` proxy. The stack is torn down with `-v`, so
+  the row never outlives the run.
+- **The gates run locally from SCRUM-627.** `./dev verify` runs `rules check`, `ruff check`,
+  `ruff format --check`, `mypy`, `pytest` with the coverage floor, ESLint, `tsc --noEmit` and `vitest`
+  with coverage — the same strings as `gates.yml` and `.rules/stack.md`. It is a convenience, not an
+  enforcement: branch protection still requires `rules check` alone.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks

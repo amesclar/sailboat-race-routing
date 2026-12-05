@@ -32,6 +32,11 @@ production-shaped stack. `compose.dev.yaml` is loaded by name, never as `compose
 neither `docker compose up` nor the CI smoke test changes because of it. Only the stack loop bakes
 the source into an image, which is why it is the slow one.
 
+`./dev verify` runs the gates below with the same command strings this page and
+`.github/workflows/gates.yml` carry, so a green run locally is the check to make before a
+push. It runs every gate even when one fails and names them all at the end; the audits and
+the image builds need the network and stay in CI.
+
 ## Gates
 
 1. **Build** — `npm --prefix apps/web run build` runs `tsc --noEmit` and then emits the bundle to
