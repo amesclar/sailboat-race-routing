@@ -121,10 +121,11 @@ class SailRule:
 
 # A starting crossover table for the J/120's inventory. It is not fitted to anything: the factors
 # are the order sails usually beat each other in — a light kite carries the biggest gain on a run,
-# a heavy one the smallest, and pinching below the polar's 52° upwind edge loses speed. Replace it
-# with measured numbers before trusting a schedule to the minute.
+# a heavy one the smallest. Every name here is a sail the class carries, because a plan must never
+# recommend a sail the boat does not have (SCRUM-632): the 0–52° band is the mainsail, and the "this
+# leg needs a tack" warning comes from the evaluator's upwind-edge check, not from a sail's name.
 DEFAULT_RULES: tuple[SailRule, ...] = (
-    SailRule("Pinching — tack required", 0.0, 52.0, 0.0, 60.0, 0.98),
+    SailRule("Mainsail", 0.0, 52.0, 0.0, 60.0, 0.98),
     SailRule("Genoa 4", 52.0, 65.0, 0.0, 60.0, 0.97),
     SailRule("Genoa 3", 65.0, 80.0, 0.0, 60.0, 1.00),
     SailRule("Genoa 2", 80.0, 100.0, 0.0, 18.0, 1.00),
@@ -165,6 +166,48 @@ class Plan:
     duration_seconds: float
     arrived_at: datetime
     warnings: tuple[str, ...]
+
+
+def _quoted(names: Sequence[str]) -> str:
+    """Render sail names for a message: `'Genoa 1', 'Kite'`."""
+    return ", ".join(f"'{name}'" for name in names)
+
+
+def rules_for_inventory(
+    rules: Sequence[SailRule],
+    sails: Sequence[str],
+    *,
+    require_all: bool = False,
+) -> tuple[SailRule, ...]:
+    """The rules that apply to a boat's inventory, or a refusal naming what it does not carry.
+
+    The two callers want different halves of this. A table a person wrote down (`require_all`)
+    is a statement about this boat, so naming a sail it lacks is a mistake and the whole table
+    is refused. The starting table is a statement about the class, so a boat carrying a subset
+    keeps the rules that apply and drops the rest — unless nothing applies, which is a refusal
+    like any other.
+
+    Names are compared after trimming and casefolding: a crew types `Genoa 3` and a certificate
+    says `GENOA 3`, and neither spelling should decide whether a boat can plan. Only names are
+    compared; a code zero listed as a spinnaker is a different sail to this function.
+    """
+    inventory = tuple(name.strip() for name in sails if name.strip())
+    if not inventory:
+        raise ValueError("the boat carries no sails, so no crossover rule can apply")
+    carried = {name.casefold() for name in inventory}
+    kept: list[SailRule] = []
+    missing: list[str] = []
+    for rule in rules:
+        if rule.sail.strip().casefold() in carried:
+            kept.append(rule)
+        elif rule.sail not in missing:
+            missing.append(rule.sail)
+    if missing and (require_all or not kept):
+        raise ValueError(
+            f"the crossover table names {_quoted(missing)}, which the boat does not carry; "
+            f"its inventory is {', '.join(inventory)}"
+        )
+    return tuple(kept)
 
 
 def bearing_deg(start: LatLon, end: LatLon) -> float:

@@ -644,7 +644,7 @@ def test_a_custom_crossover_table_is_used(client: TestClient) -> None:
     body = _plan_body(course["id"], boat["id"], polars["id"])
     body["crossover"] = [
         {
-            "sail": "Test kite",
+            "sail": "Spinnaker heavy",
             "twa_min": 0.0,
             "twa_max": 180.0,
             "tws_min": 0.0,
@@ -653,7 +653,7 @@ def test_a_custom_crossover_table_is_used(client: TestClient) -> None:
         }
     ]
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
-    assert [leg_plan["sail"] for leg_plan in plan["legs"]] == ["Test kite"]
+    assert [leg_plan["sail"] for leg_plan in plan["legs"]] == ["Spinnaker heavy"]
 
 
 def test_planning_unknown_things_is_a_404(client: TestClient) -> None:
@@ -788,3 +788,40 @@ def test_a_reversed_wind_band_is_refused_before_it_plans(client: TestClient) -> 
     response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 422, response.text
     assert "reversed" in response.text
+
+
+def test_a_rule_naming_a_sail_the_boat_lacks_is_refused(client: TestClient) -> None:
+    """The plan must never recommend a sail that is not in the boat's inventory."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["crossover"] = [
+        {
+            "sail": "Code zero",
+            "twa_min": 0.0,
+            "twa_max": 180.0,
+            "tws_min": 0.0,
+            "tws_max": 60.0,
+            "factor": 1.0,
+        }
+    ]
+    response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "Code zero" in response.json()["detail"]
+    assert "Mainsail" in response.json()["detail"]
+
+
+def test_a_boat_with_no_sails_cannot_be_planned(client: TestClient) -> None:
+    """An empty inventory is refused by name rather than planned with no sail."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    for sail in boat["sails"]:
+        client.delete(f"/v1/boats/{boat['id']}/sails/{sail['id']}")
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "carries no sails" in response.json()["detail"]
