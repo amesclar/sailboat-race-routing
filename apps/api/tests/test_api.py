@@ -5,13 +5,19 @@ from __future__ import annotations
 import base64
 import io
 from collections.abc import Iterator
+from datetime import datetime
+from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
+import httpx
 import pytest
+import xmlschema
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
 from app.config import Settings
+from app.exports import CSV_COLUMNS, GPX_NAMESPACE, format_time
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
@@ -825,3 +831,135 @@ def test_a_boat_with_no_sails_cannot_be_planned(client: TestClient) -> None:
     response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 422, response.text
     assert "carries no sails" in response.json()["detail"]
+
+
+GPX_SCHEMA = Path(__file__).parent / "schemas" / "gpx.xsd"
+Body = dict[str, Any]
+
+
+def _exported(client: TestClient, leg_id: int, body: Body, suffix: str) -> httpx.Response:
+    response: httpx.Response = client.post(f"/v1/legs/{leg_id}/plans{suffix}", json=body)
+    assert response.status_code == 200, response.text
+    return response
+
+
+def test_the_gpx_validates_against_the_1_1_schema(client: TestClient) -> None:
+    """Not 'looks like GPX': checked against the schema a plotter checks it against."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+
+    response = _exported(
+        client, leg["id"], _plan_body(course["id"], boat["id"], polars["id"]), "/gpx"
+    )
+    assert response.headers["content-type"].startswith("application/gpx+xml")
+    assert "plan-leg-" in response.headers["content-disposition"]
+
+    document = ElementTree.fromstring(response.text)
+    assert len(document.findall(f"{{{GPX_NAMESPACE}}}wpt")) == 2
+    xmlschema.XMLSchema(GPX_SCHEMA).validate(source=response.text)
+
+
+def test_the_waypoints_are_the_same_in_the_plan_the_gpx_and_the_csv(client: TestClient) -> None:
+    """The map, the plotter and the sheet must name a mark the same way."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    document = ElementTree.fromstring(_exported(client, leg["id"], body, "/gpx").text)
+    csv_rows = _exported(client, leg["id"], body, ".csv").text.splitlines()
+
+    from_plan = [plan["legs"][0]["from_waypoint"], plan["legs"][0]["to_waypoint"]]
+    from_gpx = [
+        element.text
+        for element in document.findall(f"{{{GPX_NAMESPACE}}}wpt/{{{GPX_NAMESPACE}}}name")
+    ]
+    from_csv = [row.split(",")[1] for row in csv_rows[1:]]
+    assert from_plan == from_gpx == from_csv == ["WP01", "WP02"]
+
+
+def test_the_csv_times_are_the_plans_arrival_times(client: TestClient) -> None:
+    """A second of drift between the screen and the sheet is a bug nobody sees."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    rows = _exported(client, leg["id"], body, ".csv").text.splitlines()
+    assert rows[0].split(",") == list(CSV_COLUMNS)
+    assert rows[1].split(",")[3] == "start"
+
+    arrival = rows[2].split(",")[0]
+    assert arrival == format_time(datetime.fromisoformat(plan["legs"][0]["arrived_at"]))
+    assert datetime.fromisoformat(arrival.replace("Z", "+00:00")) == datetime.fromisoformat(
+        plan["legs"][0]["arrived_at"]
+    )
+
+
+def test_a_flagged_leg_is_visible_in_both_files(client: TestClient) -> None:
+    """A leg off the polar's table is flagged on the sheet and named in the track."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    # Due east into wind from the east: TWA near zero, which no keelboat holds, so the leg is
+    # flagged rather than quietly priced at the polar's edge.
+    course = client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "source_quote": "Leave the bank to port",
+            "marks": [
+                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "East mark", "latitude": 48.5, "longitude": -122.6, "position": 1},
+            ],
+        },
+    ).json()
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert plan["legs"][0]["outside_range"] is True, "the fixture leg is meant to be off the table"
+
+    rows = _exported(client, leg["id"], body, ".csv").text.splitlines()
+    assert rows[2].split(",")[-1] == "true"
+    document = ElementTree.fromstring(_exported(client, leg["id"], body, "/gpx").text)
+    description = document.find(f"{{{GPX_NAMESPACE}}}trk/{{{GPX_NAMESPACE}}}desc")
+    assert description is not None and "needs a tack" in (description.text or "")
+
+
+def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
+    """The 404, the 409 and the inventory check cannot differ between JSON and a file."""
+    boat = _boat(client)
+    other = _boat(client, "Selkie")
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    foreign = _seeded(client, other["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    assert client.post("/v1/legs/9999/plans/gpx", json=body).status_code == 404
+    assert (
+        client.post(
+            f"/v1/legs/{leg['id']}/plans.csv",
+            json=_plan_body(course["id"], boat["id"], foreign["id"]),
+        ).status_code
+        == 409
+    )
+    body["crossover"] = [
+        {
+            "sail": "Code zero",
+            "twa_min": 0.0,
+            "twa_max": 180.0,
+            "tws_min": 0.0,
+            "tws_max": 60.0,
+            "factor": 1.0,
+        }
+    ]
+    refused = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
+    assert refused.status_code == 422
+    assert "Code zero" in refused.json()["detail"]

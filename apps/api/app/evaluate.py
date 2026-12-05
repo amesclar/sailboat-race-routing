@@ -25,6 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from app.exports import waypoint_labels
 from app.polars import PolarTable
 
 # Mean earth radius in nautical miles: the distances here are a few miles, so a sphere is plenty.
@@ -139,9 +140,15 @@ DEFAULT_RULES: tuple[SailRule, ...] = (
 
 @dataclass(frozen=True)
 class PlannedLeg:
-    """One leg of the schedule: what the boat sails, at what angle, and when it arrives."""
+    """One leg of the schedule: what the boat sails, at what angle, and when it arrives.
+
+    `from_waypoint`/`to_waypoint` are the `WP01..WPn` labels the exports use, carried here so the
+    plan JSON, the GPX and the CSV name a mark the same way (see `app.exports.waypoint_labels`).
+    """
 
     index: int
+    from_waypoint: str
+    to_waypoint: str
     from_mark: str
     to_mark: str
     bearing_deg: float
@@ -264,6 +271,7 @@ def evaluate(
     in_force: SailRule | None = None
     cursor = starts_at
 
+    labels = waypoint_labels([name for name, _, _ in marks])
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
         from_name, from_lat, from_lon = previous
         to_name, to_lat, to_lon = following
@@ -304,10 +312,12 @@ def evaluate(
                 f"{twa:.0f}° TWA in {tws:.1f} kn — {reason}"
             )
         elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
-        arrived = cursor + timedelta(seconds=elapsed)
+        arrived = _to_second(cursor + timedelta(seconds=elapsed))
         legs.append(
             PlannedLeg(
                 index=index,
+                from_waypoint=labels[index - 1],
+                to_waypoint=labels[index],
                 from_mark=from_name,
                 to_mark=to_name,
                 bearing_deg=round(leg_bearing, 2),
@@ -339,6 +349,11 @@ def evaluate(
         arrived_at=cursor,
         warnings=tuple(warnings),
     )
+
+
+def _to_second(moment: datetime) -> datetime:
+    """Round to the nearest second: a schedule is read to the second, not to the microsecond."""
+    return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
 
 
 def _choose_sail(
