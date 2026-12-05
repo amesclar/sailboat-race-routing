@@ -33,6 +33,9 @@ def _leg(
         distance_nm=7.29,
         twa_deg=155.0,
         tws_knots=12.0,
+        wind_from_deg=205.0,
+        current_set_deg=14.0,
+        current_drift_knots=0.58,
         boat_speed_knots=8.13,
         ground_speed_knots=8.59,
         sail=sail,
@@ -233,6 +236,9 @@ def _long_leg(index: int) -> PlannedLeg:
         distance_nm=1.2,
         twa_deg=95.0,
         tws_knots=12.0,
+        wind_from_deg=205.0,
+        current_set_deg=14.0,
+        current_drift_knots=0.58,
         boat_speed_knots=7.4,
         ground_speed_knots=7.4,
         sail="Genoa 2",
@@ -264,6 +270,9 @@ def test_a_plan_sampled_per_leg_says_so_instead_of_claiming_one_reading() -> Non
     assert "Start reading" in text
     assert "not the weather for the plan" in text
     assert "One wind vector and one current vector apply to the whole plan" not in text
+    # The sampled values travel with the leg, not only as TWS and TWA.
+    assert "205°" in text
+    assert "0.58 kn" in text
 
 
 def test_a_hand_entered_plan_does_not_claim_a_start_reading() -> None:

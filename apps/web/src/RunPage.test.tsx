@@ -31,6 +31,9 @@ const PLAN: Plan = {
       distance_nm: 6.2,
       twa_deg: 102,
       tws_knots: 12,
+      wind_from_deg: 205,
+      current_set_deg: 14,
+      current_drift_knots: 0.58,
       boat_speed_knots: 7.9,
       ground_speed_knots: 8.2,
       sail: "Spinnaker light",
@@ -49,6 +52,9 @@ const PLAN: Plan = {
       distance_nm: 6.2,
       twa_deg: 70,
       tws_knots: 12,
+      wind_from_deg: 212,
+      current_set_deg: 20,
+      current_drift_knots: 0.82,
       boat_speed_knots: 6.9,
       ground_speed_knots: 7.1,
       sail: "Genoa 2",
@@ -112,6 +118,11 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("Genoa 2");
     expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("WP01");
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("WP03");
+    // Each leg shows the wind direction and current it was actually sampled on.
+    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("205°");
+    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("0.58 kn");
+    expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("212°");
+    expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
   });
 
   it("posts the course as verified marks in drawn order, then plans it", async () => {

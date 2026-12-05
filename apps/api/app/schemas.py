@@ -347,6 +347,9 @@ class PlanLegOut(BaseModel):
     distance_nm: float
     twa_deg: float
     tws_knots: float
+    wind_from_deg: float
+    current_set_deg: float
+    current_drift_knots: float
     boat_speed_knots: float
     ground_speed_knots: float
     sail: str

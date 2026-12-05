@@ -339,15 +339,21 @@ def _segments(
     styles: dict[str, ParagraphStyle],
 ) -> Table:
     """One row per leg: the numbers it was sailed on, the sail chosen and where it ends."""
-    head = ["Leg", "Route", "TWA", "TWS", "BS", "GS", "Sail", "Arrive", "!"]
+    head = ["Leg", "Route", "Wind", "TWS", "TWA", "Current", "BS", "GS", "Sail", "Arrive", "!"]
     data: list[list[Flowable]] = [[Paragraph(cell, styles["head"]) for cell in head]]
     for leg in plan.legs:
         data.append(
             [
                 Paragraph(str(leg.index), styles["cell"]),
                 Paragraph(f"{labels[leg.index - 1]} - {labels[leg.index]}", styles["cell"]),
-                Paragraph(f"{format_number(leg.twa_deg, 0)}°", styles["cell"]),
+                Paragraph(f"{format_number(leg.wind_from_deg, 0)}°", styles["cell"]),
                 Paragraph(f"{format_number(leg.tws_knots, 1)} kn", styles["cell"]),
+                Paragraph(f"{format_number(leg.twa_deg, 0)}°", styles["cell"]),
+                Paragraph(
+                    f"{format_number(leg.current_set_deg, 0)}° · "
+                    f"{format_number(leg.current_drift_knots, 2)} kn",
+                    styles["cell"],
+                ),
                 Paragraph(f"{format_number(leg.boat_speed_knots)} kn", styles["cell"]),
                 Paragraph(f"{format_number(leg.ground_speed_knots)} kn", styles["cell"]),
                 Paragraph(_escape(leg.sail), styles["cell"]),
@@ -357,7 +363,19 @@ def _segments(
         )
     table = Table(
         data,
-        colWidths=[11 * mm, 36 * mm, 13 * mm, 17 * mm, 15 * mm, 15 * mm, 34 * mm, 26 * mm, 8 * mm],
+        colWidths=[
+            9 * mm,
+            27 * mm,
+            12 * mm,
+            13 * mm,
+            12 * mm,
+            27 * mm,
+            13 * mm,
+            13 * mm,
+            27 * mm,
+            18 * mm,
+            7 * mm,
+        ],
         repeatRows=1,
     )
     table.setStyle(_plan_table_style())
@@ -417,7 +435,8 @@ def _conditions_vector(source: PlanSource) -> str:
         f"{format_number(source.wind_knots, 1)} kn; current setting "
         f"{format_number(source.current_set_deg, 0)}° true at "
         f"{format_number(source.current_drift_knots, 2)} kn. Each leg is sampled from the series "
-        "at its own start; the segment sail plan below prints that leg's own TWS and TWA."
+        "at its own start; the segment sail plan below prints that leg's own wind direction, "
+        "current, TWS and TWA."
     )
 
 

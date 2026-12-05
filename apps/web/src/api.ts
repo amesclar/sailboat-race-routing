@@ -146,6 +146,11 @@ export type PlannedLeg = {
   distance_nm: number;
   twa_deg: number;
   tws_knots: number;
+  /** The sampled wind direction at this leg's start, degrees true. */
+  wind_from_deg: number;
+  /** The sampled current at this leg's start: where it sets, and how hard. */
+  current_set_deg: number;
+  current_drift_knots: number;
   boat_speed_knots: number;
   ground_speed_knots: number;
   sail: string;

@@ -78,7 +78,9 @@ The run page shows all four series, but the plan walks only two. Wind and curren
 plan body as `conditions_series`, and the evaluator samples both at each leg's start time, so a
 forecast that builds between marks changes the schedule at that leg instead of being averaged into
 one reading at the gun. A leg that starts outside the posted hours carries a warning saying the
-nearest hour is held rather than extrapolated.
+nearest hour is held rather than extrapolated. Each leg's sampled wind direction, current set and
+drift travel back in the plan JSON and print beside the leg on screen and on the sheet, so the
+numbers that moved that leg are visible rather than only the start reading.
 
 The tide is shown at Friday Harbor above MLLW, and the waves as the model's own field — with the
 reference-only warning, or the warning that says the cell is land. Neither is a plan input: a tide

@@ -78,8 +78,10 @@ export function Schedule({
               <th scope="col">Leg</th>
               <th scope="col">Sail</th>
               <th scope="col">nm</th>
-              <th scope="col">TWA °</th>
+              <th scope="col">Wind °</th>
               <th scope="col">TWS kn</th>
+              <th scope="col">TWA °</th>
+              <th scope="col">Current</th>
               <th scope="col">Boat kn</th>
               <th scope="col">Ground kn</th>
               <th scope="col">Arrive</th>
@@ -101,8 +103,13 @@ export function Schedule({
                 </th>
                 <td>{leg.sail}</td>
                 <td>{leg.distance_nm.toFixed(2)}</td>
-                <td>{leg.twa_deg.toFixed(1)}</td>
+                <td>{Math.round(leg.wind_from_deg)}°</td>
                 <td>{leg.tws_knots.toFixed(1)}</td>
+                <td>{leg.twa_deg.toFixed(1)}</td>
+                <td>
+                  {String(Math.round(leg.current_set_deg)).padStart(3, "0")}°{" "}
+                  <span className="mark-names">{leg.current_drift_knots.toFixed(2)} kn</span>
+                </td>
                 <td>{leg.boat_speed_knots.toFixed(2)}</td>
                 <td>{leg.ground_speed_knots.toFixed(2)}</td>
                 <td>
@@ -112,7 +119,7 @@ export function Schedule({
               </tr>
               {(leg.warnings ?? []).map((warning) => (
                 <tr key={warning} className="leg-warning">
-                  <td colSpan={8}>
+                  <td colSpan={10}>
                     <p role="note">{warning}</p>
                   </td>
                 </tr>

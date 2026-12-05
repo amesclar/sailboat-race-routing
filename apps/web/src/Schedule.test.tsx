@@ -27,6 +27,9 @@ const PLAN: Plan = {
       distance_nm: 8.1,
       twa_deg: 56.5,
       tws_knots: 12,
+      wind_from_deg: 205,
+      current_set_deg: 14,
+      current_drift_knots: 0.58,
       boat_speed_knots: 7.56,
       ground_speed_knots: 7.98,
       sail: "Genoa 4",
@@ -45,6 +48,9 @@ const PLAN: Plan = {
       distance_nm: 7.42,
       twa_deg: 37,
       tws_knots: 12,
+      wind_from_deg: 212,
+      current_set_deg: 20,
+      current_drift_knots: 0.82,
       boat_speed_knots: 7.55,
       ground_speed_knots: 7.25,
       sail: "Mainsail",
@@ -87,6 +93,15 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-2")).toHaveTextContent("WP02");
     expect(screen.getByTestId("leg-2")).toHaveTextContent("WP03");
     expect(screen.getByTestId("leg-2")).toHaveTextContent("Mainsail");
+  });
+
+  it("prints the sampled wind direction and current beside each leg", () => {
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°");
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("014° 0.58 kn");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("212°");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("020° 0.82 kn");
   });
 
   it("labels the schedule as illustrative and carries the polar's confidence", () => {
