@@ -1,0 +1,14 @@
+# The image installs from package.json and package-lock.json itself (npm ci), so a
+# local node_modules is dead weight in the context and can leak a host-specific tree
+# into the build.
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Docker's own files never need to be in the context. nginx.conf stays: the runtime
+# stage copies it out of this same context.
+Dockerfile
+.dockerignore

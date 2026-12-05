@@ -1,18 +1,32 @@
 # Gate-friendly image: uv installs the locked environment, then runs uvicorn.
-FROM python:3.12-slim
+#
+# Every version is pinned: the interpreter tag, the uv binary (the same one CI installs,
+# `pip install uv==0.13.13`) and the dependencies in uv.lock. `uv sync --frozen` refuses
+# to resolve anything new, so a rebuild at a release produces the tree the audits ran on.
+FROM python:3.12.16-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
     PATH="/app/.venv/bin:$PATH"
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv
-
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-cache
 
 COPY app ./app
+
+# Not root: the process reads /app and writes only the mounted data volume. The
+# directory is created here so the named volume inherits a writable owner on first use.
+RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /data \
+    && chown -R appuser:appuser /app /data
+
+USER appuser
 
 EXPOSE 8000
 

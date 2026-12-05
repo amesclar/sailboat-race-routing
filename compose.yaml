@@ -37,7 +37,8 @@ services:
       - "8080:80"
 
   fixtures:
-    image: python:3.12-slim
+    # Pinned to the patch tag the API image uses, so the stack is one interpreter version.
+    image: python:3.12.16-slim
     command: ["python", "-m", "http.server", "8001", "--directory", "/srv"]
     volumes:
       - ./docs/fixtures:/srv/documents:ro

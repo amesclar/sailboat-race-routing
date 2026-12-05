@@ -1,0 +1,22 @@
+# The build context is the source, not the environment somebody ran it in.
+# uv sync --frozen installs from pyproject.toml and uv.lock inside the image, so a
+# local .venv would only bloat the context and shadow the container's own.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Tests and their output are not part of the image.
+tests/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Docker's own files never need to be in the context.
+Dockerfile
+.dockerignore
