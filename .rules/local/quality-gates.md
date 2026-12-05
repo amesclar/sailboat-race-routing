@@ -16,8 +16,12 @@
   documents. They run on every pull request and on every push to `develop` and `master`.
 - **The images build in CI from SCRUM-622.** `.github/workflows/images.yml` builds `apps/api` and
   `apps/web` with Buildx on every pull request and on every push to `develop` and `master`, with no
-  registry credentials and a layer cache per app. It builds the images; it neither starts them nor
-  asserts `/health`, and it is advisory for the same reason as the gate jobs.
+  registry credentials and a layer cache per app. It is advisory for the same reason as the gate jobs.
+- **The stack is smoke-tested in CI from SCRUM-625.** The `stack smoke test` job in the same workflow
+  boots the compose stack on the runner and asserts `/health` on 8000, `/health` through nginx on 8080
+  and an HTML `/` on 8080, dumping `docker compose ps` and the logs when an assertion fails and always
+  bringing the stack down. It proves the containers serve; it does not exercise the map or any path
+  that needs a browser.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks

@@ -42,8 +42,11 @@ it (see `.rules/local/quality-gates.md` for what branch protection does and does
 `Images` (`.github/workflows/images.yml`) builds both Dockerfiles on every pull request and every
 push to `develop` and `master`, with Buildx and a layer cache scoped per app. It installs nothing by
 hand: the build uses the pinned base images and the lockfiles, so it is the only place those pins
-and the `.dockerignore` files are exercised. It pushes nothing — there is no registry — and needs no
-secret. Like the two gate jobs it is advisory: branch protection requires `rules check` alone.
+and the `.dockerignore` files are exercised. A second job, `stack smoke test`, boots that stack on the
+runner (`docker compose up -d --build --wait`) and asserts the API's `/health` on 8000, the same path
+through nginx on 8080, and that `/` serves HTML — then takes the stack down, whatever happened. It
+pushes nothing — there is no registry — and needs no secret. Like the two gate jobs it is advisory:
+branch protection requires `rules check` alone.
 
 ## Coverage
 
