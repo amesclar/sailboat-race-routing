@@ -272,7 +272,7 @@ the change that lifts the number to 80, which means a real browser suite for the
   ticket. A version is raised deliberately, in the change that needs it, and that change
   carries the rebuilt lockfile and the audit run.
 - **Images and tools are pinned the same way.** A patch tag for every base image
-  (`python:3.12.16-slim`, `node:24.22.1-alpine`, `nginx:1.27.5-alpine`), and the uv binary the
+  (`python:3.12.16-slim`, `node:24.22.1-alpine`, `nginx:1.29.8-alpine`), and the uv binary the
   API image installs is the one CI installs (`uv==0.13.13`), so both resolve with the same
   uv. Bumping any of them is a dependency change like the others: its own change, its own
   audit.

@@ -14,7 +14,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27.5-alpine
+FROM nginx:1.29.8-alpine
 
 # Remove the stock server block instead of shadowing it, then hand the bundle to the
 # nginx worker user: the master process needs no ownership of the content it serves.
