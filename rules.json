@@ -1,0 +1,37 @@
+{
+  "upstream": "https://github.com/amesclar/ai-rules",
+  "ref": "v0.2.4",
+  "stack": "docs",
+  "params": {
+    "project_key": "SCRUM",
+    "tracker": "Jira",
+    "trunk": "master",
+    "release_branch": "master",
+    "required_checks": "rules check",
+    "file_size": 400
+  },
+  "targets": [
+    {
+      "path": "AGENTS.md",
+      "variant": "rules"
+    },
+    {
+      "path": "CLAUDE.md",
+      "variant": "rules"
+    },
+    {
+      "path": "GEMINI.md",
+      "variant": "rules"
+    },
+    {
+      "path": ".kiro/steering/00-project-rules.md",
+      "variant": "rules"
+    },
+    {
+      "path": ".freebuff/rules.md",
+      "variant": "freebuff",
+      "limit": 64000
+    }
+  ],
+  "overrides": []
+}
