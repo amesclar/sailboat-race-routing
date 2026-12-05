@@ -120,6 +120,7 @@ reply that fills all ten.
 | Field | Type | Rule |
 | --- | --- | --- |
 | `schema_version` | string | `"1.0"`. The importer refuses an unknown version rather than guessing |
+| `event` | object | `name` and `organizer` as printed; `venue` as a place name, never as coordinates; `dates` and `time_zone` follow the two rows below |
 | `event.dates` | array of `YYYY-MM-DD` | A two-day race has two entries, in order. A multi-day series is out of scope for v1 |
 | `event.time_zone` | IANA name | Never an offset. An offset cannot follow a daylight-saving change, and a race weekend can straddle one |
 | `divisions[].rating_system` | enum | `ORC`, `PHRF`, `OneDesign`, `Other`. The value is recorded; v1 routes one start |
@@ -129,7 +130,13 @@ reply that fills all ten.
 | `courses[].selected_by` | enum | `fixed` when the SI names the course, `signal` when it is displayed on the day, `other` with an explanation |
 | `legs[].order` | integer | Contiguous from 1, per course. The planner renumbers on import if it is not |
 | `legs[].rounding` | enum or null | `port` or `starboard` for a mark, `none` for a gate passed through, `null` when the document does not say. `null` is displayed as unconfirmed and must be resolved before routing |
+| `restricted_areas` | array | Each entry carries a `type` from the enum; `polygon` may be empty when the document describes an area but draws no boundary |
 | `restricted_areas[].polygon` | array of `[lon, lat]` | Longitude first, at least three vertices, closed implicitly. Only when the document draws a boundary |
+| `start_line` | object | `description`, both `ends` in the same shape as a mark position but with no rounding, and one `source`. An empty `ends` list is a valid answer and means the crew places the line on the map |
+| `finish_line` | object | Same shape as `start_line`; rounding never applies to a finish mark |
+| `time_limits` | object | `finish_deadline_local` as `HH:MM` or null; anything that does not fit goes in `other`, quoted rather than paraphrased |
+| `routing_rules` | array | One rule per entry, quoted from the document, because a paraphrase loses the exception |
+| `conflicts` | array | `topic`, a `detail` naming both readings, and a `source` naming both documents |
 | `unanswered` | array of integers | The question numbers that produced a `null` or an `[]`. An empty array is a claim that the documents answer everything, so it is worth checking |
 
 Only one division's start is routed in v1. The object keeps every division so the model does not
