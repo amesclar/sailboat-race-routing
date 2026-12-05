@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Plan, PolarSet } from "./api";
 import { clock, courseWarnings, elapsed } from "./format";
@@ -105,6 +105,18 @@ describe("Schedule", () => {
   it("shows the totals that the CSV repeats", () => {
     render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
     expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
+  });
+
+  it("offers the printable plan beside the two data exports", () => {
+    const onExport = vi.fn();
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={onExport} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /printable plan \(pdf\)/i }));
+
+    expect(onExport).toHaveBeenCalledWith("pdf");
+    // The data exports keep their own buttons: the sheet is beside them, not instead of them.
+    expect(screen.getByTestId("export-gpx")).toBeEnabled();
+    expect(screen.getByTestId("export-csv")).toBeEnabled();
   });
 });
 

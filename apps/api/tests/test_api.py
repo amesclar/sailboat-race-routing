@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -15,9 +16,10 @@ import pytest
 import xmlschema
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
+from pypdf import PdfReader
 
 from app.config import Settings
-from app.exports import CSV_COLUMNS, GPX_NAMESPACE, format_time
+from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
@@ -999,3 +1001,121 @@ def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
     refused = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
     assert refused.status_code == 422
     assert "Code zero" in refused.json()["detail"]
+
+
+def _pdf_text(response: httpx.Response) -> str:
+    """The words on every page of a rendered plan, whitespace collapsed."""
+    reader = PdfReader(io.BytesIO(response.content))
+    return " ".join(" ".join((page.extract_text() or "").split()) for page in reader.pages)
+
+
+def test_the_printed_plan_carries_the_margin_the_request_used(client: TestClient) -> None:
+    """A crew must see whether a sail change was suppressed by the threshold they chose."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["change_margin"] = 0.075
+
+    response = client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body)
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
+    assert f'filename="plan-leg-{leg["id"]}.pdf"' in response.headers["content-disposition"]
+
+    text = _pdf_text(response)
+    assert "change margin 7.5%" in text
+    assert "7.5% — printed as used" in text
+
+
+def test_the_printed_plan_names_its_course_polar_and_sources(client: TestClient) -> None:
+    """Every number on the sheet names where it came from; the seed says it is not a measurement."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    text = _pdf_text(client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+
+    assert "Margaret II" in text
+    assert "Day one" in text
+    assert "J/120 generic" in text
+    assert "NOT a measurement" in text
+    assert "entered by hand" in text
+    assert "Sources and times" in text
+    for waypoint in (plan["legs"][0]["from_waypoint"], plan["legs"][0]["to_waypoint"]):
+        assert waypoint in text
+
+
+def test_the_printed_plan_shows_a_flagged_leg(client: TestClient) -> None:
+    """The tack warning is on the paper, in the cockpit note and in the plan's warning list."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    # Due east into wind from the east: TWA near zero, which no keelboat holds.
+    course = client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "East mark", "latitude": 48.5, "longitude": -122.6, "position": 1},
+            ],
+        },
+    ).json()
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert plan["legs"][0]["outside_range"] is True, "the fixture leg is meant to be off the table"
+
+    text = _pdf_text(client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "this leg is flagged" in text
+    assert "needs a tack as drawn" in text
+
+
+def test_every_gpx_waypoint_name_is_short_ascii(client: TestClient) -> None:
+    """No device profile is built, so the conservative shape is enforced where it is written."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    document = ElementTree.fromstring(_exported(client, leg["id"], body, "/gpx").text)
+    names = [
+        element.text
+        for element in document.findall(f"{{{GPX_NAMESPACE}}}wpt/{{{GPX_NAMESPACE}}}name")
+    ]
+    assert names
+    assert all(name is not None and re.fullmatch(r"[A-Za-z0-9_]{1,8}", name) for name in names)
+
+
+def test_the_gpx_refuses_a_course_past_the_documented_limit(client: TestClient) -> None:
+    """A plotter that silently lost a mark would be worse than one that never got the file."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    polars = _seeded(client, boat["id"])
+    marks = [
+        {
+            "name": f"Mark {index}",
+            "latitude": 48.5 + index * 0.01,
+            "longitude": -122.9,
+            "position": index,
+        }
+        for index in range(MAX_GPX_WAYPOINTS + 1)
+    ]
+    course = client.post(
+        f"/v1/legs/{leg['id']}/courses", json={"kind": "verified", "marks": marks}
+    ).json()
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    refused = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
+    assert refused.status_code == 422
+    assert str(MAX_GPX_WAYPOINTS) in refused.json()["detail"]
+    assert str(MAX_GPX_WAYPOINTS + 1) in refused.json()["detail"]
+    # The plan itself and the paper still work: the limit is the plotter's, not the planner's.
+    assert client.post(f"/v1/legs/{leg['id']}/plans", json=body).status_code == 200
+    assert client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body).status_code == 200

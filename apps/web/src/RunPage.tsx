@@ -20,7 +20,7 @@ import { ConditionsForm } from "./ConditionsForm";
 import { DEFAULT_CONDITIONS, type ConditionInputs, changeMargin, startsAt, toConditions } from "./conditions";
 import { CourseMap } from "./CourseMap";
 import { CoursePanel } from "./CoursePanel";
-import { Schedule } from "./Schedule";
+import { type ExportFormat, Schedule } from "./Schedule";
 import { addWaypoint, courseDistanceNm, labels, moveWaypoint, sampleCourse, toMarks, type Waypoint } from "./waypoints";
 
 type BoatForm = { name: string; loa: string; beam: string; draft: string };
@@ -160,13 +160,18 @@ export function RunPage() {
       setPlannedWith(body);
     });
 
-  const exportPlan = (format: "gpx" | "csv") =>
+  const exportPlan = (format: ExportFormat) =>
     act(async () => {
       if (leg === null || plannedWith === null) {
         return;
       }
+      // GPX is a sub-path of the plan; the CSV and the PDF hang off it as an extension.
+      const url =
+        format === "gpx"
+          ? `/api/v1/legs/${leg.id}/plans/gpx`
+          : `/api/v1/legs/${leg.id}/plans.${format}`;
       await download(
-        `/api/v1/legs/${leg.id}/plans/${format === "gpx" ? "gpx" : "csv"}`,
+        url,
         plannedWith,
         `plan-${leg.name.replace(/\s+/g, "-").toLowerCase()}.${format}`,
       );
