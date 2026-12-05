@@ -1,4 +1,5 @@
 import { MapCanvas } from "./MapCanvas";
+import { PolarView } from "./PolarView";
 
 export default function App() {
   return (
@@ -17,6 +18,8 @@ export default function App() {
           (SCRUM-599); this page exists to prove the stack builds, serves and is gated.
         </p>
       </section>
+
+      <PolarView />
 
       <footer className="foot">
         <a href="/health">API health</a>

@@ -8,11 +8,13 @@ refused with 409 rather than quietly used.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import base64
+import binascii
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,6 +30,17 @@ from app.models import (
     Run,
     Sail,
 )
+from app.polars import (
+    ESTIMATE_SOURCE,
+    GENERIC_CONFIDENCE,
+    GENERIC_J120_SOURCE,
+    PolarImportError,
+    PolarTable,
+    estimate,
+    generic_j120,
+    parse_grid,
+    parse_workbook,
+)
 from app.schemas import (
     BoatIn,
     BoatOut,
@@ -36,8 +49,11 @@ from app.schemas import (
     CourseOut,
     EventIn,
     EventOut,
+    PolarEstimateIn,
+    PolarImportIn,
     PolarSetIn,
     PolarSetOut,
+    PolarSpeedOut,
     RunDocument,
     RunIn,
     RunOut,
@@ -227,6 +243,120 @@ def create_polar_set(boat_id: int, payload: PolarSetIn, session: SessionDep) -> 
     boat.polar_sets.append(polars)
     session.flush()
     return polars
+
+
+def _store_polars(
+    session: Session,
+    boat: BoatProfile,
+    name: str,
+    source: str,
+    confidence: str,
+    cells: Iterable[tuple[float, float, float]],
+) -> PolarSet:
+    """Store a parsed grid as a polar set on the boat, with the label it must always carry."""
+    polars = PolarSet(
+        name=name,
+        source=source,
+        confidence=confidence,
+        points=[
+            PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
+        ],
+    )
+    boat.polar_sets.append(polars)
+    session.flush()
+    return polars
+
+
+@router.get("/boats/{boat_id}/polar-sets", response_model=list[PolarSetOut])
+def list_polar_sets(boat_id: int, session: SessionDep) -> list[PolarSet]:
+    """Every performance table this boat has, oldest first."""
+    return list(_boat(session, boat_id).polar_sets)
+
+
+@router.post(
+    "/boats/{boat_id}/polar-sets/seed",
+    response_model=PolarSetOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def seed_polar_set(boat_id: int, session: SessionDep) -> PolarSet:
+    """Attach the generic J/120 class polar, labelled `generic`, for a boat with no certificate."""
+    return _store_polars(
+        session,
+        _boat(session, boat_id),
+        "J/120 generic",
+        GENERIC_J120_SOURCE,
+        GENERIC_CONFIDENCE,
+        generic_j120(),
+    )
+
+
+@router.post(
+    "/boats/{boat_id}/polar-sets/estimate",
+    response_model=PolarSetOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def estimate_polar_set(boat_id: int, payload: PolarEstimateIn, session: SessionDep) -> PolarSet:
+    """Attach a parametric polar from the hull dimensions, labelled `estimated`, never verified."""
+    return _store_polars(
+        session,
+        _boat(session, boat_id),
+        payload.name,
+        ESTIMATE_SOURCE,
+        "estimated",
+        estimate(payload.loa_m, payload.beam_m, payload.draft_m),
+    )
+
+
+@router.post(
+    "/boats/{boat_id}/polar-sets/import",
+    response_model=PolarSetOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def import_polar_set(boat_id: int, payload: PolarImportIn, session: SessionDep) -> PolarSet:
+    """Import a CSV or Excel polar, refusing a malformed file with the cell that is wrong."""
+    boat = _boat(session, boat_id)
+    try:
+        if payload.format == "xlsx":
+            cells = parse_workbook(
+                base64.b64decode(payload.data, validate=True),
+                header_row=payload.header_row,
+                twa_column=payload.twa_column,
+            )
+        else:
+            cells = parse_grid(
+                payload.data, header_row=payload.header_row, twa_column=payload.twa_column
+            )
+        # Building the table here validates the grid as rectangular before anything is stored.
+        PolarTable.from_points(cells)
+    except (PolarImportError, binascii.Error) as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    source = payload.source or f"{payload.format.upper()} upload through the JSON API"
+    return _store_polars(session, boat, payload.name, source, payload.confidence, cells)
+
+
+@router.get("/boats/{boat_id}/polar-sets/{polar_set_id}/speed", response_model=PolarSpeedOut)
+def polar_speed(
+    boat_id: int,
+    polar_set_id: int,
+    twa: Annotated[float, Query(ge=0, le=180, description="true wind angle in degrees")],
+    tws: Annotated[float, Query(gt=0, description="true wind speed in knots")],
+    session: SessionDep,
+) -> PolarSpeedOut:
+    """Interpolate one boatspeed, carrying the polar's provenance and whether it was clamped."""
+    boat = _boat(session, boat_id)
+    polars = _polars_for(session, polar_set_id, boat)
+    table = PolarTable.from_points(
+        (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
+    )
+    speed, outside = table.speed(twa, tws)
+    return PolarSpeedOut(
+        speed_knots=speed,
+        twa_deg=twa,
+        tws_knots=tws,
+        outside_range=outside,
+        confidence=polars.confidence,
+        source=polars.source,
+    )
 
 
 @router.post("/events", response_model=EventOut, status_code=status.HTTP_201_CREATED)

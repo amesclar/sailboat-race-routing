@@ -11,7 +11,8 @@ held in San Juan County over 7–8 November 2026.
 **Status: skeleton.** The repository holds the documents, the decision record
 ([ADR 0001](docs/adr/0001-v1-decisions.md)), and a running but shallow application: an API that
 answers a health check and persists the domain model (boats and their sails, polar sets, events,
-legs, courses and runs pinned to their inputs), and a web page with a placeholder map. The planned route, the conditions,
+legs, courses and runs pinned to their inputs), and a web page with a placeholder map beside a boat
+polar: import a table or seed the generic J/120, interpolate a speed, and see what the curve is worth. The planned route, the conditions,
 the sail plan and the exports do not exist yet. The prioritised increments, their estimates and
 their dependencies live in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
@@ -69,8 +70,9 @@ docker compose up --build
 - the API's health check is at <http://localhost:8000/health>, and the web container proxies it at
   <http://localhost:8080/health>;
 - the JSON API is under <http://localhost:8000/v1> (proxied at `/api/v1`): boats and their sail
-  inventory, polar sets, events with legs, courses, and runs that pin the values they were planned
-  from and export to a document;
+  inventory, polar sets (imported from CSV or Excel with a column mapping, seeded with the generic
+  J/120 table, or estimated from hull dimensions, each carrying its source and confidence), events
+  with legs, courses, and runs that pin the values they were planned from and export to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.
 

@@ -216,6 +216,23 @@ courses, and runs — which are created from a boat, a polar set and a course, l
 deleted, exported as a document and imported back. Every route runs in one transaction, and a
 payload naming a polar set or course the boat or leg does not own is refused with 409.
 
+A polar is a grid of boatspeed by true wind angle and true wind speed. `app/polars.py` reads one
+out of a CSV file or an Excel workbook (`openpyxl`, the only import outside the standard library),
+with `header_row` and `twa_column` naming where the grid starts so a file with a title row or a
+notes column still imports. Between points it interpolates bilinearly; past the edge it holds the
+nearest value and returns `outside_range: true` rather than extrapolating, because a line that keeps
+going is how a planner promises twelve knots in thirty of wind.
+
+Two tables are seeded. The **generic J/120** comes from WindRegatta's class page, imported
+2026-12-05, sampled at its angular rows over 4–20 kt and 52–150°; its 24 kt column is left out on
+purpose — every value in it jumps by about two knots over the 20 kt column and its run angle steps
+back ten degrees, so it reads like a different run or an extrapolation. It carries `generic` as its
+confidence and the ORC rating 1.1772 beside it, and it is never presented as a certificate. The
+**parametric estimate** borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the
+first version multiplied hull speed by a hand-picked fraction per angle and came out 30–40% slow
+against the class polar, so it was replaced rather than shipped slow. It is labelled `estimated`
+wherever it appears.
+
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in
 the other; a gate CI runs in a different form than this page describes is the bug this profile
