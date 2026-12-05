@@ -5,6 +5,7 @@
 #   ./dev web      the Vite dev server on the host, proxying to ./dev api (needs npm install)
 #   ./dev up       the API and Vite in containers, source mounted, no rebuild per edit
 #   ./dev watch    the same, syncing edits into the running containers
+#   ./dev verify   every gate CI runs, with the same command strings
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev down     stop the stack
@@ -22,6 +23,7 @@ usage: ./dev <command>
   web      run the Vite dev server on the host (port 5173, proxies to the API)
   up       run the API and Vite in containers with the source mounted
   watch    the same, syncing edits into the running containers (compose 2.22+)
+  verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
   logs     follow the development containers
   stack    build and run the production-shaped stack in the background
   down     stop everything this repository started
@@ -30,11 +32,53 @@ The quickest loop is the first two, in two terminals: no build, no container, re
 TEXT
 }
 
+# The gates, in the order they fail fastest. Each command is the string `.rules/stack.md` documents
+# and `.github/workflows/gates.yml` runs: if this passes, the gate jobs have nothing left to find.
+verify() {
+	missing=""
+	command -v uv >/dev/null 2>&1 || missing="$missing uv"
+	command -v npm >/dev/null 2>&1 || missing="$missing npm"
+	[ -d apps/web/node_modules ] || missing="$missing apps/web/node_modules"
+	if [ -n "$missing" ]; then
+		echo "dev verify: missing$missing" >&2
+		echo "  install them with:" >&2
+		echo "    uv --directory apps/api sync --frozen" >&2
+		echo "    npm --prefix apps/web ci" >&2
+		exit 1
+	fi
+
+	# Every gate runs even when one fails: one pass should name everything that is wrong.
+	failed=""
+	gate() {
+		label=$1
+		shift
+		printf '\n=== %s\n' "$label"
+		"$@" || failed="$failed $label"
+	}
+
+	gate "rules check" python3 scripts/rules.py check
+	gate "ruff check" uv --directory apps/api run ruff check .
+	gate "ruff format" uv --directory apps/api run ruff format --check .
+	gate "mypy" uv --directory apps/api run mypy .
+	gate "pytest" uv --directory apps/api run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
+	gate "eslint" npm --prefix apps/web run lint
+	gate "tsc" npm --prefix apps/web run typecheck
+	gate "vitest" npm --prefix apps/web run test:coverage
+
+	if [ -n "$failed" ]; then
+		printf '\nFAILED:%s\n' "$failed" >&2
+		echo "The audits and the image builds are CI-only; this check stops where they start." >&2
+		exit 1
+	fi
+	printf '\nAll gates passed. The audits and the image builds stay in CI.\n'
+}
+
 case "${1:-}" in
 	api) exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web) exec npm --prefix apps/web run dev ;;
 	up) exec $overlay up --build api web-dev ;;
 	watch) exec $overlay watch api web-dev ;;
+	verify) verify ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	stack) exec docker compose up -d --build --wait ;;
 	down) exec docker compose down ;;

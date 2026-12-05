@@ -87,6 +87,38 @@ jobs:
           curl -fsS http://localhost:8080/ -o /tmp/index.html
           grep -qiE '<html' /tmp/index.html
           echo "index page is HTML"
+      # `/health` says the process is up; this says the API can write and read a row and that
+      # nginx forwards `/api`. The stack is thrown away with `down -v` below, so the row is free.
+      - name: create and list a boat through /v1
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          def call(method, url, payload=None):
+              body = None if payload is None else json.dumps(payload).encode("utf-8")
+              request = urllib.request.Request(
+                  url, data=body, method=method, headers={"content-type": "application/json"}
+              )
+              with urllib.request.urlopen(request, timeout=10) as response:
+                  return response.status, json.load(response)
+
+          status, boat = call(
+              "POST", "http://localhost:8000/v1/boats", {"name": "CI smoke boat", "loa_m": 12.0}
+          )
+          assert status == 201, status
+          assert boat["name"] == "CI smoke boat", boat
+          assert boat["version"] == 1, boat
+          assert boat["sails"], "a new boat should arrive with the default inventory"
+          print(f"created boat {boat['id']} with {len(boat['sails'])} sails")
+
+          # Read back through nginx, so the proxy path and the stored row are both exercised.
+          status, boats = call("GET", "http://localhost:8080/api/v1/boats")
+          assert status == 200, status
+          assert any(row["id"] == boat["id"] for row in boats), boats
+          print(f"listed {len(boats)} boat(s) through nginx at /api/v1/boats")
+          PY
       - name: report the stack when something failed
         if: failure()
         run: |
