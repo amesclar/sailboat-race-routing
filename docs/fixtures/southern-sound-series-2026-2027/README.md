@@ -77,4 +77,5 @@ PY
 
 ## Index
 
-This directory is listed in `docs/README.md` once that page exists (SCRUM-609).
+This directory is listed in [`docs/README.md`](../../README.md) (SCRUM-609), whose fixtures
+row carries the retrieval date, the checksums and what the SIs settle for the planner.
