@@ -11,11 +11,14 @@ held in San Juan County over 7–8 November 2026.
 **Status: first vertical slice.** The repository holds the documents, the decision record
 ([ADR 0001](docs/adr/0001-v1-decisions.md)), and a working slice of the application. The API
 persists the domain model (boats and their sails, polar sets, events, legs, courses and runs pinned
-to their inputs) and plans a leg from a track and one hand-entered wind and current. The web page
+to their inputs) and plans a leg from a track and one wind and current — typed in, or fetched by
+the run page from NOAA's models and CO-OPS predictions, with the source, mode, resolution and
+retrieval time printed on the schedule and in the PDF. The web page
 draws the course mark by mark on the map, shows the boat polar, turns the entered conditions into a
 timed schedule with a sail per leg — and that schedule leaves as GPX 1.1, CSV or a printable PDF
 whose first page is a cockpit sheet. What is missing is the rest of the promise: the route is not
-optimised and the conditions are entered rather than fetched. The prioritised increments, their
+optimised, and the free models are too coarse to see a pass even though every number now names the
+model it came from. The prioritised increments, their
 estimates and their dependencies live in epic
 [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
@@ -43,6 +46,9 @@ estimates and their dependencies live in epic
 - Free and public met-ocean data only.
 - No accounts: an unlisted URL, per-address rate limits and a daily run cap.
 
+Where the conditions come from, and what they cannot see, is on
+[`docs/weather-sources.md`](docs/weather-sources.md).
+
 The three design documents disagree in places. [`docs/adr/0001-v1-decisions.md`](docs/adr/0001-v1-decisions.md)
 records the call for version 1, the four answers of 2026-12-05 and what would reopen each one; the
 documents themselves are in [`docs/`](docs/README.md).
@@ -53,7 +59,7 @@ documents themselves are in [`docs/`](docs/README.md).
 apps/api/           FastAPI service: app/ and tests/, locked with uv
 apps/web/           React, TypeScript, Vite and MapLibre
 compose.yaml        api, web and fixtures, with a named volume for the API's data
-fixtures/           recorded weather for offline runs (empty until SCRUM-603)
+fixtures/           recorded weather for offline runs, with the URL and retrieval time of each reply
 docs/               every long document, indexed in docs/README.md
 docs/adr/           the decisions of record, starting with version 1
 docs/fixtures/      race documents kept as test fixtures, with provenance
@@ -75,9 +81,10 @@ docker compose up --build
 - the JSON API is under <http://localhost:8000/v1> (proxied at `/api/v1`): boats and their sail
   inventory, polar sets (imported from CSV or Excel with a column mapping, seeded with the generic
   J/120 table, or estimated from hull dimensions, each carrying its source and confidence), events
-  with legs, courses, plans (a given track walked with one hand-entered wind and current, giving a
-  sail and an arrival time per leg) and their GPX 1.1, CSV and printable-PDF exports, and runs that
-  pin the values
+  with legs, `GET /v1/conditions` (wind, current, tide and waves from free sources, each with its
+  provenance), courses, plans (a given track walked with one wind and current — typed or fetched —
+  giving a sail and an arrival time per leg) and their GPX 1.1, CSV and printable-PDF exports, and
+  runs that pin the values
   they were planned from and export to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.

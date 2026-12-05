@@ -6,7 +6,7 @@ import base64
 import io
 import re
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
@@ -23,11 +23,60 @@ from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_ti
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
+from app.weather import ConditionsService, RecordedSource
+
+FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    with TestClient(application) as client:
+        yield client
+    application.state.session_factory.kw["bind"].dispose()
+
+
+@pytest.fixture
+def weather_client() -> Iterator[TestClient]:
+    """A client whose conditions come from the committed recording, not the network."""
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=ConditionsService(
+            RecordedSource(FIXTURES),
+            clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+    )
+    with TestClient(application) as client:
+        yield client
+    application.state.session_factory.kw["bind"].dispose()
+
+
+class _WaveSource(RecordedSource):
+    """The recording, with one sea cell that actually has waves in it."""
+
+    def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
+        return {
+            "hourly": {
+                "time": [f"{start}T10:00"],
+                "wave_height": [1.4],
+                "wave_period": [7.2],
+                "wave_direction": [210],
+            }
+        }
+
+
+@pytest.fixture()
+def wave_client() -> Iterator[TestClient]:
+    """A client whose wave grid has a sea point, so the waves part of the body is exercised."""
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=ConditionsService(
+            _WaveSource(FIXTURES),
+            clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -1119,3 +1168,139 @@ def test_the_gpx_refuses_a_course_past_the_documented_limit(client: TestClient) 
     # The plan itself and the paper still work: the limit is the plotter's, not the planner's.
     assert client.post(f"/v1/legs/{leg['id']}/plans", json=body).status_code == 200
     assert client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body).status_code == 200
+
+
+def _conditions_query(**overrides: object) -> dict[str, object]:
+    """One conditions request: the reference weekend, at the point the recording covers."""
+    return {
+        "latitude": 48.53,
+        "longitude": -122.95,
+        "start": "2026-11-07T10:00:00Z",
+        "end": "2026-11-08T18:00:00Z",
+        **overrides,
+    }
+
+
+def test_conditions_come_back_with_their_source_mode_age_and_resolution(
+    weather_client: TestClient,
+) -> None:
+    """The whole point of the ticket: no number without where it came from and how old it is."""
+    response = weather_client.get("/v1/conditions", params=_conditions_query())
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert body["wind"]["mode"] == "archived"
+    assert body["wind"]["source"] == "NOAA HRRR (3 km) via Open-Meteo"
+    assert body["wind"]["resolution_km"] == 3.0
+    assert body["wind"]["model_run_at"] is None
+    assert body["wind"]["retrieved_at"].startswith("2026-12-05T21:30")
+    assert body["wind"]["age_hours"] == 0
+    assert len(body["wind"]["samples"]) == 48
+    assert body["wind"]["samples"][0]["from_deg"] == 192.0
+    assert "not an observation" in body["wind"]["detail"]
+
+    assert body["waves"] is None
+    assert any("land cell with no sea point" in warning for warning in body["warnings"])
+
+    assert body["current"]["mode"] == "prediction"
+    assert len(body["current"]["stations"]) == 2
+    assert len(body["current"]["samples"]) == 33
+    assert body["tide"]["station"] == "9449880"
+    assert body["tide"]["station_name"] == "Friday Harbor"
+    assert body["tide"]["samples"][0]["height_m"] == pytest.approx(2.057, abs=0.001)
+    assert any("does not publish its model run" in item for item in body["warnings"])
+
+
+def test_a_conditions_window_the_recording_does_not_cover_is_refused(
+    weather_client: TestClient,
+) -> None:
+    """Offline, the answer is the recording's window, not the nearest data it happens to hold."""
+    response = weather_client.get(
+        "/v1/conditions",
+        params=_conditions_query(start="2026-10-01T10:00:00Z", end="2026-10-01T12:00:00Z"),
+    )
+    assert response.status_code == 422, response.text
+    assert "offline recording" in response.json()["detail"]
+
+
+def test_a_conditions_window_past_the_horizon_is_refused(weather_client: TestClient) -> None:
+    response = weather_client.get(
+        "/v1/conditions",
+        params=_conditions_query(start="2027-01-20T10:00:00Z", end="2027-01-20T12:00:00Z"),
+    )
+    assert response.status_code == 422, response.text
+    assert "forecast horizon" in response.json()["detail"]
+
+
+def test_a_conditions_window_without_a_timezone_is_refused(weather_client: TestClient) -> None:
+    response = weather_client.get(
+        "/v1/conditions",
+        params=_conditions_query(start="2026-11-07T10:00:00", end="2026-11-08T18:00:00"),
+    )
+    assert response.status_code == 422, response.text
+    assert "timezone" in response.json()["detail"]
+
+
+def test_a_plan_carries_the_provenance_of_fetched_conditions_to_its_sheet(
+    weather_client: TestClient,
+) -> None:
+    """A plan built on an archived forecast says so, in the JSON and on the paper."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_source"] = {
+        "source": "NOAA HRRR (3 km) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+        "resolution_km": 3.0,
+        "detail": "an archived model forecast — a reconstruction, not an observation of the wind",
+    }
+
+    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert any(warning.startswith("conditions: NOAA HRRR") for warning in plan["warnings"])
+
+    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "Source of the conditions: NOAA HRRR" in text
+    assert "archived" in text
+    assert "model resolution 3 km" in text
+    assert "retrieved 2026-12-05T21:30:00Z" in text
+    assert "entered by hand" not in text
+    assert "Conditions: NOAA HRRR" in text
+
+
+def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(
+    weather_client: TestClient,
+) -> None:
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+
+    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert not any(warning.startswith("conditions:") for warning in plan["warnings"])
+    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "entered by hand" in text
+
+
+def test_the_conditions_endpoint_shows_waves_but_says_they_are_not_planned_with(
+    wave_client: TestClient,
+) -> None:
+    response = wave_client.get("/v1/conditions", params=_conditions_query())
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert body["waves"]["source"] == "NOAA GFS Wave (0.25°) via Open-Meteo"
+    assert body["waves"]["mode"] == "archived"
+    assert body["waves"]["resolution_km"] == 25.0
+    assert body["waves"]["samples"] == [
+        {
+            "at": "2026-11-07T10:00:00Z",
+            "height_m": 1.4,
+            "period_s": 7.2,
+            "direction_deg": 210.0,
+        }
+    ]
+    assert any("shown for reference only" in warning for warning in body["warnings"])

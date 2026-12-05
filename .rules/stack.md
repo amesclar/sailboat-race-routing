@@ -90,6 +90,38 @@ rendered pages back in the tests, and the mypy override for `reportlab.*` carrie
 chartplotter is not chosen yet, so no device profile is invented and the limit lives in one constant;
 the readable mark names travel in the PDF.
 
+## Conditions
+
+`apps/api/app/weather.py` is the only place that talks to a weather service. `GET /v1/conditions`
+asks Open-Meteo for hourly wind — HRRR at 3 km first, GFS at 0.11° when HRRR has no answer, and the
+switch is a warning rather than a silent fallback — and NOAA CO-OPS for harmonic current predictions
+(the two nearest stations within 20 nm, blended as vectors) and the tide at Friday Harbor above
+MLLW. Waves come from the 0.25° GFS Wave grid and are shown for reference only.
+
+Three rules shape the code:
+
+- **A series is a `Provenance` plus samples.** `source`, `mode`, `detail`, `resolution_km` and
+  `retrieved_at` travel with every number; `age_hours` is computed when the body is built. The modes
+  are `forecast`, `archived` and `prediction` — there is no `measured`, because none of these
+  sources measures anything, and an archived model hour is a reconstruction, not an observation.
+- **Windows are refused, not approximated.** At most 7 days; the archive starts 1940-01-01; the
+  horizon is 16 days; a window that straddles now is refused because one body cannot carry two
+  modes. Every refusal names the rule it broke.
+- **The recording is a source, not a mock.** `CONDITIONS_RECORDINGS` points `RecordedSource` at
+  `fixtures/weather`, which answers only the weekend it covers (7–8 November 2026 at 48.53, −122.95)
+  and refuses anything else naming what it does cover. It implements the same `Source` protocol as
+  `LiveSource`, and the tests read it through the same parser, so the fixture cannot drift from the
+  live shape. `docker compose` mounts it and sets the variable; unset, the API goes to the network.
+
+Waves are the one series the plan never sees. The 0.25° cell over the San Juans answers 0.0 m at
+every hour, which means land, not calm water; `parse_waves` refuses an all-zero series and the body
+carries `waves: null` with a warning. Printing that zero would be a claim no model made.
+
+`PlanIn.conditions_source` is the bridge to the sheet: when the run page fetched the series it sends
+the provenance along, the plan stores it, and the PDF prints the source, mode, resolution and
+retrieval time instead of the "entered by hand" sentence. Edit one of the numbers and the page drops
+the provenance, because the vector is no longer the one that was fetched.
+
 ## The run page
 
 `apps/web` has no router: one page, `RunPage`, owns the single request body a plan is made from. The

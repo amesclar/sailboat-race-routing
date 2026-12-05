@@ -249,6 +249,7 @@ def evaluate(
     step_seconds: float = DEFAULT_STEP_SECONDS,
     change_margin: float = CHANGE_MARGIN,
     course_kind: str = "official",
+    conditions_note: str | None = None,
 ) -> Plan:
     """Walk a course in order and return the schedule, or refuse with a message naming the leg.
 
@@ -345,6 +346,10 @@ def evaluate(
             f"the course is {course_kind}, not verified by the crew; "
             "this plan follows a track nobody has confirmed"
         )
+    # A plan built on an archived forecast is a different promise from one built on a forecast for
+    # tomorrow, and a crew reading only the JSON must not have to guess which.
+    if conditions_note:
+        warnings.append(conditions_note)
 
     total = sum(leg.distance_nm for leg in legs)
     return Plan(

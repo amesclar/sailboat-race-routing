@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   type Boat,
+  type ConditionsReport,
+  type ConditionsSource,
   type Leg,
   type Plan,
   type PlanRequest,
@@ -17,7 +19,14 @@ import {
   request,
 } from "./api";
 import { ConditionsForm } from "./ConditionsForm";
-import { DEFAULT_CONDITIONS, type ConditionInputs, changeMargin, startsAt, toConditions } from "./conditions";
+import {
+  DEFAULT_CONDITIONS,
+  type ConditionInputs,
+  changeMargin,
+  fromReport,
+  startsAt,
+  toConditions,
+} from "./conditions";
 import { CourseMap } from "./CourseMap";
 import { CoursePanel } from "./CoursePanel";
 import { type ExportFormat, Schedule } from "./Schedule";
@@ -37,6 +46,8 @@ export function RunPage() {
 
   const [course, setCourse] = useState<Waypoint[]>([]);
   const [conditions, setConditions] = useState<ConditionInputs>(DEFAULT_CONDITIONS);
+  // What a fetch put in the form, and the provenance the plan must carry while it is there.
+  const [fetched, setFetched] = useState<{ note: string; source: ConditionsSource } | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +130,39 @@ export function RunPage() {
       await loadPolars(boatId);
     });
 
+  /** A typed number is no longer the fetched one, so the provenance goes with the edit. */
+  const changeConditions = (next: ConditionInputs) => {
+    setConditions(next);
+    const edited =
+      next.windFrom !== conditions.windFrom ||
+      next.windKnots !== conditions.windKnots ||
+      next.currentSet !== conditions.currentSet ||
+      next.currentDrift !== conditions.currentDrift;
+    if (edited) {
+      setFetched(null);
+    }
+  };
+
+  const fetchConditions = () =>
+    act(async () => {
+      const first = course[0];
+      if (first === undefined) {
+        throw new Error("Draw the first mark before fetching conditions for it.");
+      }
+      const starts = startsAt(conditions.startDate, conditions.startTime);
+      const ends = new Date(new Date(starts).getTime() + 6 * 3600 * 1000).toISOString();
+      const query = new URLSearchParams({
+        latitude: String(first.latitude),
+        longitude: String(first.longitude),
+        start: starts,
+        end: ends,
+      });
+      const report = await request<ConditionsReport>(`/api/v1/conditions?${query.toString()}`);
+      const got = fromReport(report, starts);
+      setConditions({ ...conditions, ...got.inputs });
+      setFetched({ note: got.note, source: got.source });
+    });
+
   const createRace = () =>
     act(async () => {
       const created = await postJson<Race>("/api/v1/events", {
@@ -154,6 +198,7 @@ export function RunPage() {
         starts_at: startsAt(conditions.startDate, conditions.startTime),
         conditions: toConditions(conditions),
         change_margin: changeMargin(conditions),
+        ...(fetched ? { conditions_source: fetched.source } : {}),
       };
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
@@ -358,10 +403,13 @@ export function RunPage() {
               </div>
               <ConditionsForm
                 value={conditions}
-                onChange={setConditions}
+                onChange={changeConditions}
                 onPlan={() => void planLeg()}
+                onFetch={() => void fetchConditions()}
+                provenance={fetched?.note ?? null}
                 busy={busy}
                 canPlan={ready}
+                canFetch={course.length > 0}
               />
             </div>
 
@@ -370,6 +418,7 @@ export function RunPage() {
                 <Schedule
                   plan={plan}
                   polar={polar}
+                  conditionsNote={fetched?.note ?? null}
                   marginPercent={conditions.marginPercent}
                   exporting={busy}
                   onExport={(format) => void exportPlan(format)}

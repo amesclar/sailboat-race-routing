@@ -16,10 +16,13 @@ services:
       # The database lives on the named volume. The image's default would put it inside the
       # container's writable layer, where a rebuild would lose it.
       DATABASE_URL: sqlite:////data/app.db
+      # The stack is offline: conditions come from the committed recording, not the internet.
+      CONDITIONS_RECORDINGS: /fixtures/weather
     ports:
       - "8000:8000"
     volumes:
       - api-data:/data
+      - ./fixtures/weather:/fixtures/weather:ro
     healthcheck:
       test:
         - CMD

@@ -23,12 +23,14 @@ const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
 export function Schedule({
   plan,
   polar,
+  conditionsNote = null,
   marginPercent,
   onExport,
   exporting = false,
 }: {
   plan: Plan;
   polar: PolarSet | null;
+  conditionsNote?: string | null;
   marginPercent: string;
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
@@ -40,7 +42,11 @@ export function Schedule({
       <div className="panel-head">
         <h2>Schedule</h2>
         <p className="schedule-banner" data-testid="illustrative">
-          Illustrative — hand-entered conditions.
+          {conditionsNote ? (
+            <>Conditions: {conditionsNote} </>
+          ) : (
+            <>Illustrative — hand-entered conditions. </>
+          )}
           {polar ? (
             <>
               {" "}
@@ -118,8 +124,10 @@ export function Schedule({
 
       <p className="schedule-totals">
         {plan.distance_nm.toFixed(2)} nm · {elapsed(plan.duration_seconds)} · arrive{" "}
-        {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}. Every number above comes from
-        hand-entered wind and current.
+        {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}.{" "}
+        {conditionsNote
+          ? "The two vectors were sampled from the series named above, not typed."
+          : "Every number above comes from hand-entered wind and current."}
       </p>
 
       <div className="schedule-actions">
