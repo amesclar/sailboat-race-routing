@@ -640,6 +640,42 @@ def test_an_official_course_plans_with_a_warning(client: TestClient) -> None:
     ).json()
     assert plan["course_kind"] == "official"
     assert any("not verified by the crew" in warning for warning in plan["warnings"])
+    # A course-level warning is nobody's leg: it stays on the plan and off every row.
+    assert all(leg_plan["warnings"] == [] for leg_plan in plan["legs"])
+
+
+def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
+    """The run page puts a warning beside its leg, so the JSON leg owns the sentence too."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+
+    # Sailing the posted course straight into the wind puts its one leg inside the seed's upwind
+    # edge, so the leg is flagged and there is nobody else to put the sentence on.
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions"] = {**body["conditions"], "wind_from_deg": 34.0}
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    flagged = plan["legs"][0]
+    assert flagged["outside_range"] is True
+    assert len(flagged["warnings"]) == 1
+    assert "leg 1" in flagged["warnings"][0]
+    assert flagged["warnings"] == plan["warnings"]
+
+
+def test_a_clean_leg_carries_no_warning(client: TestClient) -> None:
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    # 124° of wind over a 34° leg is a 90° beam reach: inside the table, nothing to warn about.
+    body["conditions"] = {**body["conditions"], "wind_from_deg": 124.0}
+
+    plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert plan["legs"][0]["outside_range"] is False
+    assert plan["legs"][0]["warnings"] == []
+    assert plan["warnings"] == []
 
 
 def test_a_custom_crossover_table_is_used(client: TestClient) -> None:

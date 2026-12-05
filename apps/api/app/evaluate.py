@@ -161,6 +161,7 @@ class PlannedLeg:
     outside_range: bool
     started_at: datetime
     arrived_at: datetime
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -296,6 +297,7 @@ def evaluate(
                 f"leg {index} ({from_name} -> {to_name}) cannot be made good: "
                 f"{boat_speed:.2f} kn through the water against {along:.2f} kn of current"
             )
+        leg_warnings: list[str] = []
         if outside:
             if twa < polar.twa[0]:
                 # No keelboat holds a heading inside its own upwind edge. The clamped speed is the
@@ -307,10 +309,13 @@ def evaluate(
                 )
             else:
                 reason = "the speed is the table's nearest edge"
-            warnings.append(
+            leg_warnings.append(
                 f"leg {index} ({from_name} -> {to_name}): no polar data at "
                 f"{twa:.0f}° TWA in {tws:.1f} kn — {reason}"
             )
+        # The leg's own sentences go on the leg and on the plan's flat list in one step, so the
+        # screen can put one beside its row while the GPX, CSV and JSON keep saying it once.
+        warnings.extend(leg_warnings)
         elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
         arrived = _to_second(cursor + timedelta(seconds=elapsed))
         legs.append(
@@ -330,6 +335,7 @@ def evaluate(
                 outside_range=outside,
                 started_at=cursor,
                 arrived_at=arrived,
+                warnings=tuple(leg_warnings),
             )
         )
         cursor = arrived

@@ -94,6 +94,34 @@ def test_a_leg_inside_the_polar_range_is_flagged_and_still_planned() -> None:
     assert any("leg 1" in warning and "needs a tack" in warning for warning in plan.warnings)
 
 
+def test_a_flagged_leg_owns_the_warning_that_names_it() -> None:
+    """The screen shows a warning beside its row, so the leg carries the sentence as well."""
+    course = (
+        ("Start", 48.0, -122.0),
+        ("Upwind mark", 48.07, -122.04),
+        ("Reach mark", 48.07, -121.9),
+    )
+    plan = evaluate(
+        course, POLAR, _conditions(wind_from=0.0), starts_at=START, course_kind="verified"
+    )
+    assert [leg.index for leg in plan.legs if leg.warnings] == [1]
+    owned = plan.legs[0].warnings
+    assert len(owned) == 1
+    assert "leg 1" in owned[0]
+    assert "needs a tack" in owned[0]
+    # The flat list still says it once, in leg order, for the GPX, the CSV and the JSON.
+    assert owned[0] in plan.warnings
+
+
+def test_a_clean_plan_leaves_every_leg_unwarned() -> None:
+    """A beam reach inside the polar carries nothing, on the leg or on the plan."""
+    plan = evaluate(
+        EAST_COURSE, POLAR, _conditions(wind_from=0.0), starts_at=START, course_kind="verified"
+    )
+    assert plan.warnings == ()
+    assert [leg.warnings for leg in plan.legs] == [()]
+
+
 def test_a_sail_within_the_margin_is_kept() -> None:
     """A kite a hundredth better than the jib does not earn a change."""
     rules = (

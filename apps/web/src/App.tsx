@@ -1,5 +1,5 @@
-import { MapCanvas } from "./MapCanvas";
 import { PolarView } from "./PolarView";
+import { RunPage } from "./RunPage";
 
 export default function App() {
   return (
@@ -11,13 +11,7 @@ export default function App() {
         </p>
       </header>
 
-      <section className="map-panel" aria-label="Course map">
-        <MapCanvas />
-        <p className="map-note">
-          Map placeholder. The course, the marks and the route arrive with the first slice
-          (SCRUM-599); this page exists to prove the stack builds, serves and is gated.
-        </p>
-      </section>
+      <RunPage />
 
       <PolarView />
 

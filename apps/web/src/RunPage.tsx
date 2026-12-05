@@ -1,0 +1,384 @@
+// The run page: draw the course, say what the weather is doing, and read the schedule beside the
+// track. It owns the one request body a plan is made from, so the JSON, the GPX and the CSV that
+// leave this page are the same plan — the exports re-post the body that produced the screen.
+
+import { useCallback, useEffect, useState } from "react";
+
+import {
+  type Boat,
+  type Leg,
+  type Plan,
+  type PlanRequest,
+  type PolarSet,
+  type Race,
+  describe,
+  download,
+  postJson,
+  request,
+} from "./api";
+import { ConditionsForm } from "./ConditionsForm";
+import { DEFAULT_CONDITIONS, type ConditionInputs, changeMargin, startsAt, toConditions } from "./conditions";
+import { CourseMap } from "./CourseMap";
+import { CoursePanel } from "./CoursePanel";
+import { Schedule } from "./Schedule";
+import { addWaypoint, courseDistanceNm, labels, moveWaypoint, sampleCourse, toMarks, type Waypoint } from "./waypoints";
+
+type BoatForm = { name: string; loa: string; beam: string; draft: string };
+type RaceForm = { name: string; date: string; leg: string };
+
+const DEFAULT_BOAT: BoatForm = { name: "J/120", loa: "12.09", beam: "3.65", draft: "2.13" };
+
+export function RunPage() {
+  const [boats, setBoats] = useState<Boat[]>([]);
+  const [boatId, setBoatId] = useState<number | null>(null);
+  const [polars, setPolars] = useState<PolarSet[]>([]);
+  const [polarId, setPolarId] = useState<number | null>(null);
+  const [leg, setLeg] = useState<Leg | null>(null);
+
+  const [course, setCourse] = useState<Waypoint[]>([]);
+  const [conditions, setConditions] = useState<ConditionInputs>(DEFAULT_CONDITIONS);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [boatForm, setBoatForm] = useState<BoatForm>(DEFAULT_BOAT);
+  const [raceForm, setRaceForm] = useState<RaceForm>({
+    name: "Puget Sound race",
+    date: new Date().toISOString().slice(0, 10),
+    leg: "Day one",
+  });
+
+  const loadPolars = useCallback(async (id: number) => {
+    const loaded = await request<PolarSet[]>(`/api/v1/boats/${id}/polar-sets`);
+    setPolars(loaded);
+    setPolarId(loaded[0]?.id ?? null);
+  }, []);
+
+  useEffect(() => {
+    // Every write below happens after an await, so the first render is never cascaded into.
+    let active = true;
+    void (async () => {
+      try {
+        const [loadedBoats, loadedRaces] = await Promise.all([
+          request<Boat[]>("/api/v1/boats"),
+          request<Race[]>("/api/v1/events"),
+        ]);
+        if (!active) {
+          return;
+        }
+        setBoats(loadedBoats);
+        setLeg(loadedRaces.flatMap((race) => race.legs)[0] ?? null);
+        const first = loadedBoats[0]?.id ?? null;
+        setBoatId(first);
+        if (first !== null) {
+          await loadPolars(first);
+        }
+      } catch (reason) {
+        if (active) {
+          setError(describe(reason));
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadPolars]);
+
+  const act = useCallback(async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (reason) {
+      setError(describe(reason));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const createBoat = () =>
+    act(async () => {
+      const created = await postJson<Boat>("/api/v1/boats", {
+        name: boatForm.name.trim() || DEFAULT_BOAT.name,
+        loa_m: Number(boatForm.loa),
+        beam_m: Number(boatForm.beam),
+        draft_m: Number(boatForm.draft),
+      });
+      setBoats([created]);
+      setBoatId(created.id);
+      await loadPolars(created.id);
+    });
+
+  const seedPolar = () =>
+    act(async () => {
+      if (boatId === null) {
+        return;
+      }
+      await postJson<PolarSet>(`/api/v1/boats/${boatId}/polar-sets/seed`, {});
+      await loadPolars(boatId);
+    });
+
+  const createRace = () =>
+    act(async () => {
+      const created = await postJson<Race>("/api/v1/events", {
+        name: raceForm.name.trim() || "Race",
+        starts_on: raceForm.date,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        legs: [{ number: 1, name: raceForm.leg.trim() || "Day one" }],
+      });
+      setLeg(created.legs[0] ?? null);
+    });
+
+  const planLeg = () =>
+    act(async () => {
+      if (leg === null || boatId === null || polarId === null) {
+        return;
+      }
+      if (course.length < 2) {
+        throw new Error("A course needs at least two marks before it can be planned.");
+      }
+      // Marks are sent with their index: the drawn order is the order they are sailed in.
+      const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
+        kind: "verified",
+        marks: toMarks(course).map((mark, position) => ({
+          ...mark,
+          rounding: null,
+          position,
+        })),
+      });
+      const body: PlanRequest = {
+        course_id: saved.id,
+        boat_id: boatId,
+        polar_set_id: polarId,
+        starts_at: startsAt(conditions.startDate, conditions.startTime),
+        conditions: toConditions(conditions),
+        change_margin: changeMargin(conditions),
+      };
+      const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
+      setPlan(answer);
+      setPlannedWith(body);
+    });
+
+  const exportPlan = (format: "gpx" | "csv") =>
+    act(async () => {
+      if (leg === null || plannedWith === null) {
+        return;
+      }
+      await download(
+        `/api/v1/legs/${leg.id}/plans/${format === "gpx" ? "gpx" : "csv"}`,
+        plannedWith,
+        `plan-${leg.name.replace(/\s+/g, "-").toLowerCase()}.${format}`,
+      );
+    });
+
+  const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
+  const ready = leg !== null && boatId !== null && polarId !== null && course.length >= 2;
+
+  return (
+    <section className="run-page" aria-label="Run page">
+      {error ? (
+        <p className="panel-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {boats.length === 0 ? (
+        <form
+          className="setup-form"
+          aria-label="Boat"
+          onSubmit={(event) => {
+            event.preventDefault();
+            createBoat();
+          }}
+        >
+          <h2>Boat</h2>
+          <p className="panel-note">
+            The hull the polar is estimated from. The J/120 values are the class boat.
+          </p>
+          <div className="setup-grid">
+            <label>
+              Name
+              <input
+                value={boatForm.name}
+                onChange={(event) => setBoatForm({ ...boatForm, name: event.target.value })}
+              />
+            </label>
+            <label>
+              LOA, m
+              <input
+                type="number"
+                step="0.01"
+                value={boatForm.loa}
+                onChange={(event) => setBoatForm({ ...boatForm, loa: event.target.value })}
+              />
+            </label>
+            <label>
+              Beam, m
+              <input
+                type="number"
+                step="0.01"
+                value={boatForm.beam}
+                onChange={(event) => setBoatForm({ ...boatForm, beam: event.target.value })}
+              />
+            </label>
+            <label>
+              Draft, m
+              <input
+                type="number"
+                step="0.01"
+                value={boatForm.draft}
+                onChange={(event) => setBoatForm({ ...boatForm, draft: event.target.value })}
+              />
+            </label>
+          </div>
+          <button type="submit" disabled={busy} data-testid="create-boat-run">
+            Save the boat
+          </button>
+        </form>
+      ) : null}
+
+      {boats.length > 0 && polars.length === 0 ? (
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="seed-polar-run"
+          onClick={() => void seedPolar()}
+        >
+          Seed the polar
+        </button>
+      ) : null}
+
+      {leg === null && boats.length > 0 ? (
+        <form
+          className="setup-form"
+          aria-label="Race"
+          onSubmit={(event) => {
+            event.preventDefault();
+            createRace();
+          }}
+        >
+          <h2>Race</h2>
+          <p className="panel-note">One leg to plan. The course is drawn below.</p>
+          <div className="setup-grid">
+            <label>
+              Race
+              <input
+                value={raceForm.name}
+                onChange={(event) => setRaceForm({ ...raceForm, name: event.target.value })}
+              />
+            </label>
+            <label>
+              Date
+              <input
+                type="date"
+                value={raceForm.date}
+                onChange={(event) => setRaceForm({ ...raceForm, date: event.target.value })}
+              />
+            </label>
+            <label>
+              Leg
+              <input
+                value={raceForm.leg}
+                onChange={(event) => setRaceForm({ ...raceForm, leg: event.target.value })}
+              />
+            </label>
+          </div>
+          <button type="submit" disabled={busy} data-testid="create-race">
+            Save the race
+          </button>
+        </form>
+      ) : null}
+
+      {leg !== null ? (
+        <>
+          <p className="run-headline">
+            Planning <strong>{leg.name}</strong>
+            {polar ? (
+              <>
+                {" "}
+                with{" "}
+                <span className="polar-badge" data-testid="run-polar">
+                  {polar.confidence === "measured"
+                    ? "measured polar"
+                    : `${polar.confidence} polar — not verified`}
+                </span>
+              </>
+            ) : null}
+            .
+          </p>
+
+          <div className="run-grid">
+            <div className="run-column">
+              <CourseMap
+                course={course}
+                onAdd={(latitude, longitude) =>
+                  setCourse(
+                    addWaypoint(course, {
+                      name: `Mark ${course.length + 1}`,
+                      latitude: Number(latitude.toFixed(5)),
+                      longitude: Number(longitude.toFixed(5)),
+                    }),
+                  )
+                }
+                onMove={(index, latitude, longitude) =>
+                  setCourse(
+                    moveWaypoint(course, index, {
+                      latitude: Number(latitude.toFixed(5)),
+                      longitude: Number(longitude.toFixed(5)),
+                    }),
+                  )
+                }
+              />
+              <CoursePanel
+                course={course}
+                distanceNm={courseDistanceNm(course)}
+                onChange={setCourse}
+                disabled={busy}
+              />
+              <div className="course-actions">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setCourse(sampleCourse())}
+                  data-testid="sample-course"
+                >
+                  Start from the sample course
+                </button>
+                <span className="panel-note">
+                  {course.length > 0
+                    ? `Marks ${labels(course.length).join(", ")}.`
+                    : "No marks drawn yet."}
+                </span>
+              </div>
+              <ConditionsForm
+                value={conditions}
+                onChange={setConditions}
+                onPlan={() => void planLeg()}
+                busy={busy}
+                canPlan={ready}
+              />
+            </div>
+
+            <div className="run-column">
+              {plan ? (
+                <Schedule
+                  plan={plan}
+                  polar={polar}
+                  marginPercent={conditions.marginPercent}
+                  exporting={busy}
+                  onExport={(format) => void exportPlan(format)}
+                />
+              ) : (
+                <p className="panel-empty">
+                  Plan the leg to see the schedule beside the track. Nothing is saved until then:
+                  the plan is computed from the course and the conditions you set here.
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
+}

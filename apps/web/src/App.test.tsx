@@ -3,8 +3,8 @@ import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
 
-// The shell now carries the polar panel, which reads the API on mount. A stub that answers with
-// no boats keeps the page test about the shell.
+// The shell carries the run page and the polar panel, both of which read the API on mount. A stub
+// that answers with no boats and no races keeps the page test about the shell.
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
@@ -18,17 +18,16 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("serves the planner shell with its map placeholder", async () => {
+  it("serves the planner shell with the run page", async () => {
     render(<App />);
     // The polar panel settles its first fetch, so the assertions below are not racing it.
     await screen.findByTestId("create-boat");
 
     expect(screen.getByRole("heading", { name: /sailboat race routing/i })).toBeInTheDocument();
-    expect(screen.getByText(/map placeholder/i)).toBeInTheDocument();
-    expect(screen.getByTestId("map-canvas")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
   });
 
-  it("carries the boat polar beside the map", async () => {
+  it("carries the boat polar beside the run page", async () => {
     render(<App />);
     await screen.findByTestId("create-boat");
 

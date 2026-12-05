@@ -1,0 +1,126 @@
+// The schedule beside the track: one row per leg, the sail it is sailed with, and — under the row
+// it belongs to — every reason not to trust the number. Warnings are not collected in a footer,
+// because a reader who sees "leg 2 is past the polar's edge" at the bottom has already read leg 2.
+
+import type { Plan, PolarSet } from "./api";
+import { clock, courseWarnings, dateOf, elapsed } from "./format";
+
+const CONFIDENCE_NOTE: Record<PolarSet["confidence"], string> = {
+  measured: "measured",
+  generic: "generic seed — not verified",
+  estimated: "estimate — not verified",
+};
+
+export function Schedule({
+  plan,
+  polar,
+  marginPercent,
+  onExport,
+  exporting = false,
+}: {
+  plan: Plan;
+  polar: PolarSet | null;
+  marginPercent: string;
+  onExport: (format: "gpx" | "csv") => void;
+  exporting?: boolean;
+}) {
+  const course = courseWarnings(plan);
+
+  return (
+    <section className="schedule-panel" aria-label="Schedule" data-testid="schedule">
+      <div className="panel-head">
+        <h2>Schedule</h2>
+        <p className="schedule-banner" data-testid="illustrative">
+          Illustrative — hand-entered conditions.
+          {polar ? (
+            <>
+              {" "}
+              Polar:{" "}
+              <span className="polar-badge" data-testid="schedule-polar">
+                {CONFIDENCE_NOTE[polar.confidence]}
+              </span>{" "}
+              · {polar.name}.
+            </>
+          ) : null}{" "}
+          Sail changes need a {(Number(marginPercent) || 0).toFixed(1)} % speed gain to take effect.
+        </p>
+      </div>
+
+      {course.length > 0 ? (
+        <ul className="course-warnings" aria-label="Course warnings">
+          {course.map((warning) => (
+            <li key={warning} role="note">
+              {warning}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="schedule-scroll">
+        <table className="schedule-table">
+          <thead>
+            <tr>
+              <th scope="col">Leg</th>
+              <th scope="col">Sail</th>
+              <th scope="col">nm</th>
+              <th scope="col">TWA °</th>
+              <th scope="col">TWS kn</th>
+              <th scope="col">Boat kn</th>
+              <th scope="col">Ground kn</th>
+              <th scope="col">Arrive</th>
+            </tr>
+          </thead>
+          {plan.legs.map((leg) => (
+            <tbody
+              key={leg.index}
+              data-testid={`leg-${leg.index}`}
+              className={leg.outside_range ? "leg-flagged" : undefined}
+            >
+              <tr>
+                <th scope="row">
+                  <span className="waypoint-label">{leg.from_waypoint}</span> →{" "}
+                  <span className="waypoint-label">{leg.to_waypoint}</span>
+                  <span className="mark-names">
+                    {leg.from_mark} → {leg.to_mark}
+                  </span>
+                </th>
+                <td>{leg.sail}</td>
+                <td>{leg.distance_nm.toFixed(2)}</td>
+                <td>{leg.twa_deg.toFixed(1)}</td>
+                <td>{leg.tws_knots.toFixed(1)}</td>
+                <td>{leg.boat_speed_knots.toFixed(2)}</td>
+                <td>{leg.ground_speed_knots.toFixed(2)}</td>
+                <td>
+                  {clock(leg.arrived_at)}
+                  <span className="mark-names">{dateOf(leg.arrived_at)}</span>
+                </td>
+              </tr>
+              {(leg.warnings ?? []).map((warning) => (
+                <tr key={warning} className="leg-warning">
+                  <td colSpan={8}>
+                    <p role="note">{warning}</p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+
+      <p className="schedule-totals">
+        {plan.distance_nm.toFixed(2)} nm · {elapsed(plan.duration_seconds)} · arrive{" "}
+        {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}. Every number above comes from
+        hand-entered wind and current.
+      </p>
+
+      <div className="schedule-actions">
+        <button type="button" disabled={exporting} onClick={() => onExport("gpx")}>
+          Download GPX
+        </button>
+        <button type="button" disabled={exporting} onClick={() => onExport("csv")}>
+          Download CSV
+        </button>
+      </div>
+    </section>
+  );
+}

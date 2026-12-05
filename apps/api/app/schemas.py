@@ -219,6 +219,7 @@ class PlanLegOut(BaseModel):
     outside_range: bool
     started_at: datetime
     arrived_at: datetime
+    warnings: list[str] = []
 
 
 class PlanOut(BaseModel):

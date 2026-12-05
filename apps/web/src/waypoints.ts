@@ -1,0 +1,93 @@
+// The course as the crew draws it, kept as plain data so the interesting rules — order, labels,
+// distance — are testable without a map. MapLibre itself needs WebGL, which jsdom does not have,
+// so click, drag and delete are verified by a person in a browser; everything they *change* is
+// decided here and covered by tests.
+
+import type { Mark } from "./api";
+
+export type Waypoint = {
+  /** The mark's own name, as the race documents give it. */
+  name: string;
+  latitude: number;
+  longitude: number;
+};
+
+const EARTH_RADIUS_NM = 3440.065;
+
+/**
+ * `WP01..WPn`, zero-padded to at least two digits and wider when the count needs it.
+ *
+ * This is the server's rule too (app/exports.py), and it has to stay that way: the acceptance
+ * criterion is that the map, the GPX and the CSV name the same waypoint the same thing.
+ */
+export function labels(count: number): string[] {
+  const width = Math.max(2, String(Math.max(count, 1)).length);
+  return Array.from({ length: count }, (_, index) => `WP${String(index + 1).padStart(width, "0")}`);
+}
+
+export function addWaypoint(course: Waypoint[], waypoint: Waypoint): Waypoint[] {
+  return [...course, waypoint];
+}
+
+export function moveWaypoint(course: Waypoint[], index: number, to: Partial<Waypoint>): Waypoint[] {
+  return course.map((waypoint, position) =>
+    position === index ? { ...waypoint, ...to } : waypoint,
+  );
+}
+
+/** Removing a mark closes the gap: the marks after it move up and take the lower labels. */
+export function removeWaypoint(course: Waypoint[], index: number): Waypoint[] {
+  return course.filter((_, position) => position !== index);
+}
+
+/** Marks are sent with their index as `position`, which is what preserves the drawn order. */
+export function toMarks(course: Waypoint[]): Mark[] {
+  return course.map((waypoint) => ({
+    name: waypoint.name.trim() || "Mark",
+    latitude: waypoint.latitude,
+    longitude: waypoint.longitude,
+  }));
+}
+
+/** Great-circle distance in nautical miles; a sphere is plenty for a course a few miles long. */
+export function distanceNm(from: Waypoint, to: Waypoint): number {
+  const lat1 = (from.latitude * Math.PI) / 180;
+  const lat2 = (to.latitude * Math.PI) / 180;
+  const dLat = lat2 - lat1;
+  const dLon = ((to.longitude - from.longitude) * Math.PI) / 180;
+  const haversine =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_NM * Math.asin(Math.min(1, Math.sqrt(haversine)));
+}
+
+/** The length of the drawn track, the number the course editor shows under the table. */
+export function courseDistanceNm(course: Waypoint[]): number {
+  let total = 0;
+  for (let index = 1; index < course.length; index += 1) {
+    total += distanceNm(course[index - 1], course[index]);
+  }
+  return total;
+}
+
+/**
+ * A real three-mark course off Tacoma: start, Peapod Rocks, finish. It exists so the page can be
+ * tried without a chart, and it is labelled illustrative everywhere its numbers are used.
+ */
+export function sampleCourse(): Waypoint[] {
+  return [
+    { name: "Start", latitude: 47.2805, longitude: -122.4415 },
+    { name: "Peapod Rocks", latitude: 47.3412, longitude: -122.5127 },
+    { name: "Finish", latitude: 47.3098, longitude: -122.3872 },
+  ];
+}
+
+/** A new mark placed a little north-east of the last one, for the button that is not the map. */
+export function nextWaypoint(course: Waypoint[]): Waypoint {
+  const last = course[course.length - 1];
+  const base = last ?? { name: "Start", latitude: 47.2805, longitude: -122.4415 };
+  return {
+    name: last ? `Mark ${course.length + 1}` : "Start",
+    latitude: last ? Number((base.latitude + 0.01).toFixed(5)) : base.latitude,
+    longitude: last ? Number((base.longitude + 0.01).toFixed(5)) : base.longitude,
+  };
+}

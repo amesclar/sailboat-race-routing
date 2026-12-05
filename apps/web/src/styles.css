@@ -288,3 +288,279 @@ h1 {
   width: 3.6rem;
   opacity: 0.7;
 }
+
+/* The run page: the track and the schedule side by side, stacking when the panel is narrow. */
+
+.run-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.run-headline {
+  margin: 0;
+  color: var(--muted);
+}
+
+.run-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .run-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.run-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.panel-note,
+.panel-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  max-width: 60ch;
+}
+
+.panel-empty {
+  padding: 1rem;
+  border: 1px dashed #1d3d55;
+  border-radius: 0.6rem;
+}
+
+.panel-error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #7f2b2b;
+  background: #3a1a1a;
+  color: #ffd7d7;
+  font-size: 0.875rem;
+}
+
+.course-map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.course-map {
+  height: 45vh;
+  min-height: 16rem;
+}
+
+.course-marker {
+  display: inline-block;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--sea);
+  color: var(--accent);
+  font-size: 0.7rem;
+  cursor: grab;
+}
+
+.course-map-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.waypoint-label {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.course-panel,
+.conditions-form,
+.schedule-panel,
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid #1d3d55;
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.waypoint-table,
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.waypoint-table th,
+.waypoint-table td,
+.schedule-table th,
+.schedule-table td {
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid #1d3d55;
+  text-align: left;
+  vertical-align: top;
+}
+
+.waypoint-table thead th,
+.schedule-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.waypoint-table input {
+  width: 100%;
+  min-width: 5.5rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 0.35rem;
+  border: 1px solid #1d3d55;
+  background: var(--sea);
+  color: var(--ink);
+  font: inherit;
+}
+
+.course-actions,
+.schedule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.course-panel button,
+.conditions-form button,
+.schedule-actions button,
+.setup-form button,
+.course-actions button,
+.run-page > button {
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.course-panel button:disabled,
+.conditions-form button:disabled,
+.schedule-actions button:disabled,
+.setup-form button:disabled,
+.course-actions button:disabled,
+.run-page > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link-button {
+  border: none !important;
+  padding: 0.2rem 0.3rem !important;
+  color: var(--muted) !important;
+  text-decoration: underline;
+}
+
+.conditions-grid,
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.conditions-grid label,
+.setup-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.conditions-grid input,
+.setup-grid input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid #1d3d55;
+  background: var(--sea);
+  color: var(--ink);
+  font: inherit;
+}
+
+.conditions-form button {
+  align-self: start;
+}
+
+.schedule-banner {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--accent);
+  background: #2a2118;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.course-warnings {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.5rem 1.5rem;
+  border-radius: 0.5rem;
+  background: #2a2118;
+  color: #ffd7a8;
+  font-size: 0.8rem;
+}
+
+.schedule-scroll {
+  overflow-x: auto;
+}
+
+.mark-names {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.leg-warning td {
+  padding-top: 0;
+}
+
+.leg-warning p {
+  margin: 0 0 0.35rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid #d98b3a;
+  background: #2a2118;
+  color: #ffd7a8;
+  font-size: 0.78rem;
+}
+
+.leg-flagged th,
+.leg-flagged td {
+  background: #1b2a25;
+}
+
+.schedule-totals {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
