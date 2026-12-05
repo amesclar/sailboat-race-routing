@@ -5,13 +5,17 @@ chat, paste one prompt, and get back a JSON file the planner imports without han
 is that contract: the prompt, the ten questions behind it, the object to expect, and the rules the
 planner applies before it will route from one.
 
+The import contract is implemented by `apps/api/app/intake.py` and the two courses routes in
+`apps/api/app/api.py`.
+
 It is the operator-facing companion to the "SI and NOR extraction: questions and import format"
 section of
 [claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md).
 The schema is the same one; this page adds what the earlier section assumed — what each answer has
 to look like to be usable, and what to ask the chat when it is not.
 
-Tracked by SCRUM-610, consumed by SCRUM-604.
+Tracked by SCRUM-610; the import and confirmation gate are SCRUM-640, the verification workspace
+is SCRUM-641 (split from SCRUM-604).
 
 ## Why the questions exist
 
@@ -215,19 +219,32 @@ made-up rounding sides. It is not the official course of any race and must not b
 ## What the planner does with it
 
 1. Validates the object against the schema and refuses anything malformed, naming the field that
-   failed. A wrong type is not repaired by coercion: `"48.6"` where a number belongs is a refusal,
-   not a `48.6`.
-2. Checks that every coordinate lies inside the venue's bounding box, which catches a swapped
-   latitude and longitude, a dropped minus sign and a degrees-only answer.
-3. Matches each mark name against nearby seamarks and chart objects and flags a mark that is far
-   from its match, or that has no position at all.
-4. Draws the start, the legs, the finish and the restricted areas on the map with the quoted source
-   beside each one, so the crew confirms or drags them.
-5. Blocks routing until the crew confirms the course. An unconfirmed mark is never a routing input,
-   whatever its provenance.
+   failed. An unknown key or `schema_version` is refused, not ignored, and a wrong type is not
+   repaired by coercion: `"48.6"` where a number belongs is a refusal, not a `48.6`.
+2. Checks every printed coordinate: its range, and its distance from the start line. A point more
+   than 120 nm from the first printed point is refused by name, which catches a swapped latitude
+   and longitude, a dropped minus sign and the wrong ocean. The window is relative to the start
+   line, so no venue table is needed.
+3. Keeps each mark's quoted SI/NOR text with the mark (`mark_sources`) and the whole document
+   verbatim beside the course (`course_intakes`). A mark the documents do not position is reported
+   as unplaced, never guessed; the committed Southern Sound SI prints no coordinates for any of
+   its five points, so that is the normal case for this race, not an error.
+4. Refuses a duplicate mark name and a `signal` course with no marks, and refuses a division that
+   names a course the document does not describe.
+5. Imports the chosen course as `official`. `POST /v1/courses/<id>/confirm` turns the crew's
+   placed, named and rounded marks into a new `verified` version; a plan or export naming an
+   `official` course is refused with 409, so an unconfirmed mark is never a routing input.
 
-The importer is fail-closed: an object it cannot fully validate produces no course at all, rather
-than a partial course the crew might mistake for a complete one.
+The importer is fail-closed: an object it cannot validate produces no course at all, rather than a
+partial course the crew might mistake for a complete one.
+
+**Not implemented: seamark and chart matching.** There is no seamark or chart dataset in the
+repository or its stack, so there is nothing to match a mark against. The check is geometric —
+missing position, duplicate name, point outside the venue window — and a real cross-check needs a
+chosen source first. The 2025 Round the County documents are also not available (the ticket records
+that the site serves 2025 results but not the documents, and the 2026 SI/NOR are offline), so the
+committed fixture is the Southern Sound SI 7.1 Winter Vashon course: names, order, roundings and
+quotes, with the positions the crew must place.
 
 ## When the reply is wrong
 

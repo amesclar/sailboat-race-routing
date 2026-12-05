@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "event": {
+    "name": "2026-2027 Southern Sound Series: Winter Vashon Island Race",
+    "organizer": "Tacoma Yacht Club",
+    "venue": "Vashon Island, Washington",
+    "dates": ["2026-12-05"],
+    "time_zone": "America/Los_Angeles"
+  },
+  "divisions": [
+    { "name": "Cruising", "rating_system": "PHRF", "start_time_local": "09:25", "course_id": "winter-vashon" },
+    { "name": "PHRF fleet", "rating_system": "PHRF", "start_time_local": "09:55", "course_id": "winter-vashon" },
+    { "name": "ORC", "rating_system": "ORC", "start_time_local": "", "course_id": "winter-vashon" }
+  ],
+  "start_line": {
+    "description": "Between an orange flag on the RC signal boat and the course side of an inflatable mark to the north, leaving the RC signal boat to port.",
+    "ends": [
+      { "name": "RC Signal Boat", "lat": null, "lon": null, "coordinate_as_written": "" },
+      { "name": "Start inflatable mark", "lat": null, "lon": null, "coordinate_as_written": "" }
+    ],
+    "source": "SI 7.1.1.2"
+  },
+  "courses": [
+    {
+      "id": "winter-vashon",
+      "description": "Start and finish near Tacoma Yacht Club, clockwise around Vashon Island; approximate distance 30.7 nm.",
+      "selected_by": "fixed",
+      "legs": [
+        {
+          "order": 1,
+          "mark": "Allen Shoal limiting mark",
+          "lat": null,
+          "lon": null,
+          "coordinate_as_written": "",
+          "rounding": "starboard",
+          "source": "SI 7.1.1.4: An orange or yellow inflatable mark will be anchored as a limiting mark approximately 1/2 mile North of the ferry dock at the North end of Vashon Island (on Allen Shoal). This mark shall be left to STARBOARD."
+        }
+      ]
+    }
+  ],
+  "finish_line": {
+    "description": "Between a blue flag on the north-east end of the TYC dock and the course side of an inflatable mark offshore.",
+    "ends": [
+      { "name": "TYC dock blue flag", "lat": null, "lon": null, "coordinate_as_written": "" },
+      { "name": "Finish inflatable mark", "lat": null, "lon": null, "coordinate_as_written": "" }
+    ],
+    "source": "SI 7.1.1.3"
+  },
+  "restricted_areas": [
+    {
+      "name": "Commercial traffic lanes",
+      "type": "traffic_separation",
+      "polygon": [],
+      "description": "COLREGs rule 10 applies; a competing boat must not impede commercial traffic.",
+      "source": "SI 1.10"
+    },
+    {
+      "name": "Ferry clearance",
+      "type": "prohibited",
+      "polygon": [],
+      "description": "Keep 500 yards clear of ferries and the Point Defiance ferry landing.",
+      "source": "SI 1.11"
+    },
+    {
+      "name": "Southern resident orca circle",
+      "type": "prohibited",
+      "polygon": [],
+      "description": "Keep 1,000 yards from Southern Resident killer whales.",
+      "source": "SI 15.2"
+    }
+  ],
+  "time_limits": {
+    "finish_deadline_local": null,
+    "other": "13 hours from the boat's own start.",
+    "source": "SI 8"
+  },
+  "routing_rules": [
+    {
+      "rule": "Engine use is restricted to clearing a hazard and must be declared.",
+      "source": "SI 13.1"
+    }
+  ],
+  "conflicts": [],
+  "unanswered": [2, 3, 4, 5, 8]
+}

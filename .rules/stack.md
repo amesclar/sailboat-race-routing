@@ -19,6 +19,18 @@ courses, and runs — which are created from a boat, a polar set and a course, l
 deleted, exported as a document and imported back. Every route runs in one transaction, and a
 payload naming a polar set or course the boat or leg does not own is refused with 409.
 
+A course can also arrive through the SI/NOR contract (`POST /v1/legs/<leg>/courses/import`): the
+document is checked strictly — an unknown version or key, a coordinate out of range, a mark more
+than 120 nm from the start line, a duplicate mark name, a division naming a course the document
+does not describe, or a signal course with no marks is refused with the field named. The imported
+course is stored as `official`, the document verbatim beside it in `course_intakes`, and each
+positioned mark keeps its quoted SI/NOR text in `mark_sources`. A mark the documents do not
+position is reported as unplaced rather than guessed, because a course can be imported before the
+crew has placed it. `POST /v1/courses/<id>/confirm` turns the crew's placed, named and rounded
+marks into a new `verified` version, which is the only kind a plan or export will use: an
+`official` course is refused with 409. The source document is never rewritten; the audit trail is
+the course version history.
+
 A polar is a grid of boatspeed by true wind angle and true wind speed. `app/polars.py` reads one
 out of a CSV file or an Excel workbook (`openpyxl`, the only import outside the standard library),
 with `header_row` and `twa_column` naming where the grid starts so a file with a title row or a

@@ -680,19 +680,18 @@ def test_a_leg_is_planned_from_a_course_polar_and_two_vectors(client: TestClient
     assert not any("not verified" in warning for warning in plan["warnings"])
 
 
-def test_an_official_course_plans_with_a_warning(client: TestClient) -> None:
+def test_an_unconfirmed_course_is_refused_until_the_crew_confirms_it(client: TestClient) -> None:
+    """The published course is not a routing input: confirmation is the gate (SCRUM-640)."""
     boat = _boat(client)
     leg = _event(client)["legs"][0]
     course = _course(client, leg["id"], kind="official")
     polars = _seeded(client, boat["id"])
 
-    plan = client.post(
+    response = client.post(
         f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], boat["id"], polars["id"])
-    ).json()
-    assert plan["course_kind"] == "official"
-    assert any("not verified by the crew" in warning for warning in plan["warnings"])
-    # A course-level warning is nobody's leg: it stays on the plan and off every row.
-    assert all(leg_plan["warnings"] == [] for leg_plan in plan["legs"])
+    )
+    assert response.status_code == 409, response.text
+    assert "not confirmed" in response.json()["detail"]
 
 
 def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
