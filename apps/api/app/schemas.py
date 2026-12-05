@@ -378,16 +378,17 @@ class MarkIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
-    rounding: Literal["port", "starboard"] | None = None
+    rounding: Literal["port", "starboard", "none"] | None = None
     position: int = Field(default=0, ge=0)
 
 
 class MarkOut(MarkIn):
-    """A stored mark."""
+    """A stored mark, with the document's own words for it when it was imported."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    source_quote: str | None = None
 
 
 class CourseIn(BaseModel):
@@ -409,6 +410,31 @@ class CourseOut(BaseModel):
     source_quote: str | None
     version: int
     marks: list[MarkOut]
+
+
+class CourseConfirmIn(BaseModel):
+    """The crew's confirmed marks: every one placed, named and given a rounding side."""
+
+    marks: list[MarkIn] = Field(min_length=2)
+
+
+class ImportedMarkOut(BaseModel):
+    """One mark the document names, placed or not, with the words that named it."""
+
+    name: str
+    latitude: float | None
+    longitude: float | None
+    rounding: Literal["port", "starboard", "none"] | None
+    source_quote: str
+
+
+class CourseImportOut(BaseModel):
+    """An imported course: every mark it names, what could not be placed, and what to check."""
+
+    course: CourseOut
+    marks: list[ImportedMarkOut]
+    unplaced: list[str]
+    checks: list[str]
 
 
 class LegIn(BaseModel):

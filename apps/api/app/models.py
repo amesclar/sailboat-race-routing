@@ -178,6 +178,9 @@ class Course(Base):
     marks: Mapped[list[Mark]] = relationship(
         back_populates="course", cascade="all, delete-orphan", order_by="Mark.position"
     )
+    intakes: Mapped[list[CourseIntake]] = relationship(
+        back_populates="course", cascade="all, delete-orphan"
+    )
 
 
 class Mark(Base):
@@ -194,6 +197,43 @@ class Mark(Base):
     position: Mapped[int] = mapped_column(default=0)
 
     course: Mapped[Course] = relationship(back_populates="marks")
+    source: Mapped[MarkSource | None] = relationship(
+        back_populates="mark", cascade="all, delete-orphan", uselist=False
+    )
+
+    @property
+    def source_quote(self) -> str | None:
+        """The document's own words for this mark, or nothing when the crew drew it."""
+        return self.source.quote if self.source is not None else None
+
+
+class MarkSource(Base):
+    """The quoted SI or NOR text a mark came from; the document itself is never rewritten.
+
+    A separate table rather than a column on `marks`: the first change that altered a shipped
+    table would need a migration tool, and a quote is an optional one-to-one detail.
+    """
+
+    __tablename__ = "mark_sources"
+
+    mark_id: Mapped[int] = mapped_column(ForeignKey("marks.id"), primary_key=True)
+    quote: Mapped[str] = mapped_column(String(480))
+
+    mark: Mapped[Mark] = relationship(back_populates="source")
+
+
+class CourseIntake(Base):
+    """The imported document, kept verbatim for audit beside the course it produced."""
+
+    __tablename__ = "course_intakes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
+    course_ref: Mapped[str] = mapped_column(String(80))
+    document: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    course: Mapped[Course] = relationship(back_populates="intakes")
 
 
 class Run(Base):

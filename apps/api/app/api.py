@@ -21,12 +21,15 @@ from sqlalchemy.orm import Session
 from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
 from app.exports import csv_document, format_time, gpx_document
+from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
 from app.models import (
     BoatProfile,
     Course,
+    CourseIntake,
     Event,
     Leg,
     Mark,
+    MarkSource,
     PolarPoint,
     PolarSet,
     Run,
@@ -50,12 +53,15 @@ from app.schemas import (
     BoatPatch,
     ConditionsOut,
     ConditionsSourceIn,
+    CourseConfirmIn,
+    CourseImportOut,
     CourseIn,
     CourseOut,
     CurrentOut,
     CurrentSampleOut,
     EventIn,
     EventOut,
+    ImportedMarkOut,
     PlanIn,
     PlanOut,
     PolarEstimateIn,
@@ -522,6 +528,137 @@ def create_course(leg_id: int, payload: CourseIn, session: SessionDep) -> Course
     return course
 
 
+@router.post(
+    "/legs/{leg_id}/courses/import",
+    response_model=CourseImportOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def import_course(leg_id: int, payload: SiNorImport, session: SessionDep) -> CourseImportOut:
+    """Import one course from the SI/NOR contract, refusing anything that cannot be trusted.
+
+    The published course is stored as `official` and the document verbatim beside it; a plan may
+    not use it until `confirm` has turned the crew's placed marks into a `verified` course.
+    """
+    leg = _leg(session, leg_id)
+    try:
+        checked = draft(payload.document, payload.course_id)
+    except IntakeRefusal as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    course = Course(kind="official", source_quote=checked.course.description or None)
+    for mark in checked.marks:
+        stored = Mark(
+            name=mark.name,
+            latitude=mark.latitude,
+            longitude=mark.longitude,
+            rounding=mark.rounding,
+            position=mark.position,
+        )
+        if mark.source_quote:
+            stored.source = MarkSource(quote=mark.source_quote)
+        course.marks.append(stored)
+    leg.courses.append(course)
+    session.add(
+        CourseIntake(
+            course=course,
+            course_ref=checked.course.id,
+            document=payload.document.model_dump(mode="json"),
+        )
+    )
+    session.flush()
+    # Every mark the document names travels back, placed or not: the workspace shows each quote
+    # beside its row, and an unplaced mark's quote is how the crew finds it on the chart.
+    named = sorted(checked.course.legs, key=lambda leg: leg.order)
+    return CourseImportOut(
+        course=CourseOut.model_validate(course),
+        marks=[
+            ImportedMarkOut(
+                name=leg.mark.strip(),
+                latitude=leg.lat,
+                longitude=leg.lon,
+                rounding=leg.rounding,
+                source_quote=leg.source,
+            )
+            for leg in named
+        ],
+        unplaced=checked.unplaced,
+        checks=checked.checks,
+    )
+
+
+def _intake_quotes(session: Session, course_id: int) -> dict[str, str]:
+    """The per-mark quotes of the document behind a course, keyed by mark name."""
+    row = session.scalar(select(CourseIntake).where(CourseIntake.course_id == course_id))
+    if row is None:
+        return {}
+    document = SiNorDocument.model_validate(row.document)
+    # The reference was chosen from this document when it was imported, so it is there.
+    chosen = next(item for item in document.courses if item.id == row.course_ref)
+    return {leg.mark.strip().casefold(): leg.source for leg in chosen.legs if leg.source}
+
+
+@router.post(
+    "/courses/{course_id}/confirm", response_model=CourseOut, status_code=status.HTTP_201_CREATED
+)
+def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep) -> Course:
+    """Turn an imported course into the crew's verified one, with every mark placed and rounded.
+
+    The confirmed course is a new version, never an edit of the import: the audit trail is the
+    version history, and the source document stays as it was received.
+    """
+    course = session.get(Course, course_id)
+    if course is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"course {course_id} not found")
+    if course.kind != "official":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"course {course.id} is already {course.kind}; only an imported course is confirmed",
+        )
+    seen: set[str] = set()
+    for index, mark in enumerate(payload.marks):
+        name = mark.name.strip()
+        if not name:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"marks[{index}].name: a mark needs a name"
+            )
+        if name.casefold() in seen:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"marks[{index}].name: mark '{name}' appears more than once",
+            )
+        seen.add(name.casefold())
+        if mark.rounding is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"marks[{index}].rounding: mark '{name}' has no rounding side; resolve it before "
+                "confirming",
+            )
+
+    quotes = _intake_quotes(session, course.id)
+    confirmed = Course(
+        kind="verified", source_quote=course.source_quote, version=course.version + 1
+    )
+    for position, mark in enumerate(payload.marks):
+        stored = Mark(
+            name=mark.name.strip(),
+            latitude=mark.latitude,
+            longitude=mark.longitude,
+            rounding=mark.rounding,
+            position=position,
+        )
+        quote = quotes.get(mark.name.strip().casefold())
+        if quote:
+            stored.source = MarkSource(quote=quote)
+        confirmed.marks.append(stored)
+    course.leg.courses.append(confirmed)
+    source = session.scalar(select(CourseIntake).where(CourseIntake.course_id == course.id))
+    if source is not None:
+        session.add(
+            CourseIntake(course=confirmed, course_ref=source.course_ref, document=source.document)
+        )
+    session.flush()
+    return confirmed
+
+
 @router.post("/runs", response_model=RunOut, status_code=status.HTTP_201_CREATED)
 def create_run(payload: RunIn, session: SessionDep) -> Run:
     """Save a named run, pinned to the boat, polar set and course it was planned from."""
@@ -629,6 +766,12 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
     boat = _boat(session, payload.boat_id)
     polars = _polars_for(session, payload.polar_set_id, boat)
     course = _course_for(session, payload.course_id, leg)
+    if course.kind != "verified":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"course {course.id} is {course.kind}, not confirmed; place its marks on the map and "
+            "confirm it before planning",
+        )
     table = PolarTable.from_points(
         (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
     )
