@@ -13,6 +13,12 @@ the earlier draft is kept for the reasoning trail.
 | [gemini-v0-sailboat_race_routing_sail_plan_architecture.md](gemini-v0-sailboat_race_routing_sail_plan_architecture.md) | Gemini | FastAPI with React and Leaflet over SQLite/SpatiaLite; waypoint create, move and delete with `WP01..WPn` re-indexing; GPX, CSV and PDF exports; sail-change markers. **Current.** |
 | [gemini-sailboat_race_routing_sail_plan_architecture.md](gemini-sailboat_race_routing_sail_plan_architecture.md) | Gemini | Earlier draft of the same design. Superseded. |
 
+## Contracts and reference pages
+
+| Page | What it fixes |
+| --- | --- |
+| [si-nor-intake.md](si-nor-intake.md) | The prompt, the ten questions and the JSON template a crew uses to turn a NOR and SI into an importable course, with the field rules, the post-import checks and the follow-up question to ask when a reply comes back wrong. |
+
 ## Where the three disagree
 
 The documents agree on the shape of the product and differ on the stack and the build order. The
