@@ -12,7 +12,7 @@ import base64
 import binascii
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
+from app.exports import csv_document, gpx_document
 from app.models import (
     BoatProfile,
     Course,
@@ -470,13 +471,21 @@ def list_courses(leg_id: int, session: SessionDep) -> list[Course]:
     return list(leg.courses)
 
 
-@router.post("/legs/{leg_id}/plans", response_model=PlanOut)
-def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
-    """Plan one leg from a posted course and hand-entered conditions.
+class _Planning(NamedTuple):
+    """Everything the plan routes need once the inputs have been checked and the table filtered."""
 
-    Nothing is saved: the plan is a pure function of the course, the polar and the two vectors, so
-    the same inputs give the same schedule. Saving arrives with the run page, which is where a
-    person decides a plan is worth keeping.
+    plan: Plan
+    marks: list[tuple[str, float, float]]
+    boat: BoatProfile
+    leg: Leg
+    course: Course
+
+
+def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
+    """Check ownership, filter the crossover table, evaluate — the one path all three routes use.
+
+    The JSON plan, the GPX and the CSV call this, so a 404, a 409, a refused sail or a warning
+    cannot differ between what a reader sees on screen and what they load into a plotter.
     """
     leg = _leg(session, leg_id)
     boat = _boat(session, payload.boat_id)
@@ -490,6 +499,7 @@ def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
         if payload.crossover
         else None
     )
+    marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
     try:
         # A table the caller wrote down must fit this boat exactly; the class default is filtered
         # down to what is on board, so a boat carrying three of the eight sails can still plan.
@@ -498,8 +508,8 @@ def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
             [sail.name for sail in boat.sails],
             require_all=supplied is not None,
         )
-        return evaluate(
-            [(mark.name, mark.latitude, mark.longitude) for mark in course.marks],
+        plan = evaluate(
+            marks,
             table,
             Conditions(**payload.conditions.model_dump()),
             rules,
@@ -510,3 +520,48 @@ def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
         )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    return _Planning(plan=plan, marks=marks, boat=boat, leg=leg, course=course)
+
+
+@router.post("/legs/{leg_id}/plans", response_model=PlanOut)
+def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
+    """Plan one leg from a posted course and hand-entered conditions.
+
+    Nothing is saved: the plan is a pure function of the course, the polar and the two vectors, so
+    the same inputs give the same schedule. Saving arrives with the run page, which is where a
+    person decides a plan is worth keeping.
+    """
+    return _plan_for(session, leg_id, payload).plan
+
+
+@router.post("/legs/{leg_id}/plans/gpx", response_class=Response)
+def export_plan_gpx(leg_id: int, payload: PlanIn, session: SessionDep) -> Response:
+    """The same schedule as GPX 1.1, for a plotter.
+
+    A plan has no id to export: the body that produces the schedule produces the file, and both go
+    through `_plan_for`, so the two cannot describe different courses.
+    """
+    planning = _plan_for(session, leg_id, payload)
+    document = gpx_document(
+        planning.plan,
+        planning.marks,
+        boat_name=planning.boat.name,
+        course_name=planning.leg.name,
+        change_margin=payload.change_margin,
+    )
+    return Response(
+        content=document,
+        media_type="application/gpx+xml",
+        headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.gpx"'},
+    )
+
+
+@router.post("/legs/{leg_id}/plans.csv", response_class=Response)
+def export_plan_csv(leg_id: int, payload: PlanIn, session: SessionDep) -> Response:
+    """The same schedule as a CSV the cockpit can read, from the same evaluation as the JSON."""
+    planning = _plan_for(session, leg_id, payload)
+    return Response(
+        content=csv_document(planning.plan, planning.marks),
+        media_type="text/csv; charset=utf-8",
+        headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.csv"'},
+    )

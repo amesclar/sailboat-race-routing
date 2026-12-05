@@ -205,6 +205,8 @@ class PlanLegOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     index: int
+    from_waypoint: str
+    to_waypoint: str
     from_mark: str
     to_mark: str
     bearing_deg: float

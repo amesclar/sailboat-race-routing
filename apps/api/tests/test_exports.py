@@ -1,0 +1,121 @@
+"""The plan as a file: labels, formatting, and the two renderers on their own."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from app.evaluate import Plan, PlannedLeg
+from app.exports import (
+    CSV_COLUMNS,
+    csv_document,
+    format_number,
+    format_time,
+    gpx_document,
+    waypoint_labels,
+)
+
+START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
+MARKS = (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8), ("Finish", 48.55, -122.75))
+
+
+def _leg(index: int, *, outside: bool = False) -> PlannedLeg:
+    """One leg of a two-leg plan, with the numbers a real one carries."""
+    return PlannedLeg(
+        index=index,
+        from_waypoint=f"WP0{index}",
+        to_waypoint=f"WP0{index + 1}",
+        from_mark=MARKS[index - 1][0],
+        to_mark=MARKS[index][0],
+        bearing_deg=55.0,
+        distance_nm=7.29,
+        twa_deg=155.0,
+        tws_knots=12.0,
+        boat_speed_knots=8.13,
+        ground_speed_knots=8.59,
+        sail="Spinnaker light",
+        outside_range=outside,
+        started_at=START + timedelta(hours=index - 1),
+        arrived_at=START + timedelta(minutes=50 * index),
+    )
+
+
+def _plan(*legs: PlannedLeg, warnings: tuple[str, ...] = ()) -> Plan:
+    """A plan built from the given legs, with totals that follow from them."""
+    return Plan(
+        course_kind="verified",
+        legs=legs,
+        distance_nm=sum(leg.distance_nm for leg in legs),
+        duration_seconds=(legs[-1].arrived_at - legs[0].started_at).total_seconds(),
+        arrived_at=legs[-1].arrived_at,
+        warnings=warnings,
+    )
+
+
+def test_two_digit_labels_are_the_default() -> None:
+    """Three marks read WP01..WP03: a cockpit sheet wants two digits, not one."""
+    assert waypoint_labels(["Start", "Peapod", "Finish"]) == ["WP01", "WP02", "WP03"]
+
+
+def test_a_hundred_marks_widen_to_three_digits() -> None:
+    """`WP100` must not sort between `WP10` and `WP11`, so the width follows the count."""
+    labels = waypoint_labels([f"mark {index}" for index in range(101)])
+    assert labels[0] == "WP001"
+    assert labels[99] == "WP100"
+    assert labels[100] == "WP101"
+
+
+def test_times_are_iso_utc_with_a_z() -> None:
+    """One format for every file: the same instant written the same way."""
+    assert format_time(START) == "2026-11-07T16:00:00Z"
+    pacific = datetime(2026, 11, 7, 8, 0, tzinfo=UTC).astimezone()
+    assert format_time(pacific) == "2026-11-07T08:00:00Z"
+
+
+def test_numbers_take_the_precision_asked_for() -> None:
+    """Speeds read as knots to two places; an angle to one."""
+    assert format_number(8.129) == "8.13"
+    assert format_number(155.04, 1) == "155.0"
+
+
+def test_the_csv_has_the_schedule_a_crew_reads() -> None:
+    """The gun, then each arrival: sail, conditions, and the flag when a leg is off the table."""
+    rows = csv_document(_plan(_leg(1, outside=True), _leg(2)), MARKS).splitlines()
+    assert rows[0] == ",".join(CSV_COLUMNS)
+    start = "2026-11-07T16:00:00Z,WP01,Start,start,Spinnaker light"
+    assert rows[1] == f"{start},TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,"
+    assert rows[2] == (
+        "2026-11-07T16:50:00Z,WP02,Peapod Rocks,arrive,Spinnaker light,"
+        "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,true"
+    )
+    assert rows[3].endswith(",false")
+
+
+def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:
+    """A plotter keeps no provenance, so the track's description has to."""
+    document = gpx_document(
+        _plan(_leg(1), _leg(2), warnings=("leg 1: needs a tack",)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.02,
+    )
+    assert document.startswith("<?xml version='1.0' encoding='utf-8'?>")
+    assert 'xmlns="http://www.topografix.com/GPX/1/1"' in document
+    assert document.count("<wpt ") == 3
+    assert "<name>WP01</name>" in document
+    assert "<desc>Start</desc>" in document
+    assert "sail-change margin: 2.0%" in document
+    assert "leg 1: needs a tack" in document
+
+
+def test_a_plan_with_no_warnings_says_none() -> None:
+    """Silence in the description would read as a file nobody explained."""
+    document = gpx_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.035,
+    )
+    assert "warnings: none" in document
+    assert "sail-change margin: 3.5%" in document

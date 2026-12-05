@@ -249,6 +249,23 @@ writes down must name sails the boat carries — a rule naming a `Code zero` it 
 refused by name, listing the inventory — while the class default is filtered down to the sails
 on board, so a boat without kites still plans. Names are compared, not sail types.
 
+## Exports
+
+`app/exports.py` renders a plan as GPX 1.1 (`POST /v1/legs/<leg>/plans/gpx`) or CSV
+(`POST /v1/legs/<leg>/plans.csv`). Both take the **same body as the plan itself** and re-evaluate it:
+a plan has no id, so there is nothing to export by reference, and the three routes share one
+validation path so the inventory check, the 404/409/422 answers and the warnings cannot drift. A
+saved plan is a later decision (SCRUM-630 owns the screen); these renderers will not need changing
+when it arrives.
+
+Waypoint labels `WP01..WPn` are generated once, zero-padded to at least two digits, and appear in the
+plan JSON, the GPX `wpt` names and the CSV. The CSV carries `time, waypoint, mark, event, sail,
+conditions, outside_range`; the start row leaves `outside_range` empty rather than writing `false`,
+because a start is not measured against the polar. The GPX is validated in the tests against the
+official GPX 1.1 schema vendored at `apps/api/tests/schemas/gpx.xsd` (topografix, retrieved
+2026-12-05, sha256 recorded beside it), with `xmlschema` pinned as a development dependency. A
+flagged leg appears in the CSV's column and in the GPX track description, never dropped.
+
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in
 the other; a gate CI runs in a different form than this page describes is the bug this profile
