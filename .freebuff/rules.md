@@ -272,8 +272,10 @@ flagged leg appears in the CSV's column and in the GPX track description, never 
 evaluation): page 1 is the cockpit sheet — waypoint sequence and sail changes only, black on white,
 type shrinking from 15 pt for six marks to 8.5 pt at fourteen so it stays on one side of A4, and
 continuing overleaf with every mark rather than dropping one if the course is longer. Pages 2+ carry
-the summary, the conditions with their provenance, the waypoint table with rounding instructions,
-the segment sail plan, the warnings, the assumptions and a source-and-time block.
+the summary, the conditions with their provenance — headed "Conditions at the start" and labelled
+as the gun reading when the plan sampled a series at each leg, so one vector is never read as the
+whole plan's weather — the waypoint table with rounding instructions, the segment sail plan, the
+warnings, the assumptions and a source-and-time block.
 
 **The margin printed is the one the request used**, taken from `change_margin` rather than the
 default, because a schedule that suppressed a sail change at 7.5 % looks identical to one planned at

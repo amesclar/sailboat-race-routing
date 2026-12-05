@@ -207,21 +207,18 @@ def _full_plan(
     story: list[Flowable] = [
         Paragraph(f"Sail plan — {_escape(source.course_name)}", styles["title"]),
         Paragraph(
-            "Everything on these pages comes from the course as drawn and the two vectors entered "
+            "Everything on these pages comes from the course as drawn and the conditions recorded "
             "below. Nothing here was measured on the water.",
             styles["lede"],
         ),
         Spacer(1, 3 * mm),
         Paragraph("Summary", styles["heading"]),
         _summary(plan, source, zone, styles),
-        Paragraph("Conditions", styles["heading"]),
         Paragraph(
-            f"Wind from {format_number(source.wind_from_deg, 0)}° true at "
-            f"{format_number(source.wind_knots, 1)} kn; current setting "
-            f"{format_number(source.current_set_deg, 0)}° true at "
-            f"{format_number(source.current_drift_knots, 2)} kn.",
-            body,
+            "Conditions at the start" if source.conditions_per_leg else "Conditions",
+            styles["heading"],
         ),
+        Paragraph(_conditions_vector(source), body),
         Paragraph(_conditions_note(source), styles["note"]),
         Spacer(1, 3 * mm),
         Paragraph("Waypoints", styles["heading"]),
@@ -248,9 +245,14 @@ def _full_plan(
                     "flagged.",
                     "A sail changes only when the next one beats the one in force by more than "
                     f"the change margin of {format_margin(source.change_margin)}.",
-                    "One wind vector and one current vector apply to the whole leg, sampled at "
-                    "the start; the weather along the track varies and this plan does not vary "
-                    "with it.",
+                    (
+                        "Wind and current are sampled from the series at each leg's start; "
+                        "within a leg they are held constant, so this plan does not vary with the "
+                        "weather along the track."
+                        if source.conditions_per_leg
+                        else "One wind vector and one current vector apply to the whole plan; "
+                        "the weather along the track varies and this plan does not vary with it."
+                    ),
                 ],
                 body,
             ),
@@ -393,6 +395,30 @@ def _sources(plan: Plan, source: PlanSource, labels: Sequence[str]) -> list[str]
         f"Plan generated {format_time(source.generated_at)} (UTC) from an evaluation of the course "
         "above; nothing was measured on the water.",
     ]
+
+
+def _conditions_vector(source: PlanSource) -> str:
+    """The wind and current this sheet names, labelled as the gun reading when legs were sampled.
+
+    A fetched series is walked leg by leg, so this block is the reading at the start and nothing
+    more. Printing it under a bare "Conditions" heading would let a reader take it for the weather
+    the whole plan assumed, which is exactly what the leg-by-leg schedule does not do.
+    """
+    if not source.conditions_per_leg:
+        return (
+            f"Wind from {format_number(source.wind_from_deg, 0)}° true at "
+            f"{format_number(source.wind_knots, 1)} kn; current setting "
+            f"{format_number(source.current_set_deg, 0)}° true at "
+            f"{format_number(source.current_drift_knots, 2)} kn."
+        )
+    return (
+        "<b>Start reading</b> — the wind and current at the gun, not the weather for the plan. "
+        f"Wind from {format_number(source.wind_from_deg, 0)}° true at "
+        f"{format_number(source.wind_knots, 1)} kn; current setting "
+        f"{format_number(source.current_set_deg, 0)}° true at "
+        f"{format_number(source.current_drift_knots, 2)} kn. Each leg is sampled from the series "
+        "at its own start; the segment sail plan below prints that leg's own TWS and TWA."
+    )
 
 
 def _conditions_note(source: PlanSource) -> str:

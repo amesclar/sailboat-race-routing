@@ -259,6 +259,19 @@ def test_a_plan_sampled_per_leg_says_so_instead_of_claiming_one_reading() -> Non
     assert "sampled from that series at each leg's start time" in text
     assert "sampled at each leg's start time" in text
     assert "one reading of that series at the start time" not in text
+    # The vector is the gun reading, and the sheet says so instead of implying the whole plan.
+    assert "Conditions at the start" in text
+    assert "Start reading" in text
+    assert "not the weather for the plan" in text
+    assert "One wind vector and one current vector apply to the whole plan" not in text
+
+
+def test_a_hand_entered_plan_does_not_claim_a_start_reading() -> None:
+    """With one typed vector there is no series to sample, and the sheet names it for the plan."""
+    text = _text(pdf_document(_plan(_leg(1), _leg(2)), MARKS, _source()))
+    assert "Conditions at the start" not in text
+    assert "Start reading" not in text
+    assert "One wind vector and one current vector apply to the whole plan" in text
 
 
 def test_a_long_course_keeps_every_mark_on_paper() -> None:
