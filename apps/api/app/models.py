@@ -1,0 +1,265 @@
+"""The domain objects a race plan is built from.
+
+`Event -> Leg -> Run` is the spine (ADR 0001, answer 2: one plan per leg). A run belongs to one
+leg, and it pins the values it was planned from as a snapshot, so editing a boat profile or a
+course afterwards changes the next run and never the saved one. Times are stored in UTC; the
+event carries the zone its times are displayed in.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import Any
+
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+# The editable inventory a new profile starts with: the main, four headsails and three kites.
+# A crew renames, reorders, adds and deletes from here; nothing downstream assumes this order.
+SAIL_DEFAULTS: tuple[str, ...] = (
+    "Mainsail",
+    "Genoa 1",
+    "Genoa 2",
+    "Genoa 3",
+    "Genoa 4",
+    "Spinnaker light",
+    "Spinnaker medium",
+    "Spinnaker heavy",
+)
+
+
+def utcnow() -> datetime:
+    """The clock every timestamp is written with: aware, UTC, never the machine's local time."""
+    return datetime.now(UTC)
+
+
+class Base(DeclarativeBase):
+    """The declarative base every table hangs from."""
+
+
+class BoatProfile(Base):
+    """One boat: its dimensions, its sail inventory and the polar sets measured for it."""
+
+    __tablename__ = "boat_profiles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    loa_m: Mapped[float | None] = mapped_column(Float, default=None)
+    beam_m: Mapped[float | None] = mapped_column(Float, default=None)
+    draft_m: Mapped[float | None] = mapped_column(Float, default=None)
+    version: Mapped[int] = mapped_column(default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    sails: Mapped[list[Sail]] = relationship(
+        back_populates="boat", cascade="all, delete-orphan", order_by="Sail.position"
+    )
+    polar_sets: Mapped[list[PolarSet]] = relationship(
+        back_populates="boat", cascade="all, delete-orphan"
+    )
+
+    @classmethod
+    def create(
+        cls,
+        name: str,
+        *,
+        loa_m: float | None = None,
+        beam_m: float | None = None,
+        draft_m: float | None = None,
+    ) -> BoatProfile:
+        """A new profile starts with the default sail inventory, which the crew may edit."""
+        profile = cls(name=name, loa_m=loa_m, beam_m=beam_m, draft_m=draft_m)
+        profile.sails = [
+            Sail(name=sail, position=index) for index, sail in enumerate(SAIL_DEFAULTS)
+        ]
+        return profile
+
+
+class Sail(Base):
+    """One sail in a boat's inventory, ordered by how the crew lists it."""
+
+    __tablename__ = "sails"
+    __table_args__ = (UniqueConstraint("boat_profile_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    boat_profile_id: Mapped[int] = mapped_column(ForeignKey("boat_profiles.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    position: Mapped[int] = mapped_column(default=0)
+
+    boat: Mapped[BoatProfile] = relationship(back_populates="sails")
+
+
+class PolarSet(Base):
+    """A boat's performance table, labelled with where it came from and how much to trust it."""
+
+    __tablename__ = "polar_sets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    boat_profile_id: Mapped[int] = mapped_column(ForeignKey("boat_profiles.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    source: Mapped[str] = mapped_column(String(240))
+    confidence: Mapped[str] = mapped_column(String(40))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    version: Mapped[int] = mapped_column(default=1)
+
+    boat: Mapped[BoatProfile] = relationship(back_populates="polar_sets")
+    points: Mapped[list[PolarPoint]] = relationship(
+        back_populates="polar_set", cascade="all, delete-orphan"
+    )
+
+
+class PolarPoint(Base):
+    """One cell of a polar table: speed made good at a true wind angle and speed."""
+
+    __tablename__ = "polar_points"
+    __table_args__ = (UniqueConstraint("polar_set_id", "twa_deg", "tws_knots"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    polar_set_id: Mapped[int] = mapped_column(ForeignKey("polar_sets.id"))
+    twa_deg: Mapped[float] = mapped_column(Float)
+    tws_knots: Mapped[float] = mapped_column(Float)
+    speed_knots: Mapped[float] = mapped_column(Float)
+
+    polar_set: Mapped[PolarSet] = relationship(back_populates="points")
+
+
+class Event(Base):
+    """A race weekend: the zone its times are shown in, and the legs it is sailed in."""
+
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    starts_on: Mapped[date] = mapped_column(Date)
+    time_zone: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    legs: Mapped[list[Leg]] = relationship(
+        back_populates="event", cascade="all, delete-orphan", order_by="Leg.number"
+    )
+
+
+class Leg(Base):
+    """One sailed leg: Round the County has two, one per day, each with its own start."""
+
+    __tablename__ = "legs"
+    __table_args__ = (UniqueConstraint("event_id", "number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
+    number: Mapped[int] = mapped_column()
+    name: Mapped[str] = mapped_column(String(120))
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    event: Mapped[Event] = relationship(back_populates="legs")
+    courses: Mapped[list[Course]] = relationship(back_populates="leg", cascade="all, delete-orphan")
+    runs: Mapped[list[Run]] = relationship(back_populates="leg", cascade="all, delete-orphan")
+
+
+class Course(Base):
+    """A leg's course, kept twice over: as the documents publish it and as the crew verified it.
+
+    The optimised route is a third object and lives elsewhere; a run never overwrites either of
+    these. `updated_at` is the audit trail: the source documents themselves are never mutated.
+    """
+
+    __tablename__ = "courses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    leg_id: Mapped[int] = mapped_column(ForeignKey("legs.id"))
+    kind: Mapped[str] = mapped_column(String(20))
+    source_quote: Mapped[str | None] = mapped_column(String(480), default=None)
+    version: Mapped[int] = mapped_column(default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    leg: Mapped[Leg] = relationship(back_populates="courses")
+    marks: Mapped[list[Mark]] = relationship(
+        back_populates="course", cascade="all, delete-orphan", order_by="Mark.position"
+    )
+
+
+class Mark(Base):
+    """A rounding mark: where it is, which side to leave it on, and the words that said so."""
+
+    __tablename__ = "marks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    rounding: Mapped[str | None] = mapped_column(String(20), default=None)
+    position: Mapped[int] = mapped_column(default=0)
+
+    course: Mapped[Course] = relationship(back_populates="marks")
+
+
+class Run(Base):
+    """A saved plan for one leg, carrying the exact values it was planned from.
+
+    `pins` is that snapshot: boat, polar set and course as they stood when the run was saved.
+    It is a copy on purpose — a profile edited afterwards changes the next run, not this one.
+    """
+
+    __tablename__ = "runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    leg_id: Mapped[int] = mapped_column(ForeignKey("legs.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    pins: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    leg: Mapped[Leg] = relationship(back_populates="runs")
+
+    @classmethod
+    def plan(
+        cls, name: str, *, leg: Leg, boat: BoatProfile, polars: PolarSet, course: Course
+    ) -> Run:
+        """Save a run pinned to the values it was planned from."""
+        return cls(name=name, leg=leg, pins=snapshot(boat=boat, polars=polars, course=course))
+
+
+def snapshot(*, boat: BoatProfile, polars: PolarSet, course: Course) -> dict[str, Any]:
+    """The values a run is reproducible from: identities, versions and the numbers themselves."""
+    return {
+        "boat": {
+            "id": boat.id,
+            "name": boat.name,
+            "version": boat.version,
+            "loa_m": boat.loa_m,
+            "beam_m": boat.beam_m,
+            "draft_m": boat.draft_m,
+            "sails": [sail.name for sail in boat.sails],
+        },
+        "polars": {
+            "id": polars.id,
+            "name": polars.name,
+            "version": polars.version,
+            "source": polars.source,
+            "confidence": polars.confidence,
+            "points": [
+                {
+                    "twa_deg": point.twa_deg,
+                    "tws_knots": point.tws_knots,
+                    "speed_knots": point.speed_knots,
+                }
+                for point in polars.points
+            ],
+        },
+        "course": {
+            "id": course.id,
+            "kind": course.kind,
+            "version": course.version,
+            "marks": [
+                {
+                    "name": mark.name,
+                    "latitude": mark.latitude,
+                    "longitude": mark.longitude,
+                    "rounding": mark.rounding,
+                }
+                for mark in course.marks
+            ],
+        },
+    }

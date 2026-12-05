@@ -204,6 +204,11 @@ CI gates the release, the review produces tickets.
 `compose.yaml` runs both beside a fixtures service that serves `docs/fixtures` and `fixtures/`,
 so the stack needs no network.
 
+Storage is SQLite through SQLAlchemy (`2.1.10`), opened by `app/db.py` from `DATABASE_URL` and
+defaulting to `sqlite:///./data/app.db` — the path the `api-data` volume mounts in compose. The
+schema is created from the declarative models in `app/models.py`; a migration tool arrives with the
+change that first needs to alter a shipped table, not before.
+
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in
 the other; a gate CI runs in a different form than this page describes is the bug this profile
