@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SailIn(BaseModel):
@@ -146,6 +146,90 @@ class PolarEstimateIn(BaseModel):
     loa_m: float = Field(gt=0)
     beam_m: float | None = Field(default=None, gt=0)
     draft_m: float | None = Field(default=None, gt=0)
+
+
+class ConditionsIn(BaseModel):
+    """One wind vector and one current vector as a person enters them.
+
+    `wind_from_deg` is where the wind blows from, the way a forecast gives it; `current_set_deg`
+    is where the water sets towards. Both are degrees true.
+    """
+
+    wind_from_deg: float = Field(ge=0, lt=360)
+    wind_knots: float = Field(gt=0)
+    current_set_deg: float = Field(ge=0, lt=360)
+    current_drift_knots: float = Field(ge=0)
+
+
+class SailRuleIn(BaseModel):
+    """One band of the crossover table: a sail, the angles and winds it is for, and its factor."""
+
+    sail: str = Field(min_length=1, max_length=120)
+    twa_min: float = Field(ge=0, le=180)
+    twa_max: float = Field(ge=0, le=180)
+    tws_min: float = Field(ge=0)
+    tws_max: float = Field(ge=0)
+    factor: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _ordered_band(self) -> SailRuleIn:
+        """Refuse a band whose ends are the wrong way round, before anything is planned."""
+        if self.twa_min > self.twa_max:
+            raise ValueError(f"{self.sail}: TWA band {self.twa_min}–{self.twa_max} is reversed")
+        if self.tws_min > self.tws_max:
+            raise ValueError(f"{self.sail}: TWS band {self.tws_min}–{self.tws_max} is reversed")
+        return self
+
+
+class PlanIn(BaseModel):
+    """A leg to plan from a posted course, one polar and one hand-entered set of conditions.
+
+    `crossover` is optional: left out, the evaluator's starting table is used and the plan says so
+    through the sails it names. `starts_at` must carry a timezone — every time in the plan follows
+    from it.
+    """
+
+    course_id: int
+    boat_id: int
+    polar_set_id: int
+    starts_at: datetime
+    conditions: ConditionsIn
+    crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
+    step_seconds: float = Field(default=5.0, gt=0, le=3600)
+    change_margin: float = Field(default=0.02, ge=0, lt=1)
+
+
+class PlanLegOut(BaseModel):
+    """One leg of a schedule, from the numbers it was sailed on to when it arrives."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    from_mark: str
+    to_mark: str
+    bearing_deg: float
+    distance_nm: float
+    twa_deg: float
+    tws_knots: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    sail: str
+    outside_range: bool
+    started_at: datetime
+    arrived_at: datetime
+
+
+class PlanOut(BaseModel):
+    """A whole schedule, its totals, and every reason a reader should not trust a number."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    course_kind: str
+    legs: list[PlanLegOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: list[str]
 
 
 class MarkIn(BaseModel):

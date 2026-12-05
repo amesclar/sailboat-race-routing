@@ -1,0 +1,340 @@
+"""The fixed-track evaluator: a given track, one wind, one current, and a timed schedule.
+
+This is the smallest honest planning step (SCRUM-629, split out of SCRUM-599). It does not route:
+the track is given, so each leg has one heading, one true wind angle and one boatspeed, and the
+only integration is along the leg. What it does is make the chain real — polar in, schedule out —
+and it settles three things later work has to live with:
+
+  - **Current acts along the course.** The boat is on a fixed track, so a cross-track set would push
+    it off its own line with nothing here steering back. The drift is resolved onto the leg's
+    bearing and nothing else; a plan that needs the drift modelled across the track needs the
+    router, not this evaluator.
+  - **The margin in the crossover table is the change penalty.** A sail changes only when the new
+    one beats the one in force by more than `change_margin`, so two rules a hundredth of a knot
+    apart do not flap on every leg — the crew would never sail that, and a schedule that says so is
+    wrong.
+  - **Outside the polar is flagged, never priced as known.** A leg whose angle falls off the table
+    keeps the clamped speed, the way the polar itself answers, and carries a warning naming the leg.
+    A number nobody measured must not look like one that was.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from app.polars import PolarTable
+
+# Mean earth radius in nautical miles: the distances here are a few miles, so a sphere is plenty.
+EARTH_RADIUS_NM = 3440.065
+
+# A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
+CHANGE_MARGIN = 0.02
+
+# The walk advances in this many seconds. Constant conditions make the result analytic, but the
+# loop is here so position-dependent wind and current can be dropped in without rewriting the plan.
+DEFAULT_STEP_SECONDS = 5.0
+
+# About a metre: two marks closer than this are the same mark entered twice, not a leg to sail.
+MIN_LEG_NM = 0.0005
+
+LatLon = tuple[float, float]
+
+
+@dataclass(frozen=True)
+class Conditions:
+    """One wind vector and one current vector, hand entered.
+
+    `wind_from_deg` is the direction the wind blows *from*, the way a forecast gives it.
+    `current_set_deg` is the direction the water sets *towards*.
+    """
+
+    wind_from_deg: float
+    wind_knots: float
+    current_set_deg: float
+    current_drift_knots: float
+
+    def __post_init__(self) -> None:
+        """Refuse a vector that cannot be sailed or cannot be computed."""
+        for name, value in (
+            ("wind direction", self.wind_from_deg),
+            ("wind speed", self.wind_knots),
+            ("current set", self.current_set_deg),
+            ("current drift", self.current_drift_knots),
+        ):
+            if not math.isfinite(value):
+                raise ValueError(f"{name} {value!r} is not a finite number")
+        if not 0 <= self.wind_from_deg < 360:
+            raise ValueError(f"wind direction {self.wind_from_deg} is outside 0–360°")
+        if self.wind_knots <= 0:
+            raise ValueError(f"wind speed {self.wind_knots} kn must be positive")
+        if not 0 <= self.current_set_deg < 360:
+            raise ValueError(f"current set {self.current_set_deg} is outside 0–360°")
+        if self.current_drift_knots < 0:
+            raise ValueError(f"current drift {self.current_drift_knots} kn cannot be negative")
+
+
+@dataclass(frozen=True)
+class SailRule:
+    """One band of the crossover table: which sail to carry, and what it does to the polar speed.
+
+    The bands are inclusive at both ends and the table is read in order, so where two rules touch —
+    a leg at exactly 120° — the first one in the table wins. `factor` scales the polar's boatspeed:
+    a kite that adds a knot on a reach carries a factor above one, a pinching jib below.
+    """
+
+    sail: str
+    twa_min: float
+    twa_max: float
+    tws_min: float
+    tws_max: float
+    factor: float
+
+    def __post_init__(self) -> None:
+        """Refuse a band that cannot match, or a factor that would not scale a speed."""
+        if not self.sail:
+            raise ValueError("a crossover rule needs a sail")
+        for name, value in (
+            ("TWA minimum", self.twa_min),
+            ("TWA maximum", self.twa_max),
+            ("TWS minimum", self.tws_min),
+            ("TWS maximum", self.tws_max),
+            ("factor", self.factor),
+        ):
+            if not math.isfinite(value):
+                raise ValueError(f"the {name} of {self.sail} is not a finite number")
+        if not 0 <= self.twa_min <= self.twa_max <= 180:
+            raise ValueError(
+                f"{self.sail}: TWA band {self.twa_min}–{self.twa_max} is not inside 0–180°"
+            )
+        if not 0 <= self.tws_min <= self.tws_max:
+            raise ValueError(f"{self.sail}: TWS band {self.tws_min}–{self.tws_max} is not ordered")
+        if self.factor <= 0:
+            raise ValueError(f"{self.sail}: factor {self.factor} must be positive")
+
+    def covers(self, twa_deg: float, tws_knots: float) -> bool:
+        """Whether this rule's bands include the given angle and wind speed."""
+        return self.twa_min <= twa_deg <= self.twa_max and self.tws_min <= tws_knots <= self.tws_max
+
+
+# A starting crossover table for the J/120's inventory. It is not fitted to anything: the factors
+# are the order sails usually beat each other in — a light kite carries the biggest gain on a run,
+# a heavy one the smallest, and pinching below the polar's 52° upwind edge loses speed. Replace it
+# with measured numbers before trusting a schedule to the minute.
+DEFAULT_RULES: tuple[SailRule, ...] = (
+    SailRule("Pinching — tack required", 0.0, 52.0, 0.0, 60.0, 0.98),
+    SailRule("Genoa 4", 52.0, 65.0, 0.0, 60.0, 0.97),
+    SailRule("Genoa 3", 65.0, 80.0, 0.0, 60.0, 1.00),
+    SailRule("Genoa 2", 80.0, 100.0, 0.0, 18.0, 1.00),
+    SailRule("Genoa 3", 80.0, 100.0, 18.0, 60.0, 1.00),
+    SailRule("Genoa 1", 100.0, 120.0, 0.0, 60.0, 1.00),
+    SailRule("Spinnaker light", 120.0, 180.0, 0.0, 14.0, 1.06),
+    SailRule("Spinnaker medium", 120.0, 180.0, 14.0, 20.0, 1.04),
+    SailRule("Spinnaker heavy", 120.0, 180.0, 20.0, 60.0, 1.02),
+)
+
+
+@dataclass(frozen=True)
+class PlannedLeg:
+    """One leg of the schedule: what the boat sails, at what angle, and when it arrives."""
+
+    index: int
+    from_mark: str
+    to_mark: str
+    bearing_deg: float
+    distance_nm: float
+    twa_deg: float
+    tws_knots: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    sail: str
+    outside_range: bool
+    started_at: datetime
+    arrived_at: datetime
+
+
+@dataclass(frozen=True)
+class Plan:
+    """The whole schedule: every leg in order, the totals, and what a reader must not trust."""
+
+    course_kind: str
+    legs: tuple[PlannedLeg, ...]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: tuple[str, ...]
+
+
+def bearing_deg(start: LatLon, end: LatLon) -> float:
+    """The initial great-circle bearing from `start` to `end`, in degrees true."""
+    lat1, lon1 = math.radians(start[0]), math.radians(start[1])
+    lat2, lon2 = math.radians(end[0]), math.radians(end[1])
+    delta = lon2 - lon1
+    east = math.sin(delta) * math.cos(lat2)
+    north = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(delta)
+    return (math.degrees(math.atan2(east, north)) + 360.0) % 360.0
+
+
+def distance_nm(start: LatLon, end: LatLon) -> float:
+    """The great-circle distance between two points, in nautical miles."""
+    lat1, lon1 = math.radians(start[0]), math.radians(start[1])
+    lat2, lon2 = math.radians(end[0]), math.radians(end[1])
+    haversine = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    )
+    return 2 * EARTH_RADIUS_NM * math.asin(min(1.0, math.sqrt(haversine)))
+
+
+def evaluate(
+    marks: Sequence[tuple[str, float, float]],
+    polar: PolarTable,
+    conditions: Conditions,
+    rules: Sequence[SailRule] = DEFAULT_RULES,
+    *,
+    starts_at: datetime,
+    step_seconds: float = DEFAULT_STEP_SECONDS,
+    change_margin: float = CHANGE_MARGIN,
+    course_kind: str = "official",
+) -> Plan:
+    """Walk a course in order and return the schedule, or refuse with a message naming the leg.
+
+    Every refusal here is a leg that cannot be sailed as given — too short to be a leg, faster than
+    the water would allow, or with no sail in the crossover table — because a schedule with a hole
+    in it is worse than a refusal that says which leg and why.
+    """
+    if len(marks) < 2:
+        raise ValueError("a course needs at least two marks to have a leg")
+    if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+        raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
+    if not math.isfinite(step_seconds) or step_seconds <= 0:
+        raise ValueError(f"step {step_seconds!r} must be a positive number of seconds")
+    if not 0 <= change_margin < 1:
+        raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
+    if not rules:
+        raise ValueError("the crossover table is empty; a leg cannot be given a sail")
+
+    legs: list[PlannedLeg] = []
+    warnings: list[str] = []
+    in_force: SailRule | None = None
+    cursor = starts_at
+
+    for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
+        from_name, from_lat, from_lon = previous
+        to_name, to_lat, to_lon = following
+        leg_distance = distance_nm((from_lat, from_lon), (to_lat, to_lon))
+        if leg_distance < MIN_LEG_NM:
+            raise ValueError(
+                f"leg {index} ({from_name} -> {to_name}) is shorter than a metre; "
+                "the same mark is in the course twice"
+            )
+        leg_bearing = bearing_deg((from_lat, from_lon), (to_lat, to_lon))
+        twa = abs(((leg_bearing - conditions.wind_from_deg + 180.0) % 360.0) - 180.0)
+        tws = conditions.wind_knots
+        in_force = _choose_sail(rules, twa, tws, in_force, change_margin, index)
+        polar_speed, outside = polar.speed(twa, tws)
+        boat_speed = polar_speed * in_force.factor
+        along = conditions.current_drift_knots * math.cos(
+            math.radians(conditions.current_set_deg - leg_bearing)
+        )
+        ground_speed = boat_speed + along
+        if ground_speed <= 0:
+            raise ValueError(
+                f"leg {index} ({from_name} -> {to_name}) cannot be made good: "
+                f"{boat_speed:.2f} kn through the water against {along:.2f} kn of current"
+            )
+        if outside:
+            if twa < polar.twa[0]:
+                # No keelboat holds a heading inside its own upwind edge. The clamped speed is the
+                # best the table can say, but the leg as drawn has to be tacked, which changes the
+                # track this evaluator was given — say that instead of letting the number stand.
+                reason = (
+                    f"a boat cannot hold {twa:.0f}° TWA, so this leg needs a tack as drawn; "
+                    f"the speed is the {polar.twa[0]:.0f}° edge"
+                )
+            else:
+                reason = "the speed is the table's nearest edge"
+            warnings.append(
+                f"leg {index} ({from_name} -> {to_name}): no polar data at "
+                f"{twa:.0f}° TWA in {tws:.1f} kn — {reason}"
+            )
+        elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
+        arrived = cursor + timedelta(seconds=elapsed)
+        legs.append(
+            PlannedLeg(
+                index=index,
+                from_mark=from_name,
+                to_mark=to_name,
+                bearing_deg=round(leg_bearing, 2),
+                distance_nm=round(leg_distance, 4),
+                twa_deg=round(twa, 2),
+                tws_knots=round(tws, 2),
+                boat_speed_knots=round(boat_speed, 3),
+                ground_speed_knots=round(ground_speed, 3),
+                sail=in_force.sail,
+                outside_range=outside,
+                started_at=cursor,
+                arrived_at=arrived,
+            )
+        )
+        cursor = arrived
+
+    if course_kind != "verified":
+        warnings.append(
+            f"the course is {course_kind}, not verified by the crew; "
+            "this plan follows a track nobody has confirmed"
+        )
+
+    total = sum(leg.distance_nm for leg in legs)
+    return Plan(
+        course_kind=course_kind,
+        legs=tuple(legs),
+        distance_nm=round(total, 4),
+        duration_seconds=round((cursor - starts_at).total_seconds(), 3),
+        arrived_at=cursor,
+        warnings=tuple(warnings),
+    )
+
+
+def _choose_sail(
+    rules: Sequence[SailRule],
+    twa_deg: float,
+    tws_knots: float,
+    in_force: SailRule | None,
+    change_margin: float,
+    leg: int,
+) -> SailRule:
+    """The sail for one leg, keeping the one in force unless a better one earns the change."""
+    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
+    if not covering:
+        raise ValueError(
+            f"leg {leg}: no crossover rule covers {twa_deg:.1f}° TWA in {tws_knots:.1f} kn, "
+            "so the leg has no sail"
+        )
+    best = max(covering, key=lambda rule: rule.factor)
+    if in_force is None:
+        return best
+    current = next((rule for rule in covering if rule.sail == in_force.sail), None)
+    if current is None:
+        # The sail in force is outside its own band here; carrying it would be a mistake, so the
+        # margin does not apply — there is nothing to compare it with.
+        return best
+    return best if best.factor > current.factor + change_margin else current
+
+
+def _walk_seconds(leg_nm: float, ground_speed_knots: float, step_seconds: float) -> float:
+    """Advance along a leg in fixed steps and return how long it took, in seconds.
+
+    The last step is shortened to land exactly on the mark, so a leg never overshoots its arrival
+    the way a plain `while remaining > 0` loop does.
+    """
+    step_nm = ground_speed_knots * step_seconds / 3600.0
+    covered = 0.0
+    elapsed = 0.0
+    while covered < leg_nm:
+        advance = min(step_nm, leg_nm - covered)
+        covered += advance
+        elapsed += advance / ground_speed_knots * 3600.0
+    return elapsed
