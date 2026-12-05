@@ -30,6 +30,12 @@ the earlier draft is kept for the reasoning trail.
 | --- | --- |
 | [adr/0001-v1-decisions.md](adr/0001-v1-decisions.md) | The version 1 stack and planning semantics: the epic's decision register as a table, the four answers of 2026-12-05 (elapsed time, one plan per leg, the crew confirms the start, UTC storage with the zone pinned per fixture), and the condition that reopens each call. |
 
+## Spikes and research
+
+| Page | What it settles |
+| --- | --- |
+| [spike-met-ocean-sources.md](spike-met-ocean-sources.md) | The free wind, current and wave sources for Puget Sound: what each one archives, what mode and resolution it has, and where it gives out. Feeds SCRUM-603. |
+
 ## Where the three disagree
 
 The documents agree on the shape of the product and differ on the stack and the build order. The
