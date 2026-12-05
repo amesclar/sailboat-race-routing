@@ -1,9 +1,10 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// The API is proxied so the browser keeps one origin: /health in development,
-// and the same paths behind nginx in the compose stack.
-const API = "http://127.0.0.1:8000";
+// Where the dev server sends /api and /health. On the host that is the API started by `./dev api`;
+// inside the development overlay's container it is the `api` service, which sets VITE_API_TARGET.
+// The browser keeps one origin either way, as it does behind nginx in the composed stack.
+const API = process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [react()],

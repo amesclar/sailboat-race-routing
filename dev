@@ -1,0 +1,47 @@
+#!/usr/bin/env sh
+# The local loop, in one place, so the fast path is also the easy one to type.
+#
+#   ./dev api      the API on the host, reloading on save (needs uv)
+#   ./dev web      the Vite dev server on the host, proxying to ./dev api (needs npm install)
+#   ./dev up       the API and Vite in containers, source mounted, no rebuild per edit
+#   ./dev watch    the same, syncing edits into the running containers
+#   ./dev logs     follow the development containers
+#   ./dev stack    the production-shaped stack (nginx on 8080) in the background
+#   ./dev down     stop the stack
+#
+# Only `./dev stack` needs a rebuild when the source changes; the others reload.
+set -eu
+
+overlay="docker compose -f compose.yaml -f compose.dev.yaml"
+
+usage() {
+	cat <<'TEXT'
+usage: ./dev <command>
+
+  api      run the API on the host with reload (uv, port 8000)
+  web      run the Vite dev server on the host (port 5173, proxies to the API)
+  up       run the API and Vite in containers with the source mounted
+  watch    the same, syncing edits into the running containers (compose 2.22+)
+  logs     follow the development containers
+  stack    build and run the production-shaped stack in the background
+  down     stop everything this repository started
+
+The quickest loop is the first two, in two terminals: no build, no container, reload on save.
+TEXT
+}
+
+case "${1:-}" in
+	api) exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
+	web) exec npm --prefix apps/web run dev ;;
+	up) exec $overlay up --build api web-dev ;;
+	watch) exec $overlay watch api web-dev ;;
+	logs) exec $overlay logs -f api web-dev ;;
+	stack) exec docker compose up -d --build --wait ;;
+	down) exec docker compose down ;;
+	"" | -h | --help | help) usage ;;
+	*)
+		echo "dev: unknown command '$1'" >&2
+		usage >&2
+		exit 2
+		;;
+esac

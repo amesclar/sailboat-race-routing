@@ -221,6 +221,14 @@ Every command below is written to run from the repository root, and
 the other; a gate CI runs in a different form than this page describes is the bug this profile
 exists to prevent.
 
+## The local loop
+
+`./dev` is the entry point: `./dev api` and `./dev web` run on the host with reload, `./dev up` runs
+the same two in containers with the source mounted, and `./dev stack` builds and runs the
+production-shaped stack. `compose.dev.yaml` is loaded by name, never as `compose.override.yaml`, so
+neither `docker compose up` nor the CI smoke test changes because of it. Only the stack loop bakes
+the source into an image, which is why it is the slow one.
+
 ## Gates
 
 1. **Build** — `npm --prefix apps/web run build` runs `tsc --noEmit` and then emits the bundle to
