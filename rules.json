@@ -1,14 +1,15 @@
 {
   "upstream": "https://github.com/amesclar/ai-rules",
   "ref": "v0.2.4",
-  "stack": "docs",
+  "stack": "python-react",
   "params": {
     "project_key": "SCRUM",
     "tracker": "Jira",
     "trunk": "develop",
     "release_branch": "master",
     "required_checks": "rules check",
-    "file_size": 400
+    "file_size": 400,
+    "backend_coverage": 100
   },
   "targets": [
     {

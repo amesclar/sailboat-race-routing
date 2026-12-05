@@ -2,3 +2,12 @@
 __pycache__/
 *.pyc
 .venv/
+node_modules/
+dist/
+coverage/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.tsbuildinfo
+.coverage
+.coverage.*

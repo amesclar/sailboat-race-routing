@@ -24,6 +24,12 @@ the earlier draft is kept for the reasoning trail.
 | [reference-round-the-county-2026.md](reference-round-the-county-2026.md) | The reference race the planner is measured against: Margaret II's PHRF 2 and ORC 3 lines, the day scores, the scoring rules, the comparison caveats and the provenance of the results pages. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
 
+## Decisions of record
+
+| Page | What it settles |
+| --- | --- |
+| [adr/0001-v1-decisions.md](adr/0001-v1-decisions.md) | The version 1 stack and planning semantics: the epic's decision register as a table, the four answers of 2026-12-05 (elapsed time, one plan per leg, the crew confirms the start, UTC storage with the zone pinned per fixture), and the condition that reopens each call. |
+
 ## Where the three disagree
 
 The documents agree on the shape of the product and differ on the stack and the build order. The
