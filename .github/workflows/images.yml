@@ -1,0 +1,44 @@
+# Both Dockerfiles, built on every change.
+#
+# The gate jobs run on the host toolchain; only this one installs from the pinned base images and
+# the lockfiles the way the containers do, with the .dockerignore files applied. A broken base
+# tag, a stale lockfile or a missing build step reaches develop unnoticed otherwise.
+#
+# Nothing is pushed and nothing is deployed: there is no registry yet, so a build needs no
+# credentials, no secrets and no write permission.
+name: Images
+
+on:
+  pull_request:
+  push:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: image builds
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: api
+            context: ./apps/api
+            dockerfile: ./apps/api/Dockerfile
+          - app: web
+            context: ./apps/web
+            dockerfile: ./apps/web/Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f7ce87c1d6bead3e36075b2ce75da1f6cc28aaca # v3.9.0
+      - uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          # A cache scope per app: a change to the bundle must not throw away the API layers.
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+          push: false
+          load: false

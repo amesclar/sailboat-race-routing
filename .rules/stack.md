@@ -32,6 +32,14 @@ exists to prevent.
 The `rules check` workflow stays the required status on `develop` and `master`; `Gates` runs beside
 it (see `.rules/local/quality-gates.md` for what branch protection does and does not enforce yet).
 
+## Images
+
+`Images` (`.github/workflows/images.yml`) builds both Dockerfiles on every pull request and every
+push to `develop` and `master`, with Buildx and a layer cache scoped per app. It installs nothing by
+hand: the build uses the pinned base images and the lockfiles, so it is the only place those pins
+and the `.dockerignore` files are exercised. It pushes nothing — there is no registry — and needs no
+secret. Like the two gate jobs it is advisory: branch protection requires `rules check` alone.
+
 ## Coverage
 
 One gate is declared: `backend_coverage` at {backend_coverage}%, the API's measured baseline on

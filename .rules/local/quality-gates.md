@@ -14,6 +14,10 @@
 - **The product gates exist from SCRUM-602.** `.github/workflows/gates.yml` runs build, lint, types,
   tests with coverage and the dependency audit for both apps, in the exact form `.rules/stack.md`
   documents. They run on every pull request and on every push to `develop` and `master`.
+- **The images build in CI from SCRUM-622.** `.github/workflows/images.yml` builds `apps/api` and
+  `apps/web` with Buildx on every pull request and on every push to `develop` and `master`, with no
+  registry credentials and a layer cache per app. It builds the images; it neither starts them nor
+  asserts `/health`, and it is advisory for the same reason as the gate jobs.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks

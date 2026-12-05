@@ -95,6 +95,10 @@ still match their source.
 | Test | `uv --directory apps/api run pytest --cov=app --cov-report=term-missing` | `npm --prefix apps/web run test:coverage` |
 | Audit | `uv --directory apps/api run pip-audit` | `npm --prefix apps/web audit --audit-level=high` |
 
+`Images` (`.github/workflows/images.yml`) builds both container images on every pull request, so a
+broken Dockerfile or base tag fails in CI rather than on someone's laptop. It pushes nowhere. Of the
+three workflows, only `rules check` is a required status on `develop` and `master`.
+
 ## Rules
 
 This repository follows the shared rules at [amesclar/ai-rules](https://github.com/amesclar/ai-rules),
