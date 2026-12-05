@@ -13,6 +13,9 @@ noted; where a fact is not on those pages it says so.
 - **Sources, read 2026-12-05:**
   - PHRF, division PHRF 2: <https://roundthecounty.com/pastRTCresults/rtc2026-phrf.html>
   - ORC, division ORC 3: <https://roundthecounty.com/pastRTCresults/rtc2026-orc.html>
+  - Both pages were fetched as raw HTML and every figure below was read cell by cell from the tables,
+    not from rendered text. Each page declares itself a fixed copy made 2026-11-19 21:52 UTC from the
+    results database, so the numbers are the final ones rather than a live, shifting table.
 
 ## Scoring, as the results pages state it
 
@@ -73,11 +76,13 @@ third with 12:17:22.
 - **The elapsed lines are the routing target.** Both scoring systems were computed from the same
   elapsed times, so a model that predicts elapsed time per course is checked against one set of
   numbers, not two.
-- **Two course columns per day.** The tables publish a short-course and a full-course line for each
-  boat on each day, with their own elapsed times, and the division headers name the course sailed:
-  PHRF 2 does not state one, while ORC 3 says "Saturday: full course · Sunday: full course" even though
-  its table still fills both columns. A routing comparison therefore has to say which line it is
-  reproducing. The course geometry, the wind and the current for 7–8 November 2026 are not on these
-  pages and are not recorded here.
+- **Two course columns per day, one of them scored.** Both division headers say the same thing,
+  `Start 2 · Saturday: full course · Sunday: full course` — PHRF 2 as well as ORC 3 — and both tables
+  still publish a short-course and a full-course line for each boat on each day. The full-course line is
+  the one that counted: Margaret II's day-score corrected times (4:40:16 Saturday, 4:12:45 Sunday) are
+  her full-course corrected times, not her short-course ones (1:58:11, 1:59:11). Treat the short-course
+  line as recorded but not scored, and make a routing comparison say which line it reproduces. The
+  course geometry, the wind and the current for 7–8 November 2026 are not on these pages and are not
+  recorded here.
 - **Crew and boat configuration are not on these pages.** They are inputs a routing comparison needs
   and this record does not supply.
