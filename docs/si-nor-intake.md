@@ -238,6 +238,13 @@ made-up rounding sides. It is not the official course of any race and must not b
 The importer is fail-closed: an object it cannot validate produces no course at all, rather than a
 partial course the crew might mistake for a complete one.
 
+**On screen.** The run page's SI/NOR pane is the workspace: the prompt and the returned JSON are
+pasted into `IntakePanel`, every imported mark is listed beside the quote that named it with an
+editable name, latitude, longitude and rounding side, and a mark without a position is labelled
+"not placed". **Confirm course** posts the corrected list to `/v1/courses/<id>/confirm` and only
+then enables **Plan the leg**; any edit afterwards clears the confirmation. The pane repeats the
+import's own `checks` rather than validating again — the rules above are enforced by the server.
+
 **Not implemented: seamark and chart matching.** There is no seamark or chart dataset in the
 repository or its stack, so there is nothing to match a mark against. The check is geometric —
 missing position, duplicate name, point outside the venue window — and a real cross-check needs a
@@ -260,8 +267,8 @@ quotes, with the positions the crew must place.
 
 ## Where this goes next
 
-- **SCRUM-604** implements the importer, the five checks and the verification workspace that this
-  contract feeds.
+- **SCRUM-640** implemented the importer, the five checks and the confirmation gate; **SCRUM-641**
+  added the verification workspace on the run page that this contract feeds.
 - **SCRUM-611** adds the capped API path, so a paid call can replace the paste-in step for a crew
   that has a key.
 - **SCRUM-607** uses the first imported race as a validation fixture, once its documents are in hand.

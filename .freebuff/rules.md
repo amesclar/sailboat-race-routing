@@ -355,6 +355,14 @@ different course from the table above it. The course is drawn mark by mark on th
 `waypoints.ts`, under the same padding rule the server uses, and a plan posts a new `verified`
 course rather than mutating one — the audit trail is the version history.
 
+The SI/NOR pane above the course table is the other way a course arrives: the prompt and the JSON a
+chat returned are pasted in, every mark is listed beside the SI/NOR sentence that named it, and a
+mark the document left blank reads "not placed" until the crew types a chart position and a rounding
+side. Nothing is routable before **Confirm course**: an edit afterwards clears the confirmation and
+disables the plan button, and the server refuses an `official` course with 409 regardless. The pane
+repeats the checks the import returned; the seamark and chart cross-check is still missing its
+source, as the contract page says.
+
 Two labels are not decoration. Every number derived from hand-entered wind and current carries
 "illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
 the schedule, because a seed or an estimate is not a measurement. When conditions were fetched, the

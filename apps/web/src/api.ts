@@ -29,13 +29,37 @@ export type Mark = {
   longitude: number;
 };
 
-export type StoredMark = Mark & { id: number; position: number; rounding: string | null };
+export type StoredMark = Mark & {
+  id: number;
+  position: number;
+  rounding: string | null;
+  /** The SI/NOR words that named this mark, when it came in through the import. */
+  source_quote?: string | null;
+};
 
 export type Course = {
   id: number;
   leg_id: number;
   kind: string;
+  version?: number;
   marks: StoredMark[];
+};
+
+/** One mark the SI/NOR document names, placed or not, with the quote that named it. */
+export type ImportedMark = {
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
+  rounding: string | null;
+  source_quote: string;
+};
+
+/** What an import returns: the unconfirmed course, every named mark, and what to check. */
+export type CourseImport = {
+  course: Course;
+  marks: ImportedMark[];
+  unplaced: string[];
+  checks: string[];
 };
 
 export type Leg = {
