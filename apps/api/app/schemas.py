@@ -429,7 +429,7 @@ class ImportedMarkOut(BaseModel):
 
 
 class CourseImportOut(BaseModel):
-    """An imported course: every mark the document names, what could not be placed, and what to check."""
+    """An imported course: every mark it names, what could not be placed, and what to check."""
 
     course: CourseOut
     marks: list[ImportedMarkOut]
