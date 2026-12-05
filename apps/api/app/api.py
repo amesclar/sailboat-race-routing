@@ -58,6 +58,7 @@ from app.schemas import (
     CourseIn,
     CourseOut,
     CurrentOut,
+    ImportedMarkOut,
     CurrentSampleOut,
     EventIn,
     EventOut,
@@ -564,8 +565,23 @@ def import_course(leg_id: int, payload: SiNorImport, session: SessionDep) -> Cou
         )
     )
     session.flush()
+    # Every mark the document names travels back, placed or not: the workspace shows each quote
+    # beside its row, and an unplaced mark's quote is how the crew finds it on the chart.
+    named = sorted(checked.course.legs, key=lambda leg: leg.order)
     return CourseImportOut(
-        course=CourseOut.model_validate(course), unplaced=checked.unplaced, checks=checked.checks
+        course=CourseOut.model_validate(course),
+        marks=[
+            ImportedMarkOut(
+                name=leg.mark.strip(),
+                latitude=leg.lat,
+                longitude=leg.lon,
+                rounding=leg.rounding,
+                source_quote=leg.source,
+            )
+            for leg in named
+        ],
+        unplaced=checked.unplaced,
+        checks=checked.checks,
     )
 
 

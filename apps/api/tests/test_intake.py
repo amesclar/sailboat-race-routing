@@ -154,6 +154,8 @@ def test_a_document_imports_its_positioned_marks_with_their_quotes(client: TestC
     assert body["course"]["version"] == 1
     assert [mark["name"] for mark in body["course"]["marks"]] == ["Turn Point", "Allen Shoal"]
     assert body["course"]["marks"][0]["source_quote"].startswith("SI 8.2 leg 1")
+    assert [mark["name"] for mark in body["marks"]] == ["Turn Point", "Allen Shoal"]
+    assert body["marks"][1]["source_quote"].startswith("SI 8.2 leg 2")
     assert body["unplaced"] == []
     assert body["checks"] == []
 
@@ -302,6 +304,8 @@ def test_unplaced_marks_are_reported_not_guessed(client: TestClient) -> None:
 
     assert [mark["name"] for mark in body["course"]["marks"]] == ["Turn Point"]
     assert body["unplaced"] == ["Allen Shoal"]
+    assert body["marks"][1]["latitude"] is None
+    assert body["marks"][1]["source_quote"].startswith("SI 8.2 leg 2")
     assert "must be placed on the chart" in body["checks"][0]
 
 

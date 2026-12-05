@@ -418,10 +418,21 @@ class CourseConfirmIn(BaseModel):
     marks: list[MarkIn] = Field(min_length=2)
 
 
+class ImportedMarkOut(BaseModel):
+    """One mark the document names, placed or not, with the words that named it."""
+
+    name: str
+    latitude: float | None
+    longitude: float | None
+    rounding: Literal["port", "starboard", "none"] | None
+    source_quote: str
+
+
 class CourseImportOut(BaseModel):
-    """An imported course: what could be placed, what could not, and what to check."""
+    """An imported course: every mark the document names, what could not be placed, and what to check."""
 
     course: CourseOut
+    marks: list[ImportedMarkOut]
     unplaced: list[str]
     checks: list[str]
 
