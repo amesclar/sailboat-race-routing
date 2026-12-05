@@ -31,6 +31,7 @@ import {
 } from "./conditions";
 import { CourseMap } from "./CourseMap";
 import { CoursePanel } from "./CoursePanel";
+import { IntakePanel } from "./IntakePanel";
 import { type ExportFormat, Schedule } from "./Schedule";
 import { addWaypoint, courseDistanceNm, labels, moveWaypoint, sampleCourse, toMarks, type Waypoint } from "./waypoints";
 
@@ -56,6 +57,10 @@ export function RunPage() {
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // An imported course is unconfirmed until the workspace says otherwise, and only a confirmed one
+  // may be planned; a manual course drawn below is posted as verified, as it always was.
+  const [importedCourseId, setImportedCourseId] = useState<number | null>(null);
+  const [confirmedCourseId, setConfirmedCourseId] = useState<number | null>(null);
 
   const [boatForm, setBoatForm] = useState<BoatForm>(DEFAULT_BOAT);
   const [raceForm, setRaceForm] = useState<RaceForm>({
@@ -134,6 +139,14 @@ export function RunPage() {
       await loadPolars(boatId);
     });
 
+  /** Any edit after a confirmation makes the confirmed course no longer what is on screen. */
+  const changeCourse = (next: Waypoint[]) => {
+    setCourse(next);
+    if (confirmedCourseId !== null) {
+      setConfirmedCourseId(null);
+    }
+  };
+
   /** A typed number is no longer the fetched one, so the provenance goes with the edit. */
   const changeConditions = (next: ConditionInputs) => {
     setConditions(next);
@@ -189,17 +202,24 @@ export function RunPage() {
       if (course.length < 2) {
         throw new Error("A course needs at least two marks before it can be planned.");
       }
-      // Marks are sent with their index: the drawn order is the order they are sailed in.
-      const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
-        kind: "verified",
-        marks: toMarks(course).map((mark, position) => ({
-          ...mark,
-          rounding: null,
-          position,
-        })),
-      });
+      if (importedCourseId !== null && confirmedCourseId === null) {
+        throw new Error("Confirm the imported SI/NOR course before planning.");
+      }
+      let courseId = confirmedCourseId;
+      if (courseId === null) {
+        // Marks are sent with their index: the drawn order is the order they are sailed in.
+        const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
+          kind: "verified",
+          marks: toMarks(course).map((mark, position) => ({
+            ...mark,
+            rounding: null,
+            position,
+          })),
+        });
+        courseId = saved.id;
+      }
       const body: PlanRequest = {
-        course_id: saved.id,
+        course_id: courseId,
         boat_id: boatId,
         polar_set_id: polarId,
         starts_at: startsAt(conditions.startDate, conditions.startTime),
@@ -232,7 +252,12 @@ export function RunPage() {
     });
 
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
-  const ready = leg !== null && boatId !== null && polarId !== null && course.length >= 2;
+  const ready =
+    leg !== null &&
+    boatId !== null &&
+    polarId !== null &&
+    course.length >= 2 &&
+    (importedCourseId === null || confirmedCourseId !== null);
 
   return (
     <section className="run-page" aria-label="Run page">
@@ -372,7 +397,7 @@ export function RunPage() {
               <CourseMap
                 course={course}
                 onAdd={(latitude, longitude) =>
-                  setCourse(
+                  changeCourse(
                     addWaypoint(course, {
                       name: `Mark ${course.length + 1}`,
                       latitude: Number(latitude.toFixed(5)),
@@ -381,7 +406,7 @@ export function RunPage() {
                   )
                 }
                 onMove={(index, latitude, longitude) =>
-                  setCourse(
+                  changeCourse(
                     moveWaypoint(course, index, {
                       latitude: Number(latitude.toFixed(5)),
                       longitude: Number(longitude.toFixed(5)),
@@ -392,14 +417,14 @@ export function RunPage() {
               <CoursePanel
                 course={course}
                 distanceNm={courseDistanceNm(course)}
-                onChange={setCourse}
+                onChange={changeCourse}
                 disabled={busy}
               />
               <div className="course-actions">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setCourse(sampleCourse())}
+                  onClick={() => changeCourse(sampleCourse())}
                   data-testid="sample-course"
                 >
                   Start from the sample course
@@ -410,6 +435,17 @@ export function RunPage() {
                     : "No marks drawn yet."}
                 </span>
               </div>
+              <IntakePanel
+                legId={leg.id}
+                onPlace={changeCourse}
+                onImported={(id) => {
+                  setImportedCourseId(id);
+                  setConfirmedCourseId(null);
+                }}
+                onConfirmed={setConfirmedCourseId}
+                onCleared={() => setConfirmedCourseId(null)}
+                disabled={busy}
+              />
               <ConditionsForm
                 value={conditions}
                 onChange={changeConditions}

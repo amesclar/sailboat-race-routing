@@ -464,4 +464,59 @@ it("shows why there are no waves when the grid cell is land", async () => {
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false),
     );
   });
+
+  it("plans the confirmed imported course instead of posting a new one", async () => {
+    const { posted } = mockApi((method, url) => {
+      if (url === "/api/v1/legs/5/courses/import") {
+        return {
+          status: 201,
+          body: {
+            course: { id: 21, leg_id: 5, kind: "official", version: 1, marks: [] },
+            marks: [
+              {
+                name: "Start",
+                latitude: 47.28,
+                longitude: -122.44,
+                rounding: "port",
+                source_quote: "SI 7.1.1.2: the start is between the committee boat and the pin.",
+              },
+              {
+                name: "Finish",
+                latitude: 47.31,
+                longitude: -122.51,
+                rounding: "port",
+                source_quote: "SI 7.1.1.5: the finish is between the committee boat and the pin.",
+              },
+            ],
+            unplaced: [],
+            checks: [],
+          },
+        };
+      }
+      if (method === "POST" && url === "/api/v1/courses/21/confirm") {
+        return {
+          status: 201,
+          body: { id: 22, leg_id: 5, kind: "verified", version: 2, marks: [] },
+        };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage />);
+
+    await screen.findByTestId("sample-course");
+    fireEvent.change(screen.getByLabelText("SI/NOR JSON"), {
+      target: { value: "{}" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Import course" }));
+    await screen.findByText(/SI 7.1.1.2/);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm course" }));
+    await screen.findByTestId("intake-confirmed");
+
+    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    await screen.findByTestId("schedule");
+
+    expect(posted.some((call) => call.url === "/api/v1/legs/5/courses")).toBe(false);
+    const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+    expect((plan?.body as { course_id: number }).course_id).toBe(22);
+  });
 });
