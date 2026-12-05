@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  addWaypoint,
+  courseDistanceNm,
+  distanceNm,
+  labels,
+  moveWaypoint,
+  nextWaypoint,
+  removeWaypoint,
+  sampleCourse,
+  toMarks,
+  type Waypoint,
+} from "./waypoints";
+
+const COURSE: Waypoint[] = [
+  { name: "Start", latitude: 47.28, longitude: -122.44 },
+  { name: "Peapod Rocks", latitude: 47.34, longitude: -122.51 },
+  { name: "Finish", latitude: 47.3, longitude: -122.38 },
+];
+
+describe("waypoint labels", () => {
+  it("pads to two digits and widens only when the count needs it", () => {
+    expect(labels(1)).toEqual(["WP01"]);
+    expect(labels(9)).toEqual([
+      "WP01",
+      "WP02",
+      "WP03",
+      "WP04",
+      "WP05",
+      "WP06",
+      "WP07",
+      "WP08",
+      "WP09",
+    ]);
+    expect(labels(10).at(-1)).toBe("WP10");
+    expect(labels(100).at(-1)).toBe("WP100");
+    expect(labels(100)[0]).toBe("WP001");
+  });
+
+  it("has no labels for an empty course", () => {
+    expect(labels(0)).toEqual([]);
+  });
+});
+
+describe("editing a course", () => {
+  it("appends a mark and keeps the drawn order", () => {
+    const extended = addWaypoint(COURSE, { name: "Extra", latitude: 47.4, longitude: -122.3 });
+    expect(extended.map((mark) => mark.name)).toEqual([
+      "Start",
+      "Peapod Rocks",
+      "Finish",
+      "Extra",
+    ]);
+  });
+
+  it("closes the gap when a mark is removed, so the labels re-index", () => {
+    const trimmed = removeWaypoint(COURSE, 1);
+    expect(trimmed.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
+    expect(labels(trimmed.length)).toEqual(["WP01", "WP02"]);
+  });
+
+  it("moves one mark and leaves the others untouched", () => {
+    const moved = moveWaypoint(COURSE, 1, { latitude: 47.5 });
+    expect(moved[1]).toEqual({ name: "Peapod Rocks", latitude: 47.5, longitude: -122.51 });
+    expect(moved[0]).toBe(COURSE[0]);
+    expect(moved[2]).toBe(COURSE[2]);
+  });
+
+  it("renames a mark without reordering", () => {
+    const renamed = moveWaypoint(COURSE, 2, { name: "Committee boat" });
+    expect(renamed.map((mark) => mark.name)).toEqual(["Start", "Peapod Rocks", "Committee boat"]);
+  });
+
+  it("sends marks in order and refuses to send a blank name", () => {
+    const marks = toMarks([...COURSE, { name: "  ", latitude: 47.1, longitude: -122.1 }]);
+    expect(marks.map((mark) => mark.name)).toEqual(["Start", "Peapod Rocks", "Finish", "Mark"]);
+    expect(marks[1]).toEqual({ name: "Peapod Rocks", latitude: 47.34, longitude: -122.51 });
+  });
+
+  it("places a new mark clear of the last one", () => {
+    const placed = nextWaypoint(COURSE);
+    expect(placed.name).toBe("Mark 4");
+    expect(placed.latitude).toBeGreaterThan(COURSE[2].latitude);
+    expect(nextWaypoint([]).name).toBe("Start");
+  });
+});
+
+describe("course length", () => {
+  it("measures a mile of latitude as one nautical mile", () => {
+    const one = distanceNm(
+      { name: "a", latitude: 47, longitude: -122 },
+      { name: "b", latitude: 47 + 1 / 60, longitude: -122 },
+    );
+    expect(one).toBeCloseTo(1, 2);
+  });
+
+  it("sums the legs of the sample course", () => {
+    const sample = sampleCourse();
+    expect(sample).toHaveLength(3);
+    const total = courseDistanceNm(sample);
+    expect(total).toBeGreaterThan(5);
+    expect(total).toBeLessThan(25);
+    // A single mark has nothing to sail, so its length is zero rather than NaN.
+    expect(courseDistanceNm([sample[0]])).toBe(0);
+  });
+});

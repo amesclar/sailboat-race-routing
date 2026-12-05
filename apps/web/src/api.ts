@@ -1,0 +1,167 @@
+// The shape the run page speaks to the API, in one place. The server types are the source of
+// truth; these mirror the fields the page actually reads, so a rename on either side is a
+// compile error here rather than an `undefined` on the screen.
+
+export type Confidence = "measured" | "generic" | "estimated";
+
+export type Boat = {
+  id: number;
+  name: string;
+};
+
+export type PolarPoint = {
+  twa_deg: number;
+  tws_knots: number;
+  speed_knots: number;
+};
+
+export type PolarSet = {
+  id: number;
+  name: string;
+  source: string;
+  confidence: Confidence;
+  points: PolarPoint[];
+};
+
+export type Mark = {
+  name: string;
+  latitude: number;
+  longitude: number;
+};
+
+export type StoredMark = Mark & { id: number; position: number; rounding: string | null };
+
+export type Course = {
+  id: number;
+  leg_id: number;
+  kind: string;
+  marks: StoredMark[];
+};
+
+export type Leg = {
+  id: number;
+  number: number;
+  name: string;
+};
+
+export type Race = {
+  id: number;
+  name: string;
+  legs: Leg[];
+};
+
+export type Conditions = {
+  wind_from_deg: number;
+  wind_knots: number;
+  current_set_deg: number;
+  current_drift_knots: number;
+};
+
+/**
+ * The body the plan, the GPX and the CSV all take.
+ *
+ * `crossover` is deliberately absent: left out, the server filters the class table down to the
+ * sails this boat carries, and the plan names the sails it used. Sending a table here would be a
+ * second, unsynchronised copy of boat data on the client.
+ */
+export type PlanRequest = {
+  course_id: number;
+  boat_id: number;
+  polar_set_id: number;
+  starts_at: string;
+  conditions: Conditions;
+  change_margin: number;
+};
+
+export type PlannedLeg = {
+  index: number;
+  from_waypoint: string;
+  to_waypoint: string;
+  from_mark: string;
+  to_mark: string;
+  bearing_deg: number;
+  distance_nm: number;
+  twa_deg: number;
+  tws_knots: number;
+  boat_speed_knots: number;
+  ground_speed_knots: number;
+  sail: string;
+  outside_range: boolean;
+  started_at: string;
+  arrived_at: string;
+  /** This leg's own warnings; the server also repeats them in the plan's flat list. */
+  warnings?: string[];
+};
+
+export type Plan = {
+  course_kind: string;
+  legs: PlannedLeg[];
+  distance_nm: number;
+  duration_seconds: number;
+  arrived_at: string;
+  warnings: string[];
+};
+
+/** The API's `detail`, when it refused with one: that sentence is meant for the person. */
+async function detailOf(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    if (body && typeof body === "object" && "detail" in body) {
+      const detail = (body as { detail: unknown }).detail;
+      if (typeof detail === "string") {
+        return detail;
+      }
+    }
+  } catch {
+    // Not JSON: the status line is all there is to report.
+  }
+  return "";
+}
+
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    const detail = await detailOf(response);
+    const method = init?.method ?? "GET";
+    throw new Error(detail || `${method} ${url} answered ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function postJson<T>(url: string, body: unknown): Promise<T> {
+  return request<T>(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/**
+ * POST a body and save the file that comes back.
+ *
+ * The exports take the same body as the plan, so the page keeps the request it planned with and
+ * hands it to this: the schedule on screen and the file cannot describe different courses.
+ */
+export async function download(url: string, body: unknown, fileName: string): Promise<void> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const detail = await detailOf(response);
+    throw new Error(detail || `POST ${url} answered ${response.status}`);
+  }
+  const blob = await response.blob();
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(href);
+}
+
+/** The sentence to show a person for a failed call. */
+export function describe(reason: unknown): string {
+  return reason instanceof Error ? reason.message : String(reason);
+}

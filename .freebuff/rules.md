@@ -266,6 +266,26 @@ official GPX 1.1 schema vendored at `apps/api/tests/schemas/gpx.xsd` (topografix
 2026-12-05, sha256 recorded beside it), with `xmlschema` pinned as a development dependency. A
 flagged leg appears in the CSV's column and in the GPX track description, never dropped.
 
+## The run page
+
+`apps/web` has no router: one page, `RunPage`, owns the single request body a plan is made from. The
+schedule on screen and the GPX and CSV downloads all post that body, so a file cannot describe a
+different course from the table above it. The course is drawn mark by mark on the MapLibre canvas
+(click to add, drag to move, coordinates editable as numbers); every edit re-indexes `WP01..WPn` in
+`waypoints.ts`, under the same padding rule the server uses, and a plan posts a new `verified`
+course rather than mutating one — the audit trail is the version history.
+
+Two labels are not decoration. Every number derived from hand-entered wind and current carries
+"illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
+the schedule, because a seed or an estimate is not a measurement. The sail-change margin is entered
+as a percentage and sent as a fraction; each leg's own `warnings` render directly beneath that leg,
+while `PlanOut.warnings` keeps the whole list, including the course-level one.
+
+The map's interaction cannot be tested here: jsdom has no WebGL, so the canvas is never instantiated
+under `MODE === "test"`, and click, drag and renumbering are checked by a person in a browser. What
+is testable lives in pure modules and is tested: the waypoint operations, the percent-to-fraction
+margin, the time formatting and the schedule's rendering.
+
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in
 the other; a gate CI runs in a different form than this page describes is the bug this profile

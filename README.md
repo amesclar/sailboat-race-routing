@@ -8,13 +8,15 @@ The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the S
 Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
 held in San Juan County over 7–8 November 2026.
 
-**Status: skeleton.** The repository holds the documents, the decision record
-([ADR 0001](docs/adr/0001-v1-decisions.md)), and a running but shallow application: an API that
-answers a health check and persists the domain model (boats and their sails, polar sets, events,
-legs, courses and runs pinned to their inputs), and a web page with a placeholder map beside a boat
-polar: import a table or seed the generic J/120, interpolate a speed, and see what the curve is worth. The planned route, the conditions,
-the sail plan and the exports do not exist yet. The prioritised increments, their estimates and
-their dependencies live in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
+**Status: first vertical slice.** The repository holds the documents, the decision record
+([ADR 0001](docs/adr/0001-v1-decisions.md)), and a working slice of the application. The API
+persists the domain model (boats and their sails, polar sets, events, legs, courses and runs pinned
+to their inputs) and plans a leg from a track and one hand-entered wind and current. The web page
+draws the course mark by mark on the map, shows the boat polar, turns the entered conditions into a
+timed schedule with a sail per leg — and that schedule leaves as GPX 1.1 or CSV. What is missing is
+the rest of the promise: the route is not optimised, the conditions are entered rather than fetched,
+and there is no printable plan. The prioritised increments, their estimates and their dependencies
+live in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
 ## What it will do
 
@@ -66,7 +68,7 @@ The whole stack, from a fresh clone, with Docker and Compose installed:
 docker compose up --build
 ```
 
-- the placeholder map is at <http://localhost:8080>;
+- the run page is at <http://localhost:8080>;
 - the API's health check is at <http://localhost:8000/health>, and the web container proxies it at
   <http://localhost:8080/health>;
 - the JSON API is under <http://localhost:8000/v1> (proxied at `/api/v1`): boats and their sail
@@ -78,7 +80,7 @@ docker compose up --build
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.
 
-Nothing in the stack calls the internet: the placeholder map has no tile source, and the fixtures
+Nothing in the stack calls the internet: the map has no tile source, and the fixtures
 service stands in for the documents and the weather archive.
 
 ## The development loop

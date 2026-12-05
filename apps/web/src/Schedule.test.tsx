@@ -1,0 +1,125 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { Plan, PolarSet } from "./api";
+import { clock, courseWarnings, elapsed } from "./format";
+import { Schedule } from "./Schedule";
+
+const LEG_WARNING =
+  "leg 2 (Peapod Rocks -> Finish): no polar data at 37° TWA in 12.0 kn — a boat cannot hold 37° TWA, so this leg needs a tack as drawn";
+const COURSE_WARNING =
+  "the course is official, not verified by the crew; this plan follows a track nobody has confirmed";
+
+const PLAN: Plan = {
+  course_kind: "official",
+  distance_nm: 15.52,
+  duration_seconds: 7182,
+  arrived_at: "2026-11-07T17:59:42Z",
+  warnings: [LEG_WARNING, COURSE_WARNING],
+  legs: [
+    {
+      index: 1,
+      from_waypoint: "WP01",
+      to_waypoint: "WP02",
+      from_mark: "Start",
+      to_mark: "Peapod Rocks",
+      bearing_deg: 312.4,
+      distance_nm: 8.1,
+      twa_deg: 56.5,
+      tws_knots: 12,
+      boat_speed_knots: 7.56,
+      ground_speed_knots: 7.98,
+      sail: "Genoa 4",
+      outside_range: false,
+      started_at: "2026-11-07T16:00:00Z",
+      arrived_at: "2026-11-07T16:54:08Z",
+      warnings: [],
+    },
+    {
+      index: 2,
+      from_waypoint: "WP02",
+      to_waypoint: "WP03",
+      from_mark: "Peapod Rocks",
+      to_mark: "Finish",
+      bearing_deg: 210.1,
+      distance_nm: 7.42,
+      twa_deg: 37,
+      tws_knots: 12,
+      boat_speed_knots: 7.55,
+      ground_speed_knots: 7.25,
+      sail: "Mainsail",
+      outside_range: true,
+      started_at: "2026-11-07T16:54:08Z",
+      arrived_at: "2026-11-07T17:59:42Z",
+      warnings: [LEG_WARNING],
+    },
+  ],
+};
+
+const POLAR: PolarSet = {
+  id: 7,
+  name: "J/120 generic",
+  source: "generic seed",
+  confidence: "generic",
+  points: [],
+};
+
+describe("Schedule", () => {
+  it("puts each leg's warning under that leg, not in a footer", () => {
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+
+    const second = screen.getByTestId("leg-2");
+    expect(within(second).getByRole("note")).toHaveTextContent(LEG_WARNING);
+    // The clean leg carries nothing.
+    expect(within(screen.getByTestId("leg-1")).queryByRole("note")).not.toBeInTheDocument();
+    // The course-level warning appears once, above the table.
+    expect(screen.getByRole("list", { name: /course warnings/i })).toHaveTextContent(
+      COURSE_WARNING,
+    );
+    expect(within(second).queryByText(COURSE_WARNING)).not.toBeInTheDocument();
+  });
+
+  it("names the waypoints the exports use and the sail per leg", () => {
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("WP01");
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("Genoa 4");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("WP02");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("WP03");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("Mainsail");
+  });
+
+  it("labels the schedule as illustrative and carries the polar's confidence", () => {
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+
+    expect(screen.getByTestId("illustrative")).toHaveTextContent(/hand-entered conditions/i);
+    expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/not verified/i);
+    expect(screen.getByText(/2\.0 % speed gain/i)).toBeInTheDocument();
+  });
+
+  it("reports the margin in force, not the default", () => {
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="7.5" onExport={() => undefined} />);
+    expect(screen.getByText(/7\.5 % speed gain/i)).toBeInTheDocument();
+  });
+
+  it("shows the totals that the CSV repeats", () => {
+    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+    expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
+  });
+});
+
+describe("formatting", () => {
+  it("reads a duration as hours and minutes", () => {
+    expect(elapsed(7182)).toBe("2 h 0 min");
+    expect(elapsed(2520)).toBe("42 min");
+    expect(elapsed(59)).toBe("1 min");
+  });
+
+  it("prints a clock time without seconds", () => {
+    expect(clock("2026-11-07T16:54:08Z")).toMatch(/^\d{2}:\d{2}$/);
+  });
+
+  it("keeps only the warnings no leg carries", () => {
+    expect(courseWarnings(PLAN)).toEqual([COURSE_WARNING]);
+  });
+});

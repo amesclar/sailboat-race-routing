@@ -1,0 +1,151 @@
+// The working map: the drawn track as a line, one draggable marker per mark, and a click on the
+// water to append a mark. The interaction is the point of the ticket, and it is the one part no
+// unit test can hold: jsdom has no WebGL, so the map is not instantiated under test and click, drag
+// and delete are checked by a person in a browser. The editor beside it performs the same three
+// edits from numbers, and those *are* tested.
+
+import maplibregl from "maplibre-gl";
+import type { StyleSpecification } from "maplibre-gl";
+import { useEffect, useRef } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import { labels, type Waypoint } from "./waypoints";
+
+// No tile source: the planner has to work with the network unplugged, as the fixtures service does.
+const OFFLINE_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [
+    {
+      id: "water",
+      type: "background",
+      paint: { "background-color": "#0b1f2f" },
+    },
+  ],
+} as unknown as StyleSpecification;
+
+const START_CENTRE: [number, number] = [-122.44, 47.28];
+const LINE_SOURCE = "course";
+
+function lineFeature(course: Waypoint[]) {
+  return {
+    type: "Feature" as const,
+    properties: {},
+    geometry: {
+      type: "LineString" as const,
+      coordinates: course.map((mark) => [mark.longitude, mark.latitude]),
+    },
+  };
+}
+
+export function CourseMap({
+  course,
+  onAdd,
+  onMove,
+}: {
+  course: Waypoint[];
+  onAdd: (latitude: number, longitude: number) => void;
+  onMove: (index: number, latitude: number, longitude: number) => void;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const markers = useRef<maplibregl.Marker[]>([]);
+  // The click handler is registered once; this keeps it pointing at the current course without
+  // tearing the map down on every edit.
+  const add = useRef(onAdd);
+  const move = useRef(onMove);
+  const frames = labels(course.length);
+
+  useEffect(() => {
+    add.current = onAdd;
+    move.current = onMove;
+  });
+
+  useEffect(() => {
+    if (!container.current || import.meta.env.MODE === "test") {
+      return;
+    }
+    const centre: [number, number] = course[0]
+      ? [course[0].longitude, course[0].latitude]
+      : START_CENTRE;
+    const instance = new maplibregl.Map({
+      container: container.current,
+      style: OFFLINE_STYLE,
+      center: centre,
+      zoom: 11,
+      attributionControl: false,
+    });
+    map.current = instance;
+
+    instance.on("load", () => {
+      instance.addSource(LINE_SOURCE, {
+        type: "geojson",
+        data: lineFeature(course),
+      });
+      instance.addLayer({
+        id: "course-line",
+        type: "line",
+        source: LINE_SOURCE,
+        paint: { "line-color": "#f4a259", "line-width": 2 },
+      });
+    });
+
+    instance.on("click", (event) => {
+      add.current(event.lngLat.lat, event.lngLat.lng);
+    });
+
+    return () => {
+      instance.remove();
+      map.current = null;
+      markers.current = [];
+    };
+    // The map is built once; later edits are drawn by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Markers are cheap to rebuild and dragging one is rare, so the whole set is replaced whenever
+  // the course changes. That also renumbers the labels after a delete, which is the requirement.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) {
+      return;
+    }
+    for (const marker of markers.current) {
+      marker.remove();
+    }
+    markers.current = course.map((waypoint, index) => {
+      const element = document.createElement("span");
+      element.className = "course-marker";
+      element.textContent = frames[index];
+      const marker = new maplibregl.Marker({ element, draggable: true })
+        .setLngLat([waypoint.longitude, waypoint.latitude])
+        .addTo(instance);
+      marker.on("dragend", () => {
+        const position = marker.getLngLat();
+        move.current(index, position.lat, position.lng);
+      });
+      return marker;
+    });
+  }, [course, frames]);
+
+  useEffect(() => {
+    const instance = map.current;
+    const source = instance?.getSource(LINE_SOURCE);
+    if (source && "setData" in source) {
+      (source as maplibregl.GeoJSONSource).setData(lineFeature(course));
+    }
+  }, [course]);
+
+  return (
+    <div className="course-map-wrap">
+      <div className="map course-map" ref={container} data-testid="course-map" />
+      <ol className="course-map-list" aria-label="Marks on the map">
+        {course.map((waypoint, index) => (
+          <li key={`${index}-${waypoint.name}`}>
+            <span className="waypoint-label">{frames[index]}</span> {waypoint.name}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
