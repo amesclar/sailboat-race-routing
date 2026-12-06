@@ -35,6 +35,20 @@ h1 {
   letter-spacing: -0.02em;
 }
 
+.masthead-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.feedback {
+  color: var(--accent);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 .tagline {
   margin: 0.5rem 0 0;
   color: var(--muted);

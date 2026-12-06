@@ -15,6 +15,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -41,6 +42,25 @@ describe("App", () => {
     await screen.findByTestId("create-boat");
 
     expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
+  });
+
+  it("offers no feedback link when the build has no address", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    expect(screen.queryByRole("link", { name: /send feedback/i })).toBeNull();
+  });
+
+  it("puts the feedback link in the masthead with the build stamp prefilled", async () => {
+    vi.stubEnv("VITE_FEEDBACK_EMAIL", "crew@example.test");
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    const link = screen.getByRole("link", { name: /send feedback/i });
+    const href = link.getAttribute("href") ?? "";
+
+    expect(href).toMatch(/^mailto:crew@example\.test\?subject=/);
+    expect(href).toContain(encodeURIComponent(APP_VERSION));
   });
 
   it("prints the build stamp beside the health link", async () => {
