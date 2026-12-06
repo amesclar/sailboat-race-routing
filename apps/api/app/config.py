@@ -67,11 +67,24 @@ class Settings:
     plan_requests_per_minute: int = DEFAULT_PLAN_REQUESTS_PER_MINUTE
     plan_runs_per_day: int = DEFAULT_PLAN_RUNS_PER_DAY
     plan_max_marks: int = DEFAULT_PLAN_MAX_MARKS
+    # The built web bundle, when this process serves the page itself. A Cloud Run service is one
+    # container on one port, so `/` and `/api` come from here instead of nginx; unset, the composed
+    # stack's two containers keep their own jobs.
+    web_dist: str | None = None
 
     @property
     def extraction_configured(self) -> bool:
         """All three provider settings present; the caps have defaults and need no configuration."""
         return bool(self.extraction_api_key and self.extraction_api_url and self.extraction_model)
+
+    @property
+    def conditions_source(self) -> str:
+        """Which conditions source the process was configured with, for `/health` to report.
+
+        A recording is a source, not a mock: whether it or the network answers is the one fact
+        about the environment an operator most often gets wrong on a new deployment.
+        """
+        return "recorded" if self.conditions_recordings else "live"
 
 
 def get_settings() -> Settings:
@@ -93,4 +106,5 @@ def get_settings() -> Settings:
         ),
         plan_runs_per_day=_int_setting("PLAN_RUNS_PER_DAY", DEFAULT_PLAN_RUNS_PER_DAY),
         plan_max_marks=_int_setting("PLAN_MAX_MARKS", DEFAULT_PLAN_MAX_MARKS),
+        web_dist=os.environ.get("WEB_DIST") or None,
     )

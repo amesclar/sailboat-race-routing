@@ -42,8 +42,10 @@ estimates and their dependencies live in epic
 
 ## Architecture, in one screen
 
-- Python backend (FastAPI), React front end, MapLibre for the map, SQLite for storage, one small
-  virtual machine running Docker Compose behind Caddy.
+- Python backend (FastAPI), React front end, MapLibre for the map, SQLite for storage, one Cloud
+  Run service in `route-planner-516903` from a single container that serves the page and the API,
+  with the database replicated to a bucket by Litestream; `docker compose` stays the local and CI
+  shape ([docs/deploy.md](docs/deploy.md)).
 - Geometry in Shapely; no spatial SQL on the version 1 path.
 - The official course, the crew-verified course and the optimised route are separate objects, and
   the optimised one never overwrites the other two.
@@ -63,6 +65,7 @@ documents themselves are in [`docs/`](docs/README.md).
 apps/api/           FastAPI service: app/ and tests/, locked with uv
 apps/web/           React, TypeScript, Vite and MapLibre
 compose.yaml        api, web and fixtures, with a named volume for the API's data
+deploy/             the Cloud Run entrypoint and the Cloud Build step that builds its image
 fixtures/           recorded weather for offline runs, with the URL and retrieval time of each reply
 docs/               every long document, indexed in docs/README.md
 docs/adr/           the decisions of record, starting with version 1
@@ -156,8 +159,8 @@ still match their source.
 | Test | `uv --directory apps/api run pytest --cov=app --cov-report=term-missing` | `npm --prefix apps/web run test:coverage` |
 | Audit | `uv --directory apps/api run pip-audit` | `npm --prefix apps/web audit --audit-level=high` |
 
-`Images` (`.github/workflows/images.yml`) builds both container images on every pull request, so a
-broken Dockerfile or base tag fails in CI rather than on someone's laptop. It pushes nowhere. Of the
+`Images` (`.github/workflows/images.yml`) builds every image shape on every pull request — the API,
+the bundle behind nginx and the deploy target — so a broken Dockerfile or base tag fails in CI rather than on someone's laptop. It pushes nowhere. Of the
 three workflows, only `rules check` is a required status on `develop` and `master`.
 
 ## Rules

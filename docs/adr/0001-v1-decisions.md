@@ -29,7 +29,7 @@ documents for the reasoning.
 | Map engine | MapLibre | MapLibre | Leaflet | **MapLibre GL JS** | vector chart layers become the limiting factor |
 | First router | isochrone optimizer | fixed-track evaluator first | isochrone solver | **Fixed-track evaluator first, the optimizer as its own increment** | the evaluator is trusted on a real race |
 | Document extraction | AI-assisted structured extraction | question list plus JSON contract, chat path first | classic PDF/HTML parsing | **JSON contract with fail-closed validation; chat/paste path first, API path second, parser third** | measured accuracy on the test races |
-| Hosting | Docker Compose on a small VPS | free e2-micro plus Caddy | Cloud Run or e2-micro | **e2-micro with Caddy and Docker Compose** | load or availability needs change |
+| Hosting | Docker Compose on a small VPS | free e2-micro plus Caddy | Cloud Run or e2-micro | **Cloud Run, one container, SQLite replicated by Litestream ([ADR 0002](0002-cloud-run-hosting.md))** | concurrent writers, a custom hostname, or the free tier no longer covering the traffic |
 | Access control | user accounts | none, unlisted URL plus rate limits | IAP or crew token | **Unlisted URL, per-address rate limit, daily run cap; a shared token if the URL leaks** | someone outside the crew needs in |
 | Waves | full module | display only, simple fetch estimate | full layer | **Fetch and display; waves do not change predicted speed in v1** | calibration shows the gap matters |
 | Sail selection | polar-based comparison | editable crossover table | TWA/TWS envelopes | **Editable crossover table, labelled range-based, with a change penalty** | per-sail polars exist |
@@ -88,6 +88,7 @@ The register does not settle these, and this ADR does not invent them:
   [`docs/fixtures/`](../fixtures/southern-sound-series-2026-2027/README.md).
 - The chartplotter model, its waypoint count and its name-length limit — SCRUM-608 takes the safe
   side until it is known.
-- The crew hostname and its TLS certificate — SCRUM-606 does not depend on the name.
+- ~~The crew hostname and its TLS certificate~~ — settled by [ADR 0002](0002-cloud-run-hosting.md):
+  the Cloud Run service URL is the unlisted URL, and its certificate is Google's.
 - Which free-tier model the capped extraction path uses, and its monthly cap — SCRUM-611.
 - The current stations along the course — SCRUM-614.

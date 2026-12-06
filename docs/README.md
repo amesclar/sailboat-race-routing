@@ -27,6 +27,7 @@ the earlier draft is kept for the reasoning trail.
 | [router.md](router.md) | The isochrone router: the time-stepped frontier, the cone of headings and the polar boatspeed with the current added as a ground vector, the cell that keeps the first arrival, the horizon and the caps that bound the search, the route solved mark to mark with one sail per leg (SCRUM-644), the route saved as a run, every refusal, and what is left to SCRUM-605. |
 | [backup.md](backup.md) | The nightly copy of the planner's database and the restore: one file per UTC date from SQLite's own backup API, the cron entry, what is kept and what is not, and the drill that proves a copy can be restored. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
+| [deploy.md](deploy.md) | Where the planner runs: one Cloud Run service in `route-planner-516903`, the one container that serves the page and the API, Litestream and its bucket, the project setup, the build and deploy commands, the restore drill, the cost to watch, and what is deliberately manual. |
 
 ## Releases
 
@@ -38,7 +39,8 @@ the earlier draft is kept for the reasoning trail.
 
 | Page | What it settles |
 | --- | --- |
-| [adr/0001-v1-decisions.md](adr/0001-v1-decisions.md) | The version 1 stack and planning semantics: the epic's decision register as a table, the four answers of 2026-12-05 (elapsed time, one plan per leg, the crew confirms the start, UTC storage with the zone pinned per fixture), and the condition that reopens each call. |
+| [adr/0001-v1-decisions.md](adr/0001-v1-decisions.md) | The version 1 stack and planning semantics: the epic's decision register as a table, the four answers of 2026-12-05 (elapsed time, one plan per leg, the crew confirms the start, UTC storage with the zone pinned per fixture), and the condition that reopens each call. Its Hosting row is superseded by ADR 0002. |
+| [adr/0002-cloud-run-hosting.md](adr/0002-cloud-run-hosting.md) | Hosting: one Cloud Run service in `route-planner-516903`, one container, SQLite replicated to a bucket by Litestream and restored on cold start — superseding ADR 0001's e2-micro with Caddy — with what it removes, what it adds and what would reopen it. |
 
 ## Where the three disagree
 
