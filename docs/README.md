@@ -24,7 +24,7 @@ the earlier draft is kept for the reasoning trail.
 | [paid-extraction.md](paid-extraction.md) | The capped API path from a race's PDFs to the same SI/NOR document: the provider settings, the cost per race, the document-hash cache, the two caps, every refusal and what is not verified yet. |
 | [reference-round-the-county-2026.md](reference-round-the-county-2026.md) | The reference race the planner is measured against: Margaret II's PHRF 2 and ORC 3 lines, the day scores, the scoring rules, the comparison caveats and the provenance of the results pages. |
 | [weather-sources.md](weather-sources.md) | Where wind, current, tide and waves come from, each source's resolution, archive depth and licence, the window rules, what the API refuses to call data, and how the plan samples wind and current leg by leg. Checked 2026-12-05. |
-| [router.md](router.md) | The isochrone router: the time-stepped frontier, the polar boatspeed and the current added as a ground vector, the cell that keeps the frontier finite, every refusal, and the provenance of the golden route. |
+| [router.md](router.md) | The isochrone router: the time-stepped frontier, the cone of headings and the polar boatspeed with the current added as a ground vector, the cell that keeps the frontier a wavefront, the route saved as a run, every refusal, and what is left to SCRUM-643, SCRUM-644 and SCRUM-605. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
 
 ## Decisions of record
