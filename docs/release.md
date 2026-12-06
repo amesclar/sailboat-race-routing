@@ -2,7 +2,7 @@
 
 One product, one version, one tag. The API and the web ship from one commit in one Compose stack, so
 there is no per-component version to keep in step: [`VERSION`](../VERSION) is the version, and the
-footer, `/health`, the images and the tag all read it or derive from it.
+top bar, `/health`, the images and the tag all read it or derive from it.
 
 ## Notes and tags
 
@@ -10,7 +10,7 @@ footer, `/health`, the images and the tag all read it or derive from it.
   contents of `VERSION`, committed in the pull request that sets it. A release whose notes are missing
   is not a release, and `./dev release` refuses to tag one.
 - **The tag is `v<X.Y.Z>-<short sha>`** — `v0.1.0-2b0da1f`. The commit is part of the name because the
-  stamp in the footer and at `/health` is `<version>-<sha>`: the tag and the build's own identity are
+  stamp in the top bar and at `/health` is `<version>-<sha>`: the tag and the build's own identity are
   then the same string, and two builds of one version cannot share a tag. It is created on `master`
   from the release commit, with the notes file as its message, and it is never moved.
 - **Every release's notes end with a `Review:` line** — `Review: 2026-12-06 — clean`, or `— follow-ups
@@ -45,7 +45,7 @@ not a host ([deploy.md](deploy.md)). Those arrive in later releases, each with i
    prints the tag and the stamp the build will report.
 5. **Push the tag**: `git push origin v<X.Y.Z>-<sha>`. The repository has no registry, so the tag is
    the artifact that names the build.
-6. **Check the build you tagged**: run the stack from that commit and confirm the footer and `/health`
+6. **Check the build you tagged**: run the stack from that commit and confirm the top bar and `/health`
    both read `<X.Y.Z>-<sha>`, with no `-dirty` on either.
 7. **On the ticket**: `Released 0.1.0 as v0.1.0-<sha>`, beside the merge hash.
 

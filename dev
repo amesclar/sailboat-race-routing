@@ -123,7 +123,7 @@ release() {
 	git tag -a "$tag" -F "$notes" --cleanup=verbatim
 	printf '\ntagged %s\n' "$tag"
 	printf 'push it with: git push origin %s\n' "$tag"
-	printf 'this build reports %s-%s at /health and in the footer.\n' "$version" "$sha"
+	printf 'this build reports %s-%s at /health and in the top bar.\n' "$version" "$sha"
 }
 
 case "${1:-}" in

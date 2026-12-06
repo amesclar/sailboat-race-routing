@@ -19,7 +19,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  // The phone test installs `matchMedia` itself, because jsdom has none.
+  Reflect.deleteProperty(window, "matchMedia");
 });
+
+/** The `MediaQueryList` shape the shell reads, with the answer the test wants. */
+function phoneViewport(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: () => ({
+      matches,
+      media: "(max-width: 767px)",
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  });
+}
 
 describe("App", () => {
   it("serves the planner shell with the run page", async () => {
@@ -53,7 +73,7 @@ describe("App", () => {
     expect(screen.queryByRole("link", { name: /send feedback/i })).toBeNull();
   });
 
-  it("puts the feedback link in the masthead with the build stamp prefilled", async () => {
+  it("puts the feedback link in the top bar with the build stamp prefilled", async () => {
     vi.stubEnv("VITE_FEEDBACK_EMAIL", "crew@example.test");
     render(<App />);
     await screen.findByTestId("create-boat");
@@ -102,7 +122,7 @@ describe("App", () => {
     );
   });
 
-  it("puts the settings gear in the masthead and keeps the unit chosen", async () => {
+  it("puts the settings gear in the top bar and keeps the unit chosen", async () => {
     render(<App />);
     await screen.findByTestId("create-boat");
 
@@ -119,6 +139,67 @@ describe("App", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
     expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+  });
+
+  it("puts the stamp, the inert weather controls and the panels toggle in the top bar", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    const bar = screen.getByRole("banner");
+    expect(within(bar).getByTestId("build-version")).toHaveTextContent(APP_VERSION);
+    expect(within(bar).getByLabelText(/location search/i)).toBeDisabled();
+    expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
+    expect(within(bar).getByRole("button", { name: "Wind" })).toBeDisabled();
+    expect(within(bar).getByRole("button", { name: "Currents" })).toBeDisabled();
+    expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
+    // The key waits for SCRUM-697's glyphs, so the shell carries none.
+    expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
+  });
+
+  it("closes and reopens the panels drawer from the top bar", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    const drawer = screen.getByTestId("drawer");
+    expect(drawer).not.toHaveAttribute("inert");
+
+    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    expect(drawer).toHaveAttribute("inert");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    expect(drawer).not.toHaveAttribute("inert");
+
+    fireEvent.click(screen.getByTestId("close-drawer"));
+    expect(drawer).toHaveAttribute("inert");
+  });
+
+  it("shows the not-supported notice on a phone instead of the planner", async () => {
+    phoneViewport(true);
+    render(<App />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/not currently supported/i);
+    expect(screen.queryByRole("region", { name: /run page/i })).toBeNull();
+    expect(screen.queryByRole("banner")).toBeNull();
+  });
+
+  it("keeps the planner on a tablet-sized viewport", async () => {
+    phoneViewport(false);
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("puts the forecast steps in a time bar, unwired", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    const steps = screen.getByRole("group", { name: /forecast steps/i });
+    expect(within(steps).getAllByRole("button")).toHaveLength(6);
+    expect(within(steps).getByRole("button", { name: "Now" })).toBeDisabled();
+    expect(screen.getByLabelText(/forecast time/i)).toBeInTheDocument();
   });
 
   it("closes the settings dialog from its Close button and the backdrop", async () => {

@@ -267,6 +267,26 @@ warning — or the warning that says why there is no wave series at all — each
 resolution and age. The plan receives only wind and current: a tide height is not a steering input,
 and a 0.25° wave cell is not a sea state.
 
+## The chart shell
+
+The page is one full-bleed MapLibre chart with the chrome floating over it (SCRUM-707): a top bar
+carrying the brand, the build stamp, a location search, the weather-layer toggle and the model
+selector; a time bar of forecast steps along the bottom; and a right-hand drawer holding every panel
+the page has — course table, boat and polar, the SI/NOR pane, the conditions, the schedule and the
+exports. The drawer opens with the page and is `inert` while closed, so a keyboard cannot reach a
+panel nobody can see; the top bar's **Panels** control toggles it, and its own close control closes
+it.
+
+**The search, the layer toggle, the model selector and the forecast steps are placeholders.** They
+render disabled and say why, because the shared weather series is SCRUM-693 and the glyphs a map key
+would describe are SCRUM-697 — so the shell carries no key at all rather than inventing a scale. A
+phone gets one notice instead of the planner: a viewport under 768 px (`viewport.ts`) reads "Route
+planning on phones is not currently supported. Please use a tablet or laptop", and no phone layout
+is built for the page. The chrome is dark; the base map and its nautical layers stay as they are
+until SCRUM-698. SCRUM-706 replaces the drawer with the redrawn one and adds the Route Planning
+modal, so the drawer is temporary by design — the place where the results' information design is
+decided rather than guessed.
+
 ## The run page
 
 `apps/web` has no router: one page, `RunPage`, owns the single request body a plan is made from. The
@@ -276,7 +296,7 @@ different course from the table above it. The course is drawn mark by mark on th
 `waypoints.ts`, under the same padding rule the server uses, and a plan posts a new `verified`
 course rather than mutating one — the audit trail is the version history.
 
-The masthead's settings gear opens one dialog of display choices, kept in `localStorage` rather
+The top bar's settings gear opens one dialog of display choices, kept in `localStorage` rather
 than on the server: its first setting reads the boat's hull lengths in feet or metres
 (`settings.ts`), and a length typed in feet is posted to the API in metres either way. Course
 and schedule distances stay in nautical miles and do not follow it.

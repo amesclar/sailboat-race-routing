@@ -1,4 +1,4 @@
-// The settings dialog: the gear in the masthead opens it, and its first setting is the unit the
+// The settings dialog: the gear in the top bar opens it, and its first setting is the unit the
 // page reads hull lengths in. A modal rather than a panel, because the choice is about the page.
 
 import { useEffect } from "react";

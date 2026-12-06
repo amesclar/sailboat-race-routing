@@ -11,8 +11,15 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--sea);
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -20,13 +27,30 @@ body {
 }
 
 .shell {
-  min-height: 100vh;
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 3rem 1.5rem 2rem;
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  background: var(--sea);
+}
+
+.phone-shell {
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.phone-shell h1 {
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+}
+
+.phone-notice {
+  margin: 0;
+  max-width: 26rem;
+  color: var(--ink);
 }
 
 h1 {
@@ -35,19 +59,96 @@ h1 {
   letter-spacing: -0.02em;
 }
 
-.masthead-top {
+/* The floating chrome: dark, translucent, above the chart. */
+
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid #1d3d55;
+  background: rgb(9 24 36 / 92%);
+  backdrop-filter: blur(6px);
 }
 
-.masthead-actions {
+.top-bar .brand {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.top-search {
+  width: 12rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid #1d3d55;
+  background: var(--sea);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.layer-toggle {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.layer-toggle button,
+.drawer-toggle {
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1px solid #1d3d55;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.layer-toggle button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.layer-toggle button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.model-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.model-pick select {
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.4rem;
+  border: 1px solid #1d3d55;
+  background: var(--sea);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.top-actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-left: auto;
+}
+
+.top-bar .build {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
 }
 
 .feedback {
@@ -146,23 +247,45 @@ h1 {
   font-size: 0.875rem;
 }
 
-.foot {
-  margin-top: auto;
-  padding-top: 1rem;
-  border-top: 1px solid #1d3d55;
-  font-size: 0.875rem;
+.time-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-  align-items: baseline;
+  padding: 0.4rem 0.9rem;
+  border-top: 1px solid #1d3d55;
+  background: rgb(9 24 36 / 92%);
 }
 
-.foot a {
-  color: var(--accent);
+.steps {
+  display: flex;
+  gap: 0.3rem;
 }
 
-.foot .build {
+.steps button {
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid #1d3d55;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.steps button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.time-note {
+  margin: 0;
   color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
 }
 
 .polar-panel {
@@ -382,7 +505,7 @@ h1 {
   opacity: 0.7;
 }
 
-/* The run page: the track and the schedule side by side, stacking when the panel is narrow. */
+/* The run page: the panels the drawer holds. One column, because the drawer is one column. */
 
 .run-page {
   display: flex;
@@ -850,4 +973,87 @@ h1 {
 .course-map.is-picking {
   cursor: crosshair;
   outline: 2px solid var(--accent);
+}
+
+/* The chart is the window; the drawer floats over its right edge and is inert while closed, so a
+   keyboard cannot reach a panel nobody can see. */
+
+.chart-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.chart-layer .course-map-wrap,
+.chart-layer .course-map {
+  height: 100%;
+}
+
+.chart-layer .course-map {
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.chart-layer .course-map-list {
+  position: absolute;
+  left: 0.9rem;
+  bottom: 3.6rem;
+  z-index: 1;
+  max-width: 40vw;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #1d3d55;
+  border-radius: 0.5rem;
+  background: rgb(9 24 36 / 88%);
+}
+
+.drawer {
+  position: fixed;
+  top: 3.05rem;
+  right: 0;
+  bottom: 3.05rem;
+  z-index: 3;
+  width: min(30rem, 46vw);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.1rem 1.5rem;
+  overflow-y: auto;
+  border-left: 1px solid #1d3d55;
+  background: rgb(9 24 36 / 96%);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 140ms ease,
+    visibility 140ms ease;
+}
+
+.drawer.is-open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.drawer-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.health-link {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.78rem;
+}
+
+.drawer .run-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.drawer .run-page {
+  gap: 0.9rem;
 }
