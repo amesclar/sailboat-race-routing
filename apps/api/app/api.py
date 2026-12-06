@@ -23,6 +23,7 @@ from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
 from app.exports import csv_document, format_time, gpx_document
 from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
+from app.isochrone import RouteError, Uniform, expand
 from app.models import (
     BoatProfile,
     Course,
@@ -37,7 +38,9 @@ from app.models import (
     PolarPoint,
     PolarSet,
     Run,
+    RunRoute,
     Sail,
+    route_positions,
 )
 from app.pdf import PlanSource, pdf_document
 from app.places import needs_review, normalise_aliases, precision_m, short_code, unique_code
@@ -81,6 +84,7 @@ from app.schemas import (
     RunDocument,
     RunIn,
     RunOut,
+    RunRouteOut,
     SailIn,
     SailOrder,
     SailOut,
@@ -886,13 +890,46 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
 
 @router.post("/runs", response_model=RunOut, status_code=status.HTTP_201_CREATED)
 def create_run(payload: RunIn, session: SessionDep) -> Run:
-    """Save a named run, pinned to the boat, polar set and course it was planned from."""
+    """Save a named run, pinned to the boat, polar set and course it was planned from.
+
+    When the request posts the wind and the moment, the route is planned here from the run's
+    own pinned values and recorded beside it, so a saved plan carries the path it was routed on
+    and not only the inputs it pinned. A route the frontier cannot sail is a 422 naming the
+    reason, and no run is saved: a plan nobody can reproduce is worse than a refusal.
+    """
     leg = _leg(session, payload.leg_id)
     boat = _boat(session, payload.boat_id)
     polars = _polars_for(session, payload.polar_set_id, boat)
     course = _course_for(session, payload.course_id, leg)
 
-    run = Run.plan(payload.name, leg=leg, boat=boat, polars=polars, course=course)
+    conditions = (
+        Conditions(**payload.conditions.model_dump()) if payload.conditions is not None else None
+    )
+    run = Run.plan(
+        payload.name,
+        leg=leg,
+        boat=boat,
+        polars=polars,
+        course=course,
+        conditions=conditions,
+        starts_at=payload.starts_at,
+    )
+    if conditions is not None and payload.starts_at is not None:
+        table = PolarTable.from_points(
+            (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
+        )
+        try:
+            run.route = RunRoute.of_route(
+                expand(
+                    (course.marks[0].latitude, course.marks[0].longitude),
+                    (course.marks[-1].latitude, course.marks[-1].longitude),
+                    table,
+                    Uniform(conditions),
+                    starts_at=payload.starts_at,
+                )
+            )
+        except RouteError as error:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     session.add(run)
     session.flush()
     return run
@@ -919,9 +956,14 @@ def delete_run(run_id: int, session: SessionDep) -> Response:
 
 @router.get("/runs/{run_id}/export", response_model=RunDocument)
 def export_run(run_id: int, session: SessionDep) -> RunDocument:
-    """Write a run out as a file: its name and the values it pinned, unchanged."""
+    """Write a run out as a file: its name, the values it pinned and the route it planned."""
     run = _run(session, run_id)
-    return RunDocument(name=run.name, exported_at=datetime.now(UTC), pins=run.pins)
+    return RunDocument(
+        name=run.name,
+        exported_at=datetime.now(UTC),
+        pins=run.pins,
+        route=RunRouteOut.model_validate(run.route) if run.route is not None else None,
+    )
 
 
 @router.post(
@@ -930,9 +972,22 @@ def export_run(run_id: int, session: SessionDep) -> RunDocument:
     status_code=status.HTTP_201_CREATED,
 )
 def import_run(leg_id: int, payload: RunDocument, session: SessionDep) -> Run:
-    """Read a run back in beside the leg it is planned for, keeping its name and its pins."""
+    """Read a run back beside the leg it is planned for, keeping its name, pins and route."""
     leg = _leg(session, leg_id)
     run = Run(name=payload.name, leg=leg, pins=payload.pins)
+    if payload.route is not None:
+        # The document's route is stored as it was written, never re-expanded: the forecast
+        # has moved since the export, and a re-solve would answer a different question.
+        run.route = RunRoute(
+            distance_nm=payload.route.distance_nm,
+            duration_seconds=payload.route.duration_seconds,
+            arrived_at=payload.route.arrived_at.isoformat(),
+            warnings=list(payload.route.warnings),
+            positions=route_positions(
+                (position.latitude, position.longitude, position.arrived_at)
+                for position in payload.route.positions
+            ),
+        )
     session.add(run)
     session.flush()
     return run

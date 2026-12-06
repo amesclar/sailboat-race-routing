@@ -571,18 +571,55 @@ class EventOut(BaseModel):
     legs: list[LegOut]
 
 
+class RoutePositionOut(BaseModel):
+    """One position on a run's route: where the boat is, and when it is there."""
+
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+
+
+class RunRouteOut(BaseModel):
+    """The path a run planned: every position, the totals, and every reason to doubt them."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    positions: list[RoutePositionOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: list[str]
+
+
 class RunIn(BaseModel):
-    """A run to plan: which leg, and the boat, polars and course it is planned from."""
+    """A run to plan: which leg, and the boat, polars and course it is planned from.
+
+    `conditions` and `starts_at` travel together and are optional. Sent together, the run
+    records the route the router plans from them; left out, the run keeps no route, because a
+    route needs both a wind and a moment to walk it from.
+    """
 
     name: str = Field(min_length=1, max_length=120)
     leg_id: int
     boat_id: int
     polar_set_id: int
     course_id: int
+    starts_at: datetime | None = None
+    conditions: ConditionsIn | None = None
+
+    @model_validator(mode="after")
+    def _route_needs_both(self) -> RunIn:
+        """Refuse half of the pair: one without the other is a route with nothing to plan."""
+        if (self.conditions is None) != (self.starts_at is None):
+            raise ValueError(
+                "starts_at and conditions must be sent together: a route needs both the "
+                "moment it starts and the wind it is walked on"
+            )
+        return self
 
 
 class RunOut(BaseModel):
-    """A saved run, with the snapshot it pinned."""
+    """A saved run, with the snapshot it pinned and the route it planned."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -591,16 +628,19 @@ class RunOut(BaseModel):
     name: str
     created_at: datetime
     pins: dict[str, Any]
+    route: RunRouteOut | None = None
 
 
 class RunDocument(BaseModel):
     """A saved run as a file: what export writes, and what import must accept unchanged.
 
-    `pins` is carried verbatim. Import never re-reads the boat, the polars or the course — doing
-    so would let an edit since the export change what the imported run was planned from.
+    `pins` and `route` are carried verbatim. Import never re-reads the boat, the polars, the
+    course or the weather — doing so would let an edit since the export change what the imported
+    run was planned from, or re-plan a route for a forecast that has moved.
     """
 
     format: Literal["sailboat-run/v1"] = "sailboat-run/v1"
     name: str = Field(min_length=1, max_length=120)
     exported_at: datetime
     pins: dict[str, Any]
+    route: RunRouteOut | None = None

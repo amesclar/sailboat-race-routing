@@ -28,6 +28,9 @@ Four decisions carry the module, and each is the honest answer rather than the e
 The expansion is deterministic: no wall clock, no randomness and no iteration over an
 unordered set, so the same inputs give the same route, and the route a run pinned stays
 the route it was planned from.
+
+A `Uniform` field is the same wind and current everywhere: it is what a typed vector is, and it
+is how a run records the route it planned when no series was fetched.
 """
 
 from __future__ import annotations
@@ -87,6 +90,22 @@ class Field(Protocol):
 
     def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
         """The wind and current where the boat is, when it is there."""
+
+
+@dataclass(frozen=True)
+class Uniform:
+    """One wind and one current everywhere: the vector a crew typed, at every step.
+
+    A route needs a field, and a typed vector is the same conditions at every place and every
+    hour, so a run can record the route it planned from one reading. It is not a forecast and
+    carries no provenance: a caller with a fetched series passes the series instead.
+    """
+
+    conditions: Conditions
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
+        """The same wind and current wherever the boat is and whenever it is there."""
+        return self.conditions
 
 
 @dataclass(frozen=True)

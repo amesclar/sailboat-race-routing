@@ -19,6 +19,7 @@ from openpyxl import Workbook
 from pypdf import PdfReader
 
 from app.config import Settings
+from app.evaluate import distance_nm
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
@@ -26,6 +27,14 @@ from app.polars import SEED_TWA, SEED_TWS, generic_j120
 from app.weather import ConditionsService, RecordedSource
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
+
+# A south-westerly of ten knots with no current: the reach the fixture course is sailed on.
+CALM_AFTERNOON: dict[str, Any] = {
+    "wind_from_deg": 225.0,
+    "wind_knots": 10.0,
+    "current_set_deg": 0.0,
+    "current_drift_knots": 0.0,
+}
 
 
 @pytest.fixture
@@ -146,19 +155,44 @@ def _polars(client: TestClient, boat_id: int) -> dict[str, Any]:
     return dict(response.json())
 
 
-def _run(
-    client: TestClient, *, leg_id: int, boat_id: int, polars_id: int, course_id: int
-) -> dict[str, Any]:
+def _stalled_polars(client: TestClient, boat_id: int) -> dict[str, Any]:
+    """A polar that knows nothing about making way, so no heading goes anywhere."""
     response = client.post(
-        "/v1/runs",
+        f"/v1/boats/{boat_id}/polar-sets",
         json={
-            "name": "Sunday morning",
-            "leg_id": leg_id,
-            "boat_id": boat_id,
-            "polar_set_id": polars_id,
-            "course_id": course_id,
+            "name": "Dead calm",
+            "source": "typed in by the crew",
+            "confidence": "estimated",
+            "points": [
+                {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 0.0},
+                {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 0.0},
+            ],
         },
     )
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+def _run(
+    client: TestClient,
+    *,
+    leg_id: int,
+    boat_id: int,
+    polars_id: int,
+    course_id: int,
+    conditions: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "name": "Sunday morning",
+        "leg_id": leg_id,
+        "boat_id": boat_id,
+        "polar_set_id": polars_id,
+        "course_id": course_id,
+    }
+    if conditions is not None:
+        body["starts_at"] = "2026-11-07T12:00:00Z"
+        body["conditions"] = conditions
+    response = client.post("/v1/runs", json=body)
     assert response.status_code == 201, response.text
     return dict(response.json())
 
@@ -309,6 +343,142 @@ def test_a_run_pins_the_values_it_was_planned_from(client: TestClient) -> None:
     assert [item["id"] for item in client.get("/v1/runs").json()] == [run["id"]]
     assert client.delete(f"/v1/runs/{run['id']}").status_code == 204
     assert client.get(f"/v1/runs/{run['id']}").status_code == 404
+
+
+def _planned_run(client: TestClient) -> tuple[dict[str, Any], dict[str, Any]]:
+    """One run planned on the fixture course, and the course it was planned from."""
+    boat = _boat(client)
+    polars = _polars(client, boat["id"])
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+    run = _run(
+        client,
+        leg_id=leg_id,
+        boat_id=boat["id"],
+        polars_id=polars["id"],
+        course_id=course["id"],
+        conditions=CALM_AFTERNOON,
+    )
+    return course, run
+
+
+def test_a_run_records_the_route_it_planned(client: TestClient) -> None:
+    _, run = _planned_run(client)
+
+    route = run["route"]
+    assert route is not None
+    assert len(route["positions"]) > 1
+    last = route["positions"][-1]
+    assert route["arrived_at"] == last["arrived_at"]
+    assert route["duration_seconds"] > 0
+    assert route["distance_nm"] > 0
+    assert any("frontier expansion" in warning for warning in route["warnings"])
+
+
+def test_the_route_ends_within_the_goal_radius_of_the_finish_mark(client: TestClient) -> None:
+    course, run = _planned_run(client)
+
+    route = run["route"]
+    assert route is not None
+    start = course["marks"][0]
+    finish = course["marks"][-1]
+    first = route["positions"][0]
+    assert (first["latitude"], first["longitude"]) == (start["latitude"], start["longitude"])
+    last = route["positions"][-1]
+    reached = distance_nm(
+        (last["latitude"], last["longitude"]), (finish["latitude"], finish["longitude"])
+    )
+    assert reached <= 0.25
+
+
+def test_the_same_body_records_the_same_route(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _polars(client, boat["id"])
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+    body = {
+        "name": "Sunday morning",
+        "leg_id": leg_id,
+        "boat_id": boat["id"],
+        "polar_set_id": polars["id"],
+        "course_id": course["id"],
+        "starts_at": "2026-11-07T12:00:00Z",
+        "conditions": CALM_AFTERNOON,
+    }
+
+    first = client.post("/v1/runs", json=body)
+    second = client.post("/v1/runs", json=body)
+    assert first.status_code == 201, first.text
+    assert second.status_code == 201, second.text
+    assert first.json()["route"]["positions"] == second.json()["route"]["positions"]
+
+
+def test_a_run_without_conditions_keeps_no_route(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _polars(client, boat["id"])
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+    run = _run(
+        client, leg_id=leg_id, boat_id=boat["id"], polars_id=polars["id"], course_id=course["id"]
+    )
+    assert run["route"] is None
+    assert run["pins"]["route"] is None
+
+
+def test_a_run_with_half_of_the_route_inputs_is_a_422(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _polars(client, boat["id"])
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+    body = {
+        "name": "Half a route",
+        "leg_id": leg_id,
+        "boat_id": boat["id"],
+        "polar_set_id": polars["id"],
+        "course_id": course["id"],
+    }
+
+    without_conditions = client.post("/v1/runs", json={**body, "starts_at": "2026-11-07T12:00:00Z"})
+    assert without_conditions.status_code == 422
+    without_starts_at = client.post("/v1/runs", json={**body, "conditions": CALM_AFTERNOON})
+    assert without_starts_at.status_code == 422
+
+
+def test_a_route_the_frontier_cannot_sail_is_a_422_and_saves_no_run(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _stalled_polars(client, boat["id"])
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+    response = client.post(
+        "/v1/runs",
+        json={
+            "name": "Dead calm",
+            "leg_id": leg_id,
+            "boat_id": boat["id"],
+            "polar_set_id": polars["id"],
+            "course_id": course["id"],
+            "starts_at": "2026-11-07T12:00:00Z",
+            "conditions": CALM_AFTERNOON,
+        },
+    )
+    assert response.status_code == 422
+    assert "could not move" in response.json()["detail"]
+    assert client.get("/v1/runs").json() == []
+
+
+def test_a_run_exports_and_imports_its_route_without_re_planning(client: TestClient) -> None:
+    _, run = _planned_run(client)
+    document = client.get(f"/v1/runs/{run['id']}/export").json()
+    assert document["route"] == run["route"]
+
+    imported = client.post(f"/v1/legs/{run['leg_id']}/runs/import", json=document)
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["route"] == run["route"]
 
 
 def test_a_run_refuses_a_polar_set_from_another_boat(client: TestClient) -> None:

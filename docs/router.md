@@ -40,6 +40,28 @@ reached it, and the route is the chain of positions back to the start.
 - The route carries a warning naming the step, the cell and the fact that the current is added
   at every step: it is a plan, not a track, and the crew still owns the watch.
 
+## Recorded on a run
+
+A run keeps the route it planned, so the plan a crew opens is the plan that was routed. When
+`POST /v1/runs` posts the start moment and the wind and current, the API expands the route from
+the run's own pinned values — the first and last mark of the course, the polar set, and one
+vector at every step — and stores it beside the run in `run_routes`: every position (latitude,
+longitude and the moment the boat is there), the distance, the duration and the warnings. The
+arrival is kept as the ISO text the route was planned with, like every position's, because
+SQLite has no time-zone-aware time: a column would read back without its zone, and a plan that
+lost its zone cannot be compared with the gun.
+
+The route is a table of its own rather than a column on `runs`, because the schema comes from
+the declarative models and the first change that altered a shipped table would need a migration
+tool. A route the frontier cannot sail is a 422 naming the reason, and no run is stored: a plan
+nobody can reproduce is worse than a refusal. A run posted without the pair keeps no route, and
+its response carries `route: null`.
+
+The start moment and the vector join the run's pins, so a run is reproducible from its own
+document and not only from its route row. `GET /v1/runs/<id>` returns the route with the run,
+and the export document carries it; the import stores the document's route as it was written and
+never re-expands it, because the forecast has moved since the export.
+
 ## Provenance of the golden route
 
 `apps/api/tests/test_isochrone.py` plans a two-and-a-half mile leg on the recorded weekend

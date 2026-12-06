@@ -8,8 +8,9 @@ event carries the zone its times are displayed in.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     JSON,
@@ -22,6 +23,10 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+if TYPE_CHECKING:
+    from app.evaluate import Conditions
+    from app.isochrone import Route
 
 # The editable inventory a new profile starts with: the main, four headsails and three kites.
 # A crew renames, reorders, adds and deletes from here; nothing downstream assumes this order.
@@ -341,17 +346,108 @@ class Run(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     leg: Mapped[Leg] = relationship(back_populates="runs")
+    route: Mapped[RunRoute | None] = relationship(
+        back_populates="run", cascade="all, delete-orphan", uselist=False
+    )
 
     @classmethod
     def plan(
-        cls, name: str, *, leg: Leg, boat: BoatProfile, polars: PolarSet, course: Course
+        cls,
+        name: str,
+        *,
+        leg: Leg,
+        boat: BoatProfile,
+        polars: PolarSet,
+        course: Course,
+        conditions: Conditions | None = None,
+        starts_at: datetime | None = None,
     ) -> Run:
-        """Save a run pinned to the values it was planned from."""
-        return cls(name=name, leg=leg, pins=snapshot(boat=boat, polars=polars, course=course))
+        """Save a run pinned to the values it was planned from.
+
+        `conditions` and `starts_at` are the wind and the moment a route was planned with,
+        when the caller planned one. They join the pins, because a route is reproducible only
+        from the vector and the hour it was walked on; the route itself the caller records.
+        """
+        return cls(
+            name=name,
+            leg=leg,
+            pins=snapshot(
+                boat=boat,
+                polars=polars,
+                course=course,
+                conditions=conditions,
+                starts_at=starts_at,
+            ),
+        )
 
 
-def snapshot(*, boat: BoatProfile, polars: PolarSet, course: Course) -> dict[str, Any]:
-    """The values a run is reproducible from: identities, versions and the numbers themselves."""
+class RunRoute(Base):
+    """The path a run planned, kept beside the values it pinned.
+
+    A separate table rather than a column on `runs`: the schema comes from these models, and the
+    first change that altered a shipped table would need a migration tool. The row is the result,
+    not an input — the run's `pins` hold what the route was planned from — so the two stay
+    distinguishable after an import has written one back.
+
+    The arrival is kept as the ISO text the route was planned with, like every position's,
+    because SQLite has no time-zone-aware time: a time column would read back without its zone,
+    and a plan that lost its zone cannot be compared with the gun.
+    """
+
+    __tablename__ = "run_routes"
+
+    run_id: Mapped[int] = mapped_column(ForeignKey("runs.id"), primary_key=True)
+    distance_nm: Mapped[float] = mapped_column(Float)
+    duration_seconds: Mapped[float] = mapped_column(Float)
+    arrived_at: Mapped[str] = mapped_column(String(40))
+    warnings: Mapped[list[str]] = mapped_column(JSON, default=list)
+    positions: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+
+    run: Mapped[Run] = relationship(back_populates="route")
+
+    @classmethod
+    def of_route(cls, route: Route) -> RunRoute:
+        """The row the router's answer is stored as: its path, its totals and its warnings."""
+        return cls(
+            distance_nm=route.distance_nm,
+            duration_seconds=route.duration_seconds,
+            arrived_at=route.arrived_at.isoformat(),
+            warnings=list(route.warnings),
+            positions=route_positions(
+                (position.latitude, position.longitude, position.arrived_at)
+                for position in route.positions
+            ),
+        )
+
+
+def route_positions(
+    positions: Iterable[tuple[float, float, datetime]],
+) -> list[dict[str, Any]]:
+    """A route's positions as the JSON the table keeps.
+
+    The moments are ISO text because a JSON column has no time type, and a stored route must not
+    depend on whichever parser reads it back.
+    """
+    return [
+        {"latitude": latitude, "longitude": longitude, "arrived_at": arrived_at.isoformat()}
+        for latitude, longitude, arrived_at in positions
+    ]
+
+
+def snapshot(
+    *,
+    boat: BoatProfile,
+    polars: PolarSet,
+    course: Course,
+    conditions: Conditions | None = None,
+    starts_at: datetime | None = None,
+) -> dict[str, Any]:
+    """The values a run is reproducible from: identities, versions and the numbers themselves.
+
+    `conditions` and `starts_at` are the wind and the moment a route was planned with, when one
+    was planned; a run planned without them keeps neither, because half of the pair describes
+    no route.
+    """
     return {
         "boat": {
             "id": boat.id,
@@ -392,4 +488,17 @@ def snapshot(*, boat: BoatProfile, polars: PolarSet, course: Course) -> dict[str
                 for mark in course.marks
             ],
         },
+        "route": (
+            {
+                "starts_at": starts_at.isoformat(),
+                "conditions": {
+                    "wind_from_deg": conditions.wind_from_deg,
+                    "wind_knots": conditions.wind_knots,
+                    "current_set_deg": conditions.current_set_deg,
+                    "current_drift_knots": conditions.current_drift_knots,
+                },
+            }
+            if conditions is not None and starts_at is not None
+            else None
+        ),
     }

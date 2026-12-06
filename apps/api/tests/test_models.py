@@ -10,6 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import db
+from app.evaluate import Conditions
+from app.isochrone import Uniform, expand
 from app.models import (
     SAIL_DEFAULTS,
     Base,
@@ -21,9 +23,11 @@ from app.models import (
     PolarPoint,
     PolarSet,
     Run,
+    RunRoute,
     Sail,
     utcnow,
 )
+from app.polars import PolarTable
 
 
 @pytest.fixture
@@ -205,3 +209,75 @@ def test_a_run_records_when_it_was_saved(session: Session) -> None:
 
     assert isinstance(run.created_at, datetime)
     assert run.name == "Sunday morning"
+
+
+def test_a_run_records_the_route_it_planned_and_the_inputs_it_used(session: Session) -> None:
+    boat = _boat(session)
+    leg = _leg(session)
+    course = _course(session, leg)
+    polars = _polars(session, boat)
+    conditions = Conditions(
+        wind_from_deg=225.0,
+        wind_knots=10.0,
+        current_set_deg=0.0,
+        current_drift_knots=0.0,
+    )
+    starts_at = datetime(2026, 11, 7, 12, 0, tzinfo=UTC)
+    table = PolarTable.from_points(
+        (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
+    )
+    route = expand((48.5, -122.9), (48.6, -122.8), table, Uniform(conditions), starts_at=starts_at)
+
+    run = Run.plan(
+        "Sunday morning",
+        leg=leg,
+        boat=boat,
+        polars=polars,
+        course=course,
+        conditions=conditions,
+        starts_at=starts_at,
+    )
+    run.route = RunRoute.of_route(route)
+    session.add(run)
+    session.commit()
+
+    session.refresh(run)
+    assert run.route is not None
+    assert len(run.route.positions) > 1
+    assert run.route.positions[0] == {
+        "latitude": 48.5,
+        "longitude": -122.9,
+        "arrived_at": starts_at.isoformat(),
+    }
+    assert run.route.positions[-1]["arrived_at"] == run.route.arrived_at
+    assert run.route.arrived_at == route.arrived_at.isoformat()
+    assert run.route.distance_nm == route.distance_nm
+    assert run.route.warnings == list(route.warnings)
+    assert run.pins["route"] == {
+        "starts_at": starts_at.isoformat(),
+        "conditions": {
+            "wind_from_deg": 225.0,
+            "wind_knots": 10.0,
+            "current_set_deg": 0.0,
+            "current_drift_knots": 0.0,
+        },
+    }
+
+    session.delete(run)
+    session.commit()
+    assert session.scalars(select(RunRoute)).all() == []
+
+
+def test_a_run_planned_without_conditions_records_no_route(session: Session) -> None:
+    boat = _boat(session)
+    leg = _leg(session)
+    course = _course(session, leg)
+    polars = _polars(session, boat)
+
+    run = Run.plan("Sunday morning", leg=leg, boat=boat, polars=polars, course=course)
+    session.add(run)
+    session.commit()
+
+    session.refresh(run)
+    assert run.route is None
+    assert run.pins["route"] is None

@@ -18,7 +18,8 @@ draws the course mark by mark on the map, shows the boat polar, turns the entere
 timed schedule with a sail per leg — and that schedule leaves as GPX 1.1, CSV or a printable PDF
 whose first page is a cockpit sheet. What is missing is the rest of the promise: the
 isochrone router exists as a module with its refusals and its golden route on the recorded
-weekend, but it is not yet wired to the page, and it does not yet exclude land or hold its
+weekend, and a run records the route it plans when the wind and the start moment are posted,
+but the router is not yet wired to the page, and it does not yet exclude land or hold its
 runtime budget (SCRUM-643), so the route the page shows is not optimised. The free models are
 too coarse to see a pass even though every number now names the
 model it came from. The prioritised increments, their
@@ -90,7 +91,7 @@ docker compose up --build
   fetched series, or one typed reading per plan — giving a sail and an arrival time per leg) and
   their GPX 1.1, CSV and printable-PDF exports, and
   runs that pin the values
-  they were planned from and export to a document;
+  they were planned from, record the route they planned, and export to a document;
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.
 
