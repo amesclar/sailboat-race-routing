@@ -21,6 +21,7 @@ import {
 import { classFirst } from "./boats";
 import { ConditionsForm } from "./ConditionsForm";
 import { ConditionsPanel } from "./ConditionsPanel";
+import { PlanningModal } from "./PlanningModal";
 import {
   DEFAULT_CONDITIONS,
   type ConditionInputs,
@@ -70,12 +71,20 @@ function boatFormIn(units: Units): BoatForm {
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
+  planningOpen = true,
+  onClosePlanning = () => undefined,
+  onPlanned = () => undefined,
   drawerOpen = true,
   onCloseDrawer = () => undefined,
   children,
 }: {
   units?: Units;
-  /** Whether the panels drawer is open. The shell owns it, because the top bar toggles it. */
+  /** Whether the planning modal is open. The shell owns it: the top bar opens it. */
+  planningOpen?: boolean;
+  onClosePlanning?: () => void;
+  /** Called when a plan comes back, so the shell can close the modal and show the results. */
+  onPlanned?: () => void;
+  /** Whether the results drawer is open. The shell owns it, because the top bar toggles it. */
   drawerOpen?: boolean;
   onCloseDrawer?: () => void;
   /** Panels the page renders but does not own — the boat's polar view. */
@@ -311,6 +320,8 @@ export function RunPage({
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
       setPlannedWith(body);
+      // The plan is the point of the modal: closing it reveals the schedule in the drawer.
+      onPlanned();
     });
 
   const exportPlan = (format: ExportFormat) =>
@@ -373,33 +384,17 @@ export function RunPage({
       </div>
 
       {/*
-        The temporary drawer: every panel the page had in a column, over the chart, so the shell
-        can land before SCRUM-706 redraws the modal and the results.
+        Setting a plan up happens in the modal (SCRUM-706): course, boat, polar and the conditions
+        they are planned with. Its Plan closes it and shows the schedule in the drawer below.
       */}
-      <aside
-        id="route-panels"
-        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex w-[min(30rem,46vw)] flex-col gap-4 overflow-y-auto border-l border-hairline bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] ${drawerOpen ? "visible translate-x-0" : "invisible translate-x-full"}`}
-        aria-label="Route planning panels"
-        data-testid="drawer"
-        inert={!drawerOpen}
-      >
-        <div className="flex items-center gap-3">
-          <h2 className="m-0 text-base font-bold">Route planning</h2>
-          <a className="ml-auto text-[0.78rem] text-accent" href="/health">
-            API health
-          </a>
-          <button
-            type="button"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-            aria-label="Close panels"
-            data-testid="close-drawer"
-            onClick={onCloseDrawer}
-          >
-            ×
-          </button>
-        </div>
+      {planningOpen ? (
+        <PlanningModal title="Route planning" onClose={onClosePlanning}>
+          <p className="m-0 max-w-[70ch] text-sm text-muted">
+            The SI/NOR is read by hand this iteration: type the waypoints into the course table or
+            draw them on the chart. Nothing is uploaded, so there is no pane to look for.
+          </p>
 
-    <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">
+          <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">
       {error ? (
         <p className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink" role="alert">
           {error}
@@ -662,30 +657,55 @@ export function RunPage({
               </label>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-4">
-              {plan ? (
-                <Schedule
-                  plan={plan}
-                  polar={polar}
-                  units={units}
-                  conditionsNote={fetched?.note ?? null}
-                  marginPercent={conditions.marginPercent}
-                  exporting={busy}
-                  onExport={(format) => void exportPlan(format)}
-                />
-              ) : (
-                <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-                  Plan the leg to see the schedule beside the track. Nothing is saved until then:
-                  the plan is computed from the course and the conditions you set here.
-                </p>
-              )}
-            </div>
           </div>
         </>
       ) : null}
     </section>
 
-        {children}
+          {children}
+        </PlanningModal>
+      ) : null}
+
+      {/*
+        The results, over the chart and closed without covering it for good: the schedule, the
+        warnings it carries and the three exports. Never open with the modal — the shell owns both.
+      */}
+      <aside
+        id="route-panels"
+        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex w-[min(30rem,46vw)] flex-col gap-4 overflow-y-auto border-l border-hairline bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] ${drawerOpen ? "visible translate-x-0" : "invisible translate-x-full"}`}
+        aria-label="Schedule"
+        data-testid="drawer"
+        inert={!drawerOpen}
+      >
+        <div className="flex items-center gap-3">
+          <h2 className="m-0 text-base font-bold">Schedule</h2>
+          <button
+            type="button"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+            aria-label="Close schedule"
+            data-testid="close-drawer"
+            onClick={onCloseDrawer}
+          >
+            ×
+          </button>
+        </div>
+
+        {plan ? (
+          <Schedule
+            plan={plan}
+            polar={polar}
+            units={units}
+            conditionsNote={fetched?.note ?? null}
+            marginPercent={conditions.marginPercent}
+            exporting={busy}
+            onExport={(format) => void exportPlan(format)}
+          />
+        ) : (
+          <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
+            No plan yet. Plan the leg from Route planning: the schedule, its warnings and the GPX,
+            CSV and PDF exports appear here, and nothing is saved until then.
+          </p>
+        )}
       </aside>
     </>
   );

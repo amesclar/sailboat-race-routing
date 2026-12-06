@@ -146,6 +146,16 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
   });
 
+  it("tells the shell a plan came back, so it can close the modal and show the schedule", async () => {
+    mockApi(ROUTES);
+    const onPlanned = vi.fn();
+    render(<RunPage onPlanned={onPlanned} />);
+
+    await drawAndPlan();
+
+    expect(onPlanned).toHaveBeenCalledTimes(1);
+  });
+
   it("posts the course as verified marks in drawn order, then plans it", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage />);

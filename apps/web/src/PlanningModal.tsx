@@ -1,0 +1,106 @@
+// The route-planning modal (SCRUM-706): one dialog over the chart, opened from the top bar,
+// dismissed by Escape or its close control, with focus moved inside and put back on the control
+// that opened it. The panels are passed in, so the page keeps owning the state they edit.
+
+import { type ReactNode, useEffect, useRef } from "react";
+
+/** Everything a Tab can land on. The dialog has no form fields of its own, so this is its content. */
+const FOCUSABLE = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
+export function PlanningModal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLElement | null>(null);
+  // The control that opened the modal, so closing puts the focus back where it came from.
+  const opener = useRef<Element | null>(null);
+
+  useEffect(() => {
+    opener.current = document.activeElement;
+    dialog.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+
+    const onKey = (event: KeyboardEvent) => {
+      // Escape belongs to the topmost dialog: the settings gear opens over this one, and closing
+      // it must not close the planner underneath it.
+      const modals = [...document.querySelectorAll('[aria-modal="true"]')];
+      if (modals[modals.length - 1] !== dialog.current) {
+        return;
+      }
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || dialog.current === null) {
+        return;
+      }
+      // Focus stays in the modal while it is open: Tab off the last control comes back to the first.
+      const items = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (first === undefined || last === undefined) {
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener.current instanceof HTMLElement) {
+        opener.current.focus();
+      }
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-10 flex items-start justify-center overflow-y-auto bg-scrim p-6"
+      data-testid="planning-backdrop"
+      onClick={onClose}
+    >
+      <section
+        className="flex w-[min(56rem,100%)] flex-col gap-4 rounded-xl border border-hairline bg-panel p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        ref={dialog}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center gap-3">
+          <h2 className="m-0 text-xl font-bold">{title}</h2>
+          <a className="ml-auto text-[0.78rem] text-accent" href="/health">
+            API health
+          </a>
+          <button
+            type="button"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+            aria-label={`Close ${title.toLowerCase()}`}
+            data-testid="close-planning"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+}
