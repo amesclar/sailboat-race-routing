@@ -38,9 +38,9 @@ services:
       - sh
       - -c
       - |
-        if [ ! -d node_modules/vite ]; then
-          npm ci --no-audit --no-fund
-        fi
+        # The named volume below survives a restart, so "node_modules/vite exists" proves nothing
+        # after a dependency change: compare the manifests instead (SCRUM-711).
+        node scripts/ensure-modules.mjs
         exec npm run dev -- --host 0.0.0.0 --port 5173
     environment:
       # Vite proxied the API to 127.0.0.1 on the host; inside the compose network it is the

@@ -416,7 +416,11 @@ the same two in containers with the source mounted, and `./dev stack` builds and
 production-shaped stack. `compose.dev.yaml` is loaded by name, never as `compose.override.yaml`, so
 neither `docker compose up` nor the CI smoke test changes because of it. The Vite dev server drops
 the `/api` prefix the way nginx does, so `/api/v1/boats` on 5173 reaches `/v1/boats` on 8000; a
-proxy without that rewrite answers every page request with a 404. The API creates the folder its
+proxy without that rewrite answers every page request with a 404. Both web dev servers reinstall
+before they start when `apps/web/package.json` or `package-lock.json` has changed since the last
+install, stamped at `apps/web/node_modules/.install-stamp`: a tree installed before a dependency
+change is otherwise reused, and Vite reports that as a missing PostCSS plugin rather than as a stale
+install (SCRUM-711). The API creates the folder its
 SQLite URL names (`./data/app.db`): SQLite creates the file and not the directory, so a fresh
 checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
 an image, which is why it is the slow one. The development overlay mounts `VERSION` and `.git`

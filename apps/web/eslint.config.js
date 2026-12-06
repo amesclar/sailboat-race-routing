@@ -27,7 +27,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ["vite.config.ts", "eslint.config.js"],
+    // `scripts/` is the dev loop's own code: `ensure-modules.mjs` runs under Node before Vite does.
+    files: ["vite.config.ts", "eslint.config.js", "scripts/**/*.mjs"],
     languageOptions: {
       globals: globals.node,
     },
