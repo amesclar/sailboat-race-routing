@@ -9,11 +9,13 @@ that produced it, so a reader can see why the line bends where it does.
 
 What it deliberately does not do:
 
-  - **No dominance pruning at full resolution, and no budget.** Two candidates that fall in the same
-    coarse cell collapse to the one that got there first, which keeps the frontier a wavefront
-    rather than a filled disc. That is a grid, not a proof: a position reached slightly later
-    through a different neighbourhood is dropped with it. SCRUM-643 replaces the cell with a
-    time-dominance test and holds the 20 NM budget.
+  - **No proof of dominance beyond the cell.** A cell records the arrival of the position that
+    reached it, and that record is compared as a time rather than as a distance still to go: a boat
+    that reaches the place later is behind there and has no better water ahead, so it is dominated
+    and dropped before the next step. That keeps the frontier a wavefront rather than a filled disc,
+    and it is a grid, not a proof: a position reached later through a different neighbourhood is
+    dropped with it. What bounds the work is the horizon and the two caps, and each one is refused
+    with its own limit named rather than by searching until it gives up.
   - **No sails.** The polar is read at its face value; a schedule with a sail per leg is SCRUM-644.
   - **No land, no restricted areas, no rounding sides.** A route here is a geometric answer. Whether
     it is legal is SCRUM-605's check, on its own route, on purpose: the two questions are different
@@ -58,9 +60,16 @@ DEFAULT_MAX_TURN_DEG = 90.0
 DEFAULT_MAX_STEPS = 600
 DEFAULT_MAX_EVALUATIONS = 3_000_000
 
-# Positions that fall in the same cell of this size, at the same step, are one place. It is the
-# coarse grid the route is found on; SCRUM-643 replaces it with time dominance.
+# Positions that fall in the same cell of this size are one place, and the first position to
+# arrive keeps it. It is the coarse grid the route is found on, and the record is the arrival, not
+# the distance still to go: a boat that reaches the place later is behind there and has no better
+# water ahead, so it cannot win.
 DEFAULT_CELL_NM = 0.1
+
+# The horizon a plan may look ahead. A leg is hours at a few knots; a search that promises a week is
+# a different question at a different cost, so `step_seconds × max_steps` is refused at the input
+# rather than run until a cap stops it.
+MAX_HORIZON_SECONDS = 48 * 3600.0
 
 # Below this the ground vector is no speed at all: the current is running as fast as the boat and
 # the heading cannot make ground. A candidate that cannot move is refused, not priced at zero.
@@ -225,6 +234,12 @@ def route(
         raise ValueError(f"cell {cell_nm!r} must be a positive number of nautical miles")
     if max_steps < 1:
         raise ValueError(f"max steps {max_steps} must be at least 1")
+    if step_seconds * max_steps > MAX_HORIZON_SECONDS:
+        raise ValueError(
+            f"a horizon of {max_steps} steps of {step_seconds:g} s is "
+            f"{step_seconds * max_steps / 3600:g} h, beyond the "
+            f"{MAX_HORIZON_SECONDS / 3600:g} h a plan may look ahead"
+        )
     if max_evaluations < 1:
         raise ValueError(f"max evaluations {max_evaluations} must be at least 1")
 
@@ -266,8 +281,10 @@ def route(
         )
     ]
     frontier: list[int] = [0]
-    visited: set[tuple[int, int]] = {(0, 0)}
+    # The start's own cell is reached at the gun: nothing there can be reached earlier.
+    reached: dict[tuple[int, int], datetime] = {(0, 0): starts_at}
     candidates = 0
+    dominated = 0
     refused = 0
     outside_count = 1 if opening_outside else 0
     step = 0
@@ -289,7 +306,8 @@ def route(
                 if candidates > max_evaluations:
                     raise ValueError(
                         f"the frontier needed more than {max_evaluations} candidates without "
-                        "reaching the finish; bounding it is SCRUM-643"
+                        "reaching the finish; the candidate cap is the job budget, and a bigger "
+                        "one is a different question"
                     )
                 east, north = _ground_vector(heading, polar, reading)
                 ground = math.hypot(east, north)
@@ -343,9 +361,14 @@ def route(
                     outside_range=outside,
                 )
                 key = _cell(latitude, longitude, start_lat, start_lon, cell_nm)
-                if key in visited:
+                record = reached.get(key)
+                if record is not None and next_moment >= record:
+                    # Another position reaches this cell no later, and a boat behind at the same
+                    # place has no better water ahead, so it cannot win: drop it before the next
+                    # step. The comparison is the arrival time, never the distance still to go.
+                    dominated += 1
                     continue
-                visited.add(key)
+                reached[key] = next_moment
                 nodes.append(node)
                 next_frontier.append(len(nodes) - 1)
         if best is not None:
@@ -358,7 +381,8 @@ def route(
     if arrival is None or finish_at is None:
         raise ValueError(
             f"the frontier did not reach '{finish[0]}' in {max_steps} steps of {step_seconds:g} s "
-            f"({refused} candidates could not make ground); bounding the frontier is SCRUM-643"
+            f"({refused} candidates could not make ground); the horizon is {max_steps} steps, "
+            "and a longer one is a different plan"
         )
 
     selected: list[_Node] = []
@@ -406,6 +430,11 @@ def route(
         warnings.append(
             f"{refused} candidate headings could not be made good — the current ran as fast as the "
             "boat — and were dropped rather than given a zero speed"
+        )
+    if dominated:
+        warnings.append(
+            f"{dominated} candidate positions were dominated — another position reached their cell "
+            "no later, so they were dropped before the next step rather than expanded"
         )
     if conditions_note:
         warnings.append(conditions_note)

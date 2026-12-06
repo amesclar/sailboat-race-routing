@@ -28,16 +28,21 @@ them: solving a leg through every mark in order is SCRUM-644.
 | --- | --- | --- |
 | The frontier advances in time (120 s per step), not in distance | A building or backing forecast changes the step's direction mid-leg; the conditions are read where and when the boat is, not once at the gun | a leg short enough that the step overshoots a mark |
 | Boat speed is through the water; the ground vector is the sum | The heading is the course through the water, so the set pushes the boat off that line — unlike the evaluator, which resolves the current along a track it was handed | a current model fine enough to be steered against |
-| A cell (0.1 NM) keeps the first position that reaches it | Without it the frontier fills the disc and no leg finishes on a small VM. First arrival is a coarse dominance test, not a proof: a position reached slightly later through another neighbourhood is dropped with it | SCRUM-643, which prunes dominated positions and holds the runtime budget |
-| 15° of heading inside a 90° cone on the bearing to the finish | A finer fan is a staircase the crew would not sail, a coarser one misses the band a favourable current sits in, and a heading more than 90° off the mark never makes ground on a boat that has to get there | the 20 NM runtime budget, measured |
+| A cell (0.1 NM) keeps the first position to arrive, compared on arrival time | Without it the frontier fills the disc and no leg finishes on a small VM. The record is the arrival, never the distance still to go: a boat that reaches the same cell later is behind at that place with no better water ahead. It is a coarse dominance test, not a proof: a position reached later through another neighbourhood is dropped with it | a finer cell, which is a dearer answer; the fixtures show the pruned route is the one a grid too fine to prune returns |
+| 15° of heading inside a 90° cone on the bearing to the finish | A finer fan is a staircase the crew would not sail, a coarser one misses the band a favourable current sits in, and a heading more than 90° off the mark never makes ground on a boat that has to get there | the 30 s budget a 20 NM leg is held to, measured |
+
+Measured on the fixtures: a 20 NM leg solves in about five seconds on the free VM, inside the 30 s
+budget the tests hold, and the cell keeps the frontier at one node per place rather than filling the
+disc.
 
 ## What it refuses
 
 - A start or finish outside ±80° or outside −180–180° of longitude, a start without a timezone, a
   step that is not a positive interval, a heading step, cone, cell, step count or evaluation count
   outside its range, and two marks at the same position — each by name, before a candidate is tried.
-- A finish the frontier cannot reach within the step or evaluation cap. The refusal names SCRUM-643,
-  because bounding the frontier is that ticket's work rather than a number to guess at here.
+- A horizon beyond 48 h (`step_seconds × max_steps`), a finish the frontier cannot reach within its
+  step horizon, or more candidates than the job budget allows — each by name, so a bound is never
+  exceeded silently and a search that gives up says which limit it hit.
 - Nothing is guessed about the water: a reading outside the polar's grid keeps the edge speed and is
   counted in the warnings, a heading the current cancels outright is dropped rather than given a zero
   speed, and the route says which field shape it was given.

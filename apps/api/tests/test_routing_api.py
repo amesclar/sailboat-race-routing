@@ -377,7 +377,7 @@ def test_a_course_or_polar_set_from_another_leg_or_boat_is_a_409(client: TestCli
     assert "does not belong to leg" in foreign.text
 
 
-def test_a_search_that_hits_its_limit_is_a_422_naming_the_ticket(client: TestClient) -> None:
+def test_a_search_that_hits_its_limit_is_a_422_naming_the_limit(client: TestClient) -> None:
     """The engine's refusals reach the client as a 422 with the sentence the engine wrote."""
     leg_id, boat, polars, course = _setup(client)
     response = _route(
@@ -391,4 +391,18 @@ def test_a_search_that_hits_its_limit_is_a_422_naming_the_ticket(client: TestCli
         ),
     )
     assert response.status_code == 422
-    assert "SCRUM-643" in response.text
+    assert "the horizon is 1 steps" in response.text
+
+    over_budget = _route(
+        client,
+        leg_id,
+        _payload(
+            course_id=course["id"],
+            boat_id=boat["id"],
+            polars_id=polars["id"],
+            step_seconds=3600.0,
+            max_steps=10000,
+        ),
+    )
+    assert over_budget.status_code == 422
+    assert "48 h" in over_budget.text
