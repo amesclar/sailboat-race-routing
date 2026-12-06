@@ -511,6 +511,15 @@ submit, and the wind, current and TWS fields are knots and say `kn`. A preferenc
 this change (`{units: "imperial"}`) opens as feet and knots through the storage migration rather
 than resetting to metres.
 
+Setting a plan up happens in the **Route planning** modal (SCRUM-706), opened from the top bar:
+the course, the boat, the polar, and the conditions the plan is posted with. Escape closes the
+topmost dialog — the gear opens over the modal without dismissing it — and the focus goes back to
+the control that opened it. The confirmation gate is unchanged: nothing is routable before a
+confirmed course, and an edit after the confirmation disables planning again. The schedule, the
+per-leg warnings and the GPX, CSV and PDF exports live in the results drawer, which **Plan** opens
+as it closes the modal; the modal and the drawer are never open together. One body still feeds both
+surfaces and all three files: the page owns it, and the exports post what produced the table.
+
 The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); **Add boat** opens
 the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,
 because a schedule belongs to the boat it was made for.

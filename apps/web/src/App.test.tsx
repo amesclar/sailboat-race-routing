@@ -215,7 +215,8 @@ describe("App", () => {
     expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
     expect(within(bar).getByRole("button", { name: "Wind" })).toBeDisabled();
     expect(within(bar).getByRole("button", { name: "Currents" })).toBeDisabled();
-    expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
+    expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
+    expect(within(bar).getByTestId("open-planning")).toHaveAttribute("aria-expanded", "true");
     // The key waits for SCRUM-697's glyphs, so the shell carries none.
     expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
   });
@@ -225,17 +226,56 @@ describe("App", () => {
     await screen.findByTestId("create-boat");
 
     const drawer = screen.getByTestId("drawer");
+    expect(drawer).toHaveAttribute("inert");
+
+    // Panels opens the results and closes the planning modal: one surface over the chart.
+    fireEvent.click(screen.getByTestId("toggle-drawer"));
     expect(drawer).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
 
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     expect(drawer).toHaveAttribute("inert");
-    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(screen.getByTestId("toggle-drawer"));
-    expect(drawer).not.toHaveAttribute("inert");
-
     fireEvent.click(screen.getByTestId("close-drawer"));
     expect(drawer).toHaveAttribute("inert");
+  });
+
+  it("opens route planning from the top bar, and Escape puts the focus back on it", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    const button = screen.getByTestId("open-planning");
+    expect(screen.getByRole("dialog", { name: /route planning/i })).toHaveAttribute(
+      "aria-modal",
+      "true",
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+
+    button.focus();
+    fireEvent.click(button);
+    const dialog = screen.getByRole("dialog", { name: /route planning/i });
+    expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
+    expect(within(dialog).getByText(/SI\/NOR is read by hand/i)).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByTestId("close-planning"));
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("keeps the settings dialog on top of the planning modal", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    fireEvent.click(screen.getByTestId("open-settings"));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    // Escape answered the gear, not the planner underneath it.
+    expect(screen.getByRole("dialog", { name: /route planning/i })).toBeInTheDocument();
   });
 
   it("shows the not-supported notice on a phone instead of the planner", async () => {

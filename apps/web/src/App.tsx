@@ -59,9 +59,11 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   // A phone gets one notice instead of the planner: route planning is not supported on one.
   const [phone, setPhone] = useState(isPhoneViewport);
-  // The drawer opens with the panels, because the crew lands here to set a plan up and closing it
-  // is how the chart gets the window. SCRUM-706 replaces this drawer with the redrawn one.
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  // The crew lands here to set a plan up, so the planning modal opens first (SCRUM-706). The
+  // results drawer is opened by Panels, or by Plan once a plan comes back, and the two are never
+  // open together: each one closes the other.
+  const [planningOpen, setPlanningOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
   // baked stamp is the first value, and the fallback when the API cannot be asked.
@@ -100,6 +102,23 @@ export default function App() {
   const choose = (next: Settings) => {
     setSettings(next);
     saveSettings(next);
+  };
+
+  // One surface at a time over the chart: opening either closes the other.
+  const openPlanning = () => {
+    setDrawerOpen(false);
+    setPlanningOpen(true);
+  };
+  const showResults = () => {
+    setPlanningOpen(false);
+    setDrawerOpen(true);
+  };
+  const toggleResults = () => {
+    if (drawerOpen) {
+      setDrawerOpen(false);
+      return;
+    }
+    showResults();
   };
 
   if (phone) {
@@ -171,11 +190,21 @@ export default function App() {
           <button
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+            aria-haspopup="dialog"
+            aria-expanded={planningOpen}
+            data-testid="open-planning"
+            onClick={openPlanning}
+          >
+            Route planning
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
             aria-label="Panels"
             aria-expanded={drawerOpen}
             aria-controls="route-panels"
             data-testid="toggle-drawer"
-            onClick={() => setDrawerOpen((open) => !open)}
+            onClick={toggleResults}
           >
             Panels
           </button>
@@ -195,6 +224,9 @@ export default function App() {
 
       <RunPage
         units={settings.units}
+        planningOpen={planningOpen}
+        onClosePlanning={() => setPlanningOpen(false)}
+        onPlanned={showResults}
         drawerOpen={drawerOpen}
         onCloseDrawer={() => setDrawerOpen(false)}
       >
