@@ -121,7 +121,10 @@ over a real course.
 `app/exports.py` renders a plan as GPX 1.1 (`POST /v1/legs/<leg>/plans/gpx`) or CSV
 (`POST /v1/legs/<leg>/plans.csv`). Both take the **same body as the plan itself** and re-evaluate it:
 a plan has no id, so there is nothing to export by reference, and the three routes share one
-validation path so the inventory check, the 404/409/422 answers and the warnings cannot drift. A
+validation path so the inventory check, the 404/409/422 answers and the warnings cannot drift.
+`route: true` in that body solves the legs between the marks instead of walking the fixed track
+(SCRUM-665), and both exports then carry the routed plan: the GPX draws each leg's solved line
+instead of a chord, while the CSV's rows and the `WP01..WPn` labels stay the same. A
 saved plan is a later decision (SCRUM-630 owns the screen); these renderers will not need changing
 when it arrives.
 

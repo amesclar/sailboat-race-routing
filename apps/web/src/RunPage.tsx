@@ -60,6 +60,9 @@ export function RunPage() {
   // An imported course is unconfirmed until the workspace says otherwise, and only a confirmed one
   // may be planned; a manual course drawn below is posted as verified, as it always was.
   const [importedCourseId, setImportedCourseId] = useState<number | null>(null);
+  // Whether the next plan solves the legs between the marks instead of walking one fixed track.
+  // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
+  const [routed, setRouted] = useState(false);
   const [confirmedCourseId, setConfirmedCourseId] = useState<number | null>(null);
   // Which unplaced mark is waiting for a click on the map, and the point that click produced.
   const [pickingIndex, setPickingIndex] = useState<number | null>(null);
@@ -231,6 +234,8 @@ export function RunPage() {
         ...(fetched ? { conditions_source: fetched.source } : {}),
         // The series travels with every export: the screen and the files walk the same hours.
         ...(fetched && report ? { conditions_series: seriesFromReport(report) } : {}),
+        // The same body carries the choice, so the exports leaving this page are the plan above.
+        ...(routed ? { route: true } : {}),
       };
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
@@ -471,6 +476,17 @@ export function RunPage() {
                 canFetch={course.length > 0}
               />
               {report ? <ConditionsPanel report={report} /> : null}
+              <label className="panel-note">
+                <input
+                  type="checkbox"
+                  checked={routed}
+                  disabled={busy}
+                  onChange={(event) => setRouted(event.target.checked)}
+                  data-testid="route-leg"
+                />{" "}
+                Route the leg between its marks, then plan it again: the GPX and the CSV follow
+                the line found, not a straight chord between the marks.
+              </label>
             </div>
 
             <div className="run-column">

@@ -206,6 +206,8 @@ export type PlanRequest = {
   conditions_source?: ConditionsSource;
   /** Present only when the plan samples that series at each leg, not one reading. */
   conditions_series?: ConditionsSeries;
+  /** Present only when the leg is solved between its marks rather than walked on a fixed track. */
+  route?: boolean;
 };
 
 export type PlannedLeg = {

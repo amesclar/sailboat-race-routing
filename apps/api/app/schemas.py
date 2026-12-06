@@ -324,6 +324,9 @@ class PlanIn(BaseModel):
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
     step_seconds: float = Field(default=5.0, gt=0, le=3600)
     change_margin: float = Field(default=0.02, ge=0, lt=1)
+    # One body, one evaluation: the same request either walks the marks or solves the legs
+    # between them (SCRUM-665), so the screen, the GPX and the CSV cannot disagree.
+    route: bool = False
 
     @model_validator(mode="after")
     def _series_needs_a_source(self) -> PlanIn:

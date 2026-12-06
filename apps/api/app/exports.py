@@ -156,14 +156,30 @@ def gpx_document(
         _track_description(plan, boat_name, course_name, change_margin),
     )
     segment = ElementTree.SubElement(track, f"{{{GPX_NAMESPACE}}}trkseg")
-    times = [plan.legs[0].started_at, *(leg.arrived_at for leg in plan.legs)]
-    for label, (_, latitude, longitude), moment in zip(labels, marks, times, strict=True):
-        point = ElementTree.SubElement(
-            segment, f"{{{GPX_NAMESPACE}}}trkpt", _coordinates(latitude, longitude)
-        )
-        # Schema order is fixed — time before name — and a schema validator does not forgive it.
-        _text(point, "time", format_time(moment))
-        _text(point, "name", label)
+    if plan.legs[0].points:
+        # A routed plan carries the line the planner chose, point by point with its own moment,
+        # and the mark it reaches at the end of each leg keeps its `WP` label. A fixed track has
+        # no points, so its legs are walked mark to mark below.
+        for leg, label in zip(plan.legs, labels[1:], strict=True):
+            for last, track_point in enumerate(leg.points):
+                point = ElementTree.SubElement(
+                    segment,
+                    f"{{{GPX_NAMESPACE}}}trkpt",
+                    _coordinates(track_point.latitude, track_point.longitude),
+                )
+                _text(point, "time", format_time(track_point.arrived_at))
+                if last == len(leg.points) - 1:
+                    _text(point, "name", label)
+    else:
+        times = [plan.legs[0].started_at, *(leg.arrived_at for leg in plan.legs)]
+        for label, (_, latitude, longitude), moment in zip(labels, marks, times, strict=True):
+            point = ElementTree.SubElement(
+                segment, f"{{{GPX_NAMESPACE}}}trkpt", _coordinates(latitude, longitude)
+            )
+            # Schema order is fixed — time before name — and a schema validator does not
+            # forgive it.
+            _text(point, "time", format_time(moment))
+            _text(point, "name", label)
 
     # A plotter does not care, but a person opening this in a text editor does.
     ElementTree.indent(root, space="  ")
@@ -305,8 +321,11 @@ def _conditions(leg: PlannedLeg) -> str:
 def _track_description(plan: Plan, boat_name: str, course_name: str, change_margin: float) -> str:
     """The provenance block: what this track is, how it was planned, and what not to trust."""
     warnings = "; ".join(plan.warnings) if plan.warnings else "none"
+    # The track is the one thing a reader must not have to guess: a routed plan's line is the
+    # one the planner found, and a fixed track's legs are chords between the marks.
+    track = "the line the planner found" if plan.legs[0].points else "the marks joined straight"
     return (
-        f"boat: {boat_name}; course: {course_name} ({plan.course_kind}); "
+        f"boat: {boat_name}; course: {course_name} ({plan.course_kind}); track: {track}; "
         f"sail-change margin: {format_number(change_margin * 100, 1)}%; "
         f"warnings: {warnings}"
     )
