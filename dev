@@ -15,6 +15,15 @@ set -eu
 
 overlay="docker compose -f compose.yaml -f compose.dev.yaml"
 
+# The stamp the images bake and the API reports: one VERSION, one commit, so the page and
+# /health cannot disagree. On the host each half computes this itself; containers have no
+# repository, so the value is passed in.
+stamp() {
+	APP_VERSION=$(cat VERSION)
+	APP_BUILD_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+	export APP_VERSION APP_BUILD_SHA
+}
+
 usage() {
 	cat <<'TEXT'
 usage: ./dev <command>
@@ -76,11 +85,11 @@ verify() {
 case "${1:-}" in
 	api) exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web) exec npm --prefix apps/web run dev ;;
-	up) exec $overlay up --build api web-dev ;;
-	watch) exec $overlay watch api web-dev ;;
+	up) stamp; exec $overlay up --build api web-dev ;;
+	watch) stamp; exec $overlay watch api web-dev ;;
 	verify) verify ;;
 	logs) exec $overlay logs -f api web-dev ;;
-	stack) exec docker compose up -d --build --wait ;;
+	stack) stamp; exec docker compose up -d --build --wait ;;
 	down) exec docker compose down ;;
 	"" | -h | --help | help) usage ;;
 	*)

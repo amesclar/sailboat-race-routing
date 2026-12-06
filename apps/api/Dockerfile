@@ -15,6 +15,13 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 
 WORKDIR /app
 
+# The build stamp Compose and CI pass in, so the image carries the commit it was built from even
+# before the runtime environment overrides it.
+ARG APP_VERSION=0.0.0
+ARG APP_BUILD_SHA=unknown
+ENV APP_VERSION=$APP_VERSION \
+    APP_BUILD_SHA=$APP_BUILD_SHA
+
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 

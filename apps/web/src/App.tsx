@@ -1,5 +1,6 @@
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
+import { APP_VERSION } from "./version";
 
 export default function App() {
   return (
@@ -17,6 +18,9 @@ export default function App() {
 
       <footer className="foot">
         <a href="/health">API health</a>
+        <span className="build" data-testid="build-version" title="Build version">
+          {APP_VERSION}
+        </span>
       </footer>
     </main>
   );

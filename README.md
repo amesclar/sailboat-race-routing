@@ -113,6 +113,15 @@ is loaded by name (`docker compose -f compose.yaml -f compose.dev.yaml`) rather 
 `compose.override.yaml`, so a plain `docker compose up` and the CI smoke test still run exactly what
 a release runs.
 
+**Build identity.** The footer prints the stamp — `VERSION`, a hyphen, the short commit, and
+`-dirty` when the tree has uncommitted changes — and `/health` reports the same string, so a
+screenshot and a health check name one build. On the host both read `VERSION` and ask git. Inside
+Compose there is no repository, so the stamp comes from `APP_VERSION` and `APP_BUILD_SHA`, which
+`./dev up`, `./dev stack` and the images workflow fill from `VERSION` and
+`git rev-parse --short HEAD`. A test keeps `VERSION`, `apps/api/pyproject.toml` and
+`apps/web/package.json` in step. Bump the patch digit in `VERSION` when a build is handed to
+someone to review; every other build is already distinguished by its hash.
+
 Without Docker at all, the two halves run on their own:
 
 ```sh
