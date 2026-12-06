@@ -94,9 +94,11 @@ Three promises, not details:
   same route, which is what makes a stored run reproducible.
 - **The grid is the answer.** Positions collapse into cells of `cell_nm` (0.1 NM by default) and the
   search tries headings `heading_step_deg` (15°) apart; both are in the request, both are in the
-  route's warnings, and a finer grid is a different answer rather than a better one. The cell rule
-  keeps the frontier a wavefront instead of a filled disc; time dominance at full resolution and the
-  20 NM budget are SCRUM-643, and the step and evaluation caps name that ticket when they are hit.
+  route's warnings, and a finer grid is a different answer rather than a better one. A cell keeps the
+  first position to arrive, compared on arrival time rather than distance still to go, which keeps the
+  frontier a wavefront instead of a filled disc; a 48 h horizon, the step horizon and the candidate
+  budget are refused with their limit named, and a 20 NM leg solves in the measured seconds the
+  tests hold.
 - **The field is held over the course.** `HeldField` is one reading everywhere; `SeriesField` samples
   a fetched forecast in time but not in place, and both say which they are, in `field` and in the
   warnings. No gridded wind or current product is built yet.

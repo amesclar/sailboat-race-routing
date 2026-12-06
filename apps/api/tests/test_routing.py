@@ -7,6 +7,7 @@ current, and a hull that cares where it points would hide the thing under test b
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -265,6 +266,7 @@ def test_a_course_that_cannot_be_linked_at_all_is_refused_by_name() -> None:
         ({"max_turn_deg": 200.0}, "between 0 and 180"),
         ({"cell_nm": 0.0}, "positive number of nautical miles"),
         ({"max_steps": 0}, "at least 1"),
+        ({"max_steps": 10000, "step_seconds": 3600.0}, "48 h"),
         ({"max_evaluations": 0}, "at least 1"),
     ],
 )
@@ -287,12 +289,38 @@ def test_positions_beyond_the_planar_step_or_identical_are_refused() -> None:
         route(START, ("Finish", 48.0, -122.0), FLAT, HeldField(CALM), starts_at=START_AT)
 
 
-def test_the_step_and_evaluation_caps_name_the_ticket_that_removes_them() -> None:
-    """A frontier that needs bounding is SCRUM-643's work, and the refusal says so."""
-    with pytest.raises(ValueError, match="SCRUM-643"):
+def test_the_step_horizon_and_evaluation_caps_are_refused_with_their_limit() -> None:
+    """Each bound names itself: no ticket to guess at, and no silent give-up either."""
+    with pytest.raises(ValueError, match="the horizon is 1 steps"):
         route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, max_steps=1)
-    with pytest.raises(ValueError, match="SCRUM-643"):
+    with pytest.raises(ValueError, match="the candidate cap is the job budget"):
         route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, max_evaluations=5)
+
+
+def test_a_pruned_frontier_returns_the_same_route_as_an_unpruned_one() -> None:
+    """The cell is a coarse grid, not a different answer: on a small fixture the routes agree."""
+    # A cell fine enough that no two candidates share one keeps every position, so nothing is
+    # dominated: the pruned search must arrive at the same point at the same moment.
+    finish = ("Finish", 48.0, -122.0 + 0.4 / (60.0 * math.cos(math.radians(48.0))))
+    pruned = route(START, finish, FLAT, HeldField(CALM), starts_at=START_AT)
+    unpruned = route(START, finish, FLAT, HeldField(CALM), starts_at=START_AT, cell_nm=1e-6)
+    assert unpruned.arrived_at == pruned.arrived_at
+    assert unpruned.distance_nm == pruned.distance_nm
+    assert unpruned.points == pruned.points
+    assert any("dominated" in warning for warning in pruned.warnings)
+
+
+def test_a_twenty_mile_leg_solves_inside_the_runtime_budget() -> None:
+    """The acceptance budget: 20 NM inside the documented seconds, on this grid, measured."""
+    finish = ("Finish", 48.0, -122.0 + 20.0 / (60.0 * math.cos(math.radians(48.0))))
+    started = time.perf_counter()
+    result = route(START, finish, FLAT, HeldField(CALM), starts_at=START_AT)
+    elapsed = time.perf_counter() - started
+    assert elapsed < 30.0, f"a 20 NM leg took {elapsed:.1f} s, past the documented 30 s"
+    # One node per cell is the memory bound the pruned frontier carries, so the candidates the
+    # expansion evaluated are the thing a long leg multiplies.
+    assert result.candidates < 2_000_000
+    assert result.points[-1].longitude == pytest.approx(finish[2])
 
 
 def test_a_single_heading_search_still_reaches_a_mark_dead_ahead() -> None:
