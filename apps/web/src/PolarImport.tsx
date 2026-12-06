@@ -72,6 +72,14 @@ async function importPolar(url: string, payload: unknown): Promise<PolarSet> {
   return (await response.json()) as PolarSet;
 }
 
+const NOTE = "m-0 max-w-[60ch] text-sm text-muted";
+const LABEL = "flex flex-col gap-1 text-sm text-muted";
+const INPUT =
+  "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
+const ACCENT_BUTTON =
+  "cursor-pointer self-start rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] " +
+  "py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
+
 export function PolarImport({
   boatId,
   disabled = false,
@@ -139,17 +147,22 @@ export function PolarImport({
   const header = Number(headerRow);
 
   return (
-    <form className="polar-import" onSubmit={submit} aria-label="Import a polar">
-      <h3>Import a polar</h3>
-      <p className="polar-note">
+    <form
+      className="flex flex-col gap-3 rounded-[0.6rem] border border-dashed border-hairline p-[0.9rem]"
+      onSubmit={submit}
+      aria-label="Import a polar"
+    >
+      <h3 className="m-0 text-base font-bold">Import a polar</h3>
+      <p className={NOTE}>
         A CSV or Excel table of boatspeed by true wind angle and true wind speed. Say which row holds
         the wind speeds and which column holds the angles; the rest of the grid is read from there.
       </p>
 
-      <label>
+      <label className={LABEL}>
         File
         <input
           type="file"
+          className={INPUT}
           accept=".csv,.xlsx"
           onChange={choose}
           disabled={disabled || busy}
@@ -158,35 +171,46 @@ export function PolarImport({
       </label>
 
       {upload?.preview.length ? (
-        <ol className="polar-preview" data-testid="polar-preview">
+        <ol
+          className="m-0 list-none overflow-x-auto rounded-lg bg-chart px-3 py-2 text-xs"
+          data-testid="polar-preview"
+        >
           {upload.preview.map((line, index) => (
-            <li key={`${index}-${line}`} className={index === header ? "polar-preview-head" : ""}>
-              <span className="polar-preview-number">row {index}</span> <code>{line}</code>
+            <li
+              key={`${index}-${line}`}
+              className={index === header ? "whitespace-nowrap text-accent" : "whitespace-nowrap text-muted"}
+              data-testid={index === header ? "polar-preview-head" : undefined}
+            >
+              <span className="inline-block w-[3.6rem] opacity-70">row {index}</span>{" "}
+              <code>{line}</code>
             </li>
           ))}
         </ol>
       ) : null}
 
-      <div className="polar-import-fields">
-        <label>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+        <label className={LABEL}>
           Name
           <input
+            className={INPUT}
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="ORC certificate 2025"
           />
         </label>
-        <label>
+        <label className={LABEL}>
           Source
           <input
+            className={INPUT}
             value={source}
             onChange={(event) => setSource(event.target.value)}
             placeholder="where this table came from, and when"
           />
         </label>
-        <label>
+        <label className={LABEL}>
           Confidence
           <select
+            className={INPUT}
             value={confidence}
             onChange={(event) => setConfidence(event.target.value as Confidence)}
           >
@@ -197,19 +221,21 @@ export function PolarImport({
             ))}
           </select>
         </label>
-        <label>
+        <label className={LABEL}>
           Header row
           <input
             type="number"
+            className={INPUT}
             min={0}
             value={headerRow}
             onChange={(event) => setHeaderRow(event.target.value)}
           />
         </label>
-        <label>
+        <label className={LABEL}>
           TWA column
           <input
             type="number"
+            className={INPUT}
             min={0}
             value={twaColumn}
             onChange={(event) => setTwaColumn(event.target.value)}
@@ -217,12 +243,16 @@ export function PolarImport({
         </label>
       </div>
 
-      <p className="polar-note">
+      <p className={NOTE}>
         Row and column are counted from zero. Only the importer knows whether a table was measured,
         so the confidence you pick is stored as-is and shown with every speed.
       </p>
 
-      <button type="submit" disabled={disabled || busy || upload === null}>
+      <button
+        type="submit"
+        className={ACCENT_BUTTON}
+        disabled={disabled || busy || upload === null}
+      >
         Import polar
       </button>
     </form>

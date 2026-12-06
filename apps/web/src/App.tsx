@@ -66,9 +66,9 @@ export default function App() {
 
   if (phone) {
     return (
-      <main className="shell phone-shell">
-        <h1>Sailboat race routing</h1>
-        <p className="phone-notice" role="status">
+      <main className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-sea px-6 py-8 text-center">
+        <h1 className="m-0 text-[1.4rem] font-bold tracking-[-0.01em]">Sailboat race routing</h1>
+        <p className="m-0 max-w-[26rem] text-ink" role="status">
           Route planning on phones is not currently supported. Please use a tablet or laptop.
         </p>
       </main>
@@ -76,43 +76,61 @@ export default function App() {
   }
 
   return (
-    <div className="shell">
-      <header className="top-bar">
-        <h1 className="brand">Sailboat race routing</h1>
+    <div className="fixed inset-0 flex flex-col bg-sea">
+      <header className="fixed top-0 right-0 left-0 z-[4] flex items-center gap-3 border-b border-hairline bg-chart-fixed px-[0.9rem] py-2 backdrop-blur-[6px]">
+        <h1 className="m-0 text-base font-bold tracking-[-0.01em] whitespace-nowrap">Sailboat race routing</h1>
         <input
           type="search"
-          className="top-search"
+          className="w-48 rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.3rem] font-[inherit] text-[0.85rem] text-ink"
           aria-label="Location search"
           placeholder="Search a place"
           title={NOT_WIRED}
           disabled
         />
-        <div className="layer-toggle" role="group" aria-label="Weather layer">
-          <button type="button" aria-pressed="true" title={NOT_WIRED} disabled>
+        <div className="flex gap-1" role="group" aria-label="Weather layer">
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink aria-pressed:border-accent aria-pressed:text-accent disabled:cursor-default disabled:opacity-55"
+            aria-pressed="true"
+            title={NOT_WIRED}
+            disabled
+          >
             Wind
           </button>
-          <button type="button" aria-pressed="false" title={NOT_WIRED} disabled>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink aria-pressed:border-accent aria-pressed:text-accent disabled:cursor-default disabled:opacity-55"
+            aria-pressed="false"
+            title={NOT_WIRED}
+            disabled
+          >
             Currents
           </button>
         </div>
-        <label className="model-pick">
+        <label className="flex items-center gap-[0.4rem] text-[0.75rem] text-muted">
           Model
-          <select aria-label="Model" title={NOT_WIRED} defaultValue="best_match" disabled>
+          <select
+            className="rounded-[0.4rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+            aria-label="Model"
+            title={NOT_WIRED}
+            defaultValue="best_match"
+            disabled
+          >
             <option value="best_match">Open-Meteo (Best Match)</option>
           </select>
         </label>
-        <div className="top-actions">
+        <div className="ml-auto flex items-center gap-3">
           {feedback ? (
-            <a className="feedback" href={feedback}>
+            <a className="whitespace-nowrap text-sm text-accent" href={feedback}>
               Send feedback
             </a>
           ) : null}
-          <span className="build" data-testid="build-version" title="Build version">
+          <span className="font-mono text-[0.8rem] text-muted" data-testid="build-version" title="Build version">
             {build}
           </span>
           <button
             type="button"
-            className="drawer-toggle"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
             aria-label="Panels"
             aria-expanded={drawerOpen}
             aria-controls="route-panels"
@@ -123,7 +141,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            className="icon-button"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
             aria-label="Settings"
             aria-haspopup="dialog"
             aria-expanded={showSettings}
@@ -143,15 +161,21 @@ export default function App() {
         <PolarView />
       </RunPage>
 
-      <footer className="time-bar" aria-label="Forecast time">
-        <div className="steps" role="group" aria-label="Forecast steps">
+      <footer className="fixed right-0 bottom-0 left-0 z-[4] flex flex-wrap items-center gap-3 border-t border-hairline bg-chart-fixed px-[0.9rem] py-[0.4rem]" aria-label="Forecast time">
+        <div className="flex gap-[0.3rem]" role="group" aria-label="Forecast steps">
           {STEPS.map((step) => (
-            <button type="button" key={step} title={NOT_WIRED} disabled>
+            <button
+              type="button"
+              className="rounded-[0.4rem] border border-hairline bg-transparent px-[0.55rem] py-1 font-[inherit] text-[0.78rem] text-ink disabled:cursor-default disabled:opacity-55"
+              key={step}
+              title={NOT_WIRED}
+              disabled
+            >
               {step}
             </button>
           ))}
         </div>
-        <p className="time-note">
+        <p className="m-0 text-[0.75rem] text-muted">
           Model run and map time are not wired yet (SCRUM-693). Showing: now.
         </p>
       </footer>

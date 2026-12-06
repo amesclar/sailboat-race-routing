@@ -28,25 +28,26 @@ export function ConditionsForm({
 
   return (
     <form
-      className="conditions-form"
+      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
       aria-label="Conditions"
       onSubmit={(event) => {
         event.preventDefault();
         onPlan();
       }}
     >
-      <div className="panel-head">
-        <h2>Conditions</h2>
-        <p className="panel-note">
+      <div>
+        <h2 className="m-0 text-xl font-bold">Conditions</h2>
+        <p className="m-0 max-w-[60ch] text-sm text-muted">
           One wind and one current for the whole leg, the way a forecast is read at the start.
           Fetch them for the first mark, or type them.
         </p>
       </div>
 
-      <div className="conditions-grid">
-        <label>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Wind from, °
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="number"
             min={0}
             max={359}
@@ -54,9 +55,10 @@ export function ConditionsForm({
             onChange={(event) => set({ windFrom: event.target.value })}
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Wind, kn
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="number"
             min={1}
             step="0.5"
@@ -64,9 +66,10 @@ export function ConditionsForm({
             onChange={(event) => set({ windKnots: event.target.value })}
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Current set, °
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="number"
             min={0}
             max={359}
@@ -74,9 +77,10 @@ export function ConditionsForm({
             onChange={(event) => set({ currentSet: event.target.value })}
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Current, kn
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="number"
             min={0}
             step="0.1"
@@ -84,25 +88,28 @@ export function ConditionsForm({
             onChange={(event) => set({ currentDrift: event.target.value })}
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Start date
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="date"
             value={value.startDate}
             onChange={(event) => set({ startDate: event.target.value })}
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Start time
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="time"
             value={value.startTime}
             onChange={(event) => set({ startTime: event.target.value })}
           />
         </label>
-        <label className="margin-field">
+        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
           Sail-change margin, %
           <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
             type="number"
             min={0}
             max={99}
@@ -113,14 +120,15 @@ export function ConditionsForm({
         </label>
       </div>
 
-      <p className="panel-note">
+      <p className="m-0 max-w-[60ch] text-sm text-muted">
         A sail changes only when the candidate beats the one in force by more than this, so two rules
         a hundredth of a knot apart do not flap on every leg. {Number.isFinite(margin) ? margin : 0}
         % here is {(Number(value.marginPercent) / 100).toFixed(3)} in the request.
       </p>
 
-      <div className="conditions-actions">
+      <div>
         <button
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
           type="button"
           data-testid="fetch-conditions"
           disabled={busy || !canFetch}
@@ -128,17 +136,19 @@ export function ConditionsForm({
         >
           Fetch wind and current
         </button>
-        <button type="submit" disabled={busy || !canPlan}>
+        <button
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+          type="submit" disabled={busy || !canPlan}>
           Plan the leg
         </button>
       </div>
 
       {provenance ? (
-        <p className="panel-note" data-testid="conditions-provenance">
+        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="conditions-provenance">
           {provenance}
         </p>
       ) : (
-        <p className="panel-note" data-testid="conditions-provenance">
+        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="conditions-provenance">
           Illustrative — hand-entered, with no source and no timestamp.
         </p>
       )}

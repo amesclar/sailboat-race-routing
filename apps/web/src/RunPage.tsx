@@ -334,7 +334,7 @@ export function RunPage({
   return (
     <>
       {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
-      <div className="chart-layer" role="group" aria-label="Course chart">
+      <div className="fixed inset-0 z-0" role="group" aria-label="Course chart">
         <CourseMap
           course={course}
           picking={pickingIndex !== null}
@@ -371,19 +371,19 @@ export function RunPage({
       */}
       <aside
         id="route-panels"
-        className={drawerOpen ? "drawer is-open" : "drawer"}
+        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex w-[min(30rem,46vw)] flex-col gap-4 overflow-y-auto border-l border-hairline bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] ${drawerOpen ? "visible translate-x-0" : "invisible translate-x-full"}`}
         aria-label="Route planning panels"
         data-testid="drawer"
         inert={!drawerOpen}
       >
-        <div className="drawer-head">
-          <h2>Route planning</h2>
-          <a className="health-link" href="/health">
+        <div className="flex items-center gap-3">
+          <h2 className="m-0 text-base font-bold">Route planning</h2>
+          <a className="ml-auto text-[0.78rem] text-accent" href="/health">
             API health
           </a>
           <button
             type="button"
-            className="icon-button"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
             aria-label="Close panels"
             data-testid="close-drawer"
             onClick={onCloseDrawer}
@@ -392,20 +392,23 @@ export function RunPage({
           </button>
         </div>
 
-    <section className="run-page" aria-label="Run page">
+    <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">
       {error ? (
-        <p className="panel-error" role="alert">
+        <p className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink" role="alert">
           {error}
         </p>
       ) : null}
 
-      <section className="setup-form" aria-label="Boat">
-        <div className="panel-head">
-          <h2>Boat</h2>
+      <section
+        className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
+        aria-label="Boat"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="m-0 text-xl font-bold">Boat</h2>
           {boats.length > 0 ? (
             <button
               type="button"
-              className="link-button"
+              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
               disabled={busy}
               data-testid="show-boat-form"
               onClick={() => setAddingBoat(true)}
@@ -414,13 +417,14 @@ export function RunPage({
             </button>
           ) : null}
         </div>
-        <p className="panel-note">
+        <p className="m-0 max-w-[60ch] text-sm text-muted">
           The hull the polar is estimated from. The J/120 values are the class boat.
         </p>
         {boats.length > 0 ? (
-          <label>
+          <label className="flex max-w-[22rem] flex-col gap-1 text-[0.8rem] text-muted">
             Boat
             <select
+              className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
               aria-label="Boat"
               data-testid="select-boat"
               value={boatId ?? ""}
@@ -437,41 +441,46 @@ export function RunPage({
         ) : null}
         {boats.length === 0 || addingBoat ? (
           <form
+            className="flex flex-col gap-3"
             aria-label="New boat"
             onSubmit={(event) => {
               event.preventDefault();
               createBoat();
             }}
           >
-          <div className="setup-grid">
-            <label>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Name
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 value={boatForm.name}
                 onChange={(event) => setBoatForm({ ...boatForm, name: event.target.value })}
               />
             </label>
-            <label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               LOA, {lengthUnit(units)}
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
                 step="0.01"
                 value={boatForm.loa}
                 onChange={(event) => setBoatForm({ ...boatForm, loa: event.target.value })}
               />
             </label>
-            <label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Beam, {lengthUnit(units)}
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
                 step="0.01"
                 value={boatForm.beam}
                 onChange={(event) => setBoatForm({ ...boatForm, beam: event.target.value })}
               />
             </label>
-            <label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Draft, {lengthUnit(units)}
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
                 step="0.01"
                 value={boatForm.draft}
@@ -479,13 +488,19 @@ export function RunPage({
               />
             </label>
           </div>
-          <div className="course-actions">
-            <button type="submit" disabled={busy} data-testid="create-boat-run">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+              disabled={busy}
+              data-testid="create-boat-run"
+            >
               Save the boat
             </button>
             {boats.length > 0 ? (
               <button
                 type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
                 disabled={busy}
                 data-testid="cancel-boat"
                 onClick={() => setAddingBoat(false)}
@@ -501,6 +516,7 @@ export function RunPage({
       {boats.length > 0 && polars.length === 0 ? (
         <button
           type="button"
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
           disabled={busy}
           data-testid="seed-polar-run"
           onClick={() => void seedPolar()}
@@ -510,41 +526,49 @@ export function RunPage({
       ) : null}
 
       {leg === null && boats.length > 0 ? (
-        <form
-          className="setup-form"
-          aria-label="Race"
+                  <form
+            className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
+            aria-label="Race"
           onSubmit={(event) => {
             event.preventDefault();
             createRace();
           }}
         >
-          <h2>Race</h2>
-          <p className="panel-note">One leg to plan. The course is drawn below.</p>
-          <div className="setup-grid">
-            <label>
+          <h2 className="my-[0.83em] text-2xl font-bold">Race</h2>
+          <p className="m-0 max-w-[60ch] text-sm text-muted">One leg to plan. The course is drawn below.</p>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Race
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 value={raceForm.name}
                 onChange={(event) => setRaceForm({ ...raceForm, name: event.target.value })}
               />
             </label>
-            <label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Date
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="date"
                 value={raceForm.date}
                 onChange={(event) => setRaceForm({ ...raceForm, date: event.target.value })}
               />
             </label>
-            <label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Leg
               <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 value={raceForm.leg}
                 onChange={(event) => setRaceForm({ ...raceForm, leg: event.target.value })}
               />
             </label>
           </div>
-          <button type="submit" disabled={busy} data-testid="create-race">
+          <button
+            type="submit"
+            className="cursor-pointer self-start rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+            disabled={busy}
+            data-testid="create-race"
+          >
             Save the race
           </button>
         </form>
@@ -552,13 +576,13 @@ export function RunPage({
 
       {leg !== null ? (
         <>
-          <p className="run-headline">
+          <p className="m-0 text-muted">
             Planning <strong>{leg.name}</strong>
             {polar ? (
               <>
                 {" "}
                 with{" "}
-                <span className="polar-badge" data-testid="run-polar">
+                <span className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent" data-testid="run-polar">
                   {polar.confidence === "measured"
                     ? "measured polar"
                     : `${polar.confidence} polar — not verified`}
@@ -568,24 +592,25 @@ export function RunPage({
             .
           </p>
 
-          <div className="run-grid">
-            <div className="run-column">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5">
+            <div className="flex min-w-0 flex-col gap-4">
               <CoursePanel
                 course={course}
                 distanceNm={courseDistanceNm(course)}
                 onChange={changeCourse}
                 disabled={busy}
               />
-              <div className="course-actions">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
+                  className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
                   disabled={busy}
                   onClick={() => changeCourse(sampleCourse())}
                   data-testid="sample-course"
                 >
                   Start from the sample course
                 </button>
-                <span className="panel-note">
+                <span className="m-0 max-w-[60ch] text-sm text-muted">
                   {course.length > 0
                     ? `Marks ${labels(course.length).join(", ")}.`
                     : "No marks drawn yet."}
@@ -616,7 +641,7 @@ export function RunPage({
                 canFetch={course.length > 0}
               />
               {report ? <ConditionsPanel report={report} /> : null}
-              <label className="panel-note">
+              <label className="m-0 max-w-[60ch] text-sm text-muted">
                 <input
                   type="checkbox"
                   checked={routed}
@@ -629,7 +654,7 @@ export function RunPage({
               </label>
             </div>
 
-            <div className="run-column">
+            <div className="flex min-w-0 flex-col gap-4">
               {plan ? (
                 <Schedule
                   plan={plan}
@@ -640,7 +665,7 @@ export function RunPage({
                   onExport={(format) => void exportPlan(format)}
                 />
               ) : (
-                <p className="panel-empty">
+                <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
                   Plan the leg to see the schedule beside the track. Nothing is saved until then:
                   the plan is computed from the course and the conditions you set here.
                 </p>

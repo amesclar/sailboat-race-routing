@@ -26,44 +26,78 @@ export function CoursePanel({
   };
 
   return (
-    <section className="course-panel" aria-label="Course">
-      <div className="panel-head">
-        <h2>Course</h2>
-        <p className="panel-note">
+    <section
+      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
+      aria-label="Course"
+    >
+      <div>
+        <h2 className="m-0 text-xl font-bold">Course</h2>
+        <p className="m-0 max-w-[60ch] text-sm text-muted">
           Click the water to add a mark, drag it to move it, or type its position.{" "}
           {course.length} mark{course.length === 1 ? "" : "s"} · {distanceNm.toFixed(2)} nm.
         </p>
       </div>
 
       {course.length === 0 ? (
-        <p className="panel-empty">
+        <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
           No marks yet. Start from the sample course, add one below, or click the map.
         </p>
       ) : (
-        <table className="waypoint-table">
+        <table className="w-full border-collapse text-[0.85rem] tabular-nums">
           <thead>
             <tr>
-              <th scope="col">WP</th>
-              <th scope="col">Mark</th>
-              <th scope="col">Latitude</th>
-              <th scope="col">Longitude</th>
-              <th scope="col" aria-label="Remove" />
+              <th
+                scope="col"
+                className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-[0.75rem] font-medium uppercase tracking-[0.04em] text-muted"
+              >
+                WP
+              </th>
+              <th
+                scope="col"
+                className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-[0.75rem] font-medium uppercase tracking-[0.04em] text-muted"
+              >
+                Mark
+              </th>
+              <th
+                scope="col"
+                className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-[0.75rem] font-medium uppercase tracking-[0.04em] text-muted"
+              >
+                Latitude
+              </th>
+              <th
+                scope="col"
+                className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-[0.75rem] font-medium uppercase tracking-[0.04em] text-muted"
+              >
+                Longitude
+              </th>
+              <th
+                scope="col"
+                aria-label="Remove"
+                className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-[0.75rem] font-medium uppercase tracking-[0.04em] text-muted"
+              />
             </tr>
           </thead>
           <tbody>
             {course.map((waypoint, index) => (
               <tr key={`${index}-${waypoint.name}`}>
-                <th scope="row">{frames[index]}</th>
-                <td>
+                <th
+                  scope="row"
+                  className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top"
+                >
+                  {frames[index]}
+                </th>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   <input
+                    className="w-full min-w-[5.5rem] rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.25rem] font-[inherit] text-ink"
                     aria-label={`Name of ${frames[index]}`}
                     value={waypoint.name}
                     disabled={disabled}
                     onChange={(event) => edit(index, { name: event.target.value })}
                   />
                 </td>
-                <td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   <input
+                    className="w-full min-w-[5.5rem] rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.25rem] font-[inherit] text-ink"
                     type="number"
                     step="0.0001"
                     min={-90}
@@ -76,8 +110,9 @@ export function CoursePanel({
                     }
                   />
                 </td>
-                <td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   <input
+                    className="w-full min-w-[5.5rem] rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.25rem] font-[inherit] text-ink"
                     type="number"
                     step="0.0001"
                     min={-180}
@@ -90,10 +125,10 @@ export function CoursePanel({
                     }
                   />
                 </td>
-                <td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   <button
                     type="button"
-                    className="link-button"
+                    className="cursor-pointer border-none bg-transparent px-[0.3rem] py-[0.2rem] font-[inherit] text-muted underline disabled:cursor-default disabled:opacity-50"
                     disabled={disabled}
                     aria-label={`Delete ${frames[index]}`}
                     onClick={() => remove(index)}
@@ -107,9 +142,10 @@ export function CoursePanel({
         </table>
       )}
 
-      <div className="course-actions">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
           disabled={disabled}
           onClick={() => onChange(addWaypoint(course, nextWaypoint(course)))}
         >

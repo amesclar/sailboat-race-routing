@@ -1,6 +1,10 @@
 // The polar curve, drawn by hand: one line per true wind speed, boatspeed up the y axis and true
 // wind angle along the x axis. No chart library — the plot is a few polylines and the labels are
 // the part that matters, because a predicted speed is only as good as the table it came from.
+//
+// The SVG marks are styled with utilities: `stroke-*`/`fill-*` carry the token colours, and the
+// widths and the dash pattern are arbitrary properties (`[stroke-width:2]`, `[stroke-dasharray:4_4]`)
+// because a utility silently dropped from the build would change the drawing without an error.
 
 export type PolarPoint = {
   twa_deg: number;
@@ -20,6 +24,9 @@ const HEIGHT = 360;
 const PAD = { top: 16, right: 56, bottom: 44, left: 52 };
 
 const ANGLES = [0, 30, 60, 90, 120, 150, 180];
+
+const GRID = "stroke-hairline [stroke-width:1]";
+const TICK = "fill-muted text-[11px]";
 
 /** Group the points into one ascending curve per true wind speed. */
 function curves(points: PolarPoint[]): { tws: number; points: PolarPoint[] }[] {
@@ -57,7 +64,7 @@ export function PolarChart({
 
   return (
     <svg
-      className="polar-chart"
+      className="h-auto w-full rounded-lg bg-chart"
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       role="img"
       aria-label="Boat speed by true wind angle and true wind speed"
@@ -70,9 +77,9 @@ export function PolarChart({
             x2={WIDTH - PAD.right}
             y1={y(speed)}
             y2={y(speed)}
-            className="polar-grid"
+            className={GRID}
           />
-          <text x={PAD.left - 8} y={y(speed) + 4} textAnchor="end" className="polar-tick">
+          <text x={PAD.left - 8} y={y(speed) + 4} textAnchor="end" className={TICK}>
             {speed}
           </text>
         </g>
@@ -85,22 +92,27 @@ export function PolarChart({
             x2={x(angle)}
             y1={PAD.top}
             y2={HEIGHT - PAD.bottom}
-            className="polar-grid"
+            className={GRID}
           />
-          <text x={x(angle)} y={HEIGHT - PAD.bottom + 16} textAnchor="middle" className="polar-tick">
+          <text x={x(angle)} y={HEIGHT - PAD.bottom + 16} textAnchor="middle" className={TICK}>
             {angle}°
           </text>
         </g>
       ))}
 
-      <text x={(WIDTH + PAD.left - PAD.right) / 2} y={HEIGHT - 6} textAnchor="middle" className="polar-axis">
+      <text
+        x={(WIDTH + PAD.left - PAD.right) / 2}
+        y={HEIGHT - 6}
+        textAnchor="middle"
+        className={TICK}
+      >
         true wind angle
       </text>
       <text
         x={12}
         y={PAD.top + 4}
         textAnchor="start"
-        className="polar-axis"
+        className={TICK}
         transform={`rotate(-90 12 ${PAD.top + 4})`}
       >
         boatspeed, kn
@@ -111,12 +123,16 @@ export function PolarChart({
         const last = curve[curve.length - 1];
         return (
           <g key={`curve-${tws}`}>
-            <polyline className="polar-curve" points={path} data-testid={`polar-curve-${tws}`} />
+            <polyline
+              className="fill-none stroke-accent [stroke-linejoin:round] [stroke-width:2]"
+              points={path}
+              data-testid={`polar-curve-${tws}`}
+            />
             {last ? (
               <text
                 x={x(last.twa_deg) + 6}
                 y={y(last.speed_knots) + 4}
-                className="polar-tws"
+                className="fill-accent text-[10px]"
                 data-testid={`polar-tws-${tws}`}
               >
                 {tws} kn
@@ -133,10 +149,15 @@ export function PolarChart({
             x2={x(selected.twa)}
             y1={PAD.top}
             y2={HEIGHT - PAD.bottom}
-            className="polar-guide"
+            className="stroke-ink [stroke-dasharray:4_4] [stroke-width:1]"
           />
           {typeof selected.speed === "number" ? (
-            <circle cx={x(selected.twa)} cy={y(selected.speed)} r={4} className="polar-point" />
+            <circle
+              cx={x(selected.twa)}
+              cy={y(selected.speed)}
+              r={4}
+              className="fill-ink"
+            />
           ) : null}
         </g>
       ) : null}

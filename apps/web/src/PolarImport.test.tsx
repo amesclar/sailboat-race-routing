@@ -195,10 +195,14 @@ describe("PolarImport", () => {
     const preview = await screen.findByTestId("polar-preview");
     expect(preview).toHaveTextContent("TWA/TWS,4,6,8");
     expect(preview.querySelectorAll("li")).toHaveLength(3);
-    expect(preview.querySelector(".polar-preview-head")).toHaveTextContent("row 0");
+    expect(preview.querySelector('[data-testid="polar-preview-head"]')).toHaveTextContent(
+      "row 0",
+    );
 
     fireEvent.change(screen.getByLabelText(/header row/i), { target: { value: "1" } });
-    expect(preview.querySelector(".polar-preview-head")).toHaveTextContent("row 1");
+    expect(preview.querySelector('[data-testid="polar-preview-head"]')).toHaveTextContent(
+      "row 1",
+    );
   });
 
   it("keeps the import disabled until a file is chosen", async () => {
