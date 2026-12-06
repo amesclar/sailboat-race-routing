@@ -13,9 +13,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.evaluate import Conditions
+from app.evaluate import DEFAULT_RULES, Conditions
 from app.polars import PolarTable
-from app.routing import HeldField, Route, SeriesField, route
+from app.routing import HeldField, Route, SeriesField, route, route_course
 from app.weather import CurrentSample, WindSample, conditions_series
 
 START_AT = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
@@ -30,6 +30,9 @@ FLAT = PolarTable.from_points(
 
 # A northerly at 10 knots, no current: the beam reach the detail below is measured on.
 CALM = Conditions(wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0)
+
+# A mark on the same line as the others: the second leg of a three-mark course is beam-on too.
+MIDDLE = ("Middle", 48.0, -121.975)
 
 
 def candidates_sentence(warnings: tuple[str, ...]) -> int:
@@ -330,3 +333,91 @@ def test_a_single_heading_search_still_reaches_a_mark_dead_ahead() -> None:
     )
     assert result.points[-1].longitude == pytest.approx(FINISH[2])
     assert result.steps >= 1
+
+
+def test_a_sail_factor_scales_the_boatspeed() -> None:
+    """The sail reaches the router as a factor, so the line changes with the sail."""
+    plain = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    fast = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, sail_factor=2.0)
+
+    assert fast.arrived_at < plain.arrived_at
+    assert fast.duration_seconds < plain.duration_seconds
+
+
+def test_a_course_is_solved_leg_by_leg_with_an_arrival_at_each_mark() -> None:
+    """The acceptance path: a leg per mark pair, a sail per leg, and arrivals that only advance."""
+    result = route_course(
+        [START, MIDDLE, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    )
+
+    assert [leg.index for leg in result.legs] == [1, 2]
+    assert [(leg.from_waypoint, leg.to_waypoint) for leg in result.legs] == [
+        ("WP01", "WP02"),
+        ("WP02", "WP03"),
+    ]
+    assert all(leg.sail for leg in result.legs)
+    # The second leg starts inside the water the first one arrives in, not at the gun.
+    assert result.legs[1].started_at == result.legs[0].arrived_at
+    assert result.legs[0].arrived_at < result.legs[1].arrived_at
+    assert result.arrived_at == result.legs[1].arrived_at
+    assert result.distance_nm == pytest.approx(sum(leg.distance_nm for leg in result.legs))
+    # Both legs are the same beam reach, so the sail in force earns both and nothing changes.
+    assert result.legs[0].sail == result.legs[1].sail
+    assert result.steps == sum(leg.steps for leg in result.legs)
+    assert result.candidates == sum(leg.candidates for leg in result.legs)
+
+
+def test_a_favourable_band_changes_the_path_of_the_leg_between_marks() -> None:
+    """Acceptance: a favourable against adverse current changes the line between the marks."""
+    favour = route_course(
+        [START, FINISH],
+        FLAT,
+        Patch(set_deg=90.0, drift=2.0, west_nm=0.6, east_nm=1.4, south_nm=0.1, north_nm=0.5),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+    )
+    against = route_course(
+        [START, FINISH],
+        FLAT,
+        Patch(set_deg=270.0, drift=2.0, west_nm=0.6, east_nm=1.4, south_nm=-0.2, north_nm=0.2),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+    )
+
+    assert favour.duration_seconds < against.duration_seconds
+    assert favour.legs[0].points != against.legs[0].points
+
+
+def test_a_course_needs_two_marks_and_a_crossover_table() -> None:
+    """A leg needs two ends and a sail, and each refusal is one sentence naming what is missing."""
+    with pytest.raises(ValueError, match="at least two marks"):
+        route_course([START], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT)
+    with pytest.raises(ValueError, match="crossover table is empty"):
+        route_course([START, FINISH], FLAT, HeldField(CALM), (), starts_at=START_AT)
+    with pytest.raises(ValueError, match="sail factor"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, sail_factor=0.0)
+    with pytest.raises(ValueError, match="change margin"):
+        route_course(
+            [START, FINISH],
+            FLAT,
+            HeldField(CALM),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            change_margin=1.0,
+        )
+
+
+def test_an_unverified_course_and_fetched_conditions_are_named_on_the_course() -> None:
+    """The course, not each leg, carries the sentence a reader needs to distrust the whole plan."""
+    result = route_course(
+        [START, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        course_kind="official",
+        conditions_note="conditions: fetched from Open-Meteo HRRR",
+    )
+
+    assert any("the course is official" in warning for warning in result.warnings)
+    assert "conditions: fetched from Open-Meteo HRRR" in result.warnings

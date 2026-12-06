@@ -612,7 +612,8 @@ class RouteIn(BaseModel):
     `conditions` is the reading at the gun; `conditions_series`, when sent, is the fetched series
     the router samples at each step instead. The search settings are the caller's because the grid
     is the answer's resolution: a coarser cell is a faster answer to a different question, and the
-    route says which one it gave.
+    route says which one it gave. `change_margin` is the crossover table's change penalty, so the
+    sail a leg is given cannot flap between two rules a hundredth of a knot apart.
     """
 
     course_id: int
@@ -627,6 +628,7 @@ class RouteIn(BaseModel):
     max_turn_deg: float = Field(default=90.0, ge=0, le=180)
     cell_nm: float = Field(default=0.1, gt=0, le=5)
     max_steps: int = Field(default=600, ge=1, le=10000)
+    change_margin: float = Field(default=0.02, ge=0, lt=1)
     name: str | None = Field(default=None, max_length=120)
 
     @model_validator(mode="after")
@@ -655,12 +657,34 @@ class RoutePointOut(BaseModel):
     outside_range: bool
 
 
+class RouteLegOut(BaseModel):
+    """One leg of a routed course: the marks it joins, the sail, and the line it was found on.
+
+    `from_waypoint`/`to_waypoint` are the `WP01..WPn` labels of the course in order, the same ones
+    the map, the plan's GPX and the CSV use, so a leg cannot be named one way on screen and another
+    way in the file. `points` keep the reading that put each position there.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    sail: str
+    started_at: datetime
+    arrived_at: datetime
+    distance_nm: float
+    duration_seconds: float
+    points: list[RoutePointOut]
+    warnings: list[str]
+
+
 class RouteOut(BaseModel):
     """The route, its totals, and every reason not to trust it as an exact answer."""
 
     course_kind: str
     field: str
-    points: list[RoutePointOut]
+    legs: list[RouteLegOut]
     distance_nm: float
     duration_seconds: float
     arrived_at: datetime

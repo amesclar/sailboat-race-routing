@@ -1,8 +1,9 @@
 # The isochrone router
 
-SCRUM-642, the first of the three pieces the epic's tenth increment (SCRUM-601) was split into. The
-fixed-track evaluator answers what a known track costs; the router answers where the track should go.
-This page records what the first piece decides, so nobody has to read the expansion loop to find out.
+SCRUM-642 and SCRUM-644, two of the three pieces the epic's tenth increment (SCRUM-601) was split
+into; the third is SCRUM-643's bounded frontier. The fixed-track evaluator answers what a known track
+costs; the router answers where the track should go. This page records what these pieces decide, so
+nobody has to read the expansion loop to find out.
 
 ## What it does
 
@@ -14,13 +15,14 @@ ground vector, and the position moves along it — so the line bends where the w
 first frontier to reach the finish gives the route: the chain of positions back to the start, each
 carrying the heading, true wind angle and speed that put it there.
 
-`POST /v1/legs/<leg>/routes` runs it between the first and the last mark of a confirmed course and
-saves the answer as a run whose `pins` carry the grid, the path and every warning, so the result and
-the inputs stay together. Its `route.inputs` block is the other half: the start moment, the wind and
-current vector, the search settings, and a posted series hour by hour with its provenance — because a
-prose description of the weather is not a number a replay can use, and fetching the series again would
-answer from a forecast that has moved since. A course with marks in between gets a warning naming
-them: solving a leg through every mark in order is SCRUM-644.
+`POST /v1/legs/<leg>/routes` solves a confirmed course mark to mark: each leg is the same expansion
+run from the arrival of the leg before it, so the second leg is searched in the water the first one
+arrives in rather than at the gun. It saves the answer as a run whose `pins` carry the grid, the path,
+the sail of each leg and every warning, so the result and the inputs stay together. Its
+`route.inputs` block is the other half: the start moment, the wind and current vector, the search
+settings, the change penalty, and a posted series hour by hour with its provenance — because a prose
+description of the weather is not a number a replay can use, and fetching the series again would
+answer from a forecast that has moved since.
 
 ## The four decisions
 
@@ -34,6 +36,18 @@ them: solving a leg through every mark in order is SCRUM-644.
 Measured on the fixtures: a 20 NM leg solves in about five seconds on the free VM, inside the 30 s
 budget the tests hold, and the cell keeps the frontier at one node per place rather than filling the
 disc.
+
+## The leg-by-leg schedule (SCRUM-644)
+
+`route_course` walks the marks in order, one leg per pair, each solved by the same expansion from the
+arrival of the leg before it. Each leg gets one sail from the editable crossover table, chosen for the
+leg's own bearing and the reading at its start, with the evaluator's change penalty between legs, and
+the polar is scaled by that sail's factor for the whole leg. That factor is the one approximation
+here — the sail is held along the leg rather than re-chosen at each heading — and the leg says so in
+its warnings rather than hiding it. The legs carry the `WP01..WPn` labels of the plan's GPX and CSV,
+so the map, the plotter file and the cockpit sheet name a mark the same way. The boat's own inventory
+filters the class table before a leg is given a sail, so no leg is sailed with a sail the locker
+does not hold.
 
 ## What it refuses
 
@@ -51,7 +65,9 @@ disc.
 
 Land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
 validation route, run on the route this one returns: a route that is fast and a route that is allowed
-are different questions. A sail per leg and arrival times at every mark are SCRUM-644. A gridded wind
+are different questions. Handing the routed schedule to the plan's GPX and CSV exports and to the run
+page is the rest of SCRUM-644: the API returns the legs and their labels, and the files and the map
+must use the same ones. A gridded wind
 and current field is not built: `HeldField` is one reading held over the course and `SeriesField`
 samples a series in time but not in place, and both say which they are in the route's warnings.
 
