@@ -20,6 +20,7 @@ from pypdf import PdfReader
 
 from app.config import Settings
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
+from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
@@ -919,7 +920,8 @@ def test_a_boat_with_no_sails_cannot_be_planned(client: TestClient) -> None:
     assert "carries no sails" in response.json()["detail"]
 
 
-GPX_SCHEMA = Path(__file__).parent / "schemas" / "gpx.xsd"
+# The schema the export path itself validates against, so the test and the server read one file.
+GPX_SCHEMA = SCHEMA_PATH
 Body = dict[str, Any]
 
 

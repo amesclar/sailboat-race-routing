@@ -45,6 +45,9 @@ class Settings:
     extraction_max_run_tokens: int = DEFAULT_MAX_RUN_TOKENS
     extraction_month_tokens: int = DEFAULT_MONTH_TOKENS
     extraction_max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS
+    # A JSON file of land, shoal and restricted-area polygons for the route check (SCRUM-605).
+    # Unset, the check still runs but says land was not looked at; it never assumes clear water.
+    constraints_path: str | None = None
 
     @property
     def extraction_configured(self) -> bool:
@@ -65,4 +68,5 @@ def get_settings() -> Settings:
         extraction_max_output_tokens=_int_setting(
             "EXTRACTION_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS
         ),
+        constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
     )

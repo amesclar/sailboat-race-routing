@@ -17,6 +17,7 @@ from app.extract import ExtractionService
 from app.extract_api import router as extraction_router
 from app.models import Base
 from app.routing_api import router as routing_router
+from app.validation_api import router as validation_router
 from app.weather import ConditionsService, LiveSource, RecordedSource
 
 
@@ -59,6 +60,7 @@ def create_app(
     application.include_router(router)
     application.include_router(extraction_router)
     application.include_router(routing_router)
+    application.include_router(validation_router)
     return application
 
 
