@@ -513,8 +513,12 @@ exists to prevent.
 `./dev` is the entry point: `./dev api` and `./dev web` run on the host with reload, `./dev up` runs
 the same two in containers with the source mounted, and `./dev stack` builds and runs the
 production-shaped stack. `compose.dev.yaml` is loaded by name, never as `compose.override.yaml`, so
-neither `docker compose up` nor the CI smoke test changes because of it. Only the stack loop bakes
-the source into an image, which is why it is the slow one.
+neither `docker compose up` nor the CI smoke test changes because of it. The Vite dev server drops
+the `/api` prefix the way nginx does, so `/api/v1/boats` on 5173 reaches `/v1/boats` on 8000; a
+proxy without that rewrite answers every page request with a 404. The API creates the folder its
+SQLite URL names (`./data/app.db`): SQLite creates the file and not the directory, so a fresh
+checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
+an image, which is why it is the slow one.
 
 `./dev verify` runs the gates below with the same command strings this page and
 `.github/workflows/gates.yml` carry, so a green run locally is the check to make before a

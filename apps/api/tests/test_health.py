@@ -1,5 +1,7 @@
 """The health endpoint the container and the crew's supervisor both rely on."""
 
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -71,7 +73,7 @@ def test_health_reports_whether_an_extraction_key_is_configured() -> None:
     assert "secret-key" not in str(body)
 
 
-def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: object) -> None:
+def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: Path) -> None:
     """A directory named in a setting and missing on disk would refuse every plan."""
     settings = Settings(
         environment="test",
