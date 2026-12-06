@@ -131,7 +131,12 @@ release() {
 
 case "${1:-}" in
 	api) exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
-	web) exec npm --prefix apps/web run dev ;;
+	web)
+		# A tree that exists is not a tree that is current: after a dependency change Vite dies on
+		# the first CSS import naming a missing plugin instead of a stale install (SCRUM-711).
+		node apps/web/scripts/ensure-modules.mjs
+		exec npm --prefix apps/web run dev
+		;;
 	up) stamp; exec $overlay up --build api web-dev ;;
 	watch) stamp; exec $overlay watch api web-dev ;;
 	verify) verify ;;

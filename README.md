@@ -145,6 +145,11 @@ type:
 | `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
 | `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `release-notes/` | no |
 
+`./dev web` and the `web-dev` service reinstall the web dependencies with `npm ci` when
+`apps/web/package.json` or `apps/web/package-lock.json` has changed since the last install. The stamp
+is `apps/web/node_modules/.install-stamp`, so a checkout installed before a dependency change heals
+itself instead of failing on the first CSS import with a message about a missing plugin (SCRUM-711).
+
 `./dev logs` follows the development containers and `./dev down` stops what the repository
 started. Only `./dev stack` bakes the source into an image. The overlay it leaves out,
 `compose.dev.yaml`, is loaded by name (`docker compose -f compose.yaml -f compose.dev.yaml`) rather
