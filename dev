@@ -75,6 +75,9 @@ verify() {
 	# The vendored tool's own suite (SCRUM-650): the application gate does not reach into a copy, and
 	# the pin job that proves the copy is the tagged file needs the network and stays in CI.
 	gate "feedback tests" uv --directory apps/api run pytest feedback
+	# The pin against the copy, without the network (SCRUM-700); refetching the tag needs it and stays
+	# in the `tools pin` job.
+	gate "tools tests" python3 -m unittest discover -s scripts/tests
 	gate "eslint" npm --prefix apps/web run lint
 	gate "tsc" npm --prefix apps/web run typecheck
 	gate "vitest" npm --prefix apps/web run test:coverage

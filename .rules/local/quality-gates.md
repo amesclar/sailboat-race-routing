@@ -33,7 +33,9 @@
   enforcement: branch protection still requires `rules check` alone.
 - **The copied tools are pinned and tested from SCRUM-650.** `.github/workflows/tools.yml` runs
   `python3 scripts/tools.py check`, which refetches every file `tools.lock` names and compares its
-  sha256 with the copy, and the copied tool's own suite. Both are advisory, like the gate jobs.
+  sha256 with the copy, and the copied tool's own suite. SCRUM-700 added `tools tests` to the same
+  workflow — `python3 -m unittest discover -s scripts/tests` — which holds each copy against its pin
+  without the network, and `./dev verify` runs it. All three are advisory, like the gate jobs.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks
