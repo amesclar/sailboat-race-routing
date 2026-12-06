@@ -1,8 +1,8 @@
-// The run page: draw the course, say what the weather is doing, and read the schedule beside the
-// track. It owns the one request body a plan is made from, so the JSON, the GPX and the CSV that
-// leave this page are the same plan — the exports re-post the body that produced the screen.
+// The run page: draw the course on the chart, say what the weather is doing, and read the schedule
+// in the drawer. It owns the one request body a plan is made from, so the JSON, the GPX and the CSV
+// that leave this page are the same plan — the exports re-post the body that produced the screen.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   type Boat,
@@ -61,7 +61,19 @@ function boatFormIn(units: Units): BoatForm {
   };
 }
 
-export function RunPage({ units = "metric" }: { units?: Units }) {
+export function RunPage({
+  units = "metric",
+  drawerOpen = true,
+  onCloseDrawer = () => undefined,
+  children,
+}: {
+  units?: Units;
+  /** Whether the panels drawer is open. The shell owns it, because the top bar toggles it. */
+  drawerOpen?: boolean;
+  onCloseDrawer?: () => void;
+  /** Panels the page renders but does not own — the boat's polar view. */
+  children?: ReactNode;
+}) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
   // Whether the Add boat button has opened the form beside the list.
@@ -320,6 +332,66 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
     (importedCourseId === null || confirmedCourseId !== null);
 
   return (
+    <>
+      {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
+      <div className="chart-layer" role="group" aria-label="Course chart">
+        <CourseMap
+          course={course}
+          picking={pickingIndex !== null}
+          onPick={(latitude, longitude) => {
+            if (pickingIndex === null) {
+              return;
+            }
+            setPicked({ index: pickingIndex, latitude, longitude });
+            setPickingIndex(null);
+          }}
+          onAdd={(latitude, longitude) =>
+            changeCourse(
+              addWaypoint(course, {
+                name: `Mark ${course.length + 1}`,
+                latitude: Number(latitude.toFixed(5)),
+                longitude: Number(longitude.toFixed(5)),
+              }),
+            )
+          }
+          onMove={(index, latitude, longitude) =>
+            changeCourse(
+              moveWaypoint(course, index, {
+                latitude: Number(latitude.toFixed(5)),
+                longitude: Number(longitude.toFixed(5)),
+              }),
+            )
+          }
+        />
+      </div>
+
+      {/*
+        The temporary drawer: every panel the page had in a column, over the chart, so the shell
+        can land before SCRUM-706 redraws the modal and the results.
+      */}
+      <aside
+        id="route-panels"
+        className={drawerOpen ? "drawer is-open" : "drawer"}
+        aria-label="Route planning panels"
+        data-testid="drawer"
+        inert={!drawerOpen}
+      >
+        <div className="drawer-head">
+          <h2>Route planning</h2>
+          <a className="health-link" href="/health">
+            API health
+          </a>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close panels"
+            data-testid="close-drawer"
+            onClick={onCloseDrawer}
+          >
+            ×
+          </button>
+        </div>
+
     <section className="run-page" aria-label="Run page">
       {error ? (
         <p className="panel-error" role="alert">
@@ -498,34 +570,6 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
 
           <div className="run-grid">
             <div className="run-column">
-              <CourseMap
-                course={course}
-                picking={pickingIndex !== null}
-                onPick={(latitude, longitude) => {
-                  if (pickingIndex === null) {
-                    return;
-                  }
-                  setPicked({ index: pickingIndex, latitude, longitude });
-                  setPickingIndex(null);
-                }}
-                onAdd={(latitude, longitude) =>
-                  changeCourse(
-                    addWaypoint(course, {
-                      name: `Mark ${course.length + 1}`,
-                      latitude: Number(latitude.toFixed(5)),
-                      longitude: Number(longitude.toFixed(5)),
-                    }),
-                  )
-                }
-                onMove={(index, latitude, longitude) =>
-                  changeCourse(
-                    moveWaypoint(course, index, {
-                      latitude: Number(latitude.toFixed(5)),
-                      longitude: Number(longitude.toFixed(5)),
-                    }),
-                  )
-                }
-              />
               <CoursePanel
                 course={course}
                 distanceNm={courseDistanceNm(course)}
@@ -606,5 +650,9 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
         </>
       ) : null}
     </section>
+
+        {children}
+      </aside>
+    </>
   );
 }

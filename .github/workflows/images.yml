@@ -119,7 +119,7 @@ jobs:
           grep -qiE '<html' /tmp/index.html
           echo "index page is HTML"
 
-          # The bundle and the API must name the same build: the footer is only useful if the
+          # The bundle and the API must name the same build: the top bar is only useful if the
           # number beside it is the code that served the page.
           python3 - <<'PY'
           import os

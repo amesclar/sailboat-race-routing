@@ -151,7 +151,7 @@ started. Only `./dev stack` bakes the source into an image. The overlay it leave
 than as `compose.override.yaml`, so a plain `docker compose up` and the CI smoke test still run what
 a release runs.
 
-**Build identity.** The footer prints the stamp — `VERSION`, a hyphen, the short commit, and
+**Build identity.** The top bar prints the stamp — `VERSION`, a hyphen, the short commit, and
 `-dirty` when the tree has uncommitted changes — and `/health` reports the same string, read when
 it is asked, so a screenshot and a health check name one build and a pull shows after a refresh.
 On the host the API reads `VERSION` and asks git; the development overlay mounts the repository
@@ -165,7 +165,7 @@ with its notes in `release-notes/<version>.md`, merges into `master` and is tagg
 `v<version>-<sha>` by `./dev release`: [docs/release.md](docs/release.md) is the procedure, and `0.1.0`
 is the first release.
 
-The masthead's **Send feedback** link is a `mailto:` whose subject and body carry the same stamp,
+The top bar's **Send feedback** link is a `mailto:` whose subject and body carry the same stamp,
 the page URL, the timezone and a short user agent. The address comes from `VITE_FEEDBACK_EMAIL` at
 build time and is never committed: put it in a local `.env` (compose reads it) or export it before
 `./dev web`. Unset, the link is not rendered at all rather than pointing at a dead address.
