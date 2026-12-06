@@ -198,7 +198,7 @@ export default function App() {
         drawerOpen={drawerOpen}
         onCloseDrawer={() => setDrawerOpen(false)}
       >
-        <PolarView />
+        <PolarView units={settings.units} />
       </RunPage>
 
       <footer className="fixed right-0 bottom-0 left-0 z-[4] flex flex-wrap items-center gap-3 border-t border-hairline bg-chart-fixed px-[0.9rem] py-[0.4rem]" aria-label="Forecast time">

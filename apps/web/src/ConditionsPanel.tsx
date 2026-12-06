@@ -5,10 +5,7 @@
 
 import type { ConditionsReport } from "./api";
 import { clock, dateOf } from "./format";
-
-function metres(value: number): string {
-  return `${value.toFixed(2)} m`;
-}
+import { type Units, formatDepth } from "./units";
 
 function Notices({ warnings, label }: { warnings: string[]; label: string }) {
   if (warnings.length === 0) {
@@ -25,7 +22,14 @@ function Notices({ warnings, label }: { warnings: string[]; label: string }) {
   );
 }
 
-export function ConditionsPanel({ report }: { report: ConditionsReport }) {
+export function ConditionsPanel({
+  report,
+  units,
+}: {
+  report: ConditionsReport;
+  /** The unit tide and wave heights are read in (SCRUM-708). */
+  units: Units;
+}) {
   // The API says "waves are not shown: …" as a warning; it belongs beside the waves, not above them.
   const waveNotices = report.warnings.filter((warning) => warning.startsWith("waves"));
   const notices = report.warnings.filter((warning) => !warning.startsWith("waves"));
@@ -67,7 +71,7 @@ export function ConditionsPanel({ report }: { report: ConditionsReport }) {
                     <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                       {clock(sample.at)} <span className="block text-xs text-muted">{dateOf(sample.at)}</span>
                     </td>
-                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{metres(sample.height_m)}</td>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{formatDepth(sample.height_m, units.depth)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -105,7 +109,7 @@ export function ConditionsPanel({ report }: { report: ConditionsReport }) {
                     <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                       {clock(sample.at)} <span className="block text-xs text-muted">{dateOf(sample.at)}</span>
                     </td>
-                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{metres(sample.height_m)}</td>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{formatDepth(sample.height_m, units.depth)}</td>
                     <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{sample.period_s === null ? "—" : `${sample.period_s.toFixed(1)} s`}</td>
                     <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                       {sample.direction_deg === null ? "—" : `${Math.round(sample.direction_deg)}°`}

@@ -186,12 +186,18 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /settings/i }));
     const dialog = screen.getByRole("dialog", { name: /settings/i });
-    expect(within(dialog).getByRole("radio", { name: /metres/i })).toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: /^nautical/i })).toBeChecked();
+    expect(within(dialog).getByTestId("units-in-force")).toHaveTextContent(
+      "lengths m, speeds kn, distances nm, depths m",
+    );
 
-    fireEvent.click(within(dialog).getByRole("radio", { name: /feet/i }));
-    expect(within(dialog).getByRole("radio", { name: /feet/i })).toBeChecked();
+    fireEvent.click(within(dialog).getByRole("radio", { name: /^imperial/i }));
+    expect(within(dialog).getByRole("radio", { name: /^imperial/i })).toBeChecked();
+    expect(within(dialog).getByTestId("units-in-force")).toHaveTextContent(
+      "lengths ft, speeds kn, distances nm, depths ft",
+    );
     expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
-      '{"units":"imperial"}',
+      '{"version":2,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"}}',
     );
 
     fireEvent.keyDown(document, { key: "Escape" });

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Plan, PolarSet } from "./api";
 import { clock, courseWarnings, elapsed } from "./format";
+import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
 import { Schedule } from "./Schedule";
 
 const LEG_WARNING =
@@ -72,7 +73,7 @@ const POLAR: PolarSet = {
 
 describe("Schedule", () => {
   it("puts each leg's warning under that leg, not in a footer", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
     const second = screen.getByTestId("leg-2");
     expect(within(second).getByRole("note")).toHaveTextContent(LEG_WARNING);
@@ -86,7 +87,7 @@ describe("Schedule", () => {
   });
 
   it("names the waypoints the exports use and the sail per leg", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
     expect(screen.getByTestId("leg-1")).toHaveTextContent("WP01");
     expect(screen.getByTestId("leg-1")).toHaveTextContent("Genoa 4");
@@ -96,7 +97,7 @@ describe("Schedule", () => {
   });
 
   it("prints the sampled wind direction and current beside each leg", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
     expect(screen.getByTestId("leg-1")).toHaveTextContent("205°");
     expect(screen.getByTestId("leg-1")).toHaveTextContent("014° 0.58 kn");
@@ -105,7 +106,7 @@ describe("Schedule", () => {
   });
 
   it("labels the schedule as illustrative and carries the polar's confidence", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
     expect(screen.getByTestId("illustrative")).toHaveTextContent(/hand-entered conditions/i);
     expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/not verified/i);
@@ -113,18 +114,18 @@ describe("Schedule", () => {
   });
 
   it("reports the margin in force, not the default", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="7.5" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="7.5" onExport={() => undefined} />);
     expect(screen.getByText(/7\.5 % speed gain/i)).toBeInTheDocument();
   });
 
   it("shows the totals that the CSV repeats", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
     expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
   });
 
   it("offers the printable plan beside the two data exports", () => {
     const onExport = vi.fn();
-    render(<Schedule plan={PLAN} polar={POLAR} marginPercent="2" onExport={onExport} />);
+    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={onExport} />);
 
     fireEvent.click(screen.getByRole("button", { name: /printable plan \(pdf\)/i }));
 
@@ -148,5 +149,23 @@ describe("formatting", () => {
 
   it("keeps only the warnings no leg carries", () => {
     expect(courseWarnings(PLAN)).toEqual([COURSE_WARNING]);
+  });
+
+  it("reads speeds and distances in the units in force", () => {
+    render(
+      <Schedule
+        plan={PLAN}
+        polar={POLAR}
+        units={PRESET_UNITS.metric}
+        marginPercent="2"
+        onExport={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "TWS km/h" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "km" })).toBeInTheDocument();
+    // The plan's own values read in the chosen unit: one conversion, in the shared module.
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("22.2");
+    expect(screen.getByTestId("schedule")).toHaveTextContent("km");
   });
 });

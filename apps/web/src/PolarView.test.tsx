@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_SETTINGS } from "./settings";
 import { PolarView } from "./PolarView";
 
 const BOAT = { id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13, version: 1, sails: [] };
@@ -56,7 +57,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByTestId("polar-confidence")).toHaveTextContent(
       /generic seed . not verified/i,
@@ -72,7 +73,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     const badge = await screen.findByTestId("polar-confidence");
     expect(badge).toHaveTextContent(/^measured$/);
@@ -91,7 +92,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     fireEvent.click(await screen.findByTestId("seed-polar"));
 
@@ -111,7 +112,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     fireEvent.click(await screen.findByTestId("create-boat"));
 
@@ -137,7 +138,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     await screen.findByTestId("polar-chart");
     fireEvent.change(screen.getByLabelText(/tws, kn/i), { target: { value: "24" } });
@@ -156,7 +157,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByTestId("polar-confidence")).toHaveTextContent(/not verified/i);
     fireEvent.change(screen.getByLabelText(/polar set/i), { target: { value: "9" } });
@@ -168,7 +169,7 @@ describe("PolarView", () => {
   it("shows an error instead of an empty chart when the API fails", async () => {
     mockApi(() => ({ status: 500 }));
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /GET \/api\/v1\/boats answered 500/i,
@@ -184,7 +185,7 @@ describe("PolarView", () => {
       return { status: 404 };
     });
 
-    render(<PolarView />);
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     fireEvent.click(await screen.findByTestId("seed-polar"));
 

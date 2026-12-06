@@ -4,6 +4,15 @@
 
 import type { Plan, PolarSet } from "./api";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
+import {
+  type Units,
+  distanceLabel,
+  distanceValue,
+  formatDistance,
+  formatSpeed,
+  speedLabel,
+  speedValue,
+} from "./units";
 
 const CONFIDENCE_NOTE: Record<PolarSet["confidence"], string> = {
   measured: "measured",
@@ -23,6 +32,7 @@ const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
 export function Schedule({
   plan,
   polar,
+  units,
   conditionsNote = null,
   marginPercent,
   onExport,
@@ -30,6 +40,8 @@ export function Schedule({
 }: {
   plan: Plan;
   polar: PolarSet | null;
+  /** The units the schedule's speeds and distances are read in (SCRUM-708). */
+  units: Units;
   conditionsNote?: string | null;
   marginPercent: string;
   onExport: (format: ExportFormat) => void;
@@ -77,13 +89,13 @@ export function Schedule({
             <tr>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">nm</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{distanceLabel(units.distance)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Wind °</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWS kn</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWS {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWA °</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Current</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Boat kn</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Ground kn</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Boat {speedLabel(units.speed)}</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Ground {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Arrive</th>
             </tr>
           </thead>
@@ -102,16 +114,16 @@ export function Schedule({
                   </span>
                 </th>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.sail}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.distance_nm.toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{distanceValue(leg.distance_nm, units.distance).toFixed(2)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{Math.round(leg.wind_from_deg)}°</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.tws_knots.toFixed(1)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.tws_knots, units.speed).toFixed(1)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.twa_deg.toFixed(1)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   {String(Math.round(leg.current_set_deg)).padStart(3, "0")}°{" "}
-                  <span className="block text-xs text-muted">{leg.current_drift_knots.toFixed(2)} kn</span>
+                  <span className="block text-xs text-muted">{formatSpeed(leg.current_drift_knots, units.speed, 2)}</span>
                 </td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.boat_speed_knots.toFixed(2)}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.ground_speed_knots.toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.boat_speed_knots, units.speed).toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.ground_speed_knots, units.speed).toFixed(2)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   {clock(leg.arrived_at)}
                   <span className="block text-xs text-muted">{dateOf(leg.arrived_at)}</span>
@@ -130,7 +142,7 @@ export function Schedule({
       </div>
 
       <p className="m-0 text-[0.85rem] text-muted tabular-nums">
-        {plan.distance_nm.toFixed(2)} nm · {elapsed(plan.duration_seconds)} · arrive{" "}
+        {formatDistance(plan.distance_nm, units.distance)} · {elapsed(plan.duration_seconds)} · arrive{" "}
         {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}.{" "}
         {conditionsNote
           ? "Wind and current were sampled from the series named above at each leg's start time."

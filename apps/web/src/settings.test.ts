@@ -2,11 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_SETTINGS,
-  convertLength,
-  inMetres,
-  inUnits,
-  lengthUnit,
+  PRESET_UNITS,
   loadSettings,
+  presetOf,
   saveSettings,
 } from "./settings";
 
@@ -18,22 +16,49 @@ afterEach(() => {
 });
 
 describe("settings", () => {
-  it("reads metres until a choice is stored", () => {
+  it("reads today's units until a choice is stored: metres, knots, nautical miles, metres", () => {
+    expect(DEFAULT_SETTINGS).toEqual({
+      units: { length: "m", speed: "kn", distance: "nm", depth: "m" },
+    });
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
-  it("keeps the choice a reload would read", () => {
-    saveSettings({ units: "imperial" });
-    expect(window.localStorage.getItem(KEY)).toBe('{"units":"imperial"}');
-    expect(loadSettings()).toEqual({ units: "imperial" });
+  it("keeps the choice a reload would read, with the version that shaped it", () => {
+    saveSettings({ units: PRESET_UNITS.imperial });
+    expect(window.localStorage.getItem(KEY)).toBe(
+      '{"version":2,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"}}',
+    );
+    expect(loadSettings()).toEqual({ units: PRESET_UNITS.imperial });
   });
 
-  it("falls back to metres for a stored value it cannot read", () => {
+  it("opens a v1 imperial choice as feet and knots instead of resetting to metres", () => {
+    window.localStorage.setItem(KEY, '{"units":"imperial"}');
+    const settings = loadSettings();
+    expect(settings.units).toEqual({ length: "ft", speed: "kn", distance: "nm", depth: "ft" });
+    expect(presetOf(settings.units)).toBe("imperial");
+  });
+
+  it("opens a v1 metric choice as the nautical preset", () => {
+    window.localStorage.setItem(KEY, '{"units":"metric"}');
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("falls back to the default for a stored value it cannot read", () => {
     window.localStorage.setItem(KEY, "not json");
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
 
     window.localStorage.setItem(KEY, '{"units":"fathoms"}');
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+
+    window.localStorage.setItem(KEY, '{"version":2,"units":{"length":"fathoms"}}');
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("names the preset a record is, and none for a record that is no preset", () => {
+    expect(presetOf(PRESET_UNITS.nautical)).toBe("nautical");
+    expect(presetOf(PRESET_UNITS.metric)).toBe("metric");
+    expect(presetOf(PRESET_UNITS.imperial)).toBe("imperial");
+    expect(presetOf({ length: "ft", speed: "mph", distance: "mi", depth: "ft" })).toBeNull();
   });
 
   it("keeps the page working when the browser blocks storage", () => {
@@ -45,21 +70,6 @@ describe("settings", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect(() => saveSettings({ units: "imperial" })).not.toThrow();
-  });
-
-  it("reads a hull length in the chosen unit and posts metres", () => {
-    expect(lengthUnit("metric")).toBe("m");
-    expect(lengthUnit("imperial")).toBe("ft");
-    expect(inUnits(12.09, "metric")).toBeCloseTo(12.09, 6);
-    expect(inUnits(12.09, "imperial")).toBeCloseTo(39.6653543, 6);
-    expect(inMetres(39.6653543, "imperial")).toBeCloseTo(12.09, 6);
-  });
-
-  it("moves a typed length between the units at the two decimals the form shows", () => {
-    expect(convertLength("12.09", "metric", "imperial")).toBe("39.67");
-    expect(convertLength("39.67", "imperial", "metric")).toBe("12.09");
-    expect(convertLength("", "metric", "imperial")).toBe("");
-    expect(convertLength("nope", "metric", "imperial")).toBe("nope");
+    expect(() => saveSettings({ units: PRESET_UNITS.imperial })).not.toThrow();
   });
 });
