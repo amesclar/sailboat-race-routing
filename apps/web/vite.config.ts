@@ -51,7 +51,10 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": API,
+      // The API's routes are rooted at `/v1`, and nginx's `proxy_pass http://api:8000/` drops
+      // the `/api` prefix because of its trailing slash. The dev proxy does the same, so the page
+      // speaks one URL on the host, in the container and in the deploy image.
+      "/api": { target: API, rewrite: (path) => path.replace(/^\/api/, "") },
       "/health": API,
     },
   },

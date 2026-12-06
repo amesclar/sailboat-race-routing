@@ -31,6 +31,14 @@ def test_a_memory_database_keeps_one_connection_for_every_session() -> None:
         assert session.scalars(select(BoatProfile)).one().name == "Margaret II"
 
 
+def test_a_file_database_creates_the_folder_it_points_into(tmp_path: Path) -> None:
+    """A fresh checkout has no `data` folder, and SQLite creates the file, not the folder."""
+    path = tmp_path / "missing" / "deeper" / "app.db"
+    engine = db.build_engine(f"sqlite:///{path}")
+    Base.metadata.create_all(engine)
+    assert path.exists()
+
+
 def test_a_file_database_is_created_where_the_url_points(tmp_path: Path) -> None:
     path = tmp_path / "app.db"
     engine = db.build_engine(f"sqlite:///{path}")

@@ -11,7 +11,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { labels, type Waypoint } from "./waypoints";
 
-// No tile source: the planner has to work with the network unplugged, as the fixtures service does.
+// No tile source yet: the base map — land, chart and seamarks — is not built (SCRUM-658), so the
+// canvas is the water, the course and its marks. Planning is pre-race and assumes a connection; only
+// the conditions can be read from a recording instead of the network.
 const OFFLINE_STYLE = {
   version: 8,
   sources: {},
