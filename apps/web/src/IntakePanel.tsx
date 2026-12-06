@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-import { type Course, type CourseImport, describe, postJson } from "./api";
+import { type Course, type CourseImport, type ExtractionResult, describe, postJson } from "./api";
 import type { Waypoint } from "./waypoints";
 
 /**
@@ -61,6 +61,20 @@ type Row = {
 };
 
 type Placed = { name: string; latitude: number; longitude: number };
+
+/** One PDF as base64, the way the extract route takes it: a data URL with the header removed. */
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const comma = result.indexOf(",");
+      resolve(comma === -1 ? result : result.slice(comma + 1));
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function rowsFrom(imported: CourseImport): Row[] {
   return imported.marks.map((mark) => ({
@@ -125,6 +139,30 @@ export function IntakePanel({
     if (confirmedId !== null) {
       setConfirmedId(null);
       onCleared();
+    }
+  };
+
+  const extractFromPdfs = async (files: FileList | null) => {
+    if (files === null || files.length === 0) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      const documents = await Promise.all(Array.from(files).map(readAsBase64));
+      const result = await postJson<ExtractionResult>("/api/v1/documents/extract", {
+        documents,
+      });
+      setDocumentText(JSON.stringify(result.document, null, 2));
+      setNote(
+        `Read ${documents.length} PDF(s) with ${result.model}: ${result.tokens} tokens, ` +
+          `${result.cached ? "from the cache" : "one call"}. Check the object below, then import it.`,
+      );
+    } catch (reason) {
+      setError(describe(reason));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -242,6 +280,18 @@ export function IntakePanel({
           rows={6}
           onChange={(event) => setDocumentText(event.target.value)}
           placeholder="{ &quot;schema_version&quot;: &quot;1.0&quot;, ... }"
+        />
+      </label>
+
+      <label className="intake-field">
+        Or read the NOR and SI PDFs here (needs an extraction key on the server)
+        <input
+          type="file"
+          accept="application/pdf"
+          multiple
+          aria-label="NOR and SI PDFs"
+          disabled={disabled || busy}
+          onChange={(event) => void extractFromPdfs(event.target.files)}
         />
       </label>
 

@@ -54,6 +54,15 @@ export type ImportedMark = {
   source_quote: string;
 };
 
+/** The capped API path's answer: the same document a chat would return, and what it cost. */
+export type ExtractionResult = {
+  document: unknown;
+  cached: boolean;
+  tokens: number;
+  model: string;
+  document_hash: string;
+};
+
 /** What an import returns: the unconfirmed course, every named mark, and what to check. */
 export type CourseImport = {
   course: Course;

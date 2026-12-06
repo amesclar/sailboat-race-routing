@@ -31,6 +31,14 @@ const IMPORTED = {
   checks: ["1 mark(s) have no printed position and must be placed from the chart."],
 };
 
+const EXTRACTED = {
+  document: { schema_version: "1.0", event: { name: "Winter Vashon" } },
+  cached: false,
+  tokens: 512,
+  model: "small-model",
+  document_hash: "a".repeat(64),
+};
+
 const CONFIRMED = {
   id: 22,
   leg_id: 5,
@@ -89,6 +97,16 @@ async function importWinterVashon() {
   });
   fireEvent.click(screen.getByRole("button", { name: "Import course" }));
   await screen.findByText(/leave Allen Shoal to starboard/i);
+}
+
+function pdfFile() {
+  return new File([new Uint8Array([37, 80, 68, 70])], "si.pdf", { type: "application/pdf" });
+}
+
+async function choosePdfs() {
+  fireEvent.change(screen.getByLabelText("NOR and SI PDFs"), {
+    target: { files: [pdfFile()] },
+  });
 }
 
 afterEach(() => {
@@ -190,5 +208,48 @@ describe("IntakePanel", () => {
       target: { value: "{}" },
     });
     expect(screen.getByRole("button", { name: "Import course" })).toBeDisabled();
+  });
+
+  it("fills the JSON box from the capped API path when the PDFs are chosen", async () => {
+    const fetchMock = mockApi((url) =>
+      url.endsWith("/documents/extract")
+        ? { status: 201, body: EXTRACTED }
+        : { status: 404, body: { detail: `no route for ${url}` } },
+    );
+    renderPanel();
+
+    await choosePdfs();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("SI/NOR JSON")).toHaveValue(
+        JSON.stringify(EXTRACTED.document, null, 2),
+      ),
+    );
+    expect(screen.getByText(/512 tokens, one call/)).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith("/documents/extract"),
+    );
+    const body = JSON.parse(String(call?.[1]?.body));
+    expect(body.documents).toHaveLength(1);
+    expect(atob(body.documents[0])).toBe("%PDF");
+  });
+
+  it("shows the refusal the API path gives, cap and all", async () => {
+    mockApi((url) =>
+      url.endsWith("/documents/extract")
+        ? {
+            status: 429,
+            body: {
+              detail:
+                "the monthly extraction cap of 300000 tokens (EXTRACTION_MONTH_TOKENS) is reached",
+            },
+          }
+        : { status: 404, body: { detail: `no route for ${url}` } },
+    );
+    renderPanel();
+
+    await choosePdfs();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("EXTRACTION_MONTH_TOKENS");
   });
 });
