@@ -24,12 +24,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Built from the root context because the same file also builds the deploy shape, which
+          # needs apps/web; the target keeps this the stack's API container.
           - app: api
-            context: ./apps/api
+            context: .
             dockerfile: ./apps/api/Dockerfile
+            target: api
           - app: web
             context: ./apps/web
             dockerfile: ./apps/web/Dockerfile
+            target: ""
+          # The deployed image: the API plus the page and Litestream, which compose never builds.
+          - app: deploy
+            context: .
+            dockerfile: ./apps/api/Dockerfile
+            target: deploy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The stamp is VERSION plus the commit, the same pair the stack smoke test asserts on.
@@ -43,6 +52,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           build-args: |
             APP_VERSION=${{ steps.identity.outputs.version }}
             APP_BUILD_SHA=${{ steps.identity.outputs.sha }}

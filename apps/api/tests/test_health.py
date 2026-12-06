@@ -19,7 +19,18 @@ def test_health_reports_ok() -> None:
         "environment": "test",
         "version": settings.version,
         "extraction": "not configured",
+        "conditions": "live",
     }
+
+
+def test_health_says_which_conditions_source_is_configured() -> None:
+    """A recording and the network are different deployments, and a cold start should say which."""
+    recorded = Settings(environment="test", conditions_recordings="/fixtures/weather")
+    assert TestClient(create_app(recorded)).get("/health").json()["conditions"] == "recorded"
+    assert (
+        TestClient(create_app(Settings(environment="test"))).get("/health").json()["conditions"]
+        == "live"
+    )
 
 
 def test_health_reports_the_build_stamp() -> None:

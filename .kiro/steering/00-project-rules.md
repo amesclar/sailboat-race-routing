@@ -530,14 +530,26 @@ it (see `.rules/local/quality-gates.md` for what branch protection does and does
 
 ## Images
 
-`Images` (`.github/workflows/images.yml`) builds both Dockerfiles on every pull request and every
-push to `develop` and `master`, with Buildx and a layer cache scoped per app. It installs nothing by
+`Images` (`.github/workflows/images.yml`) builds every image shape — the API, the web bundle and,
+from the API's file, the deploy target — on every pull request and every push to `develop` and
+`master`, with Buildx and a layer cache scoped per app. It installs nothing by
 hand: the build uses the pinned base images and the lockfiles, so it is the only place those pins
 and the `.dockerignore` files are exercised. A second job, `stack smoke test`, boots that stack on the
 runner (`docker compose up -d --build --wait`) and asserts the API's `/health` on 8000, the same path
 through nginx on 8080, and that `/` serves HTML — then takes the stack down, whatever happened. It
 pushes nothing — there is no registry — and needs no secret. Like the two gate jobs it is advisory:
 branch protection requires `rules check` alone.
+
+## Deployment
+
+The planner runs as one Cloud Run service in `route-planner-516903`, not on the VM ADR 0001 chose:
+[ADR 0002](docs/adr/0002-cloud-run-hosting.md) records the change and what would reopen it.
+`apps/api/Dockerfile` builds two shapes from the repository root — `api`, the container Compose runs
+behind nginx, and `deploy`, its last stage, which adds the built page (`WEB_DIST`: `/` is the page,
+`/api` the JSON API) and Litestream. The deployment pins one instance because SQLite has one writer,
+and instance-based billing because the replication loop needs a CPU between requests.
+`deploy/cloudbuild.yaml` builds the image and `docs/deploy.md` is the runbook. Nothing deploys from
+CI: a release is still the only routine way production changes, and the deploy is asked for by name.
 
 ## Coverage
 

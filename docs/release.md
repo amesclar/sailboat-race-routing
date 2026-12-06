@@ -29,8 +29,8 @@ sheet, the isochrone route saved as a run, and the build stamp with the feedback
 
 What `0.1.0` does not carry, because it does not exist yet: the routed course drawn back on the page
 (the route is an API answer, and the page still posts plans rather than routes), chart data for the
-land check, the plotter's own limits, and a crew hostname with TLS. Those arrive in later releases,
-each with its own notes.
+land check, the plotter's own limits, and a deployed instance for the crew — a release ships an image,
+not a host ([deploy.md](deploy.md)). Those arrive in later releases, each with its own notes.
 
 ## Cutting a release
 
