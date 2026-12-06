@@ -2,7 +2,8 @@
 
 Three design conversations produced this application. Each exists twice: the first draft, and a
 `v0` revision written after the five discovery questions were answered. The `v0` pair is current;
-the earlier draft is kept for the reasoning trail.
+the earlier draft is kept for the reasoning trail. A fourth page answers the same brief from the
+delivered code, so it describes the architecture the repository chose rather than one it might.
 
 ## Architecture documents
 
@@ -14,6 +15,7 @@ the earlier draft is kept for the reasoning trail.
 | [claude-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md) | Claude | Earlier draft of the same design. Superseded. |
 | [gemini-v0-sailboat_race_routing_sail_plan_architecture.md](gemini-v0-sailboat_race_routing_sail_plan_architecture.md) | Gemini | FastAPI with React and Leaflet over SQLite/SpatiaLite; waypoint create, move and delete with `WP01..WPn` re-indexing; GPX, CSV and PDF exports; sail-change markers. Superseded as the stack, kept as the waypoint interaction design. |
 | [gemini-sailboat_race_routing_sail_plan_architecture.md](gemini-sailboat_race_routing_sail_plan_architecture.md) | Gemini | Earlier draft of the same design. Archived. |
+| [ai-crit-v0.md](ai-crit-v0.md) | Buffy | The same brief answered from the delivered code: the five questions as the build settled them, the components, one plan end to end, the storage and its one writer, the free-tier ledger, and a table of what the brief asked for that is not built with the ticket that owns each. A description, not a proposal. |
 | [ai-crit-doc.md](ai-crit-doc.md) | The owner | The original brief: the inputs, the outputs, the intended users and the instruction to propose an open-source or free-tier architecture. Archived context for why the three documents exist. |
 
 ## Contracts and reference pages
