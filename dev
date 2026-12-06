@@ -8,6 +8,7 @@
 #   ./dev verify   every gate CI runs, with the same command strings
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
+#   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
 #   ./dev down     stop the stack
 #
 # Only `./dev stack` needs a rebuild when the source changes; the others reload.
@@ -34,8 +35,9 @@ usage: ./dev <command>
   watch    the same, syncing edits into the running containers (compose 2.22+)
   verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
   logs     follow the development containers
-  stack    build and run the production-shaped stack in the background
-  down     stop everything this repository started
+  	stack    build and run the production-shaped stack in the background
+	release  tag master with the release: v<version>-<sha>, notes as the message
+	down     stop everything this repository started
 
 The quickest loop is the first two, in two terminals: no build, no container, reload on save.
 TEXT
@@ -82,6 +84,48 @@ verify() {
 	printf '\nAll gates passed. The audits and the image builds stay in CI.\n'
 }
 
+# The last step of a release (docs/release.md): the tag that names this build. VERSION and
+# release-notes/<version>.md are already on the branch by then, so this refuses what a tag must not be
+# and creates v<version>-<short sha> with the notes as its message.
+release() {
+	version=$(cat VERSION)
+	notes="release-notes/$version.md"
+	sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+	tag="v$version-$sha"
+	ok=1
+
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	if [ "$branch" != "master" ]; then
+		echo "dev release: a release is cut on master, not '$branch'" >&2
+		ok=0
+	fi
+	if [ -n "$(git status --porcelain)" ]; then
+		echo "dev release: the tree has uncommitted changes; the tag's hash would not be the build's stamp" >&2
+		ok=0
+	fi
+	if [ "$version" = "0.0.0" ]; then
+		echo "dev release: VERSION is 0.0.0; bump it in a pull request into develop, with the notes" >&2
+		ok=0
+	fi
+	if [ ! -s "$notes" ]; then
+		echo "dev release: $notes is missing or empty; a release whose notes are missing is not a release" >&2
+		ok=0
+	elif ! grep -q '^Review: ' "$notes"; then
+		echo "dev release: $notes has no 'Review: <date> — clean' line, or the follow-up tickets" >&2
+		ok=0
+	fi
+	if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+		echo "dev release: $tag already exists; a tag names one commit and is never moved" >&2
+		ok=0
+	fi
+	[ "$ok" = 1 ] || exit 1
+
+	git tag -a "$tag" -F "$notes" --cleanup=verbatim
+	printf '\ntagged %s\n' "$tag"
+	printf 'push it with: git push origin %s\n' "$tag"
+	printf 'this build reports %s-%s at /health and in the footer.\n' "$version" "$sha"
+}
+
 case "${1:-}" in
 	api) exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web) exec npm --prefix apps/web run dev ;;
@@ -90,6 +134,7 @@ case "${1:-}" in
 	verify) verify ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	stack) stamp; exec docker compose up -d --build --wait ;;
+	release) release ;;
 	down) exec docker compose down ;;
 	"" | -h | --help | help) usage ;;
 	*)

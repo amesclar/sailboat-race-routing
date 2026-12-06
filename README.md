@@ -110,6 +110,7 @@ type:
 | `./dev watch` | the same, syncing saves into the running containers (Compose 2.22+) | no |
 | `./dev verify` | every gate CI runs: rules check, ruff, mypy, pytest, ESLint, tsc, vitest | no |
 | `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
+| `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `release-notes/` | no |
 
 Only `./dev stack` bakes the source into an image. The overlay it leaves out, `compose.dev.yaml`,
 is loaded by name (`docker compose -f compose.yaml -f compose.dev.yaml`) rather than as
@@ -123,7 +124,10 @@ Compose there is no repository, so the stamp comes from `APP_VERSION` and `APP_B
 `./dev up`, `./dev stack` and the images workflow fill from `VERSION` and
 `git rev-parse --short HEAD`. A test keeps `VERSION`, `apps/api/pyproject.toml` and
 `apps/web/package.json` in step. Bump the patch digit in `VERSION` when a build is handed to
-someone to review; every other build is already distinguished by its hash.
+someone to review; every other build is already distinguished by its hash. A release sets `VERSION`
+with its notes in `release-notes/<version>.md`, merges into `master` and is tagged
+`v<version>-<sha>` by `./dev release`: [docs/release.md](docs/release.md) is the procedure, and `0.1.0`
+is the first release.
 
 The masthead's **Send feedback** link is a `mailto:` whose subject and body carry the same stamp,
 the page URL, the timezone and a short user agent. The address comes from `VITE_FEEDBACK_EMAIL` at

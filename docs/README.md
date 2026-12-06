@@ -27,6 +27,12 @@ the earlier draft is kept for the reasoning trail.
 | [router.md](router.md) | The isochrone router: the time-stepped frontier, the cone of headings and the polar boatspeed with the current added as a ground vector, the cell that keeps the first arrival, the horizon and the caps that bound the search, the route saved as a run, every refusal, and what is left to SCRUM-644 and SCRUM-605. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
 
+## Releases
+
+| Page | What it fixes |
+| --- | --- |
+| [release.md](release.md) | Where the notes live (`release-notes/<X.Y.Z>.md`), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, the `Review:` line every release carries, and the trigger for the first release, `0.1.0`. |
+
 ## Decisions of record
 
 | Page | What it settles |
