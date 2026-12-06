@@ -2,8 +2,8 @@
 
 The skeleton serves a health endpoint and the domain API: boats and their inventory, polar sets,
 events with legs, courses, the runs pinned to them, the wind, current and tide for a point and
-window, and the capped extraction path that turns a race's PDFs into the same SI/NOR document a
-chat would return. Routing arrives in a later increment.
+window, the capped extraction path that turns a race's PDFs into the same SI/NOR document a chat
+would return, and the isochrone route between the first and last mark of a confirmed course.
 """
 
 from pathlib import Path
@@ -16,6 +16,7 @@ from app.db import build_engine, build_session_factory, database_url
 from app.extract import ExtractionService
 from app.extract_api import router as extraction_router
 from app.models import Base
+from app.routing_api import router as routing_router
 from app.weather import ConditionsService, LiveSource, RecordedSource
 
 
@@ -57,6 +58,7 @@ def create_app(
 
     application.include_router(router)
     application.include_router(extraction_router)
+    application.include_router(routing_router)
     return application
 
 
