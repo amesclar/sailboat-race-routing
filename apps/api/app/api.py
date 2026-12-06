@@ -53,6 +53,7 @@ from app.polars import (
     parse_grid,
     parse_workbook,
 )
+from app.routing import HeldField, SeriesField, route_plan
 from app.schemas import (
     BoatIn,
     BoatOut,
@@ -1042,17 +1043,35 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
             [sail.name for sail in boat.sails],
             require_all=supplied is not None,
         )
-        plan = evaluate(
-            marks,
-            table,
-            conditions,
-            rules,
-            starts_at=payload.starts_at,
-            step_seconds=payload.step_seconds,
-            change_margin=payload.change_margin,
-            course_kind=course.kind,
-            conditions_note=_conditions_note(payload.conditions_source, posted is not None),
-        )
+        note = _conditions_note(payload.conditions_source, posted is not None)
+        if payload.route:
+            # The routed plan is the same `Plan` the fixed track is: the exports that take a
+            # plan take this one unchanged, with the line the router found in each leg's points.
+            plan = route_plan(
+                marks,
+                table,
+                HeldField(conditions)
+                if isinstance(conditions, Conditions)
+                else SeriesField(conditions),
+                rules,
+                starts_at=payload.starts_at,
+                step_seconds=payload.step_seconds,
+                change_margin=payload.change_margin,
+                course_kind=course.kind,
+                conditions_note=note,
+            )
+        else:
+            plan = evaluate(
+                marks,
+                table,
+                conditions,
+                rules,
+                starts_at=payload.starts_at,
+                step_seconds=payload.step_seconds,
+                change_margin=payload.change_margin,
+                course_kind=course.kind,
+                conditions_note=note,
+            )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     return _Planning(plan=plan, marks=marks, boat=boat, leg=leg, course=course, polars=polars)

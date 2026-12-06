@@ -157,11 +157,26 @@ DEFAULT_RULES: tuple[SailRule, ...] = (
 
 
 @dataclass(frozen=True)
+class TrackPoint:
+    """One position on the track a leg was sailed along, and the moment it was reached.
+
+    A fixed track's leg carries none of these: its track is the straight line between its marks.
+    A routed leg (SCRUM-644) carries the line the router found, with the moment of each point,
+    so the GPX can write that line rather than a chord between two marks.
+    """
+
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+
+
+@dataclass(frozen=True)
 class PlannedLeg:
     """One leg of the schedule: what the boat sails, at what angle, and when it arrives.
 
     `from_waypoint`/`to_waypoint` are the `WP01..WPn` labels the exports use, carried here so the
     plan JSON, the GPX and the CSV name a mark the same way (see `app.exports.waypoint_labels`).
+    `points` is empty for a fixed track and holds the solved line for a routed leg.
     """
 
     index: int
@@ -183,6 +198,7 @@ class PlannedLeg:
     started_at: datetime
     arrived_at: datetime
     warnings: tuple[str, ...] = ()
+    points: tuple[TrackPoint, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.evaluate import Plan, PlannedLeg
+from app.evaluate import Plan, PlannedLeg, TrackPoint
 from app.exports import (
     CSV_COLUMNS,
     MAX_GPX_WAYPOINTS,
@@ -115,6 +115,44 @@ def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:
     assert "<desc>Start</desc>" in document
     assert "sail-change margin: 2.0%" in document
     assert "leg 1: needs a tack" in document
+
+
+def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:
+    """A routed plan's track is its points, and each mark's point still carries its label."""
+    routed = _plan(
+        replace(
+            _leg(1),
+            points=(
+                TrackPoint(latitude=48.5, longitude=-122.9, arrived_at=START),
+                TrackPoint(
+                    latitude=48.55, longitude=-122.86, arrived_at=START + timedelta(minutes=30)
+                ),
+                TrackPoint(
+                    latitude=48.6, longitude=-122.8, arrived_at=START + timedelta(minutes=50)
+                ),
+            ),
+        ),
+        replace(
+            _leg(2),
+            points=(
+                TrackPoint(
+                    latitude=48.6, longitude=-122.8, arrived_at=START + timedelta(minutes=50)
+                ),
+                TrackPoint(
+                    latitude=48.55, longitude=-122.75, arrived_at=START + timedelta(minutes=80)
+                ),
+            ),
+        ),
+    )
+    document = gpx_document(
+        routed, MARKS, boat_name="Margaret II", course_name="Day one", change_margin=0.02
+    )
+
+    assert "the line the planner found" in document
+    # The point a routed leg ends on is its mark, so the label the map uses names it.
+    assert "<name>WP02</name>" in document
+    assert "<name>WP03</name>" in document
+    assert document.count("<trkpt ") > len(MARKS)
 
 
 def test_a_plan_with_no_warnings_says_none() -> None:

@@ -55,7 +55,10 @@ from app.evaluate import (
     CHANGE_MARGIN,
     Conditions,
     ConditionsAt,
+    Plan,
+    PlannedLeg,
     SailRule,
+    TrackPoint,
     bearing_deg,
     choose_sail,
     distance_nm,
@@ -518,6 +521,9 @@ class RoutedCourse:
     candidates: int
     refused: int
     warnings: tuple[str, ...]
+    # The same legs as the plan a fixed track returns, with each leg's solved line in its
+    # points, so the plan's GPX, CSV and PDF take a routed schedule without a second shape.
+    plan: Plan
 
 
 def route_course(
@@ -556,6 +562,7 @@ def route_course(
 
     labels = waypoint_labels([name for name, _, _ in marks])
     legs: list[RoutedLeg] = []
+    planned: list[PlannedLeg] = []
     in_force: SailRule | None = None
     cursor = starts_at
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
@@ -565,6 +572,18 @@ def route_course(
         bearing = bearing_deg((from_lat, from_lon), (to_lat, to_lon))
         twa = _twa(bearing, reading.wind_from_deg)
         in_force = choose_sail(rules, twa, reading.wind_knots, in_force, change_margin, index)
+        start_speed, outside = polar.speed(twa, reading.wind_knots)
+        # The horizon follows the leg rather than a fixed count of steps: a 12 NM beat in a
+        # light breeze is hours, and a plan refused because its horizon was shorter than the
+        # leg is a refusal a crew cannot act on. Three times the leg at the sail's own speed,
+        # floored by whatever the caller asked for, is what is searched.
+        reach = distance_nm((from_lat, from_lon), (to_lat, to_lon))
+        expected_seconds = reach / max(start_speed * in_force.factor, 1.0) * 3600.0
+        # The default is a horizon and an explicit count is a limit: a caller that passed its
+        # own number meant it, and a caller that left the default asked for enough steps to sail
+        # the leg it handed over.
+        derived = max(DEFAULT_MAX_STEPS, int(3.0 * expected_seconds / step_seconds) + 60)
+        horizon = derived if max_steps == DEFAULT_MAX_STEPS else max_steps
         result = route(
             previous,
             following,
@@ -575,9 +594,16 @@ def route_course(
             heading_step_deg=heading_step_deg,
             max_turn_deg=max_turn_deg,
             cell_nm=cell_nm,
-            max_steps=max_steps,
+            max_steps=horizon,
             max_evaluations=max_evaluations,
             sail_factor=in_force.factor,
+        )
+        leg_warnings = (
+            *result.warnings,
+            f"leg {index} ({from_name} -> {to_name}): the sail '{in_force.sail}' was "
+            f"chosen for the leg's course at {twa:.0f}° TWA in "
+            f"{reading.wind_knots:.1f} kn and held for the whole leg, so its factor is "
+            "the leg's rather than each heading's",
         )
         legs.append(
             RoutedLeg(
@@ -593,12 +619,50 @@ def route_course(
                 candidates=result.candidates,
                 refused=result.refused,
                 points=result.points,
+                warnings=leg_warnings,
+            )
+        )
+        polar_speeds: list[float] = []
+        for before, after in zip(result.points, result.points[1:], strict=False):
+            there = field.at(after.latitude, after.longitude, after.arrived_at)
+            course_made_good = bearing_deg(
+                (before.latitude, before.longitude), (after.latitude, after.longitude)
+            )
+            angle = _twa(course_made_good, there.wind_from_deg)
+            polar_speeds.append(polar.speed(angle, there.wind_knots)[0] * in_force.factor)
+        planned.append(
+            PlannedLeg(
+                index=index,
+                from_waypoint=labels[index - 1],
+                to_waypoint=labels[index],
+                from_mark=from_name,
+                to_mark=to_name,
+                bearing_deg=bearing,
+                distance_nm=result.distance_nm,
+                twa_deg=twa,
+                tws_knots=reading.wind_knots,
+                wind_from_deg=reading.wind_from_deg,
+                current_set_deg=reading.current_set_deg,
+                current_drift_knots=reading.current_drift_knots,
+                boat_speed_knots=(sum(polar_speeds) / len(polar_speeds) if polar_speeds else 0.0),
+                ground_speed_knots=result.distance_nm / (result.duration_seconds / 3600.0),
+                sail=in_force.sail,
+                outside_range=outside,
+                started_at=cursor,
+                arrived_at=result.arrived_at,
                 warnings=(
-                    *result.warnings,
-                    f"leg {index} ({from_name} -> {to_name}): the sail '{in_force.sail}' was "
-                    f"chosen for the leg's course at {twa:.0f}° TWA in "
-                    f"{reading.wind_knots:.1f} kn and held for the whole leg, so its factor is "
-                    "the leg's rather than each heading's",
+                    *leg_warnings,
+                    "the boat speed is the mean of the polar speeds along this leg's points "
+                    "and the ground speed is the distance sailed over the time it took, "
+                    "because a routed leg bends",
+                ),
+                points=tuple(
+                    TrackPoint(
+                        latitude=point.latitude,
+                        longitude=point.longitude,
+                        arrived_at=point.arrived_at,
+                    )
+                    for point in result.points
                 ),
             )
         )
@@ -619,18 +683,58 @@ def route_course(
     if conditions_note:
         warnings.append(conditions_note)
 
+    plan = Plan(
+        course_kind=course_kind,
+        legs=tuple(planned),
+        distance_nm=round(sum(leg.distance_nm for leg in planned), 4),
+        duration_seconds=round((cursor - starts_at).total_seconds(), 3),
+        arrived_at=cursor,
+        warnings=tuple(warnings),
+    )
     return RoutedCourse(
         course_kind=course_kind,
         field=field.describe(),
         legs=tuple(legs),
-        distance_nm=round(sum(leg.distance_nm for leg in legs), 4),
-        duration_seconds=round((cursor - starts_at).total_seconds(), 3),
+        distance_nm=plan.distance_nm,
+        duration_seconds=plan.duration_seconds,
         arrived_at=cursor,
         steps=sum(leg.steps for leg in legs),
         candidates=sum(leg.candidates for leg in legs),
         refused=sum(leg.refused for leg in legs),
         warnings=tuple(warnings),
+        plan=plan,
     )
+
+
+def route_plan(
+    marks: Sequence[tuple[str, float, float]],
+    polar: PolarTable,
+    field: VectorField,
+    rules: Sequence[SailRule],
+    *,
+    starts_at: datetime,
+    step_seconds: float = DEFAULT_STEP_SECONDS,
+    change_margin: float = CHANGE_MARGIN,
+    course_kind: str = "verified",
+    conditions_note: str | None = None,
+) -> Plan:
+    """The routed schedule in the shape the evaluator gives, so one plan serves every reader.
+
+    The screen, the GPX and the CSV all take a `Plan`; this is the same plan `route_course`
+    solves, with each leg's solved line in its points, so the exports and the page cannot
+    describe different courses (SCRUM-665).
+    """
+    return route_course(
+        marks,
+        polar,
+        field,
+        rules,
+        starts_at=starts_at,
+        step_seconds=step_seconds,
+        change_margin=change_margin,
+        course_kind=course_kind,
+        conditions_note=conditions_note,
+    ).plan
 
 
 def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:

@@ -108,6 +108,25 @@ async function drawAndPlan() {
 }
 
 describe("RunPage", () => {
+  it("routes the leg only when the box is ticked, and the same body is exported", async () => {
+    const { posted } = mockApi(ROUTES);
+    render(<RunPage />);
+
+    await drawAndPlan();
+    const first = posted.find((call) => call.url === "/api/v1/legs/5/plans")?.body as
+      | Record<string, unknown>
+      | undefined;
+    expect(first).not.toHaveProperty("route");
+
+    fireEvent.click(screen.getByTestId("route-leg"));
+    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    await screen.findByTestId("schedule");
+
+    const plans = posted.filter((call) => call.url === "/api/v1/legs/5/plans");
+    expect((plans[plans.length - 1]?.body as Record<string, unknown>).route).toBe(true);
+    expect((screen.getByTestId("route-leg") as HTMLInputElement).checked).toBe(true);
+  });
+
   it("plans a three-mark course into a schedule with a sail per leg", async () => {
     mockApi(ROUTES);
     render(<RunPage />);

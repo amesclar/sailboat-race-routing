@@ -1020,6 +1020,75 @@ def test_a_flagged_leg_is_visible_in_both_files(client: TestClient) -> None:
     assert description is not None and "needs a tack" in (description.text or "")
 
 
+def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None:
+    """A route the engine cannot find is refused with the horizon named, not a straight plan.
+
+    The fixture polar is off this grid by design (the fixed-track test says the same of its leg),
+    so the leg is refused in the router's own words rather than quietly given a chord between
+    its marks: a straight answer would look like a route (SCRUM-665).
+    """
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    # A short reach keeps the test quick: the router's horizon grows with the leg, and a
+    # twelve-mile beat would be minutes rather than the tenth of a mile this needs.
+    posted = client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "source_quote": "Leave the bank to port",
+            "marks": [
+                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "Finish", "latitude": 48.5, "longitude": -122.87, "position": 1},
+            ],
+        },
+    )
+    assert posted.status_code == 201, posted.text
+    course = posted.json()
+    # The fixture's own polar is off this breeze by design (the fixed-track test says so), so a
+    # one-row table is planted: a beam reach at six knots, a route the engine can find.
+    reach = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets",
+        json={
+            "name": "Beam reach",
+            "source": "planted for the routed-plan test",
+            "confidence": "measured",
+            "points": [
+                # Two rows of true wind, because the table is interpolated in it: one row has
+                # nothing to interpolate between and reads as no speed at all.
+                {"twa_deg": twa, "tws_knots": tws, "speed_knots": speed}
+                for twa, speed in (
+                    (0.0, 4.5),
+                    (30.0, 5.0),
+                    (60.0, 5.5),
+                    (90.0, 6.0),
+                    (120.0, 5.5),
+                    (150.0, 5.0),
+                    (180.0, 4.5),
+                )
+                for tws in (4.0, 8.0)
+            ],
+        },
+    )
+    assert reach.status_code == 201, reach.text
+    body = _plan_body(course["id"], boat["id"], reach.json()["id"])
+    body["route"] = True
+    body["conditions"] = {
+        "wind_from_deg": 270.0,
+        "wind_knots": 6.0,
+        "current_set_deg": 90.0,
+        "current_drift_knots": 0.1,
+    }
+
+    refused = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert refused.status_code == 422
+    assert "the frontier did not reach" in refused.json()["detail"]
+    # The export refuses the same leg in the same words: the file cannot be a straight line the
+    # plan never produced. `_exported` asserts a 200, so the refusal is posted here directly.
+    exported = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
+    assert exported.status_code == 422
+    assert "the frontier did not reach" in exported.json()["detail"]
+
+
 def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
     """The 404, the 409 and the inventory check cannot differ between JSON and a file."""
     boat = _boat(client)

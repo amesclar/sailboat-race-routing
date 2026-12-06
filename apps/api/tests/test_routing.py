@@ -15,7 +15,7 @@ import pytest
 
 from app.evaluate import DEFAULT_RULES, Conditions
 from app.polars import PolarTable
-from app.routing import HeldField, Route, SeriesField, route, route_course
+from app.routing import HeldField, Route, SeriesField, route, route_course, route_plan
 from app.weather import CurrentSample, WindSample, conditions_series
 
 START_AT = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
@@ -365,6 +365,20 @@ def test_a_course_is_solved_leg_by_leg_with_an_arrival_at_each_mark() -> None:
     assert result.legs[0].sail == result.legs[1].sail
     assert result.steps == sum(leg.steps for leg in result.legs)
     assert result.candidates == sum(leg.candidates for leg in result.legs)
+
+
+def test_the_routed_plan_is_the_plan_the_exports_render() -> None:
+    """The routed schedule is the evaluator's plan shape, with each leg's line in its points."""
+    plan = route_plan(
+        [START, MIDDLE, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    )
+
+    assert [leg.index for leg in plan.legs] == [1, 2]
+    assert all(leg.points for leg in plan.legs), "a routed leg carries the line it was found on"
+    # Each leg ends on its mark, so the track is dense and puts the mark where the map does.
+    assert plan.legs[0].points[-1].latitude == pytest.approx(MIDDLE[1], abs=1e-6)
+    assert plan.legs[0].points[-1].longitude == pytest.approx(MIDDLE[2], abs=1e-6)
+    assert plan.arrived_at == plan.legs[-1].arrived_at
 
 
 def test_a_favourable_band_changes_the_path_of_the_leg_between_marks() -> None:

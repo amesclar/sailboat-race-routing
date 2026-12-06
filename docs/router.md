@@ -65,9 +65,13 @@ does not hold.
 
 Land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
 validation route, run on the route this one returns: a route that is fast and a route that is allowed
-are different questions. Handing the routed schedule to the plan's GPX and CSV exports and to the run
-page is the rest of SCRUM-644: the API returns the legs and their labels, and the files and the map
-must use the same ones. A gridded wind
+are different questions. The routed schedule reaches the plan's GPX and CSV exports and the run page
+(SCRUM-665): `PlanIn.route` makes `/plans`, `/plans/gpx`, `/plans.csv` and `/plans.pdf` solve the legs
+rather than walk the marks, so the screen and the exports are one `Plan` built from one body — the
+solved line in each leg's `points`, the GPX drawing that line, and the `WP01..WPn` labels unchanged.
+`route_plan` is the same schedule in the evaluator's shape. The router's horizon follows the leg
+(three times it at the sail's own speed) because a 12 NM beat is hours, and a fixed 600 steps would
+refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one. A gridded wind
 and current field is not built: `HeldField` is one reading held over the course and `SeriesField`
 samples a series in time but not in place, and both say which they are in the route's warnings.
 
