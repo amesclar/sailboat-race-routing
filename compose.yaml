@@ -10,7 +10,12 @@ name: sailboat-race-routing
 
 services:
   api:
-    build: ./apps/api
+    build:
+      # The deploy shape is the Dockerfile's last stage, because a Cloud Run service gets one
+      # container; the stack names the API stage explicitly and the repository root as its context.
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: api
     environment:
       APP_ENV: local
       # The build stamp: `./dev`, CI and a release fill these from VERSION and the commit; a plain

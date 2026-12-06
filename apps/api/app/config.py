@@ -52,11 +52,24 @@ class Settings:
     # A JSON file of land, shoal and restricted-area polygons for the route check (SCRUM-605).
     # Unset, the check still runs but says land was not looked at; it never assumes clear water.
     constraints_path: str | None = None
+    # The built web bundle, when this process serves the page itself. A Cloud Run service is one
+    # container on one port, so `/` and `/api` come from here instead of nginx; unset, the composed
+    # stack's two containers keep their own jobs.
+    web_dist: str | None = None
 
     @property
     def extraction_configured(self) -> bool:
         """All three provider settings present; the caps have defaults and need no configuration."""
         return bool(self.extraction_api_key and self.extraction_api_url and self.extraction_model)
+
+    @property
+    def conditions_source(self) -> str:
+        """Which conditions source the process was configured with, for `/health` to report.
+
+        A recording is a source, not a mock: whether it or the network answers is the one fact
+        about the environment an operator most often gets wrong on a new deployment.
+        """
+        return "recorded" if self.conditions_recordings else "live"
 
 
 def get_settings() -> Settings:
@@ -73,4 +86,5 @@ def get_settings() -> Settings:
             "EXTRACTION_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS
         ),
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
+        web_dist=os.environ.get("WEB_DIST") or None,
     )

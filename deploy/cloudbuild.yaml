@@ -1,0 +1,36 @@
+# One image, built from the repository root, pushed to Artifact Registry (SCRUM-606).
+#
+#   gcloud builds submit --config deploy/cloudbuild.yaml \
+#     --substitutions=_VERSION=$(sed -n 1p VERSION),_SHA=$(git rev-parse --short HEAD)
+#
+# The three build arguments are the ones the compose stack passes to its two images: the stamp the
+# page and /health both report, and the public feedback address. Nothing secret is a build argument.
+substitutions:
+  _REGION: us-central1
+  _REPOSITORY: planner
+  _VERSION: 0.0.0
+  _SHA: unknown
+  # Public: it is a mailto: link in the bundle, not a credential. Empty renders no link.
+  _FEEDBACK_EMAIL: ""
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=apps/api/Dockerfile
+      - --target=deploy
+      - --build-arg=APP_VERSION=${_VERSION}
+      - --build-arg=APP_BUILD_SHA=${_SHA}
+      - --build-arg=VITE_FEEDBACK_EMAIL=${_FEEDBACK_EMAIL}
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/planner:${_SHA}
+      - .
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/planner:${_SHA}
+
+options:
+  # The uv lockfile and the npm lockfile are both installed inside the build; a warm machine keeps
+  # the layer cache without weakening the pin.
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY

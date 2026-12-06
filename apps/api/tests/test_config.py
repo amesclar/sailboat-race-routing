@@ -76,3 +76,28 @@ def test_a_cap_of_zero_is_refused_rather_than_disabling_the_path(
     monkeypatch.setenv("EXTRACTION_MAX_RUN_TOKENS", "0")
     with pytest.raises(ValueError, match="EXTRACTION_MAX_RUN_TOKENS"):
         get_settings()
+
+
+def test_the_web_bundle_and_the_conditions_source_come_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One container serving the page sets the bundle's directory; a recording is a source."""
+    monkeypatch.setenv("WEB_DIST", "/app/web")
+    monkeypatch.setenv("CONDITIONS_RECORDINGS", "/fixtures/weather")
+
+    settings = get_settings()
+
+    assert settings.web_dist == "/app/web"
+    assert settings.conditions_source == "recorded"
+
+
+def test_an_unset_web_bundle_and_conditions_source_are_absent_rather_than_blank(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("WEB_DIST", "")
+    monkeypatch.delenv("CONDITIONS_RECORDINGS", raising=False)
+
+    settings = get_settings()
+
+    assert settings.web_dist is None
+    assert settings.conditions_source == "live"
