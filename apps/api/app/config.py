@@ -3,6 +3,7 @@
 import os
 from dataclasses import dataclass, field
 
+from app.land_mask import MASK_PATH
 from app.version import build_stamp
 
 # The paid extraction path (SCRUM-611) is off unless all three settings are present. A race costs
@@ -62,6 +63,10 @@ class Settings:
     # A JSON file of land, shoal and restricted-area polygons for the route check (SCRUM-605).
     # Unset, the check still runs but says land was not looked at; it never assumes clear water.
     constraints_path: str | None = None
+    # The GLOBE 1 km land grid the check reads (SCRUM-694). Unset, the copy bundled beside the app
+    # is used; a deployment that brings its own grid names it here, and a grid that cannot be read
+    # becomes the `land_not_checked` warning rather than a refusal to plan.
+    land_mask_path: str | None = None
     # The bounds every refusal names (SCRUM-606): the plan requests one address gets in a minute,
     # the plans made in a UTC day across all addresses, and the marks one plan may carry.
     plan_requests_per_minute: int = DEFAULT_PLAN_REQUESTS_PER_MINUTE
@@ -76,6 +81,11 @@ class Settings:
     def extraction_configured(self) -> bool:
         """All three provider settings present; the caps have defaults and need no configuration."""
         return bool(self.extraction_api_key and self.extraction_api_url and self.extraction_model)
+
+    @property
+    def land_mask_file(self) -> str:
+        """The land grid to read: the setting when one is given, else the bundled copy."""
+        return self.land_mask_path or str(MASK_PATH)
 
     @property
     def conditions_source(self) -> str:
@@ -101,6 +111,7 @@ def get_settings() -> Settings:
             "EXTRACTION_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS
         ),
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
+        land_mask_path=os.environ.get("LAND_MASK_PATH") or None,
         plan_requests_per_minute=_int_setting(
             "PLAN_REQUESTS_PER_MINUTE", DEFAULT_PLAN_REQUESTS_PER_MINUTE
         ),

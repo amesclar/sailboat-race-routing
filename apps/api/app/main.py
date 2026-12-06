@@ -17,7 +17,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import version
+from app import land_mask, version
 from app.api import router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
@@ -108,6 +108,10 @@ def create_app(
         data_sources = {
             "conditions_recordings": "set" if config.conditions_recordings else "not set",
             "constraints": "set" if config.constraints_path else "not set",
+            # The land grid ships with the image rather than arriving by setting, so it is the one
+            # source whose absence is a build fault: it makes every route say land was not checked,
+            # but it does not take the service out of rotation, so it is reported and not a 503.
+            "land_mask": "ready" if land_mask.available(config.land_mask_file) else "missing",
             "extraction": "configured" if config.extraction_configured else "not configured",
         }
         missing: list[str] = []

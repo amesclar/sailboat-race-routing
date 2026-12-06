@@ -129,10 +129,16 @@ def test_a_route_across_the_synthetic_shoal_is_blocked_and_located(
 
 
 def test_a_clean_route_keeps_only_its_warnings(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Rounded correctly, clear of the polygons: nothing blocking, and the unstated side said."""
+    """Rounded correctly, clear of the polygons: nothing blocking, and the unstated side said.
+
+    The land grid is switched off for this one on purpose: the route rounds a real rock inside
+    ninety metres, and a 1 km cell over a rock is land, so leaving the grid on would test the
+    grid's resolution instead of the polygons this test is about.
+    """
     monkeypatch.setenv("CONSTRAINTS_PATH", str(OBSTACLES))
+    monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "no-grid.bin.z"))
     leg = _leg(client)
     course = _course(client, leg["id"])
 
@@ -144,11 +150,28 @@ def test_a_clean_route_keeps_only_its_warnings(
     assert body["checked_against"] is not None
 
 
-def test_without_a_polygon_file_the_answer_says_land_was_not_checked(
+def test_without_a_polygon_file_land_is_still_checked_by_the_grid(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The grid answers for land; shoals and ranges say plainly that they were not read."""
+    monkeypatch.delenv("CONSTRAINTS_PATH", raising=False)
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+
+    body = _validation(client, leg["id"], course["id"]).json()
+
+    assert body["checked_against"]["source"].startswith("GLOBE v1.0")
+    codes = [finding["code"] for finding in body["warnings"]]
+    assert codes == ["shoals_not_checked", "rounding_not_stated"]
+    assert "no obstacle file is configured" in body["warnings"][0]["message"]
+
+
+def test_with_no_grid_and_no_file_the_answer_says_land_was_not_checked(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """`null` plus a warning: a caller can tell 'checked and clean' from 'not checked'."""
     monkeypatch.delenv("CONSTRAINTS_PATH", raising=False)
+    monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "gone.bin.z"))
     leg = _leg(client)
     course = _course(client, leg["id"])
 

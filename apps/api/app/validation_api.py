@@ -13,10 +13,11 @@ Two questions a crew asks before a file goes to the plotter, answered separately
 **Both refuse an unconfirmed course with 409**, the same way planning and exporting do. A route
 that has not been checked against a course nobody confirmed is a guess with a chart position on it.
 
-**The check never claims more than it did.** With `CONSTRAINTS_PATH` unset the response carries a
-warning saying land was not checked and `checked_against: null`; with a file it names the file's
-source and retrieval time. `ok` means nothing blocking was found, and the warning is how a reader
-tells that from "the water is clear".
+**The check never claims more than it did.** Every route is checked against the GLOBE 1 km land grid
+that ships with the image, so `checked_against` names it; with `CONSTRAINTS_PATH` set it names the
+operator's polygon file too. With neither — no file and a grid that could not be read — the response
+carries a warning saying land was not checked and `checked_against: null`. `ok` means nothing
+blocking was found, and the warning is how a reader tells that from "the water is clear".
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app import land_mask
 from app.api import SessionDep, _course_for, _leg
 from app.config import get_settings
 from app.constraints import (
@@ -42,6 +44,7 @@ from app.constraints import (
 )
 from app.exports import route_gpx_document
 from app.gpxcheck import check_gpx
+from app.land_mask import LandGrid
 from app.models import Course
 
 router = APIRouter(prefix="/v1", tags=["validation"])
@@ -89,7 +92,7 @@ class FindingOut(BaseModel):
 
 
 class CheckedAgainstOut(BaseModel):
-    """The polygon file the check ran against, so a response can say what it is worth."""
+    """What the check ran against — grid, polygon file or both — and when it was taken."""
 
     source: str
     retrieved_at: datetime
@@ -154,6 +157,17 @@ def _obstacles() -> ObstacleSet | None:
         ) from error
 
 
+def _land_mask() -> LandGrid | None:
+    """The land grid this process reads, or `None` when it cannot be used.
+
+    A grid that cannot be read is not a 503 the way an unusable polygon file is: the check still
+    answers about the course, the lines and the operator's polygons, and says in a warning that land
+    was not looked at. The grid ships with the image, so a missing one is a fault in the build,
+    which `/health` names rather than a route refusing every plan.
+    """
+    return land_mask.load(get_settings().land_mask_file)
+
+
 def _marks(course: Course) -> tuple[RoundMark, ...]:
     """The confirmed course's marks, in order, with the rounding sides the documents gave."""
     return tuple(
@@ -192,6 +206,7 @@ def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> V
         validation = check(
             _positions(payload.positions),
             obstacles=obstacles,
+            mask=_land_mask(),
             marks=_marks(course),
             start_line=_line(payload.start_line),
             finish_line=_line(payload.finish_line),

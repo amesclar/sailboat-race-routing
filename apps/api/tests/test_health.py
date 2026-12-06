@@ -27,6 +27,7 @@ def test_health_reports_ok() -> None:
         "data_sources": {
             "conditions_recordings": "not set",
             "constraints": "not set",
+            "land_mask": "ready",
             "extraction": "not configured",
         },
         "missing": [],
@@ -101,6 +102,15 @@ def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: Path) ->
     assert body["status"] == "degraded"
     assert body["missing"] == ["CONDITIONS_RECORDINGS", "CONSTRAINTS_PATH"]
     assert body["data_sources"]["conditions_recordings"] == "set"
+
+
+def test_health_names_a_land_grid_that_cannot_be_read(tmp_path: Path) -> None:
+    """The grid ships with the image, so a missing one is reported and the API still serves."""
+    settings = Settings(environment="test", land_mask_path=str(tmp_path / "gone.bin.z"))
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["data_sources"]["land_mask"] == "missing"
+    assert body["missing"] == []
 
 
 def test_health_needs_all_three_provider_settings() -> None:
