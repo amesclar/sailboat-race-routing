@@ -291,6 +291,24 @@ describe("RunPage", () => {
     expect(screen.queryByLabelText(/name of WP03/i)).not.toBeInTheDocument();
   });
 
+  it("reads the hull in feet and posts metres when the page is set to feet", async () => {
+    const { posted } = mockApi((method, url) => {
+      // No boat yet, so the page offers the form this test types into.
+      if (method === "GET" && url === "/api/v1/boats") return { body: [] };
+      if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: BOAT };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage units="imperial" />);
+
+    const loa = (await screen.findByLabelText(/loa, ft/i)) as HTMLInputElement;
+    expect(loa.value).toBe("39.67");
+    fireEvent.submit(loa.closest("form") as HTMLFormElement);
+
+    await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
+    const body = posted.find((call) => call.url === "/api/v1/boats")?.body as { loa_m: number };
+    expect(body.loa_m).toBeCloseTo(12.09, 2);
+  });
+
 
 const CONDITIONS = {
   latitude: 48.53,
