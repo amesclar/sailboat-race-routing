@@ -373,13 +373,18 @@ class PlanOut(BaseModel):
 
 
 class MarkIn(BaseModel):
-    """A rounding mark, with the side to leave it on when the documents say so."""
+    """A rounding mark, with the side to leave it on when the documents say so.
+
+    `place_id` is the library place the crew captured the position from, when they captured one.
+    Left out, the mark is the crew's own point for this race and nothing is written to the library.
+    """
 
     name: str = Field(min_length=1, max_length=120)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     rounding: Literal["port", "starboard", "none"] | None = None
     position: int = Field(default=0, ge=0)
+    place_id: int | None = None
 
 
 class MarkOut(MarkIn):
@@ -412,10 +417,99 @@ class CourseOut(BaseModel):
     marks: list[MarkOut]
 
 
+class UnplaceableIn(BaseModel):
+    """A mark the documents name that the crew could not find on the chart, and why."""
+
+    name: str = Field(min_length=1, max_length=120)
+    reason: str = Field(min_length=1, max_length=480)
+
+
 class CourseConfirmIn(BaseModel):
-    """The crew's confirmed marks: every one placed, named and given a rounding side."""
+    """The crew's confirmed marks: every one placed and rounded, or declared unplaceable.
+
+    The server checks the two lists together against the marks the imported document names, so a
+    mark cannot disappear between the import and the confirmation.
+    """
 
     marks: list[MarkIn] = Field(min_length=2)
+    unplaceable: list[UnplaceableIn] = Field(default_factory=list)
+
+
+class PlaceIn(BaseModel):
+    """A chart position the crew captured, typed as the chart prints it.
+
+    `position` is one string in either notation (`48.5932, -122.9841` or `48 35.42 N 122 59.11 W`)
+    and is parsed by `app.coordinates`; the split into numbers is the server's job so the screen
+    and the stored place cannot disagree about what was typed.
+    """
+
+    venue: str = Field(min_length=1, max_length=120)
+    name: str = Field(min_length=1, max_length=120)
+    position: str = Field(min_length=1, max_length=80)
+    kind: Literal[
+        "buoy",
+        "can",
+        "light",
+        "headland",
+        "bridge",
+        "dock",
+        "gate centre",
+        "start-line end",
+        "finish-line end",
+        "other",
+    ] = "other"
+    method: Literal["click", "coordinate"] = "coordinate"
+    zoom: float | None = Field(default=None, ge=0, le=24)
+    captured_by: str = Field(default="crew", max_length=120)
+    aliases: list[str] = Field(default_factory=list, max_length=12)
+    code: str | None = Field(default=None, min_length=1, max_length=8)
+
+
+class PlacePatch(BaseModel):
+    """A correction to a saved place: the library changes, so every race using it does too."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    position: str | None = Field(default=None, min_length=1, max_length=80)
+    kind: (
+        Literal[
+            "buoy",
+            "can",
+            "light",
+            "headland",
+            "bridge",
+            "dock",
+            "gate centre",
+            "start-line end",
+            "finish-line end",
+            "other",
+        ]
+        | None
+    ) = None
+    aliases: list[str] | None = Field(default=None, max_length=12)
+    captured_by: str | None = Field(default=None, max_length=120)
+    zoom: float | None = Field(default=None, ge=0, le=24)
+
+
+class PlaceOut(BaseModel):
+    """A saved place, with both notations and the precision its capture implies."""
+
+    id: int
+    venue: str
+    name: str
+    code: str
+    latitude: float
+    longitude: float
+    kind: str
+    status: str
+    method: str
+    zoom: float | None
+    precision_m: float | None
+    needs_review: bool
+    captured_by: str
+    captured_at: datetime
+    aliases: list[str]
+    coordinate_decimal: str
+    coordinate_minutes: str
 
 
 class ImportedMarkOut(BaseModel):

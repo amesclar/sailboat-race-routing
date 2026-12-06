@@ -245,13 +245,48 @@ editable name, latitude, longitude and rounding side, and a mark without a posit
 then enables **Plan the leg**; any edit afterwards clears the confirmation. The pane repeats the
 import's own `checks` rather than validating again — the rules above are enforced by the server.
 
+### Placing a mark the documents never locate
+
+Most of these documents name a mark and never print a position, so the workspace is also where a
+name becomes a coordinate. That is SCRUM-619.
+
+- **The place library.** `POST /v1/places` saves one captured position: a name, a short ASCII code
+  (at most eight characters, unique per venue, and the name a GPX waypoint will carry), latitude and
+  longitude, the kind of thing it is, the method (`coordinate` or `click`), the zoom it was captured
+  at, the precision that implies, who captured it and its aliases. `GET /v1/places` searches the
+  library by venue, name, code or alias; `PATCH /v1/places/<id>` corrects one place for every race
+  that uses it, and drops it back to `captured` because a correction is a new capture.
+- **Two notations, one parser.** A position is typed the way the chart prints it — `47 24.0 N 122
+  30.0 W`, with seconds allowed, or `47.4, -122.5` with a sign — and the server parses it
+  (`app/coordinates.py`). A position with neither a hemisphere letter nor a sign is refused rather
+  than assumed; so is a swapped pair, a minute or second of 60 or more, and a value outside its
+  range. The stored place reads back in both notations, rendered from the one pair.
+- **Every mark is placed or declared unplaceable.** The confirmation payload may also carry
+  `unplaceable: [{name, reason}]`, and the server compares the two lists with the marks the stored
+  document names. A documented mark that is in neither list is refused with 422 and named, so a
+  mark cannot disappear between the import and the verified course. That is the gate, enforced
+  server-side rather than only by a disabled button.
+- **Correct the library, or override this race.** A mark records the place it came from
+  (`mark_places`), with `override` set when this race moved it. Correcting the place changes the
+  library; moving the mark changes only the course. The two stay distinguishable afterwards.
+- **The library offers, it does not apply.** A name or alias a saved place already answers to is
+  offered beside the row; the crew clicks **Use this place**. Two places at one venue cannot answer
+  to the same name or alias (409), because a shared handle is how the wrong buoy gets placed.
+- **Honesty.** A place saved here is `captured` and says so, with its precision in metres or
+  "precision unknown"; a capture below zoom 12 is flagged for review. Nothing captured this way is
+  ever presented as document-supplied, and the document itself is never rewritten.
+- **On the map.** Selecting a mark's **Place on the map** arms the map: the next click fills that
+  row instead of appending a waypoint. The click path is not covered by a test — jsdom has no
+  WebGL, so the map is never instantiated there — and is checked by a person in a browser.
+
 **Not implemented: seamark and chart matching.** There is no seamark or chart dataset in the
-repository or its stack, so there is nothing to match a mark against. The check is geometric —
-missing position, duplicate name, point outside the venue window — and a real cross-check needs a
-chosen source first. The 2025 Round the County documents are also not available (the ticket records
-that the site serves 2025 results but not the documents, and the 2026 SI/NOR are offline), so the
-committed fixture is the Southern Sound SI 7.1 Winter Vashon course: names, order, roundings and
-quotes, with the positions the crew must place.
+repository or its stack, and the map draws no base-map labels: its style is a single water
+background with no tile or vector source, so there is nothing to search a mark's name against. The
+name search is therefore against the place library this change adds, not against the chart. A real
+seamark cross-check needs a chosen source first. The 2025 Round the County documents are also not
+available (the ticket records that the site serves 2025 results but not the documents, and the 2026
+SI/NOR are offline), so the committed fixture is the Southern Sound SI 7.1 Winter Vashon course:
+names, order, roundings and quotes, with the positions the crew must place.
 
 ## When the reply is wrong
 
@@ -269,6 +304,10 @@ quotes, with the positions the crew must place.
 
 - **SCRUM-640** implemented the importer, the five checks and the confirmation gate; **SCRUM-641**
   added the verification workspace on the run page that this contract feeds.
+- **SCRUM-619** added the place library, the two coordinate notations, the capture flow on the map
+  and the server-side rule that every documented mark is placed or declared unplaceable.
 - **SCRUM-611** adds the capped API path, so a paid call can replace the paste-in step for a crew
   that has a key.
+- **SCRUM-601** is unblocked by SCRUM-619: the router needs every mark placed, and a named-only
+  document had no other way to get there.
 - **SCRUM-607** uses the first imported race as a validation fixture, once its documents are in hand.

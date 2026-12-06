@@ -53,6 +53,36 @@ between a blue flag on the TYC dock and an inflatable mark offshore.
   Eagle Island, Blake Island, the TTPYC "C" mark. Positions come from a chart,
   and the crew confirms them (SCRUM-604, SCRUM-615).
 
+## What the crew must place (SCRUM-619)
+
+SI 7.1 names seven route points and prints a coordinate for none of them. This is the inventory the
+place library is built for: every one of them is either placed by a person from a chart or written
+down as unplaceable with a reason, and the confirmation gate refuses a course that leaves one
+unaccounted for.
+
+| Named in SI 7.1 | What it is | Rounding | Position in the text | Can be placed in advance? |
+| --- | --- | --- | --- | --- |
+| RC Signal Boat | Start line, west end (7.1.1.2) | leave to port | none | yes — the boat is on station at a known dock |
+| Inflatable mark north of the signal boat | Start line, east end (7.1.1.2) | — | none | yes |
+| Blue flag, north-east end of the TYC dock | Finish line (7.1.1.3) | — | none | yes |
+| Inflatable mark offshore | Finish line (7.1.1.3) | — | none | yes, as an approximate position |
+| Inflatable mark on Allen Shoal | Limiting mark, about ½ nm north of the ferry dock at the north end of Vashon (7.1.1.4) | leave to starboard | none | yes — the shoal is charted |
+| North End RC boat | About 200 yd north of the limiting mark (7.1.1.5) | — | none | **no** — it is anchored on the day, and the SI makes it conditional |
+| Southern tip of Blake Island | Shortened-course finish (7.1.2) | — | none | yes — the headland is charted |
+
+**The finding:** six of the seven can be turned into coordinates from a chart, and the seventh —
+the North End committee boat — exists only on the day, so it is the case the workspace's
+"cannot be placed from the chart" path is for. The importer carries one of these points as a course
+leg (the Allen Shoal limiting mark, fixture `fixtures/intake/winter-vashon-2026.json`); the start and
+finish ends live in `start_line` and `finish_line`, and the crew adds them to the course as marks so
+the route has a beginning and an end.
+
+**What was and was not done.** The seven points above were read from the SI's text and classified
+here. None was clicked onto a map in this change: the workspace was built and tested under jsdom,
+which has no WebGL, so the map is never instantiated there. Placing these seven points through the
+run page is the first thing a person should do with it, and the resulting places are what the
+router (SCRUM-601) consumes.
+
 ## Licence
 
 Neither document carries a copyright or redistribution statement. Both are
