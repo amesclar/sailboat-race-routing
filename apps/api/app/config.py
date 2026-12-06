@@ -52,6 +52,9 @@ class Settings:
     # and never reaches the network; unset, it fetches live. The offline stack sets it in
     # compose.yaml, where the fixtures directory is mounted read-only.
     conditions_recordings: str | None = None
+    # The SQLite file holding the conditions payload cache and today's spend. Unset, it sits beside
+    # a file database (`weather_cache.db`) and is off for an in-memory one.
+    conditions_cache_path: str | None = None
     # The extraction provider. The key never leaves the process: it is not returned by any route and
     # `/health` reports only whether one is set.
     extraction_api_key: str | None = None
@@ -102,6 +105,7 @@ def get_settings() -> Settings:
     return Settings(
         environment=os.environ.get("APP_ENV", "development"),
         conditions_recordings=os.environ.get("CONDITIONS_RECORDINGS") or None,
+        conditions_cache_path=os.environ.get("CONDITIONS_CACHE_PATH") or None,
         extraction_api_key=os.environ.get("EXTRACTION_API_KEY") or None,
         extraction_api_url=os.environ.get("EXTRACTION_API_URL") or None,
         extraction_model=os.environ.get("EXTRACTION_MODEL") or None,
