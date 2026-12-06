@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
 from app.exports import csv_document, format_time, gpx_document
@@ -26,16 +27,20 @@ from app.models import (
     BoatProfile,
     Course,
     CourseIntake,
+    CourseUnplaceable,
     Event,
     Leg,
     Mark,
+    MarkPlace,
     MarkSource,
+    Place,
     PolarPoint,
     PolarSet,
     Run,
     Sail,
 )
 from app.pdf import PlanSource, pdf_document
+from app.places import needs_review, normalise_aliases, precision_m, short_code, unique_code
 from app.polars import (
     ESTIMATE_SOURCE,
     GENERIC_CONFIDENCE,
@@ -62,6 +67,9 @@ from app.schemas import (
     EventIn,
     EventOut,
     ImportedMarkOut,
+    PlaceIn,
+    PlaceOut,
+    PlacePatch,
     PlanIn,
     PlanOut,
     PolarEstimateIn,
@@ -503,6 +511,161 @@ def list_events(session: SessionDep) -> list[Event]:
     return list(session.scalars(select(Event).order_by(Event.id)))
 
 
+def _place_out(place: Place) -> PlaceOut:
+    """A stored place with both notations and the precision its capture implies."""
+    point = Position(latitude=place.latitude, longitude=place.longitude)
+    return PlaceOut(
+        id=place.id,
+        venue=place.venue,
+        name=place.name,
+        code=place.code,
+        latitude=place.latitude,
+        longitude=place.longitude,
+        kind=place.kind,
+        status=place.status,
+        method=place.method,
+        zoom=place.zoom,
+        precision_m=place.precision_m,
+        needs_review=needs_review(place.zoom),
+        captured_by=place.captured_by,
+        captured_at=place.captured_at,
+        aliases=list(place.aliases),
+        coordinate_decimal=point.decimal(),
+        coordinate_minutes=point.degrees_minutes(),
+    )
+
+
+def _claim_names(
+    session: Session,
+    venue: str,
+    name: str,
+    aliases: list[str],
+    *,
+    excluding: int | None = None,
+) -> None:
+    """Refuse a name or alias another place at the venue already answers to.
+
+    Two places with the same handle is how a crew places the wrong buoy: the library offers a
+    match and cannot say which one the document meant.
+    """
+    claimed: dict[str, str] = {}
+    for other in session.scalars(select(Place).where(Place.venue == venue)):
+        if other.id == excluding:
+            continue
+        for label in [other.name, *other.aliases]:
+            claimed[label.casefold()] = other.name
+    for label in [name, *aliases]:
+        clash = claimed.get(label.casefold())
+        if clash is not None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"'{label}' already names place '{clash}' at {venue}; one name is one mark",
+            )
+
+
+@router.post("/places", response_model=PlaceOut, status_code=status.HTTP_201_CREATED)
+def create_place(payload: PlaceIn, session: SessionDep) -> PlaceOut:
+    """Save a chart position the crew captured, as the chart prints it."""
+    venue = " ".join(payload.venue.split())
+    name = " ".join(payload.name.split())
+    try:
+        point = parse_position(payload.position)
+    except CoordinateRefusal as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"position: {error}") from error
+    aliases = normalise_aliases(payload.aliases, name)
+    _claim_names(session, venue, name, aliases)
+    taken = [row.code for row in session.scalars(select(Place).where(Place.venue == venue))]
+    if payload.code is not None and payload.code.upper() in {code.upper() for code in taken}:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"code '{payload.code.upper()}' is already used at {venue}",
+        )
+    place = Place(
+        venue=venue,
+        name=name,
+        code=unique_code(payload.code or short_code(name), taken),
+        latitude=point.latitude,
+        longitude=point.longitude,
+        kind=payload.kind,
+        method=payload.method,
+        zoom=payload.zoom,
+        precision_m=precision_m(point.latitude, payload.zoom),
+        captured_by=payload.captured_by.strip() or "crew",
+        aliases=aliases,
+    )
+    session.add(place)
+    session.flush()
+    return _place_out(place)
+
+
+@router.get("/places", response_model=list[PlaceOut])
+def search_places(
+    session: SessionDep,
+    venue: str | None = None,
+    q: str | None = None,
+) -> list[PlaceOut]:
+    """The place library, by venue, filtered on name, code or alias.
+
+    A venue narrows the list; without one the search is global, which is what the next race's
+    document needs when it names a mark a previous race already placed.
+    """
+    query = select(Place).order_by(Place.name)
+    if venue is not None:
+        query = query.where(Place.venue == " ".join(venue.split()))
+    rows = list(session.scalars(query))
+    needle = " ".join((q or "").split()).casefold()
+    if needle:
+        rows = [
+            row
+            for row in rows
+            if needle in row.name.casefold()
+            or needle in row.code.casefold()
+            or any(needle in alias.casefold() for alias in row.aliases)
+        ]
+    return [_place_out(row) for row in rows]
+
+
+@router.patch("/places/{place_id}", response_model=PlaceOut)
+def correct_place(place_id: int, payload: PlacePatch, session: SessionDep) -> PlaceOut:
+    """Correct a saved place: the library changes, and every race that uses it inherits the fix.
+
+    A correction is a new capture, so the place drops back to `captured`; nothing here can claim
+    the documents supplied the position. The short code stays as it was, because it is the name a
+    chartplotter file already carries.
+    """
+    place = session.get(Place, place_id)
+    if place is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"place {place_id} not found")
+    name = " ".join(payload.name.split()) if payload.name is not None else place.name
+    aliases = normalise_aliases(
+        payload.aliases if payload.aliases is not None else place.aliases, name
+    )
+    _claim_names(session, place.venue, name, aliases, excluding=place.id)
+    place.name = name
+    place.aliases = aliases
+    if payload.position is not None:
+        try:
+            point = parse_position(payload.position)
+        except CoordinateRefusal as error:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"position: {error}"
+            ) from error
+        place.latitude = point.latitude
+        place.longitude = point.longitude
+        place.method = "coordinate"
+        place.status = "captured"
+        place.precision_m = precision_m(point.latitude, payload.zoom or place.zoom)
+    if payload.zoom is not None:
+        place.zoom = payload.zoom
+        place.precision_m = precision_m(place.latitude, payload.zoom)
+    if payload.kind is not None:
+        place.kind = payload.kind
+    if payload.captured_by is not None:
+        place.captured_by = payload.captured_by.strip() or place.captured_by
+    session.flush()
+    return _place_out(place)
+
+
 @router.post(
     "/legs/{leg_id}/courses", response_model=CourseOut, status_code=status.HTTP_201_CREATED
 )
@@ -585,15 +748,19 @@ def import_course(leg_id: int, payload: SiNorImport, session: SessionDep) -> Cou
     )
 
 
-def _intake_quotes(session: Session, course_id: int) -> dict[str, str]:
-    """The per-mark quotes of the document behind a course, keyed by mark name."""
+def _intake_named(session: Session, course_id: int) -> dict[str, tuple[str, str]]:
+    """The marks the imported document names: casefolded name -> (printed name, quote).
+
+    This is the list the confirmation is checked against. It comes from the stored document, not
+    from the course's mark rows, because an unplaced mark has no row at all.
+    """
     row = session.scalar(select(CourseIntake).where(CourseIntake.course_id == course_id))
     if row is None:
         return {}
     document = SiNorDocument.model_validate(row.document)
     # The reference was chosen from this document when it was imported, so it is there.
     chosen = next(item for item in document.courses if item.id == row.course_ref)
-    return {leg.mark.strip().casefold(): leg.source for leg in chosen.legs if leg.source}
+    return {leg.mark.strip().casefold(): (leg.mark.strip(), leg.source) for leg in chosen.legs}
 
 
 @router.post(
@@ -613,7 +780,9 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
             status.HTTP_409_CONFLICT,
             f"course {course.id} is already {course.kind}; only an imported course is confirmed",
         )
+    named = _intake_named(session, course.id)
     seen: set[str] = set()
+    places: dict[int, Place] = {}
     for index, mark in enumerate(payload.marks):
         name = mark.name.strip()
         if not name:
@@ -632,11 +801,49 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
                 f"marks[{index}].rounding: mark '{name}' has no rounding side; resolve it before "
                 "confirming",
             )
+        if mark.place_id is not None and mark.place_id not in places:
+            place = session.get(Place, mark.place_id)
+            if place is None:
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND,
+                    f"marks[{index}].place_id: place {mark.place_id} not found",
+                )
+            places[mark.place_id] = place
 
-    quotes = _intake_quotes(session, course.id)
+    # The gate: every mark the document names is either placed or written down as unplaceable.
+    # Without this a course could be confirmed with a mark silently missing, which is the guess
+    # this workspace exists to prevent.
+    for index, item in enumerate(payload.unplaceable):
+        name = item.name.strip()
+        key = name.casefold()
+        if key not in named:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"unplaceable[{index}].name: '{name}' is not a mark this document names",
+            )
+        if key in seen:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"unplaceable[{index}].name: '{name}' is also placed; a mark is one or the other",
+            )
+        if not item.reason.strip():
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"unplaceable[{index}].reason: say why '{name}' could not be placed",
+            )
+        seen.add(key)
+    missing = [printed for key, (printed, _) in named.items() if key not in seen]
+    if missing:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "these marks are neither placed nor declared unplaceable: "
+            + ", ".join(sorted(missing)),
+        )
+
     confirmed = Course(
         kind="verified", source_quote=course.source_quote, version=course.version + 1
     )
+    links: list[tuple[Mark, Place, bool]] = []
     for position, mark in enumerate(payload.marks):
         stored = Mark(
             name=mark.name.strip(),
@@ -645,11 +852,29 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
             rounding=mark.rounding,
             position=position,
         )
-        quote = quotes.get(mark.name.strip().casefold())
+        quote = named.get(mark.name.strip().casefold(), ("", ""))[1]
         if quote:
             stored.source = MarkSource(quote=quote)
+        place = places.get(mark.place_id) if mark.place_id is not None else None
+        if place is not None:
+            # The library keeps its position; the mark records that this race moved it, if it did.
+            links.append(
+                (
+                    stored,
+                    place,
+                    round(place.latitude, 6) != round(mark.latitude, 6)
+                    or round(place.longitude, 6) != round(mark.longitude, 6),
+                )
+            )
         confirmed.marks.append(stored)
+    for item in payload.unplaceable:
+        confirmed.unplaceable.append(
+            CourseUnplaceable(name=item.name.strip(), reason=item.reason.strip())
+        )
     course.leg.courses.append(confirmed)
+    # Added once the course is in the session, so the link is written with its mark and place.
+    for mark_row, place_row, override in links:
+        session.add(MarkPlace(mark=mark_row, place=place_row, override=override))
     source = session.scalar(select(CourseIntake).where(CourseIntake.course_id == course.id))
     if source is not None:
         session.add(

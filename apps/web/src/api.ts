@@ -62,6 +62,45 @@ export type CourseImport = {
   checks: string[];
 };
 
+/** The kinds of thing a race document names; the same closed list the server stores. */
+export type PlaceKind =
+  | "buoy"
+  | "can"
+  | "light"
+  | "headland"
+  | "bridge"
+  | "dock"
+  | "gate centre"
+  | "start-line end"
+  | "finish-line end"
+  | "other";
+
+/**
+ * A named chart position the crew captured, with the provenance that says how exact it is.
+ *
+ * `coordinate_decimal` and `coordinate_minutes` are both rendered by the server from the one
+ * stored pair, so the screen cannot show a notation the library does not hold.
+ */
+export type Place = {
+  id: number;
+  venue: string;
+  name: string;
+  code: string;
+  latitude: number;
+  longitude: number;
+  kind: string;
+  status: string;
+  method: string;
+  zoom: number | null;
+  precision_m: number | null;
+  needs_review: boolean;
+  captured_by: string;
+  captured_at: string;
+  aliases: string[];
+  coordinate_decimal: string;
+  coordinate_minutes: string;
+};
+
 export type Leg = {
   id: number;
   number: number;
