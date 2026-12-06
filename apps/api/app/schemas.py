@@ -604,3 +604,74 @@ class RunDocument(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     exported_at: datetime
     pins: dict[str, Any]
+
+
+class RouteIn(BaseModel):
+    """A leg to route: a confirmed course, one polar, and the conditions to search in.
+
+    `conditions` is the reading at the gun; `conditions_series`, when sent, is the fetched series
+    the router samples at each step instead. The search settings are the caller's because the grid
+    is the answer's resolution: a coarser cell is a faster answer to a different question, and the
+    route says which one it gave.
+    """
+
+    course_id: int
+    boat_id: int
+    polar_set_id: int
+    starts_at: datetime
+    conditions: ConditionsIn
+    conditions_source: ConditionsSourceIn | None = None
+    conditions_series: ConditionsSeriesIn | None = None
+    step_seconds: float = Field(default=120.0, gt=0, le=3600)
+    heading_step_deg: float = Field(default=15.0, gt=0, le=90)
+    max_turn_deg: float = Field(default=90.0, ge=0, le=180)
+    cell_nm: float = Field(default=0.1, gt=0, le=5)
+    max_steps: int = Field(default=600, ge=1, le=10000)
+    name: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def _series_needs_a_source(self) -> RouteIn:
+        """A series with no provenance is the hand-entered case the screen must not mislabel."""
+        if self.conditions_series is not None and self.conditions_source is None:
+            raise ValueError("conditions_series must travel with conditions_source")
+        return self
+
+
+class RoutePointOut(BaseModel):
+    """One point of a route and the reading that put it there."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+    heading_deg: float
+    twa_deg: float
+    tws_knots: float
+    wind_from_deg: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    outside_range: bool
+
+
+class RouteOut(BaseModel):
+    """The route, its totals, and every reason not to trust it as an exact answer."""
+
+    course_kind: str
+    field: str
+    points: list[RoutePointOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    steps: int
+    candidates: int
+    refused: int
+    warnings: list[str]
+
+
+class RouteRunOut(BaseModel):
+    """A route and the run it was saved as, so the inputs and the answer stay together."""
+
+    run_id: int
+    route: RouteOut

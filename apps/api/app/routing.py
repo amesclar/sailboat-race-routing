@@ -1,0 +1,500 @@
+"""The isochrone frontier: the fastest path found by expanding in time.
+
+This is the first piece of what SCRUM-601 promised, split into SCRUM-642, SCRUM-643 and SCRUM-644.
+It does one thing: from the start mark it holds a frontier of positions that share one instant,
+sails every heading in a cone towards the finish for one step, and moves each position along the
+ground vector its own boatspeed and the current at that place and hour give it. The first frontier
+that reaches the finish is the route, and every point of it keeps the heading, angles and speeds
+that produced it, so a reader can see why the line bends where it does.
+
+What it deliberately does not do:
+
+  - **No dominance pruning at full resolution, and no budget.** Two candidates that fall in the same
+    coarse cell collapse to the one that got there first, which keeps the frontier a wavefront
+    rather than a filled disc. That is a grid, not a proof: a position reached slightly later
+    through a different neighbourhood is dropped with it. SCRUM-643 replaces the cell with a
+    time-dominance test and holds the 20 NM budget.
+  - **No sails.** The polar is read at its face value; a schedule with a sail per leg is SCRUM-644.
+  - **No land, no restricted areas, no rounding sides.** A route here is a geometric answer. Whether
+    it is legal is SCRUM-605's check, on its own route, on purpose: the two questions are different
+    and a route that is fast is not automatically a route that is allowed.
+  - **No per-leg arrival times for the official course.** It answers "where would I sail" between
+    two marks, not "when do I pass each mark of the posted course".
+
+Determinism is a promise, not a coincidence: no wall clock is read, headings are generated in a
+fixed order, and a tie is broken by that order. The same inputs give the same route, which is what
+makes a saved run reproducible.
+
+**The field is held over the course.** `HeldField` is one reading everywhere, `SeriesField` samples
+the forecast in time but not in place, because no gridded wind or current product is built yet.
+Both say so through `describe`, and the route carries that sentence in its warnings rather than
+letting a one-point forecast look like a modelled field.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Protocol
+
+from app.evaluate import Conditions, ConditionsAt, bearing_deg, distance_nm, round_to_second
+from app.polars import PolarTable
+
+# One step is two minutes: long enough that a leg is a handful of steps rather than hundreds, short
+# enough that a building current is not held constant across half a mile.
+DEFAULT_STEP_SECONDS = 120.0
+
+# Fifteen degrees of heading between candidates: five either side of the cone's centre before the
+# fan reaches its edge, which is enough to find a detour around a band and cheap enough to run.
+DEFAULT_HEADING_STEP_DEG = 15.0
+
+# The cone either side of the bearing to the finish. Sailing more than 90° away from the mark is
+# never faster than sailing towards it on a boat that has to make ground, so the cone is the whole
+# search space and the frontier does not expand behind itself.
+DEFAULT_MAX_TURN_DEG = 90.0
+
+DEFAULT_MAX_STEPS = 600
+DEFAULT_MAX_EVALUATIONS = 3_000_000
+
+# Positions that fall in the same cell of this size, at the same step, are one place. It is the
+# coarse grid the route is found on; SCRUM-643 replaces it with time dominance.
+DEFAULT_CELL_NM = 0.1
+
+# Below this the ground vector is no speed at all: the current is running as fast as the boat and
+# the heading cannot make ground. A candidate that cannot move is refused, not priced at zero.
+MIN_GROUND_SPEED_KNOTS = 0.05
+
+# The map's own limit: the planar step below multiplies longitude by cos(latitude), and that factor
+# reaches zero at the pole. No race is sailed there, so a start outside this band is refused rather
+# than silently distorted.
+MAX_ABSOLUTE_LATITUDE = 80.0
+
+LatLon = tuple[float, float]
+
+
+class VectorField(Protocol):
+    """The wind and current at a place and a moment, and a sentence saying what was sampled."""
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
+        """The conditions at one position and time."""
+        ...
+
+    def describe(self) -> str:
+        """What the field covers, in the words the route's warnings carry."""
+        ...
+
+
+@dataclass(frozen=True)
+class HeldField:
+    """One wind and one current vector, held over the whole course and the whole plan.
+
+    This is the hand-entered case and the honest one for a short leg: the same numbers the fixed
+    track evaluator is given, placed under every candidate heading.
+    """
+
+    conditions: Conditions
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
+        """The same reading everywhere: position and time are not sampled."""
+        return self.conditions
+
+    def describe(self) -> str:
+        """Say plainly that nothing varies."""
+        reading = self.conditions
+        return (
+            "conditions: one reading held over the whole course — wind "
+            f"{reading.wind_from_deg:.0f}° at {reading.wind_knots:.1f} kn, current setting "
+            f"{reading.current_set_deg:.0f}° at {reading.current_drift_knots:.1f} kn"
+        )
+
+
+@dataclass(frozen=True)
+class SeriesField:
+    """A fetched series sampled at each step, held over the whole course.
+
+    The time dimension is real: the wind builds and backs as the plan walks. The place dimension is
+    not — a series is one point's forecast — so the field says so instead of implying a grid.
+    """
+
+    series: ConditionsAt
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
+        """The series at a moment; `latitude` and `longitude` are not used."""
+        return self.series.at(moment)
+
+    def describe(self) -> str:
+        """Name the half that is modelled and the half that is not."""
+        return (
+            "conditions: a forecast series sampled at each step and held over the whole course; "
+            "the position is not sampled, because no gridded field is built yet"
+        )
+
+
+@dataclass(frozen=True)
+class RoutePoint:
+    """One point of the route, with the reading that put it there.
+
+    `heading_deg` is the course *steered*; the point's own position is where the ground vector
+    carried the boat, which is a different line whenever the current crosses it. `outside_range` is
+    the polar's own flag: the speed is the table's edge, not an interpolation.
+    """
+
+    index: int
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+    heading_deg: float
+    twa_deg: float
+    tws_knots: float
+    wind_from_deg: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    outside_range: bool
+
+
+@dataclass(frozen=True)
+class Route:
+    """The whole answer: every point in order, the totals, and what a reader must not trust."""
+
+    course_kind: str
+    field: str
+    points: tuple[RoutePoint, ...]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    steps: int
+    candidates: int
+    refused: int
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _Node:
+    """One position on the frontier, holding the index of the node it came from.
+
+    The parent is an index rather than a reference: the frontier is a list that grows, and a chain
+    of frozen dataclasses comparing themselves by value would make every lookup cost the path.
+    """
+
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+    parent: int | None
+    heading_deg: float
+    twa_deg: float
+    tws_knots: float
+    wind_from_deg: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    outside_range: bool
+
+
+def route(
+    start: tuple[str, float, float],
+    finish: tuple[str, float, float],
+    polar: PolarTable,
+    field: VectorField,
+    *,
+    starts_at: datetime,
+    step_seconds: float = DEFAULT_STEP_SECONDS,
+    heading_step_deg: float = DEFAULT_HEADING_STEP_DEG,
+    max_turn_deg: float = DEFAULT_MAX_TURN_DEG,
+    cell_nm: float = DEFAULT_CELL_NM,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
+    course_kind: str = "verified",
+    conditions_note: str | None = None,
+) -> Route:
+    """Expand a frontier from `start` until it reaches `finish`, and return the path it came by.
+
+    Every refusal names the limit it hit or the number that cannot be used, because a router that
+    returns a route it could not sail is worse than one that stops: the crew cannot tell the two
+    apart from the output.
+    """
+    if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+        raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
+    if not math.isfinite(step_seconds) or not 0 < step_seconds <= 3600:
+        raise ValueError(f"step {step_seconds!r} must be between 0 and 3600 seconds")
+    if not math.isfinite(heading_step_deg) or not 0 < heading_step_deg <= 90:
+        raise ValueError(f"heading step {heading_step_deg!r} must be above 0 and at most 90°")
+    if not math.isfinite(max_turn_deg) or not 0 <= max_turn_deg <= 180:
+        raise ValueError(f"max turn {max_turn_deg!r} must be between 0 and 180°")
+    if not math.isfinite(cell_nm) or cell_nm <= 0:
+        raise ValueError(f"cell {cell_nm!r} must be a positive number of nautical miles")
+    if max_steps < 1:
+        raise ValueError(f"max steps {max_steps} must be at least 1")
+    if max_evaluations < 1:
+        raise ValueError(f"max evaluations {max_evaluations} must be at least 1")
+
+    start_lat, start_lon = start[1], start[2]
+    finish_lat, finish_lon = finish[1], finish[2]
+    for name, latitude, longitude in (
+        (start[0], start_lat, start_lon),
+        (finish[0], finish_lat, finish_lon),
+    ):
+        if abs(latitude) > MAX_ABSOLUTE_LATITUDE:
+            raise ValueError(
+                f"'{name}' is at {latitude:.1f}°; a route is not computed beyond "
+                f"±{MAX_ABSOLUTE_LATITUDE:.0f}°"
+            )
+        if not -180 <= longitude <= 180:
+            raise ValueError(f"'{name}' is at longitude {longitude}, which is outside -180–180°")
+    total = distance_nm((start_lat, start_lon), (finish_lat, finish_lon))
+    if total < 1e-6:
+        raise ValueError(f"'{start[0]}' and '{finish[0]}' are the same position; there is no route")
+
+    opening = bearing_deg((start_lat, start_lon), (finish_lat, finish_lon))
+    opening_reading = field.at(start_lat, start_lon, starts_at)
+    opening_twa = _twa(opening, opening_reading.wind_from_deg)
+    opening_speed, opening_outside = polar.speed(opening_twa, opening_reading.wind_knots)
+
+    nodes: list[_Node] = [
+        _Node(
+            latitude=start_lat,
+            longitude=start_lon,
+            arrived_at=starts_at,
+            parent=None,
+            heading_deg=round(opening, 2),
+            twa_deg=round(opening_twa, 2),
+            tws_knots=round(opening_reading.wind_knots, 2),
+            wind_from_deg=round(opening_reading.wind_from_deg, 2),
+            boat_speed_knots=round(opening_speed, 3),
+            ground_speed_knots=round(opening_speed, 3),
+            outside_range=opening_outside,
+        )
+    ]
+    frontier: list[int] = [0]
+    visited: set[tuple[int, int]] = {(0, 0)}
+    candidates = 0
+    refused = 0
+    outside_count = 1 if opening_outside else 0
+    step = 0
+    arrival: int | None = None
+    finish_at: datetime | None = None
+
+    while step < max_steps and arrival is None:
+        moment = starts_at + timedelta(seconds=step * step_seconds)
+        next_moment = moment + timedelta(seconds=step_seconds)
+        best_at: datetime | None = None
+        best: _Node | None = None
+        next_frontier: list[int] = []
+        for parent in frontier:
+            here = nodes[parent]
+            towards = bearing_deg((here.latitude, here.longitude), (finish_lat, finish_lon))
+            reading = field.at(here.latitude, here.longitude, moment)
+            for offset, heading in enumerate(_fan(towards, heading_step_deg, max_turn_deg)):
+                candidates += 1
+                if candidates > max_evaluations:
+                    raise ValueError(
+                        f"the frontier needed more than {max_evaluations} candidates without "
+                        "reaching the finish; bounding it is SCRUM-643"
+                    )
+                east, north = _ground_vector(heading, polar, reading)
+                ground = math.hypot(east, north)
+                if ground < MIN_GROUND_SPEED_KNOTS:
+                    refused += 1
+                    continue
+                advance = ground * step_seconds / 3600.0
+                twa = _twa(heading, reading.wind_from_deg)
+                boat, outside = polar.speed(twa, reading.wind_knots)
+                outside_count += int(outside)
+                remaining_here = distance_nm(
+                    (here.latitude, here.longitude), (finish_lat, finish_lon)
+                )
+                if offset == 0 and remaining_here <= advance:
+                    # The mark is reachable inside this step and this heading points at it: the last
+                    # leg is that straight line, so the arrival is exact and never overshoots it.
+                    arrived = round_to_second(
+                        moment + timedelta(seconds=remaining_here / ground * 3600)
+                    )
+                    if best_at is None or arrived < best_at:
+                        best_at, best = (
+                            arrived,
+                            _Node(
+                                latitude=finish_lat,
+                                longitude=finish_lon,
+                                arrived_at=arrived,
+                                parent=parent,
+                                heading_deg=round(heading, 2),
+                                twa_deg=round(twa, 2),
+                                tws_knots=round(reading.wind_knots, 2),
+                                wind_from_deg=round(reading.wind_from_deg, 2),
+                                boat_speed_knots=round(boat, 3),
+                                ground_speed_knots=round(ground, 3),
+                                outside_range=outside,
+                            ),
+                        )
+                    continue
+                track = (math.degrees(math.atan2(east, north)) + 360.0) % 360.0
+                latitude, longitude = _advance(here.latitude, here.longitude, track, advance)
+                node = _Node(
+                    latitude=latitude,
+                    longitude=longitude,
+                    arrived_at=next_moment,
+                    parent=parent,
+                    heading_deg=round(heading, 2),
+                    twa_deg=round(twa, 2),
+                    tws_knots=round(reading.wind_knots, 2),
+                    wind_from_deg=round(reading.wind_from_deg, 2),
+                    boat_speed_knots=round(boat, 3),
+                    ground_speed_knots=round(ground, 3),
+                    outside_range=outside,
+                )
+                key = _cell(latitude, longitude, start_lat, start_lon, cell_nm)
+                if key in visited:
+                    continue
+                visited.add(key)
+                nodes.append(node)
+                next_frontier.append(len(nodes) - 1)
+        if best is not None:
+            nodes.append(best)
+            arrival = len(nodes) - 1
+            finish_at = best_at
+        frontier = next_frontier
+        step += 1
+
+    if arrival is None or finish_at is None:
+        raise ValueError(
+            f"the frontier did not reach '{finish[0]}' in {max_steps} steps of {step_seconds:g} s "
+            f"({refused} candidates could not make ground); bounding the frontier is SCRUM-643"
+        )
+
+    selected: list[_Node] = []
+    cursor: int | None = arrival
+    while cursor is not None:
+        node = nodes[cursor]
+        selected.append(node)
+        cursor = node.parent
+    selected.reverse()
+
+    points: list[RoutePoint] = [
+        RoutePoint(
+            index=position,
+            latitude=node.latitude,
+            longitude=node.longitude,
+            arrived_at=node.arrived_at,
+            heading_deg=node.heading_deg,
+            twa_deg=node.twa_deg,
+            tws_knots=node.tws_knots,
+            wind_from_deg=node.wind_from_deg,
+            boat_speed_knots=node.boat_speed_knots,
+            ground_speed_knots=node.ground_speed_knots,
+            outside_range=node.outside_range,
+        )
+        for position, node in enumerate(selected, start=1)
+    ]
+
+    warnings: list[str] = []
+    if course_kind != "verified":
+        warnings.append(
+            f"the course is {course_kind}, not verified by the crew; this route follows a track "
+            "nobody has confirmed"
+        )
+    warnings.append(field.describe())
+    warnings.append(
+        f"the route is the fastest path found on a {cell_nm:g} NM grid at {heading_step_deg:g}° "
+        "heading steps; a finer grid is a different, more expensive answer"
+    )
+    if outside_count:
+        warnings.append(
+            f"{outside_count} of {candidates} candidate readings sat outside the polar's grid and "
+            "were priced at the table's edge rather than interpolated"
+        )
+    if refused:
+        warnings.append(
+            f"{refused} candidate headings could not be made good — the current ran as fast as the "
+            "boat — and were dropped rather than given a zero speed"
+        )
+    if conditions_note:
+        warnings.append(conditions_note)
+
+    return Route(
+        course_kind=course_kind,
+        field=field.describe(),
+        points=tuple(points),
+        distance_nm=round(_path_nm(points), 4),
+        duration_seconds=round((finish_at - starts_at).total_seconds(), 3),
+        arrived_at=finish_at,
+        steps=step,
+        candidates=candidates,
+        refused=refused,
+        warnings=tuple(warnings),
+    )
+
+
+def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:
+    """The headings this step tries: the centre first, then pairs either side of it.
+
+    Order matters. A candidate that falls in a cell already filled this step is dropped, so trying
+    the direct heading first is what makes a tie break towards the mark rather than away from it.
+    """
+    headings: list[float] = [centre_deg % 360.0]
+    offset = heading_step_deg
+    while offset <= max_turn_deg + 1e-9:
+        headings.append((centre_deg + offset) % 360.0)
+        headings.append((centre_deg - offset) % 360.0)
+        offset += heading_step_deg
+    return tuple(headings)
+
+
+def _ground_vector(
+    heading_deg: float,
+    polar: PolarTable,
+    reading: Conditions,
+) -> tuple[float, float]:
+    """The boat's own vector plus the water's, in east and north knots.
+
+    The polar answers for the angle between the heading and the wind, so the speed depends on where
+    the boat is pointed rather than on where the mark is: that is the whole difference between this
+    and the fixed track evaluator, which is handed one heading per leg.
+    """
+    twa = _twa(heading_deg, reading.wind_from_deg)
+    boat, _ = polar.speed(twa, reading.wind_knots)
+    boat_east = boat * math.sin(math.radians(heading_deg))
+    boat_north = boat * math.cos(math.radians(heading_deg))
+    set_deg = math.radians(reading.current_set_deg)
+    current_east = reading.current_drift_knots * math.sin(set_deg)
+    current_north = reading.current_drift_knots * math.cos(set_deg)
+    return boat_east + current_east, boat_north + current_north
+
+
+def _twa(heading_deg: float, wind_from_deg: float) -> float:
+    """The true wind angle for a heading, wrapped to 0–180°."""
+    return abs(((heading_deg - wind_from_deg + 180.0) % 360.0) - 180.0)
+
+
+def _advance(latitude: float, longitude: float, track_deg: float, distance: float) -> LatLon:
+    """Dead-reckon a distance along a track, flat over the few miles a step covers.
+
+    A step is a tenth of a mile, so a sphere buys nothing here; the cosine of the latitude is the
+    only correction that matters, and `MAX_ABSOLUTE_LATITUDE` keeps it away from zero.
+    """
+    radians = math.radians(track_deg)
+    northing = distance * math.cos(radians) / 60.0
+    easting = distance * math.sin(radians) / (60.0 * math.cos(math.radians(latitude)))
+    return latitude + northing, longitude + easting
+
+
+def _cell(
+    latitude: float,
+    longitude: float,
+    origin_lat: float,
+    origin_lon: float,
+    cell_nm: float,
+) -> tuple[int, int]:
+    """The coarse cell a position falls in, measured in nautical miles from the start."""
+    northing = (latitude - origin_lat) * 60.0
+    easting = (longitude - origin_lon) * 60.0 * math.cos(math.radians(origin_lat))
+    return math.floor(northing / cell_nm), math.floor(easting / cell_nm)
+
+
+def _path_nm(points: Sequence[RoutePoint]) -> float:
+    """The length of the track actually sailed, point to point."""
+    return sum(
+        distance_nm(
+            (previous.latitude, previous.longitude), (following.latitude, following.longitude)
+        )
+        for previous, following in zip(points, points[1:], strict=False)
+    )
