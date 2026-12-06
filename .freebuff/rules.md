@@ -469,11 +469,13 @@ and a 0.25° wave cell is not a sea state.
 
 The page is one full-bleed MapLibre chart with the chrome floating over it (SCRUM-707): a top bar
 carrying the brand, the copied version badge, a location search, the weather-layer toggle and the model
-selector; a time bar of forecast steps along the bottom; and a right-hand drawer holding every panel
-the page has — course table, boat and polar, the SI/NOR pane, the conditions, the schedule and the
-exports. The drawer opens with the page and is `inert` while closed, so a keyboard cannot reach a
-panel nobody can see; the top bar's **Panels** control toggles it, and its own close control closes
-it.
+selector; a time bar of forecast steps along the bottom; and a right-hand drawer holding the
+results — the schedule, its warnings and the exports.
+
+**The chart is the landing page.** Both surfaces start closed: the crew lands on the map with its
+wind, current and waves, and chooses from there — **Route planning** opens the modal where a plan is
+set up, **Panels** opens the results drawer. Both are `inert` while closed, so a keyboard cannot
+reach a surface nobody can see, and each has its own close control. The two are never open together.
 
 **The search, the layer toggle, the model selector and the forecast steps are placeholders.** They
 render disabled and say why, because the shared weather series is SCRUM-693 and the glyphs a map key
@@ -481,9 +483,9 @@ would describe are SCRUM-697 — so the shell carries no key at all rather than 
 phone gets one notice instead of the planner: a viewport under 768 px (`viewport.ts`) reads "Route
 planning on phones is not currently supported. Please use a tablet or laptop", and no phone layout
 is built for the page. The chrome is dark; the base map and its nautical layers stay as they are
-until SCRUM-698. SCRUM-706 replaces the drawer with the redrawn one and adds the Route Planning
-modal, so the drawer is temporary by design — the place where the results' information design is
-decided rather than guessed.
+until SCRUM-698. SCRUM-706 landed the redrawn shell: the modal holds the setup and the drawer the
+results, so the drawer is no longer temporary — what it carries is the schedule, its warnings and
+the three exports.
 
 ## The run page
 
@@ -511,8 +513,9 @@ submit, and the wind, current and TWS fields are knots and say `kn`. A preferenc
 this change (`{units: "imperial"}`) opens as feet and knots through the storage migration rather
 than resetting to metres.
 
-Setting a plan up happens in the **Route planning** modal (SCRUM-706), opened from the top bar:
-the course, the boat, the polar, and the conditions the plan is posted with. Escape closes the
+Nothing is open when the page loads: the chart greets the crew, and setting a plan up is a deliberate
+step into the **Route planning** modal (SCRUM-706), opened from the top bar: the course, the boat,
+the polar, and the conditions the plan is posted with. Escape closes the
 topmost dialog — the gear opens over the modal without dismissing it — and the focus goes back to
 the control that opened it. The confirmation gate is unchanged: nothing is routable before a
 confirmed course, and an edit after the confirmation disables planning again. The schedule, the

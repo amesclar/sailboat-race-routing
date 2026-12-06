@@ -45,11 +45,17 @@ function phoneViewport(matches: boolean) {
   });
 }
 
+/** The chart is the landing page (SCRUM-706), so a test that needs the planner opens it first. */
+async function openPlanning() {
+  fireEvent.click(screen.getByTestId("open-planning"));
+  return screen.findByTestId("create-boat");
+}
+
 describe("App", () => {
   it("serves the planner shell with the run page", async () => {
     render(<App />);
     // The polar panel settles its first fetch, so the assertions below are not racing it.
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     expect(screen.getByRole("heading", { name: /sailboat race routing/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
@@ -57,7 +63,7 @@ describe("App", () => {
 
   it("carries the boat polar beside the run page", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     expect(screen.getByRole("region", { name: /boat polar/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /boat polar/i })).toBeInTheDocument();
@@ -65,14 +71,14 @@ describe("App", () => {
 
   it("links to the API health endpoint", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
   });
 
   it("hides the feedback control where the endpoint cannot file", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     expect(screen.queryByRole("button", { name: /send feedback/i })).toBeNull();
   });
@@ -98,7 +104,7 @@ describe("App", () => {
       }),
     );
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     fireEvent.click(await screen.findByRole("button", { name: /send feedback/i }));
     const dialog = screen.getByTestId("feedback-dialog");
@@ -132,7 +138,7 @@ describe("App", () => {
       },
     });
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     fireEvent.click(screen.getByTestId("app-version"));
 
@@ -145,7 +151,7 @@ describe("App", () => {
 
   it("prints the build stamp beside the health link", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
@@ -182,7 +188,7 @@ describe("App", () => {
 
   it("puts the settings gear in the top bar and keeps the unit chosen", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     fireEvent.click(screen.getByRole("button", { name: /settings/i }));
     const dialog = screen.getByRole("dialog", { name: /settings/i });
@@ -207,7 +213,7 @@ describe("App", () => {
 
   it("puts the stamp, the inert weather controls and the panels toggle in the top bar", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     const bar = screen.getByRole("banner");
     expect(within(bar).getByTestId("app-version")).toHaveTextContent(APP_VERSION);
@@ -223,7 +229,7 @@ describe("App", () => {
 
   it("closes and reopens the panels drawer from the top bar", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     const drawer = screen.getByTestId("drawer");
     expect(drawer).toHaveAttribute("inert");
@@ -242,33 +248,40 @@ describe("App", () => {
     expect(drawer).toHaveAttribute("inert");
   });
 
+  it("greets the crew with the chart, with neither surface open", async () => {
+    render(<App />);
+    await screen.findByRole("group", { name: /weather layer/i });
+
+    // The map, its wind and current controls, and nothing over them.
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
+    expect(screen.getByRole("button", { name: "Wind" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Currents" })).toBeInTheDocument();
+    expect(screen.getByTestId("open-planning")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("opens route planning from the top bar, and Escape puts the focus back on it", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await screen.findByRole("group", { name: /weather layer/i });
 
     const button = screen.getByTestId("open-planning");
-    expect(screen.getByRole("dialog", { name: /route planning/i })).toHaveAttribute(
-      "aria-modal",
-      "true",
-    );
-
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
-
     button.focus();
     fireEvent.click(button);
+
     const dialog = screen.getByRole("dialog", { name: /route planning/i });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
     expect(within(dialog).getByText(/SI\/NOR is read by hand/i)).toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByTestId("close-planning"));
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
     expect(button).toHaveFocus();
   });
 
   it("keeps the settings dialog on top of the planning modal", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     fireEvent.click(screen.getByTestId("open-settings"));
     fireEvent.keyDown(document, { key: "Escape" });
@@ -290,7 +303,7 @@ describe("App", () => {
   it("keeps the planner on a tablet-sized viewport", async () => {
     phoneViewport(false);
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
@@ -298,7 +311,7 @@ describe("App", () => {
 
   it("puts the forecast steps in a time bar, unwired", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     const steps = screen.getByRole("group", { name: /forecast steps/i });
     expect(within(steps).getAllByRole("button")).toHaveLength(6);
@@ -308,7 +321,7 @@ describe("App", () => {
 
   it("closes the settings dialog from its Close button and the backdrop", async () => {
     render(<App />);
-    await screen.findByTestId("create-boat");
+    await openPlanning();
 
     fireEvent.click(screen.getByTestId("open-settings"));
     const dialog = screen.getByRole("dialog", { name: /settings/i });

@@ -71,10 +71,12 @@ function boatFormIn(units: Units): BoatForm {
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
-  planningOpen = true,
+  // The shell greets the crew with the chart and passes both flags; a bare render shows neither
+  // surface, and a test that drives a flow asks for the one it needs.
+  planningOpen = false,
   onClosePlanning = () => undefined,
   onPlanned = () => undefined,
-  drawerOpen = true,
+  drawerOpen = false,
   onCloseDrawer = () => undefined,
   children,
 }: {

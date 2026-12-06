@@ -112,7 +112,7 @@ async function drawAndPlan() {
 describe("RunPage", () => {
   it("routes the leg only when the box is ticked, and the same body is exported", async () => {
     const { posted } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
     const first = posted.find((call) => call.url === "/api/v1/legs/5/plans")?.body as
@@ -131,7 +131,7 @@ describe("RunPage", () => {
 
   it("plans a three-mark course into a schedule with a sail per leg", async () => {
     mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     const schedule = await drawAndPlan();
 
@@ -149,7 +149,7 @@ describe("RunPage", () => {
   it("tells the shell a plan came back, so it can close the modal and show the schedule", async () => {
     mockApi(ROUTES);
     const onPlanned = vi.fn();
-    render(<RunPage onPlanned={onPlanned} />);
+    render(<RunPage planningOpen drawerOpen onPlanned={onPlanned} />);
 
     await drawAndPlan();
 
@@ -158,7 +158,7 @@ describe("RunPage", () => {
 
   it("posts the course as verified marks in drawn order, then plans it", async () => {
     const { posted } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
 
@@ -178,7 +178,7 @@ describe("RunPage", () => {
 
   it("sends the sail-change margin the person typed, as a fraction", async () => {
     const { posted } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("sample-course"));
     fireEvent.change(screen.getByLabelText(/sail-change margin/i), { target: { value: "7.5" } });
@@ -192,7 +192,7 @@ describe("RunPage", () => {
 
   it("labels the numbers as illustrative and carries the polar's confidence", async () => {
     mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
 
@@ -212,7 +212,7 @@ describe("RunPage", () => {
     mockApi((method, url) =>
       method === "POST" && url === "/api/v1/legs/5/plans" ? { body: flagged } : ROUTES(method, url, null),
     );
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     const schedule = await drawAndPlan();
 
@@ -226,7 +226,7 @@ describe("RunPage", () => {
 
   it("downloads the file from the same body that produced the schedule", async () => {
     const { posted } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
     fireEvent.click(screen.getByRole("button", { name: /download gpx/i }));
@@ -241,7 +241,7 @@ describe("RunPage", () => {
 
   it("downloads the CSV from the route the API serves", async () => {
     const { posted } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
     fireEvent.click(screen.getByTestId("export-csv"));
@@ -253,7 +253,7 @@ describe("RunPage", () => {
 
   it("offers the printable plan only once a plan exists", async () => {
     mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await screen.findByTestId("sample-course");
     expect(screen.queryByTestId("export-pdf")).not.toBeInTheDocument();
@@ -264,7 +264,7 @@ describe("RunPage", () => {
 
   it("posts the printable plan the same body that produced the schedule", async () => {
     const { posted } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
     fireEvent.click(screen.getByTestId("export-pdf"));
@@ -283,7 +283,7 @@ describe("RunPage", () => {
         ? { status: 422, body: { detail: "leg 1 (Start -> Finish) is shorter than a metre" } }
         : ROUTES(method, url, null),
     );
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("sample-course"));
     fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
@@ -294,7 +294,7 @@ describe("RunPage", () => {
 
   it("re-indexes the marks when one is deleted", async () => {
     mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("sample-course"));
     fireEvent.click(screen.getByLabelText(/delete WP02/i));
@@ -310,7 +310,7 @@ describe("RunPage", () => {
       if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: BOAT };
       return ROUTES(method, url, null);
     });
-    render(<RunPage units={PRESET_UNITS.imperial} />);
+    render(<RunPage planningOpen drawerOpen units={PRESET_UNITS.imperial} />);
 
     const loa = (await screen.findByLabelText(/loa, ft/i)) as HTMLInputElement;
     expect(loa.value).toBe("39.67");
@@ -328,7 +328,7 @@ describe("RunPage", () => {
       if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
       return ROUTES(method, url, null);
     });
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
     expect([...select.options].map((option) => option.text)).toEqual(["J/120", "Margaret II"]);
@@ -352,7 +352,7 @@ describe("RunPage", () => {
       if (url === "/api/v1/boats/9/polar-sets") return { body: [] };
       return ROUTES(method, url, null);
     });
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: "J/111" } });
@@ -435,7 +435,7 @@ it("fills the form from the fetched series and sends its source with the plan", 
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
   );
-  render(<RunPage />);
+  render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("sample-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
@@ -461,7 +461,7 @@ it("drops the fetched provenance when a person types over a number", async () =>
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
   );
-  render(<RunPage />);
+  render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("sample-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
@@ -483,7 +483,7 @@ it("shows the tide and the reference-only waves from the fetched report", async 
   mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
   );
-  render(<RunPage />);
+  render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("sample-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
@@ -500,7 +500,7 @@ it("posts the fetched series so every leg is sampled at its own time", async () 
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
   );
-  render(<RunPage />);
+  render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("sample-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
@@ -533,7 +533,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
   mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: noWaves } : ROUTES(method, url, null),
   );
-  render(<RunPage />);
+  render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("sample-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
@@ -546,7 +546,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
 
   it("will not plan a course with one mark", async () => {
     const { fetchMock } = mockApi(ROUTES);
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("sample-course"));
     fireEvent.click(screen.getByLabelText(/delete WP03/i));
@@ -594,7 +594,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       }
       return ROUTES(method, url, null);
     });
-    render(<RunPage />);
+    render(<RunPage planningOpen drawerOpen />);
 
     await screen.findByTestId("sample-course");
     fireEvent.change(screen.getByLabelText("SI/NOR JSON"), {
