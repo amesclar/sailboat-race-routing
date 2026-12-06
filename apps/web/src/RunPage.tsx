@@ -18,6 +18,7 @@ import {
   postJson,
   request,
 } from "./api";
+import { classFirst } from "./boats";
 import { ConditionsForm } from "./ConditionsForm";
 import { ConditionsPanel } from "./ConditionsPanel";
 import {
@@ -63,6 +64,8 @@ function boatFormIn(units: Units): BoatForm {
 export function RunPage({ units = "metric" }: { units?: Units }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
+  // Whether the Add boat button has opened the form beside the list.
+  const [addingBoat, setAddingBoat] = useState(false);
   const [polars, setPolars] = useState<PolarSet[]>([]);
   const [polarId, setPolarId] = useState<number | null>(null);
   const [leg, setLeg] = useState<Leg | null>(null);
@@ -130,9 +133,11 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
         if (!active) {
           return;
         }
-        setBoats(loadedBoats);
+        // The class boat leads the list, so it is the boat the page opens on.
+        const ordered = classFirst(loadedBoats);
+        setBoats(ordered);
         setLeg(loadedRaces.flatMap((race) => race.legs)[0] ?? null);
-        const first = loadedBoats[0]?.id ?? null;
+        const first = ordered[0]?.id ?? null;
         setBoatId(first);
         if (first !== null) {
           await loadPolars(first);
@@ -168,10 +173,20 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
         beam_m: inMetres(Number(boatForm.beam), units),
         draft_m: inMetres(Number(boatForm.draft), units),
       });
-      setBoats([created]);
+      setBoats((current) => classFirst([...current, created]));
       setBoatId(created.id);
+      setAddingBoat(false);
       await loadPolars(created.id);
     });
+
+  /** A plan belongs to the boat it was made for, so another boat starts from nothing. */
+  const chooseBoat = (id: number) => {
+    setBoatId(id);
+    setPolarId(null);
+    setPlan(null);
+    setPlannedWith(null);
+    void loadPolars(id);
+  };
 
   const seedPolar = () =>
     act(async () => {
@@ -312,19 +327,50 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
         </p>
       ) : null}
 
-      {boats.length === 0 ? (
-        <form
-          className="setup-form"
-          aria-label="Boat"
-          onSubmit={(event) => {
-            event.preventDefault();
-            createBoat();
-          }}
-        >
+      <section className="setup-form" aria-label="Boat">
+        <div className="panel-head">
           <h2>Boat</h2>
-          <p className="panel-note">
-            The hull the polar is estimated from. The J/120 values are the class boat.
-          </p>
+          {boats.length > 0 ? (
+            <button
+              type="button"
+              className="link-button"
+              disabled={busy}
+              data-testid="show-boat-form"
+              onClick={() => setAddingBoat(true)}
+            >
+              Add boat
+            </button>
+          ) : null}
+        </div>
+        <p className="panel-note">
+          The hull the polar is estimated from. The J/120 values are the class boat.
+        </p>
+        {boats.length > 0 ? (
+          <label>
+            Boat
+            <select
+              aria-label="Boat"
+              data-testid="select-boat"
+              value={boatId ?? ""}
+              disabled={busy}
+              onChange={(event) => chooseBoat(Number(event.target.value))}
+            >
+              {boats.map((boat) => (
+                <option key={boat.id} value={boat.id}>
+                  {boat.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {boats.length === 0 || addingBoat ? (
+          <form
+            aria-label="New boat"
+            onSubmit={(event) => {
+              event.preventDefault();
+              createBoat();
+            }}
+          >
           <div className="setup-grid">
             <label>
               Name
@@ -361,11 +407,24 @@ export function RunPage({ units = "metric" }: { units?: Units }) {
               />
             </label>
           </div>
-          <button type="submit" disabled={busy} data-testid="create-boat-run">
-            Save the boat
-          </button>
-        </form>
-      ) : null}
+          <div className="course-actions">
+            <button type="submit" disabled={busy} data-testid="create-boat-run">
+              Save the boat
+            </button>
+            {boats.length > 0 ? (
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="cancel-boat"
+                onClick={() => setAddingBoat(false)}
+              >
+                Cancel
+              </button>
+            ) : null}
+          </div>
+          </form>
+        ) : null}
+      </section>
 
       {boats.length > 0 && polars.length === 0 ? (
         <button

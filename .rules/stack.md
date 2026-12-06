@@ -267,6 +267,10 @@ than on the server: its first setting reads the boat's hull lengths in feet or m
 (`settings.ts`), and a length typed in feet is posted to the API in metres either way. Course
 and schedule distances stay in nautical miles and do not follow it.
 
+The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); **Add boat** opens
+the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,
+because a schedule belongs to the boat it was made for.
+
 The SI/NOR pane above the course table is the other way a course arrives: the prompt and the JSON a
 chat returned are pasted in, every mark is listed beside the SI/NOR sentence that named it, and a
 mark the document left blank reads "not placed" until the crew types a chart position and a rounding

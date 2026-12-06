@@ -29,6 +29,7 @@ The app serves 1 to 3 crew in the days before and after a race. Inputs are a boa
 | 4 | Met-ocean | Pacific Northwest (Puget Sound, Salish Sea, Strait of Juan de Fuca). Open-source and free-tier sources only. Past dates use measured data. Future dates stay inside the forecast model window. |
 | 5 | Objective | Fastest elapsed time using polars, wind and current, with a time-based sail plan (for example J1, then J2, then spinnaker) and crossover wind speeds. |
 | 6 | Display units | The masthead's settings gear opens a dialog whose first setting reads the boat's hull lengths in feet or metres, remembered in the browser; a boat typed in feet is posted to the API in metres, and course and schedule distances stay in nautical miles (SCRUM-670). |
+| 7 | Boat selection | The run page lists the saved boats with the class J/120 first and selects it; **Add boat** opens the form beside the list, and choosing another boat starts a fresh polar and plan (SCRUM-671). |
 
 In scope for the first version: saving runs under a name, comparing saved runs, and moving waypoints. Out of scope: paid or restricted weather APIs (PredictWind, Windy), automatic multi-route alternatives, user accounts, and import of a sailed GPX track to compare planned against actual with measured wind and water values (a planned later feature).
 
