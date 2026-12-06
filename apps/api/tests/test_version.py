@@ -49,6 +49,15 @@ def test_read_version_defaults_when_the_file_is_missing(
     assert version.read_version() == "0.0.0"
 
 
+def test_read_version_defaults_in_a_tree_shallower_than_the_repository(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The image copies app/ alone, so there is no VERSION file to read and the env names it."""
+    monkeypatch.delenv("APP_VERSION", raising=False)
+    monkeypatch.setattr(version, "VERSION_FILE", None)
+    assert version.read_version() == "0.0.0"
+
+
 def test_format_stamp_marks_a_dirty_tree() -> None:
     assert version.format_stamp("0.0.0", "abc1234") == "0.0.0-abc1234"
     assert version.format_stamp("0.0.0", "abc1234", dirty=True) == "0.0.0-abc1234-dirty"

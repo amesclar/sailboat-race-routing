@@ -11,7 +11,10 @@ import os
 import subprocess
 from pathlib import Path
 
-VERSION_FILE = Path(__file__).resolve().parents[3] / "VERSION"
+# In the repository this is <root>/VERSION, four levels above app/version.py. The image copies only
+# app/, so the tree is shallower there: no file, and the stamp comes from APP_VERSION instead.
+_PARENTS = Path(__file__).resolve().parents
+VERSION_FILE: Path | None = _PARENTS[3] / "VERSION" if len(_PARENTS) > 3 else None
 UNKNOWN_SHA = "unknown"
 DEFAULT_VERSION = "0.0.0"
 
@@ -21,6 +24,8 @@ def read_version() -> str:
     declared = os.environ.get("APP_VERSION", "").strip()
     if declared:
         return declared
+    if VERSION_FILE is None:
+        return DEFAULT_VERSION
     try:
         return VERSION_FILE.read_text(encoding="utf-8").strip()
     except OSError:
