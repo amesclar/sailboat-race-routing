@@ -31,6 +31,9 @@
   `ruff format --check`, `mypy`, `pytest` with the coverage floor, ESLint, `tsc --noEmit` and `vitest`
   with coverage — the same strings as `gates.yml` and `.rules/stack.md`. It is a convenience, not an
   enforcement: branch protection still requires `rules check` alone.
+- **The copied tools are pinned and tested from SCRUM-650.** `.github/workflows/tools.yml` runs
+  `python3 scripts/tools.py check`, which refetches every file `tools.lock` names and compares its
+  sha256 with the copy, and the copied tool's own suite. Both are advisory, like the gate jobs.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks

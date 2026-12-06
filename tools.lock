@@ -1,0 +1,107 @@
+{
+  "feedback:feedback/README.md": {
+    "dest": "apps/api/feedback/README.md",
+    "path": "feedback/README.md",
+    "repo": "amesclar/repo-tools",
+    "sha256": "bcdce78bcb84e7373712e267886bf9555f8bbff78e53f2ef6adec3d526217818",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/__init__.py": {
+    "dest": "apps/api/feedback/api/__init__.py",
+    "path": "feedback/api/__init__.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "26d0e3dafa9c98aaa054ab7ed0ec52a7cb08376d122c8af5a7e6202bc7182fca",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/attachments.py": {
+    "dest": "apps/api/feedback/api/attachments.py",
+    "path": "feedback/api/attachments.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "11b2c2e2215ac4e30ba8f760874deea299ba2da35bd9f3375d0d66a706edd356",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/config.py": {
+    "dest": "apps/api/feedback/api/config.py",
+    "path": "feedback/api/config.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "1dfaa27ee7d1841f7c8db967cf2f972d7ecfabf77d288801978395995afd1ea5",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/jira.py": {
+    "dest": "apps/api/feedback/api/jira.py",
+    "path": "feedback/api/jira.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "90d7c6b520c456c15f242741f936d1abd81f9106b242fd705f38926ea310c866",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/limiter.py": {
+    "dest": "apps/api/feedback/api/limiter.py",
+    "path": "feedback/api/limiter.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "870add957abcd05a486b9cf0ab791d2813795fc3c04238d5795e2916d1462d55",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/net.py": {
+    "dest": "apps/api/feedback/api/net.py",
+    "path": "feedback/api/net.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "6d5c945a96331216e89defcdb618246e2cc779513f569c3b193c875130c8468c",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/requirements-dev.txt": {
+    "dest": "apps/api/feedback/api/requirements-dev.txt",
+    "path": "feedback/api/requirements-dev.txt",
+    "repo": "amesclar/repo-tools",
+    "sha256": "494d1eab58d5a2e4cca2f2b51d1f306213dce716d3779dcc46eadcc632580a87",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/requirements.txt": {
+    "dest": "apps/api/feedback/api/requirements.txt",
+    "path": "feedback/api/requirements.txt",
+    "repo": "amesclar/repo-tools",
+    "sha256": "394f9768d98523ec5a22889a64b709508c33d57b3843030c867f1bbc7557a40f",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/router.py": {
+    "dest": "apps/api/feedback/api/router.py",
+    "path": "feedback/api/router.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "c3639d68def4e6b9a2e0302b73caab1cf9d1ed2a19bad4f83f7214b3b54aca35",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/tests/conftest.py": {
+    "dest": "apps/api/feedback/api/tests/conftest.py",
+    "path": "feedback/api/tests/conftest.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "255793d3306eb0d4907ed775977f64a74c20e3d4705e1aa7bcbdf58b7da54f16",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/tests/test_attachments.py": {
+    "dest": "apps/api/feedback/api/tests/test_attachments.py",
+    "path": "feedback/api/tests/test_attachments.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "f3a07fe8851550cd2da7b50b9cf98c964b5942d35607a7c2126a2c4fb55acc80",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/tests/test_limiter.py": {
+    "dest": "apps/api/feedback/api/tests/test_limiter.py",
+    "path": "feedback/api/tests/test_limiter.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "b2edc912a765eaa9489fb71911eb96d3485c7a8e3fc9eb6b02839a93c69b2e7a",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/tests/test_net.py": {
+    "dest": "apps/api/feedback/api/tests/test_net.py",
+    "path": "feedback/api/tests/test_net.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "f350c53430ac068f51444f895fb081a4dd3329c27ecacc4ca34d8dd4d93a9acf",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/api/tests/test_router.py": {
+    "dest": "apps/api/feedback/api/tests/test_router.py",
+    "path": "feedback/api/tests/test_router.py",
+    "repo": "amesclar/repo-tools",
+    "sha256": "c26752a4ac42dda6ef02f4a1f6509fb7cf711af1b77efeb7ce15af0ae6eec3ea",
+    "tag": "feedback-v0.1.0"
+  }
+}

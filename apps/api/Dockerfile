@@ -55,6 +55,10 @@ RUN uv sync --frozen --no-dev --no-cache
 
 COPY apps/api/app ./app
 
+# The vendored feedback tool (SCRUM-650) is a package at the API's root, imported as `feedback.api`
+# exactly as repo-tools ships it, so it rides in beside `app` rather than inside it.
+COPY apps/api/feedback ./feedback
+
 # Not root: the process reads /app and writes only the mounted data volume. The
 # directory is created here so the named volume inherits a writable owner on first use.
 RUN useradd --create-home --uid 10001 appuser \

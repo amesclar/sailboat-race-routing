@@ -28,6 +28,7 @@ from app.models import Base
 from app.routing_api import router as routing_router
 from app.validation_api import router as validation_router
 from app.weather import ConditionsService, LiveSource, RecordedSource
+from feedback.api import build_router as build_feedback_router
 
 
 def bundle_file(root: Path, path: str) -> Path:
@@ -136,6 +137,13 @@ def create_app(
     routers = (router, extraction_router, routing_router, validation_router)
     for item in routers:
         application.include_router(item)
+
+    # The feedback endpoint is the vendored tool (SCRUM-650) and keeps the prefix it ships with,
+    # `/api/feedback`, because that is the path its dialog posts to. It is mounted once and outside
+    # `routers`, so `serve_bundle` does not add a second `/api` in front of it; nginx and the dev
+    # proxy pass that one path through untrimmed for the same reason. Unconfigured it answers
+    # `503`, and `GET` names the variables a deployment is missing.
+    application.include_router(build_feedback_router())
 
     bundle = Path(config.web_dist) if config.web_dist else None
     if bundle is not None and bundle.is_dir():

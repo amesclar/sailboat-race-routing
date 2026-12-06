@@ -34,6 +34,10 @@ jobs:
         run: uv --directory apps/api run mypy .
       - name: test
         run: uv --directory apps/api run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
+      # The vendored feedback tool's suite (SCRUM-650). Its own job in tools.yml runs it too, beside
+      # the pin check; here it sits where `./dev verify` runs it, so local and CI agree.
+      - name: feedback tests
+        run: uv --directory apps/api run pytest feedback
       - name: audit
         run: uv --directory apps/api run pip-audit
 

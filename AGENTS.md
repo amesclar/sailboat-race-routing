@@ -570,6 +570,31 @@ the image have no repository and carry the stamp they were built with.
 push. It runs every gate even when one fails and names them all at the end; the audits and
 the image builds need the network and stay in CI.
 
+## The vendored tools
+
+`feedback` is copied from [`amesclar/repo-tools`](https://github.com/amesclar/repo-tools) at its tag
+`feedback-v0.1.0`, the whole directory and unmodified. `apps/api/feedback/` holds the FastAPI router,
+which `app/main.py` mounts with `build_router()` at the tool's own `/api/feedback` prefix — the path its
+dialog posts to — so it is mounted once, outside the set the bundle registers under `/api`, and nginx and
+the Vite dev proxy pass that one path through untrimmed where every other `/api/...` request is trimmed.
+Unconfigured it answers `503`, and `GET` names the variables a deployment is missing: the four required
+ones are `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and `JIRA_FEEDBACK_PROJECT`, and the optional ones
+(the labels, the hourly caps, the attachment sizes, `JIRA_TIMEOUT_SECONDS`, `TRUSTED_PROXY_HOPS`) are
+documented in `apps/api/feedback/README.md`, which travels with the copy.
+
+The copy is a pin, not a convenience. `tools.lock` names every copied file with its tag, its path in
+repo-tools and the sha256 of the bytes, and `python3 scripts/tools.py check` — the `tools pin` job —
+refetches each tagged file and fails when the copy differs. A fix belongs upstream with a new tag and a
+bump pull request that refreshes the hash; patching the copy is the failure this replaces, and hash drift
+is what makes it visible. The copy's own suite runs as `uv --directory apps/api run pytest feedback`, in
+the `feedback tests` job and in `./dev verify`, beside the application's 100 % gate, which does not reach
+into a vendored package.
+
+Two settings stand the copy aside rather than restyle it: `feedback` keeps a Python 3.9 floor and
+annotates with `# type:` comments, so `[tool.ruff] extend-exclude` keeps a `py312`-targeted lint at 100
+columns away from it, and the `feedback.*` mypy override imports it without type-checking it. Neither
+hides a finding in this repository's own code — the suite and the pin are what vouch for the copy.
+
 ## Gates
 
 1. **Build** — `npm --prefix apps/web run build` runs `tsc --noEmit` and then emits the bundle to
@@ -577,7 +602,8 @@ the image builds need the network and stay in CI.
    is `uvicorn`.
 2. **Test** — `uv --directory apps/api run pytest --cov=app --cov-report=term-missing
    --cov-fail-under=100` and `npm --prefix apps/web run test:coverage`
-   (`vitest run --coverage`, thresholds in `apps/web/vite.config.ts`).
+   (`vitest run --coverage`, thresholds in `apps/web/vite.config.ts`), plus the copied tool's own
+   suite, `uv --directory apps/api run pytest feedback`.
 3. **Lint and format-check** — the API: `uv --directory apps/api run ruff check .` for lint and
    `uv --directory apps/api run ruff format --check .` for formatting, with
    `uv --directory apps/api run mypy .` in strict mode for types. The web:
@@ -692,6 +718,9 @@ the change that lifts the number to 80, which means a real browser suite for the
   `ruff format --check`, `mypy`, `pytest` with the coverage floor, ESLint, `tsc --noEmit` and `vitest`
   with coverage — the same strings as `gates.yml` and `.rules/stack.md`. It is a convenience, not an
   enforcement: branch protection still requires `rules check` alone.
+- **The copied tools are pinned and tested from SCRUM-650.** `.github/workflows/tools.yml` runs
+  `python3 scripts/tools.py check`, which refetches every file `tools.lock` names and compares its
+  sha256 with the copy, and the copied tool's own suite. Both are advisory, like the gate jobs.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks
