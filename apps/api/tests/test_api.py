@@ -1089,6 +1089,59 @@ def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None
     assert "the frontier did not reach" in exported.json()["detail"]
 
 
+def test_a_second_plan_in_a_minute_is_a_429_naming_the_setting() -> None:
+    """One address gets one plan a minute, and the refusal names the setting and the wait."""
+    application = create_app(
+        Settings(environment="test", plan_requests_per_minute=1), url="sqlite:///:memory:"
+    )
+    with TestClient(application) as client:
+        boat = _boat(client)
+        leg = _event(client)["legs"][0]
+        course = _course(client, leg["id"])
+        polars = _seeded(client, boat["id"])
+        body = _plan_body(course["id"], boat["id"], polars["id"])
+
+        first = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+        refused = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+
+    assert first.status_code == 200, first.text
+    assert refused.status_code == 429
+    assert "PLAN_REQUESTS_PER_MINUTE is 1" in refused.json()["detail"]
+    assert "retry-after" in {name.lower() for name in refused.headers}
+
+
+def test_a_course_past_the_job_size_is_a_422_naming_the_setting() -> None:
+    """A course larger than the job size is refused before it is searched, with its count."""
+    application = create_app(
+        Settings(environment="test", plan_max_marks=2), url="sqlite:///:memory:"
+    )
+    with TestClient(application) as client:
+        boat = _boat(client)
+        leg = _event(client)["legs"][0]
+        posted = client.post(
+            f"/v1/legs/{leg['id']}/courses",
+            json={
+                "kind": "verified",
+                "source_quote": "Leave the bank to port",
+                "marks": [
+                    {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                    {"name": "Middle", "latitude": 48.55, "longitude": -122.85, "position": 1},
+                    {"name": "Finish", "latitude": 48.6, "longitude": -122.8, "position": 2},
+                ],
+            },
+        )
+        assert posted.status_code == 201, posted.text
+        polars = _seeded(client, boat["id"])
+
+        refused = client.post(
+            f"/v1/legs/{leg['id']}/plans",
+            json=_plan_body(posted.json()["id"], boat["id"], polars["id"]),
+        )
+
+    assert refused.status_code == 422
+    assert "PLAN_MAX_MARKS is 2" in refused.json()["detail"]
+
+
 def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
     """The 404, the 409 and the inventory check cannot differ between JSON and a file."""
     boat = _boat(client)

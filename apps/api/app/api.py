@@ -24,6 +24,7 @@ from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, ru
 from app.exports import csv_document, format_time, gpx_document
 from app.gpxcheck import check_gpx
 from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
+from app.limits import PlanLimiter, PlanRefused
 from app.models import (
     BoatProfile,
     Course,
@@ -1006,7 +1007,7 @@ def _conditions_for(
     )
 
 
-def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
+def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimiter) -> _Planning:
     """Check ownership, filter the crossover table, evaluate — the one path all three routes use.
 
     The JSON plan, the GPX, the CSV and the PDF call this, so a 404, a 409, a refused sail or a
@@ -1017,6 +1018,11 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
     boat = _boat(session, payload.boat_id)
     polars = _polars_for(session, payload.polar_set_id, boat)
     course = _course_for(session, payload.course_id, leg)
+    # The job size is checked here, where every plan and every export passes: a course larger
+    # than `PLAN_MAX_MARKS` is refused with its count rather than searched (SCRUM-606).
+    refusal = limiter.job_size_refusal(len(course.marks))
+    if refusal is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, refusal)
     if course.kind != "verified":
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -1078,7 +1084,7 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
 
 
 @router.post("/legs/{leg_id}/plans", response_model=PlanOut)
-def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
+def plan_leg(leg_id: int, payload: PlanIn, request: Request, session: SessionDep) -> Plan:
     """Plan one leg from a posted course and one wind and one current vector.
 
     The vectors may be typed or sampled from a fetched series; `conditions_source` carries the
@@ -1088,17 +1094,27 @@ def plan_leg(leg_id: int, payload: PlanIn, session: SessionDep) -> Plan:
     the same inputs give the same schedule. Saving arrives with the run page, which is where a
     person decides a plan is worth keeping.
     """
-    return _plan_for(session, leg_id, payload).plan
+    limiter: PlanLimiter = request.app.state.limiter
+    try:
+        limiter.admit(request.client.host if request.client else "unknown")
+    except PlanRefused as refusal:
+        headers = {"Retry-After": str(refusal.retry_after)} if refusal.retry_after else None
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, refusal.message, headers=headers
+        ) from refusal
+    return _plan_for(session, leg_id, payload, limiter).plan
 
 
 @router.post("/legs/{leg_id}/plans/gpx", response_class=Response)
-def export_plan_gpx(leg_id: int, payload: PlanIn, session: SessionDep) -> Response:
+def export_plan_gpx(
+    leg_id: int, payload: PlanIn, request: Request, session: SessionDep
+) -> Response:
     """The same schedule as GPX 1.1, for a plotter.
 
     A plan has no id to export: the body that produces the schedule produces the file, and both go
     through `_plan_for`, so the two cannot describe different courses.
     """
-    planning = _plan_for(session, leg_id, payload)
+    planning = _plan_for(session, leg_id, payload, request.app.state.limiter)
     try:
         document = gpx_document(
             planning.plan,
@@ -1122,13 +1138,15 @@ def export_plan_gpx(leg_id: int, payload: PlanIn, session: SessionDep) -> Respon
 
 
 @router.post("/legs/{leg_id}/plans.pdf", response_class=Response)
-def export_plan_pdf(leg_id: int, payload: PlanIn, session: SessionDep) -> Response:
+def export_plan_pdf(
+    leg_id: int, payload: PlanIn, request: Request, session: SessionDep
+) -> Response:
     """The same schedule as a printable plan: a cockpit sheet, then the plan behind it.
 
     The margin printed is the one this request carried, not the default: a crew has to be able to
     tell whether a sail change was suppressed by the threshold they chose.
     """
-    planning = _plan_for(session, leg_id, payload)
+    planning = _plan_for(session, leg_id, payload, request.app.state.limiter)
     source = PlanSource(
         boat_name=planning.boat.name,
         boat_dimensions=_dimensions(planning.boat),
@@ -1175,9 +1193,11 @@ def export_plan_pdf(leg_id: int, payload: PlanIn, session: SessionDep) -> Respon
 
 
 @router.post("/legs/{leg_id}/plans.csv", response_class=Response)
-def export_plan_csv(leg_id: int, payload: PlanIn, session: SessionDep) -> Response:
+def export_plan_csv(
+    leg_id: int, payload: PlanIn, request: Request, session: SessionDep
+) -> Response:
     """The same schedule as a CSV the cockpit can read, from the same evaluation as the JSON."""
-    planning = _plan_for(session, leg_id, payload)
+    planning = _plan_for(session, leg_id, payload, request.app.state.limiter)
     return Response(
         content=csv_document(planning.plan, planning.marks),
         media_type="text/csv; charset=utf-8",

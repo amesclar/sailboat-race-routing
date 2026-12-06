@@ -20,6 +20,12 @@ def test_health_reports_ok() -> None:
         "version": settings.version,
         "extraction": "not configured",
         "conditions": "live",
+        "data_sources": {
+            "conditions_recordings": "not set",
+            "constraints": "not set",
+            "extraction": "not configured",
+        },
+        "missing": [],
     }
 
 
@@ -63,6 +69,24 @@ def test_health_reports_whether_an_extraction_key_is_configured() -> None:
 
     assert body["extraction"] == "configured"
     assert "secret-key" not in str(body)
+
+
+def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: object) -> None:
+    """A directory named in a setting and missing on disk would refuse every plan."""
+    settings = Settings(
+        environment="test",
+        conditions_recordings=str(tmp_path / "gone"),
+        constraints_path=str(tmp_path / "gone.json"),
+    )
+    client = TestClient(create_app(settings, url="sqlite:///:memory:"))
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["status"] == "degraded"
+    assert body["missing"] == ["CONDITIONS_RECORDINGS", "CONSTRAINTS_PATH"]
+    assert body["data_sources"]["conditions_recordings"] == "set"
 
 
 def test_health_needs_all_three_provider_settings() -> None:

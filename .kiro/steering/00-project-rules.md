@@ -313,6 +313,19 @@ Not verified: no route has been compared with a sailed track, which is the repla
 add, and the router is exercised on a flat polar and synthetic bands rather than on the class polar
 over a real course.
 
+## Bounds and the health keys
+
+`app/limits.py` bounds what the service will do without a login: a per-address minute
+(`PLAN_REQUESTS_PER_MINUTE`), the day's plans across every address (`PLAN_RUNS_PER_DAY`) and the
+largest course one plan will take (`PLAN_MAX_MARKS`). The counts are rows in a table the limiter
+creates itself, so a restart is not a fresh day, and every refusal names the setting, with the
+wait to the next minute or the next UTC midnight where there is one. The minute limit is checked
+on `POST /v1/legs/<leg>/plans`; the job size in `_plan_for`, which every plan and every export
+passes. `/health` reports the build and, for each data source the settings name, whether it is
+present: a recordings directory or a constraints file named in a setting and missing on disk is a
+503 naming the setting, never a `200` that hides it. `docs/backup.md` is the nightly copy and its
+restore; the drill is SCRUM-668.
+
 ## Exports
 
 `app/exports.py` renders a plan as GPX 1.1 (`POST /v1/legs/<leg>/plans/gpx`) or CSV
