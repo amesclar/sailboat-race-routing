@@ -32,6 +32,12 @@ import {
   toConditions,
 } from "./conditions";
 import { CourseMap } from "./CourseMap";
+import {
+  type ChartBaseId,
+  type ChartOverlayId,
+  DEFAULT_CHART,
+  DEFAULT_OVERLAYS,
+} from "./chartSources";
 import { CoursePanel } from "./CoursePanel";
 import { IntakePanel, type PickedPoint } from "./IntakePanel";
 import { type ExportFormat, Schedule } from "./Schedule";
@@ -77,6 +83,9 @@ export function RunPage({
   onClosePlanning = () => undefined,
   onPlanned = () => undefined,
   drawerOpen = false,
+  // The chart under the course is the shell's choice, so a bare render gets the paper chart.
+  chart = DEFAULT_CHART,
+  overlays = DEFAULT_OVERLAYS,
   onCloseDrawer = () => undefined,
   children,
 }: {
@@ -88,6 +97,9 @@ export function RunPage({
   onPlanned?: () => void;
   /** Whether the results drawer is open. The shell owns it, because the top bar toggles it. */
   drawerOpen?: boolean;
+  /** The chart under the course and the overlays over it (SCRUM-698). */
+  chart?: ChartBaseId;
+  overlays?: readonly ChartOverlayId[];
   onCloseDrawer?: () => void;
   /** Panels the page renders but does not own — the boat's polar view. */
   children?: ReactNode;
@@ -357,6 +369,8 @@ export function RunPage({
       <div className="fixed inset-0 z-0" role="group" aria-label="Course chart">
         <CourseMap
           course={course}
+          chart={chart}
+          overlays={overlays}
           picking={pickingIndex !== null}
           onPick={(latitude, longitude) => {
             if (pickingIndex === null) {

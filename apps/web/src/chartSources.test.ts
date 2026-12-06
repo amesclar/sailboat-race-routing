@@ -1,0 +1,153 @@
+// The chart table is data, and data is what these tests hold (SCRUM-698). The map itself is not
+// asserted here: jsdom has no WebGL, so the drawing is checked by a person in a browser, and what a
+// unit test can do is keep the credits, the tiles' requests and the row set honest.
+
+import type { StyleSpecification } from "maplibre-gl";
+import { describe, expect, it } from "vitest";
+
+import {
+  CHART_BASES,
+  CHART_OVERLAYS,
+  type ChartBaseId,
+  DEFAULT_CHART,
+  DEFAULT_OVERLAYS,
+  NOT_FOR_NAVIGATION,
+  chartBase,
+  chartCredits,
+  chartStyle,
+  overlayRow,
+  tileUrl,
+} from "./chartSources";
+
+const spec = (style: StyleSpecification | string) => style as StyleSpecification;
+
+describe("the chart source table", () => {
+  it("names a credit, a coverage line and either a source or a reason on every row", () => {
+    for (const base of CHART_BASES) {
+      expect(base.label).not.toBe("");
+      expect(base.credit).not.toBe("");
+      expect(base.coverage).not.toBe("");
+      if (base.source) {
+        expect(base.source.url).toMatch(/^https:\/\//);
+      } else {
+        expect(base.unavailable).toBeUndefined();
+      }
+      // A row that cannot be drawn says why, in a sentence, rather than failing silently.
+      if (base.unavailable) {
+        expect(base.unavailable.reason.length).toBeGreaterThan(40);
+      }
+    }
+  });
+
+  it("lands a coastal race on the NOAA paper chart", () => {
+    expect(DEFAULT_CHART).toBe("paper_chart");
+    expect(chartBase(DEFAULT_CHART).label).toBe("NOAA");
+  });
+
+  it("carries the same bases wind-map's radios carry", () => {
+    expect(CHART_BASES.map((base) => base.id)).toEqual([
+      "paper_chart",
+      "chs_chart",
+      "seamap",
+      "no_chart",
+    ]);
+  });
+
+  it("asks NOAA for its chart layers in Web Mercator", () => {
+    const source = chartBase("paper_chart").source;
+    expect(source).not.toBeNull();
+    const url = tileUrl(source!);
+    expect(url).toContain("request=GetMap");
+    expect(url).toContain("version=1.1.1");
+    expect(url).toContain("srs=EPSG:3857");
+    expect(url).toContain("layers=0,1,2,3,6");
+    expect(url).toContain("bbox={bbox-epsg-3857}");
+    expect(url).toContain("format=image/png");
+  });
+
+  it("says why the CHS row cannot be drawn yet", () => {
+    expect(chartBase("chs_chart").unavailable?.reason).toMatch(/latitude-longitude/);
+  });
+
+  it("names the seamark overlay's own tile template", () => {
+    expect(tileUrl(overlayRow("seamarks").source)).toBe(
+      "https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",
+    );
+    expect(tileUrl(overlayRow("depth").source)).toContain("crs=EPSG:3857");
+    expect(tileUrl(overlayRow("depth").source)).toContain("layers=nonna:NONNA%2010");
+  });
+
+  it("refuses a chart it has no row for", () => {
+    expect(() => chartBase("google" as ChartBaseId)).toThrow(/no chart source named google/);
+    expect(() => chartStyle("google" as ChartBaseId, [])).toThrow(/no chart source named google/);
+    expect(() => chartCredits("google" as ChartBaseId, [])).toThrow(/no chart source named google/);
+  });
+});
+
+describe("the style the map is given", () => {
+  it("draws the water, then the chosen base, then the overlays in table order", () => {
+    const style = spec(chartStyle("paper_chart", ["depth", "seamarks"]));
+    expect(style.layers?.map((layer) => layer.id)).toEqual([
+      "water",
+      "chart",
+      "depth",
+      "seamarks",
+    ]);
+    expect(Object.keys(style.sources ?? {})).toEqual(["chart", "depth", "seamarks"]);
+    const chart = (style.sources ?? {}).chart as { tiles: string[]; maxzoom: number };
+    expect(chart.tiles[0]).toContain("NOAAChartDisplay");
+    expect(chart.maxzoom).toBe(19);
+  });
+
+  it("draws the depth shading at the opacity that keeps the chart legible", () => {
+    const style = spec(chartStyle("paper_chart", ["depth"]));
+    const depth = style.layers?.find((layer) => layer.id === "depth");
+    expect(depth?.paint).toEqual({ "raster-opacity": 0.7 });
+    // The chart itself is opaque: its layer carries no opacity, so it replaces the base.
+    expect(style.layers?.find((layer) => layer.id === "chart")?.paint).toEqual({});
+  });
+
+  it("clips the depth shading to the zooms the service publishes", () => {
+    const style = spec(chartStyle("no_chart", ["depth"]));
+    const depth = (style.sources ?? {}).depth as { minzoom: number; maxzoom: number };
+    expect(depth.minzoom).toBe(8);
+    expect(depth.maxzoom).toBe(12);
+  });
+
+  it("hands MapLibre the Seamap style URL rather than a raster stack", () => {
+    expect(chartStyle("seamap", DEFAULT_OVERLAYS)).toBe(
+      "https://tiles.openwaters.io/seamap/style.json",
+    );
+  });
+
+  it("leaves the water bare when no chart is chosen", () => {
+    const style = spec(chartStyle("no_chart", []));
+    expect(style.sources).toEqual({});
+    expect(style.layers?.map((layer) => layer.id)).toEqual(["water"]);
+    expect(style.layers?.[0].paint).toEqual({ "background-color": "#0b1f2f" });
+  });
+});
+
+describe("the credits the chart owes", () => {
+  it("credits the base and each overlay once, and always says not for navigation", () => {
+    expect(chartCredits("paper_chart", ["seamarks"])).toBe(
+      "© NOAA Office of Coast Survey · Seamarks © OpenSeaMap contributors · Not for navigation",
+    );
+  });
+
+  it("does not repeat a credit two overlays share", () => {
+    expect(chartCredits("seamap", ["seamarks", "seamarks"])).toBe(
+      "© Open Waters: Seamap · © OpenStreetMap contributors · Seamarks © OpenSeaMap contributors · Not for navigation",
+    );
+  });
+
+  it("still says the notice on a chart-less page", () => {
+    expect(chartCredits("no_chart", [])).toBe(`No chart source · ${NOT_FOR_NAVIGATION}`);
+  });
+
+  it("credits every overlay in the table", () => {
+    for (const row of CHART_OVERLAYS) {
+      expect(chartCredits("no_chart", [row.id])).toContain(row.credit);
+    }
+  });
+});
