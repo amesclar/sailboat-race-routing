@@ -53,6 +53,10 @@ still open; the deployment the repository describes is the Cloud Run service abo
 - Not in the copy, and not committed either: the constraints file. `CONSTRAINTS_PATH` names an
   operator's own JSON document; the only polygon file in the repository is the synthetic set in
   `apps/api/tests/fixtures/obstacles.json`, which is test data rather than chart data.
+- In the copy because it is in the image: the GLOBE 1 km land grid at
+  `apps/api/app/data/land_mask_1km.bin.z`, which `app/land_mask.py` reads and `LAND_MASK_PATH`
+  renames. It is committed, so a restore gets it by checking out the tag, and a build that loses it
+  makes every route say land was not checked (SCRUM-694).
 
 ## The restore, on that host
 

@@ -6,11 +6,19 @@ the route cross the start line the right way and the finish line the right way â
 It never decides that water is clear: with no polygon file configured it says so as a warning and
 reports no obstacle finding at all, because a silent pass would be a claim nobody made.
 
-**Where the polygons come from.** An operator supplies one JSON file (`CONSTRAINTS_PATH`); this
-change ships no chart data. The committed test fixture is a synthetic square, labelled as such. The
-OSM seamark and NOAA ENC adapters are a separate ticket: reading a chart is a different job from
-checking a line against polygons, and pretending otherwise would put an unverified shape in the
-water.
+**Where the shapes come from.** Two sources, checked together and named separately in the answer.
+An operator supplies one JSON file of polygons (`CONSTRAINTS_PATH`); without it, shoals and
+restricted areas are not checked and the response says so. Beside that, `app/land_mask.py` reads the
+GLOBE 1 km land grid that ships with the image, so land is checked on every route even before the
+OSM seamark and NOAA ENC adapters (SCRUM-658) exist â€” coarsely: one cell is about a kilometre, and a
+cell that touches the shore counts as land. The committed polygon fixture is a synthetic square,
+labelled as such; the grid is a real, coarse dataset and every finding it makes says which grid it
+came from.
+
+A mask hit is a *transit*, not a touch: the route has to enter land and come back out of it inside
+one segment. A route that begins or ends in a cell the grid calls land is left to the operator's
+polygons, because a finish mark on the shoreline sits inside a coastal cell and refusing it for
+being "on the beach" would teach a crew to ignore the check.
 
 **Geometry is planar and local.** Points are projected to nautical miles east and north of one
 reference latitude (`_plane`), which is exact enough over a leg or two of a coastal race and wrong
@@ -33,6 +41,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
+from app.land_mask import LandGrid
+
 # The three kinds of polygon the check understands. `restricted` is an area the course documents
 # close (a naval range, a swim area); land and shoal are what the boat must stay off.
 KINDS: frozenset[str] = frozenset({"land", "shoal", "restricted"})
@@ -47,6 +57,15 @@ CROSSING_CODES: dict[str, str] = {
 # How close a route has to come to a mark to have rounded it: about 90 m. A mark is a buoy, and a
 # route that passes a hundred metres away in open water has not rounded it.
 ROUNDING_RADIUS_NM = 0.05
+
+# How far apart the land grid is sampled along a leg: about 185 m, five samples to a 1 km cell, so a
+# leg cannot step over a cell of land between two samples. A constant rather than a setting because
+# it belongs to the grid, not to the deployment: a finer chart arrives with its own module.
+LAND_SAMPLE_NM = 0.1
+
+# How many consecutive land samples make a crossing: two, about 370 m. One sample is a corner clip,
+# which is the grid's resolution rather than the boat's course.
+LAND_MIN_SAMPLES = 2
 
 # One nautical mile per minute of latitude, which is what makes the plane exact in the northing.
 NM_PER_DEGREE = 60.0
@@ -102,6 +121,18 @@ class ObstacleSet:
 
 
 @dataclass(frozen=True)
+class CheckedAgainst:
+    """What the findings were computed against, named so a reader can weigh them.
+
+    One object rather than a list: the polygon file and the land grid are checked together, and a
+    response naming only one of them would overstate what the other is worth.
+    """
+
+    source: str
+    retrieved_at: datetime
+
+
+@dataclass(frozen=True)
 class RoundMark:
     """A mark and the side the documents say to leave it on, or nothing when they do not say."""
 
@@ -142,7 +173,7 @@ class Validation:
     """
 
     findings: tuple[Finding, ...]
-    checked_against: ObstacleSet | None
+    checked_against: CheckedAgainst | None
     positions: int
 
     @property
@@ -565,14 +596,16 @@ def check(
     positions: list[Position],
     *,
     obstacles: ObstacleSet | None,
+    mask: LandGrid | None = None,
     marks: tuple[RoundMark, ...] = (),
     start_line: Line | None = None,
     finish_line: Line | None = None,
 ) -> Validation:
-    """Check a route against the polygons, the marks' rounding sides and the two lines.
+    """Check a route against the land grid, the polygons, the marks' sides and the two lines.
 
-    `obstacles=None` is the honest "there is no polygon file" case: the check still answers about
-    the course and the lines, and says in a warning that land was not looked at.
+    `obstacles=None` is the honest "there is no polygon file" case and `mask=None` the honest "the
+    grid did not load" one: each says in a warning what was not looked at, and they are separate
+    because they are different sources with different limits.
     """
     if len(positions) < 2:
         raise ConstraintRefusal(
@@ -581,25 +614,125 @@ def check(
     for latitude, longitude in positions:
         _check_position(latitude, longitude, where="the route")
     findings: list[Finding] = []
-    if obstacles is None:
+    if obstacles is not None:
+        findings.extend(_obstacle_findings(positions, obstacles))
+    if mask is not None:
+        findings.extend(_mask_findings(positions, mask))
+    if obstacles is None and mask is None:
         findings.append(
             Finding(
                 level="warning",
                 code="land_not_checked",
                 message=(
                     "land and shoal boundaries were not checked: no obstacle file is configured "
-                    "(CONSTRAINTS_PATH). This route was only checked against the course and its "
-                    "lines"
+                    "(CONSTRAINTS_PATH) and the land grid could not be read. This route was only "
+                    "checked against the course and its lines"
                 ),
                 latitude=positions[0][0],
                 longitude=positions[0][1],
                 subject="land",
             )
         )
-    else:
-        findings.extend(_obstacle_findings(positions, obstacles))
+    elif obstacles is None:
+        findings.extend(_shoal_findings(positions))
     findings.extend(_rounding_findings(positions, marks))
     findings.extend(
         _line_findings(positions, start_line=start_line, finish_line=finish_line, marks=marks)
     )
-    return Validation(findings=tuple(findings), checked_against=obstacles, positions=len(positions))
+    return Validation(
+        findings=tuple(findings),
+        checked_against=_checked_against(obstacles, mask),
+        positions=len(positions),
+    )
+
+
+def _checked_against(obstacles: ObstacleSet | None, mask: LandGrid | None) -> CheckedAgainst | None:
+    """Name everything the findings were computed against, or nothing when nothing could be."""
+    sources: list[ObstacleSet | LandGrid] = [
+        entry for entry in (obstacles, mask) if entry is not None
+    ]
+    if not sources:
+        return None
+    if len(sources) == 1:
+        return CheckedAgainst(source=sources[0].source, retrieved_at=sources[0].retrieved_at)
+    return CheckedAgainst(
+        source=" and ".join(entry.source for entry in sources),
+        retrieved_at=min(entry.retrieved_at for entry in sources),
+    )
+
+
+def _length_nm(start: Position, end: Position) -> float:
+    """A segment's length in nautical miles, on the same local plane the rest of the module uses."""
+    ax, ay = _plane(start[0], start)
+    bx, by = _plane(start[0], end)
+    return math.hypot(bx - ax, by - ay)
+
+
+def _first_land_crossing(start: Position, end: Position, mask: LandGrid) -> Position | None:
+    """Where a segment enters land and comes back out of it, or `None` when it never does.
+
+    The segment is sampled every `LAND_SAMPLE_NM`, and only a run of at least `LAND_MIN_SAMPLES`
+    land samples with water on both sides counts: one sample is a corner clip, and a segment whose
+    own ends are land is a mark placed on the shoreline rather than a route across an island.
+    """
+    steps = max(1, math.ceil(_length_nm(start, end) / LAND_SAMPLE_NM))
+    samples = [
+        (
+            start[0] + (end[0] - start[0]) * index / steps,
+            start[1] + (end[1] - start[1]) * index / steps,
+        )
+        for index in range(steps + 1)
+    ]
+    on_land = [mask.is_land(latitude, longitude) for latitude, longitude in samples]
+    index = 0
+    while index < len(samples):
+        if not on_land[index]:
+            index += 1
+            continue
+        run_start = index
+        while index < len(samples) and on_land[index]:
+            index += 1
+        run_length = index - run_start
+        if run_start > 0 and index < len(samples) and run_length >= LAND_MIN_SAMPLES:
+            return samples[run_start]
+    return None
+
+
+def _mask_findings(positions: list[Position], mask: LandGrid) -> list[Finding]:
+    """Every segment the land grid says crosses land, once per segment at its first land sample."""
+    findings: list[Finding] = []
+    for start, end in zip(positions, positions[1:], strict=False):
+        crossing = _first_land_crossing(start, end, mask)
+        if crossing is None:
+            continue
+        findings.append(
+            Finding(
+                level="blocking",
+                code="crosses_land",
+                message=(
+                    "the route crosses land at this point: the "
+                    f"{mask.source} calls the 1 km cell land"
+                ),
+                latitude=crossing[0],
+                longitude=crossing[1],
+                subject="land",
+            )
+        )
+    return findings
+
+
+def _shoal_findings(positions: list[Position]) -> list[Finding]:
+    """The kinds a land grid cannot see, warned about when no polygon file is configured."""
+    return [
+        Finding(
+            level="warning",
+            code="shoals_not_checked",
+            message=(
+                "shoal and restricted-area boundaries were not checked: no obstacle file is "
+                "configured (CONSTRAINTS_PATH), so only land was, from the GLOBE 1 km grid"
+            ),
+            latitude=positions[0][0],
+            longitude=positions[0][1],
+            subject="shoals",
+        )
+    ]

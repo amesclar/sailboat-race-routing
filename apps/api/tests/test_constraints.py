@@ -7,6 +7,7 @@ geometry and the reporting, and says nothing about what is actually on the chart
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 
 from app.constraints import (
     ROUNDING_RADIUS_NM,
+    CheckedAgainst,
     ConstraintRefusal,
     Finding,
     Line,
@@ -25,6 +27,7 @@ from app.constraints import (
     check,
     load_obstacle_set,
 )
+from app.land_mask import LandGrid
 
 FIXTURES = Path(__file__).parent / "fixtures"
 OBSTACLE_FILE = FIXTURES / "obstacles.json"
@@ -68,6 +71,7 @@ def _check(
     positions: list[Position],
     *,
     obstacles: ObstacleSet | None = OBSTACLES,
+    mask: LandGrid | None = None,
     marks: tuple[RoundMark, ...] = (),
     start_line: Line | None = None,
     finish_line: Line | None = None,
@@ -76,6 +80,7 @@ def _check(
     return check(
         positions,
         obstacles=obstacles,
+        mask=mask,
         marks=marks,
         start_line=start_line,
         finish_line=finish_line,
@@ -137,7 +142,9 @@ def test_a_route_clear_of_every_polygon_has_no_obstacle_finding() -> None:
     validation = _check([(48.45, -122.90), (48.46, -122.90)])
     assert validation.findings == ()
     assert validation.ok is True
-    assert validation.checked_against is OBSTACLES
+    assert validation.checked_against == CheckedAgainst(
+        source=OBSTACLES.source, retrieved_at=OBSTACLES.retrieved_at
+    )
 
 
 def test_a_segment_collinear_with_an_edge_far_away_does_not_count_as_a_crossing() -> None:
@@ -383,6 +390,91 @@ def test_a_polygon_needs_a_name() -> None:
     """An unnamed shape cannot be reported at a place a person can act on."""
     with pytest.raises(ConstraintRefusal, match="needs a name"):
         Obstacle(name="  ", kind="land", ring=((0.0, 0.0), (0.0, 1.0), (1.0, 1.0)))
+
+
+# --- the land grid ----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Rectangle:
+    """A land source that calls one rectangle land, so the sampling is testable without the grid."""
+
+    north: float
+    south: float
+    west: float
+    east: float
+    source: str = "invented land for the tests"
+    retrieved_at: datetime = datetime(2026, 12, 7, tzinfo=UTC)
+
+    def is_land(self, latitude: float, longitude: float) -> bool:
+        """True inside the rectangle, which stands in for one cell of the real grid."""
+        return self.south <= latitude <= self.north and self.west <= longitude <= self.east
+
+
+# A rectangle a kilometre or so across, crossed by the route below from west to east.
+RECTANGLE = Rectangle(north=48.62, south=48.60, west=-122.72, east=-122.70)
+
+
+class OneSampleOfLand:
+    """A land source that calls exactly one sample land: the corner-clip case."""
+
+    source = "one sample of invented land"
+    retrieved_at = datetime(2026, 12, 7, tzinfo=UTC)
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def is_land(self, latitude: float, longitude: float) -> bool:
+        """Land for the second sample asked about, water for every other one."""
+        self.calls += 1
+        return self.calls == 2
+
+
+def test_a_route_across_the_grid_is_blocked_and_names_the_grid() -> None:
+    """A coarse grid still refuses an island, and says which grid called it land."""
+    validation = _check([(48.61, -122.75), (48.61, -122.68)], obstacles=None, mask=RECTANGLE)
+    finding = _only(validation, "crosses_land")
+    assert finding.level == "blocking"
+    assert finding.subject == "land"
+    assert "invented land for the tests" in finding.message
+    assert 48.60 <= finding.latitude <= 48.62
+    assert -122.72 <= finding.longitude <= -122.70
+
+
+def test_a_route_that_begins_in_a_land_cell_is_left_to_the_polygons() -> None:
+    """A finish mark on the shoreline sits inside a coastal cell; refusing it would be wrong."""
+    validation = _check([(48.61, -122.71), (48.61, -122.60)], obstacles=None, mask=RECTANGLE)
+    assert "crosses_land" not in _codes(validation)
+
+
+def test_a_route_that_ends_in_a_land_cell_is_left_to_the_polygons() -> None:
+    """The same rule at the other end, so a start line on the shore is not a land crossing."""
+    validation = _check([(48.61, -122.85), (48.61, -122.71)], obstacles=None, mask=RECTANGLE)
+    assert "crosses_land" not in _codes(validation)
+
+
+def test_one_sample_of_land_is_a_corner_clip_not_a_crossing() -> None:
+    """The grid's own resolution, not the boat's course: one sample is not a transit."""
+    validation = _check([(48.45, -122.90), (48.46, -122.90)], mask=OneSampleOfLand())
+    assert "crosses_land" not in _codes(validation)
+
+
+def test_only_the_mask_checks_land_and_says_shoals_were_not() -> None:
+    """With no polygon file the grid answers for land, and the warnings say what it cannot see."""
+    validation = _check([(48.45, -122.90), (48.46, -122.90)], obstacles=None, mask=RECTANGLE)
+    assert _codes(validation) == ["shoals_not_checked"]
+    assert validation.checked_against == CheckedAgainst(
+        source=RECTANGLE.source, retrieved_at=RECTANGLE.retrieved_at
+    )
+
+
+def test_both_sources_are_named_in_the_answer() -> None:
+    """Two sources, one answer: naming only one would overstate what the other is worth."""
+    validation = _check([(48.45, -122.90), (48.46, -122.90)], mask=RECTANGLE)
+    assert validation.checked_against == CheckedAgainst(
+        source=f"{OBSTACLES.source} and {RECTANGLE.source}",
+        retrieved_at=OBSTACLES.retrieved_at,
+    )
 
 
 # --- reading the polygon file -----------------------------------------------------------------

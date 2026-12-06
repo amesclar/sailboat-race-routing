@@ -380,18 +380,32 @@ exporting do.
 **The polygons are an operator's file, not a chart.** `CONSTRAINTS_PATH` names one JSON document —
 `{"source", "retrieved_at", "obstacles": [{"name", "kind", "ring"}]}`, each ring closed and each
 point `[latitude, longitude]`, each kind `land`, `shoal` or `restricted`. A file that does not match
-that shape is refused by field. **This change ships no chart data**: the only polygon file in the
-repository is the synthetic polygon set in `apps/api/tests/fixtures/obstacles.json`, labelled as
-invented, and the OSM seamark and NOAA ENC adapters are SCRUM-658. With
-the setting unset the check still answers about the marks and the lines, and returns a **warning**
-saying land was not checked together with `checked_against: null`; it never reports clear water it
+that shape is refused by field. The only polygon file in the repository is the synthetic set in
+`apps/api/tests/fixtures/obstacles.json`, labelled as invented, and the OSM seamark and NOAA ENC
+adapters are SCRUM-658. With the setting unset the check still answers about the marks and the
+lines, and warns that shoals and restricted areas were not read; it never reports clear water it
 did not look at.
+
+**Land is checked anyway, coarsely, from a grid that ships.** `app/land_mask.py` reads the
+NOAA/NCEI GLOBE v1.0 land/sea grid copied from wind-map at `apps/api/app/data/land_mask_1km.bin.z`:
+one bit per 0.008333° cell, about 1 km, committed with its checksum as the pin and carried into the
+image by the same `COPY app` every other module rides in (SCRUM-694). Each leg is sampled every
+`LAND_SAMPLE_NM` (0.1 NM) and a run of at least `LAND_MIN_SAMPLES` land samples with water on both
+sides is a `crosses_land` blocking finding at its position; one sample is a corner clip and is not
+reported, and a route that begins or ends in a cell the grid calls land is left to the polygons,
+because a finish mark on the shoreline sits in one. A grid that cannot be read answers nothing and
+the response falls back to the `land_not_checked` warning with `checked_against: null`; `/health`
+names it `ready` or `missing`, and `LAND_MASK_PATH` points at another grid. **One kilometre is a
+coarse interim**: a rock, a breakwater or a drying shoal is smaller than a cell and a cell touching
+the shore is land, so a route brushing a coastline can be flagged, which is why every finding names
+this grid rather than just "land" and why SCRUM-658 still matters.
 
 **Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
 message and the position on the chart it is about, so a screen can mark the place rather than print
 a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_rounding_side`,
 `mark_not_rounded`, `line_not_crossed`, `line_already_passed`, `line_crossed_backwards`,
-`line_without_course`, and the warnings `rounding_not_stated` and `land_not_checked`. A mark is
+`line_without_course`, and the warnings `rounding_not_stated`, `shoals_not_checked` and
+`land_not_checked`. A mark is
 rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
 named side, computed as the sign of the cross product of the nearest segment and the mark.
 
