@@ -97,3 +97,35 @@ fixture breaks the live path too.
 `docker compose` runs the whole stack offline, so it mounts the same directory into the API and
 sets `CONDITIONS_RECORDINGS` to it. With the variable unset — a host run, or a deployment — the API
 talks to Open-Meteo and CO-OPS directly.
+
+## What the shared package owns (SCRUM-693)
+
+`apps/api` pins `weather-core` to
+`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.1.0#subdirectory=packages/weather-core`;
+`uv.lock` records the commit the tag pointed at when the lock was written
+(`ea130f1…`, also in `[tool.uv.sources]`), so `uv sync --frozen` and the image build fetch exactly
+that tree. The package and the planner divide the work like this:
+
+- **The package owns** the HTTP client and its retry policy (`Retry-After`, connection-level
+  retries, the per-attempt budget), Open-Meteo's quota and coverage errors, the cache protocol and
+  the schema-parameterised SQLite cache, and the vector maths that turns a current's set and drift
+  into components and back. The planner runs each call on its own loop and closes the client
+  afterwards, because a sync route can arrive on any worker thread.
+- **The planner still decides** which sources and models to ask (HRRR, GFS, the five CO-OPS current
+  stations, Friday Harbor, GFS Wave), the window rules below, the provenance a series carries, the
+  cache keys and their 30-minute lifetime, the spend counter and how `/health` reports it, and the
+  503 a spent quota produces.
+
+The payload cache is a table in `weather_cache.db`, beside `app.db` on the same volume unless
+`CONDITIONS_CACHE_PATH` names another file; an in-memory database has no file to put beside it, so
+the cache is off there. Its key is the source's own question — kind, model or station, the
+**unrounded** latitude and longitude, the two dates and the mode — so a route node a metre away is
+a separate question and a second identical plan inside the lifetime costs no upstream call. The
+same file holds `weather_usage`, one row per reply with the cost Open-Meteo reported; `/health`
+returns its UTC-day total as `upstream_spend_today` (CO-OPS reports no cost, so it adds zero).
+
+**What is not shared yet:** the CO-OPS current and tide parsers, the wave parser and its land-cell
+refusal still live in `app/weather.py`, because `weather-core` 0.1.0 covers Open-Meteo only.
+[SCRUM-696](https://nehes.atlassian.net/browse/SCRUM-696) is the ticket that moves the tide and
+wave implementation into the shared layer; until it lands, `weather.py` keeps those parsers and
+the transport beneath them is the package's.

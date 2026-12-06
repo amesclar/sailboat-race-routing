@@ -7,20 +7,25 @@ the fixtures are the responses the live services gave on 2026-12-05, committed w
 from __future__ import annotations
 
 import json
-import urllib.error
-import urllib.request
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import httpx
 import pytest
+from fastapi.testclient import TestClient
+from weather_core.client import WeatherClient
+from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import weather
+from app.config import Settings
+from app.main import create_app
 from app.weather import (
     ARCHIVE_START,
     CURRENT_STATIONS,
     FORECAST_HORIZON_DAYS,
     GFS,
     HRRR,
+    CachedSource,
     ConditionsError,
     ConditionsService,
     CurrentSample,
@@ -36,8 +41,8 @@ from app.weather import (
     parse_tide,
     parse_waves,
     parse_wind,
-    read_json,
 )
+from app.weather_cache import WeatherCache
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 RECORDING = FIXTURES / "readings" / "2026-11-07-san-juan"
@@ -251,6 +256,44 @@ def test_tide_is_read_in_feet_and_stored_in_metres() -> None:
 def test_a_tide_response_that_is_not_one_is_refused_by_name(payload: object, message: str) -> None:
     with pytest.raises(ConditionsError, match=message):
         parse_tide(payload)
+
+
+def test_a_second_identical_plan_costs_no_upstream_call(tmp_path: Path) -> None:
+    """The ticket's acceptance test: one plan, then the same plan, is one set of calls."""
+
+    class Counting(FakeSource):
+        def __init__(self) -> None:
+            super().__init__()
+            self.calls = 0
+
+        def wind(
+            self, model: str, latitude: float, longitude: float, start: date, end: date, mode: str
+        ) -> object:
+            self.calls += 1
+            return super().wind(model, latitude, longitude, start, end, mode)
+
+        def current(self, station: weather.Station, start: date, end: date) -> object:
+            self.calls += 1
+            return super().current(station, start, end)
+
+        def tide(self, station: weather.Station, start: date, end: date) -> object:
+            self.calls += 1
+            return super().tide(station, start, end)
+
+        def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
+            self.calls += 1
+            return super().waves(latitude, longitude, start, end)
+
+    source = Counting()
+    cached = CachedSource(source, WeatherCache(tmp_path / "cache.db"), clock=lambda: 1000.0)
+    service = ConditionsService(cached, clock=lambda: AFTER)
+
+    service.report(48.53, -122.95, START, END)
+    first = source.calls
+    service.report(48.53, -122.95, START, END)
+
+    assert first == 5  # HRRR, two current stations, Friday Harbor and the wave cell
+    assert source.calls == first
 
 
 def test_the_recording_answers_the_reference_weekend_with_provenance() -> None:
@@ -472,11 +515,11 @@ def test_the_age_of_a_copy_is_measured_from_its_retrieval() -> None:
     assert provenance.age_hours(AFTER + timedelta(hours=2)) == 2.0
 
 
-def test_the_live_source_builds_the_urls_the_services_document() -> None:
-    urls: list[str] = []
+def test_the_live_source_builds_the_queries_the_services_document() -> None:
+    calls: list[tuple[str, dict[str, object]]] = []
 
-    def transport(url: str) -> object:
-        urls.append(url)
+    def transport(url: str, params: dict[str, object], *, timeout: float | None = None) -> object:
+        calls.append((url, params))
         return WIND
 
     source = LiveSource(transport=transport)
@@ -486,38 +529,80 @@ def test_the_live_source_builds_the_urls_the_services_document() -> None:
     source.tide(weather.TIDE_STATIONS[0], date(2026, 11, 7), date(2026, 11, 8))
     source.waves(48.53, -122.95, date(2026, 11, 7), date(2026, 11, 8))
 
-    assert urls[0].startswith(weather.OPEN_METEO_ARCHIVE)
-    assert "start_date=2026-11-07" in urls[0] and f"models={HRRR.id}" in urls[0]
-    assert urls[1].startswith(weather.OPEN_METEO_FORECAST)
-    assert "product=currents_predictions" in urls[2]
-    assert "station=PUG1703" in urls[2] and "bin=17" in urls[2]
-    assert "begin_date=20261107" in urls[2]
-    assert "datum=MLLW" in urls[3] and "station=9449880" in urls[3]
-    assert urls[4].startswith(weather.OPEN_METEO_MARINE)
-    assert "wave_height,wave_period,wave_direction" in urls[4]
-    assert f"models={weather.WAVE_MODEL.id}" in urls[4] and "start_date=2026-11-07" in urls[4]
+    archive_url, archive = calls[0]
+    assert archive_url == weather.OPEN_METEO_ARCHIVE
+    assert archive["start_date"] == "2026-11-07"
+    assert archive["end_date"] == "2026-11-08"
+    assert archive["models"] == HRRR.id
+    assert archive["wind_speed_unit"] == "kn"
+    assert archive["hourly"] == "wind_speed_10m,wind_direction_10m"
+    assert calls[1][0] == weather.OPEN_METEO_FORECAST
+
+    coops_url, current = calls[2]
+    assert coops_url == weather.COOPS
+    assert current["product"] == "currents_predictions"
+    assert current["station"] == "PUG1703"
+    assert current["bin"] == 17
+    assert current["begin_date"] == "20261107"
+    assert calls[3][1]["datum"] == "MLLW"
+    assert calls[3][1]["station"] == "9449880"
+
+    marine_url, waves = calls[4]
+    assert marine_url == weather.OPEN_METEO_MARINE
+    assert waves["hourly"] == "wave_height,wave_period,wave_direction"
+    assert waves["models"] == weather.WAVE_MODEL.id
+    assert waves["start_date"] == "2026-11-07"
 
 
 def test_a_transport_failure_becomes_a_sentence(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Broken:
-        def __enter__(self) -> Broken:
-            return self
+    async def boom(self: object, url: str, params: dict[str, object], **rest: object) -> object:
+        raise httpx.ConnectError("no route to host")
 
-        def __exit__(self, *rest: object) -> None:
-            return None
-
-        def read(self) -> bytes:
-            return b"{}"
-
-    def boom(url: str, timeout: float = 30.0) -> object:
-        raise urllib.error.URLError("no route to host")
-
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(WeatherClient, "get_json", boom)
     with pytest.raises(ConditionsError, match="could not read"):
-        read_json("https://example.invalid/conditions")
+        weather.PackageTransport()("https://example.invalid/conditions", {})
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout: Broken())
-    assert read_json("https://example.invalid/conditions") == {}
+
+def test_a_spent_quota_passes_through_the_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The route needs the package's own quota error, with its reset, not a transport sentence."""
+    reset = datetime(2026, 12, 6, 22, tzinfo=UTC)
+
+    async def spent(self: object, url: str, params: dict[str, object], **rest: object) -> object:
+        raise QuotaExceededError("limit reached", reset_at=reset)
+
+    monkeypatch.setattr(WeatherClient, "get_json", spent)
+    with pytest.raises(QuotaExceededError) as raised:
+        weather.PackageTransport()("https://example.invalid/conditions", {})
+    assert raised.value.reset_at == reset
+
+
+@pytest.mark.parametrize("reset", [None, datetime(2026, 12, 6, 22, tzinfo=UTC)])
+def test_a_spent_quota_is_a_503_naming_its_reset(reset: datetime | None) -> None:
+    class Spent(FakeSource):
+        def wind(
+            self, model: str, latitude: float, longitude: float, start: date, end: date, mode: str
+        ) -> object:
+            raise QuotaExceededError("limit reached", reset_at=reset)
+
+    service = ConditionsService(Spent(), clock=lambda: AFTER)
+    app = create_app(Settings(environment="test"), conditions=service, url="sqlite:///:memory:")
+    response = TestClient(app).get(
+        "/v1/conditions",
+        params={
+            "latitude": 48.53,
+            "longitude": -122.95,
+            "start": "2026-11-07T10:00:00Z",
+            "end": "2026-11-08T18:00:00Z",
+        },
+    )
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]
+    assert detail.startswith("Open-Meteo request limit reached")
+    if reset is not None:
+        assert reset.isoformat() in detail
+    else:
+        assert "resets at" not in detail
 
 
 def test_a_near_future_window_goes_to_the_forecast_source() -> None:

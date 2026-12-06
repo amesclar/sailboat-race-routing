@@ -17,6 +17,7 @@ from typing import Annotated, Literal, NamedTuple
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from weather_core.providers.open_meteo import QuotaExceededError
 
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
@@ -433,6 +434,14 @@ def read_conditions(
     service: ConditionsService = request.app.state.conditions
     try:
         report = service.report(latitude, longitude, start, end, mode)
+    except QuotaExceededError as error:
+        # A spent upstream quota is a named 503: the source will answer again at `reset_at`, and a
+        # 502 would tell the crew to try the same request immediately.
+        reset = f"; it resets at {error.reset_at.isoformat()}" if error.reset_at else ""
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            f"Open-Meteo request limit reached{reset}",
+        ) from error
     except ConditionsError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     now = service.clock()
