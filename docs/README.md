@@ -21,6 +21,7 @@ the earlier draft is kept for the reasoning trail.
 | Page | What it fixes |
 | --- | --- |
 | [si-nor-intake.md](si-nor-intake.md) | The prompt, the ten questions and the JSON template a crew uses to turn a NOR and SI into an importable course, with the field rules, the post-import checks, the place library that turns a named mark into a captured coordinate, the server-side rule that every documented mark is placed or declared unplaceable, and the follow-up question to ask when a reply comes back wrong. |
+| [paid-extraction.md](paid-extraction.md) | The capped API path from a race's PDFs to the same SI/NOR document: the provider settings, the cost per race, the document-hash cache, the two caps, every refusal and what is not verified yet. |
 | [reference-round-the-county-2026.md](reference-round-the-county-2026.md) | The reference race the planner is measured against: Margaret II's PHRF 2 and ORC 3 lines, the day scores, the scoring rules, the comparison caveats and the provenance of the results pages. |
 | [weather-sources.md](weather-sources.md) | Where wind, current, tide and waves come from, each source's resolution, archive depth and licence, the window rules, what the API refuses to call data, and how the plan samples wind and current leg by leg. Checked 2026-12-05. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |

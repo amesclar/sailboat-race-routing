@@ -31,6 +31,16 @@ marks into a new `verified` version, which is the only kind a plan or export wil
 `official` course is refused with 409. The source document is never rewritten; the audit trail is
 the course version history.
 
+A second way in is the capped API path (`POST /v1/documents/extract`): `pypdf` reads the text layer
+of the NOR and the SI, a sha256 over the bytes caches the answer in `extraction_cache` so a race is
+paid for once, and one provider call returns the same `SiNorDocument` the paste-in path produces. The
+route creates no course, so both paths meet at the importer and the confirmation gate. Two caps
+refuse before the call — `EXTRACTION_MAX_RUN_TOKENS` for one document and `EXTRACTION_MONTH_TOKENS`
+per UTC month, each summed from what the recorded calls cost — and each refusal names the cap and
+the paste-in path that still works. The key comes from `EXTRACTION_API_KEY` alone; `/health` reports
+whether it is configured and no route returns it. `docs/paid-extraction.md` carries the settings, the
+cost per race and the one thing not verified: no live provider call has been made from the tests.
+
 A polar is a grid of boatspeed by true wind angle and true wind speed. `app/polars.py` reads one
 out of a CSV file or an Excel workbook (`openpyxl`, the only import outside the standard library),
 with `header_row` and `twa_column` naming where the grid starts so a file with a title row or a

@@ -1,8 +1,9 @@
 """HTTP entry point for the race planner API.
 
 The skeleton serves a health endpoint and the domain API: boats and their inventory, polar sets,
-events with legs, courses, the runs pinned to them, and the wind, current and tide for a point and
-window. Routing arrives in a later increment.
+events with legs, courses, the runs pinned to them, the wind, current and tide for a point and
+window, and the capped extraction path that turns a race's PDFs into the same SI/NOR document a
+chat would return. Routing arrives in a later increment.
 """
 
 from pathlib import Path
@@ -12,6 +13,8 @@ from fastapi import FastAPI
 from app.api import router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
+from app.extract import ExtractionService
+from app.extract_api import router as extraction_router
 from app.models import Base
 from app.weather import ConditionsService, LiveSource, RecordedSource
 
@@ -20,8 +23,9 @@ def create_app(
     settings: Settings | None = None,
     url: str | None = None,
     conditions: ConditionsService | None = None,
+    extraction: ExtractionService | None = None,
 ) -> FastAPI:
-    """Build the application. Tests pass their own settings, database and conditions source."""
+    """Build the application. Tests pass their own settings, database and services."""
     config = settings or get_settings()
     application = FastAPI(title="Sailboat race routing", version=config.version)
 
@@ -34,18 +38,25 @@ def create_app(
         if config.conditions_recordings
         else LiveSource()
     )
+    # The paid path is built either way: unconfigured it refuses with 503 and a pointer at the
+    # paste-in path, which is more useful than a route that is missing from the schema.
+    application.state.extraction = extraction or ExtractionService(
+        application.state.session_factory, config
+    )
 
     @application.get("/health")
     def health() -> dict[str, str]:
-        """Report that the process is up, and where it thinks it is running."""
+        """Report that the process is up, where it runs, and whether a key is configured."""
         return {
             "status": "ok",
             "service": "api",
             "environment": config.environment,
             "version": config.version,
+            "extraction": "configured" if config.extraction_configured else "not configured",
         }
 
     application.include_router(router)
+    application.include_router(extraction_router)
     return application
 
 
