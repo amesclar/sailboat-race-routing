@@ -31,28 +31,28 @@ export function SettingsDialog({
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" data-testid="settings-backdrop" onClick={onClose}>
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6" data-testid="settings-backdrop" onClick={onClose}>
       <section
-        className="settings-dialog"
+        className="flex w-[min(28rem,100%)] flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="panel-head">
-          <h2>Settings</h2>
-          <button type="button" className="link-button" onClick={onClose}>
+        <div>
+          <h2 className="m-0 text-xl font-bold">Settings</h2>
+          <button type="button" className="border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline" onClick={onClose}>
             Close
           </button>
         </div>
-        <fieldset className="settings-units">
-          <legend>Units</legend>
-          <p className="panel-note">
+        <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
+          <legend className="px-[0.35rem] py-0 text-[0.85rem] text-muted">Units</legend>
+          <p className="m-0 max-w-[60ch] text-sm text-muted">
             The unit the boat's hull lengths are read in here. Distances in the course and the
             schedule stay in nautical miles.
           </p>
           {UNITS.map(({ value, label }) => (
-            <label key={value}>
+            <label key={value} className="flex items-center gap-[0.45rem] text-sm">
               <input
                 type="radio"
                 name="units"

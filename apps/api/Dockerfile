@@ -51,6 +51,11 @@ ENV APP_VERSION=$APP_VERSION \
     APP_BUILD_SHA=$APP_BUILD_SHA
 
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
+# uv resolves the locked weather-core git dependency with the git CLI, which the slim base image
+# does not carry; ca-certificates is what lets it reach GitHub over TLS.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 RUN uv sync --frozen --no-dev --no-cache
 
 COPY apps/api/app ./app

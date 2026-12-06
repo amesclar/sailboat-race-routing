@@ -28,19 +28,29 @@ stack and the tests exercise the code a live request runs.
 
 from __future__ import annotations
 
+import asyncio
 import bisect
 import json
 import math
-import urllib.error
-import urllib.request
+import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal, Protocol
 
+import httpx
+from weather_core.client import WeatherClient
+from weather_core.policy.models import ModelCatalogue, ModelMetadata
+from weather_core.profile import Messages, Profile
+from weather_core.providers.open_meteo import QuotaExceededError, forecast_params
+from weather_core.transport.http import close_client
+from weather_core.vectors.blend import heading_and_speed, heading_components
+
 from app.evaluate import Conditions as PlanConditions
 from app.evaluate import distance_nm
+from app.weather_cache import WeatherCache
+from app.weather_usage import UpstreamUsage
 
 # Open-Meteo serves 16 days of forecast and archives per-model output back to 2018; ERA5, the
 # long archive, starts in 1940. The horizon is the smaller of the two limits that matter.
@@ -390,63 +400,241 @@ class RecordedSource:
         )
 
 
-def read_json(url: str, *, timeout: float = 30.0) -> object:
-    """Fetch one JSON document, turning a transport failure into a sentence a person can read."""
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
-            return json.loads(response.read())
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
-        raise ConditionsError(f"could not read {url}: {error}") from error
+class Transport(Protocol):
+    """One JSON document for a URL and its query, with the transport's retry policy behind it."""
+
+    def __call__(
+        self, url: str, params: dict[str, object], *, timeout: float | None = None
+    ) -> object: ...
+
+
+class PackageTransport:
+    """The shared package's HTTP and retry path, for the planner's synchronous callers.
+
+    The package client is a coroutine; each call runs it on its own loop and closes the loop's
+    pooled client afterwards, because a sync route may arrive on any worker thread and a client
+    left open would leak its connections. Retry, timeouts and the quota meaning stay the
+    package's. The usage recorder rides its `on_response` hook; CO-OPS answers carry no cost
+    header, so they add zero.
+    """
+
+    def __init__(self, usage: UpstreamUsage | None = None, *, timeout: float = 30.0) -> None:
+        catalogue = ModelCatalogue(
+            {
+                HRRR.id: ModelMetadata(
+                    update_hours=1,
+                    update_cycles_utc=tuple(range(24)),
+                    horizon_hours=FORECAST_HORIZON_DAYS * 24,
+                ),
+                GFS.id: ModelMetadata(
+                    update_hours=6,
+                    update_cycles_utc=(0, 6, 12, 18),
+                    horizon_hours=FORECAST_HORIZON_DAYS * 24,
+                ),
+            },
+            default_model=GFS.id,
+        )
+        profile = Profile(
+            forecast_url=OPEN_METEO_FORECAST,
+            marine_url=OPEN_METEO_MARINE,
+            elevation_url=OPEN_METEO_FORECAST,
+            catalogue=catalogue,
+            retries=2,
+            messages=Messages(quota="Open-Meteo request limit reached"),
+            on_response=usage.record if usage is not None else None,
+        )
+        self.timeout = timeout
+        self._client = WeatherClient(profile)
+
+    def __call__(
+        self, url: str, params: dict[str, object], *, timeout: float | None = None
+    ) -> object:
+        async def fetch() -> object:
+            try:
+                return await self._client.get_json(
+                    url,
+                    params,
+                    timeout=self.timeout if timeout is None else timeout,
+                    label="conditions",
+                )
+            finally:
+                await close_client()
+
+        try:
+            return asyncio.run(fetch())
+        except QuotaExceededError:
+            # A spent quota is a named 503 at the route, not a generic transport sentence.
+            raise
+        except httpx.HTTPError as error:
+            raise ConditionsError(f"could not read {url}: {error}") from error
 
 
 @dataclass(frozen=True)
 class LiveSource:
     """The real services: Open-Meteo for wind, CO-OPS for current and tide."""
 
-    transport: Callable[[str], object] = read_json
+    transport: Transport = field(default_factory=PackageTransport)
 
     def wind(
         self, model: str, latitude: float, longitude: float, start: date, end: date, mode: Mode
     ) -> object:
         """Ask Open-Meteo for hourly wind; the archive and the forecast share one response shape."""
         base = OPEN_METEO_ARCHIVE if mode == "archived" else OPEN_METEO_FORECAST
-        url = (
-            f"{base}?latitude={latitude}&longitude={longitude}"
-            f"&start_date={start.isoformat()}&end_date={end.isoformat()}"
-            "&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=UTC"
-            f"&models={model}"
+        return self.transport(
+            base,
+            {
+                **forecast_params(model),
+                "latitude": latitude,
+                "longitude": longitude,
+                "start_date": start.isoformat(),
+                "end_date": end.isoformat(),
+                "hourly": "wind_speed_10m,wind_direction_10m",
+                "timezone": "UTC",
+            },
         )
-        return self.transport(url)
 
     def current(self, station: Station, start: date, end: date) -> object:
         """Ask CO-OPS for hourly harmonic current predictions at one station."""
-        url = (
-            f"{COOPS}?product=currents_predictions&application={COOPS_APPLICATION}"
-            f"&begin_date={start:%Y%m%d}&end_date={end:%Y%m%d}"
-            f"&station={station.id}&time_zone=gmt&units=english&interval=60"
-            f"&bin={station.bin}&format=json"
+        return self.transport(
+            COOPS,
+            {
+                "product": "currents_predictions",
+                "application": COOPS_APPLICATION,
+                "begin_date": f"{start:%Y%m%d}",
+                "end_date": f"{end:%Y%m%d}",
+                "station": station.id,
+                "time_zone": "gmt",
+                "units": "english",
+                "interval": 60,
+                "bin": station.bin,
+                "format": "json",
+            },
         )
-        return self.transport(url)
 
     def tide(self, station: Station, start: date, end: date) -> object:
         """Ask CO-OPS for hourly tide predictions at one station, above MLLW."""
-        url = (
-            f"{COOPS}?product=predictions&application={COOPS_APPLICATION}"
-            f"&begin_date={start:%Y%m%d}&end_date={end:%Y%m%d}"
-            f"&station={station.id}&time_zone=gmt&units=english&interval=60"
-            "&datum=MLLW&format=json"
+        return self.transport(
+            COOPS,
+            {
+                "product": "predictions",
+                "application": COOPS_APPLICATION,
+                "begin_date": f"{start:%Y%m%d}",
+                "end_date": f"{end:%Y%m%d}",
+                "station": station.id,
+                "time_zone": "gmt",
+                "units": "english",
+                "interval": 60,
+                "datum": "MLLW",
+                "format": "json",
+            },
         )
-        return self.transport(url)
 
     def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
         """Ask the marine API for hourly waves; the grid is coarse, so the answer may be empty."""
-        url = (
-            f"{OPEN_METEO_MARINE}?latitude={latitude}&longitude={longitude}"
-            f"&start_date={start.isoformat()}&end_date={end.isoformat()}"
-            "&hourly=wave_height,wave_period,wave_direction&timezone=UTC"
-            f"&models={WAVE_MODEL.id}"
+        return self.transport(
+            OPEN_METEO_MARINE,
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "start_date": start.isoformat(),
+                "end_date": end.isoformat(),
+                "hourly": "wave_height,wave_period,wave_direction",
+                "timezone": "UTC",
+                "models": WAVE_MODEL.id,
+            },
         )
-        return self.transport(url)
+
+
+@dataclass(frozen=True)
+class CachedSource:
+    """One upstream answer per exact question, from the planner's SQLite payload cache.
+
+    The key is the source's own question: the kind, the model or station, the unrounded point,
+    the two dates and the mode. A second identical plan inside the TTL therefore costs no
+    upstream call, while a neighbouring route node remains a different question.
+    """
+
+    source: Source
+    cache: WeatherCache
+    clock: Callable[[], float] = time.time
+
+    def _load(
+        self,
+        kind: str,
+        detail: str,
+        latitude: float,
+        longitude: float,
+        start: date,
+        end: date,
+        mode: str,
+        load: Callable[[], object],
+    ) -> object:
+        entry = self.cache.entry(
+            kind=kind,
+            detail=detail,
+            latitude=latitude,
+            longitude=longitude,
+            start=start.isoformat(),
+            end=end.isoformat(),
+            mode=mode,
+        )
+        cached = entry.get(self.clock())
+        if cached is not None:
+            return cached.payload
+        payload = load()
+        if isinstance(payload, dict):
+            entry.put(payload, self.clock())
+        return payload
+
+    def wind(
+        self, model: str, latitude: float, longitude: float, start: date, end: date, mode: Mode
+    ) -> object:
+        return self._load(
+            "wind",
+            model,
+            latitude,
+            longitude,
+            start,
+            end,
+            mode,
+            lambda: self.source.wind(model, latitude, longitude, start, end, mode),
+        )
+
+    def current(self, station: Station, start: date, end: date) -> object:
+        return self._load(
+            "current",
+            station.id,
+            station.latitude,
+            station.longitude,
+            start,
+            end,
+            "prediction",
+            lambda: self.source.current(station, start, end),
+        )
+
+    def tide(self, station: Station, start: date, end: date) -> object:
+        return self._load(
+            "tide",
+            station.id,
+            station.latitude,
+            station.longitude,
+            start,
+            end,
+            "prediction",
+            lambda: self.source.tide(station, start, end),
+        )
+
+    def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
+        return self._load(
+            "waves",
+            WAVE_MODEL.id,
+            latitude,
+            longitude,
+            start,
+            end,
+            "auto",
+            lambda: self.source.waves(latitude, longitude, start, end),
+        )
 
 
 def _object(value: object, what: str) -> dict[str, object]:
@@ -652,17 +840,14 @@ def _current_at(samples: Sequence[CurrentSample], at: datetime) -> CurrentSample
 
 def _vector(sample: CurrentSample) -> tuple[float, float]:
     """A set and drift as east and north components, the way two stations are combined."""
-    radians = math.radians(sample.set_deg)
-    return sample.drift_knots * math.sin(radians), sample.drift_knots * math.cos(radians)
+    east, north = heading_components(sample.drift_knots, sample.set_deg)
+    return east, north
 
 
 def _from_vector(east: float, north: float, at: datetime) -> CurrentSample:
-    """East and north components back to a set and drift."""
-    return CurrentSample(
-        at=at,
-        set_deg=round(math.degrees(math.atan2(east, north)) % 360.0, 2),
-        drift_knots=round(math.hypot(east, north), 2),
-    )
+    """East and north components back to a set and drift, through the shared vector maths."""
+    speed, heading = heading_and_speed(east, north)
+    return CurrentSample(at=at, set_deg=round(heading, 2), drift_knots=round(speed, 2))
 
 
 def _nearest(station: Station, latitude: float, longitude: float) -> float:

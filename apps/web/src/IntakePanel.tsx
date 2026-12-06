@@ -340,33 +340,42 @@ export function IntakePanel({
   );
 
   return (
-    <section className="course-panel intake-panel" aria-label="SI/NOR import">
-      <div className="panel-head">
-        <h2>SI/NOR import</h2>
-        <p className="panel-note">
+    <section
+      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
+      aria-label="SI/NOR import"
+    >
+      <div>
+        <h2 className="m-0 text-xl font-bold">SI/NOR import</h2>
+        <p className="m-0 max-w-[60ch] text-sm text-muted">
           Paste the prompt and the JSON a chat returned from the race documents. Every mark keeps
           its quoted source; place what the documents left blank and confirm before planning.
         </p>
       </div>
 
-      <details className="intake-prompt-wrap">
-        <summary>Prompt to paste into the chat</summary>
-        <pre className="intake-prompt">{SI_NOR_PROMPT}</pre>
+      <details>
+        <summary className="cursor-pointer text-[0.8rem] text-accent">
+          Prompt to paste into the chat
+        </summary>
+        <pre className="m-0 mt-2 max-h-72 overflow-auto rounded-[0.4rem] border border-hairline bg-sea p-3 text-[0.7rem] leading-[1.45] whitespace-pre-wrap">
+          {SI_NOR_PROMPT}
+        </pre>
       </details>
 
-      <label className="intake-field">
+      <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
         Venue (the place library's scope)
         <input
           aria-label="Venue"
+          className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
           value={venue}
           disabled={disabled || busy}
           onChange={(event) => setVenue(event.target.value)}
         />
       </label>
 
-      <label className="intake-field">
+      <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
         Course id (optional, when the document describes several)
         <input
+          className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
           value={courseRef}
           disabled={disabled || busy}
           onChange={(event) => setCourseRef(event.target.value)}
@@ -374,10 +383,11 @@ export function IntakePanel({
         />
       </label>
 
-      <label className="intake-field">
+      <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
         SI/NOR JSON
         <textarea
           aria-label="SI/NOR JSON"
+          className="w-full resize-y rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] font-mono text-[0.75rem] text-ink"
           value={documentText}
           disabled={disabled || busy}
           rows={6}
@@ -386,13 +396,14 @@ export function IntakePanel({
         />
       </label>
 
-      <label className="intake-field">
+      <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
         Or read the NOR and SI PDFs here (needs an extraction key on the server)
         <input
           type="file"
           accept="application/pdf"
           multiple
           aria-label="NOR and SI PDFs"
+          className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
           disabled={disabled || busy}
           onChange={(event) => void extractFromPdfs(event.target.files)}
         />
@@ -400,6 +411,7 @@ export function IntakePanel({
 
       <button
         type="button"
+        className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] text-accent disabled:cursor-default disabled:opacity-50"
         disabled={disabled || busy || documentText.trim() === "" || legId === null}
         onClick={() => void importCourse()}
       >
@@ -407,14 +419,20 @@ export function IntakePanel({
       </button>
 
       {error ? (
-        <p className="panel-error" role="alert">
+        <p
+          className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
-      {note ? <p className="panel-note">{note}</p> : null}
+      {note ? <p className="m-0 max-w-[60ch] text-sm text-muted">{note}</p> : null}
 
       {checks.length > 0 ? (
-        <ul className="intake-checks" aria-label="Import checks">
+        <ul
+          className="m-0 list-disc pl-[1.1rem] text-[0.78rem] text-accent"
+          aria-label="Import checks"
+        >
           {checks.map((check) => (
             <li key={check}>{check}</li>
           ))}
@@ -423,30 +441,37 @@ export function IntakePanel({
 
       {rows.length > 0 ? (
         <>
-          <ol className="intake-marks" aria-label="Imported marks">
+          <ol className="m-0 grid list-none gap-3 p-0" aria-label="Imported marks">
             {rows.map((row, index) => {
               const isPlaced = placed(row) !== null;
               const offer = suggestions[index];
               return (
-                <li key={`${index}-${row.name}`} data-testid={`import-mark-${index}`}>
-                  <div className="intake-mark-head">
+                <li
+                  key={`${index}-${row.name}`}
+                  data-testid={`import-mark-${index}`}
+                  className="border-t border-hairline pt-[0.6rem]"
+                >
+                  <div className="flex justify-between gap-2 text-[0.85rem]">
                     <strong>{row.name}</strong>
-                    <span className={isPlaced ? "intake-placed" : "intake-unplaced"}>
+                    <span className={isPlaced ? "text-good" : "text-accent"}>
                       {isPlaced ? "placed" : "not placed"}
                     </span>
                   </div>
-                  <blockquote className="intake-quote">{row.source}</blockquote>
-                  <div className="intake-grid">
-                    <label>
+                  <blockquote className="mx-0 mt-[0.35rem] mb-[0.6rem] border-l-2 border-hairline pl-[0.6rem] text-[0.78rem] text-muted">
+                    {row.source}
+                  </blockquote>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1 text-[0.7rem] tracking-[0.04em] text-muted uppercase">
                       Name
                       <input
                         aria-label={`Name of imported mark ${index + 1}`}
+                        className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
                         value={row.name}
                         disabled={disabled || busy}
                         onChange={(event) => edit(index, { name: event.target.value })}
                       />
                     </label>
-                    <label>
+                    <label className="flex flex-col gap-1 text-[0.7rem] tracking-[0.04em] text-muted uppercase">
                       Latitude
                       <input
                         type="number"
@@ -454,13 +479,14 @@ export function IntakePanel({
                         min={-90}
                         max={90}
                         aria-label={`Latitude of ${row.name}`}
+                        className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
                         value={row.latitude}
                         placeholder="from the chart"
                         disabled={disabled || busy}
                         onChange={(event) => edit(index, { latitude: event.target.value })}
                       />
                     </label>
-                    <label>
+                    <label className="flex flex-col gap-1 text-[0.7rem] tracking-[0.04em] text-muted uppercase">
                       Longitude
                       <input
                         type="number"
@@ -468,16 +494,18 @@ export function IntakePanel({
                         min={-180}
                         max={180}
                         aria-label={`Longitude of ${row.name}`}
+                        className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
                         value={row.longitude}
                         placeholder="from the chart"
                         disabled={disabled || busy}
                         onChange={(event) => edit(index, { longitude: event.target.value })}
                       />
                     </label>
-                    <label>
+                    <label className="flex flex-col gap-1 text-[0.7rem] tracking-[0.04em] text-muted uppercase">
                       Leave to
                       <select
                         aria-label={`Rounding of ${row.name}`}
+                        className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
                         value={row.rounding}
                         disabled={disabled || busy}
                         onChange={(event) => edit(index, { rounding: event.target.value })}
@@ -495,20 +523,22 @@ export function IntakePanel({
                     disabled={disabled || busy}
                     onSaved={(place) => applyPlace(index, place)}
                   />
-                  <div className="intake-actions">
+                  <div className="mt-[0.4rem] flex flex-wrap items-center gap-2 text-[0.78rem]">
                     <button
                       type="button"
+                      className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] text-accent disabled:cursor-default disabled:opacity-50"
                       disabled={disabled || busy}
                       onClick={() => onPickRequest?.(index)}
                     >
                       Place on the map
                     </button>
                     {offer ? (
-                      <p className="panel-note" data-testid={`library-offer-${index}`}>
+                      <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid={`library-offer-${index}`}>
                         From the library: <strong>{offer.name}</strong> ({offer.coordinate_minutes},{" "}
                         {offer.status}){" "}
                         <button
                           type="button"
+                          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] text-accent disabled:cursor-default disabled:opacity-50"
                           disabled={disabled || busy}
                           onClick={() => applyPlace(index, offer)}
                         >
@@ -517,7 +547,7 @@ export function IntakePanel({
                       </p>
                     ) : null}
                   </div>
-                  <label className="intake-check">
+                  <label className="mt-[0.4rem] flex items-center gap-[0.4rem] text-[0.75rem] text-muted">
                     <input
                       type="checkbox"
                       aria-label={`Cannot place ${row.name}`}
@@ -528,10 +558,11 @@ export function IntakePanel({
                     Cannot be placed from the chart
                   </label>
                   {row.unplaceable ? (
-                    <label className="intake-field">
+                    <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
                       Why
                       <input
                         aria-label={`Reason ${row.name} is unplaceable`}
+                        className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
                         value={row.reason}
                         disabled={disabled || busy}
                         onChange={(event) => edit(index, { reason: event.target.value })}
@@ -544,17 +575,18 @@ export function IntakePanel({
           </ol>
           <button
             type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] text-accent disabled:cursor-default disabled:opacity-50"
             disabled={disabled || busy || courseId === null || !ready}
             onClick={() => void confirm()}
           >
             Confirm course
           </button>
           {confirmedId !== null ? (
-            <p className="panel-note" data-testid="intake-confirmed">
+            <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="intake-confirmed">
               Confirmed course {confirmedId}. Any edit above clears this and asks again.
             </p>
           ) : (
-            <p className="panel-note">
+            <p className="m-0 max-w-[60ch] text-sm text-muted">
               The imported course is not routable until every mark is placed and rounded.
             </p>
           )}

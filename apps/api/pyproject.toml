@@ -25,6 +25,9 @@ dependencies = [
     "uvicorn[standard]==0.55.0",
     # The GPX export is validated against the vendored 1.1 schema before it is returned, so the
     # schema checker is a runtime dependency from SCRUM-605; the tests validate the same way.
+    # weather-core is pinned to its tag in [tool.uv.sources] and to the commit in uv.lock
+    # (SCRUM-693); its transport, retry, cache mechanism and vector maths are what this service uses.
+    "weather-core",
     "xmlschema==4.3.2",
 ]
 
@@ -70,6 +73,12 @@ ignore_missing_imports = true
 module = "feedback.*"
 ignore_errors = true
 
+# weather-core ships no py.typed marker, so mypy treats its fully annotated surface as untyped;
+# the package's own suite type-checks it, and the planner's calls are asserted by its tests.
+[[tool.mypy.overrides]]
+module = "weather_core.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
@@ -82,3 +91,6 @@ source = ["app"]
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.uv.sources]
+weather-core = { git = "https://github.com/amesclar/wind-map", subdirectory = "packages/weather-core", rev = "weather-core-v0.1.0" }

@@ -47,21 +47,24 @@ export function PlaceCapture({
   };
 
   return (
-    <div className="place-capture">
-      <label className="intake-field">
+    /* `contents`: the two fields and the button take their place on the mark row’s own flow. */
+    <div className="contents">
+      <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
         Chart position
         <input
           aria-label={`Chart position of ${name}`}
+          className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
           value={position}
           disabled={disabled || busy}
           placeholder="48 35.42 N 122 59.11 W"
           onChange={(event) => setPosition(event.target.value)}
         />
       </label>
-      <label className="intake-field">
+      <label className="flex flex-col gap-[0.35rem] text-[0.8rem] text-muted">
         Kind
         <select
           aria-label={`Kind of ${name}`}
+          className="w-full rounded-[0.35rem] border border-hairline bg-sea px-[0.45rem] py-[0.35rem] text-ink"
           value={kind}
           disabled={disabled || busy}
           onChange={(event) => setKind(event.target.value as PlaceKind)}
@@ -75,22 +78,26 @@ export function PlaceCapture({
       </label>
       <button
         type="button"
+        className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] text-accent disabled:cursor-default disabled:opacity-50"
         disabled={disabled || busy || position.trim() === ""}
         onClick={() => void save()}
       >
         Save as a place
       </button>
       {error ? (
-        <p className="panel-error" role="alert">
+        <p
+          className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
       {saved ? (
-        <p className="place-saved" data-testid={`place-saved-${saved.code}`}>
+        <p className="m-0 text-[0.75rem] text-good" data-testid={`place-saved-${saved.code}`}>
           <strong>{saved.code}</strong> {saved.coordinate_minutes} · {saved.coordinate_decimal} —{" "}
           {saved.status}, {precisionLabel(saved)}
           {saved.needs_review ? " · captured too far out; check it" : ""}
-          <span className="panel-note"> The documents do not give this position; the crew does.</span>
+          <span className="text-sm text-muted"> The documents do not give this position; the crew does.</span>
         </p>
       ) : null}
     </div>

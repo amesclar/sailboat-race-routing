@@ -27,7 +27,15 @@ from app.limits import PlanLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
 from app.validation_api import router as validation_router
-from app.weather import ConditionsService, LiveSource, RecordedSource
+from app.weather import (
+    CachedSource,
+    ConditionsService,
+    LiveSource,
+    PackageTransport,
+    RecordedSource,
+)
+from app.weather_cache import WeatherCache, default_cache_path
+from app.weather_usage import UpstreamUsage
 from feedback.api import build_router as build_feedback_router
 
 
@@ -78,11 +86,21 @@ def create_app(
     Base.metadata.create_all(engine)
     application.state.session_factory = build_session_factory(engine)
     # A recording makes the stack offline and reproducible; without one the service fetches live.
-    application.state.conditions = conditions or ConditionsService(
+    cache_path = (
+        Path(config.conditions_cache_path)
+        if config.conditions_cache_path
+        else default_cache_path(url or database_url())
+    )
+    usage = UpstreamUsage(cache_path) if cache_path is not None else None
+    source: RecordedSource | LiveSource | CachedSource = (
         RecordedSource(Path(config.conditions_recordings))
         if config.conditions_recordings
-        else LiveSource()
+        else LiveSource(PackageTransport(usage))
     )
+    if cache_path is not None:
+        source = CachedSource(source, WeatherCache(cache_path))
+    application.state.conditions = conditions or ConditionsService(source)
+    application.state.usage = usage
     # The paid path is built either way: unconfigured it refuses with 503 and a pointer at the
     # paste-in path, which is more useful than a route that is missing from the schema.
     application.state.extraction = extraction or ExtractionService(
@@ -129,6 +147,9 @@ def create_app(
             "version": version.build_stamp(),
             "extraction": data_sources["extraction"],
             "conditions": config.conditions_source,
+            # Today's weighted calls, from the provider's own cost header; zero when the cache file
+            # is off (an in-memory database) or nothing has been asked yet.
+            "upstream_spend_today": round(usage.today(), 3) if usage is not None else 0.0,
             "data_sources": data_sources,
             "missing": missing,
         }
