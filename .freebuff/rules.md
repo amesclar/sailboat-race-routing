@@ -482,10 +482,23 @@ render disabled and say why, because the shared weather series is SCRUM-693 and 
 would describe are SCRUM-697 — so the shell carries no key at all rather than inventing a scale. A
 phone gets one notice instead of the planner: a viewport under 768 px (`viewport.ts`) reads "Route
 planning on phones is not currently supported. Please use a tablet or laptop", and no phone layout
-is built for the page. The chrome is dark; the base map and its nautical layers stay as they are
-until SCRUM-698. SCRUM-706 landed the redrawn shell: the modal holds the setup and the drawer the
-results, so the drawer is no longer temporary — what it carries is the schedule, its warnings and
-the three exports.
+is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
+setup and the drawer the results, so the drawer is no longer temporary — what it carries is the
+schedule, its warnings and the three exports.
+
+**The course is drawn on a nautical chart** (SCRUM-698). `chartSources.ts` is wind-map's layer
+tables rewritten for MapLibre: one row per service — NOAA's paper chart, its CHS counterpart, the
+Open Waters Seamap vector style, a chart-less water row — plus one row each for the CHS NONNA depth
+shading and the OpenSeaMap seamarks. A row carries what to request, its credit, where its coverage
+ends and, where it cannot be drawn yet, the reason: CHS answers only a latitude-longitude request
+and a MapLibre raster source asks every WMS for a Web Mercator box, so that row is listed and
+disabled until SCRUM-712 adds the tile route that fixes the axis order. Nothing is ported from
+Leaflet: `chartStyle()` builds the style the map is given — water, the chosen base, then the
+overlays in table order — and a second chart is a row rather than a component. A coastal race opens
+on the paper chart with the seamarks over it, the top bar's **Chart** picker and its overlay
+checkboxes switch the rest, and the credit bar under the course names every source in the selection
+once, always ending in "Not for navigation". The map's drawing is checked by a person in a browser,
+as all the map work is; the table, the tile requests and the credits are tested as data.
 
 ## The run page
 

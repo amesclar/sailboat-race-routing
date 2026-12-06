@@ -52,6 +52,27 @@ async function openPlanning() {
 }
 
 describe("App", () => {
+  it("greets the crew with the NOAA paper chart and its credit (SCRUM-698)", async () => {
+    render(<App />);
+    // The picker opens on the paper chart; CHS is listed and says why it cannot be drawn yet.
+    const picker = screen.getByTestId("chart-source") as HTMLSelectElement;
+    expect(picker.value).toBe("paper_chart");
+    const chs = within(picker).getByRole("option", { name: "CHS" }) as HTMLOptionElement;
+    expect(chs.disabled).toBe(true);
+    expect(chs.title).toMatch(/latitude-longitude/);
+
+    // Seamarks are on by default and the depth shading is not; flipping one flips the bar's credit.
+    expect((screen.getByTestId("overlay-seamarks") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId("overlay-depth") as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByTestId("chart-attribution")).toHaveTextContent(
+      "© NOAA Office of Coast Survey · Seamarks © OpenSeaMap contributors · Not for navigation",
+    );
+    fireEvent.click(screen.getByTestId("overlay-depth"));
+    expect(screen.getByTestId("chart-attribution")).toHaveTextContent(
+      "Bathymetry © CHS NONNA",
+    );
+  });
+
   it("serves the planner shell with the run page", async () => {
     render(<App />);
     // The polar panel settles its first fetch, so the assertions below are not racing it.

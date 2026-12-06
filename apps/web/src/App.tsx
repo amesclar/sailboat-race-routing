@@ -3,6 +3,14 @@ import { useEffect, useState } from "react";
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
+import {
+  CHART_BASES,
+  CHART_OVERLAYS,
+  type ChartBaseId,
+  type ChartOverlayId,
+  DEFAULT_CHART,
+  DEFAULT_OVERLAYS,
+} from "./chartSources";
 import { type Settings, loadSettings, saveSettings } from "./settings";
 import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackButton } from "./vendor/feedback/FeedbackButton.tsx";
@@ -64,6 +72,10 @@ export default function App() {
   // closes the other. Plan opens the results drawer as it closes the modal (SCRUM-706).
   const [planningOpen, setPlanningOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // What the chart is drawn on (SCRUM-698): a coastal race opens on the NOAA paper chart with the
+  // seamarks over it, and the picker offers the rest of the table.
+  const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
+  const [overlays, setOverlays] = useState<readonly ChartOverlayId[]>(DEFAULT_OVERLAYS);
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
   // baked stamp is the first value, and the fallback when the API cannot be asked.
@@ -119,6 +131,12 @@ export default function App() {
       return;
     }
     showResults();
+  };
+  // The overlays are one row per entry in the table, so the next overlay is a row, not a control.
+  const toggleOverlay = (id: ChartOverlayId) => {
+    setOverlays((current) =>
+      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
+    );
   };
 
   if (phone) {
@@ -176,6 +194,44 @@ export default function App() {
             <option value="best_match">Open-Meteo (Best Match)</option>
           </select>
         </label>
+        <label className="flex items-center gap-[0.4rem] text-[0.75rem] text-muted">
+          Chart
+          <select
+            className="rounded-[0.4rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+            aria-label="Chart"
+            data-testid="chart-source"
+            value={chart}
+            onChange={(event) => setChart(event.target.value as ChartBaseId)}
+          >
+            {CHART_BASES.map((base) => (
+              <option
+                key={base.id}
+                value={base.id}
+                disabled={base.unavailable !== undefined}
+                title={base.unavailable?.reason ?? base.coverage}
+              >
+                {base.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex gap-2" role="group" aria-label="Chart overlays">
+          {CHART_OVERLAYS.map((row) => (
+            <label
+              key={row.id}
+              className="flex items-center gap-[0.3rem] text-[0.75rem] text-muted"
+              title={row.credit}
+            >
+              <input
+                type="checkbox"
+                data-testid={`overlay-${row.id}`}
+                checked={overlays.includes(row.id)}
+                onChange={() => toggleOverlay(row.id)}
+              />
+              {row.label}
+            </label>
+          ))}
+        </div>
         <div className="ml-auto flex items-center gap-3">
           {/* The copied control is unstyled by design, so the wrapper gives it the app's type and
               colour, which preflight's `font: inherit` and `color: inherit` carry into the button. */}
@@ -224,6 +280,8 @@ export default function App() {
 
       <RunPage
         units={settings.units}
+        chart={chart}
+        overlays={overlays}
         planningOpen={planningOpen}
         onClosePlanning={() => setPlanningOpen(false)}
         onPlanned={showResults}

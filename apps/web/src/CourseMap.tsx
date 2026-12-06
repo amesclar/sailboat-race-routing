@@ -1,30 +1,25 @@
-// The working map: the drawn track as a line, one draggable marker per mark, and a click on the
-// water to append a mark. The interaction is the point of the ticket, and it is the one part no
-// unit test can hold: jsdom has no WebGL, so the map is not instantiated under test and click, drag
-// and delete are checked by a person in a browser. The editor beside it performs the same three
-// edits from numbers, and those *are* tested.
+// The working map: the chart under it, the drawn track as a line, one draggable marker per mark, and
+// a click on the water to append a mark. The interaction is the point of the ticket, and it is the
+// one part no unit test can hold: jsdom has no WebGL, so the map is not instantiated under test and
+// click, drag, delete and the chart drawing are checked by a person in a browser. The editor beside
+// it performs the same three edits from numbers, and those *are* tested.
 
 import maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import {
+  type ChartBaseId,
+  type ChartOverlayId,
+  DEFAULT_CHART,
+  DEFAULT_OVERLAYS,
+  chartCredits,
+  chartStyle,
+  overlayRow,
+  rasterSourceFor,
+} from "./chartSources";
 import { labels, type Waypoint } from "./waypoints";
-
-// No tile source yet: the base map — land, chart and seamarks — is not built (SCRUM-658), so the
-// canvas is the water, the course and its marks. Planning is pre-race and assumes a connection; only
-// the conditions can be read from a recording instead of the network.
-const OFFLINE_STYLE = {
-  version: 8,
-  sources: {},
-  layers: [
-    {
-      id: "water",
-      type: "background",
-      paint: { "background-color": "#0b1f2f" },
-    },
-  ],
-} as unknown as StyleSpecification;
 
 const START_CENTRE: [number, number] = [-122.44, 47.28];
 const LINE_SOURCE = "course";
@@ -40,12 +35,53 @@ function lineFeature(course: Waypoint[]) {
   };
 }
 
+/**
+ * The course, above whatever the chart style put there. `setStyle` drops every source and layer, so
+ * this runs again on each `style.load` — the initial one and one per chart change — and returns
+ * early when the course is already drawn.
+ */
+function drawCourse(instance: maplibregl.Map, course: Waypoint[]) {
+  if (instance.getSource(LINE_SOURCE)) {
+    return;
+  }
+  instance.addSource(LINE_SOURCE, { type: "geojson", data: lineFeature(course) });
+  instance.addLayer({
+    id: "course-line",
+    type: "line",
+    source: LINE_SOURCE,
+    paint: { "line-color": "#f4a259", "line-width": 2 },
+  });
+}
+
+/**
+ * The overlays, above the base and below the course. A vector base is somebody else's style, so it
+ * cannot carry them in its sources: they are added here, and the ones a raster base already built
+ * into the style are left alone.
+ */
+function drawOverlays(instance: maplibregl.Map, overlays: readonly ChartOverlayId[]) {
+  for (const overlay of overlays) {
+    if (instance.getSource(overlay)) {
+      continue;
+    }
+    const row = overlayRow(overlay);
+    instance.addSource(overlay, rasterSourceFor(row.source));
+    instance.addLayer({
+      id: overlay,
+      type: "raster",
+      source: overlay,
+      paint: row.source.opacity === undefined ? {} : { "raster-opacity": row.source.opacity },
+    });
+  }
+}
+
 export function CourseMap({
   course,
   onAdd,
   onMove,
   picking = false,
   onPick,
+  chart = DEFAULT_CHART,
+  overlays = DEFAULT_OVERLAYS,
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -53,16 +89,22 @@ export function CourseMap({
   /** True while the crew is placing one named mark: a click reports a point instead of adding. */
   picking?: boolean;
   onPick?: (latitude: number, longitude: number) => void;
+  /** The chart under the course, and the overlays over it (SCRUM-698). */
+  chart?: ChartBaseId;
+  overlays?: readonly ChartOverlayId[];
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
-  // The click handler is registered once; this keeps it pointing at the current course without
-  // tearing the map down on every edit.
+  // The click handler is registered once; these keep it pointing at the current course and chart
+  // without tearing the map down on every edit.
   const add = useRef(onAdd);
   const move = useRef(onMove);
   const pick = useRef(onPick);
   const placing = useRef(picking);
+  const drawn = useRef(course);
+  const overlayIds = useRef(overlays);
+  const applied = useRef<string | null>(null);
   const frames = labels(course.length);
 
   useEffect(() => {
@@ -70,6 +112,8 @@ export function CourseMap({
     move.current = onMove;
     pick.current = onPick;
     placing.current = picking;
+    drawn.current = course;
+    overlayIds.current = overlays;
   });
 
   useEffect(() => {
@@ -81,24 +125,19 @@ export function CourseMap({
       : START_CENTRE;
     const instance = new maplibregl.Map({
       container: container.current,
-      style: OFFLINE_STYLE,
+      style: chartStyle(chart, overlays) as StyleSpecification | string,
       center: centre,
       zoom: 11,
       attributionControl: false,
     });
     map.current = instance;
+    // The chart's credit is drawn in the page, not in MapLibre's own control, so it is readable at
+    // every size and the copy carries the same sentence as the bar (SCRUM-698).
+    applied.current = `${chart}|${overlays.join(",")}`;
 
-    instance.on("load", () => {
-      instance.addSource(LINE_SOURCE, {
-        type: "geojson",
-        data: lineFeature(course),
-      });
-      instance.addLayer({
-        id: "course-line",
-        type: "line",
-        source: LINE_SOURCE,
-        paint: { "line-color": "#f4a259", "line-width": 2 },
-      });
+    instance.on("style.load", () => {
+      drawOverlays(instance, overlayIds.current);
+      drawCourse(instance, drawn.current);
     });
 
     instance.on("click", (event) => {
@@ -114,9 +153,21 @@ export function CourseMap({
       map.current = null;
       markers.current = [];
     };
-    // The map is built once; later edits are drawn by the effects below.
+    // The map is built once; later edits and chart changes are drawn by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A chart or overlay change replaces the whole style, which drops the course with it; the
+  // `style.load` handler above draws both back. The first render is the mount effect's style.
+  useEffect(() => {
+    const instance = map.current;
+    const key = `${chart}|${overlays.join(",")}`;
+    if (!instance || applied.current === null || applied.current === key) {
+      return;
+    }
+    applied.current = key;
+    instance.setStyle(chartStyle(chart, overlays) as StyleSpecification | string);
+  }, [chart, overlays]);
 
   // Markers are cheap to rebuild and dragging one is rare, so the whole set is replaced whenever
   // the course changes. That also renumbers the labels after a delete, which is the requirement.
@@ -172,6 +223,12 @@ export function CourseMap({
           Click the chart position of the selected mark.
         </p>
       ) : null}
+      <p
+        className="absolute right-[0.9rem] bottom-[3.6rem] z-[1] m-0 max-w-[45vw] rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.75rem] text-muted"
+        data-testid="chart-attribution"
+      >
+        {chartCredits(chart, overlays)}
+      </p>
       <ol
         className="absolute bottom-[3.6rem] left-[0.9rem] z-[1] m-0 flex max-w-[40vw] list-none flex-wrap gap-x-4 gap-y-2 rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.8rem] text-muted"
         aria-label="Marks on the map"
