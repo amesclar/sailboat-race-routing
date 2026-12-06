@@ -1,4 +1,39 @@
 {
+  "copyable-version:copyable_version/src/VersionBadge.test.tsx": {
+    "dest": "apps/web/src/vendor/copyable_version/VersionBadge.test.tsx",
+    "path": "copyable_version/src/VersionBadge.test.tsx",
+    "repo": "amesclar/repo-tools",
+    "sha256": "a235b9c8e0dec505d83144621991dcf39e7db239564094ff5b306516f149b7c0",
+    "tag": "copyable-version-v0.1.0"
+  },
+  "copyable-version:copyable_version/src/VersionBadge.tsx": {
+    "dest": "apps/web/src/vendor/copyable_version/VersionBadge.tsx",
+    "path": "copyable_version/src/VersionBadge.tsx",
+    "repo": "amesclar/repo-tools",
+    "sha256": "ff8199f4cf8e0ffe73aad20d7597c5ce51499017f08e9d0d0223eb287ac37308",
+    "tag": "copyable-version-v0.1.0"
+  },
+  "copyable-version:copyable_version/src/report.test.ts": {
+    "dest": "apps/web/src/vendor/copyable_version/report.test.ts",
+    "path": "copyable_version/src/report.test.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "0c8fcaeda4c5235eb48fa307b38276ab368df56556469327d643096ccb540d50",
+    "tag": "copyable-version-v0.1.0"
+  },
+  "copyable-version:copyable_version/src/report.ts": {
+    "dest": "apps/web/src/vendor/copyable_version/report.ts",
+    "path": "copyable_version/src/report.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "c2ea76e2621dc4620b3e1ad7cfe57876346056a424585884dbac2d3c4545d741",
+    "tag": "copyable-version-v0.1.0"
+  },
+  "copyable-version:copyable_version/src/types.ts": {
+    "dest": "apps/web/src/vendor/copyable_version/types.ts",
+    "path": "copyable_version/src/types.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "7e70be04a31b64c6888e5407fd53bc21f819284951c42ca6227f6cb31baed066",
+    "tag": "copyable-version-v0.1.0"
+  },
   "feedback:feedback/README.md": {
     "dest": "apps/api/feedback/README.md",
     "path": "feedback/README.md",
@@ -102,6 +137,69 @@
     "path": "feedback/api/tests/test_router.py",
     "repo": "amesclar/repo-tools",
     "sha256": "c26752a4ac42dda6ef02f4a1f6509fb7cf711af1b77efeb7ce15af0ae6eec3ea",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/FeedbackButton.tsx": {
+    "dest": "apps/web/src/vendor/feedback/FeedbackButton.tsx",
+    "path": "feedback/web/src/FeedbackButton.tsx",
+    "repo": "amesclar/repo-tools",
+    "sha256": "f15e6b7689214f2c7579b3caf72f1345e9de0d85524887dab50e8634374ac269",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/FeedbackDialog.test.tsx": {
+    "dest": "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx",
+    "path": "feedback/web/src/FeedbackDialog.test.tsx",
+    "repo": "amesclar/repo-tools",
+    "sha256": "0ff71dd3ff37832291904981a4a84ad7b976b9bae947048c26623f781dc99556",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/FeedbackDialog.tsx": {
+    "dest": "apps/web/src/vendor/feedback/FeedbackDialog.tsx",
+    "path": "feedback/web/src/FeedbackDialog.tsx",
+    "repo": "amesclar/repo-tools",
+    "sha256": "8fa7828032457baa3463a6a0bec2ab4717f4aee123420e3acbcae3055ca22b3a",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/api.test.ts": {
+    "dest": "apps/web/src/vendor/feedback/api.test.ts",
+    "path": "feedback/web/src/api.test.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "4b9c1e45420c2f10d2cc0194898967a39bcb1151e126a4a3f5045428f6923449",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/api.ts": {
+    "dest": "apps/web/src/vendor/feedback/api.ts",
+    "path": "feedback/web/src/api.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "7c9e8352f11f7e03006ccc0eaf1ff499ad625adc0318a18982edce2a5d824c1f",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/attachments.test.ts": {
+    "dest": "apps/web/src/vendor/feedback/attachments.test.ts",
+    "path": "feedback/web/src/attachments.test.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "2865a11e72c63f213db5fe7b887b5045849d92412964514c63ea34e6dcbbba3f",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/attachments.ts": {
+    "dest": "apps/web/src/vendor/feedback/attachments.ts",
+    "path": "feedback/web/src/attachments.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "b0ab80db3fc1dcba23b7ea35ae018b6d8bea602b5496198969e060d1c4542a9c",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/report.test.ts": {
+    "dest": "apps/web/src/vendor/feedback/report.test.ts",
+    "path": "feedback/web/src/report.test.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "d4aaeea8e31da26cfd6ff24894c81e4a961558fda37c83e1aa6dd0d90c68b8ab",
+    "tag": "feedback-v0.1.0"
+  },
+  "feedback:feedback/web/src/report.ts": {
+    "dest": "apps/web/src/vendor/feedback/report.ts",
+    "path": "feedback/web/src/report.ts",
+    "repo": "amesclar/repo-tools",
+    "sha256": "dfcca75e776fdb1f9c6d6bd796b6065d700a171cb6aeab4a76ef39fd0fbbed80",
     "tag": "feedback-v0.1.0"
   }
 }

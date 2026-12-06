@@ -17,12 +17,8 @@ COPY . .
 # pass the two parts in, and the bundle says 0.0.0-unknown when they do not.
 ARG APP_VERSION=0.0.0
 ARG APP_BUILD_SHA=unknown
-# The feedback address is public (it is a mailto link) but belongs to whoever runs the build, so
-# it is passed in rather than committed. Unset, the page renders no feedback link.
-ARG VITE_FEEDBACK_EMAIL=
 ENV APP_VERSION=$APP_VERSION \
-    APP_BUILD_SHA=$APP_BUILD_SHA \
-    VITE_FEEDBACK_EMAIL=$VITE_FEEDBACK_EMAIL
+    APP_BUILD_SHA=$APP_BUILD_SHA
 
 RUN npm run build
 

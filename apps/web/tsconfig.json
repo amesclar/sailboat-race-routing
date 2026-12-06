@@ -12,6 +12,9 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
+    // The copied tools import their own siblings with the extension (`./report.ts`), because they
+    // are vendored byte-identical (SCRUM-650). Vite resolves that either way; tsc needs telling.
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "types": ["vitest/globals", "vite/client"]
   },

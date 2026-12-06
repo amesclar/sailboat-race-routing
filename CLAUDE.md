@@ -468,7 +468,7 @@ and a 0.25° wave cell is not a sea state.
 ## The chart shell
 
 The page is one full-bleed MapLibre chart with the chrome floating over it (SCRUM-707): a top bar
-carrying the brand, the build stamp, a location search, the weather-layer toggle and the model
+carrying the brand, the copied version badge, a location search, the weather-layer toggle and the model
 selector; a time bar of forecast steps along the bottom; and a right-hand drawer holding every panel
 the page has — course table, boat and polar, the SI/NOR pane, the conditions, the schedule and the
 exports. The drawer opens with the page and is `inert` while closed, so a keyboard cannot reach a
@@ -629,6 +629,22 @@ annotates with `# type:` comments, so `[tool.ruff] extend-exclude` keeps a `py31
 columns away from it, and the `feedback.*` mypy override imports it without type-checking it. Neither
 hides a finding in this repository's own code — the suite and the pin are what vouch for the copy.
 
+The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds the tagged
+`feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
+`apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
+and the screen's stamp come from the same code the other app runs. `App.tsx` puts the badge where the
+build stamp used to be and the button beside the settings gear; the button renders only when
+`GET /api/feedback` answers `enabled: true`, and the dialog's submit path is asserted against a mocked
+endpoint in `App.test.tsx`, because a test never files a real issue.
+
+They are copied, not adopted into this app's habits: their imports carry the `.ts` extension (that is
+what `allowImportingTsExtensions` in `apps/web/tsconfig.json` is for), they keep their own quoting, and
+`eslint.config.js` ignores `src/vendor` rather than reformatting them. They are unstyled as well — the
+dialog ships no classes — so `App.tsx`'s `FEEDBACK_PANE` dresses it from the outside with arbitrary
+variants on one wrapper, and the button inherits the top bar's type and colour. Their own suites run
+inside the app's `vitest` run, so there is no second job and no second copy of the tests: the pin
+proves the bytes and the suite proves the behaviour.
+
 ## Gates
 
 1. **Build** — `npm --prefix apps/web run build` runs `tsc --noEmit` and then emits the bundle to
@@ -636,8 +652,9 @@ hides a finding in this repository's own code — the suite and the pin are what
    is `uvicorn`.
 2. **Test** — `uv --directory apps/api run pytest --cov=app --cov-report=term-missing
    --cov-fail-under=100` and `npm --prefix apps/web run test:coverage`
-   (`vitest run --coverage`, thresholds in `apps/web/vite.config.ts`), plus the copied tool's own
-   suite, `uv --directory apps/api run pytest feedback`.
+   (`vitest run --coverage`, thresholds in `apps/web/vite.config.ts`, which also collects the copied
+   web suites from `apps/web/src/vendor`), plus the copied tool's own API suite,
+   `uv --directory apps/api run pytest feedback`.
 3. **Lint and format-check** — the API: `uv --directory apps/api run ruff check .` for lint and
    `uv --directory apps/api run ruff format --check .` for formatting, with
    `uv --directory apps/api run mypy .` in strict mode for types. The web:

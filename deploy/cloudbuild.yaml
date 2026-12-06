@@ -11,7 +11,6 @@ substitutions:
   _VERSION: 0.0.0
   _SHA: unknown
   # Public: it is a mailto: link in the bundle, not a credential. Empty renders no link.
-  _FEEDBACK_EMAIL: ""
 
 steps:
   - id: build
@@ -22,7 +21,6 @@ steps:
       - --target=deploy
       - --build-arg=APP_VERSION=${_VERSION}
       - --build-arg=APP_BUILD_SHA=${_SHA}
-      - --build-arg=VITE_FEEDBACK_EMAIL=${_FEEDBACK_EMAIL}
       - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/planner:${_SHA}
       - .
 

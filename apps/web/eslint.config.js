@@ -5,7 +5,10 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "node_modules"] },
+  // `src/vendor` holds the copies from amesclar/repo-tools (SCRUM-650) at their tagged bytes, with
+  // their own eslint config and their own suite in this repository's vitest run. Linting them here
+  // would mean editing them to satisfy this repo's rules, which the pin exists to prevent.
+  { ignores: ["dist", "coverage", "node_modules", "src/vendor"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

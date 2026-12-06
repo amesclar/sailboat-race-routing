@@ -114,6 +114,20 @@ gcloud secrets add-iam-policy-binding extraction-api-key \
   --project=route-planner-516903
 ```
 
+**The tracker, if the feedback dialog is wanted.** The copied endpoint files its reports with four
+values in the deployment's environment: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and
+`JIRA_FEEDBACK_PROJECT`. The token is a secret like the extraction key and reaches the process the
+same way; the other three are plain settings. Until all four are present the endpoint answers `503`,
+`GET /api/feedback` names what is missing, and the top bar does not render the button at all — the app
+never offers a form that cannot file.
+
+```sh
+gcloud secrets add-iam-policy-binding jira-api-token \
+  --member=serviceAccount:planner-run@route-planner-516903.iam.gserviceaccount.com \
+  --role=roles/secretmanager.secretAccessor \
+  --project=route-planner-516903
+```
+
 ## Building the image
 
 ```sh
@@ -123,14 +137,13 @@ gcloud builds submit \
   --substitutions=_VERSION=$(sed -n 1p VERSION),_SHA=$(git rev-parse --short HEAD)
 ```
 
-That builds `apps/api/Dockerfile` target `deploy` with the three build arguments the compose stack
-also passes — the stamp and the public feedback address — and pushes
-`us-central1-docker.pkg.dev/route-planner-516903/planner/planner:<sha>`. `VITE_FEEDBACK_EMAIL` is
-public (a `mailto:` link in the bundle); `_FEEDBACK_EMAIL=` renders no link. It is passed as a build
-argument because a browser has no repository to read it from:
+That builds `apps/api/Dockerfile` target `deploy` with the two build arguments the compose stack also
+passes — the version and the commit — and pushes
+`us-central1-docker.pkg.dev/route-planner-516903/planner/planner:<sha>`. They are build arguments
+because neither half can read them from a repository that the image does not carry:
 
 ```sh
---substitutions=_VERSION=...,_SHA=...,_FEEDBACK_EMAIL=crew@example.org
+--substitutions=_VERSION=...,_SHA=...
 ```
 
 ## Deploying
@@ -151,7 +164,8 @@ gcloud run deploy planner \
   --no-cpu-throttling \
   --timeout=900 \
   --allow-unauthenticated \
-  --set-secrets=EXTRACTION_API_KEY=extraction-api-key:latest
+  --set-secrets=EXTRACTION_API_KEY=extraction-api-key:latest,JIRA_API_TOKEN=jira-api-token:latest \
+  --set-env-vars=JIRA_BASE_URL=https://your-instance.atlassian.net,JIRA_EMAIL=crew@example.org,JIRA_FEEDBACK_PROJECT=SCRUM
 ```
 
 Every setting on that list is a decision, not a default:

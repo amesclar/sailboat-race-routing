@@ -5,7 +5,9 @@ import App from "./App";
 import { APP_VERSION } from "./version";
 
 // The shell carries the run page and the polar panel, both of which read the API on mount. A stub
-// that answers with no boats and no races keeps the page test about the shell.
+// that answers with no boats and no races keeps the page test about the shell. It also answers the
+// feedback capability probe with `[]`, so the copied control stays hidden unless a test asks for it
+// (SCRUM-650).
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
@@ -21,6 +23,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   // The phone test installs `matchMedia` itself, because jsdom has none.
   Reflect.deleteProperty(window, "matchMedia");
+  // So does the badge test, for the clipboard.
+  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 /** The `MediaQueryList` shape the shell reads, with the answer the test wants. */
@@ -66,30 +70,84 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
   });
 
-  it("offers no feedback link when the build has no address", async () => {
+  it("hides the feedback control where the endpoint cannot file", async () => {
     render(<App />);
     await screen.findByTestId("create-boat");
 
-    expect(screen.queryByRole("link", { name: /send feedback/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /send feedback/i })).toBeNull();
   });
 
-  it("puts the feedback link in the top bar with the build stamp prefilled", async () => {
-    vi.stubEnv("VITE_FEEDBACK_EMAIL", "crew@example.test");
+  it("offers the copied feedback control and files a report against the mocked endpoint", async () => {
+    const posts: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/feedback") {
+          if ((init?.method ?? "GET") === "GET") {
+            return { ok: true, status: 200, json: async () => ({ enabled: true, missing: [] }) } as Response;
+          }
+          posts.push(String(init?.body ?? ""));
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ issue_key: "SCRUM-1", issue_url: "https://example.test/SCRUM-1" }),
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
     render(<App />);
     await screen.findByTestId("create-boat");
 
-    const link = screen.getByRole("link", { name: /send feedback/i });
-    const href = link.getAttribute("href") ?? "";
+    fireEvent.click(await screen.findByRole("button", { name: /send feedback/i }));
+    const dialog = screen.getByTestId("feedback-dialog");
+    expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
 
-    expect(href).toMatch(/^mailto:crew@example\.test\?subject=/);
-    expect(href).toContain(encodeURIComponent(APP_VERSION));
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /subject/i }), {
+      target: { value: "The chart does not draw" },
+    });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /what happened/i }), {
+      target: { value: "Nothing renders on the map after a reload." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^send$/i }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(JSON.parse(posts[0])).toMatchObject({
+      type: "bug",
+      subject: "The chart does not draw",
+      app_version: APP_VERSION,
+    });
+    expect(await within(dialog).findByRole("status")).toHaveTextContent(/report was filed/i);
+  });
+
+  it("copies the version report from the badge", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    fireEvent.click(screen.getByTestId("app-version"));
+
+    expect(await screen.findByTestId("version-copy-status")).toHaveTextContent(
+      /copied to clipboard/i,
+    );
+    expect(written[0]).toContain(`Sailboat race routing v${APP_VERSION}`);
+    expect(written[0]).toContain("Timezone:");
   });
 
   it("prints the build stamp beside the health link", async () => {
     render(<App />);
     await screen.findByTestId("create-boat");
 
-    expect(screen.getByTestId("build-version")).toHaveTextContent(APP_VERSION);
+    expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
   });
 
@@ -104,7 +162,7 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() =>
-      expect(screen.getByTestId("build-version")).toHaveTextContent("0.0.0-feed123"),
+      expect(screen.getByTestId("app-version")).toHaveTextContent("0.0.0-feed123"),
     );
   });
 
@@ -118,7 +176,7 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() =>
-      expect(screen.getByTestId("build-version")).toHaveTextContent(APP_VERSION),
+      expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION),
     );
   });
 
@@ -146,7 +204,7 @@ describe("App", () => {
     await screen.findByTestId("create-boat");
 
     const bar = screen.getByRole("banner");
-    expect(within(bar).getByTestId("build-version")).toHaveTextContent(APP_VERSION);
+    expect(within(bar).getByTestId("app-version")).toHaveTextContent(APP_VERSION);
     expect(within(bar).getByLabelText(/location search/i)).toBeDisabled();
     expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
     expect(within(bar).getByRole("button", { name: "Wind" })).toBeDisabled();
