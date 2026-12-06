@@ -49,6 +49,17 @@ function describe(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
+// A panel, its headings and its two kinds of button: the shapes every panel on the page shares.
+const PANEL = "flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5";
+const PANEL_HEADING = "m-0 text-xl font-bold";
+const NOTE = "m-0 max-w-[60ch] text-sm text-muted";
+const ACCENT_BUTTON =
+  "cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] " +
+  "font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
+const LABEL = "flex flex-col gap-1 text-sm text-muted";
+const INPUT =
+  "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
+
 export function PolarView() {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -154,27 +165,42 @@ export function PolarView() {
   const polar = sets.find((candidate) => candidate.id === setId) ?? null;
 
   return (
-    <section className="polar-panel" aria-label="Boat polar">
-      <h2>Boat polar</h2>
-      <p className="polar-note">
+    <section className={PANEL} aria-label="Boat polar">
+      <h2 className={PANEL_HEADING}>Boat polar</h2>
+      <p className={NOTE}>
         The curve the routing will read. A generic seed or an estimate is a starting point, not a
         measurement — the label travels with every speed taken from it.
       </p>
 
       {error ? (
-        <p className="polar-error" role="alert">
+        <p
+          className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
 
       {boats.length === 0 ? (
-        <button type="button" onClick={createBoat} disabled={busy} data-testid="create-boat">
+        <button
+          type="button"
+          className={ACCENT_BUTTON}
+          onClick={createBoat}
+          disabled={busy}
+          data-testid="create-boat"
+        >
           Create the J/120 boat
         </button>
       ) : null}
 
       {boats.length > 0 && sets.length === 0 ? (
-        <button type="button" onClick={seed} disabled={busy} data-testid="seed-polar">
+        <button
+          type="button"
+          className={ACCENT_BUTTON}
+          onClick={seed}
+          disabled={busy}
+          data-testid="seed-polar"
+        >
           Seed the J/120 polar
         </button>
       ) : null}
@@ -189,9 +215,10 @@ export function PolarView() {
       ) : null}
 
       {sets.length > 1 ? (
-        <label className="polar-pick">
+        <label className={LABEL}>
           Polar set
           <select
+            className={INPUT}
             value={setId ?? ""}
             onChange={(event) => {
               setSetId(Number(event.target.value));
@@ -209,8 +236,11 @@ export function PolarView() {
 
       {polar ? (
         <>
-          <p className="polar-provenance" data-testid="polar-provenance">
-            <span className="polar-badge" data-testid="polar-confidence">
+          <p className="m-0 text-sm text-muted" data-testid="polar-provenance">
+            <span
+              className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent"
+              data-testid="polar-confidence"
+            >
               {CONFIDENCE_NOTE[polar.confidence]}
             </span>{" "}
             · {polar.name} · source: {polar.source}
@@ -225,34 +255,36 @@ export function PolarView() {
             }
           />
 
-          <form className="polar-query" onSubmit={measure}>
-            <label>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
+            <label className={LABEL}>
               TWA, °
               <input
                 type="number"
+                className={INPUT}
                 min={0}
                 max={180}
                 value={twa}
                 onChange={(event) => setTwa(event.target.value)}
               />
             </label>
-            <label>
+            <label className={LABEL}>
               TWS, kn
               <input
                 type="number"
+                className={INPUT}
                 min={1}
                 step="0.5"
                 value={tws}
                 onChange={(event) => setTws(event.target.value)}
               />
             </label>
-            <button type="submit" disabled={busy}>
+            <button type="submit" className={ACCENT_BUTTON} disabled={busy}>
               Predict speed
             </button>
           </form>
 
           {reading ? (
-            <p className="polar-speed" data-testid="polar-speed">
+            <p className="m-0 tabular-nums" data-testid="polar-speed">
               {reading.speed_knots.toFixed(2)} kn at {reading.twa_deg}° / {reading.tws_knots} kn —{" "}
               <span data-testid="polar-speed-confidence">
                 {CONFIDENCE_NOTE[reading.confidence]}

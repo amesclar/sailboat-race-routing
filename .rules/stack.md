@@ -3,7 +3,8 @@
 # Stack profile: python-react (FastAPI and React, one repository)
 
 `apps/api` is a FastAPI service on Python 3.12, locked with uv (commit `uv.lock`, install with
-`--frozen`). `apps/web` is React 19 with TypeScript, built by Vite, and the map is MapLibre GL JS.
+`--frozen`). `apps/web` is React 19 with TypeScript, built by Vite, styled with Tailwind CSS 4, and
+the map is MapLibre GL JS.
 `compose.yaml` runs both beside a fixtures service that serves `docs/fixtures` and `fixtures/`,
 so the stack needs no network.
 
@@ -348,6 +349,39 @@ The map's interaction cannot be tested here: jsdom has no WebGL, so the canvas i
 under `MODE === "test"`, and click, drag and renumbering are checked by a person in a browser. What
 is testable lives in pure modules and is tested: the waypoint operations, the percent-to-fraction
 margin, the time formatting and the schedule's rendering.
+
+## Styling
+
+`apps/web` is styled with **Tailwind CSS 4.3.5** through `@tailwindcss/postcss` 4.3.5 and `postcss`
+8.5.33 — the exact pins wind-map's `frontend/` carries — wired by `apps/web/postcss.config.js` alone.
+v4 lives in its own PostCSS plugin and prefixes the CSS itself, so there is no autoprefixer and no
+`tailwind.config.js`: the theme is CSS. `apps/web/src/index.css` is the one stylesheet, and it holds
+only three things, in this order: `@import "tailwindcss"`, the `@theme` block, and the element
+defaults in `@layer base`.
+
+Every colour in the JSX comes from a token, and a token is the only place its colour is written
+down: `ink`, `muted`, `sea`, `panel`, `accent`, `hairline`, `chart`, `chart-fixed`, `chart-drawer`,
+`chart-list`, `scrim`, `good`, the four `alert-*` and `warn-*` pairs, `leg-flagged`, plus wind-map's
+`dark-900` to `dark-600` ramp, which both apps share as the neutral scale. The planner is dark-only
+(`color-scheme: dark`), so no `dark:` variant is introduced: the tokens are the theme. **A new
+utility class needs no ticket; a new token does** — a token is a colour decision the two apps will
+both read, and it costs a review.
+
+A component carries utilities, not a semantic class. The 1059-line stylesheet that shipped with the
+chart shell named `.course-panel`, `.schedule-banner` and eighty others that only this repository
+knew, so none of the screen could be copied to the other app; the same screen is now utilities over
+the token set, and a later screen change adds classes instead of a rule. What utilities genuinely
+cannot express — a MapLibre-internal selector, a scrollbar, a keyframe, a rule that needs a
+descendant — belongs at the end of `index.css` in `@layer components` with a one-line reason, and
+nothing needs one today. Utilities sit in a later cascade layer than that one, so a utility always
+overrides a rule left there rather than losing to it silently.
+
+Two consequences for the tests. A test selects by role, text or `data-testid`, never by class: a
+class is a list of utilities now, and asserting on one would pin the styling instead of the
+behaviour. And because Tailwind's preflight changes the element defaults the old stylesheet relied
+on — headings inherit their size and weight, list markers are stripped, a border without a colour is
+`currentColor` — a ported heading carries its own size and `font-bold`, a bulleted list carries
+`list-disc` with its padding, and a border always names `border-hairline` or another token.
 
 Every command below is written to run from the repository root, and
 `.github/workflows/gates.yml` runs that same string. Change a gate in one place and change it in

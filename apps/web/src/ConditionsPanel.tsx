@@ -15,7 +15,7 @@ function Notices({ warnings, label }: { warnings: string[]; label: string }) {
     return null;
   }
   return (
-    <ul className="course-warnings" aria-label={label}>
+    <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] text-warn-ink" aria-label={label}>
       {warnings.map((warning) => (
         <li key={warning} role="note">
           {warning}
@@ -31,10 +31,10 @@ export function ConditionsPanel({ report }: { report: ConditionsReport }) {
   const notices = report.warnings.filter((warning) => !warning.startsWith("waves"));
 
   return (
-    <section className="water-panel" aria-label="Tide and waves" data-testid="tide-waves">
-      <div className="panel-head">
-        <h2>Tide and waves</h2>
-        <p className="panel-note">
+    <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Tide and waves" data-testid="tide-waves">
+      <div>
+        <h2 className="m-0 text-xl font-bold">Tide and waves</h2>
+        <p className="m-0 max-w-[60ch] text-sm text-muted">
           Fetched with the wind and current. The plan samples those two at each leg's start; the
           tide and waves are here to read, not to sail by.
         </p>
@@ -44,30 +44,30 @@ export function ConditionsPanel({ report }: { report: ConditionsReport }) {
 
       {report.tide ? (
         <div data-testid="tide">
-          <h3>
+          <h3 className="mt-2 mb-1 text-base font-bold">
             Tide · {report.tide.station_name}{" "}
-            <span className="mark-names">{report.tide.station}</span>
+            <span className="block text-xs text-muted">{report.tide.station}</span>
           </h3>
-          <p className="panel-note">
+          <p className="m-0 max-w-[60ch] text-sm text-muted">
             {report.tide.datum} · {report.tide.provenance.mode} ·{" "}
             {report.tide.provenance.source}, retrieved {report.tide.provenance.retrieved_at} (
             {report.tide.provenance.age_hours} h old). {report.tide.provenance.detail}.
           </p>
-          <div className="schedule-scroll">
-            <table className="schedule-table">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[0.85rem] tabular-nums">
               <thead>
                 <tr>
-                  <th scope="col">Hour</th>
-                  <th scope="col">Height</th>
+                  <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Hour</th>
+                  <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Height</th>
                 </tr>
               </thead>
               <tbody>
                 {report.tide.samples.map((sample) => (
                   <tr key={sample.at}>
-                    <td>
-                      {clock(sample.at)} <span className="mark-names">{dateOf(sample.at)}</span>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
+                      {clock(sample.at)} <span className="block text-xs text-muted">{dateOf(sample.at)}</span>
                     </td>
-                    <td>{metres(sample.height_m)}</td>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{metres(sample.height_m)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -75,39 +75,39 @@ export function ConditionsPanel({ report }: { report: ConditionsReport }) {
           </div>
         </div>
       ) : (
-        <p className="panel-note" data-testid="tide">
+        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="tide">
           No tide series came back for this window.
         </p>
       )}
 
       {report.waves ? (
         <div data-testid="waves">
-          <h3>Waves · reference only</h3>
-          <p className="panel-note">
+          <h3 className="mt-2 mb-1 text-base font-bold">Waves · reference only</h3>
+          <p className="m-0 max-w-[60ch] text-sm text-muted">
             {report.waves.mode} · {report.waves.source}
             {report.waves.resolution_km ? `, ${report.waves.resolution_km} km` : ""} · retrieved{" "}
             {report.waves.retrieved_at} ({report.waves.age_hours} h old). {report.waves.detail}.
           </p>
           <Notices warnings={waveNotices} label="Wave notices" />
-          <div className="schedule-scroll">
-            <table className="schedule-table">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[0.85rem] tabular-nums">
               <thead>
                 <tr>
-                  <th scope="col">Hour</th>
-                  <th scope="col">Height</th>
-                  <th scope="col">Period</th>
-                  <th scope="col">From</th>
+                  <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Hour</th>
+                  <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Height</th>
+                  <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Period</th>
+                  <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">From</th>
                 </tr>
               </thead>
               <tbody>
                 {report.waves.samples.map((sample) => (
                   <tr key={sample.at}>
-                    <td>
-                      {clock(sample.at)} <span className="mark-names">{dateOf(sample.at)}</span>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
+                      {clock(sample.at)} <span className="block text-xs text-muted">{dateOf(sample.at)}</span>
                     </td>
-                    <td>{metres(sample.height_m)}</td>
-                    <td>{sample.period_s === null ? "—" : `${sample.period_s.toFixed(1)} s`}</td>
-                    <td>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{metres(sample.height_m)}</td>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{sample.period_s === null ? "—" : `${sample.period_s.toFixed(1)} s`}</td>
+                    <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                       {sample.direction_deg === null ? "—" : `${Math.round(sample.direction_deg)}°`}
                     </td>
                   </tr>
@@ -118,8 +118,8 @@ export function ConditionsPanel({ report }: { report: ConditionsReport }) {
         </div>
       ) : (
         <div data-testid="waves">
-          <h3>Waves</h3>
-          <p className="panel-note">No wave series was shown for this window.</p>
+          <h3 className="mt-2 mb-1 text-base font-bold">Waves</h3>
+          <p className="m-0 max-w-[60ch] text-sm text-muted">No wave series was shown for this window.</p>
           <Notices warnings={waveNotices} label="Wave notices" />
         </div>
       )}

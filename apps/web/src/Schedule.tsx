@@ -38,10 +38,10 @@ export function Schedule({
   const course = courseWarnings(plan);
 
   return (
-    <section className="schedule-panel" aria-label="Schedule" data-testid="schedule">
-      <div className="panel-head">
-        <h2>Schedule</h2>
-        <p className="schedule-banner" data-testid="illustrative">
+    <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
+      <div>
+        <h2 className="m-0 text-xl font-bold">Schedule</h2>
+        <p className="m-0 rounded-lg border border-accent bg-warn-bg px-3 py-2 text-[0.8rem] text-ink" data-testid="illustrative">
           {conditionsNote ? (
             <>Conditions: {conditionsNote} </>
           ) : (
@@ -51,7 +51,7 @@ export function Schedule({
             <>
               {" "}
               Polar:{" "}
-              <span className="polar-badge" data-testid="schedule-polar">
+              <span className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent" data-testid="schedule-polar">
                 {CONFIDENCE_NOTE[polar.confidence]}
               </span>{" "}
               · {polar.name}.
@@ -62,7 +62,7 @@ export function Schedule({
       </div>
 
       {course.length > 0 ? (
-        <ul className="course-warnings" aria-label="Course warnings">
+        <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] text-warn-ink" aria-label="Course warnings">
           {course.map((warning) => (
             <li key={warning} role="note">
               {warning}
@@ -71,56 +71,56 @@ export function Schedule({
         </ul>
       ) : null}
 
-      <div className="schedule-scroll">
-        <table className="schedule-table">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-[0.85rem] tabular-nums">
           <thead>
             <tr>
-              <th scope="col">Leg</th>
-              <th scope="col">Sail</th>
-              <th scope="col">nm</th>
-              <th scope="col">Wind °</th>
-              <th scope="col">TWS kn</th>
-              <th scope="col">TWA °</th>
-              <th scope="col">Current</th>
-              <th scope="col">Boat kn</th>
-              <th scope="col">Ground kn</th>
-              <th scope="col">Arrive</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">nm</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Wind °</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWS kn</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWA °</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Current</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Boat kn</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Ground kn</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Arrive</th>
             </tr>
           </thead>
           {plan.legs.map((leg) => (
             <tbody
               key={leg.index}
               data-testid={`leg-${leg.index}`}
-              className={leg.outside_range ? "leg-flagged" : undefined}
+              className={leg.outside_range ? "[&_th]:bg-leg-flagged [&_td]:bg-leg-flagged" : undefined}
             >
               <tr>
-                <th scope="row">
-                  <span className="waypoint-label">{leg.from_waypoint}</span> →{" "}
-                  <span className="waypoint-label">{leg.to_waypoint}</span>
-                  <span className="mark-names">
+                <th scope="row" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
+                  <span className="tabular-nums text-accent">{leg.from_waypoint}</span> →{" "}
+                  <span className="tabular-nums text-accent">{leg.to_waypoint}</span>
+                  <span className="block text-xs text-muted">
                     {leg.from_mark} → {leg.to_mark}
                   </span>
                 </th>
-                <td>{leg.sail}</td>
-                <td>{leg.distance_nm.toFixed(2)}</td>
-                <td>{Math.round(leg.wind_from_deg)}°</td>
-                <td>{leg.tws_knots.toFixed(1)}</td>
-                <td>{leg.twa_deg.toFixed(1)}</td>
-                <td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.sail}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.distance_nm.toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{Math.round(leg.wind_from_deg)}°</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.tws_knots.toFixed(1)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.twa_deg.toFixed(1)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   {String(Math.round(leg.current_set_deg)).padStart(3, "0")}°{" "}
-                  <span className="mark-names">{leg.current_drift_knots.toFixed(2)} kn</span>
+                  <span className="block text-xs text-muted">{leg.current_drift_knots.toFixed(2)} kn</span>
                 </td>
-                <td>{leg.boat_speed_knots.toFixed(2)}</td>
-                <td>{leg.ground_speed_knots.toFixed(2)}</td>
-                <td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.boat_speed_knots.toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.ground_speed_knots.toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   {clock(leg.arrived_at)}
-                  <span className="mark-names">{dateOf(leg.arrived_at)}</span>
+                  <span className="block text-xs text-muted">{dateOf(leg.arrived_at)}</span>
                 </td>
               </tr>
               {(leg.warnings ?? []).map((warning) => (
-                <tr key={warning} className="leg-warning">
-                  <td colSpan={10}>
-                    <p role="note">{warning}</p>
+                <tr key={warning}>
+                  <td colSpan={10} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
+                    <p role="note" className="m-0 mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] text-warn-ink">{warning}</p>
                   </td>
                 </tr>
               ))}
@@ -129,7 +129,7 @@ export function Schedule({
         </table>
       </div>
 
-      <p className="schedule-totals">
+      <p className="m-0 text-[0.85rem] text-muted tabular-nums">
         {plan.distance_nm.toFixed(2)} nm · {elapsed(plan.duration_seconds)} · arrive{" "}
         {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}.{" "}
         {conditionsNote
@@ -137,9 +137,10 @@ export function Schedule({
           : "Every number above comes from hand-entered wind and current."}
       </p>
 
-      <div className="schedule-actions">
+      <div className="flex flex-wrap items-center gap-3">
         {EXPORTS.map(({ format, label, testId }) => (
           <button
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
             key={format}
             type="button"
             disabled={exporting}

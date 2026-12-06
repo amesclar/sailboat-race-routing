@@ -130,7 +130,10 @@ export function CourseMap({
     }
     markers.current = course.map((waypoint, index) => {
       const element = document.createElement("span");
-      element.className = "course-marker";
+      // The marker label is a DOM node MapLibre owns, so its styling is a class string here rather
+      // than JSX; the utilities are the ones the old `.course-marker` rule spelled out.
+      element.className =
+        "inline-block cursor-grab rounded-full border border-accent bg-sea px-[0.4rem] py-[0.15rem] text-[0.7rem] text-accent";
       element.textContent = frames[index];
       const marker = new maplibregl.Marker({ element, draggable: true })
         .setLngLat([waypoint.longitude, waypoint.latitude])
@@ -151,22 +154,31 @@ export function CourseMap({
     }
   }, [course]);
 
+  // The map only ever renders inside `RunPage`'s fixed chart layer, so the height that layer used
+  // to force through a descendant selector is the height written here.
   return (
-    <div className="course-map-wrap">
+    <div className="flex h-full flex-col gap-2">
       <div
-        className={picking ? "map course-map is-picking" : "map course-map"}
+        className={
+          picking
+            ? "h-full min-h-0 cursor-crosshair overflow-hidden outline-2 outline-accent"
+            : "h-full min-h-0 overflow-hidden"
+        }
         ref={container}
         data-testid="course-map"
       />
       {picking ? (
-        <p className="panel-note" data-testid="map-picking">
+        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="map-picking">
           Click the chart position of the selected mark.
         </p>
       ) : null}
-      <ol className="course-map-list" aria-label="Marks on the map">
+      <ol
+        className="absolute bottom-[3.6rem] left-[0.9rem] z-[1] m-0 flex max-w-[40vw] list-none flex-wrap gap-x-4 gap-y-2 rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.8rem] text-muted"
+        aria-label="Marks on the map"
+      >
         {course.map((waypoint, index) => (
           <li key={`${index}-${waypoint.name}`}>
-            <span className="waypoint-label">{frames[index]}</span> {waypoint.name}
+            <span className="tabular-nums text-accent">{frames[index]}</span> {waypoint.name}
           </li>
         ))}
       </ol>
