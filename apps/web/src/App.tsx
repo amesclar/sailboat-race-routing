@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
@@ -24,10 +24,26 @@ function GearIcon() {
 }
 
 export default function App() {
-  const feedback = feedbackLink(APP_VERSION);
   // The page's display choices are read once and kept in the browser, so a reload keeps them.
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
+  // The page and `/health` name one build: the API reads the repository when it is asked, so a
+  // refresh after a pull names the code being served even when this bundle was built before it. The
+  // baked stamp is the first value, and the fallback when the API cannot be asked.
+  const [build, setBuild] = useState(APP_VERSION);
+  useEffect(() => {
+    let mounted = true;
+    fetch("/health")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { version?: string } | null) => {
+        if (mounted && body && typeof body.version === "string") setBuild(body.version);
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  const feedback = feedbackLink(build);
   const choose = (next: Settings) => {
     setSettings(next);
     saveSettings(next);
@@ -69,7 +85,7 @@ export default function App() {
       <footer className="foot">
         <a href="/health">API health</a>
         <span className="build" data-testid="build-version" title="Build version">
-          {APP_VERSION}
+          {build}
         </span>
       </footer>
 

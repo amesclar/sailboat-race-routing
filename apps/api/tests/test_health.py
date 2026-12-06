@@ -2,8 +2,10 @@
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app import version
 from app.config import Settings
 from app.main import create_app
 from app.version import read_version
@@ -29,6 +31,16 @@ def test_health_reports_ok() -> None:
         },
         "missing": [],
     }
+
+
+def test_health_names_the_code_the_process_is_serving(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A dev server that outlives a merge must not keep reporting the commit it started on."""
+    stamps = iter(["0.0.0-aaaaaaa", "0.0.0-bbbbbbb"])
+    monkeypatch.setattr(version, "build_stamp", lambda: next(stamps))
+    client = TestClient(create_app(Settings(environment="test")))
+
+    assert client.get("/health").json()["version"] == "0.0.0-aaaaaaa"
+    assert client.get("/health").json()["version"] == "0.0.0-bbbbbbb"
 
 
 def test_health_says_which_conditions_source_is_configured() -> None:

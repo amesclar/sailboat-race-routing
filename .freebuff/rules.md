@@ -527,7 +527,9 @@ the `/api` prefix the way nginx does, so `/api/v1/boats` on 5173 reaches `/v1/bo
 proxy without that rewrite answers every page request with a 404. The API creates the folder its
 SQLite URL names (`./data/app.db`): SQLite creates the file and not the directory, so a fresh
 checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
-an image, which is why it is the slow one.
+an image, which is why it is the slow one. The development overlay mounts `VERSION` and `.git`
+read-only, so its API names the commit it is serving when asked; the production-shaped stack and
+the image have no repository and carry the stamp they were built with.
 
 `./dev verify` runs the gates below with the same command strings this page and
 `.github/workflows/gates.yml` carry, so a green run locally is the check to make before a

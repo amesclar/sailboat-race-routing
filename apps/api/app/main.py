@@ -17,6 +17,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import version
 from app.api import router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
@@ -118,7 +119,9 @@ def create_app(
             "status": "degraded" if missing else "ok",
             "service": "api",
             "environment": config.environment,
-            "version": config.version,
+            # Asked for on every request: a dev server that outlives a merge then names the code
+            # it is serving, not the commit it started on.
+            "version": version.build_stamp(),
             "extraction": data_sources["extraction"],
             "conditions": config.conditions_source,
             "data_sources": data_sources,
