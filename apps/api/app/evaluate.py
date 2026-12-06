@@ -324,7 +324,7 @@ def evaluate(
                 raise ValueError(f"leg {index}: {error}") from error
         twa = abs(((leg_bearing - leg_conditions.wind_from_deg + 180.0) % 360.0) - 180.0)
         tws = leg_conditions.wind_knots
-        in_force = _choose_sail(rules, twa, tws, in_force, change_margin, index)
+        in_force = choose_sail(rules, twa, tws, in_force, change_margin, index)
         polar_speed, outside = polar.speed(twa, tws)
         boat_speed = polar_speed * in_force.factor
         along = leg_conditions.current_drift_knots * math.cos(
@@ -411,7 +411,7 @@ def round_to_second(moment: datetime) -> datetime:
     return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
 
 
-def _choose_sail(
+def choose_sail(
     rules: Sequence[SailRule],
     twa_deg: float,
     tws_knots: float,
@@ -419,7 +419,12 @@ def _choose_sail(
     change_margin: float,
     leg: int,
 ) -> SailRule:
-    """The sail for one leg, keeping the one in force unless a better one earns the change."""
+    """The sail for one leg, keeping the one in force unless a better one earns the change.
+
+    Public because the router chooses a sail per leg as well (SCRUM-644): one table and one
+    change penalty, so a routed leg and a fixed-track leg cannot name different sails for the
+    same wind.
+    """
     covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
     if not covering:
         raise ValueError(

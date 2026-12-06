@@ -9,8 +9,10 @@ It is also not a legality check. Whether the line crosses a shoal, rounds a mark
 or cuts a restricted area is SCRUM-605's validation route, on the route this one returns: a route
 that is fast and a route that is allowed are two different questions.
 
-A course with marks between the first and the last gets a warning naming them, because this does not
-visit them: solving a leg through every mark in order is SCRUM-644.
+A course with marks between the first and the last is walked through every one of them, each leg
+solved from the arrival of the leg before it and given one sail from the crossover table with the
+change penalty (SCRUM-644). The legs carry the `WP01..WPn` labels the plan's GPX and CSV use, so the
+map, the file and the schedule name a mark the same way.
 
 The run's `pins` carry the inputs as numbers beside the answer — the start moment, the wind and
 current vector, the search settings, and a posted series hour by hour with its provenance — so the
@@ -31,33 +33,47 @@ from app.api import (
     _leg,
     _polars_for,
 )
-from app.evaluate import Conditions
+from app.evaluate import DEFAULT_RULES, Conditions, rules_for_inventory
 from app.exports import format_time
 from app.models import Run, snapshot
 from app.polars import PolarTable
-from app.routing import HeldField, Route, SeriesField, route
-from app.schemas import RouteIn, RouteOut, RoutePointOut, RouteRunOut
+from app.routing import HeldField, RoutedCourse, SeriesField, route_course
+from app.schemas import RouteIn, RouteLegOut, RouteOut, RoutePointOut, RouteRunOut
 
 router = APIRouter(prefix="/v1", tags=["routing"])
 
 
-def _route_out(result: Route, *, warnings: list[str]) -> RouteOut:
-    """The engine's answer as the contract's answer, with the warnings the route carries."""
+def _route_out(result: RoutedCourse) -> RouteOut:
+    """The engine's answer as the contract's answer: a leg per mark pair, with its own points."""
     return RouteOut(
         course_kind=result.course_kind,
         field=result.field,
-        points=[RoutePointOut.model_validate(point) for point in result.points],
+        legs=[
+            RouteLegOut(
+                index=leg.index,
+                from_waypoint=leg.from_waypoint,
+                to_waypoint=leg.to_waypoint,
+                sail=leg.sail,
+                started_at=leg.started_at,
+                arrived_at=leg.arrived_at,
+                distance_nm=leg.distance_nm,
+                duration_seconds=leg.duration_seconds,
+                points=[RoutePointOut.model_validate(point) for point in leg.points],
+                warnings=list(leg.warnings),
+            )
+            for leg in result.legs
+        ],
         distance_nm=result.distance_nm,
         duration_seconds=result.duration_seconds,
         arrived_at=result.arrived_at,
         steps=result.steps,
         candidates=result.candidates,
         refused=result.refused,
-        warnings=warnings,
+        warnings=list(result.warnings),
     )
 
 
-def _route_pins(result: Route, inputs: dict[str, object]) -> dict[str, object]:
+def _route_pins(result: RoutedCourse, inputs: dict[str, object]) -> dict[str, object]:
     """What a saved route is reproducible from: the inputs, the grid and the path itself.
 
     Times go out through `format_time`, the same formatter the GPX and the CSV use, so a run read
@@ -72,21 +88,38 @@ def _route_pins(result: Route, inputs: dict[str, object]) -> dict[str, object]:
         "distance_nm": result.distance_nm,
         "duration_seconds": result.duration_seconds,
         "arrived_at": format_time(result.arrived_at),
-        "points": [
+        "legs": [
             {
-                "index": point.index,
-                "latitude": point.latitude,
-                "longitude": point.longitude,
-                "arrived_at": format_time(point.arrived_at),
-                "heading_deg": point.heading_deg,
-                "twa_deg": point.twa_deg,
-                "tws_knots": point.tws_knots,
-                "wind_from_deg": point.wind_from_deg,
-                "boat_speed_knots": point.boat_speed_knots,
-                "ground_speed_knots": point.ground_speed_knots,
-                "outside_range": point.outside_range,
+                "index": leg.index,
+                "from_waypoint": leg.from_waypoint,
+                "to_waypoint": leg.to_waypoint,
+                "sail": leg.sail,
+                "started_at": format_time(leg.started_at),
+                "arrived_at": format_time(leg.arrived_at),
+                "distance_nm": leg.distance_nm,
+                "duration_seconds": leg.duration_seconds,
+                "steps": leg.steps,
+                "candidates": leg.candidates,
+                "refused": leg.refused,
+                "points": [
+                    {
+                        "index": point.index,
+                        "latitude": point.latitude,
+                        "longitude": point.longitude,
+                        "arrived_at": format_time(point.arrived_at),
+                        "heading_deg": point.heading_deg,
+                        "twa_deg": point.twa_deg,
+                        "tws_knots": point.tws_knots,
+                        "wind_from_deg": point.wind_from_deg,
+                        "boat_speed_knots": point.boat_speed_knots,
+                        "ground_speed_knots": point.ground_speed_knots,
+                        "outside_range": point.outside_range,
+                    }
+                    for point in leg.points
+                ],
+                "warnings": list(leg.warnings),
             }
-            for point in result.points
+            for leg in result.legs
         ],
         "warnings": list(result.warnings),
     }
@@ -107,6 +140,7 @@ def _route_inputs(payload: RouteIn) -> dict[str, object]:
         "max_turn_deg": payload.max_turn_deg,
         "cell_nm": payload.cell_nm,
         "max_steps": payload.max_steps,
+        "change_margin": payload.change_margin,
     }
     if payload.conditions_series is not None:
         inputs["conditions_series"] = {
@@ -134,12 +168,13 @@ def _route_inputs(payload: RouteIn) -> dict[str, object]:
     status_code=status.HTTP_201_CREATED,
 )
 def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut:
-    """Route between the first and last mark of a confirmed course, and save the answer as a run.
+    """Route a confirmed course mark to mark, and save the answer as a run.
 
     Every refusal is the one the plan routes give, in the same words: an unknown leg, a boat or
     polar set this leg's boat does not own, a course that belongs to another leg, or a course the
     crew has not confirmed. A route on an unconfirmed course would place a line on marks nobody
-    checked.
+    checked, and a leg with no sail in the boat's inventory is refused rather than given one it
+    does not carry (SCRUM-632).
     """
     leg = _leg(session, leg_id)
     boat = _boat(session, payload.boat_id)
@@ -164,30 +199,27 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     block = _conditions_for(payload.conditions, posted)
     field = HeldField(block) if isinstance(block, Conditions) else SeriesField(block)
     try:
-        result = route(
-            marks[0],
-            marks[-1],
+        # The class table is filtered down to the sails this boat carries, so no leg is given a
+        # sail it does not have: a schedule naming a genoa the locker lacks is worse than a refusal.
+        rules = rules_for_inventory(DEFAULT_RULES, [sail.name for sail in boat.sails])
+        result = route_course(
+            marks,
             table,
             field,
+            rules,
             starts_at=payload.starts_at,
             step_seconds=payload.step_seconds,
             heading_step_deg=payload.heading_step_deg,
             max_turn_deg=payload.max_turn_deg,
             cell_nm=payload.cell_nm,
             max_steps=payload.max_steps,
+            change_margin=payload.change_margin,
             course_kind=course.kind,
             conditions_note=_conditions_note(payload.conditions_source, posted is not None),
         )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
 
-    warnings = list(result.warnings)
-    if len(marks) > 2:
-        between = ", ".join(f"'{name}'" for name, _, _ in marks[1:-1])
-        warnings.append(
-            f"the route runs from '{marks[0][0]}' to '{marks[-1][0]}' and does not visit "
-            f"{between}; solving a leg through every mark in order is SCRUM-644"
-        )
     name = (payload.name or "").strip() or f"Route {marks[0][0]} to {marks[-1][0]}"
     run = Run(
         name=name,
@@ -200,4 +232,4 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     session.add(run)
     session.commit()
     session.refresh(run)
-    return RouteRunOut(run_id=run.id, route=_route_out(result, warnings=warnings))
+    return RouteRunOut(run_id=run.id, route=_route_out(result))

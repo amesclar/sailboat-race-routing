@@ -20,8 +20,9 @@ What it deliberately does not do:
   - **No land, no restricted areas, no rounding sides.** A route here is a geometric answer. Whether
     it is legal is SCRUM-605's check, on its own route, on purpose: the two questions are different
     and a route that is fast is not automatically a route that is allowed.
-  - **No per-leg arrival times for the official course.** It answers "where would I sail" between
-    two marks, not "when do I pass each mark of the posted course".
+  - **No schedule of its own.** One call answers "where would I sail" between two marks;
+    walking a whole confirmed course mark to mark, with an arrival at each mark and a sail per leg,
+    is `route_course` below (SCRUM-644), which calls this for every leg.
 
 Determinism is a promise, not a coincidence: no wall clock is read, headings are generated in a
 fixed order, and a tie is broken by that order. The same inputs give the same route, which is what
@@ -31,6 +32,15 @@ makes a saved run reproducible.
 the forecast in time but not in place, because no gridded wind or current product is built yet.
 Both say so through `describe`, and the route carries that sentence in its warnings rather than
 letting a one-point forecast look like a modelled field.
+
+**`route_course` is the leg-by-leg schedule** (SCRUM-644): the confirmed marks in order, each leg
+solved by `route` from the arrival of the leg before it, so the second leg is searched in the water
+the first one arrives in rather than at the gun — a plan that held the gun's reading for every
+leg would hide the build or the back between marks, which is what the crew plans around. Each
+leg carries one sail from the crossover table, chosen for the leg's own bearing and the reading at
+its start, with the change penalty between legs, and the polar is scaled by that sail's factor for
+the whole leg. That factor is this module's one approximation: the sail is held along the leg
+rather than re-chosen at each heading, and the leg's warnings say so.
 """
 
 from __future__ import annotations
@@ -41,7 +51,17 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Protocol
 
-from app.evaluate import Conditions, ConditionsAt, bearing_deg, distance_nm, round_to_second
+from app.evaluate import (
+    CHANGE_MARGIN,
+    Conditions,
+    ConditionsAt,
+    SailRule,
+    bearing_deg,
+    choose_sail,
+    distance_nm,
+    round_to_second,
+)
+from app.exports import waypoint_labels
 from app.polars import PolarTable
 
 # One step is two minutes: long enough that a leg is a handful of steps rather than hundreds, short
@@ -213,6 +233,7 @@ def route(
     cell_nm: float = DEFAULT_CELL_NM,
     max_steps: int = DEFAULT_MAX_STEPS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
+    sail_factor: float = 1.0,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> Route:
@@ -221,6 +242,9 @@ def route(
     Every refusal names the limit it hit or the number that cannot be used, because a router that
     returns a route it could not sail is worse than one that stops: the crew cannot tell the two
     apart from the output.
+
+    `sail_factor` scales the polar by the sail the leg is sailed with: `route_course` chooses one
+    sail per leg and passes its factor here, so the line found is the line that sail gives.
     """
     if starts_at.tzinfo is None or starts_at.utcoffset() is None:
         raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
@@ -242,6 +266,8 @@ def route(
         )
     if max_evaluations < 1:
         raise ValueError(f"max evaluations {max_evaluations} must be at least 1")
+    if not math.isfinite(sail_factor) or sail_factor <= 0:
+        raise ValueError(f"sail factor {sail_factor!r} must be a positive number")
 
     start_lat, start_lon = start[1], start[2]
     finish_lat, finish_lon = finish[1], finish[2]
@@ -263,7 +289,8 @@ def route(
     opening = bearing_deg((start_lat, start_lon), (finish_lat, finish_lon))
     opening_reading = field.at(start_lat, start_lon, starts_at)
     opening_twa = _twa(opening, opening_reading.wind_from_deg)
-    opening_speed, opening_outside = polar.speed(opening_twa, opening_reading.wind_knots)
+    opening_polar, opening_outside = polar.speed(opening_twa, opening_reading.wind_knots)
+    opening_speed = opening_polar * sail_factor
 
     nodes: list[_Node] = [
         _Node(
@@ -309,7 +336,7 @@ def route(
                         "reaching the finish; the candidate cap is the job budget, and a bigger "
                         "one is a different question"
                     )
-                east, north = _ground_vector(heading, polar, reading)
+                east, north = _ground_vector(heading, polar, reading, sail_factor)
                 ground = math.hypot(east, north)
                 if ground < MIN_GROUND_SPEED_KNOTS:
                     refused += 1
@@ -453,6 +480,159 @@ def route(
     )
 
 
+@dataclass(frozen=True)
+class RoutedLeg:
+    """One leg of a routed course: the marks it joins, the sail, and the line it was found on.
+
+    `points` are the route's own positions, each carrying the reading that put it there, so the map
+    and the files can show why the line bends where it does. `distance_nm` is the distance sailed,
+    which is longer than the bearing's when the current sets the boat off its own line.
+    """
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    sail: str
+    started_at: datetime
+    arrived_at: datetime
+    distance_nm: float
+    duration_seconds: float
+    steps: int
+    candidates: int
+    refused: int
+    points: tuple[RoutePoint, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RoutedCourse:
+    """A confirmed course solved mark to mark: one route per leg, one sail per leg."""
+
+    course_kind: str
+    field: str
+    legs: tuple[RoutedLeg, ...]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    steps: int
+    candidates: int
+    refused: int
+    warnings: tuple[str, ...]
+
+
+def route_course(
+    marks: Sequence[tuple[str, float, float]],
+    polar: PolarTable,
+    field: VectorField,
+    rules: Sequence[SailRule],
+    *,
+    starts_at: datetime,
+    step_seconds: float = DEFAULT_STEP_SECONDS,
+    heading_step_deg: float = DEFAULT_HEADING_STEP_DEG,
+    max_turn_deg: float = DEFAULT_MAX_TURN_DEG,
+    cell_nm: float = DEFAULT_CELL_NM,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
+    change_margin: float = CHANGE_MARGIN,
+    course_kind: str = "verified",
+    conditions_note: str | None = None,
+) -> RoutedCourse:
+    """Solve a confirmed course mark to mark, with an arrival at each mark and a sail per leg.
+
+    Each leg is `route` called from the arrival of the leg before it, so the second leg is searched
+    in the water the first one arrives in: a schedule that held the gun's reading for every leg
+    would hide the build or the back between marks, which is what the crew plans around.
+
+    The sail is chosen for the leg's own bearing and the reading at its start, and then held for the
+    whole leg, because the polar is scaled by one factor per leg. That is the approximation this
+    makes, and the leg's own warnings say so instead of hiding it.
+    """
+    if len(marks) < 2:
+        raise ValueError("a course needs at least two marks to have a leg")
+    if not rules:
+        raise ValueError("the crossover table is empty; a leg cannot be given a sail")
+    if not math.isfinite(change_margin) or not 0 <= change_margin < 1:
+        raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
+
+    labels = waypoint_labels([name for name, _, _ in marks])
+    legs: list[RoutedLeg] = []
+    in_force: SailRule | None = None
+    cursor = starts_at
+    for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
+        from_name, from_lat, from_lon = previous
+        to_name, to_lat, to_lon = following
+        reading = field.at(from_lat, from_lon, cursor)
+        bearing = bearing_deg((from_lat, from_lon), (to_lat, to_lon))
+        twa = _twa(bearing, reading.wind_from_deg)
+        in_force = choose_sail(rules, twa, reading.wind_knots, in_force, change_margin, index)
+        result = route(
+            previous,
+            following,
+            polar,
+            field,
+            starts_at=cursor,
+            step_seconds=step_seconds,
+            heading_step_deg=heading_step_deg,
+            max_turn_deg=max_turn_deg,
+            cell_nm=cell_nm,
+            max_steps=max_steps,
+            max_evaluations=max_evaluations,
+            sail_factor=in_force.factor,
+        )
+        legs.append(
+            RoutedLeg(
+                index=index,
+                from_waypoint=labels[index - 1],
+                to_waypoint=labels[index],
+                sail=in_force.sail,
+                started_at=cursor,
+                arrived_at=result.arrived_at,
+                distance_nm=result.distance_nm,
+                duration_seconds=result.duration_seconds,
+                steps=result.steps,
+                candidates=result.candidates,
+                refused=result.refused,
+                points=result.points,
+                warnings=(
+                    *result.warnings,
+                    f"leg {index} ({from_name} -> {to_name}): the sail '{in_force.sail}' was "
+                    f"chosen for the leg's course at {twa:.0f}° TWA in "
+                    f"{reading.wind_knots:.1f} kn and held for the whole leg, so its factor is "
+                    "the leg's rather than each heading's",
+                ),
+            )
+        )
+        cursor = result.arrived_at
+
+    warnings: list[str] = []
+    if course_kind != "verified":
+        warnings.append(
+            f"the course is {course_kind}, not verified by the crew; this route follows a track "
+            "nobody has confirmed"
+        )
+    warnings.append(field.describe())
+    warnings.append(
+        f"the route is solved leg by leg between {len(marks)} marks, each leg on a {cell_nm:g} NM "
+        f"grid at {heading_step_deg:g}° heading steps; a finer grid is a different, more "
+        "expensive answer"
+    )
+    if conditions_note:
+        warnings.append(conditions_note)
+
+    return RoutedCourse(
+        course_kind=course_kind,
+        field=field.describe(),
+        legs=tuple(legs),
+        distance_nm=round(sum(leg.distance_nm for leg in legs), 4),
+        duration_seconds=round((cursor - starts_at).total_seconds(), 3),
+        arrived_at=cursor,
+        steps=sum(leg.steps for leg in legs),
+        candidates=sum(leg.candidates for leg in legs),
+        refused=sum(leg.refused for leg in legs),
+        warnings=tuple(warnings),
+    )
+
+
 def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:
     """The headings this step tries: the centre first, then pairs either side of it.
 
@@ -472,6 +652,7 @@ def _ground_vector(
     heading_deg: float,
     polar: PolarTable,
     reading: Conditions,
+    sail_factor: float,
 ) -> tuple[float, float]:
     """The boat's own vector plus the water's, in east and north knots.
 
@@ -480,7 +661,8 @@ def _ground_vector(
     and the fixed track evaluator, which is handed one heading per leg.
     """
     twa = _twa(heading_deg, reading.wind_from_deg)
-    boat, _ = polar.speed(twa, reading.wind_knots)
+    polar_speed, _ = polar.speed(twa, reading.wind_knots)
+    boat = polar_speed * sail_factor
     boat_east = boat * math.sin(math.radians(heading_deg))
     boat_north = boat * math.cos(math.radians(heading_deg))
     set_deg = math.radians(reading.current_set_deg)

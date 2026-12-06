@@ -129,9 +129,13 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     route = saved["route"]
 
     assert route["course_kind"] == "verified"
-    assert len(route["points"]) >= 2
-    assert route["points"][0]["latitude"] == 48.0
-    assert route["points"][-1]["longitude"] == pytest.approx(-121.95)
+    legs = route["legs"]
+    assert len(legs) == 1
+    assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("WP01", "WP02")
+    assert legs[0]["sail"]
+    assert len(legs[0]["points"]) >= 2
+    assert legs[0]["points"][0]["latitude"] == 48.0
+    assert legs[0]["points"][-1]["longitude"] == pytest.approx(-121.95)
     assert route["duration_seconds"] > 0
     assert route["arrived_at"].endswith("Z")
     assert any("one reading held over the whole course" in warning for warning in route["warnings"])
@@ -141,14 +145,16 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert run.status_code == 200
     pins = run.json()["pins"]
     assert pins["boat"]["name"] == "Margaret II"
-    assert pins["route"]["points"][0]["index"] == 1
-    assert pins["route"]["points"][-1]["index"] == len(route["points"])
+    assert pins["route"]["legs"][0]["points"][0]["index"] == 1
+    assert pins["route"]["legs"][-1]["points"][-1]["index"] == len(legs[-1]["points"])
+    assert [leg["sail"] for leg in pins["route"]["legs"]] == [leg["sail"] for leg in legs]
     assert pins["route"]["arrived_at"] == route["arrived_at"]
     inputs = pins["route"]["inputs"]
     assert inputs["starts_at"] == START_AT
     assert inputs["conditions"] == CONDITIONS
     assert inputs["cell_nm"] == 0.1
     assert inputs["max_steps"] == 200
+    assert inputs["change_margin"] == 0.02
 
     document = client.get(f"/v1/runs/{saved['run_id']}/export")
     assert document.status_code == 200
@@ -175,10 +181,10 @@ def test_a_named_route_is_saved_under_its_name(client: TestClient) -> None:
     assert client.get(f"/v1/runs/{saved['run_id']}").json()["name"] == "Saturday morning"
 
 
-def test_a_route_between_the_first_and_last_mark_names_the_ones_it_skips(
+def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
     client: TestClient,
 ) -> None:
-    """This is not the per-leg solve: a course with marks in between says they are not visited."""
+    """The acceptance path: a leg per mark pair, arrivals in order, and the files' labels."""
     leg_id = _leg(client)
     boat = _boat(client)
     polars = _polars(client, boat["id"])
@@ -203,9 +209,19 @@ def test_a_route_between_the_first_and_last_mark_names_the_ones_it_skips(
         _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"]),
     )
     assert response.status_code == 201, response.text
-    warnings = response.json()["route"]["warnings"]
-    assert any("does not visit 'Peapod Rocks'" in warning for warning in warnings)
-    assert any("SCRUM-644" in warning for warning in warnings)
+    route = response.json()["route"]
+    legs = route["legs"]
+    assert [leg["index"] for leg in legs] == [1, 2]
+    assert [(leg["from_waypoint"], leg["to_waypoint"]) for leg in legs] == [
+        ("WP01", "WP02"),
+        ("WP02", "WP03"),
+    ]
+    assert all(leg["sail"] for leg in legs)
+    assert legs[1]["started_at"] == legs[0]["arrived_at"]
+    assert legs[0]["arrived_at"] < legs[1]["arrived_at"]
+    assert route["arrived_at"] == legs[-1]["arrived_at"]
+    assert not any("does not visit" in warning for warning in route["warnings"])
+    assert any("held for the whole leg" in warning for leg in legs for warning in leg["warnings"])
 
 
 def test_a_fetched_series_routes_on_the_field_it_describes(client: TestClient) -> None:
