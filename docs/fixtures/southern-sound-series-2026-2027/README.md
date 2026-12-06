@@ -86,10 +86,16 @@ router (SCRUM-601) consumes.
 ## Licence
 
 Neither document carries a copyright or redistribution statement. Both are
-published by the organising clubs on Regatta Network for competitors. This
-repository is private and holds documents only; the files are kept as test
-fixtures and are not redistributed under any licence. If a terms statement
-appears in a later edition, quote it here and revisit this note.
+published by the organising clubs on Regatta Network for competitors, and no
+licence grants redistribution.
+
+**The repository is public**, so both PDFs are publicly readable here and are
+carried by every clone, even though nothing licenses that. Keeping the files is a
+deliberate trade — a test must not depend on a network fetch or on one person's
+laptop — and the alternative has not been taken: commit the extracted text a test
+needs and leave the PDFs out. Until the owner settles which of the two it is,
+the files stay with this caveat and no licence. If a terms statement appears in a
+later edition, quote it here and revisit this note.
 
 ## Check that the right files went in
 
