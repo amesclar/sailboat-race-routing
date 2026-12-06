@@ -47,6 +47,36 @@ const CONFIRMED = {
   marks: [],
 };
 
+const PLACE = {
+  id: 7,
+  venue: "Southern Sound Series",
+  name: "Allen Shoal",
+  code: "ALLENSHO",
+  latitude: 47.4,
+  longitude: -122.5,
+  kind: "buoy",
+  status: "captured",
+  method: "coordinate",
+  zoom: null,
+  precision_m: 6.5,
+  needs_review: false,
+  captured_by: "crew",
+  captured_at: "2026-12-05T00:00:00Z",
+  aliases: ["Allen Shoal mark"],
+  coordinate_decimal: "47.40000, -122.50000",
+  coordinate_minutes: "47° 24.0000′ N 122° 30.0000′ W",
+};
+
+function confirmBody(fetchMock: ReturnType<typeof mockApi>): {
+  marks: Record<string, unknown>[];
+  unplaceable: Record<string, unknown>[];
+} {
+  const call = fetchMock.mock.calls.find(([url]) =>
+    String(url).endsWith("/courses/21/confirm"),
+  );
+  return JSON.parse(String(call?.[1]?.body));
+}
+
 type Handler = (url: string, body: unknown) => { status?: number; body?: unknown };
 
 function mockApi(handler: Handler) {
@@ -251,5 +281,136 @@ describe("IntakePanel", () => {
     await choosePdfs();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("EXTRACTION_MONTH_TOKENS");
+  });
+
+  it("saves a captured place, shows both notations, and confirms the mark from it", async () => {
+    const fetchMock = mockApi((url) => {
+      if (url.endsWith("/legs/5/courses/import")) {
+        return { status: 201, body: IMPORTED };
+      }
+      if (url.endsWith("/v1/places")) {
+        return { status: 201, body: PLACE };
+      }
+      if (url.endsWith("/courses/21/confirm")) {
+        return { status: 201, body: CONFIRMED };
+      }
+      return { status: 404, body: { detail: `no route for ${url}` } };
+    });
+    renderPanel();
+    await importWinterVashon();
+
+    fireEvent.change(screen.getByLabelText("Chart position of Allen Shoal"), {
+      target: { value: "47 24.0 N 122 30.0 W" },
+    });
+    fireEvent.change(screen.getByLabelText("Kind of Allen Shoal"), {
+      target: { value: "can" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Save as a place" })[1]);
+
+    const saved = await screen.findByTestId("place-saved-ALLENSHO");
+    expect(saved).toHaveTextContent("47° 24.0000′ N 122° 30.0000′ W");
+    expect(saved).toHaveTextContent("47.40000, -122.50000");
+    expect(saved).toHaveTextContent("captured");
+    expect(saved).toHaveTextContent("The documents do not give this position");
+    expect(screen.getByTestId("import-mark-1")).toHaveTextContent("placed");
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm course" }));
+    await screen.findByTestId("intake-confirmed");
+
+    const posted = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/v1/places"));
+    expect(JSON.parse(String(posted?.[1]?.body))).toEqual({
+      venue: "Southern Sound Series",
+      name: "Allen Shoal",
+      position: "47 24.0 N 122 30.0 W",
+      kind: "can",
+    });
+    expect(confirmBody(fetchMock).marks[1]).toEqual({
+      name: "Allen Shoal",
+      latitude: 47.4,
+      longitude: -122.5,
+      rounding: "starboard",
+      place_id: 7,
+    });
+  });
+
+  it("offers a place the library already holds and waits for the crew to click it", async () => {
+    mockApi((url) => {
+      if (url.endsWith("/legs/5/courses/import")) {
+        return { status: 201, body: IMPORTED };
+      }
+      if (url.includes("/v1/places")) {
+        return { status: 200, body: [PLACE] };
+      }
+      return { status: 404, body: { detail: `no route for ${url}` } };
+    });
+    const { onPlace } = renderPanel();
+    await importWinterVashon();
+
+    await screen.findByTestId("library-offer-1");
+    // Offered, not applied: nothing is placed on the strength of a shared name.
+    expect(screen.getByTestId("import-mark-1")).toHaveTextContent("not placed");
+    expect(screen.getByRole("button", { name: "Confirm course" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use this place" }));
+    expect(screen.getByTestId("import-mark-1")).toHaveTextContent("placed");
+    expect(onPlace).toHaveBeenLastCalledWith([
+      { name: "Start", latitude: 47.28, longitude: -122.44 },
+      { name: "Allen Shoal", latitude: 47.4, longitude: -122.5 },
+    ]);
+  });
+
+  it("sends a mark the crew cannot place with its reason and keeps it out of the route", async () => {
+    const fetchMock = mockApi(ROUTES);
+    renderPanel();
+    await importWinterVashon();
+
+    fireEvent.click(screen.getByLabelText("Cannot place Allen Shoal"));
+    expect(screen.getByRole("button", { name: "Confirm course" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Reason Allen Shoal is unplaceable"), {
+      target: { value: "the mark is laid on the day and the SI gives no position" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm course" }));
+    await screen.findByTestId("intake-confirmed");
+
+    const body = confirmBody(fetchMock);
+    expect(body.marks).toEqual([
+      { name: "Start", latitude: 47.28, longitude: -122.44, rounding: "port" },
+    ]);
+    expect(body.unplaceable).toEqual([
+      {
+        name: "Allen Shoal",
+        reason: "the mark is laid on the day and the SI gives no position",
+      },
+    ]);
+  });
+
+  it("fills the row that asked for a map click and asks the page to forget the point", async () => {
+    mockApi(ROUTES);
+    const onPlace = vi.fn();
+    const onPicked = vi.fn();
+    const props = {
+      legId: 5,
+      onPlace,
+      onImported: vi.fn(),
+      onConfirmed: vi.fn(),
+      onCleared: vi.fn(),
+      onPicked,
+    };
+    const { rerender } = render(<IntakePanel {...props} picked={null} />);
+    await importWinterVashon();
+
+    rerender(
+      <IntakePanel {...props} picked={{ index: 1, latitude: 47.31004, longitude: -122.51004 }} />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Latitude of Allen Shoal")).toHaveValue(47.31004),
+    );
+    expect(onPicked).toHaveBeenCalled();
+    expect(onPlace).toHaveBeenLastCalledWith([
+      { name: "Start", latitude: 47.28, longitude: -122.44 },
+      { name: "Allen Shoal", latitude: 47.31004, longitude: -122.51004 },
+    ]);
   });
 });

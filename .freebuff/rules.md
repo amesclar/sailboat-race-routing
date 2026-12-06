@@ -373,6 +373,28 @@ disables the plan button, and the server refuses an `official` course with 409 r
 repeats the checks the import returned; the seamark and chart cross-check is still missing its
 source, as the contract page says.
 
+A name the documents never locate becomes a coordinate through the place library. `POST /v1/places`
+stores one captured position — name, a short ASCII code for the GPX waypoint, latitude and
+longitude, kind, method, zoom, the precision that implies, who captured it and its aliases — and
+`GET /v1/places` searches it by venue, name, code or alias; a venue scopes the list, and without one
+the search is global, so a mark a previous race placed is offered for the next one. A position is
+typed as the chart prints it (`47 24.0 N 122 30.0 W`, or `47.4, -122.5` with a sign) and parsed by
+`app/coordinates.py`, which refuses a pair with neither a hemisphere letter nor a sign instead of
+guessing at the order, and refuses a swapped pair, an out-of-range value and a minute or second of
+60 or more. The stored place reads back in both notations from the one pair. **Place on the map**
+arms the map so the next click fills the selected mark's row rather than appending a waypoint;
+correcting a saved place changes the library and drops it back to `captured`, while moving a mark
+changes only that course and records `override` beside the place it came from (`mark_places`).
+
+The confirmation gate covers placement too: `POST /v1/courses/<id>/confirm` takes the placed marks
+and an `unplaceable: [{name, reason}]` list, compares them with the marks the stored document names,
+and refuses with 422 naming any documented mark that is in neither. A mark is therefore placed or
+written down with a reason, never silently dropped, and a course with one unplaced mark cannot be
+confirmed or routed. A mark captured this way is labelled `captured`, with its precision in metres
+or "precision unknown"; a capture below zoom 12 is flagged for review, and nothing captured here is
+presented as document-supplied. The map's click is not unit-tested — jsdom has no WebGL — and a
+person checks it in a browser.
+
 Two labels are not decoration. Every number derived from hand-entered wind and current carries
 "illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
 the schedule, because a seed or an estimate is not a measurement. When conditions were fetched, the

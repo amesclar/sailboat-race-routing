@@ -42,10 +42,15 @@ export function CourseMap({
   course,
   onAdd,
   onMove,
+  picking = false,
+  onPick,
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
   onMove: (index: number, latitude: number, longitude: number) => void;
+  /** True while the crew is placing one named mark: a click reports a point instead of adding. */
+  picking?: boolean;
+  onPick?: (latitude: number, longitude: number) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -54,11 +59,15 @@ export function CourseMap({
   // tearing the map down on every edit.
   const add = useRef(onAdd);
   const move = useRef(onMove);
+  const pick = useRef(onPick);
+  const placing = useRef(picking);
   const frames = labels(course.length);
 
   useEffect(() => {
     add.current = onAdd;
     move.current = onMove;
+    pick.current = onPick;
+    placing.current = picking;
   });
 
   useEffect(() => {
@@ -91,6 +100,10 @@ export function CourseMap({
     });
 
     instance.on("click", (event) => {
+      if (placing.current) {
+        pick.current?.(event.lngLat.lat, event.lngLat.lng);
+        return;
+      }
       add.current(event.lngLat.lat, event.lngLat.lng);
     });
 
@@ -138,7 +151,16 @@ export function CourseMap({
 
   return (
     <div className="course-map-wrap">
-      <div className="map course-map" ref={container} data-testid="course-map" />
+      <div
+        className={picking ? "map course-map is-picking" : "map course-map"}
+        ref={container}
+        data-testid="course-map"
+      />
+      {picking ? (
+        <p className="panel-note" data-testid="map-picking">
+          Click the chart position of the selected mark.
+        </p>
+      ) : null}
       <ol className="course-map-list" aria-label="Marks on the map">
         {course.map((waypoint, index) => (
           <li key={`${index}-${waypoint.name}`}>

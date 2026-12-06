@@ -676,3 +676,51 @@ h1 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* The capture sits under the mark's own numbers: a position typed as the chart prints it, and the
+   library offer beside it. `display: contents` lets the two fields share the row's flex line. */
+.place-capture {
+  display: contents;
+}
+
+.intake-capture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.intake-capture .intake-field {
+  flex: 1 1 12rem;
+}
+
+.place-saved {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  color: #7fd1a8;
+}
+
+.intake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.intake-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.course-map.is-picking {
+  cursor: crosshair;
+  outline: 2px solid var(--accent);
+}

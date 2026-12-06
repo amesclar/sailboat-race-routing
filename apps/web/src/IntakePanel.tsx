@@ -3,9 +3,19 @@
 // the imported course is `official` and the server refuses to plan from it; this panel is where the
 // crew's placed, rounded marks become the `verified` course the schedule uses.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { type Course, type CourseImport, type ExtractionResult, describe, postJson } from "./api";
+import {
+  type Course,
+  type CourseImport,
+  type ExtractionResult,
+  type Place,
+  describe,
+  postJson,
+  request,
+} from "./api";
+import { PlaceCapture } from "./PlaceCapture";
+import { matchesName } from "./places";
 import type { Waypoint } from "./waypoints";
 
 /**
@@ -58,6 +68,11 @@ type Row = {
   longitude: string;
   rounding: string;
   source: string;
+  /** The library place this row was placed from, when the crew saved or reused one. */
+  placeId: number | null;
+  /** True when the crew says the mark cannot be found on the chart, with the reason beside it. */
+  unplaceable: boolean;
+  reason: string;
 };
 
 type Placed = { name: string; latitude: number; longitude: number };
@@ -76,6 +91,9 @@ function readAsBase64(file: File): Promise<string> {
   });
 }
 
+/** A point the crew clicked on the map, waiting to be applied to one row. */
+export type PickedPoint = { index: number; latitude: number; longitude: number };
+
 function rowsFrom(imported: CourseImport): Row[] {
   return imported.marks.map((mark) => ({
     name: mark.name,
@@ -83,10 +101,16 @@ function rowsFrom(imported: CourseImport): Row[] {
     longitude: mark.longitude === null ? "" : String(mark.longitude),
     rounding: mark.rounding ?? "",
     source: mark.source_quote,
+    placeId: null,
+    unplaceable: false,
+    reason: "",
   }));
 }
 
 function placed(row: Row): Placed | null {
+  if (row.unplaceable) {
+    return null;
+  }
   const latitude = Number(row.latitude);
   const longitude = Number(row.longitude);
   if (row.latitude.trim() === "" || row.longitude.trim() === "") {
@@ -111,6 +135,9 @@ export function IntakePanel({
   onImported,
   onConfirmed,
   onCleared,
+  picked = null,
+  onPicked,
+  onPickRequest,
   disabled = false,
 }: {
   legId: number | null;
@@ -118,6 +145,9 @@ export function IntakePanel({
   onImported: (courseId: number) => void;
   onConfirmed: (courseId: number) => void;
   onCleared: () => void;
+  picked?: PickedPoint | null;
+  onPicked?: () => void;
+  onPickRequest?: (index: number) => void;
   disabled?: boolean;
 }) {
   const [documentText, setDocumentText] = useState("");
@@ -126,6 +156,10 @@ export function IntakePanel({
   const [checks, setChecks] = useState<string[]>([]);
   const [courseId, setCourseId] = useState<number | null>(null);
   const [confirmedId, setConfirmedId] = useState<number | null>(null);
+  const [venue, setVenue] = useState("Southern Sound Series");
+  const [suggestions, setSuggestions] = useState<Record<number, Place>>({});
+  // The picked point is applied once; the ref stops a re-render from applying it again.
+  const applied = useRef<PickedPoint | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -166,6 +200,56 @@ export function IntakePanel({
     }
   };
 
+  /** Use a saved place for one row: its position, and the link the confirmation records. */
+  const applyPlace = (index: number, place: Place) => {
+    edit(index, {
+      latitude: String(place.latitude),
+      longitude: String(place.longitude),
+      placeId: place.id,
+    });
+  };
+
+  // A clicked point arrives once per click: it fills its row, clears any confirmation, and asks the
+  // page to forget it. The map is not instantiated under test, so this effect is what the suite
+  // checks; the click itself is checked by a person in a browser.
+  useEffect(() => {
+    if (!picked || applied.current === picked) {
+      return;
+    }
+    applied.current = picked;
+    edit(picked.index, {
+      latitude: picked.latitude.toFixed(5),
+      longitude: picked.longitude.toFixed(5),
+    });
+    onPicked?.();
+    // `edit` is this render's closure over the rows; it is not a dependency that can drift.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, onPicked]);
+
+  /**
+   * Offer what the venue's library already holds for these names.
+   *
+   * An offer, never an application: a shared name is not a position, so the crew clicks. A library
+   * that cannot be reached leaves the import alone rather than failing it.
+   */
+  const offerLibrary = async (next: Row[], atVenue: string) => {
+    try {
+      const found = await request<Place[]>(
+        `/api/v1/places?${new URLSearchParams({ venue: atVenue }).toString()}`,
+      );
+      const offers: Record<number, Place> = {};
+      next.forEach((row, index) => {
+        const match = found.find((place) => matchesName(place, row.name));
+        if (match) {
+          offers[index] = match;
+        }
+      });
+      setSuggestions(offers);
+    } catch {
+      setSuggestions({});
+    }
+  };
+
   const importCourse = async () => {
     setBusy(true);
     setError(null);
@@ -198,6 +282,7 @@ export function IntakePanel({
         `Imported ${imported.marks.length} mark(s) into course ${imported.course.id}; ` +
           `${imported.unplaced.length} unplaced.`,
       );
+      void offerLibrary(next, venue);
     } catch (reason) {
       setError(describe(reason));
     } finally {
@@ -209,12 +294,12 @@ export function IntakePanel({
     if (courseId === null) {
       return;
     }
-    const missing = rows.filter(
-      (row) => placed(row) === null || row.rounding === "",
+    const missing = rows.filter((row) =>
+      row.unplaceable ? row.reason.trim() === "" : placed(row) === null || row.rounding === "",
     );
     if (missing.length > 0) {
       setError(
-        `Place every mark and set its rounding side first: ${missing
+        `Place every mark and set its rounding side, or say why it cannot be placed: ${missing
           .map((row) => row.name)
           .join(", ")}.`,
       );
@@ -226,12 +311,18 @@ export function IntakePanel({
       const confirmed = await postJson<Course>(
         `/api/v1/courses/${courseId}/confirm`,
         {
-          marks: rows.map((row) => ({
-            name: row.name.trim(),
-            latitude: Number(row.latitude),
-            longitude: Number(row.longitude),
-            rounding: row.rounding,
-          })),
+          marks: rows
+            .filter((row) => !row.unplaceable)
+            .map((row) => ({
+              name: row.name.trim(),
+              latitude: Number(row.latitude),
+              longitude: Number(row.longitude),
+              rounding: row.rounding,
+              ...(row.placeId === null ? {} : { place_id: row.placeId }),
+            })),
+          unplaceable: rows
+            .filter((row) => row.unplaceable)
+            .map((row) => ({ name: row.name.trim(), reason: row.reason.trim() })),
         },
       );
       setConfirmedId(confirmed.id);
@@ -244,7 +335,9 @@ export function IntakePanel({
     }
   };
 
-  const ready = rows.every((row) => placed(row) !== null && row.rounding !== "");
+  const ready = rows.every((row) =>
+    row.unplaceable ? row.reason.trim() !== "" : placed(row) !== null && row.rounding !== "",
+  );
 
   return (
     <section className="course-panel intake-panel" aria-label="SI/NOR import">
@@ -260,6 +353,16 @@ export function IntakePanel({
         <summary>Prompt to paste into the chat</summary>
         <pre className="intake-prompt">{SI_NOR_PROMPT}</pre>
       </details>
+
+      <label className="intake-field">
+        Venue (the place library's scope)
+        <input
+          aria-label="Venue"
+          value={venue}
+          disabled={disabled || busy}
+          onChange={(event) => setVenue(event.target.value)}
+        />
+      </label>
 
       <label className="intake-field">
         Course id (optional, when the document describes several)
@@ -323,6 +426,7 @@ export function IntakePanel({
           <ol className="intake-marks" aria-label="Imported marks">
             {rows.map((row, index) => {
               const isPlaced = placed(row) !== null;
+              const offer = suggestions[index];
               return (
                 <li key={`${index}-${row.name}`} data-testid={`import-mark-${index}`}>
                   <div className="intake-mark-head">
@@ -385,6 +489,55 @@ export function IntakePanel({
                       </select>
                     </label>
                   </div>
+                  <PlaceCapture
+                    venue={venue}
+                    name={row.name}
+                    disabled={disabled || busy}
+                    onSaved={(place) => applyPlace(index, place)}
+                  />
+                  <div className="intake-actions">
+                    <button
+                      type="button"
+                      disabled={disabled || busy}
+                      onClick={() => onPickRequest?.(index)}
+                    >
+                      Place on the map
+                    </button>
+                    {offer ? (
+                      <p className="panel-note" data-testid={`library-offer-${index}`}>
+                        From the library: <strong>{offer.name}</strong> ({offer.coordinate_minutes},{" "}
+                        {offer.status}){" "}
+                        <button
+                          type="button"
+                          disabled={disabled || busy}
+                          onClick={() => applyPlace(index, offer)}
+                        >
+                          Use this place
+                        </button>
+                      </p>
+                    ) : null}
+                  </div>
+                  <label className="intake-check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Cannot place ${row.name}`}
+                      checked={row.unplaceable}
+                      disabled={disabled || busy}
+                      onChange={(event) => edit(index, { unplaceable: event.target.checked })}
+                    />
+                    Cannot be placed from the chart
+                  </label>
+                  {row.unplaceable ? (
+                    <label className="intake-field">
+                      Why
+                      <input
+                        aria-label={`Reason ${row.name} is unplaceable`}
+                        value={row.reason}
+                        disabled={disabled || busy}
+                        onChange={(event) => edit(index, { reason: event.target.value })}
+                      />
+                    </label>
+                  ) : null}
                 </li>
               );
             })}

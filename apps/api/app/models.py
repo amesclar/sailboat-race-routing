@@ -11,7 +11,16 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # The editable inventory a new profile starts with: the main, four headsails and three kites.
@@ -181,6 +190,9 @@ class Course(Base):
     intakes: Mapped[list[CourseIntake]] = relationship(
         back_populates="course", cascade="all, delete-orphan"
     )
+    unplaceable: Mapped[list[CourseUnplaceable]] = relationship(
+        back_populates="course", cascade="all, delete-orphan"
+    )
 
 
 class Mark(Base):
@@ -200,11 +212,19 @@ class Mark(Base):
     source: Mapped[MarkSource | None] = relationship(
         back_populates="mark", cascade="all, delete-orphan", uselist=False
     )
+    place_link: Mapped[MarkPlace | None] = relationship(
+        back_populates="mark", cascade="all, delete-orphan", uselist=False
+    )
 
     @property
     def source_quote(self) -> str | None:
         """The document's own words for this mark, or nothing when the crew drew it."""
         return self.source.quote if self.source is not None else None
+
+    @property
+    def place_id(self) -> int | None:
+        """The library place this mark was placed from, when the crew captured one."""
+        return self.place_link.place_id if self.place_link is not None else None
 
 
 class MarkSource(Base):
@@ -220,6 +240,75 @@ class MarkSource(Base):
     quote: Mapped[str] = mapped_column(String(480))
 
     mark: Mapped[Mark] = relationship(back_populates="source")
+
+
+class Place(Base):
+    """One named chart position, captured once and reused by every race at its venue.
+
+    The position is the crew's, not the document's: `method` says how it was found (a click on the
+    map, or a typed coordinate), `zoom` and `precision_m` say how exact that method made it, and
+    `status` starts at `captured` because nothing captured this way is verified by anyone else.
+
+    `code` is the short ASCII name a GPX waypoint can carry; it is unique per venue, not globally,
+    because two venues can both have a "green 3".
+    """
+
+    __tablename__ = "places"
+    __table_args__ = (UniqueConstraint("venue", "code"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    venue: Mapped[str] = mapped_column(String(120))
+    name: Mapped[str] = mapped_column(String(120))
+    code: Mapped[str] = mapped_column(String(8))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    kind: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(20), default="captured")
+    method: Mapped[str] = mapped_column(String(20), default="coordinate")
+    zoom: Mapped[float | None] = mapped_column(Float, default=None)
+    precision_m: Mapped[float | None] = mapped_column(Float, default=None)
+    captured_by: Mapped[str] = mapped_column(String(120), default="crew")
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    aliases: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+    marks: Mapped[list[MarkPlace]] = relationship(back_populates="place")
+
+
+class MarkPlace(Base):
+    """The library place a verified mark was placed from, and whether this race overrode it.
+
+    A separate table rather than a column on `marks`, for the reason `mark_sources` is separate:
+    the first change that altered a shipped table would need a migration tool. `override` records
+    the other half of the choice the screen offers — correct the library place, or move this mark
+    for this race only — so the two cases stay distinguishable afterwards.
+    """
+
+    __tablename__ = "mark_places"
+
+    mark_id: Mapped[int] = mapped_column(ForeignKey("marks.id"), primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id"))
+    override: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    mark: Mapped[Mark] = relationship(back_populates="place_link")
+    place: Mapped[Place] = relationship(back_populates="marks")
+
+
+class CourseUnplaceable(Base):
+    """A mark the documents name that the crew could not place, and why.
+
+    The alternative to a guess. It keeps the confirmation gate honest: a mark is either placed or
+    declared unplaceable with a written reason, and the course is never confirmed with a name the
+    document printed and the crew silently dropped.
+    """
+
+    __tablename__ = "course_unplaceable"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    reason: Mapped[str] = mapped_column(String(480))
+
+    course: Mapped[Course] = relationship(back_populates="unplaceable")
 
 
 class CourseIntake(Base):
@@ -298,6 +387,7 @@ def snapshot(*, boat: BoatProfile, polars: PolarSet, course: Course) -> dict[str
                     "latitude": mark.latitude,
                     "longitude": mark.longitude,
                     "rounding": mark.rounding,
+                    "place": mark.place_link.place.code if mark.place_link is not None else None,
                 }
                 for mark in course.marks
             ],

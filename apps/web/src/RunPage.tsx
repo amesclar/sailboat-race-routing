@@ -31,7 +31,7 @@ import {
 } from "./conditions";
 import { CourseMap } from "./CourseMap";
 import { CoursePanel } from "./CoursePanel";
-import { IntakePanel } from "./IntakePanel";
+import { IntakePanel, type PickedPoint } from "./IntakePanel";
 import { type ExportFormat, Schedule } from "./Schedule";
 import { addWaypoint, courseDistanceNm, labels, moveWaypoint, sampleCourse, toMarks, type Waypoint } from "./waypoints";
 
@@ -61,6 +61,9 @@ export function RunPage() {
   // may be planned; a manual course drawn below is posted as verified, as it always was.
   const [importedCourseId, setImportedCourseId] = useState<number | null>(null);
   const [confirmedCourseId, setConfirmedCourseId] = useState<number | null>(null);
+  // Which unplaced mark is waiting for a click on the map, and the point that click produced.
+  const [pickingIndex, setPickingIndex] = useState<number | null>(null);
+  const [picked, setPicked] = useState<PickedPoint | null>(null);
 
   const [boatForm, setBoatForm] = useState<BoatForm>(DEFAULT_BOAT);
   const [raceForm, setRaceForm] = useState<RaceForm>({
@@ -396,6 +399,14 @@ export function RunPage() {
             <div className="run-column">
               <CourseMap
                 course={course}
+                picking={pickingIndex !== null}
+                onPick={(latitude, longitude) => {
+                  if (pickingIndex === null) {
+                    return;
+                  }
+                  setPicked({ index: pickingIndex, latitude, longitude });
+                  setPickingIndex(null);
+                }}
                 onAdd={(latitude, longitude) =>
                   changeCourse(
                     addWaypoint(course, {
@@ -437,6 +448,9 @@ export function RunPage() {
               </div>
               <IntakePanel
                 legId={leg.id}
+                picked={picked}
+                onPicked={() => setPicked(null)}
+                onPickRequest={(index) => setPickingIndex(index)}
                 onPlace={changeCourse}
                 onImported={(id) => {
                   setImportedCourseId(id);
