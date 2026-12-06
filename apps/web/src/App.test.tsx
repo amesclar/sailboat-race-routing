@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
@@ -71,6 +71,35 @@ describe("App", () => {
 
     expect(screen.getByTestId("build-version")).toHaveTextContent(APP_VERSION);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
+  });
+
+  it("prints the stamp the running API reports, not only the baked one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const body = String(input) === "/health" ? { version: "0.0.0-feed123" } : [];
+        return { ok: true, status: 200, json: async () => body } as Response;
+      }),
+    );
+    render(<App />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("build-version")).toHaveTextContent("0.0.0-feed123"),
+    );
+  });
+
+  it("keeps the baked stamp when the API cannot be asked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    render(<App />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("build-version")).toHaveTextContent(APP_VERSION),
+    );
   });
 
   it("puts the settings gear in the masthead and keeps the unit chosen", async () => {

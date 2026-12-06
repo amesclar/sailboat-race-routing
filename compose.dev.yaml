@@ -16,6 +16,11 @@ services:
       - api-data:/data
       # The image's copy of the package is replaced by the working tree, so a save is visible.
       - ./apps/api/app:/app/app
+      # The repository is mounted read-only, so the API reads the stamp when it is asked instead of
+      # keeping the one `./dev up` passed at start: after a pull, a page refresh names the new code.
+      # The production-shaped stack has no repository and needs a rebuild, as it bakes the bundle.
+      - ./VERSION:/app/VERSION:ro
+      - ./.git:/app/.git:ro
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     develop:
       watch:

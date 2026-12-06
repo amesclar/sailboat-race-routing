@@ -26,8 +26,23 @@ def test_the_manifests_agree_on_the_version() -> None:
     assert package["version"] == declared
 
 
-def test_read_version_prefers_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_version_prefers_the_repository_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The mounted repository names the version, so a pull is not overruled by the start's env."""
+    monkeypatch.setenv("APP_VERSION", "9.9.9")
+    declared = tmp_path / "VERSION"
+    declared.write_text("2.3.4\n", encoding="utf-8")
+    monkeypatch.setattr(version, "VERSION_FILE", declared)
+    assert version.read_version() == "2.3.4"
+
+
+def test_read_version_falls_back_to_the_environment_in_an_image(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The image has no VERSION file, so the build argument names the version."""
     monkeypatch.setenv("APP_VERSION", "1.2.3")
+    monkeypatch.setattr(version, "VERSION_FILE", None)
     assert version.read_version() == "1.2.3"
 
 
@@ -63,15 +78,54 @@ def test_format_stamp_marks_a_dirty_tree() -> None:
     assert version.format_stamp("0.0.0", "abc1234", dirty=True) == "0.0.0-abc1234-dirty"
 
 
-def test_build_stamp_uses_the_supplied_sha(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_stamp_falls_back_to_the_supplied_sha_without_a_repository(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An image has no repository, so its build arguments name both halves of the stamp."""
     monkeypatch.setenv("APP_VERSION", "1.2.3")
     monkeypatch.setenv("APP_BUILD_SHA", "def5678")
+    monkeypatch.setattr(version, "VERSION_FILE", None)
+    monkeypatch.setattr(version, "repo_root", lambda start=None: None)
     assert version.build_stamp() == "1.2.3-def5678"
+
+
+def test_build_stamp_prefers_the_repository_over_a_supplied_sha(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A dev server that outlives a merge names the commit it serves, not the one it started on."""
+    monkeypatch.setenv("APP_BUILD_SHA", "stale123")
+
+    def fake_git(*arguments: str) -> str | None:
+        return "abc1234" if arguments[0] == "rev-parse" else None
+
+    monkeypatch.setattr(version, "_git", fake_git)
+    assert version.build_stamp().endswith("-abc1234")
+
+
+def test_repo_root_starts_at_the_module_by_default() -> None:
+    """The walk starts at the module's own directory when no start is given."""
+    assert version.repo_root() == ROOT
+
+
+def test_repo_root_walks_up_to_the_git_directory(tmp_path: Path) -> None:
+    """The module sits at apps/api/app, so the walk reaches the repository at its root."""
+    (tmp_path / ".git").mkdir()
+    nested = tmp_path / "apps" / "api" / "app"
+    nested.mkdir(parents=True)
+    assert version.repo_root(nested) == tmp_path
+
+
+def test_repo_root_is_none_without_a_repository(tmp_path: Path) -> None:
+    """A tree shallower than a repository has no .git to find, so the image has none either."""
+    nested = tmp_path / "app"
+    nested.mkdir(parents=True)
+    assert version.repo_root(nested) is None
 
 
 def test_build_stamp_reads_git_and_marks_a_dirty_tree(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_VERSION", "1.2.3")
     monkeypatch.delenv("APP_BUILD_SHA", raising=False)
+    monkeypatch.setattr(version, "VERSION_FILE", None)
 
     def fake_git(*arguments: str) -> str | None:
         return "abc1234" if arguments[0] == "rev-parse" else " M apps/web/src/App.tsx"
