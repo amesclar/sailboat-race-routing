@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
+import { APP_VERSION } from "./version";
 
 // The shell carries the run page and the polar panel, both of which read the API on mount. A stub
 // that answers with no boats and no races keeps the page test about the shell.
@@ -40,5 +41,13 @@ describe("App", () => {
     await screen.findByTestId("create-boat");
 
     expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
+  });
+
+  it("prints the build stamp beside the health link", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    expect(screen.getByTestId("build-version")).toHaveTextContent(APP_VERSION);
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
   });
 });

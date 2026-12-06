@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -6,8 +9,45 @@ import { defineConfig } from "vitest/config";
 // The browser keeps one origin either way, as it does behind nginx in the composed stack.
 const API = process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000";
 
+// The build stamp, computed the way app/version.py computes it: VERSION, the short commit, and
+// -dirty when the tree has uncommitted changes. An image build has no repository and no VERSION
+// file beside this one, so the Dockerfile passes APP_VERSION and APP_BUILD_SHA instead.
+function git(...arguments_: string[]): string | null {
+  try {
+    const output = execFileSync("git", arguments_, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return output || null;
+  } catch {
+    return null;
+  }
+}
+
+function declaredVersion(): string | null {
+  if (process.env.APP_VERSION) {
+    return process.env.APP_VERSION.trim() || null;
+  }
+  try {
+    return readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function buildStamp(): string {
+  const version = declaredVersion() ?? "0.0.0";
+  const supplied = process.env.APP_BUILD_SHA?.trim();
+  const sha = supplied || git("rev-parse", "--short", "HEAD") || "unknown";
+  const dirty = !supplied && git("status", "--porcelain") !== null;
+  return `${version}-${sha}${dirty ? "-dirty" : ""}`;
+}
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __APP_VERSION__: JSON.stringify(buildStamp()),
+  },
   server: {
     port: 5173,
     proxy: {

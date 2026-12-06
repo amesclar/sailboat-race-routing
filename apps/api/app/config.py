@@ -1,7 +1,9 @@
 """Runtime configuration, read once from the environment."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from app.version import build_stamp
 
 # The paid extraction path (SCRUM-611) is off unless all three settings are present. A race costs
 # roughly the document text (5–10k tokens for a NOR and an SI) plus the reply (2–4k), so at a small
@@ -32,7 +34,9 @@ class Settings:
     """What the service needs to know about where it is running."""
 
     environment: str = "development"
-    version: str = "0.1.0"
+    # The product version plus the commit (`0.0.0-abc1234`), so a screenshot of the page and a
+    # `/health` response name the same build. See app/version.py.
+    version: str = field(default_factory=build_stamp)
     # A directory of recorded source responses. Set, the API answers conditions from the recording
     # and never reaches the network; unset, it fetches live. The offline stack sets it in
     # compose.yaml, where the fixtures directory is mounted read-only.

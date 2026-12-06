@@ -66,10 +66,18 @@ h1 {
   padding-top: 1rem;
   border-top: 1px solid #1d3d55;
   font-size: 0.875rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
 }
 
 .foot a {
   color: var(--accent);
+}
+
+.foot .build {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .polar-panel {

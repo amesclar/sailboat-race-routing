@@ -41,6 +41,10 @@ services:
       # Vite proxied the API to 127.0.0.1 on the host; inside the compose network it is the
       # `api` service. vite.config.ts reads this.
       VITE_API_TARGET: http://api:8000
+      # There is no repository inside the container, so `./dev up` passes the stamp in from the
+      # host's VERSION and commit; the API gets the same two values from compose.yaml.
+      APP_VERSION: ${APP_VERSION:-0.0.0}
+      APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
     ports:
       - "5173:5173"
     volumes:

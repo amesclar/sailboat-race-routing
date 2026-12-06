@@ -12,6 +12,14 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY . .
+
+# The build stamp. The context is apps/web, so neither VERSION nor .git is here: Compose and CI
+# pass the two parts in, and the bundle says 0.0.0-unknown when they do not.
+ARG APP_VERSION=0.0.0
+ARG APP_BUILD_SHA=unknown
+ENV APP_VERSION=$APP_VERSION \
+    APP_BUILD_SHA=$APP_BUILD_SHA
+
 RUN npm run build
 
 FROM nginx:1.29.8-alpine

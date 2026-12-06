@@ -13,6 +13,10 @@ services:
     build: ./apps/api
     environment:
       APP_ENV: local
+      # The build stamp: `./dev`, CI and a release fill these from VERSION and the commit; a plain
+      # `docker compose up` falls back to a stamp that says the commit is unknown.
+      APP_VERSION: ${APP_VERSION:-0.0.0}
+      APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
       # The database lives on the named volume. The image's default would put it inside the
       # container's writable layer, where a rebuild would lose it.
       DATABASE_URL: sqlite:////data/app.db
@@ -35,7 +39,12 @@ services:
       start_period: 5s
 
   web:
-    build: ./apps/web
+    build:
+      context: ./apps/web
+      # Baked into the bundle at build time, because a browser has no git either.
+      args:
+        APP_VERSION: ${APP_VERSION:-0.0.0}
+        APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
     depends_on:
       api:
         condition: service_healthy
