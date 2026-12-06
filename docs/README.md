@@ -25,6 +25,7 @@ the earlier draft is kept for the reasoning trail.
 | [reference-round-the-county-2026.md](reference-round-the-county-2026.md) | The reference race the planner is measured against: Margaret II's PHRF 2 and ORC 3 lines, the day scores, the scoring rules, the comparison caveats and the provenance of the results pages. |
 | [weather-sources.md](weather-sources.md) | Where wind, current, tide and waves come from, each source's resolution, archive depth and licence, the window rules, what the API refuses to call data, and how the plan samples wind and current leg by leg. Checked 2026-12-05. |
 | [router.md](router.md) | The isochrone router: the time-stepped frontier, the cone of headings and the polar boatspeed with the current added as a ground vector, the cell that keeps the first arrival, the horizon and the caps that bound the search, the route solved mark to mark with one sail per leg (SCRUM-644), the route saved as a run, every refusal, and what is left to SCRUM-605. |
+| [backup.md](backup.md) | The nightly copy of the planner's database and the restore: one file per UTC date from SQLite's own backup API, the cron entry, what is kept and what is not, and the drill that proves a copy can be restored. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
 
 ## Releases

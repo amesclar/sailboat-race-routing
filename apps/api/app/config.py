@@ -14,6 +14,16 @@ DEFAULT_MAX_RUN_TOKENS = 30_000
 DEFAULT_MONTH_TOKENS = 300_000
 DEFAULT_MAX_OUTPUT_TOKENS = 4_000
 
+# The service bounds itself (SCRUM-606): a plan is the expensive route, so one address gets
+# `PLAN_REQUESTS_PER_MINUTE` of them, a UTC day gets `PLAN_RUNS_PER_DAY` in total, and one
+# course may carry `PLAN_MAX_MARKS` marks. Each default is small enough for a crew and large
+# enough that a page reload or a second look is not a refusal. The mark default is far above the
+# plotter's 100 because that limit is the GPX's, not the planner's: a 101-mark course plans and
+# prints, and only its GPX is refused.
+DEFAULT_PLAN_REQUESTS_PER_MINUTE = 6
+DEFAULT_PLAN_RUNS_PER_DAY = 100
+DEFAULT_PLAN_MAX_MARKS = 500
+
 
 def _int_setting(name: str, default: int) -> int:
     """A positive whole number from the environment, refused by name when it is not one."""
@@ -52,6 +62,11 @@ class Settings:
     # A JSON file of land, shoal and restricted-area polygons for the route check (SCRUM-605).
     # Unset, the check still runs but says land was not looked at; it never assumes clear water.
     constraints_path: str | None = None
+    # The bounds every refusal names (SCRUM-606): the plan requests one address gets in a minute,
+    # the plans made in a UTC day across all addresses, and the marks one plan may carry.
+    plan_requests_per_minute: int = DEFAULT_PLAN_REQUESTS_PER_MINUTE
+    plan_runs_per_day: int = DEFAULT_PLAN_RUNS_PER_DAY
+    plan_max_marks: int = DEFAULT_PLAN_MAX_MARKS
 
     @property
     def extraction_configured(self) -> bool:
@@ -73,4 +88,9 @@ def get_settings() -> Settings:
             "EXTRACTION_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS
         ),
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
+        plan_requests_per_minute=_int_setting(
+            "PLAN_REQUESTS_PER_MINUTE", DEFAULT_PLAN_REQUESTS_PER_MINUTE
+        ),
+        plan_runs_per_day=_int_setting("PLAN_RUNS_PER_DAY", DEFAULT_PLAN_RUNS_PER_DAY),
+        plan_max_marks=_int_setting("PLAN_MAX_MARKS", DEFAULT_PLAN_MAX_MARKS),
     )
