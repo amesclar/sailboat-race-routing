@@ -22,7 +22,7 @@
 **/htmlcov/
 **/coverage.xml
 
-# Local configuration, such as VITE_FEEDBACK_EMAIL. It is passed as a build argument instead.
+# Local configuration: secrets and a developer's own settings. A build reads none of it.
 .env
 .env.*
 

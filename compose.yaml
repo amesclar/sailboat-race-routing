@@ -50,8 +50,6 @@ services:
       args:
         APP_VERSION: ${APP_VERSION:-0.0.0}
         APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
-        # Unset, the page shows no feedback link.
-        VITE_FEEDBACK_EMAIL: ${VITE_FEEDBACK_EMAIL:-}
     depends_on:
       api:
         condition: service_healthy

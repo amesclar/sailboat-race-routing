@@ -20,14 +20,12 @@ RUN npm ci --no-audit --no-fund
 
 COPY apps/web ./
 
-# The stamp and the public feedback address, from the same two build arguments compose and CI pass
-# to the web image. `apps/web` alone has no VERSION beside it, so neither half is read from a file.
+# The stamp, from the same two build arguments compose and CI pass to the web image. `apps/web` has
+# no VERSION beside it, so neither half is read from a file.
 ARG APP_VERSION=0.0.0
 ARG APP_BUILD_SHA=unknown
-ARG VITE_FEEDBACK_EMAIL=
 ENV APP_VERSION=$APP_VERSION \
-    APP_BUILD_SHA=$APP_BUILD_SHA \
-    VITE_FEEDBACK_EMAIL=$VITE_FEEDBACK_EMAIL
+    APP_BUILD_SHA=$APP_BUILD_SHA
 
 RUN npm run build
 
@@ -59,6 +57,10 @@ RUN apt-get update \
 RUN uv sync --frozen --no-dev --no-cache
 
 COPY apps/api/app ./app
+
+# The vendored feedback tool (SCRUM-650) is a package at the API's root, imported as `feedback.api`
+# exactly as repo-tools ships it, so it rides in beside `app` rather than inside it.
+COPY apps/api/feedback ./feedback
 
 # Not root: the process reads /app and writes only the mounted data volume. The
 # directory is created here so the named volume inherits a writable owner on first use.

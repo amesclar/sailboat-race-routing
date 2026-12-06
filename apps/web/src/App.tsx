@@ -3,8 +3,11 @@ import { useEffect, useState } from "react";
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
-import { feedbackLink } from "./feedback";
 import { type Settings, loadSettings, saveSettings } from "./settings";
+import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
+import { FeedbackButton } from "./vendor/feedback/FeedbackButton.tsx";
+import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
+import { probeFeedback } from "./vendor/feedback/api.ts";
 import { APP_VERSION } from "./version";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
 
@@ -13,6 +16,26 @@ const STEPS = ["Now", "+2h", "+4h", "+6h", "+8h", "+10h"];
 
 /** Said, not hidden: a control that does nothing should say why it does nothing. */
 const NOT_WIRED = "Not wired yet: the shared weather series is SCRUM-693";
+
+/**
+ * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
+ * around it is where this app dresses it: the scrim and the panel on the dialog's own root, and the
+ * field, button and text utilities mapped onto the plain controls it renders. Arbitrary variants on
+ * this one element keep every rule inside the app, and the copy stays the tagged bytes (SCRUM-650).
+ */
+const FEEDBACK_PANE = [
+  "fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6",
+  "[&>[role=dialog]]:flex [&>[role=dialog]]:max-h-full [&>[role=dialog]]:w-[min(32rem,100%)] [&>[role=dialog]]:flex-col [&>[role=dialog]]:gap-3 [&>[role=dialog]]:overflow-y-auto [&>[role=dialog]]:rounded-xl [&>[role=dialog]]:border [&>[role=dialog]]:border-hairline [&>[role=dialog]]:bg-panel [&>[role=dialog]]:p-5",
+  "[&_h2]:m-0 [&_h2]:text-xl [&_h2]:font-bold",
+  "[&_form]:flex [&_form]:flex-col [&_form]:gap-3",
+  "[&_label]:flex [&_label]:flex-col [&_label]:gap-1 [&_label]:text-sm [&_label]:text-muted",
+  "[&_input]:rounded-[0.4rem] [&_input]:border [&_input]:border-hairline [&_input]:bg-sea [&_input]:px-2 [&_input]:py-[0.35rem] [&_input]:text-ink",
+  "[&_select]:rounded-[0.4rem] [&_select]:border [&_select]:border-hairline [&_select]:bg-sea [&_select]:px-2 [&_select]:py-[0.35rem] [&_select]:text-ink",
+  "[&_textarea]:rounded-[0.4rem] [&_textarea]:border [&_textarea]:border-hairline [&_textarea]:bg-sea [&_textarea]:px-2 [&_textarea]:py-[0.35rem] [&_textarea]:text-ink",
+  "[&_button]:cursor-pointer [&_button]:rounded-[0.4rem] [&_button]:border [&_button]:border-accent [&_button]:bg-transparent [&_button]:px-[0.9rem] [&_button]:py-[0.45rem] [&_button]:text-accent [&_button]:disabled:cursor-default [&_button]:disabled:opacity-50",
+  "[&_p]:m-0 [&_p]:text-sm",
+  "[&_ul]:m-0 [&_ul]:flex [&_ul]:list-none [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:p-0 [&_ul]:text-sm",
+].join(" ");
 
 /** The gear: a plain inline icon, so the top bar needs no image file or icon font. */
 function GearIcon() {
@@ -58,7 +81,22 @@ export default function App() {
   // A tablet rotated into a phone's shape is told so without a reload, and the notice goes away the
   // same way when the window is widened again.
   useEffect(() => watchPhoneViewport(setPhone), []);
-  const feedback = feedbackLink(build);
+  // The dialog is offered only where the deployment can file: `GET /api/feedback` answers
+  // `{enabled, missing}`, so an API without tracker credentials hides the control rather than
+  // offering a form that cannot send (SCRUM-650).
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackEnabled, setFeedbackEnabled] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    probeFeedback()
+      .then((capability) => {
+        if (mounted) setFeedbackEnabled(capability.enabled);
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const choose = (next: Settings) => {
     setSettings(next);
     saveSettings(next);
@@ -120,14 +158,16 @@ export default function App() {
           </select>
         </label>
         <div className="ml-auto flex items-center gap-3">
-          {feedback ? (
-            <a className="whitespace-nowrap text-sm text-accent" href={feedback}>
-              Send feedback
-            </a>
-          ) : null}
-          <span className="font-mono text-[0.8rem] text-muted" data-testid="build-version" title="Build version">
-            {build}
+          {/* The copied control is unstyled by design, so the wrapper gives it the app's type and
+              colour, which preflight's `font: inherit` and `color: inherit` carry into the button. */}
+          <span className="whitespace-nowrap text-sm text-accent [&_button]:cursor-pointer">
+            <FeedbackButton enabled={feedbackEnabled} onOpen={() => setFeedbackOpen(true)} />
           </span>
+          <VersionBadge
+            appName="Sailboat race routing"
+            version={build}
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] text-muted hover:border-accent hover:text-accent"
+          />
           <button
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
@@ -179,6 +219,12 @@ export default function App() {
           Model run and map time are not wired yet (SCRUM-693). Showing: now.
         </p>
       </footer>
+
+      {feedbackOpen ? (
+        <div className={FEEDBACK_PANE}>
+          <FeedbackDialog open onClose={() => setFeedbackOpen(false)} appVersion={build} />
+        </div>
+      ) : null}
 
       {showSettings ? (
         <SettingsDialog

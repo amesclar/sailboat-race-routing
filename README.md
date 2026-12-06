@@ -165,10 +165,11 @@ with its notes in `release-notes/<version>.md`, merges into `master` and is tagg
 `v<version>-<sha>` by `./dev release`: [docs/release.md](docs/release.md) is the procedure, and `0.1.0`
 is the first release.
 
-The top bar's **Send feedback** link is a `mailto:` whose subject and body carry the same stamp,
-the page URL, the timezone and a short user agent. The address comes from `VITE_FEEDBACK_EMAIL` at
-build time and is never committed: put it in a local `.env` (compose reads it) or export it before
-`./dev web`. Unset, the link is not rendered at all rather than pointing at a dead address.
+The top bar carries two copied controls. The version badge copies `v<stamp>` with the timezone and
+the browser, so a report never arrives without the build it came from; **Send feedback** opens the
+copied dialog and files the report against `POST /api/feedback`. The button is offered only where the
+deployment can file — `GET /api/feedback` answers whether it can — and the four tracker settings it
+needs are listed in `.rules/stack.md` and `docs/deploy.md`.
 
 Without Docker at all, the two halves run on their own:
 
@@ -190,6 +191,7 @@ still match their source.
 | Lint and format | `uv --directory apps/api run ruff check .` and `uv --directory apps/api run ruff format --check .` | `npm --prefix apps/web run lint` |
 | Types | `uv --directory apps/api run mypy .` | `npm --prefix apps/web run typecheck` |
 | Test | `uv --directory apps/api run pytest --cov=app --cov-report=term-missing --cov-fail-under=100` | `npm --prefix apps/web run test:coverage` |
+| Vendored tools | `uv --directory apps/api run pytest feedback`, and `python3 scripts/tools.py check` (network, CI only) | — |
 | Audit | `uv --directory apps/api run pip-audit` | `npm --prefix apps/web audit --audit-level=high` |
 
 The API's coverage floor is 100 %, its measured baseline, and it only ratchets up. There is **no

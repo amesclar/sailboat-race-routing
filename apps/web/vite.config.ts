@@ -51,6 +51,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // The vendored feedback endpoint (SCRUM-650) keeps its `/api/feedback` prefix, so it is
+      // listed first and passed through untrimmed: the API mounts it at exactly that path.
+      "/api/feedback": { target: API },
       // The API's routes are rooted at `/v1`, and nginx's `proxy_pass http://api:8000/` drops
       // the `/api` prefix because of its trailing slash. The dev proxy does the same, so the page
       // speaks one URL on the host, in the container and in the deploy image.

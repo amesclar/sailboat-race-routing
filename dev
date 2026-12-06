@@ -72,6 +72,9 @@ verify() {
 	gate "ruff format" uv --directory apps/api run ruff format --check .
 	gate "mypy" uv --directory apps/api run mypy .
 	gate "pytest" uv --directory apps/api run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
+	# The vendored tool's own suite (SCRUM-650): the application gate does not reach into a copy, and
+	# the pin job that proves the copy is the tagged file needs the network and stays in CI.
+	gate "feedback tests" uv --directory apps/api run pytest feedback
 	gate "eslint" npm --prefix apps/web run lint
 	gate "tsc" npm --prefix apps/web run typecheck
 	gate "vitest" npm --prefix apps/web run test:coverage

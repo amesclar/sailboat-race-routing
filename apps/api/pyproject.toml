@@ -10,7 +10,13 @@ requires-python = ">=3.12,<3.13"
 # these is a deliberate change that carries its lockfile and its audit run with it.
 dependencies = [
     "fastapi==0.165.2",
+    # The vendored feedback router (SCRUM-650) posts to the tracker with httpx and parses the
+    # multipart form its dialog sends, so both are runtime dependencies now, at the pins
+    # `feedback-v0.1.0` names. The tool's other pins (fastapi, pydantic, starlette) are the ones
+    # this manifest already resolves to; the lockfile is the check.
+    "httpx==0.29.0",
     "openpyxl==3.1.5",
+    "python-multipart==0.0.34",
     # The paid extraction path reads the text layer of a NOR and an SI at request time, so pypdf is
     # a runtime dependency from SCRUM-611; the tests also read rendered PDFs back with it.
     "pypdf==7.2.0",
@@ -27,7 +33,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx==0.29.0",
     "mypy==1.20.2",
     "pip-audit==2.10.1",
     "pytest==9.2.0",
@@ -39,6 +44,11 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# The vendored feedback tool (SCRUM-650) is copied byte-for-byte from repo-tools' `feedback-v0.1.0`
+# and its hash is pinned in tools.lock, so this repository must not reformat or restyle it: its own
+# gate in repo-tools lints it, and the `.github/workflows/tools.yml` job here runs its suite. Linting
+# the copy here would either fail forever or force an edit that the pin would then reject.
+extend-exclude = ["feedback"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ANN"]
@@ -55,6 +65,13 @@ explicit_package_bases = true
 [[tool.mypy.overrides]]
 module = "reportlab.*"
 ignore_missing_imports = true
+
+# Same reason as the ruff exclusion: the vendored feedback tool is untyped by design (it keeps a
+# Python 3.9 floor and annotates with `# type:` comments), so it is imported but not type-checked
+# here. Its behaviour is covered by its own suite, which the tools workflow runs.
+[[tool.mypy.overrides]]
+module = "feedback.*"
+ignore_errors = true
 
 # weather-core ships no py.typed marker, so mypy treats its fully annotated surface as untyped;
 # the package's own suite type-checks it, and the planner's calls are asserted by its tests.

@@ -50,8 +50,6 @@ services:
       # host's VERSION and commit; the API gets the same two values from compose.yaml.
       APP_VERSION: ${APP_VERSION:-0.0.0}
       APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
-      # Vite reads this at startup; unset, the masthead has no feedback link.
-      VITE_FEEDBACK_EMAIL: ${VITE_FEEDBACK_EMAIL:-}
     ports:
       - "5173:5173"
     volumes:
