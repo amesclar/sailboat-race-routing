@@ -771,6 +771,7 @@ dependencies = [
     { name = "reportlab" },
     { name = "sqlalchemy" },
     { name = "uvicorn", extra = ["standard"] },
+    { name = "xmlschema" },
 ]
 
 [package.dev-dependencies]
@@ -782,7 +783,6 @@ dev = [
     { name = "pytest-cov" },
     { name = "ruff" },
     { name = "types-openpyxl" },
-    { name = "xmlschema" },
 ]
 
 [package.metadata]
@@ -793,6 +793,7 @@ requires-dist = [
     { name = "reportlab", specifier = "==5.1.3" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.55.0" },
+    { name = "xmlschema", specifier = "==4.3.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -804,7 +805,6 @@ dev = [
     { name = "pytest-cov", specifier = "==6.3.0" },
     { name = "ruff", specifier = "==0.17.6" },
     { name = "types-openpyxl", specifier = "==3.1.5.20261204" },
-    { name = "xmlschema", specifier = "==4.3.2" },
 ]
 
 [[package]]

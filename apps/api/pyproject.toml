@@ -17,6 +17,9 @@ dependencies = [
     "reportlab==5.1.3",
     "sqlalchemy==2.1.10",
     "uvicorn[standard]==0.55.0",
+    # The GPX export is validated against the vendored 1.1 schema before it is returned, so the
+    # schema checker is a runtime dependency from SCRUM-605; the tests validate the same way.
+    "xmlschema==4.3.2",
 ]
 
 [dependency-groups]
@@ -28,7 +31,6 @@ dev = [
     "pytest-cov==6.3.0",
     "ruff==0.17.6",
     "types-openpyxl==3.1.5.20261204",
-    "xmlschema==4.3.2",
 ]
 
 [tool.ruff]

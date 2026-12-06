@@ -117,6 +117,45 @@ rendered pages back in the tests, and the mypy override for `reportlab.*` carrie
 chartplotter is not chosen yet, so no device profile is invented and the limit lives in one constant;
 the readable mark names travel in the PDF.
 
+## Route constraints and validation
+
+`app/constraints.py` answers four questions about a list of positions, and no fifth: does a segment
+cross a polygon, was a mark left on the side the documents name, did the route cross the start line
+toward the course and the finish line away from it. `POST /v1/legs/<leg>/validation` runs it over a
+supplied route (`app/validation_api.py`), refusing an unconfirmed course with 409 like planning and
+exporting do.
+
+**The polygons are an operator's file, not a chart.** `CONSTRAINTS_PATH` names one JSON document —
+`{"source", "retrieved_at", "obstacles": [{"name", "kind", "ring"}]}`, each ring closed and each
+point `[latitude, longitude]`, each kind `land`, `shoal` or `restricted`. A file that does not match
+that shape is refused by field. **This change ships no chart data**: the only polygon file in the
+repository is the synthetic polygon set in `apps/api/tests/fixtures/obstacles.json`, labelled as
+invented, and the OSM seamark and NOAA ENC adapters are SCRUM-658. With
+the setting unset the check still answers about the marks and the lines, and returns a **warning**
+saying land was not checked together with `checked_against: null`; it never reports clear water it
+did not look at.
+
+**Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
+message and the position on the chart it is about, so a screen can mark the place rather than print
+a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_rounding_side`,
+`mark_not_rounded`, `line_not_crossed`, `line_already_passed`, `line_crossed_backwards`,
+`line_without_course`, and the warnings `rounding_not_stated` and `land_not_checked`. A mark is
+rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
+named side, computed as the sign of the cross product of the nearest segment and the mark.
+
+**The geometry is planar and local.** Points are projected to nautical miles east and north of one
+reference latitude, which is good to about a metre per mile of northing over a leg or two and wrong
+over a degree. Polygon holes, self-intersection, the antimeridian and a spatial index are not
+handled; they belong with the chart adapters, and the module says so. The response carries locations
+but **the screen does not yet draw them** — the map side of "flagged on the map" is SCRUM-659.
+
+**Nothing invalid reaches the plotter.** `xmlschema` moved from the development group to a runtime
+dependency at the same pin (4.3.2), the GPX 1.1 schema is shipped at `app/gpx/gpx.xsd` with its
+provenance and checksum beside it, and `app/gpxcheck.py` validates both GPX documents before they
+are returned — a document that breaks the schema is a 422 naming the schema's own reason. The two
+files are now distinct: `/plans/gpx` on a leg is the official course and `/routes/gpx` is the
+route through the solved points, and each says in its track description which one it is.
+
 ## Conditions
 
 `apps/api/app/weather.py` is the only place that talks to a weather service. `GET /v1/conditions`

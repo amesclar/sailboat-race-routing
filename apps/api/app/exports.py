@@ -13,12 +13,18 @@ the plan type is under `TYPE_CHECKING`, so the two modules do not cycle at run t
 Everything a reader formats goes through `format_time` and `format_number`, for the same reason: a
 CSV row whose time differs by a second from the schedule on screen is a bug nobody notices until
 the race.
+
+**Two GPX files, two meanings** (SCRUM-605). `gpx_document` is the official course: waypoints on the
+marks in order, plus the track the schedule was walked along. `route_gpx_document` is the route the
+planner chose: a track through the solved points, with the marks still shown and named where the
+route passes them. A plotter shows both, and the file a person loads has to be the one they meant.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import math
 import re
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -56,6 +62,21 @@ ElementTree.register_namespace("", GPX_NAMESPACE)
 
 Mark = tuple[str, float, float]
 """A mark as the evaluator receives it: its name and its coordinates."""
+
+RoutePoint = tuple[float, float]
+"""One point of a route: its latitude and longitude, in the order every other module uses."""
+
+# A route point this close to a course mark is that mark, so the plotter shows `WP03` where the
+# route rounds the third mark rather than an anonymous triangle beside it.
+MARK_MATCH_NM = 0.02
+
+# A plotted route can be dense; this is far past what a coastal race needs and keeps a mistaken
+# track log from becoming a file no device will open.
+MAX_ROUTE_POINTS = 2_000
+
+
+# About a metre of longitude per nautical mile of northing: enough to match a route point to a mark.
+NM_PER_DEGREE = 60.0
 
 
 def waypoint_labels(names: Sequence[str]) -> list[str]:
@@ -147,6 +168,90 @@ def gpx_document(
     # A plotter does not care, but a person opening this in a text editor does.
     ElementTree.indent(root, space="  ")
     # `tostring` is typed `Any` for a non-`unicode` encoding; the bytes are what it returns.
+    document: bytes = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
+    return document.decode("utf-8") + "\n"
+
+
+def _local_nm(first: RoutePoint, second: RoutePoint) -> float:
+    """Distance in nautical miles on a local plane, for matching a route point to a mark.
+
+    The same order of accuracy the constraint check uses, and for the same reason: this decides
+    whether a point within a couple of hundredths of a mile *is* the mark, which no projection
+    argument can change.
+    """
+    reference = (first[0] + second[0]) / 2
+    east = (second[1] - first[1]) * NM_PER_DEGREE * math.cos(math.radians(reference))
+    north = (second[0] - first[0]) * NM_PER_DEGREE
+    return math.hypot(east, north)
+
+
+def route_gpx_document(
+    positions: Sequence[RoutePoint],
+    *,
+    name: str,
+    course_name: str,
+    marks: Sequence[Mark] = (),
+    note: str | None = None,
+) -> str:
+    """The optimised route as GPX 1.1: one track through the points that were solved for.
+
+    This is deliberately **not** the plan's file. `gpx_document` writes the course the SI published
+    as `WP01..WPn` waypoints along the marks, which is the official route; this writes the line the
+    planner chose, and names a track point `WP03` only where the route actually passes the third
+    mark. Two files that look alike but mean different things is exactly the confusion the two
+    routes exist to prevent, so each says in its track description which one it is.
+
+    The route carries no times: a supplied route is a line, not a schedule, and inventing a clock
+    here would make the file disagree with whatever produced the route. The plan's export has the
+    schedule.
+    """
+    if len(positions) < 2:
+        raise ValueError("a route needs at least two positions to be a track")
+    if len(positions) > MAX_ROUTE_POINTS:
+        raise ValueError(
+            f"a GPX route carries at most {MAX_ROUTE_POINTS} points and this one has "
+            f"{len(positions)}"
+        )
+    labels = waypoint_labels([mark[0] for mark in marks])
+    root = ElementTree.Element(
+        f"{{{GPX_NAMESPACE}}}gpx",
+        {"version": "1.1", "creator": GPX_CREATOR},
+    )
+    metadata = ElementTree.SubElement(root, f"{{{GPX_NAMESPACE}}}metadata")
+    _text(metadata, "name", f"{name} - {course_name}")
+
+    # The marks are still the course, so they stay visible beside the route rather than only in the
+    # points where the route happens to pass them.
+    for label, (mark_name, latitude, longitude) in zip(labels, marks, strict=True):
+        waypoint = ElementTree.SubElement(
+            root, f"{{{GPX_NAMESPACE}}}wpt", _coordinates(latitude, longitude)
+        )
+        _text(waypoint, "name", label)
+        _text(waypoint, "desc", mark_name)
+
+    track = ElementTree.SubElement(root, f"{{{GPX_NAMESPACE}}}trk")
+    _text(track, "name", f"{name} - {course_name}")
+    description = f"route: {name}; course: {course_name}; points: {len(positions)}"
+    _text(track, "desc", f"{description}; {note}" if note else description)
+    segment = ElementTree.SubElement(track, f"{{{GPX_NAMESPACE}}}trkseg")
+    for index, (latitude, longitude) in enumerate(positions, start=1):
+        point = ElementTree.SubElement(
+            segment, f"{{{GPX_NAMESPACE}}}trkpt", _coordinates(latitude, longitude)
+        )
+        match = next(
+            (
+                label
+                for label, mark in zip(labels, marks, strict=True)
+                if _local_nm((latitude, longitude), (mark[1], mark[2])) <= MARK_MATCH_NM
+            ),
+            None,
+        )
+        if match is not None:
+            _text(point, "name", match)
+        else:
+            _text(point, "desc", f"route point {index}")
+
+    ElementTree.indent(root, space="  ")
     document: bytes = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
     return document.decode("utf-8") + "\n"
 

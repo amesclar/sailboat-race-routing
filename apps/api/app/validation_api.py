@@ -1,0 +1,244 @@
+"""`POST /v1/legs/<leg>/validation` and the route's own GPX export.
+
+Two questions a crew asks before a file goes to the plotter, answered separately and in one place:
+
+  - **Is this route legal?** The validation route runs the constraint check over a list of positions
+    against the operator's polygon file, the confirmed course's rounding sides and, when given, the
+    start and finish lines. Blocking findings and warnings come back apart, each with the position
+    on the chart it is about, so the screen can put a marker where the problem is instead of a
+    sentence in a box.
+  - **What does the route look like as a file?** `/legs/<leg>/routes/gpx` renders the route, not the
+    course: the plan's own `/plans/gpx` stays the official course the SI published.
+
+**Both refuse an unconfirmed course with 409**, the same way planning and exporting do. A route
+that has not been checked against a course nobody confirmed is a guess with a chart position on it.
+
+**The check never claims more than it did.** With `CONSTRAINTS_PATH` unset the response carries a
+warning saying land was not checked and `checked_against: null`; with a file it names the file's
+source and retrieval time. `ok` means nothing blocking was found, and the warning is how a reader
+tells that from "the water is clear".
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.api import SessionDep, _course_for, _leg
+from app.config import get_settings
+from app.constraints import (
+    ConstraintRefusal,
+    Finding,
+    Line,
+    ObstacleSet,
+    Position,
+    RoundMark,
+    check,
+    load_obstacle_set,
+)
+from app.exports import route_gpx_document
+from app.gpxcheck import check_gpx
+from app.models import Course
+
+router = APIRouter(prefix="/v1", tags=["validation"])
+
+
+class PositionIn(BaseModel):
+    """One chart position: latitude first, the order every other body uses."""
+
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class LineIn(BaseModel):
+    """A start or finish line, as the two ends a person can see on the chart."""
+
+    ends: list[PositionIn] = Field(min_length=2, max_length=2)
+
+
+class ValidationIn(BaseModel):
+    """A route to check: the course it is sailed on, its points, and the lines it must cross."""
+
+    course_id: int
+    positions: list[PositionIn] = Field(min_length=2)
+    start_line: LineIn | None = None
+    finish_line: LineIn | None = None
+
+
+class RouteGpxIn(BaseModel):
+    """A route to write as a file: its points, and what to call it."""
+
+    course_id: int
+    positions: list[PositionIn] = Field(min_length=2)
+    name: str = Field(default="Optimised route", min_length=1, max_length=120)
+
+
+class FindingOut(BaseModel):
+    """One finding, with the position the screen marks and the thing it is about."""
+
+    level: Literal["blocking", "warning"]
+    code: str
+    message: str
+    latitude: float
+    longitude: float
+    subject: str
+
+
+class CheckedAgainstOut(BaseModel):
+    """The polygon file the check ran against, so a response can say what it is worth."""
+
+    source: str
+    retrieved_at: datetime
+
+
+class ValidationOut(BaseModel):
+    """Everything the check found, and what it was run against.
+
+    `checked_against: null` means no polygon file was configured: `blocking` is then only about the
+    course and the lines, and `warnings` says so in words.
+    """
+
+    course_id: int
+    ok: bool
+    positions: int
+    blocking: list[FindingOut]
+    warnings: list[FindingOut]
+    checked_against: CheckedAgainstOut | None
+
+
+def _finding_out(finding: Finding) -> FindingOut:
+    """One finding as the API returns it."""
+    return FindingOut(
+        level=finding.level,
+        code=finding.code,
+        message=finding.message,
+        latitude=finding.latitude,
+        longitude=finding.longitude,
+        subject=finding.subject,
+    )
+
+
+def _verified_course(session: Session, leg_id: int, course_id: int) -> Course:
+    """The course, refused 404 when it is unknown and 409 when the crew has not confirmed it."""
+    leg = _leg(session, leg_id)
+    course = _course_for(session, course_id, leg)
+    if course.kind != "verified":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"course {course.id} is {course.kind}, not confirmed; place its marks on the map and "
+            "confirm it before checking a route against it",
+        )
+    return course
+
+
+def _obstacles() -> ObstacleSet | None:
+    """The polygon file this process is configured with, or `None` when there is none.
+
+    A file that is configured but unusable is a fault in the deployment, so it is a 503 naming the
+    field at fault rather than a 500 with a traceback: nobody at the chart table can fix either, but
+    only one of them says what to fix.
+    """
+    path = get_settings().constraints_path
+    if path is None:
+        return None
+    try:
+        return load_obstacle_set(path)
+    except ConstraintRefusal as error:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            f"the obstacle file cannot be used: {error}",
+        ) from error
+
+
+def _marks(course: Course) -> tuple[RoundMark, ...]:
+    """The confirmed course's marks, in order, with the rounding sides the documents gave."""
+    return tuple(
+        RoundMark(
+            name=mark.name,
+            position=(mark.latitude, mark.longitude),
+            rounding=mark.rounding,
+        )
+        for mark in course.marks
+    )
+
+
+def _line(line: LineIn | None) -> Line | None:
+    """One requested line as the check takes it, or `None` when the race has no such line."""
+    if line is None:
+        return None
+    first, second = line.ends
+    return Line(ends=((first.latitude, first.longitude), (second.latitude, second.longitude)))
+
+
+def _positions(positions: list[PositionIn]) -> list[Position]:
+    """The requested route as position tuples, in order."""
+    return [(position.latitude, position.longitude) for position in positions]
+
+
+@router.post("/legs/{leg_id}/validation", response_model=ValidationOut)
+def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> ValidationOut:
+    """Check a route against the polygons, the marks' rounding sides and the lines.
+
+    Nothing is stored: the check is a pure function of the course, the polygons and the route, so
+    the same inputs give the same findings, and a saved verdict could only go stale.
+    """
+    course = _verified_course(session, leg_id, payload.course_id)
+    obstacles = _obstacles()
+    try:
+        validation = check(
+            _positions(payload.positions),
+            obstacles=obstacles,
+            marks=_marks(course),
+            start_line=_line(payload.start_line),
+            finish_line=_line(payload.finish_line),
+        )
+    except ConstraintRefusal as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    return ValidationOut(
+        course_id=course.id,
+        ok=validation.ok,
+        positions=validation.positions,
+        blocking=[_finding_out(finding) for finding in validation.blocking],
+        warnings=[_finding_out(finding) for finding in validation.warnings],
+        checked_against=(
+            None
+            if validation.checked_against is None
+            else CheckedAgainstOut(
+                source=validation.checked_against.source,
+                retrieved_at=validation.checked_against.retrieved_at,
+            )
+        ),
+    )
+
+
+@router.post("/legs/{leg_id}/routes/gpx", response_class=Response)
+def export_route_gpx(leg_id: int, payload: RouteGpxIn, session: SessionDep) -> Response:
+    """The route the planner chose, as GPX 1.1 — the counterpart of the plan's official-course file.
+
+    The document is validated against the vendored schema before it is returned, so the file a
+    plotter receives is one that passed the same check the tests make.
+    """
+    course = _verified_course(session, leg_id, payload.course_id)
+    marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
+    try:
+        document = route_gpx_document(
+            _positions(payload.positions),
+            name=payload.name,
+            course_name=course.leg.event.name,
+            marks=marks,
+            note="the route the planner chose, not the course the SI published",
+        )
+        check_gpx(document)
+    except ValueError as error:
+        # Both the renderer and the schema gate raise `ValueError`, so one handler keeps the
+        # refusal shape the other export routes use.
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    return Response(
+        content=document,
+        media_type="application/gpx+xml",
+        headers={"content-disposition": f'attachment; filename="route-leg-{leg_id}.gpx"'},
+    )
