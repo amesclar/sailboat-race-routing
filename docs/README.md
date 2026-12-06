@@ -1,22 +1,14 @@
 # Documentation
 
-Three design conversations produced this application. Each exists twice: the first draft, and a
-`v0` revision written after the five discovery questions were answered. The `v0` pair is current;
-the earlier draft is kept for the reasoning trail. A fourth page answers the same brief from the
-delivered code, so it describes the architecture the repository chose rather than one it might.
+The pages here are the contracts, the reference race and the decisions the code is held to. None of
+them is a plan of record: the tracker is.
 
 ## Architecture documents
 
-| Page | Written by | What it decides |
-| --- | --- | --- |
-| [chatgpt-v0-sailing_race_planner_architecture.md](chatgpt-v0-sailing_race_planner_architecture.md) | ChatGPT | Modular monolith on React, FastAPI and PostgreSQL/PostGIS with MapLibre; requirements FR01–FR26; seven-stage roadmap; provenance and confidence on every input. **Current.** |
-| [chatgpt-sailing_race_planner_architecture.md](chatgpt-sailing_race_planner_architecture.md) | ChatGPT | Earlier draft of the same design, before the discovery answers. Superseded. |
-| [claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md) | Claude | One free e2-micro VM with SQLite and no sign-in; four delivery phases; a fixed-track evaluator before the isochrone router; the ten-question SI/NOR extraction contract. **Current.** |
-| [claude-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md) | Claude | Earlier draft of the same design. Superseded. |
-| [gemini-v0-sailboat_race_routing_sail_plan_architecture.md](gemini-v0-sailboat_race_routing_sail_plan_architecture.md) | Gemini | FastAPI with React and Leaflet over SQLite/SpatiaLite; waypoint create, move and delete with `WP01..WPn` re-indexing; GPX, CSV and PDF exports; sail-change markers. Superseded as the stack, kept as the waypoint interaction design. |
-| [gemini-sailboat_race_routing_sail_plan_architecture.md](gemini-sailboat_race_routing_sail_plan_architecture.md) | Gemini | Earlier draft of the same design. Archived. |
-| [ai-crit-v0.md](ai-crit-v0.md) | Buffy | The same brief answered from the delivered code: the five questions as the build settled them, the components, one plan end to end, the storage and its one writer, the free-tier ledger, and a table of what the brief asked for that is not built with the ticket that owns each. A description, not a proposal. |
-| [ai-crit-doc.md](ai-crit-doc.md) | The owner | The original brief: the inputs, the outputs, the intended users and the instruction to propose an open-source or free-tier architecture. Archived context for why the three documents exist. |
+Not in this directory any more. All of them are attached to epic
+[SCRUM-695](https://nehes.atlassian.net/browse/SCRUM-695), together with
+`freebuff-architecture-refactor.md`, the review that produced it. Their conclusions live in the
+tracker, which is the plan of record; this directory keeps only what the code is held to.
 
 ## Contracts and reference pages
 
@@ -44,9 +36,10 @@ delivered code, so it describes the architecture the repository chose rather tha
 | [adr/0001-v1-decisions.md](adr/0001-v1-decisions.md) | The version 1 stack and planning semantics: the epic's decision register as a table, the four answers of 2026-12-05 (elapsed time, one plan per leg, the crew confirms the start, UTC storage with the zone pinned per fixture), and the condition that reopens each call. Its Hosting row is superseded by ADR 0002. |
 | [adr/0002-cloud-run-hosting.md](adr/0002-cloud-run-hosting.md) | Hosting: one Cloud Run service in `route-planner-516903`, one container, SQLite replicated to a bucket by Litestream and restored on cold start — superseding ADR 0001's e2-micro with Caddy — with what it removes, what it adds and what would reopen it. |
 
-## Where the three disagree
+## What the earlier documents settled
 
-The documents agree on the shape of the product and differ on the stack and the build order. The
+The attached documents agree on the shape of the product and differ on the stack and the build
+order. The
 decision register in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597) records the call
 for version 1, the four further answers given on 2026-12-05, and the condition that would reopen
 each one, so a reader does not have to re-derive it from three documents.

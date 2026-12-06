@@ -9,8 +9,8 @@ The import contract is implemented by `apps/api/app/intake.py` and the two cours
 `apps/api/app/api.py`.
 
 It is the operator-facing companion to the "SI and NOR extraction: questions and import format"
-section of
-[claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md).
+section of the Claude v0 architecture document, which is attached to epic
+[SCRUM-695](https://nehes.atlassian.net/browse/SCRUM-695) with the other architecture documents.
 The schema is the same one; this page adds what the earlier section assumed — what each answer has
 to look like to be usable, and what to ask the chat when it is not.
 
