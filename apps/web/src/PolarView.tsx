@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { PolarChart, type PolarPoint } from "./PolarChart";
 import { PolarImport } from "./PolarImport";
+import { type Units, formatSpeed, formatSpeedCompact } from "./units";
 
 // The server's three words, verbatim: `estimated` is the API's value for a parametric fallback,
 // and a mismatch here would render an undefined label next to a predicted speed.
@@ -60,7 +61,7 @@ const LABEL = "flex flex-col gap-1 text-sm text-muted";
 const INPUT =
   "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
 
-export function PolarView() {
+export function PolarView({ units }: { units: Units }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
   const [sets, setSets] = useState<PolarSet[]>([]);
@@ -248,6 +249,7 @@ export function PolarView() {
 
           <PolarChart
             points={polar.points}
+            units={units}
             selected={
               reading
                 ? { twa: reading.twa_deg, tws: reading.tws_knots, speed: reading.speed_knots }
@@ -285,7 +287,8 @@ export function PolarView() {
 
           {reading ? (
             <p className="m-0 tabular-nums" data-testid="polar-speed">
-              {reading.speed_knots.toFixed(2)} kn at {reading.twa_deg}° / {reading.tws_knots} kn —{" "}
+              {formatSpeed(reading.speed_knots, units.speed)} at {reading.twa_deg}° /{" "}
+              {formatSpeedCompact(reading.tws_knots, units.speed)} —{" "}
               <span data-testid="polar-speed-confidence">
                 {CONFIDENCE_NOTE[reading.confidence]}
               </span>

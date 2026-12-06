@@ -34,7 +34,14 @@ import { CourseMap } from "./CourseMap";
 import { CoursePanel } from "./CoursePanel";
 import { IntakePanel, type PickedPoint } from "./IntakePanel";
 import { type ExportFormat, Schedule } from "./Schedule";
-import { type Units, convertLength, inMetres, inUnits, lengthUnit } from "./settings";
+import { DEFAULT_SETTINGS } from "./settings";
+import {
+  type Units,
+  convertLength,
+  lengthInMetres,
+  lengthLabel,
+  lengthValue,
+} from "./units";
 import {
   addWaypoint,
   courseDistanceNm,
@@ -52,7 +59,7 @@ const DEFAULT_BOAT: BoatForm = { name: "J/120", loa: "12.09", beam: "3.65", draf
 
 /** The class boat's metres as the form reads them: feet when the page is set to feet. */
 function boatFormIn(units: Units): BoatForm {
-  const field = (metres: string) => inUnits(Number(metres), units).toFixed(2);
+  const field = (metres: string) => lengthValue(Number(metres), units.length).toFixed(2);
   return {
     name: DEFAULT_BOAT.name,
     loa: field(DEFAULT_BOAT.loa),
@@ -62,7 +69,7 @@ function boatFormIn(units: Units): BoatForm {
 }
 
 export function RunPage({
-  units = "metric",
+  units = DEFAULT_SETTINGS.units,
   drawerOpen = true,
   onCloseDrawer = () => undefined,
   children,
@@ -110,15 +117,15 @@ export function RunPage({
   const previousUnits = useRef<Units>(units);
   useEffect(() => {
     const from = previousUnits.current;
-    if (from === units) {
+    if (from.length === units.length && from.depth === units.depth) {
       return;
     }
     previousUnits.current = units;
     setBoatForm((form) => ({
       ...form,
-      loa: convertLength(form.loa, from, units),
-      beam: convertLength(form.beam, from, units),
-      draft: convertLength(form.draft, from, units),
+      loa: convertLength(form.loa, from.length, units.length),
+      beam: convertLength(form.beam, from.length, units.length),
+      draft: convertLength(form.draft, from.depth, units.depth),
     }));
   }, [units]);
   const [raceForm, setRaceForm] = useState<RaceForm>({
@@ -181,9 +188,9 @@ export function RunPage({
     act(async () => {
       const created = await postJson<Boat>("/api/v1/boats", {
         name: boatForm.name.trim() || DEFAULT_BOAT.name,
-        loa_m: inMetres(Number(boatForm.loa), units),
-        beam_m: inMetres(Number(boatForm.beam), units),
-        draft_m: inMetres(Number(boatForm.draft), units),
+        loa_m: lengthInMetres(Number(boatForm.loa), units.length),
+        beam_m: lengthInMetres(Number(boatForm.beam), units.length),
+        draft_m: lengthInMetres(Number(boatForm.draft), units.depth),
       });
       setBoats((current) => classFirst([...current, created]));
       setBoatId(created.id);
@@ -458,7 +465,7 @@ export function RunPage({
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              LOA, {lengthUnit(units)}
+              LOA, {lengthLabel(units.length)}
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
@@ -468,7 +475,7 @@ export function RunPage({
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Beam, {lengthUnit(units)}
+              Beam, {lengthLabel(units.length)}
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
@@ -478,7 +485,7 @@ export function RunPage({
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Draft, {lengthUnit(units)}
+              Draft, {lengthLabel(units.depth)}
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
@@ -597,6 +604,7 @@ export function RunPage({
               <CoursePanel
                 course={course}
                 distanceNm={courseDistanceNm(course)}
+                units={units}
                 onChange={changeCourse}
                 disabled={busy}
               />
@@ -640,7 +648,7 @@ export function RunPage({
                 canPlan={ready}
                 canFetch={course.length > 0}
               />
-              {report ? <ConditionsPanel report={report} /> : null}
+              {report ? <ConditionsPanel report={report} units={units} /> : null}
               <label className="m-0 max-w-[60ch] text-sm text-muted">
                 <input
                   type="checkbox"
@@ -659,6 +667,7 @@ export function RunPage({
                 <Schedule
                   plan={plan}
                   polar={polar}
+                  units={units}
                   conditionsNote={fetched?.note ?? null}
                   marginPercent={conditions.marginPercent}
                   exporting={busy}

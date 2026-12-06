@@ -1,29 +1,86 @@
 // The page's own display choices, kept in the browser rather than on the server: the app has no
-// accounts, and "feet or metres" is a way of reading a number, not a fact the plan needs.
+// accounts, and a unit is a way of reading a number, not a fact the plan needs.
 //
-// Only hull lengths follow this setting. A distance in the course and the schedule stays in nautical
-// miles: a leg measured in feet would be a number no one at the chart table uses.
+// One choice sets all four numbers — lengths, speeds, distances and depths (SCRUM-708) — so a crew
+// that reads a hull in feet reads the speeds and distances beside it in the units that go with it
+// and converts nothing by hand. The request body stays in API units (metres, knots, nautical miles)
+// whichever is chosen: only the display converts.
+//
+// The presets are the systems wind-map offers, metric and imperial, plus the nautical reading a
+// sailor already gets from the API. Imperial keeps knots and nautical miles on purpose: for a boat,
+// feet go with knots, not with the speed on a road sign.
 
-export type Units = "metric" | "imperial";
+import type { Units } from "./units";
+
+export type UnitPreset = "nautical" | "metric" | "imperial";
+
+export const PRESET_UNITS: Record<UnitPreset, Units> = {
+  nautical: { length: "m", speed: "kn", distance: "nm", depth: "m" },
+  metric: { length: "m", speed: "km/h", distance: "km", depth: "m" },
+  imperial: { length: "ft", speed: "kn", distance: "nm", depth: "ft" },
+};
+
+/** What the dialog offers, in the order it offers it, and the units each choice sets. */
+export const PRESET_LABELS: Record<UnitPreset, string> = {
+  nautical: "Nautical — metres, knots, nautical miles",
+  metric: "Metric — metres, km/h, kilometres",
+  imperial: "Imperial — feet, knots, nautical miles",
+};
 
 export type Settings = { units: Units };
 
-export const DEFAULT_SETTINGS: Settings = { units: "metric" };
+/** Today's rendering exactly: metres, knots, nautical miles, metres. */
+export const DEFAULT_SETTINGS: Settings = { units: PRESET_UNITS.nautical };
 
 /** One key, so a later setting joins the same object instead of a second key. */
 const STORAGE_KEY = "sailboat-race-routing.settings";
 
-const METRES_PER_FOOT = 0.3048;
+/** Bumped when the stored shape changed: v1 was `{ units: "metric" | "imperial" }`. */
+const STORAGE_VERSION = 2;
 
-/** The stored choice, or metres when there is none or it cannot be read. */
+const PRESETS = Object.keys(PRESET_UNITS) as UnitPreset[];
+
+function sameUnits(left: Units, right: Partial<Units>): boolean {
+  return (
+    left.length === right.length &&
+    left.speed === right.speed &&
+    left.distance === right.distance &&
+    left.depth === right.depth
+  );
+}
+
+/** The preset a units record is, or null when it is none of them. */
+export function presetOf(units: Units): UnitPreset | null {
+  return PRESETS.find((preset) => sameUnits(PRESET_UNITS[preset], units)) ?? null;
+}
+
+/**
+ * The stored record in today's shape. v1 stored only a hull-length choice: `imperial` meant feet,
+ * and opens as the imperial preset — feet and knots — rather than resetting to metres.
+ */
+function migrate(stored: { version?: unknown; units?: unknown }): Settings {
+  if (stored.version === STORAGE_VERSION && typeof stored.units === "object" && stored.units !== null) {
+    const candidate = stored.units as Partial<Units>;
+    const preset = PRESETS.find((name) => sameUnits(PRESET_UNITS[name], candidate));
+    return preset ? { units: PRESET_UNITS[preset] } : DEFAULT_SETTINGS;
+  }
+  if (stored.units === "metric") {
+    return { units: PRESET_UNITS.nautical };
+  }
+  if (stored.units === "imperial") {
+    return { units: PRESET_UNITS.imperial };
+  }
+  return DEFAULT_SETTINGS;
+}
+
+/** The stored choice, or the nautical preset when there is none or it cannot be read. */
 export function loadSettings(): Settings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === null) {
       return DEFAULT_SETTINGS;
     }
-    const units = (JSON.parse(raw) as { units?: unknown }).units;
-    return units === "imperial" || units === "metric" ? { units } : DEFAULT_SETTINGS;
+    return migrate(JSON.parse(raw) as { version?: unknown; units?: unknown });
   } catch {
     // A blocked store (private mode, a quota) is the default, not an error on the page.
     return DEFAULT_SETTINGS;
@@ -32,35 +89,11 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: STORAGE_VERSION, units: settings.units }),
+    );
   } catch {
     // The choice still holds for this page; only a reload loses it.
   }
-}
-
-/** The unit a hull length is read in on the page: `m` or `ft`. */
-export function lengthUnit(units: Units): string {
-  return units === "imperial" ? "ft" : "m";
-}
-
-/** A hull length in metres, in the unit the page is reading. */
-export function inUnits(metres: number, units: Units): number {
-  return units === "imperial" ? metres / METRES_PER_FOOT : metres;
-}
-
-/** A hull length the person typed, in metres for the API. */
-export function inMetres(length: number, units: Units): number {
-  return units === "imperial" ? length * METRES_PER_FOOT : length;
-}
-
-/** One typed hull length moved from one unit to the other, at the two decimals the form shows. */
-export function convertLength(value: string, from: Units, to: Units): string {
-  if (value.trim() === "") {
-    return value;
-  }
-  const typed = Number(value);
-  if (!Number.isFinite(typed)) {
-    return value;
-  }
-  return inUnits(inMetres(typed, from), to).toFixed(2);
 }

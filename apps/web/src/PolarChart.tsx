@@ -6,6 +6,8 @@
 // widths and the dash pattern are arbitrary properties (`[stroke-width:2]`, `[stroke-dasharray:4_4]`)
 // because a utility silently dropped from the build would change the drawing without an error.
 
+import { type Units, formatSpeedCompact, speedLabel, speedValue } from "./units";
+
 export type PolarPoint = {
   twa_deg: number;
   tws_knots: number;
@@ -48,12 +50,16 @@ function roundUpToTwo(value: number): number {
 export function PolarChart({
   points,
   selected,
+  units,
 }: {
   points: PolarPoint[];
   selected?: PolarSelection;
+  /** The unit the y axis is read in (SCRUM-708): the ticks and the curves take the same one. */
+  units: Units;
 }) {
   const lines = curves(points);
-  const top = roundUpToTwo(Math.max(0, ...points.map((point) => point.speed_knots)));
+  const inUnit = (knots: number) => speedValue(knots, units.speed);
+  const top = roundUpToTwo(Math.max(0, ...points.map((point) => inUnit(point.speed_knots))));
 
   const x = (twa: number) =>
     PAD.left + (Math.min(180, Math.max(0, twa)) / 180) * (WIDTH - PAD.left - PAD.right);
@@ -115,11 +121,11 @@ export function PolarChart({
         className={TICK}
         transform={`rotate(-90 12 ${PAD.top + 4})`}
       >
-        boatspeed, kn
+        boatspeed, {speedLabel(units.speed)}
       </text>
 
       {lines.map(({ tws, points: curve }) => {
-        const path = curve.map((point) => `${x(point.twa_deg)},${y(point.speed_knots)}`).join(" ");
+        const path = curve.map((point) => `${x(point.twa_deg)},${y(inUnit(point.speed_knots))}`).join(" ");
         const last = curve[curve.length - 1];
         return (
           <g key={`curve-${tws}`}>
@@ -131,11 +137,11 @@ export function PolarChart({
             {last ? (
               <text
                 x={x(last.twa_deg) + 6}
-                y={y(last.speed_knots) + 4}
+                y={y(inUnit(last.speed_knots)) + 4}
                 className="fill-accent text-[10px]"
                 data-testid={`polar-tws-${tws}`}
               >
-                {tws} kn
+                {formatSpeedCompact(tws, units.speed)}
               </text>
             ) : null}
           </g>
@@ -154,7 +160,7 @@ export function PolarChart({
           {typeof selected.speed === "number" ? (
             <circle
               cx={x(selected.twa)}
-              cy={y(selected.speed)}
+              cy={y(inUnit(selected.speed))}
               r={4}
               className="fill-ink"
             />

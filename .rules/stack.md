@@ -298,9 +298,21 @@ different course from the table above it. The course is drawn mark by mark on th
 course rather than mutating one — the audit trail is the version history.
 
 The top bar's settings gear opens one dialog of display choices, kept in `localStorage` rather
-than on the server: its first setting reads the boat's hull lengths in feet or metres
-(`settings.ts`), and a length typed in feet is posted to the API in metres either way. Course
-and schedule distances stay in nautical miles and do not follow it.
+than on the server. Its one setting is the units group (`settings.ts`, SCRUM-708): lengths, speeds,
+distances and depths are read in one system, so a crew that reads a hull in feet reads the numbers
+beside it in the units that go with it. The nautical preset — metres, knots, nautical miles — is
+the default and is today's rendering exactly; metric reads metres, km/h and kilometres; imperial
+reads hulls and depths in feet and keeps knots and nautical miles, because a boat's lengths go with
+those rather than with the speed on a road sign. Every number the page prints is formatted by
+`units.ts`, the one conversion module, so no component converts on its own and one screen cannot
+print the same speed two ways.
+
+The API keeps its own units whatever is chosen — lengths in metres, speeds in knots, distances in
+nautical miles — and only the display converts: a plan posts the same request body in either
+preset. What you *type* stays in API units too: the boat form's lengths convert to metres on
+submit, and the wind, current and TWS fields are knots and say `kn`. A preference stored before
+this change (`{units: "imperial"}`) opens as feet and knots through the storage migration rather
+than resetting to metres.
 
 The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); **Add boat** opens
 the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,

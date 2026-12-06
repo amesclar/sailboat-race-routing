@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Plan } from "./api";
+import { PRESET_UNITS } from "./settings";
 import { RunPage } from "./RunPage";
 
 const BOAT = { id: 1, name: "J/120" };
@@ -299,7 +300,7 @@ describe("RunPage", () => {
       if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: BOAT };
       return ROUTES(method, url, null);
     });
-    render(<RunPage units="imperial" />);
+    render(<RunPage units={PRESET_UNITS.imperial} />);
 
     const loa = (await screen.findByLabelText(/loa, ft/i)) as HTMLInputElement;
     expect(loa.value).toBe("39.67");

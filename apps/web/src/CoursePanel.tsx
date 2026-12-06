@@ -2,16 +2,20 @@
 // is the fast path; typing a coordinate is the one that works when a mark is far off screen or the
 // chart is not loaded.
 
+import { type Units, formatDistance } from "./units";
 import { addWaypoint, labels, nextWaypoint, type Waypoint } from "./waypoints";
 
 export function CoursePanel({
   course,
   distanceNm,
+  units,
   onChange,
   disabled = false,
 }: {
   course: Waypoint[];
   distanceNm: number;
+  /** The units the course distance is read in (SCRUM-708). */
+  units: Units;
   onChange: (course: Waypoint[]) => void;
   disabled?: boolean;
 }) {
@@ -34,7 +38,7 @@ export function CoursePanel({
         <h2 className="m-0 text-xl font-bold">Course</h2>
         <p className="m-0 max-w-[60ch] text-sm text-muted">
           Click the water to add a mark, drag it to move it, or type its position.{" "}
-          {course.length} mark{course.length === 1 ? "" : "s"} · {distanceNm.toFixed(2)} nm.
+          {course.length} mark{course.length === 1 ? "" : "s"} · {formatDistance(distanceNm, units.distance)}.
         </p>
       </div>
 
