@@ -13,3 +13,8 @@ coverage/
 .coverage.*
 # The API's default SQLite file when it runs outside the container
 apps/api/data/
+
+# Local configuration, such as VITE_FEEDBACK_EMAIL: compose reads .env, Vite reads .env.local.
+.env
+.env.local
+.env.*.local

@@ -125,6 +125,11 @@ Compose there is no repository, so the stamp comes from `APP_VERSION` and `APP_B
 `apps/web/package.json` in step. Bump the patch digit in `VERSION` when a build is handed to
 someone to review; every other build is already distinguished by its hash.
 
+The masthead's **Send feedback** link is a `mailto:` whose subject and body carry the same stamp,
+the page URL, the timezone and a short user agent. The address comes from `VITE_FEEDBACK_EMAIL` at
+build time and is never committed: put it in a local `.env` (compose reads it) or export it before
+`./dev web`. Unset, the link is not rendered at all rather than pointing at a dead address.
+
 Without Docker at all, the two halves run on their own:
 
 ```sh
