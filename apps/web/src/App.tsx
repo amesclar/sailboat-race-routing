@@ -59,10 +59,10 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   // A phone gets one notice instead of the planner: route planning is not supported on one.
   const [phone, setPhone] = useState(isPhoneViewport);
-  // The crew lands here to set a plan up, so the planning modal opens first (SCRUM-706). The
-  // results drawer is opened by Panels, or by Plan once a plan comes back, and the two are never
-  // open together: each one closes the other.
-  const [planningOpen, setPlanningOpen] = useState(true);
+  // The chart greets the crew: the map with its wind, current and waves, and nothing over it. Route
+  // planning and Panels are the two ways in from there, and they are never open together — each
+  // closes the other. Plan opens the results drawer as it closes the modal (SCRUM-706).
+  const [planningOpen, setPlanningOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
