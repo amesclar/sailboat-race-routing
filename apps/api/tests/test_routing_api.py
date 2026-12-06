@@ -144,6 +144,17 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert pins["route"]["points"][0]["index"] == 1
     assert pins["route"]["points"][-1]["index"] == len(route["points"])
     assert pins["route"]["arrived_at"] == route["arrived_at"]
+    inputs = pins["route"]["inputs"]
+    assert inputs["starts_at"] == START_AT
+    assert inputs["conditions"] == CONDITIONS
+    assert inputs["cell_nm"] == 0.1
+    assert inputs["max_steps"] == 200
+
+    document = client.get(f"/v1/runs/{saved['run_id']}/export")
+    assert document.status_code == 200
+    imported = client.post(f"/v1/legs/{leg_id}/runs/import", json=document.json())
+    assert imported.status_code == 201, imported.text
+    assert client.get(f"/v1/runs/{imported.json()['id']}").json()["pins"] == pins
 
 
 def test_a_named_route_is_saved_under_its_name(client: TestClient) -> None:
@@ -229,6 +240,47 @@ def test_a_fetched_series_routes_on_the_field_it_describes(client: TestClient) -
     route = response.json()["route"]
     assert "forecast series" in route["field"]
     assert any(warning.startswith("conditions: Open-Meteo HRRR") for warning in route["warnings"])
+
+
+def test_a_posted_series_is_pinned_hour_by_hour(client: TestClient) -> None:
+    """A replay must not fetch the forecast again: the run carries the hours it read."""
+    leg_id, boat, polars, course = _setup(client)
+    response = _route(
+        client,
+        leg_id,
+        _payload(
+            course_id=course["id"],
+            boat_id=boat["id"],
+            polars_id=polars["id"],
+            conditions_series={
+                "wind": [
+                    {"at": START_AT, "from_deg": 0.0, "knots": 10.0},
+                    {"at": "2026-11-07T18:00:00Z", "from_deg": 0.0, "knots": 14.0},
+                ],
+                "current": [
+                    {"at": START_AT, "set_deg": 90.0, "drift_knots": 0.0},
+                    {"at": "2026-11-07T18:00:00Z", "set_deg": 90.0, "drift_knots": 0.0},
+                ],
+            },
+            conditions_source={
+                "source": "Open-Meteo HRRR",
+                "mode": "forecast",
+                "retrieved_at": START_AT,
+                "resolution_km": 3.0,
+            },
+        ),
+    )
+    assert response.status_code == 201, response.text
+    run = client.get(f"/v1/runs/{response.json()['run_id']}")
+    inputs = run.json()["pins"]["route"]["inputs"]
+    assert inputs["starts_at"] == START_AT
+    assert inputs["conditions_series"]["wind"] == [
+        {"at": START_AT, "from_deg": 0.0, "knots": 10.0},
+        {"at": "2026-11-07T18:00:00Z", "from_deg": 0.0, "knots": 14.0},
+    ]
+    assert inputs["conditions_series"]["current"][1]["drift_knots"] == 0.0
+    assert inputs["conditions_source"]["source"] == "Open-Meteo HRRR"
+    assert inputs["conditions_source"]["retrieved_at"] == START_AT
 
 
 def test_a_series_without_its_provenance_is_refused(client: TestClient) -> None:

@@ -15,9 +15,12 @@ first frontier to reach the finish gives the route: the chain of positions back 
 carrying the heading, true wind angle and speed that put it there.
 
 `POST /v1/legs/<leg>/routes` runs it between the first and the last mark of a confirmed course and
-saves the answer as a run whose `pins` carry the grid, the path and every warning, so the inputs and
-the result stay together and reproduce. A course with marks in between gets a warning naming them:
-solving a leg through every mark in order is SCRUM-644.
+saves the answer as a run whose `pins` carry the grid, the path and every warning, so the result and
+the inputs stay together. Its `route.inputs` block is the other half: the start moment, the wind and
+current vector, the search settings, and a posted series hour by hour with its provenance — because a
+prose description of the weather is not a number a replay can use, and fetching the series again would
+answer from a forecast that has moved since. A course with marks in between gets a warning naming
+them: solving a leg through every mark in order is SCRUM-644.
 
 ## The four decisions
 
