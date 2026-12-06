@@ -274,6 +274,41 @@ writes down must name sails the boat carries — a rule naming a `Code zero` it 
 refused by name, listing the inventory — while the class default is filtered down to the sails
 on board, so a boat without kites still plans. Names are compared, not sail types.
 
+## The isochrone router
+
+`app/routing.py` answers a different question from the evaluator: not "when would this track
+arrive" but "where should the boat sail". From the start mark it holds a frontier of positions that
+share one instant and, for each, tries every heading within 90° of the bearing to the finish. A
+candidate moves along the vector sum of the polar's boatspeed at that heading's TWA and the current
+at that place and hour, so the line bends into a fair current and out of a foul one. The first
+frontier to reach the finish is the route, rebuilt through each node's parent, and every point keeps
+the heading, angles and speeds that put it there.
+
+Three promises, not details:
+
+- **Determinism.** No wall clock and no randomness: headings are generated centre first, one node per
+  coarse cell for the whole search, and a tie goes to the first generated. The same inputs give the
+  same route, which is what makes a stored run reproducible.
+- **The grid is the answer.** Positions collapse into cells of `cell_nm` (0.1 NM by default) and the
+  search tries headings `heading_step_deg` (15°) apart; both are in the request, both are in the
+  route's warnings, and a finer grid is a different answer rather than a better one. The cell rule
+  keeps the frontier a wavefront instead of a filled disc; time dominance at full resolution and the
+  20 NM budget are SCRUM-643, and the step and evaluation caps name that ticket when they are hit.
+- **The field is held over the course.** `HeldField` is one reading everywhere; `SeriesField` samples
+  a fetched forecast in time but not in place, and both say which they are, in `field` and in the
+  warnings. No gridded wind or current product is built yet.
+
+`POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, routes between
+the course's first and last mark, and stores the answer as a run whose `pins` carry the grid, the
+path and every warning. A course with marks in between gets a warning naming them: solving a leg
+through every mark in order, with a sail per leg, is SCRUM-644. The router does not check legality —
+land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
+validation route — and it does not plan: the plan walks the posted course mark to mark.
+
+Not verified: no route has been compared with a sailed track, which is the replay SCRUM-607 would
+add, and the router is exercised on a flat polar and synthetic bands rather than on the class polar
+over a real course.
+
 ## Exports
 
 `app/exports.py` renders a plan as GPX 1.1 (`POST /v1/legs/<leg>/plans/gpx`) or CSV
