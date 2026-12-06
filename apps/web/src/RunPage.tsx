@@ -2,7 +2,7 @@
 // track. It owns the one request body a plan is made from, so the JSON, the GPX and the CSV that
 // leave this page are the same plan — the exports re-post the body that produced the screen.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   type Boat,
@@ -33,14 +33,34 @@ import { CourseMap } from "./CourseMap";
 import { CoursePanel } from "./CoursePanel";
 import { IntakePanel, type PickedPoint } from "./IntakePanel";
 import { type ExportFormat, Schedule } from "./Schedule";
-import { addWaypoint, courseDistanceNm, labels, moveWaypoint, sampleCourse, toMarks, type Waypoint } from "./waypoints";
+import { type Units, convertLength, inMetres, inUnits, lengthUnit } from "./settings";
+import {
+  addWaypoint,
+  courseDistanceNm,
+  labels,
+  moveWaypoint,
+  sampleCourse,
+  toMarks,
+  type Waypoint,
+} from "./waypoints";
 
 type BoatForm = { name: string; loa: string; beam: string; draft: string };
 type RaceForm = { name: string; date: string; leg: string };
 
 const DEFAULT_BOAT: BoatForm = { name: "J/120", loa: "12.09", beam: "3.65", draft: "2.13" };
 
-export function RunPage() {
+/** The class boat's metres as the form reads them: feet when the page is set to feet. */
+function boatFormIn(units: Units): BoatForm {
+  const field = (metres: string) => inUnits(Number(metres), units).toFixed(2);
+  return {
+    name: DEFAULT_BOAT.name,
+    loa: field(DEFAULT_BOAT.loa),
+    beam: field(DEFAULT_BOAT.beam),
+    draft: field(DEFAULT_BOAT.draft),
+  };
+}
+
+export function RunPage({ units = "metric" }: { units?: Units }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
   const [polars, setPolars] = useState<PolarSet[]>([]);
@@ -68,7 +88,24 @@ export function RunPage() {
   const [pickingIndex, setPickingIndex] = useState<number | null>(null);
   const [picked, setPicked] = useState<PickedPoint | null>(null);
 
-  const [boatForm, setBoatForm] = useState<BoatForm>(DEFAULT_BOAT);
+  const [boatForm, setBoatForm] = useState<BoatForm>(() => boatFormIn(units));
+
+  // The form is typed in the page's unit, so a change of unit converts what is already on screen
+  // rather than leaving a metre value under a foot label.
+  const previousUnits = useRef<Units>(units);
+  useEffect(() => {
+    const from = previousUnits.current;
+    if (from === units) {
+      return;
+    }
+    previousUnits.current = units;
+    setBoatForm((form) => ({
+      ...form,
+      loa: convertLength(form.loa, from, units),
+      beam: convertLength(form.beam, from, units),
+      draft: convertLength(form.draft, from, units),
+    }));
+  }, [units]);
   const [raceForm, setRaceForm] = useState<RaceForm>({
     name: "Puget Sound race",
     date: new Date().toISOString().slice(0, 10),
@@ -127,9 +164,9 @@ export function RunPage() {
     act(async () => {
       const created = await postJson<Boat>("/api/v1/boats", {
         name: boatForm.name.trim() || DEFAULT_BOAT.name,
-        loa_m: Number(boatForm.loa),
-        beam_m: Number(boatForm.beam),
-        draft_m: Number(boatForm.draft),
+        loa_m: inMetres(Number(boatForm.loa), units),
+        beam_m: inMetres(Number(boatForm.beam), units),
+        draft_m: inMetres(Number(boatForm.draft), units),
       });
       setBoats([created]);
       setBoatId(created.id);
@@ -297,7 +334,7 @@ export function RunPage() {
               />
             </label>
             <label>
-              LOA, m
+              LOA, {lengthUnit(units)}
               <input
                 type="number"
                 step="0.01"
@@ -306,7 +343,7 @@ export function RunPage() {
               />
             </label>
             <label>
-              Beam, m
+              Beam, {lengthUnit(units)}
               <input
                 type="number"
                 step="0.01"
@@ -315,7 +352,7 @@ export function RunPage() {
               />
             </label>
             <label>
-              Draft, m
+              Draft, {lengthUnit(units)}
               <input
                 type="number"
                 step="0.01"

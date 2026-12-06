@@ -459,6 +459,11 @@ different course from the table above it. The course is drawn mark by mark on th
 `waypoints.ts`, under the same padding rule the server uses, and a plan posts a new `verified`
 course rather than mutating one — the audit trail is the version history.
 
+The masthead's settings gear opens one dialog of display choices, kept in `localStorage` rather
+than on the server: its first setting reads the boat's hull lengths in feet or metres
+(`settings.ts`), and a length typed in feet is posted to the API in metres either way. Course
+and schedule distances stay in nautical miles and do not follow it.
+
 The SI/NOR pane above the course table is the other way a course arrives: the prompt and the JSON a
 chat returned are pasted in, every mark is listed beside the SI/NOR sentence that named it, and a
 mark the document left blank reads "not placed" until the crew types a chart position and a rounding

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
@@ -11,6 +11,8 @@ beforeEach(() => {
     "fetch",
     vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as Response),
   );
+  // The stored choice outlives a test otherwise, and the next one opens on the wrong unit.
+  window.localStorage.clear();
 });
 
 afterEach(() => {
@@ -69,5 +71,38 @@ describe("App", () => {
 
     expect(screen.getByTestId("build-version")).toHaveTextContent(APP_VERSION);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
+  });
+
+  it("puts the settings gear in the masthead and keeps the unit chosen", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+    const dialog = screen.getByRole("dialog", { name: /settings/i });
+    expect(within(dialog).getByRole("radio", { name: /metres/i })).toBeChecked();
+
+    fireEvent.click(within(dialog).getByRole("radio", { name: /feet/i }));
+    expect(within(dialog).getByRole("radio", { name: /feet/i })).toBeChecked();
+    expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
+      '{"units":"imperial"}',
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+  });
+
+  it("closes the settings dialog from its Close button and the backdrop", async () => {
+    render(<App />);
+    await screen.findByTestId("create-boat");
+
+    fireEvent.click(screen.getByTestId("open-settings"));
+    const dialog = screen.getByRole("dialog", { name: /settings/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+
+    fireEvent.click(screen.getByTestId("open-settings"));
+    fireEvent.click(screen.getByTestId("settings-backdrop"));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
   });
 });
