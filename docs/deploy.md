@@ -165,8 +165,8 @@ Every setting on that list is a decision, not a default:
 - **`--timeout=900`** — `/v1/legs/<leg>/routes` solves inside the request, and the 300 s default is
   not enough for a long horizon. Past 900 s the solve has to become a job.
 - **`--memory=1Gi`** — PDF rendering and the isochrone frontier are not a 128 MiB workload.
-- **`--allow-unauthenticated`** — the access control is the unlisted URL plus the limits in
-  SCRUM-667; there is no sign-in to offer.
+- **`--allow-unauthenticated`** — the access control is the unlisted URL plus the plan limits
+  below; there is no sign-in to offer.
 
 The URL is the deploy's output, or:
 
@@ -235,7 +235,14 @@ someone is planning. The numbers to keep in mind, at `us-central1` list prices:
   deploy above are run by hand.
 - **A custom hostname.** Cloud Run domain mappings do not list `us-west1`, and version 1 does not
   need a name: the service URL is the unlisted URL.
-- **Rate limits and the daily run cap.** They are SCRUM-667, and they need a counter that survives
-  a revision. Until they land, the URL itself is the only gate.
+- **Limits on anything but a plan.** `app/limits.py` bounds the plan route today:
+  `PLAN_REQUESTS_PER_MINUTE` (6) for one address in one minute and `PLAN_RUNS_PER_DAY` (100) across
+  every address in a UTC day, each refused as a 429 that names the setting and the wait to the next
+  minute or the next midnight in `Retry-After`; `PLAN_MAX_MARKS` (500) refuses a larger course as a
+  422 with its count, on every route that plans or exports through `_plan_for`. The counts are rows
+  in `plan_requests`, so a new revision starts with the rows the previous one left rather than a
+  fresh day. SCRUM-667 still tracks the rest of its scope: the same per-address gate on the route
+  endpoint, the exports and the paid extraction path, a maximum body size for an uploaded polar and
+  for an SI/NOR document, and headers that report the allowance left.
 - **A second instance, or any background write.** `--max-instances=1` is the shape, not a setting to
   raise: see ADR 0002 for what would have to change first.
