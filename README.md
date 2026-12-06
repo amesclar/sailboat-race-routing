@@ -196,7 +196,7 @@ still match their source.
 | Lint and format | `uv --directory apps/api run ruff check .` and `uv --directory apps/api run ruff format --check .` | `npm --prefix apps/web run lint` |
 | Types | `uv --directory apps/api run mypy .` | `npm --prefix apps/web run typecheck` |
 | Test | `uv --directory apps/api run pytest --cov=app --cov-report=term-missing --cov-fail-under=100` | `npm --prefix apps/web run test:coverage` |
-| Vendored tools | `uv --directory apps/api run pytest feedback`, and `python3 scripts/tools.py check` (network, CI only) | — |
+| Vendored tools | `uv --directory apps/api run pytest feedback` and `python3 -m unittest discover -s scripts/tests`; `python3 scripts/tools.py check` refetches the tagged files (network, CI only) | — |
 | Audit | `uv --directory apps/api run pip-audit` | `npm --prefix apps/web audit --audit-level=high` |
 
 The API's coverage floor is 100 %, its measured baseline, and it only ratchets up. There is **no

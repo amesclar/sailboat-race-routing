@@ -1,205 +1,137 @@
 {
-  "copyable-version:copyable_version/src/VersionBadge.test.tsx": {
-    "dest": "apps/web/src/vendor/copyable_version/VersionBadge.test.tsx",
-    "path": "copyable_version/src/VersionBadge.test.tsx",
-    "repo": "amesclar/repo-tools",
-    "sha256": "a235b9c8e0dec505d83144621991dcf39e7db239564094ff5b306516f149b7c0",
-    "tag": "copyable-version-v0.1.0"
-  },
-  "copyable-version:copyable_version/src/VersionBadge.tsx": {
-    "dest": "apps/web/src/vendor/copyable_version/VersionBadge.tsx",
-    "path": "copyable_version/src/VersionBadge.tsx",
-    "repo": "amesclar/repo-tools",
-    "sha256": "ff8199f4cf8e0ffe73aad20d7597c5ce51499017f08e9d0d0223eb287ac37308",
-    "tag": "copyable-version-v0.1.0"
-  },
-  "copyable-version:copyable_version/src/report.test.ts": {
-    "dest": "apps/web/src/vendor/copyable_version/report.test.ts",
-    "path": "copyable_version/src/report.test.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "0c8fcaeda4c5235eb48fa307b38276ab368df56556469327d643096ccb540d50",
-    "tag": "copyable-version-v0.1.0"
-  },
-  "copyable-version:copyable_version/src/report.ts": {
-    "dest": "apps/web/src/vendor/copyable_version/report.ts",
-    "path": "copyable_version/src/report.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "c2ea76e2621dc4620b3e1ad7cfe57876346056a424585884dbac2d3c4545d741",
-    "tag": "copyable-version-v0.1.0"
-  },
-  "copyable-version:copyable_version/src/types.ts": {
-    "dest": "apps/web/src/vendor/copyable_version/types.ts",
-    "path": "copyable_version/src/types.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "7e70be04a31b64c6888e5407fd53bc21f819284951c42ca6227f6cb31baed066",
-    "tag": "copyable-version-v0.1.0"
-  },
-  "feedback:feedback/README.md": {
-    "dest": "apps/api/feedback/README.md",
-    "path": "feedback/README.md",
-    "repo": "amesclar/repo-tools",
-    "sha256": "bcdce78bcb84e7373712e267886bf9555f8bbff78e53f2ef6adec3d526217818",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/__init__.py": {
-    "dest": "apps/api/feedback/api/__init__.py",
-    "path": "feedback/api/__init__.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "26d0e3dafa9c98aaa054ab7ed0ec52a7cb08376d122c8af5a7e6202bc7182fca",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/attachments.py": {
-    "dest": "apps/api/feedback/api/attachments.py",
-    "path": "feedback/api/attachments.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "11b2c2e2215ac4e30ba8f760874deea299ba2da35bd9f3375d0d66a706edd356",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/config.py": {
-    "dest": "apps/api/feedback/api/config.py",
-    "path": "feedback/api/config.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "1dfaa27ee7d1841f7c8db967cf2f972d7ecfabf77d288801978395995afd1ea5",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/jira.py": {
-    "dest": "apps/api/feedback/api/jira.py",
-    "path": "feedback/api/jira.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "90d7c6b520c456c15f242741f936d1abd81f9106b242fd705f38926ea310c866",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/limiter.py": {
-    "dest": "apps/api/feedback/api/limiter.py",
-    "path": "feedback/api/limiter.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "870add957abcd05a486b9cf0ab791d2813795fc3c04238d5795e2916d1462d55",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/net.py": {
-    "dest": "apps/api/feedback/api/net.py",
-    "path": "feedback/api/net.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "6d5c945a96331216e89defcdb618246e2cc779513f569c3b193c875130c8468c",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/requirements-dev.txt": {
-    "dest": "apps/api/feedback/api/requirements-dev.txt",
-    "path": "feedback/api/requirements-dev.txt",
-    "repo": "amesclar/repo-tools",
-    "sha256": "494d1eab58d5a2e4cca2f2b51d1f306213dce716d3779dcc46eadcc632580a87",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/requirements.txt": {
-    "dest": "apps/api/feedback/api/requirements.txt",
-    "path": "feedback/api/requirements.txt",
-    "repo": "amesclar/repo-tools",
-    "sha256": "394f9768d98523ec5a22889a64b709508c33d57b3843030c867f1bbc7557a40f",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/router.py": {
-    "dest": "apps/api/feedback/api/router.py",
-    "path": "feedback/api/router.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "c3639d68def4e6b9a2e0302b73caab1cf9d1ed2a19bad4f83f7214b3b54aca35",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/tests/conftest.py": {
-    "dest": "apps/api/feedback/api/tests/conftest.py",
-    "path": "feedback/api/tests/conftest.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "255793d3306eb0d4907ed775977f64a74c20e3d4705e1aa7bcbdf58b7da54f16",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/tests/test_attachments.py": {
-    "dest": "apps/api/feedback/api/tests/test_attachments.py",
-    "path": "feedback/api/tests/test_attachments.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "f3a07fe8851550cd2da7b50b9cf98c964b5942d35607a7c2126a2c4fb55acc80",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/tests/test_limiter.py": {
-    "dest": "apps/api/feedback/api/tests/test_limiter.py",
-    "path": "feedback/api/tests/test_limiter.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "b2edc912a765eaa9489fb71911eb96d3485c7a8e3fc9eb6b02839a93c69b2e7a",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/tests/test_net.py": {
-    "dest": "apps/api/feedback/api/tests/test_net.py",
-    "path": "feedback/api/tests/test_net.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "f350c53430ac068f51444f895fb081a4dd3329c27ecacc4ca34d8dd4d93a9acf",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/api/tests/test_router.py": {
-    "dest": "apps/api/feedback/api/tests/test_router.py",
-    "path": "feedback/api/tests/test_router.py",
-    "repo": "amesclar/repo-tools",
-    "sha256": "c26752a4ac42dda6ef02f4a1f6509fb7cf711af1b77efeb7ce15af0ae6eec3ea",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/FeedbackButton.tsx": {
-    "dest": "apps/web/src/vendor/feedback/FeedbackButton.tsx",
-    "path": "feedback/web/src/FeedbackButton.tsx",
-    "repo": "amesclar/repo-tools",
-    "sha256": "f15e6b7689214f2c7579b3caf72f1345e9de0d85524887dab50e8634374ac269",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/FeedbackDialog.test.tsx": {
-    "dest": "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx",
-    "path": "feedback/web/src/FeedbackDialog.test.tsx",
-    "repo": "amesclar/repo-tools",
-    "sha256": "0ff71dd3ff37832291904981a4a84ad7b976b9bae947048c26623f781dc99556",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/FeedbackDialog.tsx": {
-    "dest": "apps/web/src/vendor/feedback/FeedbackDialog.tsx",
-    "path": "feedback/web/src/FeedbackDialog.tsx",
-    "repo": "amesclar/repo-tools",
-    "sha256": "8fa7828032457baa3463a6a0bec2ab4717f4aee123420e3acbcae3055ca22b3a",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/api.test.ts": {
-    "dest": "apps/web/src/vendor/feedback/api.test.ts",
-    "path": "feedback/web/src/api.test.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "4b9c1e45420c2f10d2cc0194898967a39bcb1151e126a4a3f5045428f6923449",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/api.ts": {
-    "dest": "apps/web/src/vendor/feedback/api.ts",
-    "path": "feedback/web/src/api.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "7c9e8352f11f7e03006ccc0eaf1ff499ad625adc0318a18982edce2a5d824c1f",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/attachments.test.ts": {
-    "dest": "apps/web/src/vendor/feedback/attachments.test.ts",
-    "path": "feedback/web/src/attachments.test.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "2865a11e72c63f213db5fe7b887b5045849d92412964514c63ea34e6dcbbba3f",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/attachments.ts": {
-    "dest": "apps/web/src/vendor/feedback/attachments.ts",
-    "path": "feedback/web/src/attachments.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "b0ab80db3fc1dcba23b7ea35ae018b6d8bea602b5496198969e060d1c4542a9c",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/report.test.ts": {
-    "dest": "apps/web/src/vendor/feedback/report.test.ts",
-    "path": "feedback/web/src/report.test.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "d4aaeea8e31da26cfd6ff24894c81e4a961558fda37c83e1aa6dd0d90c68b8ab",
-    "tag": "feedback-v0.1.0"
-  },
-  "feedback:feedback/web/src/report.ts": {
-    "dest": "apps/web/src/vendor/feedback/report.ts",
-    "path": "feedback/web/src/report.ts",
-    "repo": "amesclar/repo-tools",
-    "sha256": "dfcca75e776fdb1f9c6d6bd796b6065d700a171cb6aeab4a76ef39fd0fbbed80",
-    "tag": "feedback-v0.1.0"
+  "groups": {
+    "chart-render": {
+      "files": {},
+      "repo": "amesclar/wind-map",
+      "tag": "chart-render-v0.1.0"
+    },
+    "copyable-version": {
+      "files": {
+        "apps/web/src/vendor/copyable_version/VersionBadge.test.tsx": {
+          "path": "copyable_version/src/VersionBadge.test.tsx",
+          "sha256": "a235b9c8e0dec505d83144621991dcf39e7db239564094ff5b306516f149b7c0"
+        },
+        "apps/web/src/vendor/copyable_version/VersionBadge.tsx": {
+          "path": "copyable_version/src/VersionBadge.tsx",
+          "sha256": "ff8199f4cf8e0ffe73aad20d7597c5ce51499017f08e9d0d0223eb287ac37308"
+        },
+        "apps/web/src/vendor/copyable_version/report.test.ts": {
+          "path": "copyable_version/src/report.test.ts",
+          "sha256": "0c8fcaeda4c5235eb48fa307b38276ab368df56556469327d643096ccb540d50"
+        },
+        "apps/web/src/vendor/copyable_version/report.ts": {
+          "path": "copyable_version/src/report.ts",
+          "sha256": "c2ea76e2621dc4620b3e1ad7cfe57876346056a424585884dbac2d3c4545d741"
+        },
+        "apps/web/src/vendor/copyable_version/types.ts": {
+          "path": "copyable_version/src/types.ts",
+          "sha256": "7e70be04a31b64c6888e5407fd53bc21f819284951c42ca6227f6cb31baed066"
+        }
+      },
+      "repo": "amesclar/repo-tools",
+      "tag": "copyable-version-v0.1.0"
+    },
+    "feedback": {
+      "files": {
+        "apps/api/feedback/README.md": {
+          "path": "feedback/README.md",
+          "sha256": "bcdce78bcb84e7373712e267886bf9555f8bbff78e53f2ef6adec3d526217818"
+        },
+        "apps/api/feedback/api/__init__.py": {
+          "path": "feedback/api/__init__.py",
+          "sha256": "26d0e3dafa9c98aaa054ab7ed0ec52a7cb08376d122c8af5a7e6202bc7182fca"
+        },
+        "apps/api/feedback/api/attachments.py": {
+          "path": "feedback/api/attachments.py",
+          "sha256": "11b2c2e2215ac4e30ba8f760874deea299ba2da35bd9f3375d0d66a706edd356"
+        },
+        "apps/api/feedback/api/config.py": {
+          "path": "feedback/api/config.py",
+          "sha256": "1dfaa27ee7d1841f7c8db967cf2f972d7ecfabf77d288801978395995afd1ea5"
+        },
+        "apps/api/feedback/api/jira.py": {
+          "path": "feedback/api/jira.py",
+          "sha256": "90d7c6b520c456c15f242741f936d1abd81f9106b242fd705f38926ea310c866"
+        },
+        "apps/api/feedback/api/limiter.py": {
+          "path": "feedback/api/limiter.py",
+          "sha256": "870add957abcd05a486b9cf0ab791d2813795fc3c04238d5795e2916d1462d55"
+        },
+        "apps/api/feedback/api/net.py": {
+          "path": "feedback/api/net.py",
+          "sha256": "6d5c945a96331216e89defcdb618246e2cc779513f569c3b193c875130c8468c"
+        },
+        "apps/api/feedback/api/requirements-dev.txt": {
+          "path": "feedback/api/requirements-dev.txt",
+          "sha256": "494d1eab58d5a2e4cca2f2b51d1f306213dce716d3779dcc46eadcc632580a87"
+        },
+        "apps/api/feedback/api/requirements.txt": {
+          "path": "feedback/api/requirements.txt",
+          "sha256": "394f9768d98523ec5a22889a64b709508c33d57b3843030c867f1bbc7557a40f"
+        },
+        "apps/api/feedback/api/router.py": {
+          "path": "feedback/api/router.py",
+          "sha256": "c3639d68def4e6b9a2e0302b73caab1cf9d1ed2a19bad4f83f7214b3b54aca35"
+        },
+        "apps/api/feedback/api/tests/conftest.py": {
+          "path": "feedback/api/tests/conftest.py",
+          "sha256": "255793d3306eb0d4907ed775977f64a74c20e3d4705e1aa7bcbdf58b7da54f16"
+        },
+        "apps/api/feedback/api/tests/test_attachments.py": {
+          "path": "feedback/api/tests/test_attachments.py",
+          "sha256": "f3a07fe8851550cd2da7b50b9cf98c964b5942d35607a7c2126a2c4fb55acc80"
+        },
+        "apps/api/feedback/api/tests/test_limiter.py": {
+          "path": "feedback/api/tests/test_limiter.py",
+          "sha256": "b2edc912a765eaa9489fb71911eb96d3485c7a8e3fc9eb6b02839a93c69b2e7a"
+        },
+        "apps/api/feedback/api/tests/test_net.py": {
+          "path": "feedback/api/tests/test_net.py",
+          "sha256": "f350c53430ac068f51444f895fb081a4dd3329c27ecacc4ca34d8dd4d93a9acf"
+        },
+        "apps/api/feedback/api/tests/test_router.py": {
+          "path": "feedback/api/tests/test_router.py",
+          "sha256": "c26752a4ac42dda6ef02f4a1f6509fb7cf711af1b77efeb7ce15af0ae6eec3ea"
+        },
+        "apps/web/src/vendor/feedback/FeedbackButton.tsx": {
+          "path": "feedback/web/src/FeedbackButton.tsx",
+          "sha256": "f15e6b7689214f2c7579b3caf72f1345e9de0d85524887dab50e8634374ac269"
+        },
+        "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx": {
+          "path": "feedback/web/src/FeedbackDialog.test.tsx",
+          "sha256": "0ff71dd3ff37832291904981a4a84ad7b976b9bae947048c26623f781dc99556"
+        },
+        "apps/web/src/vendor/feedback/FeedbackDialog.tsx": {
+          "path": "feedback/web/src/FeedbackDialog.tsx",
+          "sha256": "8fa7828032457baa3463a6a0bec2ab4717f4aee123420e3acbcae3055ca22b3a"
+        },
+        "apps/web/src/vendor/feedback/api.test.ts": {
+          "path": "feedback/web/src/api.test.ts",
+          "sha256": "4b9c1e45420c2f10d2cc0194898967a39bcb1151e126a4a3f5045428f6923449"
+        },
+        "apps/web/src/vendor/feedback/api.ts": {
+          "path": "feedback/web/src/api.ts",
+          "sha256": "7c9e8352f11f7e03006ccc0eaf1ff499ad625adc0318a18982edce2a5d824c1f"
+        },
+        "apps/web/src/vendor/feedback/attachments.test.ts": {
+          "path": "feedback/web/src/attachments.test.ts",
+          "sha256": "2865a11e72c63f213db5fe7b887b5045849d92412964514c63ea34e6dcbbba3f"
+        },
+        "apps/web/src/vendor/feedback/attachments.ts": {
+          "path": "feedback/web/src/attachments.ts",
+          "sha256": "b0ab80db3fc1dcba23b7ea35ae018b6d8bea602b5496198969e060d1c4542a9c"
+        },
+        "apps/web/src/vendor/feedback/report.test.ts": {
+          "path": "feedback/web/src/report.test.ts",
+          "sha256": "d4aaeea8e31da26cfd6ff24894c81e4a961558fda37c83e1aa6dd0d90c68b8ab"
+        },
+        "apps/web/src/vendor/feedback/report.ts": {
+          "path": "feedback/web/src/report.ts",
+          "sha256": "dfcca75e776fdb1f9c6d6bd796b6065d700a171cb6aeab4a76ef39fd0fbbed80"
+        }
+      },
+      "repo": "amesclar/repo-tools",
+      "tag": "feedback-v0.1.0"
+    }
   }
 }

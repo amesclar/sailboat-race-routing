@@ -447,13 +447,22 @@ ones are `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and `JIRA_FEEDBACK_PROJ
 (the labels, the hourly caps, the attachment sizes, `JIRA_TIMEOUT_SECONDS`, `TRUSTED_PROXY_HOPS`) are
 documented in `apps/api/feedback/README.md`, which travels with the copy.
 
-The copy is a pin, not a convenience. `tools.lock` names every copied file with its tag, its path in
-repo-tools and the sha256 of the bytes, and `python3 scripts/tools.py check` — the `tools pin` job —
-refetches each tagged file and fails when the copy differs. A fix belongs upstream with a new tag and a
-bump pull request that refreshes the hash; patching the copy is the failure this replaces, and hash drift
-is what makes it visible. The copy's own suite runs as `uv --directory apps/api run pytest feedback`, in
-the `feedback tests` job and in `./dev verify`, beside the application's 100 % gate, which does not reach
-into a vendored package.
+The copy is a pin, not a convenience. `tools.lock` groups every copied file by the repository and tag
+it came from: each group names its `repo` and `tag`, and each row gives the file's `dest` here, its
+`path` in that repository and the sha256 of the bytes. `python3 scripts/tools.py check` — the
+`tools pin` job — refetches each tagged file and fails when the copy differs. A fix belongs upstream
+with a new tag and a bump pull request that refreshes the hash; patching the copy is the failure this
+replaces, and hash drift is what makes it visible. Adding the next vendored module is a row in the lock
+rather than a change to the script, and a set from a second repository is its own group: the
+`chart-render` group names `amesclar/wind-map` at its tag, and SCRUM-697 fills it when the four pure
+modules move into `packages/chart-render` (SCRUM-700).
+
+The half that needs no network is a test. `python3 -m unittest discover -s scripts/tests` fails when a
+copy is not its pin, when a copy is missing, when the tag no longer hashes to the pin and when the lock
+does not have the shape the script reads; it runs in the `tools tests` job and in `./dev verify`, so
+drift is caught before a push as well as in CI. The copy's own suite still runs as
+`uv --directory apps/api run pytest feedback`, in the `feedback tests` job and in `./dev verify`,
+beside the application's 100 % gate, which does not reach into a vendored package.
 
 Two settings stand the copy aside rather than restyle it: `feedback` keeps a Python 3.9 floor and
 annotates with `# type:` comments, so `[tool.ruff] extend-exclude` keeps a `py312`-targeted lint at 100
