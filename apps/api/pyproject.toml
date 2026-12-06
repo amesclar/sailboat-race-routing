@@ -43,6 +43,9 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ANN"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# `scripts/` is a folder of standalone scripts, not a package. Without explicit bases `mypy .`
+# finds `scripts/backup.py` both as `backup` and as `scripts.backup` and checks nothing at all.
+explicit_package_bases = true
 
 # Reportlab ships no type information; the calls are checked against its documented signatures in
 # the tests, which read the rendered PDF back rather than trusting a stub.
