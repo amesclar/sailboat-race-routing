@@ -11,6 +11,11 @@ that is fast and a route that is allowed are two different questions.
 
 A course with marks between the first and the last gets a warning naming them, because this does not
 visit them: solving a leg through every mark in order is SCRUM-644.
+
+The run's `pins` carry the inputs as numbers beside the answer — the start moment, the wind and
+current vector, the search settings, and a posted series hour by hour with its provenance — so the
+same route can be planned again from the saved run, rather than from a forecast that has moved
+since.
 """
 
 from __future__ import annotations
@@ -52,13 +57,14 @@ def _route_out(result: Route, *, warnings: list[str]) -> RouteOut:
     )
 
 
-def _route_pins(result: Route) -> dict[str, object]:
-    """What a saved route is reproducible from: the grid it was found on and the path itself.
+def _route_pins(result: Route, inputs: dict[str, object]) -> dict[str, object]:
+    """What a saved route is reproducible from: the inputs, the grid and the path itself.
 
     Times go out through `format_time`, the same formatter the GPX and the CSV use, so a run read
     back cannot disagree with the file printed from it about when a point was reached.
     """
     return {
+        "inputs": inputs,
         "field": result.field,
         "steps": result.steps,
         "candidates": result.candidates,
@@ -84,6 +90,42 @@ def _route_pins(result: Route) -> dict[str, object]:
         ],
         "warnings": list(result.warnings),
     }
+
+
+def _route_inputs(payload: RouteIn) -> dict[str, object]:
+    """The numbers a route was searched with, so the saved run can be planned again as it was.
+
+    The result describes what the search found; this is what it was given. A posted series is
+    pinned hour by hour rather than by its provenance alone, because fetching it again for a replay
+    would answer from a forecast that has moved since the run was saved.
+    """
+    inputs: dict[str, object] = {
+        "starts_at": format_time(payload.starts_at),
+        "conditions": payload.conditions.model_dump(mode="json"),
+        "step_seconds": payload.step_seconds,
+        "heading_step_deg": payload.heading_step_deg,
+        "max_turn_deg": payload.max_turn_deg,
+        "cell_nm": payload.cell_nm,
+        "max_steps": payload.max_steps,
+    }
+    if payload.conditions_series is not None:
+        inputs["conditions_series"] = {
+            "wind": [
+                {"at": format_time(sample.at), "from_deg": sample.from_deg, "knots": sample.knots}
+                for sample in payload.conditions_series.wind
+            ],
+            "current": [
+                {
+                    "at": format_time(sample.at),
+                    "set_deg": sample.set_deg,
+                    "drift_knots": sample.drift_knots,
+                }
+                for sample in payload.conditions_series.current
+            ],
+        }
+    if payload.conditions_source is not None:
+        inputs["conditions_source"] = payload.conditions_source.model_dump(mode="json")
+    return inputs
 
 
 @router.post(
@@ -150,7 +192,10 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     run = Run(
         name=name,
         leg=leg,
-        pins={**snapshot(boat=boat, polars=polars, course=course), "route": _route_pins(result)},
+        pins={
+            **snapshot(boat=boat, polars=polars, course=course),
+            "route": _route_pins(result, _route_inputs(payload)),
+        },
     )
     session.add(run)
     session.commit()
