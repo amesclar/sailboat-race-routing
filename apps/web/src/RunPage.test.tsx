@@ -5,6 +5,7 @@ import type { Plan } from "./api";
 import { RunPage } from "./RunPage";
 
 const BOAT = { id: 1, name: "J/120" };
+const MARGARET = { id: 2, name: "Margaret II" };
 const POLAR = {
   id: 7,
   name: "J/120 generic",
@@ -307,6 +308,50 @@ describe("RunPage", () => {
     await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
     const body = posted.find((call) => call.url === "/api/v1/boats")?.body as { loa_m: number };
     expect(body.loa_m).toBeCloseTo(12.09, 2);
+  });
+
+  it("lists the saved boats with the class boat first and loads the chosen one", async () => {
+    const { fetchMock } = mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage />);
+
+    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.text)).toEqual(["J/120", "Margaret II"]);
+    expect(select.value).toBe("1");
+
+    fireEvent.change(select, { target: { value: "2" } });
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => String(input) === "/api/v1/boats/2/polar-sets"),
+      ).toBe(true),
+    );
+    expect((select as HTMLSelectElement).value).toBe("2");
+  });
+
+  it("adds a boat from the list, selects it and closes the form", async () => {
+    const created = { id: 9, name: "J/111" };
+    const { posted } = mockApi((method, url) => {
+      if (method === "GET" && url === "/api/v1/boats") return { body: [BOAT] };
+      if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: created };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/9/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: "J/111" } });
+    fireEvent.click(screen.getByTestId("create-boat-run"));
+
+    await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
+    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.text)).toEqual(["J/120", "J/111"]);
+    expect(select.value).toBe("9");
+    expect(screen.queryByTestId("create-boat-run")).toBeNull();
   });
 
 
