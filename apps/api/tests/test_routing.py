@@ -1,0 +1,304 @@
+"""The isochrone frontier: the direct line, a band it enters, a band it avoids, and every refusal.
+
+The polar here is flat — six knots on every heading — on purpose. These tests are about geometry and
+current, and a hull that cares where it points would hide the thing under test behind a tack.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.evaluate import Conditions
+from app.polars import PolarTable
+from app.routing import HeldField, Route, SeriesField, route
+from app.weather import CurrentSample, WindSample, conditions_series
+
+START_AT = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
+
+# Two miles due east along 48°N: 0.05° of longitude is 3' of latitude scaled by cos(48°).
+START = ("Start", 48.0, -122.0)
+FINISH = ("Finish", 48.0, -121.95)
+
+FLAT = PolarTable.from_points(
+    (twa, tws, 6.0) for twa in (45.0, 90.0, 135.0, 180.0) for tws in (5.0, 10.0, 20.0)
+)
+
+# A northerly at 10 knots, no current: the beam reach the detail below is measured on.
+CALM = Conditions(wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0)
+
+
+def candidates_sentence(warnings: tuple[str, ...]) -> int:
+    """How many candidate readings the route says sat outside the polar's grid."""
+    for warning in warnings:
+        if "outside the polar's grid" in warning:
+            return int(warning.split()[0])
+    return 0
+
+
+def _offsets(latitude: float, longitude: float) -> tuple[float, float]:
+    """Northing and easting in nautical miles from the fixture's start, flat over two miles."""
+    return (latitude - 48.0) * 60.0, (longitude + 122.0) * 60.0 * math.cos(math.radians(48.0))
+
+
+@dataclass(frozen=True)
+class Patch:
+    """A current over one rectangle of the course, and slack water outside it.
+
+    The test field the acceptance criteria are written against: a band the route can be tempted by
+    or steered around, with nothing else varying, so what the route did is the only explanation for
+    where it went.
+    """
+
+    set_deg: float
+    drift: float
+    west_nm: float
+    east_nm: float
+    south_nm: float
+    north_nm: float
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
+        """The band's current inside the rectangle, slack water outside it."""
+        northing, easting = _offsets(latitude, longitude)
+        inside = (
+            self.west_nm <= easting <= self.east_nm and self.south_nm <= northing <= self.north_nm
+        )
+        return Conditions(
+            wind_from_deg=CALM.wind_from_deg,
+            wind_knots=CALM.wind_knots,
+            current_set_deg=self.set_deg,
+            current_drift_knots=self.drift if inside else 0.0,
+        )
+
+    def describe(self) -> str:
+        """A test field says it is one; nothing here is a forecast."""
+        return "conditions: a test patch, not a forecast"
+
+
+def test_a_calm_uniform_field_follows_the_direct_line() -> None:
+    """The first acceptance criterion: no current, nothing to gain, so the line is direct."""
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+
+    assert result.points[0].latitude == START[1]
+    assert result.points[-1].latitude == FINISH[1]
+    assert result.points[-1].longitude == pytest.approx(FINISH[2])
+    # The line runs along 48°N, so cross-track deviation is just the northing of each point.
+    worst = max(abs(_offsets(point.latitude, point.longitude)[0]) for point in result.points[1:-1])
+    assert worst < 0.02
+    assert result.distance_nm == pytest.approx(2.007, abs=0.01)
+    # Two miles at six knots is 1204 seconds; the grid's own coarseness is worth a few seconds.
+    assert 1180 < result.duration_seconds < 1230
+    assert result.arrived_at > START_AT
+    assert result.course_kind == "verified"
+
+
+def test_a_favourable_band_pulls_the_route_into_it() -> None:
+    """The second acceptance criterion, the half that pays: the route goes where the water helps."""
+    patch = Patch(set_deg=90.0, drift=2.0, west_nm=0.6, east_nm=1.4, south_nm=0.1, north_nm=0.5)
+    result = route(START, FINISH, FLAT, patch, starts_at=START_AT)
+
+    inside = [
+        point
+        for point in result.points[1:-1]
+        if 0.1 <= _offsets(point.latitude, point.longitude)[0] <= 0.5
+        and 0.6 <= _offsets(point.latitude, point.longitude)[1] <= 1.4
+    ]
+    assert inside, "the route stayed out of a band pushing it towards the finish"
+    calm = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    assert result.duration_seconds < calm.duration_seconds
+    assert result.points[-1].arrived_at < calm.points[-1].arrived_at
+
+
+def test_an_adverse_band_pushes_the_route_around_it() -> None:
+    """The second acceptance criterion, the half that costs: the route refuses the foul water."""
+    patch = Patch(set_deg=270.0, drift=2.0, west_nm=0.6, east_nm=1.4, south_nm=-0.2, north_nm=0.2)
+    result = route(START, FINISH, FLAT, patch, starts_at=START_AT)
+
+    inside = [
+        point
+        for point in result.points[1:-1]
+        if -0.2 <= _offsets(point.latitude, point.longitude)[0] <= 0.2
+        and 0.6 <= _offsets(point.latitude, point.longitude)[1] <= 1.4
+    ]
+    assert not inside, "the route sailed through the band setting against it"
+    # Sailing around it is slower than a calm run and faster than straight through the foul patch.
+    straight_through = 0.8 / 4.0 + 1.2 / 6.0  # hours: 0.8 NM at 4 kn, the rest at 6
+    assert result.duration_seconds < straight_through * 3600
+
+
+def test_the_same_inputs_give_the_same_route() -> None:
+    """The third acceptance criterion: no wall clock, no randomness, the same route twice."""
+    first = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    second = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    assert first == second
+    assert [point.arrived_at for point in first.points] == [
+        point.arrived_at for point in second.points
+    ]
+
+
+def test_every_point_carries_the_reading_that_produced_it() -> None:
+    """A route that cannot say why it bent is a line, not a plan."""
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    for point in result.points:
+        assert point.index >= 1
+        assert point.ground_speed_knots > 0
+        assert 0 <= point.heading_deg < 360
+        assert 0 <= point.twa_deg <= 180
+        assert point.tws_knots == 10.0
+    # A beam reach in a northerly is 90° TWA, and the polar in force is the flat six knots.
+    assert result.points[1].boat_speed_knots == pytest.approx(6.0)
+    # The last leg is the bearing recomputed from the point before it, so it is the same heading
+    # within the trunkation of the coordinates, not to the hundredth of a degree.
+    assert abs(result.points[-1].heading_deg - result.points[-2].heading_deg) < 0.5
+
+
+def test_a_held_field_says_it_is_one_reading() -> None:
+    """The reader must be able to tell a typed vector from a forecast, from the route itself."""
+    held = HeldField(CALM)
+    assert held.at(50.0, -130.0, START_AT) == CALM
+    assert "one reading held over the whole course" in held.describe()
+    result = route(START, FINISH, FLAT, held, starts_at=START_AT)
+    assert result.field == held.describe()
+    assert result.warnings[0] == held.describe()
+
+
+def test_a_series_field_samples_time_but_not_place() -> None:
+    """The second half of the same promise: a series is one point's forecast, and says so."""
+    series = conditions_series(
+        [
+            WindSample(at=START_AT, from_deg=0.0, knots=10.0),
+            WindSample(at=START_AT + timedelta(hours=2), from_deg=0.0, knots=14.0),
+        ],
+        [
+            CurrentSample(at=START_AT, set_deg=90.0, drift_knots=0.0),
+            CurrentSample(at=START_AT + timedelta(hours=2), set_deg=90.0, drift_knots=0.0),
+        ],
+    )
+    field = SeriesField(series)
+    assert field.at(0.0, 0.0, START_AT) == series.at(START_AT)
+    assert "the position is not sampled" in field.describe()
+
+    result = route(START, FINISH, FLAT, field, starts_at=START_AT)
+    assert "forecast series" in result.field
+    assert result.points[0].wind_from_deg == 0.0
+
+
+def test_an_unverified_course_and_a_conditions_note_both_travel_with_the_route() -> None:
+    """A route on a course nobody confirmed must say so, in the same words the plan uses."""
+    result = route(
+        START,
+        FINISH,
+        FLAT,
+        HeldField(CALM),
+        starts_at=START_AT,
+        course_kind="official",
+        conditions_note="conditions: recorded forecast, retrieved 2026-11-07T12:00Z.",
+    )
+    assert result.course_kind == "official"
+    assert any("not verified by the crew" in warning for warning in result.warnings)
+    assert result.warnings[-1].startswith("conditions: recorded forecast")
+    # The grid is part of the answer, not a footnote: a coarser cell is a different route.
+    assert any("NM grid at" in warning for warning in result.warnings)
+
+
+def test_readings_outside_the_polar_are_counted_and_labelled() -> None:
+    """A heading off the table keeps the edge speed and is counted, not hidden."""
+    # Wind from the north and a heading north is 0° TWA: inside the cone, outside this polar.
+    result = route(
+        START,
+        FINISH,
+        FLAT,
+        HeldField(CALM),
+        starts_at=START_AT,
+        max_turn_deg=90.0,
+        heading_step_deg=15.0,
+    )
+    # The count is over the candidates the step evaluated, not over the points the route kept: the
+    # line found here is a beam reach and every point on it is inside the table.
+    assert any("outside the polar's grid" in warning for warning in result.warnings)
+    assert candidates_sentence(result.warnings) > 0
+
+
+def test_a_heading_that_cannot_make_ground_is_refused_and_counted() -> None:
+    """A heading that goes nowhere is dropped and counted rather than given a zero speed."""
+    # Dead downwind this table gives no boatspeed at all, so heading south, with no current to
+    # carry it, is a candidate that cannot move. The route to the east still exists.
+    dead_run = PolarTable.from_points(
+        (twa, tws, 0.0 if twa == 180.0 else 6.0)
+        for twa in (45.0, 90.0, 135.0, 180.0)
+        for tws in (5.0, 10.0, 20.0)
+    )
+    result = route(START, FINISH, dead_run, HeldField(CALM), starts_at=START_AT)
+    assert result.refused >= 1
+    assert any("could not be made good" in warning for warning in result.warnings)
+    assert result.points[-1].longitude == pytest.approx(FINISH[2])
+
+
+def test_a_course_that_cannot_be_linked_at_all_is_refused_by_name() -> None:
+    """No candidate survives, so no route exists: say that rather than return a line."""
+    foul = Conditions(
+        wind_from_deg=0.0, wind_knots=10.0, current_set_deg=270.0, current_drift_knots=6.0
+    )
+    with pytest.raises(ValueError, match="did not reach"):
+        route(
+            START,
+            FINISH,
+            FLAT,
+            HeldField(foul),
+            starts_at=START_AT,
+            max_turn_deg=0.0,
+            max_steps=5,
+        )
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"starts_at": datetime(2026, 11, 7, 16, 0)}, "must carry a timezone"),
+        ({"step_seconds": 0.0}, "between 0 and 3600"),
+        ({"step_seconds": 7200.0}, "between 0 and 3600"),
+        ({"heading_step_deg": 0.0}, "at most 90"),
+        ({"heading_step_deg": 120.0}, "at most 90"),
+        ({"max_turn_deg": 200.0}, "between 0 and 180"),
+        ({"cell_nm": 0.0}, "positive number of nautical miles"),
+        ({"max_steps": 0}, "at least 1"),
+        ({"max_evaluations": 0}, "at least 1"),
+    ],
+)
+def test_search_settings_that_cannot_be_used_are_refused(
+    changes: dict[str, object], message: str
+) -> None:
+    """Every limit is checked before a candidate is evaluated, with the number named."""
+    settings: dict[str, object] = {"starts_at": START_AT, **changes}
+    with pytest.raises(ValueError, match=message):
+        route(START, FINISH, FLAT, HeldField(CALM), **settings)  # type: ignore[arg-type]
+
+
+def test_positions_beyond_the_planar_step_or_identical_are_refused() -> None:
+    """Latitude is scaled by its cosine; at the pole that factor is zero, so it is refused."""
+    with pytest.raises(ValueError, match="not computed beyond"):
+        route(("Start", 85.0, -122.0), FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    with pytest.raises(ValueError, match="outside -180–180"):
+        route(("Start", 48.0, 200.0), FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    with pytest.raises(ValueError, match="are the same position"):
+        route(START, ("Finish", 48.0, -122.0), FLAT, HeldField(CALM), starts_at=START_AT)
+
+
+def test_the_step_and_evaluation_caps_name_the_ticket_that_removes_them() -> None:
+    """A frontier that needs bounding is SCRUM-643's work, and the refusal says so."""
+    with pytest.raises(ValueError, match="SCRUM-643"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, max_steps=1)
+    with pytest.raises(ValueError, match="SCRUM-643"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, max_evaluations=5)
+
+
+def test_a_single_heading_search_still_reaches_a_mark_dead_ahead() -> None:
+    """`max_turn_deg=0` is a legitimate setting: one heading per step, the bearing to the finish."""
+    result: Route = route(
+        START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, max_turn_deg=0.0
+    )
+    assert result.points[-1].longitude == pytest.approx(FINISH[2])
+    assert result.steps >= 1

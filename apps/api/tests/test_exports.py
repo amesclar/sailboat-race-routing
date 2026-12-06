@@ -11,10 +11,12 @@ from app.evaluate import Plan, PlannedLeg
 from app.exports import (
     CSV_COLUMNS,
     MAX_GPX_WAYPOINTS,
+    MAX_ROUTE_POINTS,
     csv_document,
     format_number,
     format_time,
     gpx_document,
+    route_gpx_document,
     waypoint_labels,
 )
 
@@ -159,3 +161,46 @@ def test_a_label_a_plotter_cannot_hold_is_refused(monkeypatch: pytest.MonkeyPatc
             course_name="Day one",
             change_margin=0.02,
         )
+
+
+def test_the_route_gpx_is_a_track_through_its_points() -> None:
+    """The route's file is the line that was solved, not the course the SI published."""
+    document = route_gpx_document(
+        [(48.5, -122.9), (48.55, -122.85), (48.6, -122.8)],
+        name="Sunday route",
+        course_name="Day one",
+        marks=MARKS,
+    )
+    assert document.startswith("<?xml version='1.0' encoding='utf-8'?>")
+    assert document.count("<trkpt ") == 3
+    # The course's marks stay visible even where the route does not pass them.
+    assert document.count("<wpt ") == len(MARKS)
+    # A point on a mark carries its label; a point between marks says which route point it is.
+    assert document.count("<name>WP01</name>") == 2
+    assert "route point 2" in document
+    assert "points: 3" in document
+
+
+def test_the_route_gpx_carries_the_note_it_is_given() -> None:
+    """A file that does not say which line it is invites the wrong one being loaded."""
+    document = route_gpx_document(
+        [(48.5, -122.9), (48.6, -122.8)],
+        name="Sunday route",
+        course_name="Day one",
+        note="the route the planner chose",
+    )
+    assert "the route the planner chose" in document
+    assert "course: Day one" in document
+
+
+def test_a_route_gpx_needs_two_points() -> None:
+    """One point is not a track, and a plotter would draw nothing from it."""
+    with pytest.raises(ValueError, match="at least two positions"):
+        route_gpx_document([(48.5, -122.9)], name="Route", course_name="Day one")
+
+
+def test_a_route_past_the_point_limit_is_refused() -> None:
+    """A track log pasted in whole is refused with the count, not truncated."""
+    positions = [(48.5, -122.9)] * (MAX_ROUTE_POINTS + 1)
+    with pytest.raises(ValueError, match=f"at most {MAX_ROUTE_POINTS} points"):
+        route_gpx_document(positions, name="Route", course_name="Day one")

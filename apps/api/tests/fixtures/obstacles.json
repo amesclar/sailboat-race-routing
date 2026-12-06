@@ -1,0 +1,16 @@
+{
+  "source": "synthetic polygons written for the route-constraint tests; not chart data and not from any nautical publication",
+  "retrieved_at": "2026-12-06T00:00:00Z",
+  "obstacles": [
+    {
+      "name": "Synthetic shoal",
+      "kind": "shoal",
+      "ring": [[48.52, -122.86], [48.52, -122.84], [48.54, -122.84], [48.54, -122.86]]
+    },
+    {
+      "name": "Synthetic range",
+      "kind": "restricted",
+      "ring": [[48.57, -122.83], [48.57, -122.81], [48.59, -122.81], [48.59, -122.83]]
+    }
+  ]
+}

@@ -355,7 +355,7 @@ def evaluate(
         # screen can put one beside its row while the GPX, CSV and JSON keep saying it once.
         warnings.extend(leg_warnings)
         elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
-        arrived = _to_second(cursor + timedelta(seconds=elapsed))
+        arrived = round_to_second(cursor + timedelta(seconds=elapsed))
         legs.append(
             PlannedLeg(
                 index=index,
@@ -402,8 +402,12 @@ def evaluate(
     )
 
 
-def _to_second(moment: datetime) -> datetime:
-    """Round to the nearest second: a schedule is read to the second, not to the microsecond."""
+def round_to_second(moment: datetime) -> datetime:
+    """Round to the nearest second: a schedule is read to the second, not to the microsecond.
+
+    Public because the router rounds its arrival the same way; two roundings a second apart would
+    make the route and the schedule it belongs to disagree about the same mark.
+    """
     return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
 
 

@@ -22,6 +22,7 @@ from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
 from app.exports import csv_document, format_time, gpx_document
+from app.gpxcheck import check_gpx
 from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
 from app.models import (
     BoatProfile,
@@ -56,7 +57,9 @@ from app.schemas import (
     BoatIn,
     BoatOut,
     BoatPatch,
+    ConditionsIn,
     ConditionsOut,
+    ConditionsSeriesIn,
     ConditionsSourceIn,
     CourseConfirmIn,
     CourseImportOut,
@@ -980,6 +983,28 @@ def _conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) -
     )
 
 
+def _conditions_for(
+    conditions: ConditionsIn, posted: ConditionsSeriesIn | None
+) -> Conditions | ConditionsSeries:
+    """One typed vector, or the posted series rebuilt into the type the evaluator and router walk.
+
+    The plan and the route both take their conditions this way, so a series the client fetched
+    cannot be sampled one way on the schedule and another way on the line beside it.
+    """
+    if posted is None:
+        return Conditions(**conditions.model_dump())
+    return conditions_series(
+        [
+            WindSample(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
+            for sample in posted.wind
+        ],
+        [
+            CurrentSample(at=sample.at, set_deg=sample.set_deg, drift_knots=sample.drift_knots)
+            for sample in posted.current
+        ],
+    )
+
+
 def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
     """Check ownership, filter the crossover table, evaluate — the one path all three routes use.
 
@@ -1009,22 +1034,7 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn) -> _Planning:
     posted = payload.conditions_series
     try:
         # A posted series is walked leg by leg; without one the plan holds the start reading.
-        conditions: Conditions | ConditionsSeries = (
-            Conditions(**payload.conditions.model_dump())
-            if posted is None
-            else conditions_series(
-                [
-                    WindSample(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
-                    for sample in posted.wind
-                ],
-                [
-                    CurrentSample(
-                        at=sample.at, set_deg=sample.set_deg, drift_knots=sample.drift_knots
-                    )
-                    for sample in posted.current
-                ],
-            )
-        )
+        conditions = _conditions_for(payload.conditions, posted)
         # A table the caller wrote down must fit this boat exactly; the class default is filtered
         # down to what is on board, so a boat carrying three of the eight sails can still plan.
         rules = rules_for_inventory(
@@ -1078,8 +1088,12 @@ def export_plan_gpx(leg_id: int, payload: PlanIn, session: SessionDep) -> Respon
             course_name=planning.leg.name,
             change_margin=payload.change_margin,
         )
+        # The schema is checked here and not only in CI: a file a plotter refuses at the dock is
+        # worse than a 422 that says what is wrong with it (SCRUM-605).
+        check_gpx(document)
     except ValueError as error:
-        # A course the conservative GPX shape cannot hold is refused with the count, not trimmed.
+        # A course the conservative GPX shape cannot hold is refused with the count, not trimmed,
+        # and a document the schema rejects is refused with the schema's reason.
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     return Response(
         content=document,

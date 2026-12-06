@@ -16,8 +16,11 @@ the run page from NOAA's models and CO-OPS predictions, with the source, mode, r
 retrieval time printed on the schedule and in the PDF. The web page
 draws the course mark by mark on the map, shows the boat polar, turns the entered conditions into a
 timed schedule with a sail per leg — and that schedule leaves as GPX 1.1, CSV or a printable PDF
-whose first page is a cockpit sheet. What is missing is the rest of the promise: the route is not
-optimised, and the free models are too coarse to see a pass even though every number now names the
+whose first page is a cockpit sheet. What is missing is the rest of the promise: the
+isochrone router answers a route between two marks and saves it as a run
+(`POST /v1/legs/<leg>/routes`), but the page does not call it yet, and it does not yet exclude
+land or hold its runtime budget (SCRUM-643), so the route the page shows is not optimised. The free models are
+too coarse to see a pass even though every number now names the
 model it came from. The prioritised increments, their
 estimates and their dependencies live in epic
 [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).

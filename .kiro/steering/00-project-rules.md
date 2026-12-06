@@ -228,6 +228,16 @@ marks into a new `verified` version, which is the only kind a plan or export wil
 `official` course is refused with 409. The source document is never rewritten; the audit trail is
 the course version history.
 
+A second way in is the capped API path (`POST /v1/documents/extract`): `pypdf` reads the text layer
+of the NOR and the SI, a sha256 over the bytes caches the answer in `extraction_cache` so a race is
+paid for once, and one provider call returns the same `SiNorDocument` the paste-in path produces. The
+route creates no course, so both paths meet at the importer and the confirmation gate. Two caps
+refuse before the call — `EXTRACTION_MAX_RUN_TOKENS` for one document and `EXTRACTION_MONTH_TOKENS`
+per UTC month, each summed from what the recorded calls cost — and each refusal names the cap and
+the paste-in path that still works. The key comes from `EXTRACTION_API_KEY` alone; `/health` reports
+whether it is configured and no route returns it. `docs/paid-extraction.md` carries the settings, the
+cost per race and the one thing not verified: no live provider call has been made from the tests.
+
 A polar is a grid of boatspeed by true wind angle and true wind speed. `app/polars.py` reads one
 out of a CSV file or an Excel workbook (`openpyxl`, the only import outside the standard library),
 with `header_row` and `twa_column` naming where the grid starts so a file with a title row or a
@@ -263,6 +273,41 @@ a fitted one. Either way the table is checked against the boat's inventory: a ta
 writes down must name sails the boat carries — a rule naming a `Code zero` it does not own is
 refused by name, listing the inventory — while the class default is filtered down to the sails
 on board, so a boat without kites still plans. Names are compared, not sail types.
+
+## The isochrone router
+
+`app/routing.py` answers a different question from the evaluator: not "when would this track
+arrive" but "where should the boat sail". From the start mark it holds a frontier of positions that
+share one instant and, for each, tries every heading within 90° of the bearing to the finish. A
+candidate moves along the vector sum of the polar's boatspeed at that heading's TWA and the current
+at that place and hour, so the line bends into a fair current and out of a foul one. The first
+frontier to reach the finish is the route, rebuilt through each node's parent, and every point keeps
+the heading, angles and speeds that put it there.
+
+Three promises, not details:
+
+- **Determinism.** No wall clock and no randomness: headings are generated centre first, one node per
+  coarse cell for the whole search, and a tie goes to the first generated. The same inputs give the
+  same route, which is what makes a stored run reproducible.
+- **The grid is the answer.** Positions collapse into cells of `cell_nm` (0.1 NM by default) and the
+  search tries headings `heading_step_deg` (15°) apart; both are in the request, both are in the
+  route's warnings, and a finer grid is a different answer rather than a better one. The cell rule
+  keeps the frontier a wavefront instead of a filled disc; time dominance at full resolution and the
+  20 NM budget are SCRUM-643, and the step and evaluation caps name that ticket when they are hit.
+- **The field is held over the course.** `HeldField` is one reading everywhere; `SeriesField` samples
+  a fetched forecast in time but not in place, and both say which they are, in `field` and in the
+  warnings. No gridded wind or current product is built yet.
+
+`POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, routes between
+the course's first and last mark, and stores the answer as a run whose `pins` carry the grid, the
+path and every warning. A course with marks in between gets a warning naming them: solving a leg
+through every mark in order, with a sail per leg, is SCRUM-644. The router does not check legality —
+land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
+validation route — and it does not plan: the plan walks the posted course mark to mark.
+
+Not verified: no route has been compared with a sailed track, which is the replay SCRUM-607 would
+add, and the router is exercised on a flat polar and synthetic bands rather than on the class polar
+over a real course.
 
 ## Exports
 
@@ -303,6 +348,45 @@ rendered pages back in the tests, and the mypy override for `reportlab.*` carrie
 `MAX_GPX_WAYPOINTS` (100) is refused with a 422 naming the limit and the count, never trimmed. The
 chartplotter is not chosen yet, so no device profile is invented and the limit lives in one constant;
 the readable mark names travel in the PDF.
+
+## Route constraints and validation
+
+`app/constraints.py` answers four questions about a list of positions, and no fifth: does a segment
+cross a polygon, was a mark left on the side the documents name, did the route cross the start line
+toward the course and the finish line away from it. `POST /v1/legs/<leg>/validation` runs it over a
+supplied route (`app/validation_api.py`), refusing an unconfirmed course with 409 like planning and
+exporting do.
+
+**The polygons are an operator's file, not a chart.** `CONSTRAINTS_PATH` names one JSON document —
+`{"source", "retrieved_at", "obstacles": [{"name", "kind", "ring"}]}`, each ring closed and each
+point `[latitude, longitude]`, each kind `land`, `shoal` or `restricted`. A file that does not match
+that shape is refused by field. **This change ships no chart data**: the only polygon file in the
+repository is the synthetic polygon set in `apps/api/tests/fixtures/obstacles.json`, labelled as
+invented, and the OSM seamark and NOAA ENC adapters are SCRUM-658. With
+the setting unset the check still answers about the marks and the lines, and returns a **warning**
+saying land was not checked together with `checked_against: null`; it never reports clear water it
+did not look at.
+
+**Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
+message and the position on the chart it is about, so a screen can mark the place rather than print
+a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_rounding_side`,
+`mark_not_rounded`, `line_not_crossed`, `line_already_passed`, `line_crossed_backwards`,
+`line_without_course`, and the warnings `rounding_not_stated` and `land_not_checked`. A mark is
+rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
+named side, computed as the sign of the cross product of the nearest segment and the mark.
+
+**The geometry is planar and local.** Points are projected to nautical miles east and north of one
+reference latitude, which is good to about a metre per mile of northing over a leg or two and wrong
+over a degree. Polygon holes, self-intersection, the antimeridian and a spatial index are not
+handled; they belong with the chart adapters, and the module says so. The response carries locations
+but **the screen does not yet draw them** — the map side of "flagged on the map" is SCRUM-659.
+
+**Nothing invalid reaches the plotter.** `xmlschema` moved from the development group to a runtime
+dependency at the same pin (4.3.2), the GPX 1.1 schema is shipped at `app/gpx/gpx.xsd` with its
+provenance and checksum beside it, and `app/gpxcheck.py` validates both GPX documents before they
+are returned — a document that breaks the schema is a 422 naming the schema's own reason. The two
+files are now distinct: `/plans/gpx` on a leg is the official course and `/routes/gpx` is the
+route through the solved points, and each says in its track description which one it is.
 
 ## Conditions
 

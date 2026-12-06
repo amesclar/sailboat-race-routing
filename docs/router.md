@@ -1,0 +1,52 @@
+# The isochrone router
+
+SCRUM-642, the first of the three pieces the epic's tenth increment (SCRUM-601) was split into. The
+fixed-track evaluator answers what a known track costs; the router answers where the track should go.
+This page records what the first piece decides, so nobody has to read the expansion loop to find out.
+
+## What it does
+
+`app/routing.py` expands a frontier from the start mark in fixed time steps. Each step, every
+position in the frontier tries a fan of headings within 90° of the bearing to the finish; the polar
+gives a boatspeed at the true wind angle and speed where and when the boat is, the boat carries that
+speed along its heading, and the current at that place and hour is added as a vector. The sum is the
+ground vector, and the position moves along it — so the line bends where the water pushes it. The
+first frontier to reach the finish gives the route: the chain of positions back to the start, each
+carrying the heading, true wind angle and speed that put it there.
+
+`POST /v1/legs/<leg>/routes` runs it between the first and the last mark of a confirmed course and
+saves the answer as a run whose `pins` carry the grid, the path and every warning, so the inputs and
+the result stay together and reproduce. A course with marks in between gets a warning naming them:
+solving a leg through every mark in order is SCRUM-644.
+
+## The four decisions
+
+| Decision | Why it is that way | What would change it |
+| --- | --- | --- |
+| The frontier advances in time (120 s per step), not in distance | A building or backing forecast changes the step's direction mid-leg; the conditions are read where and when the boat is, not once at the gun | a leg short enough that the step overshoots a mark |
+| Boat speed is through the water; the ground vector is the sum | The heading is the course through the water, so the set pushes the boat off that line — unlike the evaluator, which resolves the current along a track it was handed | a current model fine enough to be steered against |
+| A cell (0.1 NM) keeps the first position that reaches it | Without it the frontier fills the disc and no leg finishes on a small VM. First arrival is a coarse dominance test, not a proof: a position reached slightly later through another neighbourhood is dropped with it | SCRUM-643, which prunes dominated positions and holds the runtime budget |
+| 15° of heading inside a 90° cone on the bearing to the finish | A finer fan is a staircase the crew would not sail, a coarser one misses the band a favourable current sits in, and a heading more than 90° off the mark never makes ground on a boat that has to get there | the 20 NM runtime budget, measured |
+
+## What it refuses
+
+- A start or finish outside ±80° or outside −180–180° of longitude, a start without a timezone, a
+  step that is not a positive interval, a heading step, cone, cell, step count or evaluation count
+  outside its range, and two marks at the same position — each by name, before a candidate is tried.
+- A finish the frontier cannot reach within the step or evaluation cap. The refusal names SCRUM-643,
+  because bounding the frontier is that ticket's work rather than a number to guess at here.
+- Nothing is guessed about the water: a reading outside the polar's grid keeps the edge speed and is
+  counted in the warnings, a heading the current cancels outright is dropped rather than given a zero
+  speed, and the route says which field shape it was given.
+
+## What is not here
+
+Land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
+validation route, run on the route this one returns: a route that is fast and a route that is allowed
+are different questions. A sail per leg and arrival times at every mark are SCRUM-644. A gridded wind
+and current field is not built: `HeldField` is one reading held over the course and `SeriesField`
+samples a series in time but not in place, and both say which they are in the route's warnings.
+
+Not verified: no route has been compared with a sailed track — that replay is SCRUM-607 — and the
+tests exercise a flat polar and synthetic current bands rather than the class polar over a real
+course. The route is the fastest path found on a coarse grid, and it says so.
