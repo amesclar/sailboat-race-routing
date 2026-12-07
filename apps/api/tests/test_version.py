@@ -122,6 +122,25 @@ def test_repo_root_is_none_without_a_repository(tmp_path: Path) -> None:
     assert version.repo_root(nested) is None
 
 
+def test_repo_root_honours_the_configured_mount(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A container names the mounted checkout, whose path is not above `app/` (compose.yaml)."""
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setenv("APP_REPO_ROOT", str(tmp_path))
+    assert version.repo_root() == tmp_path
+
+
+def test_repo_root_ignores_a_configured_path_that_is_not_a_repository(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A stale or wrong path must not hide the repository the walk would have found."""
+    claimed = tmp_path / "repo"
+    claimed.mkdir()
+    monkeypatch.setenv("APP_REPO_ROOT", str(claimed))
+    assert version.repo_root() == ROOT
+
+
 def test_build_stamp_reads_git_and_marks_a_dirty_tree(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_VERSION", "1.2.3")
     monkeypatch.delenv("APP_BUILD_SHA", raising=False)

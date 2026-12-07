@@ -147,7 +147,9 @@ because neither half can read them from a repository that the image does not car
 ```
 
 An image built without them says `v0.0.0-unknown`, which the badge draws in the warning colour: a
-build that cannot name its commit is visible rather than assumed (SCRUM-713).
+build that cannot name its commit is visible rather than assumed (SCRUM-713). The compose stack is
+the exception: it mounts the checkout read-only at `/repo` and the API reads both halves from it, so
+a plain `docker compose up` names the commit it serves without a rebuild (SCRUM-726).
 
 ## Deploying
 
