@@ -23,6 +23,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | [backup.md](backup.md) | What copies the planner's database, by shape: the Litestream replica in the deployed Cloud Run service, whose restore lives in [deploy.md](deploy.md), and the dated copy `scripts/backup.py` makes on a long-lived host from SQLite's own backup API — with its cron entry, what a copy carries, and a restore drill that has not been run yet. |
 | [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
 | [deploy.md](deploy.md) | Where the planner runs: one Cloud Run service in `route-planner-516903`, the one container that serves the page and the API, Litestream and its bucket, the project setup, the build and deploy commands, the restore drill, the cost to watch, and what is deliberately manual. |
+| [rules/](rules/README.md) | The rule files, for a person: one generated page per rule file, each carrying the rules an agent reads plus the explanation kept out of the machine copy (SCRUM-751). The rule files themselves are `.rules/stack.md` and its layers; a page here is rebuilt by `python scripts/rules.py render` and `rules check` fails when one is stale. |
 
 ## Releases
 

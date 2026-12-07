@@ -11,27 +11,40 @@
     "file_size": 400,
     "backend_coverage": 100
   },
+  "human": {
+    "dir": "docs/rules"
+  },
+  "budgets": {
+    "core": 14000,
+    "stack": 6500,
+    "local": 8000,
+    "total": 28000
+  },
   "targets": [
     {
       "path": "AGENTS.md",
-      "variant": "rules"
+      "variant": "rules",
+      "limit": 28000
     },
     {
       "path": "CLAUDE.md",
-      "variant": "rules"
+      "variant": "rules",
+      "limit": 28000
     },
     {
       "path": "GEMINI.md",
-      "variant": "rules"
+      "variant": "rules",
+      "limit": 28000
     },
     {
       "path": ".kiro/steering/00-project-rules.md",
-      "variant": "rules"
+      "variant": "rules",
+      "limit": 28000
     },
     {
       "path": ".freebuff/rules.md",
       "variant": "freebuff",
-      "limit": 64000
+      "limit": 28000
     }
   ],
   "overrides": []
