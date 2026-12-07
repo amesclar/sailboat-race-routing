@@ -1,0 +1,55 @@
+# GPX course-import fixtures
+
+The files the import has to read, kept as test data rather than as reference documents for
+competitors. The decision they support is [docs/gpx-import.md](../../../../../docs/gpx-import.md)
+(SCRUM-747); the import itself is SCRUM-736.
+
+## Files
+
+| File | Provenance | What it exercises |
+| --- | --- | --- |
+| `round-whidbey-2026-navionics-rte.gpx` | The crew's own export of the 2026 Round Whidbey course, made in the Navionics Boating App and attached to epic SCRUM-741 on 2026-12-07 (attachment 10110). Kept verbatim. | A route of 20 `rtept` with names only: no elevation, no timestamps, names whose numeric suffix is out of order, and a `<time>` inside `<rte>` that GPX 1.1 does not define. |
+| `planner-export-sample-course.gpx` | Written by this repository's own exporter, `app.exports.gpx_document`, at commit `ab42a42`: the sample three-mark course off Tacoma, the generic J/120 seed polar, one vector of 205° / 12 kn wind and 14° / 0.58 kn current from 2026-11-07T16:00Z, a 2 % sail-change margin. Kept verbatim. | Both `<wpt>` and `<trk>` in one file, and a label in `<name>` with the readable mark name in `<desc>`. |
+| `plotter-track-multi-segment.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A `<trk>` with two `<trkseg>`s, elevation and timestamps on every point, a comment, a non-ASCII name, and one position written twice. |
+| `marks-only-wpt.gpx` | **Invented** for SCRUM-747, modelled on the shape a NOR mark list takes when only the marks are exported. Not a recording of any race. | Waypoints and nothing else, with the rounding instructions in `<cmt>` and one in `<desc>`. |
+| `empty-track.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A well-formed GPX with no course in it, which is what a device writes when the log never started. |
+
+The two real files are the crew's own and this repository's own output; neither is an organiser's
+published document, and no licence beyond that is claimed for them. The three invented files exist
+because a second real track log was not available; they carry "NOT a real recording" in their own
+descriptions so a reader of the file cannot mistake one.
+
+## Checksums
+
+| File | SHA-256 |
+| --- | --- |
+| `round-whidbey-2026-navionics-rte.gpx` | `c5b7b169421ebb27e07560d4c76324487c4969b3f2455ec8a70879ee425f95b8` |
+| `planner-export-sample-course.gpx` | `c931da164a2f3689bc5a4216093ea88a0701a07bff0da4587c280102294141d8` |
+| `plotter-track-multi-segment.gpx` | `ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95` |
+| `marks-only-wpt.gpx` | `46145aced0caebeebb35ffc4c2d8af184e2070ef81ca1139c101b59130c3093c` |
+| `empty-track.gpx` | `da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb` |
+
+Check them from the repository root with:
+
+```sh
+cd apps/web/src/fixtures/gpx && sha256sum --check <<'SUMS'
+c5b7b169421ebb27e07560d4c76324487c4969b3f2455ec8a70879ee425f95b8  round-whidbey-2026-navionics-rte.gpx
+c931da164a2f3689bc5a4216093ea88a0701a07bff0da4587c280102294141d8  planner-export-sample-course.gpx
+ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95  plotter-track-multi-segment.gpx
+46145aced0caebeebb35ffc4c2d8af184e2070ef81ca1139c101b59130c3093c  marks-only-wpt.gpx
+da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb  empty-track.gpx
+SUMS
+```
+
+## What each was measured to be
+
+These are the numbers the decision is written from, as the import rule would read them (route, then
+waypoints, then track; consecutive points within 3 m collapsed).
+
+| File | Shape read | Points | Points kept | Notes kept |
+| --- | --- | --- | --- | --- |
+| `round-whidbey-2026-navionics-rte.gpx` | `<rte>` | 20 | 20 | 0 |
+| `planner-export-sample-course.gpx` | `<wpt>` | 3 | 3 | 0 |
+| `plotter-track-multi-segment.gpx` | `<trk>`, 2 segments | 12 | 11 | 2 |
+| `marks-only-wpt.gpx` | `<wpt>` | 5 | 5 | 3 |
+| `empty-track.gpx` | none | 0 | 0 | 0 |

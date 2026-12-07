@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Invented for SCRUM-747">
+  <metadata>
+    <name>Invented empty track</name>
+    <desc>NOT a real recording. Written for the SCRUM-747 spike: a well-formed GPX with no waypoint, route point or track point in it, which is what a device writes when the log never started.</desc>
+  </metadata>
+  <trk>
+    <name>Winter Vashon track</name>
+    <trkseg/>
+  </trk>
+</gpx>

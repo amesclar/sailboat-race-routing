@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Invented for SCRUM-747">
+  <metadata>
+    <name>Invented mark list</name>
+    <desc>NOT a real recording. Written for the SCRUM-747 spike as a waypoints-only file: the shape a NOR mark list takes when someone exports the marks and nothing else, with the rounding instructions in comments, one mark with neither comment nor description, and one non-ASCII name.</desc>
+  </metadata>
+  <wpt lat="47.281200" lon="-122.440200">
+    <name>RC Signal Boat</name>
+    <cmt>start line, west end; leave to port</cmt>
+  </wpt>
+  <wpt lat="47.282300" lon="-122.437900">
+    <name>Inflatable mark</name>
+  </wpt>
+  <wpt lat="47.477200" lon="-122.582100">
+    <name>Allen Shoal</name>
+    <cmt>limiting mark; leave to starboard</cmt>
+  </wpt>
+  <wpt lat="47.442900" lon="-122.489900">
+    <name>Southern tip of Blake Island</name>
+    <desc>shortened-course finish</desc>
+  </wpt>
+  <wpt lat="47.500100" lon="-122.601100">
+    <name>Bøje 3</name>
+  </wpt>
+</gpx>
