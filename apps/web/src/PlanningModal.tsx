@@ -84,8 +84,13 @@ export function PlanningModal({
       data-testid="planning-backdrop"
       onClick={onClose}
     >
+      {/*
+        The dialog is bounded by the viewport and its body scrolls inside it, so the header and the
+        footer — the two ways out (SCRUM-770) — stay where the crew can see them however long the
+        panels below grow.
+      */}
       <section
-        className="flex w-[min(56rem,100%)] flex-col gap-4 rounded-xl border border-hairline bg-panel p-5"
+        className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,100%)] flex-col gap-4 rounded-xl border border-hairline bg-panel p-5"
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -107,11 +112,14 @@ export function PlanningModal({
             ×
           </button>
         </div>
-        {children}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" data-testid="planning-body">
+          {children}
+        </div>
 
         {/*
           The footer (SCRUM-770): the contents are editable, so leaving needs two plain words — one
-          that keeps what was entered and one that puts it back — rather than only a ×.
+          that keeps what was entered and one that puts it back — rather than only a ×. It sits
+          outside the scrolling body so it is on screen without scrolling to the end of the panels.
         */}
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline pt-3">
           <button
