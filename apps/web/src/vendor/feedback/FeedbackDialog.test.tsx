@@ -1,13 +1,31 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackButton } from './FeedbackButton.tsx';
 import { FeedbackDialog } from './FeedbackDialog.tsx';
+import { SHRINK_FAILED_MESSAGE, shrinkScreenshot } from './screenshotPaste.ts';
+
+// The shrink loop itself is covered by screenshotPaste.test; here only the wiring matters.
+vi.mock('./screenshotPaste.ts', async () => {
+  const actual = await vi.importActual<typeof import('./screenshotPaste.ts')>('./screenshotPaste.ts');
+  return { ...actual, shrinkScreenshot: vi.fn() };
+});
+
+const shrink = vi.mocked(shrinkScreenshot);
+
+beforeEach(() => {
+  shrink.mockReset();
+  shrink.mockImplementation(async (file: File) => file);
+});
 
 afterEach(() => {
   // Vitest's globals are off, so Testing Library's own auto-cleanup is not registered.
   cleanup();
   vi.unstubAllGlobals();
 });
+
+function image(name = 'image.png'): File {
+  return new File(['png'], name, { type: 'image/png' });
+}
 
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -88,6 +106,105 @@ describe('the dialog', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds a pasted screenshot under a timestamped name', async () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+
+    fireEvent.paste(screen.getByTestId('feedback-dialog'), { clipboardData: { files: [image()] } });
+
+    await waitFor(() => expect(screen.getByLabelText('Attachments')).toBeTruthy());
+    expect(screen.getByLabelText('Attachments').textContent).toMatch(/screenshot-\d{8}-\d{6}\.png/);
+    expect(shrink).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a text paste to the focused field', async () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+
+    fireEvent.paste(screen.getByTestId('feedback-dialog'), {
+      clipboardData: { files: [], getData: () => 'hello' },
+    });
+
+    await waitFor(() => expect(shrink).not.toHaveBeenCalled());
+    expect(screen.queryByLabelText('Attachments')).toBeNull();
+  });
+
+  it('ignores a paste while it is closed', () => {
+    render(<FeedbackDialog open={false} onClose={() => {}} appVersion="0.0.0-abc1234" />);
+
+    fireEvent.paste(document.body, { clipboardData: { files: [image()] } });
+
+    expect(shrink).not.toHaveBeenCalled();
+  });
+
+  it('refuses a pasted screenshot past the three-file limit', async () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const input = screen.getByLabelText('Screenshots or logs');
+    fireEvent.change(input, { target: { files: [image('a.png'), image('b.png'), image('c.png')] } });
+
+    fireEvent.paste(screen.getByTestId('feedback-dialog'), { clipboardData: { files: [image()] } });
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain('You can attach up to 3 files.'),
+    );
+    expect(screen.getByLabelText('Attachments').textContent).not.toContain('screenshot-');
+  });
+
+  it('attaches an oversize paste as a shrunk JPEG and says so', async () => {
+    shrink.mockImplementation(async (file: File) => {
+      const jpeg = new File(['jpg'], file.name.replace(/\.png$/, '.jpg'), { type: 'image/jpeg' });
+      Object.defineProperty(jpeg, 'size', { value: 2 * 1024 * 1024 });
+      return jpeg;
+    });
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const huge = image();
+    Object.defineProperty(huge, 'size', { value: 7.8 * 1024 * 1024 });
+
+    fireEvent.paste(screen.getByTestId('feedback-dialog'), { clipboardData: { files: [huge] } });
+
+    await waitFor(() => expect(screen.getByTestId('attachment-shrunk')).toBeTruthy());
+    expect(screen.getByLabelText('Attachments').textContent).toMatch(/screenshot-.*\.jpg/);
+    expect(screen.getByTestId('attachment-shrunk').textContent).toContain('shrunk from 7.8 MB');
+  });
+
+  it('refuses a paste that cannot be shrunk under the cap', async () => {
+    shrink.mockResolvedValue(null);
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const huge = image();
+    Object.defineProperty(huge, 'size', { value: 7.8 * 1024 * 1024 });
+
+    fireEvent.paste(screen.getByTestId('feedback-dialog'), { clipboardData: { files: [huge] } });
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(SHRINK_FAILED_MESSAGE),
+    );
+    expect(screen.queryByLabelText('Attachments')).toBeNull();
+  });
+
+  it('never re-encodes a picked file, even an oversize one', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const input = screen.getByLabelText('Screenshots or logs');
+    const big = image('big.png');
+    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 });
+
+    fireEvent.change(input, { target: { files: [big] } });
+
+    expect(shrink).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('big.png: each file can be at most 4 MB.');
+  });
+
+  it('takes a dropped file through the picker checks, and refuses one the server would', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const field = screen.getByLabelText('Screenshots or logs');
+
+    fireEvent.drop(field, { dataTransfer: { files: [image('dropped.png')], types: ['Files'] } });
+    expect(screen.getByLabelText('Attachments').textContent).toContain('dropped.png');
+    expect(shrink).not.toHaveBeenCalled();
+
+    fireEvent.drop(field, {
+      dataTransfer: { files: [new File(['<svg/>'], 'run.svg', { type: 'image/svg+xml' })], types: ['Files'] },
+    });
+    expect(screen.getByRole('alert').textContent).toContain('run.svg');
   });
 
   it('offers the toolbar button only when the deployment can file', () => {
