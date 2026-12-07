@@ -8,6 +8,7 @@ are the same content the render would write.
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -71,6 +72,55 @@ class TheRuleGenerator(unittest.TestCase):
     def test_leading_comments_are_stripped_from_a_human_page(self) -> None:
         text = "<!-- profile: x -->\n<!-- coverage-gates: y -->\n# Title\n\nBody.\n"
         self.assertEqual(rules._strip_comments(text), "# Title\n\nBody.\n")
+
+
+class TheReleaseNotesPath(unittest.TestCase):
+    """The rule, `./dev release` and the procedure name one directory (SCRUM-762).
+
+    `rules check` watches the rendered rule files and nothing else, so a path that exists in three
+    places can drift in one of them and stay quiet until a release is cut on `master`.
+    """
+
+    RULE = Path(".rules/local/release.md")
+    DEV = Path("dev")
+    PROCEDURE = Path("docs/release.md")
+
+    def _named(self) -> dict[str, str]:
+        rule = (ROOT / self.RULE).read_text(encoding="utf-8")
+        stated = re.search(r"Release notes live in `([\w./-]+)/<X\.Y\.Z>\.md`", rule)
+        self.assertIsNotNone(
+            stated, f"{self.RULE} no longer names the directory notes live in"
+        )
+        dev = (ROOT / self.DEV).read_text(encoding="utf-8")
+        read = re.search(r'notes="([\w./-]+)/\$version\.md"', dev)
+        self.assertIsNotNone(
+            read, f"{self.DEV} no longer reads $version.md from a directory"
+        )
+        return {"rule": stated.group(1), "dev": read.group(1)}
+
+    def test_the_rule_and_dev_read_the_same_directory(self) -> None:
+        named = self._named()
+        self.assertEqual(
+            named["rule"],
+            named["dev"],
+            f"{self.RULE} says {named['rule']} and {self.DEV} reads {named['dev']}; "
+            "a release would tag against a directory the rule does not describe",
+        )
+
+    def test_that_directory_exists(self) -> None:
+        named = self._named()
+        self.assertTrue(
+            (ROOT / named["rule"]).is_dir(),
+            f"{self.RULE} and {self.DEV} both say {named['rule']}, and it is not in the repository",
+        )
+
+    def test_the_procedure_names_the_same_directory(self) -> None:
+        named = self._named()
+        procedure = (ROOT / self.PROCEDURE).read_text(encoding="utf-8")
+        self.assertTrue(
+            f"`{named['rule']}/<X.Y.Z>.md`" in procedure,
+            f"{self.PROCEDURE} does not name {named['rule']}, which the rule and {self.DEV} use",
+        )
 
 
 if __name__ == "__main__":
