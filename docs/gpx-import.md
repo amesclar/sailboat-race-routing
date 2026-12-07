@@ -138,10 +138,22 @@ course replaces the marks on screen; an SI/NOR draft keeps its own **Confirm cou
 upload or a choice clears it. Deleting refuses with the plan's name when a saved run still pins the
 course. An import stays one course edit, so SCRUM-743's undo covers it when that lands.
 
+The chart follows the import (SCRUM-754): an organiser's course can be an ocean from the view on
+screen — the chart opens at the first mark, or at Centre Start when there is none, and Centre Start
+is Puget Sound — so a successful import fits the chart to the course's bounds, with padding so no
+mark sits against an edge. The box is measured from the course the page holds, not from the file, so
+an import whose marks were de-duplicated fits what is drawn, and an appending import fits the whole
+course rather than the marks that arrived. A refused file bumps nothing and the view holds still.
+There is one chart: it is the page's fixed layer under the modal and the results drawer alike, so the
+fit is what the crew sees when the modal closes. `courseBounds` computes the box and is tested on an
+empty course, one mark, a course with no spread in one direction and the extremes of several marks;
+the map is not instantiated under test, so the fit itself is a browser check.
+
 The tests are the five fixtures read verbatim, the naming cases, the collapse and the kept
 non-consecutive repeat, each refusal above, the planner's own export read back to the same three
-marks in the same order and positions with the names `Start`, `Peapod Rocks` and `Finish`, and the
-control's two modes (`apps/web/src/gpx.test.ts`, `apps/web/src/GpxImport.test.tsx`).
+marks in the same order and positions with the names `Start`, `Peapod Rocks` and `Finish`, the
+bounds above (`apps/web/src/waypoints.test.ts`), and the control's two modes
+(`apps/web/src/gpx.test.ts`, `apps/web/src/GpxImport.test.tsx`).
 
 ## Open
 

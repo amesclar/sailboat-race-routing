@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addWaypoint,
+  courseBounds,
   courseDistanceNm,
   distanceNm,
   labels,
@@ -103,5 +104,37 @@ describe("course length", () => {
     expect(total).toBeLessThan(25);
     // A single mark has nothing to sail, so its length is zero rather than NaN.
     expect(courseDistanceNm([sample[0]])).toBe(0);
+  });
+});
+
+/** A corner that is never the answer, so a missing box fails on the assertion, not on a crash. */
+const ZERO: [number, number] = [0, 0];
+
+describe("course bounds", () => {
+  it("has no box for an empty course", () => {
+    expect(courseBounds([])).toBeNull();
+  });
+
+  it("takes the extremes of every mark, whatever order they were drawn in", () => {
+    expect(courseBounds(COURSE)).toEqual([
+      [-122.51, 47.28],
+      [-122.38, 47.34],
+    ]);
+  });
+
+  it("gives a lone mark a box around it rather than a single point", () => {
+    const [southWest, northEast] = courseBounds([COURSE[0]], 0.01) ?? [ZERO, ZERO];
+    expect(northEast[0] - southWest[0]).toBeCloseTo(0.02, 6);
+    expect(northEast[1] - southWest[1]).toBeCloseTo(0.02, 6);
+    expect((southWest[0] + northEast[0]) / 2).toBeCloseTo(COURSE[0].longitude, 6);
+    expect((southWest[1] + northEast[1]) / 2).toBeCloseTo(COURSE[0].latitude, 6);
+  });
+
+  it("widens only the flat side of a course that runs north and south", () => {
+    const line = [COURSE[0], { ...COURSE[0], latitude: 47.5 }];
+    const [southWest, northEast] = courseBounds(line, 0.01) ?? [ZERO, ZERO];
+    expect(southWest[1]).toBeCloseTo(47.28, 6);
+    expect(northEast[1]).toBeCloseTo(47.5, 6);
+    expect(northEast[0] - southWest[0]).toBeCloseTo(0.02, 6);
   });
 });

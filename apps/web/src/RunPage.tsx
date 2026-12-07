@@ -120,6 +120,9 @@ export function RunPage({
   const [leg, setLeg] = useState<Leg | null>(null);
 
   const [course, setCourse] = useState<Waypoint[]>([]);
+  // Bumped after an import that succeeded, so the chart fits the course it just put on screen
+  // (SCRUM-754). A refused import never bumps it, so a bad file leaves the view where it was.
+  const [fitToken, setFitToken] = useState(0);
   const [conditions, setConditions] = useState<ConditionInputs>(DEFAULT_CONDITIONS);
   // What a fetch put in the form, and the provenance the plan must carry while it is there.
   const [fetched, setFetched] = useState<{ note: string; source: ConditionsSource } | null>(null);
@@ -283,6 +286,7 @@ export function RunPage({
       if (leg === null) {
         // No race to store it against yet: the marks wait on screen and are stored with the leg.
         changeCourse(combined);
+        setFitToken((token) => token + 1);
         return;
       }
       const stored = await postJson<Course>(`/api/v1/legs/${leg.id}/courses`, {
@@ -300,6 +304,8 @@ export function RunPage({
       setImportedCourseId(null);
       setConfirmedCourseId(null);
       setLibraryVersion((version) => version + 1);
+      // The whole course, appended marks included: the crew is looking at what just arrived.
+      setFitToken((token) => token + 1);
     });
 
   /** Deleting the course the planner was using leaves its marks on screen as an unsaved course. */
@@ -477,6 +483,7 @@ export function RunPage({
           overlays={overlays}
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
+          fitToken={fitToken}
           picking={pickingIndex !== null}
           onPick={(latitude, longitude) => {
             if (pickingIndex === null) {

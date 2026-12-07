@@ -22,7 +22,7 @@ import {
 } from "./chartSources";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, planGlyphs } from "./weatherGlyphs";
-import { labels, type Waypoint } from "./waypoints";
+import { courseBounds, labels, type Waypoint } from "./waypoints";
 
 const START_CENTRE: [number, number] = [-122.44, 47.28];
 const LINE_SOURCE = "course";
@@ -87,6 +87,7 @@ export function CourseMap({
   overlays = DEFAULT_OVERLAYS,
   legs = [],
   glyphSource = "the plan's conditions",
+  fitToken = 0,
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -101,6 +102,11 @@ export function CourseMap({
   legs?: readonly PlannedLeg[];
   /** Where those readings came from, named in the legend. */
   glyphSource?: string;
+  /**
+   * Bumped by the page when it wants the chart to show the whole course (SCRUM-754). It is a count,
+   * not a flag, so two imports in a row each fit: the second one is a fresh reason to move the view.
+   */
+  fitToken?: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -236,6 +242,23 @@ export function CourseMap({
       (source as maplibregl.GeoJSONSource).setData(lineFeature(course));
     }
   }, [course]);
+
+  // An import can put the whole course an ocean away from the view on screen, which reads as a
+  // failed import (SCRUM-754). The page bumps `fitToken` after one that succeeded, and the chart
+  // fits the course the page holds — not the file's own bounds, so a de-duplicated import fits what
+  // is drawn. The padding keeps the outermost marks clear of the edges, and the map's own
+  // `fitBounds` animates nothing; a refused import never bumps the token, so the view holds still.
+  useEffect(() => {
+    const instance = map.current;
+    if (fitToken === 0 || !instance) {
+      return;
+    }
+    const bounds = courseBounds(drawn.current);
+    if (bounds === null) {
+      return;
+    }
+    instance.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 });
+  }, [fitToken]);
 
   // The map only ever renders inside `RunPage`'s fixed chart layer, so the height that layer used
   // to force through a descendant selector is the height written here.
