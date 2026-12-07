@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Navionics Boating App">
+    <metadata>
+        <link href="http://www.navionics.com" />
+    </metadata>
+    <rte>
+        <name>2026 Round Whidbey</name>
+        <time>1796648489</time>
+        <rtept lat="48.400198" lon="-122.672493">
+            <name>WP1aba039c-001</name>
+        </rtept>
+        <rtept lat="48.258760" lon="-122.762636">
+            <name>WP1aba039c-003</name>
+        </rtept>
+        <rtept lat="48.220056" lon="-122.785030">
+            <name>WP1aba039c-002</name>
+        </rtept>
+        <rtept lat="48.131363" lon="-122.712062">
+            <name>WP1aba039c-005</name>
+        </rtept>
+        <rtept lat="47.964271" lon="-122.555870">
+            <name>WP1aba039c-004</name>
+        </rtept>
+        <rtept lat="47.905753" lon="-122.439839">
+            <name>WP1aba039c-006</name>
+        </rtept>
+        <rtept lat="47.894040" lon="-122.386166">
+            <name>WP1aba039c-007</name>
+        </rtept>
+        <rtept lat="47.904424" lon="-122.375998">
+            <name>WP1aba039c-020</name>
+        </rtept>
+        <rtept lat="47.905656" lon="-122.375216">
+            <name>WP1aba039c-019</name>
+        </rtept>
+        <rtept lat="47.937839" lon="-122.356514">
+            <name>WP1aba039c-018</name>
+        </rtept>
+        <rtept lat="47.951878" lon="-122.349957">
+            <name>WP1aba039c-017</name>
+        </rtept>
+        <rtept lat="47.954997" lon="-122.349283">
+            <name>WP1aba039c-016</name>
+        </rtept>
+        <rtept lat="47.956240" lon="-122.349014">
+            <name>WP1aba039c-015</name>
+        </rtept>
+        <rtept lat="47.957664" lon="-122.348861">
+            <name>WP1aba039c-014</name>
+        </rtept>
+        <rtept lat="47.974381" lon="-122.348502">
+            <name>WP1aba039c-013</name>
+        </rtept>
+        <rtept lat="47.974514" lon="-122.348502">
+            <name>WP1aba039c-012</name>
+        </rtept>
+        <rtept lat="47.976921" lon="-122.349005">
+            <name>WP1aba039c-011</name>
+        </rtept>
+        <rtept lat="48.035780" lon="-122.374085">
+            <name>WP1aba039c-010</name>
+        </rtept>
+        <rtept lat="48.131044" lon="-122.512492">
+            <name>WP1aba039c-009</name>
+        </rtept>
+        <rtept lat="48.254939" lon="-122.634729">
+            <name>WP1aba039c-008</name>
+        </rtept>
+    </rte>
+</gpx>

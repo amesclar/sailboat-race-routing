@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Invented for SCRUM-747">
+  <metadata>
+    <name>Invented plotter track log</name>
+    <desc>NOT a real recording. Written for the SCRUM-747 spike to exercise a recorded track: two track segments, elevation and timestamps on every point, a comment on one point, a non-ASCII name and one position repeated.</desc>
+    <time>2026-12-05T18:04:00Z</time>
+  </metadata>
+  <trk>
+    <name>Winter Vashon track</name>
+    <type>sailing</type>
+    <trkseg>
+      <trkpt lat="47.280500" lon="-122.441500">
+        <ele>1.2</ele>
+        <time>2026-12-05T18:04:00Z</time>
+        <name>Start</name>
+        <cmt>leave the signal boat to port</cmt>
+        <sym>Flag, Blue</sym>
+      </trkpt>
+      <trkpt lat="47.283100" lon="-122.450200">
+        <ele>1.4</ele>
+        <time>2026-12-05T18:09:12Z</time>
+      </trkpt>
+      <trkpt lat="47.283100" lon="-122.450200">
+        <ele>1.4</ele>
+        <time>2026-12-05T18:09:13Z</time>
+      </trkpt>
+      <trkpt lat="47.300200" lon="-122.471800">
+        <ele>0.9</ele>
+        <time>2026-12-05T18:21:04Z</time>
+      </trkpt>
+      <trkpt lat="47.320700" lon="-122.490100">
+        <ele>0.6</ele>
+        <time>2026-12-05T18:34:20Z</time>
+        <name>Bøje 3</name>
+      </trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="47.341200" lon="-122.512700">
+        <ele>0.4</ele>
+        <time>2026-12-05T18:52:41Z</time>
+        <name>Peapod Rocks</name>
+      </trkpt>
+      <trkpt lat="47.356100" lon="-122.533900">
+        <ele>0.4</ele>
+        <time>2026-12-05T19:07:02Z</time>
+      </trkpt>
+      <trkpt lat="47.370200" lon="-122.553300">
+        <ele>0.3</ele>
+        <time>2026-12-05T19:21:33Z</time>
+      </trkpt>
+      <trkpt lat="47.381100" lon="-122.574400">
+        <ele>0.3</ele>
+        <time>2026-12-05T19:36:10Z</time>
+        <desc>leave Allen Shoal to starboard</desc>
+      </trkpt>
+      <trkpt lat="47.364800" lon="-122.590100">
+        <ele>0.5</ele>
+        <time>2026-12-05T19:52:44Z</time>
+      </trkpt>
+      <trkpt lat="47.341200" lon="-122.601100">
+        <ele>0.7</ele>
+        <time>2026-12-05T20:08:19Z</time>
+      </trkpt>
+      <trkpt lat="47.314400" lon="-122.596100">
+        <ele>1.0</ele>
+        <time>2026-12-05T20:24:02Z</time>
+        <name>Finish</name>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
