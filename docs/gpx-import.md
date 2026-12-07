@@ -145,9 +145,25 @@ mark sits against an edge. The box is measured from the course the page holds, n
 an import whose marks were de-duplicated fits what is drawn, and an appending import fits the whole
 course rather than the marks that arrived. A refused file bumps nothing and the view holds still.
 There is one chart: it is the page's fixed layer under the modal and the results drawer alike, so the
-fit is what the crew sees when the modal closes. `courseBounds` computes the box and is tested on an
-empty course, one mark, a course with no spread in one direction and the extremes of several marks;
-the map is not instantiated under test, so the fit itself is a browser check.
+fit is what the crew sees when the modal closes.
+
+The fit asks the chart for a camera move only when the chart can take one (SCRUM-789, SCRUM-814). A
+cold page is still loading its style when the crew imports, and a move asked for then is lost: the
+chart draws at the centre the map was constructed with — Puget Sound — and reads as an import that
+did not land. So `courseFitter` (`apps/web/src/mapView.ts`) fits straight away when the style is
+loaded and otherwise holds the one waiting fit until the map's `load`, the later import replacing the
+earlier one because a fit is about the course on screen. The same fitter frames a course the page
+already holds — a reload, or a stored course chosen from the leg's list — once, on the first
+`style.load`, so a chart change or a second style load does not undo a view the crew has adjusted.
+The canvas follows its layer through a `ResizeObserver`, because MapLibre tracks only the window: a
+chart mounted before its layer has a height otherwise draws nothing until something resizes it.
+
+`courseBounds` computes the box and is tested on an empty course, one mark, a course with no spread
+in one direction and the extremes of several marks; `courseFitter` is tested against a stand-in for
+the map — fitting a loaded chart, holding a fit for one that is loading and releasing it unchanged on
+`load`, keeping only the later of two waiting imports, and asking nothing of an empty course. The map
+itself is not instantiated under test, so the other half is a browser check: import a course an ocean
+from Puget Sound on a cold page and the chart ends on the course.
 
 The tests are the five fixtures read verbatim, the naming cases, the collapse and the kept
 non-consecutive repeat, each refusal above, the planner's own export read back to the same three
