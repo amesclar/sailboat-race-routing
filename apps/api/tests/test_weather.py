@@ -335,7 +335,8 @@ def test_a_future_window_past_the_horizon_is_refused_with_the_horizon_named() ->
 
 
 def test_a_window_before_the_archive_is_refused() -> None:
-    before = datetime(1939, 12, 31, 12, tzinfo=UTC)
+    """HRRR and GFS answer from 2018-01-01, so the day before it is refused by name (SCRUM-718)."""
+    before = datetime(2017, 12, 31, 12, tzinfo=UTC)
     with pytest.raises(ConditionsError, match=str(ARCHIVE_START)):
         _service().report(48.53, -122.95, before, before + timedelta(hours=6))
 
