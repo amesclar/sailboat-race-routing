@@ -8,20 +8,23 @@ what the planner refuses to say. It is the deliverable of the research spike
 [SCRUM-637](https://nehes.atlassian.net/browse/SCRUM-637) when the plan began sampling the series
 leg by leg.
 
-Every fact below was checked on **2026-12-05**. The data itself is not redistributed in the
-repository beyond the reference weekend recorded in `fixtures/weather/`, which is what the offline
-tests replay.
+Every fact below was checked on **2026-12-05**, then re-checked against the providers on
+**2026-12-07** (SCRUM-688) — including the question the earlier version got wrong: HRRR was not the
+model NOAA retired at the end of November 2026. What that pass asked and what came back is at the
+end of this page. The data itself is not redistributed in the repository beyond the reference
+weekend recorded in `fixtures/weather/`, which is what the offline tests replay.
 
 ## The sources, side by side
 
 | Source | Variable | Area and resolution | Archive depth | Cadence | Licence | Access | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NOAA HRRR, 3 km, via Open-Meteo `ncep_hrrr_conus` | Wind at 10 m | CONUS, 3 km | Open-Meteo's historical forecast from 2018-01-01; HRRR itself runs from 2014-09-30 | New run hourly, 18 h; 48 h at 00/06/12/18Z | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Free, no key; 10 000 calls/day, 600/min | **First choice** for wind — the only free model that sees a pass |
-| NOAA GFS, 0.11°, via Open-Meteo `ncep_gfs_seamless` | Wind at 10 m | Global, 13 km | 2021-03-23 onward | Four runs a day, 16-day horizon | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Fallback**, and the path once HRRR retires (NOAA ends HRRR at the end of November 2026) |
+| NOAA HRRR, 3 km, via Open-Meteo `ncep_hrrr_conus` | Wind at 10 m | CONUS, 3 km | Open-Meteo's historical forecast from 2018-01-01 (2017-12-31 is all-null); HRRR itself runs from 2014-09-30 | New run hourly, 18 h; 48 h at 00/06/12/18Z | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Free, no key; 10 000 calls/day, 600/min | **First choice** for wind — the only free model that sees a pass, and still operational after the model change of 2026-11-03, which retired the NAM, not HRRR |
+| NOAA GFS, 0.11°, via Open-Meteo `ncep_gfs_seamless` | Wind at 10 m | Global, 13 km | Open-Meteo's historical forecast from 2018-01-01, verified through 2021 | Four runs a day, 16-day horizon | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Fallback** for wind. Not the retirement path: HRRR's own retirement is tied to RRFSv2, so the successor to compare against is RRFS, not GFS |
+| NOAA RRFS, 3 km, via Open-Meteo `ncep_rrfs_conus` | Wind at 10 m | North America, 3 km | Open-Meteo's historical forecast from the model's start (a 2026-11-07 day answers) | Hourly; 84 h on the 00/06/12/18Z runs, 18 h otherwise | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Same as above | **Available, not wired**: NOAA made RRFSv1 operational on 2026-11-03 (SCN 26-48) and it answers here, but the planner still asks HRRR then GFS (SCRUM-718 records the stale retirement comment) |
 | NOAA CO-OPS harmonic currents (`currents_predictions`, `bin=`) | Current speed and direction | Five San Juan stations: PUG1703, PUG1718, PUG1717, PUG1721, PUG1724 | Harmonic predictions, not an archive: any date the constants cover | Hourly (`interval=60`) | Public domain (US Government) | Free, no key | **Used** — the only free current inside the islands |
 | NOAA CO-OPS tide predictions, station 9449880 Friday Harbor | Water level above MLLW | One station, San Juan Island | Harmonic predictions | Hourly (`interval=60`) | Public domain | Free, no key | **Used**, with a 25 nm warning |
 | NOAA GFS Wave, 0.25°, via Open-Meteo `ncep_gfswave025` | Significant wave height and period | Global, ~25 km | Same as GFS | Hourly, 16 days | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Shown only** — the cell that covers the San Juans is land |
-| ERA5, 0.25°, via Open-Meteo | Wind at 10 m | Global, 0.25° | 1940 to about five days ago | Hourly | Copernicus licence, CC BY 4.0 through Open-Meteo | Same as above | **Not wired**: too coarse for a pass, and its five-day lag is not useful for a race week |
+| ERA5, 0.25°, via Open-Meteo | Wind at 10 m | Global, 0.25° | **2016-01-01** to about five days ago through this endpoint (the last day with values on 2026-12-07 was 2026-12-01); 1940 is ERA5's own first day, not what Open-Meteo serves | Hourly | Copernicus licence, CC BY 4.0 through Open-Meteo | Same as above | **Not wired**: too coarse for a pass, and its five-day lag is not useful for a race week |
 | Open-Meteo Marine (MeteoFrance MFWAM) | Waves | Global, 0.25° | Forecast | Hourly | CC BY 4.0 | Same as above | Rejected for the same resolution reason as GFS Wave |
 
 The honest summary: **no free source resolves the water inside the San Juans.** The wind models are
@@ -57,8 +60,14 @@ feed would be a different kind of data and would need its own label.
 ## The window rules
 
 - One request covers **at most 7 days**.
-- The archive starts at **1940-01-01** (ERA5's first day); requests before it are refused.
-- The forecast horizon is **16 days** (GFS's); a window past it is refused, never approximated.
+- The archive starts at **2018-01-01** for the models the planner asks: Open-Meteo accepts dates
+  from 2016-01-01, and HRRR and GFS carry no values before 2018-01-01 (2017-12-31 is all-null for
+  both). `app/weather.py` still refuses at 1940-01-01, so a window before 2018 reaches the provider
+  and fails there instead of being refused by name — SCRUM-718 aligns the guard with this line.
+- The forecast horizon is **16 days** (GFS's); a window past it is refused, never approximated. On
+  2026-12-07 the endpoint accepted an end date of 2026-12-22 and refused 2026-12-23, which is the
+  same 16 days counted from the request day; HRRR itself stops at 18 h (48 h on its main runs), so
+  a long window is served by the model that answers it.
 - A window entirely in the past is `archived`; entirely in the future is `forecast`; a window that
   **straddles now is refused** rather than split, because one response cannot honestly carry two
   modes.
@@ -149,3 +158,42 @@ in `app/weather.py`, because the package has no CO-OPS transport of its own and 
 `currents_predictions` blend is provider-specific. [SCRUM-696](https://nehes.atlassian.net/browse/SCRUM-696)
 has landed the parts that are general — the wave parser and land-cell policy, and the tide series,
 window and datum — and left the provider-specific reading where it belongs.
+[SCRUM-716](https://nehes.atlassian.net/browse/SCRUM-716) is filing the current parser with the
+package, after which the planner's copy can go.
+
+## The model change of 2026-11-03, and what it did not change (SCRUM-688)
+
+On 2026-11-03 12 UTC the National Weather Service discontinued the **NAM**, NAM Nest, HiresW
+(outside Guam), HREF and SREF under Service Change Notice 26-47, and brought up **RRFSv1** and REFS
+the same day under SCN 26-48. **HRRR was not in that wave.** Its retirement is tied to the later,
+MPAS-based RRFSv2; NOAA's own documentation for the GFS/RRFS API says HRRR "will be discontinued in
+the future with the release of RRFSv2". Open-Meteo already serves the successor as
+`ncep_rrfs_conus`, and it answered at the reference point on 2026-12-07.
+
+So the planner keeps the chain it has — HRRR first, GFS second — and the earlier version of this
+page was wrong to say HRRR ends at the end of November 2026. The stale sentence in
+`app/weather.py` and the archive guard that still names 1940 are
+[SCRUM-718](https://nehes.atlassian.net/browse/SCRUM-718); no code changed in this re-check.
+
+### What was re-checked on 2026-12-07
+
+Every row was asked at 48.53, −122.95 with the request shape the planner itself uses: Open-Meteo's
+forecast and marine APIs, the historical-forecast API, and the CO-OPS datagetter with each
+station's published bin.
+
+| Check | Result |
+| --- | --- |
+| `ncep_hrrr_conus` forecast | 200; 19 usable hours (the 18 h horizon ends mid-day); the planner served it as the first choice with **no fallback warning** |
+| `ncep_gfs_seamless` forecast | 200 |
+| `ncep_rrfs_conus` forecast, and a 2026-11-07 archive day | 200 with real values in both |
+| Historical forecast, HRRR and GFS | real values from 2018-01-01; 2017-12-31 all-null for both; GFS still has values at 2019-01-01, 2020-01-01 and 2021-01-01, so the old "2021-03-23 onward" was wrong |
+| Historical forecast, ERA5 | real values from 2016-01-01; 2015-12-31 is a 400 naming that range; 2026-12-01 was the last day with values, so the ~5-day lag holds |
+| Forecast horizon | the endpoint accepted an end date of 2026-12-22 and refused 2026-12-23 |
+| `ncep_gfswave025` marine | 200; 0 m at every hour over the San Juans — the land cell this page describes, not calm water |
+| CO-OPS currents, all five stations and their bins | 200 with `current_predictions.cp` for each: PUG1703 (bin 17), PUG1718 (36), PUG1717 (35), PUG1721 (17), PUG1724 (31) |
+| CO-OPS tide, station 9449880, MLLW | 200 with hourly predictions |
+| The planner's own path end to end | one forecast day at the reference point returned all four series: HRRR wind, a two-station blended current, Friday Harbor tide, GFS Wave with the land-cell warning |
+
+Not re-checked, and stated as unverified rather than implied: the licence texts and the 10 000/day,
+600/min access figures come from the providers' pages and were not re-read line by line this pass,
+and the RRFSv2 date is NOAA's plan, not a schedule this page can promise.
