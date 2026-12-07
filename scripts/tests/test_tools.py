@@ -154,8 +154,27 @@ class TheLockfile(CheckCase):
         self.assertIn("chart-render", declared)
         self.assertEqual(declared["chart-render"].repo, "amesclar/wind-map")
         self.assertEqual(declared["chart-render"].tag, "chart-render-v0.1.0")
-        # SCRUM-697 adds the four module rows; until then the group names who fills it.
-        self.assertEqual(declared["chart-render"].files, ())
+        # SCRUM-697 delivers the five modules the planner draws its glyphs and legend from.
+        self.assertEqual(
+            [row.dest for row in declared["chart-render"].files],
+            [
+                "apps/web/src/vendor/chart-render/currentTiers.ts",
+                "apps/web/src/vendor/chart-render/units.ts",
+                "apps/web/src/vendor/chart-render/waveTiers.ts",
+                "apps/web/src/vendor/chart-render/windBarb.ts",
+                "apps/web/src/vendor/chart-render/windColorScale.ts",
+            ],
+        )
+        self.assertEqual(
+            [row.path for row in declared["chart-render"].files],
+            [
+                "packages/chart-render/src/currentTiers.ts",
+                "packages/chart-render/src/units.ts",
+                "packages/chart-render/src/waveTiers.ts",
+                "packages/chart-render/src/windBarb.ts",
+                "packages/chart-render/src/windColorScale.ts",
+            ],
+        )
 
     def test_a_group_with_no_files_is_declared_and_not_a_failure(self) -> None:
         problems, printed = self.run_check((group(),))
