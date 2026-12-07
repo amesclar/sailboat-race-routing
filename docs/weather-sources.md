@@ -20,7 +20,7 @@ weekend recorded in `fixtures/weather/`, which is what the offline tests replay.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | NOAA HRRR, 3 km, via Open-Meteo `ncep_hrrr_conus` | Wind at 10 m | CONUS, 3 km | Open-Meteo's historical forecast from 2018-01-01 (2017-12-31 is all-null); HRRR itself runs from 2014-09-30 | New run hourly, 18 h; 48 h at 00/06/12/18Z | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Free, no key; 10 000 calls/day, 600/min | **First choice** for wind — the only free model that sees a pass, and still operational after the model change of 2026-11-03, which retired the NAM, not HRRR |
 | NOAA GFS, 0.11°, via Open-Meteo `ncep_gfs_seamless` | Wind at 10 m | Global, 13 km | Open-Meteo's historical forecast from 2018-01-01, verified through 2021 | Four runs a day, 16-day horizon | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Fallback** for wind. Not the retirement path: HRRR's own retirement is tied to RRFSv2, so the successor to compare against is RRFS, not GFS |
-| NOAA RRFS, 3 km, via Open-Meteo `ncep_rrfs_conus` | Wind at 10 m | North America, 3 km | Open-Meteo's historical forecast from the model's start (a 2026-11-07 day answers) | Hourly; 84 h on the 00/06/12/18Z runs, 18 h otherwise | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Same as above | **Available, not wired**: NOAA made RRFSv1 operational on 2026-11-03 (SCN 26-48) and it answers here, but the planner still asks HRRR then GFS (SCRUM-718 records the stale retirement comment) |
+| NOAA RRFS, 3 km, via Open-Meteo `ncep_rrfs_conus` | Wind at 10 m | North America, 3 km | Open-Meteo's historical forecast from the model's start (a 2026-11-07 day answers) | Hourly; 84 h on the 00/06/12/18Z runs, 18 h otherwise | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Same as above | **Available, not wired**: NOAA made RRFSv1 operational on 2026-11-03 (SCN 26-48) and it answers here, but the planner still asks HRRR then GFS (SCRUM-718 corrected the comment that said otherwise) |
 | NOAA CO-OPS harmonic currents (`currents_predictions`, `bin=`) | Current speed and direction | Five San Juan stations: PUG1703, PUG1718, PUG1717, PUG1721, PUG1724 | Harmonic predictions, not an archive: any date the constants cover | Hourly (`interval=60`) | Public domain (US Government) | Free, no key | **Used** — the only free current inside the islands |
 | NOAA CO-OPS tide predictions, station 9449880 Friday Harbor | Water level above MLLW | One station, San Juan Island | Harmonic predictions | Hourly (`interval=60`) | Public domain | Free, no key | **Used**, with a 25 nm warning |
 | NOAA GFS Wave, 0.25°, via Open-Meteo `ncep_gfswave025` | Significant wave height and period | Global, ~25 km | Same as GFS | Hourly, 16 days | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Shown only** — the cell that covers the San Juans is land |
@@ -62,8 +62,8 @@ feed would be a different kind of data and would need its own label.
 - One request covers **at most 7 days**.
 - The archive starts at **2018-01-01** for the models the planner asks: Open-Meteo accepts dates
   from 2016-01-01, and HRRR and GFS carry no values before 2018-01-01 (2017-12-31 is all-null for
-  both). `app/weather.py` still refuses at 1940-01-01, so a window before 2018 reaches the provider
-  and fails there instead of being refused by name — SCRUM-718 aligns the guard with this line.
+  both). `app/weather.py` refuses at the same 2018-01-01, so a window before it is refused by name
+  rather than sent to a provider that would answer with an empty series (SCRUM-718).
 - The forecast horizon is **16 days** (GFS's); a window past it is refused, never approximated. On
   2026-12-07 the endpoint accepted an end date of 2026-12-22 and refused 2026-12-23, which is the
   same 16 days counted from the request day; HRRR itself stops at 18 h (48 h on its main runs), so
@@ -172,8 +172,8 @@ the future with the release of RRFSv2". Open-Meteo already serves the successor 
 
 So the planner keeps the chain it has — HRRR first, GFS second — and the earlier version of this
 page was wrong to say HRRR ends at the end of November 2026. The stale sentence in
-`app/weather.py` and the archive guard that still names 1940 are
-[SCRUM-718](https://nehes.atlassian.net/browse/SCRUM-718); no code changed in this re-check.
+`app/weather.py`, and the archive guard that named 1940, were
+[SCRUM-718](https://nehes.atlassian.net/browse/SCRUM-718); no code changed in the re-check itself.
 
 ### What was re-checked on 2026-12-07
 

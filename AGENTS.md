@@ -439,7 +439,7 @@ Three rules shape the code:
   `retrieved_at` travel with every number; `age_hours` is computed when the body is built. The modes
   are `forecast`, `archived` and `prediction` — there is no `measured`, because none of these
   sources measures anything, and an archived model hour is a reconstruction, not an observation.
-- **Windows are refused, not approximated.** At most 7 days; the archive starts 1940-01-01; the
+- **Windows are refused, not approximated.** At most 7 days; the archive starts 2018-01-01; the
   horizon is 16 days; a window that straddles now is refused because one body cannot carry two
   modes. Every refusal names the rule it broke.
 - **The recording is a source, not a mock.** `CONDITIONS_RECORDINGS` points `RecordedSource` at

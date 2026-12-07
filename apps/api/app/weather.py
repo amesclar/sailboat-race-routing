@@ -55,10 +55,12 @@ from app.evaluate import distance_nm
 from app.weather_cache import WeatherCache
 from app.weather_usage import UpstreamUsage
 
-# Open-Meteo serves 16 days of forecast and archives per-model output back to 2018; ERA5, the
-# long archive, starts in 1940. The horizon is the smaller of the two limits that matter.
+# Open-Meteo serves 16 days of forecast and archives per-model output back to 2018-01-01: HRRR and
+# GFS both answer from that day and return nothing earlier (SCRUM-688 checked 2017-12-31 against
+# both). The endpoint accepts 2016-01-01 and ERA5's own series starts in 1940, but neither is a
+# model this module asks, so the guard names the first day the archives it reads actually answer.
 FORECAST_HORIZON_DAYS = 16
-ARCHIVE_START = date(1940, 1, 1)
+ARCHIVE_START = date(2018, 1, 1)
 
 # One request answers at most a week: a race plan is a day, and a longer window is a mistake
 # rather than a query the API should spend a hundred station calls on.
@@ -98,8 +100,9 @@ class Model:
 
 
 # HRRR is the 3 km model that resolves the passes; GFS is the 0.11° fallback that always exists.
-# HRRR is being retired by NOAA at the end of November 2026, which is why GFS is not just a
-# fallback for old dates: a forecast asked for after the retirement gets GFS and says so.
+# HRRR is still operational: the models NOAA retired on 2026-11-03 were the NAM, NAM Nest, HiresW
+# (outside Guam), HREF and SREF, and RRFSv1 stood up in their place. HRRR's own retirement is tied
+# to the later RRFSv2, which has no date, so the chain below stays HRRR then GFS (SCRUM-688, 718).
 HRRR = Model("ncep_hrrr_conus", "NOAA HRRR (3 km) via Open-Meteo", 3.0)
 GFS = Model("ncep_gfs_seamless", "NOAA GFS (0.11°) via Open-Meteo", 13.0)
 # Waves are displayed, never planned with: the 0.25° grid has no sea cell inside the San Juans.
