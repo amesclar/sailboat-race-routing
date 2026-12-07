@@ -30,6 +30,14 @@ services:
       DATABASE_URL: sqlite:////data/app.db
       # The stack is offline: conditions come from the committed recording, not the internet.
       CONDITIONS_RECORDINGS: /fixtures/weather
+      # The tracker settings, when the checkout has them (SCRUM-778): the root .env is gitignored and
+      # compose substitutes it here, so a local stack files feedback like the deployed service. An
+      # empty value is absent to the tool's own check, so a clone with no .env keeps the copyable
+      # stamp and `GET /api/feedback` names all four, exactly as before.
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_FEEDBACK_PROJECT: ${JIRA_FEEDBACK_PROJECT:-}
     ports:
       - "8000:8000"
     volumes:
