@@ -42,6 +42,10 @@ export type Course = {
   leg_id: number;
   kind: string;
   version?: number;
+  /** Where it came from, in the words of whoever stored it: an upload names its file. */
+  source_quote?: string | null;
+  /** When it was stored, so the list can order newest first and say so. */
+  created_at?: string;
   marks: StoredMark[];
 };
 
@@ -301,6 +305,19 @@ export async function download(url: string, body: unknown, fileName: string): Pr
   link.download = fileName;
   link.click();
   URL.revokeObjectURL(href);
+}
+
+/**
+ * DELETE something that answers with nothing.
+ *
+ * `request` reads the body as JSON, and a 204 has none, so this asks for the status line alone.
+ */
+export async function remove(url: string): Promise<void> {
+  const response = await fetch(url, { method: "DELETE" });
+  if (!response.ok) {
+    const detail = await detailOf(response);
+    throw new Error(detail || `DELETE ${url} answered ${response.status}`);
+  }
 }
 
 /** The sentence to show a person for a failed call. */

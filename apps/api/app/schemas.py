@@ -409,7 +409,7 @@ class CourseIn(BaseModel):
 
 
 class CourseOut(BaseModel):
-    """A stored course, with its audit version."""
+    """A stored course, with its audit version and when it was stored."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -418,6 +418,7 @@ class CourseOut(BaseModel):
     kind: str
     source_quote: str | None
     version: int
+    created_at: datetime
     marks: list[MarkOut]
 
 

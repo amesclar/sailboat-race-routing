@@ -959,6 +959,35 @@ def list_courses(leg_id: int, session: SessionDep) -> list[Course]:
     return list(leg.courses)
 
 
+@router.delete("/courses/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_course(course_id: int, session: SessionDep) -> Response:
+    """Forget a stored course, unless a saved run still pins it.
+
+    A run keeps its own snapshot of what it was planned from, so nothing would break; the refusal is
+    about the record, not the arithmetic, and it names the plan so the crew can decide.
+    """
+    course = session.get(Course, course_id)
+    if course is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "course: no course with that id")
+    pinned = [
+        run.name
+        for run in session.scalars(select(Run).where(Run.leg_id == course.leg_id))
+        if _pins_course(run, course_id)
+    ]
+    if pinned:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f'course: the saved run "{pinned[0]}" still pins it'
+        )
+    session.delete(course)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _pins_course(run: Run, course_id: int) -> bool:
+    """Whether a saved run's snapshot names this course: the pins are a copy, not a link."""
+    course = run.pins.get("course")
+    return isinstance(course, dict) and course.get("id") == course_id
+
+
 def _dimensions(boat: BoatProfile) -> str:
     """A boat's measurements as one line, naming only the ones the profile actually carries."""
     parts = [

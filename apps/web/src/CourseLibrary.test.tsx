@@ -1,0 +1,163 @@
+// The stored-course list: what it reads, what it asks before it acts, and what it says when the
+// server refuses (SCRUM-766).
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Course } from "./api";
+import { CourseLibrary } from "./CourseLibrary";
+
+function stored(id: number, overrides: Partial<Course> = {}): Course {
+  return {
+    id,
+    leg_id: 5,
+    kind: "verified",
+    version: 1,
+    source_quote: null,
+    created_at: "2026-12-07T10:00:00Z",
+    marks: [
+      { id: id * 10, name: "Start", latitude: 47.28, longitude: -122.44, position: 0, rounding: null },
+      { id: id * 10 + 1, name: "Finish", latitude: 47.31, longitude: -122.51, position: 1, rounding: null },
+    ],
+    ...overrides,
+  };
+}
+
+type Reply = { status?: number; body?: unknown };
+type Handler = (method: string, url: string) => Reply;
+
+function mockApi(handler: Handler) {
+  const calls: { method: string; url: string }[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    const url = String(input);
+    calls.push({ method, url });
+    const { status = 200, body = null } = handler(method, url);
+    return {
+      ok: status < 400,
+      status,
+      json: async () => body,
+      blob: async () => new Blob(),
+    } as Response;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return calls;
+}
+
+const LISTED: Handler = (method, url) => {
+  if (method === "GET" && url === "/api/v1/legs/5/courses") {
+    return { body: [stored(11), stored(12, { kind: "official", source_quote: "SI 7.1" })] };
+  }
+  if (method === "DELETE" && url === "/api/v1/courses/11") return { status: 204 };
+  if (method === "DELETE" && url === "/api/v1/courses/12") {
+    return { status: 409, body: { detail: 'course: the saved run "Sunday morning" still pins it' } };
+  }
+  return { status: 404, body: { detail: `no route for ${method} ${url}` } };
+};
+
+function show(props: Partial<Parameters<typeof CourseLibrary>[0]> = {}) {
+  const onSelect = vi.fn();
+  const onDeleted = vi.fn();
+  render(
+    <CourseLibrary
+      legId={5}
+      selectedId={null}
+      marksOnScreen={0}
+      unsaved={false}
+      onSelect={onSelect}
+      onDeleted={onDeleted}
+      {...props}
+    />,
+  );
+  return { onSelect, onDeleted };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("the stored-course list", () => {
+  it("lists the leg's courses newest first, with the one in use marked", async () => {
+    mockApi(LISTED);
+    show({ selectedId: 11 });
+
+    expect(await screen.findByText(/Official course · 2 marks · v1/)).toBeInTheDocument();
+    expect(screen.getByText("SI 7.1")).toBeInTheDocument();
+    expect(screen.getByTestId("course-11")).toHaveTextContent("in use");
+    expect(screen.getByTestId("select-11")).toBeDisabled();
+  });
+
+  it("says so when the leg holds no course", async () => {
+    mockApi(() => ({ body: [] }));
+    show();
+
+    expect(await screen.findByText(/No courses stored for this leg yet/)).toBeInTheDocument();
+  });
+
+  it("selects a course without asking when nothing is on screen", async () => {
+    mockApi(LISTED);
+    const { onSelect } = show();
+
+    fireEvent.click(await screen.findByTestId("select-12"));
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect((onSelect.mock.calls[0] as [Course])[0].id).toBe(12);
+  });
+
+  it("asks before a course replaces the marks on screen, and can keep them", async () => {
+    mockApi(LISTED);
+    const { onSelect } = show({ marksOnScreen: 3, unsaved: true });
+
+    fireEvent.click(await screen.findByTestId("select-11"));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByText(/Replace the 3 marks on screen/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep them" }));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Replace the 3 marks on screen/)).toBeNull();
+
+    fireEvent.click(screen.getByTestId("select-11"));
+    fireEvent.click(screen.getByRole("button", { name: "Replace them" }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect((onSelect.mock.calls[0] as [Course])[0].id).toBe(11);
+  });
+
+  it("deletes a course after asking, and drops the row", async () => {
+    const calls = mockApi(LISTED);
+    const { onDeleted } = show();
+
+    fireEvent.click(await screen.findByTestId("delete-11"));
+    expect(screen.getByText(/Delete this course from the leg\?/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete it" }));
+
+    await waitFor(() =>
+      expect(calls.some((call) => call.method === "DELETE" && call.url === "/api/v1/courses/11")).toBe(
+        true,
+      ),
+    );
+    await waitFor(() => expect(screen.queryByTestId("course-11")).toBeNull());
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the server's refusal and keeps the row", async () => {
+    mockApi(LISTED);
+    show();
+
+    fireEvent.click(await screen.findByTestId("delete-12"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete it" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      'course: the saved run "Sunday morning" still pins it',
+    );
+    expect(screen.getByTestId("course-12")).toBeInTheDocument();
+  });
+
+  it("shows the failure when the list cannot be read", async () => {
+    mockApi(() => ({ status: 500, body: { detail: "legs: no leg with that id" } }));
+    show();
+
+    expect((await screen.findByRole("alert")).textContent).toBe("legs: no leg with that id");
+  });
+});

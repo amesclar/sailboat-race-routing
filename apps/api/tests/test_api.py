@@ -289,6 +289,37 @@ def test_a_course_on_an_unknown_leg_is_a_404(client: TestClient) -> None:
     )
 
 
+def test_a_stored_course_says_when_it_was_stored(client: TestClient) -> None:
+    event = _event(client)
+    course = _course(client, event["legs"][0]["id"])
+    assert course["created_at"] is not None
+
+
+def test_a_stored_course_is_deleted_with_its_marks(client: TestClient) -> None:
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+
+    assert client.delete(f"/v1/courses/{course['id']}").status_code == 204
+    assert client.get(f"/v1/legs/{leg_id}/courses").json() == []
+    assert client.delete(f"/v1/courses/{course['id']}").status_code == 404
+
+
+def test_a_course_a_saved_run_pins_is_not_deleted(client: TestClient) -> None:
+    boat = _boat(client)
+    polars = _polars(client, boat["id"])
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = _course(client, leg_id)
+    _run(client, leg_id=leg_id, boat_id=boat["id"], polars_id=polars["id"], course_id=course["id"])
+
+    refused = client.delete(f"/v1/courses/{course['id']}")
+
+    assert refused.status_code == 409
+    assert "Sunday morning" in refused.json()["detail"]
+    assert client.get(f"/v1/legs/{leg_id}/courses").json()[0]["id"] == course["id"]
+
+
 def test_a_run_pins_the_values_it_was_planned_from(client: TestClient) -> None:
     boat = _boat(client)
     polars = _polars(client, boat["id"])
