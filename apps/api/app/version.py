@@ -30,10 +30,13 @@ _PARENTS = Path(__file__).resolve().parents
 def repo_root(start: Path | None = None) -> Path | None:
     """Return the repository this module sits inside, or None in an image.
 
-    The image copies only `app/`, so the walk finds no `.git`. The development container mounts
-    the repository beside it (`compose.dev.yaml`), so the same walk finds it and the stamp follows a
-    pull.
+    The image copies only `app/`, so the walk finds no `.git`. A container that has the checkout
+    mounted elsewhere names it in `APP_REPO_ROOT` (`compose.yaml`), and the walk finds it when the
+    repository is mounted beside the image.
     """
+    configured = os.environ.get("APP_REPO_ROOT", "").strip()
+    if configured and (Path(configured) / _GIT_DIR).exists():
+        return Path(configured)
     candidate = start or Path(__file__).resolve().parent
     for directory in (candidate, *candidate.parents):
         if (directory / _GIT_DIR).exists():
