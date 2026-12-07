@@ -41,9 +41,12 @@ from typing import Literal, Protocol
 
 import httpx
 from weather_core.client import WeatherClient
+from weather_core.models.marine import WaveSample as CoreWaveSample
 from weather_core.policy.models import ModelCatalogue, ModelMetadata
 from weather_core.profile import Messages, Profile
+from weather_core.providers.marine import parse_wave_series, wave_series_warning
 from weather_core.providers.open_meteo import QuotaExceededError, forecast_params
+from weather_core.providers.tides import MLLW_DATUM
 from weather_core.transport.http import close_client
 from weather_core.vectors.blend import heading_and_speed, heading_components
 
@@ -176,10 +179,11 @@ class WaveSample:
 
 @dataclass(frozen=True)
 class TideSample:
-    """One hour of predicted water level above the chart datum, in metres."""
+    """One hour of predicted water level above the datum its provider reports, in metres."""
 
     at: datetime
     height_m: float
+    datum: str
 
 
 @dataclass(frozen=True)
@@ -746,6 +750,8 @@ def parse_tide(payload: object) -> tuple[TideSample, ...]:
             TideSample(
                 at=_utc(_text(entry.get("t"), "a tide time")),
                 height_m=round(height * 0.3048, 3),
+                # CO-OPS publishes above MLLW; the height and its datum travel together (SCRUM-696).
+                datum=MLLW_DATUM,
             )
         )
     if not samples:
@@ -754,41 +760,37 @@ def parse_tide(payload: object) -> tuple[TideSample, ...]:
 
 
 def parse_waves(payload: object) -> tuple[WaveSample, ...]:
-    """Read the marine model's hourly waves, refusing to call an all-zero grid cell calm water.
+    """Read the marine model's hourly waves through the shared parser (SCRUM-696).
 
-    The 0.25° GFS Wave cell that covers the San Juans is land. It answers 0.0 m for every hour,
-    which is the model saying it has no sea point there — printing that as a flat sea would be a
-    claim nobody made.
+    The all-zero land verdict is no longer a refusal here: `wave_series_warning` is policy the
+    service attaches to the response, so a genuinely calm cell and a land cell stay different
+    code paths rather than one parser branch.
     """
-    hourly = _object(_object(payload, "the wave response").get("hourly"), "hourly")
-    times = _list(hourly.get("time"), "hourly.time")
-    heights = _list(hourly.get("wave_height"), "hourly.wave_height")
-    periods = _list(hourly.get("wave_period"), "hourly.wave_period")
-    directions = _list(hourly.get("wave_direction"), "hourly.wave_direction")
-    samples: list[WaveSample] = []
-    for at, height, period, direction in zip(times, heights, periods, directions, strict=False):
-        if height is None:
-            continue
-        samples.append(
-            WaveSample(
-                at=_utc(_text(at, "a wave time")),
-                height_m=round(_number(height, f"the wave height at {at}"), 2),
-                period_s=None if period is None else round(_number(period, "the wave period"), 1),
-                direction_deg=(
-                    None
-                    if direction is None
-                    else round(_number(direction, "the wave direction") % 360.0, 1)
-                ),
-            )
+    return _planner_waves(_wave_series(payload))
+
+
+def _wave_series(payload: object) -> tuple[CoreWaveSample, ...]:
+    """The package's samples; a payload with no usable hour is refused by name, as before."""
+    try:
+        series: tuple[CoreWaveSample, ...] = parse_wave_series(
+            _object(payload, "the wave response")
         )
-    if not samples:
-        raise ConditionsError("the wave response has no usable hours")
-    if all(sample.height_m == 0 for sample in samples):
-        raise ConditionsError(
-            "the 0.25° wave model reports 0 m at every hour here — that is a land cell with no "
-            "sea point, not calm water"
+    except ValueError as error:
+        raise ConditionsError(str(error)) from error
+    return series
+
+
+def _planner_waves(series: Sequence[CoreWaveSample]) -> tuple[WaveSample, ...]:
+    """The package's sample shape as the planner's own, which the pop-up and the tests read."""
+    return tuple(
+        WaveSample(
+            at=sample.time,
+            height_m=sample.height_m,
+            period_s=sample.period_s,
+            direction_deg=sample.direction_deg,
         )
-    return tuple(samples)
+        for sample in series
+    )
 
 
 def _utc(text: str) -> datetime:
@@ -1058,10 +1060,15 @@ class ConditionsService:
         """Waves for the point, or a warning saying why they are not shown. Never planned with."""
         try:
             payload = self.source.waves(latitude, longitude, start.date(), end.date())
-            samples = parse_waves(payload)
+            series = _wave_series(payload)
         except ConditionsError as error:
             warnings.append(f"waves are not shown: {error}")
             return None
+        # The land cell is a reading of the series, not a parse failure: the hours are kept and
+        # the warning says what a flat zero series means (SCRUM-696).
+        land = wave_series_warning(series)
+        if land is not None:
+            warnings.append(f"waves: {land}")
         warnings.append(
             "waves are shown for reference only: the plan does not use them, and this grid is "
             "too coarse to resolve a pass"
@@ -1074,7 +1081,7 @@ class ConditionsService:
                 resolution_km=WAVE_MODEL.resolution_km,
                 retrieved_at=now,
             ),
-            samples=samples,
+            samples=_planner_waves(series),
         )
 
     def _tide(
@@ -1101,7 +1108,7 @@ class ConditionsService:
         payload = self.source.tide(station, start.date(), end.date())
         return Tide(
             station=station,
-            datum="MLLW",
+            datum=MLLW_DATUM,
             samples=parse_tide(payload),
             provenance=Provenance(
                 source=f"NOAA CO-OPS tide predictions, {station.name}",

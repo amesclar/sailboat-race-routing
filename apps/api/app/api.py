@@ -476,7 +476,7 @@ def read_conditions(
                 datum=report.tide.datum,
                 provenance=_provenance_out(report.tide.provenance, now),
                 samples=[
-                    TideSampleOut(at=sample.at, height_m=sample.height_m)
+                    TideSampleOut(at=sample.at, height_m=sample.height_m, datum=sample.datum)
                     for sample in report.tide.samples
                 ],
             )

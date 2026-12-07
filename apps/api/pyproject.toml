@@ -93,4 +93,4 @@ source = ["app"]
 show_missing = true
 
 [tool.uv.sources]
-weather-core = { git = "https://github.com/amesclar/wind-map", subdirectory = "packages/weather-core", rev = "weather-core-v0.1.0" }
+weather-core = { git = "https://github.com/amesclar/wind-map", subdirectory = "packages/weather-core", rev = "weather-core-v0.2.0" }

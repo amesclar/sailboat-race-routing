@@ -78,7 +78,7 @@ const REPORT: ConditionsReport = {
       model_run_at: null,
       age_hours: 0,
     },
-    samples: [{ at: "2026-11-07T10:00:00Z", height_m: 1.234 }],
+    samples: [{ at: "2026-11-07T10:00:00Z", height_m: 1.234, datum: "MLLW" }],
   },
   waves: null,
   warnings: [],

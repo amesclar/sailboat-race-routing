@@ -153,7 +153,7 @@ export type ConditionsSource = {
 
 export type WindSampleOut = { at: string; from_deg: number; knots: number };
 export type CurrentSampleOut = { at: string; set_deg: number; drift_knots: number };
-export type TideSampleOut = { at: string; height_m: number };
+export type TideSampleOut = { at: string; height_m: number; datum: string };
 
 /** The hourly series a fetched plan walks, trimmed to the fields the plan needs. */
 export type ConditionsSeries = {
