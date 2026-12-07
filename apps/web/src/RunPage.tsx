@@ -418,8 +418,9 @@ export function RunPage({
       {planningOpen ? (
         <PlanningModal title="Route planning" onClose={onClosePlanning}>
           <p className="m-0 max-w-[70ch] text-sm text-muted">
-            The SI/NOR is read by hand this iteration: type the waypoints into the course table or
-            draw them on the chart. Nothing is uploaded, so there is no pane to look for.
+            Import the SI/NOR as a GPX course, or type the waypoints into the course table and draw
+            them on the chart. A GPX file is read in this browser and is never uploaded; the SI/NOR
+            intake pane arrives once a race exists.
           </p>
 
           <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">
@@ -428,6 +429,40 @@ export function RunPage({
           {error}
         </p>
       ) : null}
+
+      {/*
+        The course comes first (SCRUM-767): the crew imports the SI/NOR before it has a boat, a polar
+        or a race, and the marks are page state until the race exists and the course is confirmed.
+      */}
+      <CoursePanel
+        course={course}
+        distanceNm={courseDistanceNm(course)}
+        units={units}
+        onChange={changeCourse}
+        disabled={busy}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+          disabled={busy}
+          onClick={() => changeCourse(sampleCourse())}
+          data-testid="sample-course"
+        >
+          Start from the sample course
+        </button>
+        <GpxImport
+          disabled={busy}
+          onImport={(imported, mode) =>
+            changeCourse(mode === "replace" ? imported : [...course, ...imported])
+          }
+        />
+        <span className="m-0 max-w-[60ch] text-sm text-muted">
+          {course.length > 0
+            ? `Marks ${labels(course.length).join(", ")}.`
+            : "No marks drawn yet."}
+        </span>
+      </div>
 
       <section
         className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
@@ -624,35 +659,6 @@ export function RunPage({
 
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5">
             <div className="flex min-w-0 flex-col gap-4">
-              <CoursePanel
-                course={course}
-                distanceNm={courseDistanceNm(course)}
-                units={units}
-                onChange={changeCourse}
-                disabled={busy}
-              />
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-                  disabled={busy}
-                  onClick={() => changeCourse(sampleCourse())}
-                  data-testid="sample-course"
-                >
-                  Start from the sample course
-                </button>
-                <GpxImport
-                  disabled={busy}
-                  onImport={(imported, mode) =>
-                    changeCourse(mode === "replace" ? imported : [...course, ...imported])
-                  }
-                />
-                <span className="m-0 max-w-[60ch] text-sm text-muted">
-                  {course.length > 0
-                    ? `Marks ${labels(course.length).join(", ")}.`
-                    : "No marks drawn yet."}
-                </span>
-              </div>
               <IntakePanel
                 legId={leg.id}
                 picked={picked}

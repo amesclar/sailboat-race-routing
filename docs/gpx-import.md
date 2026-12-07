@@ -120,7 +120,9 @@ and a "leave to port" that changes no route is decoration.
 
 ## What the import does (SCRUM-736)
 
-**Import a GPX course** sits beside **Start from the sample course**. It takes a `.gpx` file from
+**Import a GPX course** sits beside **Start from the sample course**, at the top of the modal and
+before any boat, polar or race exists (SCRUM-767): the course is page state, so a crew imports the
+SI/NOR first and plans it once the race and the polar are there. It takes a `.gpx` file from
 disk, offers **replace them with the file** or **add the file's marks after them**, and then says
 what it read — "Read 20 marks from the route; the file's 3 track points were ignored." — and what
 it had to accept on the way: joined segments, dropped repeats, text cut to a column. `parseCourseGpx`
