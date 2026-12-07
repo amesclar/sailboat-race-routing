@@ -1,7 +1,28 @@
 {
   "groups": {
     "chart-render": {
-      "files": {},
+      "files": {
+        "apps/web/src/vendor/chart-render/currentTiers.ts": {
+          "path": "packages/chart-render/src/currentTiers.ts",
+          "sha256": "8d46f951c1897f0a369263b9da77dcf799daa8e726cb16d1ed8bd5d5e4cc346d"
+        },
+        "apps/web/src/vendor/chart-render/units.ts": {
+          "path": "packages/chart-render/src/units.ts",
+          "sha256": "42fb63bf61c024db080f6bf10d3c4313a0c24d69c7151faf040d481be7cfb13e"
+        },
+        "apps/web/src/vendor/chart-render/waveTiers.ts": {
+          "path": "packages/chart-render/src/waveTiers.ts",
+          "sha256": "972287946c9a7f23e95b9a7502df940df190727bea0a50498288fdf2bdb3e47b"
+        },
+        "apps/web/src/vendor/chart-render/windBarb.ts": {
+          "path": "packages/chart-render/src/windBarb.ts",
+          "sha256": "bd855f9c8f4c607d1d01b74bcb1f4fa7c6aa69dee1aab3d640182d9de7006a58"
+        },
+        "apps/web/src/vendor/chart-render/windColorScale.ts": {
+          "path": "packages/chart-render/src/windColorScale.ts",
+          "sha256": "f2677b2c093dcf89cfb41d26e2a2c2ce5ec0af312e64756061cde212f3b90862"
+        }
+      },
       "repo": "amesclar/wind-map",
       "tag": "chart-render-v0.1.0"
     },

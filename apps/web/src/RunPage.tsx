@@ -11,6 +11,7 @@ import {
   type Leg,
   type Plan,
   type PlanRequest,
+  type PlannedLeg,
   type PolarSet,
   type Race,
   describe,
@@ -63,6 +64,9 @@ type BoatForm = { name: string; loa: string; beam: string; draft: string };
 type RaceForm = { name: string; date: string; leg: string };
 
 const DEFAULT_BOAT: BoatForm = { name: "J/120", loa: "12.09", beam: "3.65", draft: "2.13" };
+
+/** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
+const NO_LEGS: PlannedLeg[] = [];
 
 /** The class boat's metres as the form reads them: feet when the page is set to feet. */
 function boatFormIn(units: Units): BoatForm {
@@ -356,6 +360,11 @@ export function RunPage({
     });
 
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
+  // The glyph legend names where the plan's sampled wind and current came from, and only the
+  // fetched report knows that: a typed reading is named as typed.
+  const glyphSource = report
+    ? `${report.wind.source}; current from ${report.current.stations.join(", ")}`
+    : "the conditions entered in the form";
   const ready =
     leg !== null &&
     boatId !== null &&
@@ -371,6 +380,8 @@ export function RunPage({
           course={course}
           chart={chart}
           overlays={overlays}
+          legs={plan?.legs ?? NO_LEGS}
+          glyphSource={glyphSource}
           picking={pickingIndex !== null}
           onPick={(latitude, longitude) => {
             if (pickingIndex === null) {

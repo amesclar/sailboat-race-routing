@@ -6,9 +6,10 @@
 
 import maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import type { PlannedLeg } from "./api";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -19,6 +20,8 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
+import { WeatherLegend } from "./WeatherLegend";
+import { glyphElement, planGlyphs } from "./weatherGlyphs";
 import { labels, type Waypoint } from "./waypoints";
 
 const START_CENTRE: [number, number] = [-122.44, 47.28];
@@ -82,6 +85,8 @@ export function CourseMap({
   onPick,
   chart = DEFAULT_CHART,
   overlays = DEFAULT_OVERLAYS,
+  legs = [],
+  glyphSource = "the plan's conditions",
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -92,10 +97,18 @@ export function CourseMap({
   /** The chart under the course, and the overlays over it (SCRUM-698). */
   chart?: ChartBaseId;
   overlays?: readonly ChartOverlayId[];
+  /** The plan's legs: their sampled wind and current are what the glyphs draw (SCRUM-697). */
+  legs?: readonly PlannedLeg[];
+  /** Where those readings came from, named in the legend. */
+  glyphSource?: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
+  const glyphMarkers = useRef<maplibregl.Marker[]>([]);
+  // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
+  const [showGlyphs, setShowGlyphs] = useState(false);
+  const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
   const add = useRef(onAdd);
@@ -152,6 +165,7 @@ export function CourseMap({
       instance.remove();
       map.current = null;
       markers.current = [];
+      glyphMarkers.current = [];
     };
     // The map is built once; later edits and chart changes are drawn by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,6 +211,24 @@ export function CourseMap({
     });
   }, [course, frames]);
 
+  // The glyphs are DOM markers, like the marks, so a style change does not drop them. They are
+  // replaced whenever the plan, the course or the toggle changes, and removed when it goes off.
+  useEffect(() => {
+    const instance = map.current;
+    for (const marker of glyphMarkers.current) {
+      marker.remove();
+    }
+    glyphMarkers.current = [];
+    if (!instance || !showGlyphs) {
+      return;
+    }
+    glyphMarkers.current = glyphs.map((glyph) =>
+      new maplibregl.Marker({ element: glyphElement(glyph), anchor: "center" })
+        .setLngLat([glyph.longitude, glyph.latitude])
+        .addTo(instance),
+    );
+  }, [glyphs, showGlyphs]);
+
   useEffect(() => {
     const instance = map.current;
     const source = instance?.getSource(LINE_SOURCE);
@@ -209,6 +241,25 @@ export function CourseMap({
   // to force through a descendant selector is the height written here.
   return (
     <div className="flex h-full flex-col gap-2">
+      <div className="absolute top-[0.9rem] left-[0.9rem] z-[1] flex w-[min(18rem,calc(100vw-1.8rem))] flex-col gap-[0.35rem] rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.8rem] text-muted">
+        <label className="flex items-center gap-[0.45rem]">
+          <input
+            type="checkbox"
+            checked={showGlyphs}
+            onChange={(event) => setShowGlyphs(event.target.checked)}
+            data-testid="toggle-weather-glyphs"
+          />
+          Weather glyphs
+        </label>
+        {showGlyphs ?
+          glyphs.length > 0 ? (
+            <WeatherLegend source={glyphSource} />
+          ) : (
+            <p className="m-0 text-[0.72rem] text-muted">
+              Plan a course to see the wind and current it sampled.
+            </p>
+          ) : null}
+      </div>
       <div
         className={
           picking
