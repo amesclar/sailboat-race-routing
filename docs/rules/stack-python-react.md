@@ -570,15 +570,20 @@ The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds th
 `feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
 `apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
 and the screen's stamp come from the same code the other app runs. `App.tsx` puts the badge where the
-build stamp used to be and the button beside the settings gear; the button renders only when
-`GET /api/feedback` answers `enabled: true`, and the dialog's submit path is asserted against a mocked
-endpoint in `App.test.tsx`, because a test never files a real issue.
+build stamp used to be, and the stamp is the way into the dialog (SCRUM-657): the copied toolbar button
+is not mounted at all, so the report and the stamp cannot disagree about the build. Where
+`GET /api/feedback` answers `enabled: true` the stamp is a button whose accessible name carries the
+build and **Send feedback**, and the report travels with the page URL, the timezone, the browser and
+the viewport as `extra` breadcrumbs, the ones the copy does not gather itself. Where the endpoint is
+unconfigured the stamp stays the copyable badge, because a form that cannot send is worse than none.
+The dialog's submit path is asserted against a mocked endpoint in `App.test.tsx`, because a test never
+files a real issue.
 
 They are copied, not adopted into this app's habits: their imports carry the `.ts` extension (that is
 what `allowImportingTsExtensions` in `apps/web/tsconfig.json` is for), they keep their own quoting, and
 `eslint.config.js` ignores `src/vendor` rather than reformatting them. They are unstyled as well — the
 dialog ships no classes — so `App.tsx`'s `FEEDBACK_PANE` dresses it from the outside with arbitrary
-variants on one wrapper, and the button inherits the top bar's type and colour. Their own suites run
+variants on one wrapper, and the stamp gets the app's class where the copy would get none. Their own suites run
 inside the app's `vitest` run, so there is no second job and no second copy of the tests: the pin
 proves the bytes and the suite proves the behaviour.
 
