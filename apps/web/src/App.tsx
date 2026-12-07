@@ -44,6 +44,10 @@ const FEEDBACK_PANE = [
   "[&_ul]:m-0 [&_ul]:flex [&_ul]:list-none [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:p-0 [&_ul]:text-sm",
 ].join(" ");
 
+/** The copy of the build sitting under the panel, in the scrim, where the report is being written. */
+const FEEDBACK_COPY =
+  "absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-[0.4rem] border border-hairline bg-panel px-3 py-2 text-[0.75rem] text-muted";
+
 /** The gear: a plain inline icon, so the top bar needs no image file or icon font. */
 function GearIcon() {
   return (
@@ -399,6 +403,23 @@ export default function App() {
                 viewport: `${window.innerWidth}x${window.innerHeight}`,
               }}
             />
+          )}
+          {/* The report and the facts that name the build, one glance apart (SCRUM-817): where
+              feedback can file, the header stamp is behind the scrim and only opens this. It goes
+              with the form, not with the acknowledgement, which stands alone (SCRUM-791). */}
+          {feedbackFiled ? null : (
+            <div className={FEEDBACK_COPY}>
+              <span>Copy for chat or a ticket:</span>
+              <VersionBadge
+                appName="Sailboat race routing"
+                version={build}
+                className={stampClass}
+                extra={{
+                  page: window.location.href,
+                  viewport: `${window.innerWidth}x${window.innerHeight}`,
+                }}
+              />
+            </div>
           )}
         </div>
       ) : null}

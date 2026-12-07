@@ -181,7 +181,8 @@ feedback (SCRUM-657): where the deployment can file, clicking `v<stamp>` opens t
 files the report against `POST /api/feedback`, with the stamp, the page URL, the timezone, the
 browser and the viewport travelling with it. Where it cannot file — `GET /api/feedback` answers whether it can — the stamp
 keeps its other job and copies `v<stamp>` with the timezone and the browser, so a report never
-arrives without the build it came from. The four tracker settings it needs are listed in
+arrives without the build it came from. While the dialog is open the same copy sits under its panel
+(SCRUM-817), so the build can be pasted into a chat as easily as into a ticket. The four tracker settings it needs are listed in
 `.rules/stack.md` and `docs/deploy.md`.
 
 Without Docker at all, the two halves run on their own:
