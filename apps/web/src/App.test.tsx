@@ -293,7 +293,10 @@ describe("App", () => {
     const dialog = screen.getByRole("dialog", { name: /route planning/i });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
-    expect(within(dialog).getByText(/SI\/NOR is read by hand/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/import the SI\/NOR as a GPX course/i)).toBeInTheDocument();
+    // The course comes first (SCRUM-767): with no boat and no race, the import is still there.
+    expect(within(dialog).getByLabelText(/import a GPX course/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /start from the sample course/i })).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
