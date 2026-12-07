@@ -1,0 +1,69 @@
+# Deploy `develop` to the development service (SCRUM-774).
+#
+# The stamp comes from the runner's checkout, never from a repository variable, and the job fails
+# when the revision it started does not report that stamp. A hash typed on a command line is not
+# evidence: the deploy before this one shipped `a60fbfe`'s source under the tag `959dc60`, and
+# `/health` repeated the tag rather than naming the code.
+#
+# Deliberately inert until the owner creates the federation and sets two repository variables,
+# `WIF_PROVIDER` and `DEPLOY_SA`. Without them this job is skipped, so merging the file cannot start
+# deploying anything; `docs/deploy.md` carries the one-time commands.
+name: Deploy develop
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# One deploy at a time, and never cancel one mid-flight: two revisions are two writers on the same
+# SQLite file, and a cancelled rollout can leave the service pointing at a revision nobody built.
+concurrency:
+  group: deploy-develop
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy develop
+    if: vars.WIF_PROVIDER != '' && vars.DEPLOY_SA != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Not SHA-pinned, unlike the rest: the repository has no recorded pin for these two yet.
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: build and deploy
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "the checkout differs from $GITHUB_SHA; refusing to stamp it" >&2
+            git status --short >&2
+            exit 1
+          fi
+          version=$(cat VERSION)
+          sha=$(git rev-parse --short HEAD)
+          echo "STAMP=$version-$sha" >> "$GITHUB_ENV"
+          gcloud builds submit --config deploy/cloudbuild.yaml \
+            --project=route-planner-516903 \
+            --substitutions=_VERSION="$version",_SHA="$sha"
+          gcloud run deploy planner --project=route-planner-516903 --region=us-central1 \
+            --image="us-central1-docker.pkg.dev/route-planner-516903/planner/planner:$sha" \
+            --service-account=planner-run@route-planner-516903.iam.gserviceaccount.com \
+            --port=8080 --memory=1Gi --cpu=1 --min-instances=0 --max-instances=1 \
+            --no-cpu-throttling --timeout=900 --allow-unauthenticated \
+            --command= --args= \
+            --update-env-vars=LITESTREAM_BUCKET=route-planner-516903-planner-dev-data
+      # The deploy is the revision that started, not the rollout that finished: ask it what it is.
+      - name: the revision names the commit it built
+        run: |
+          set -euo pipefail
+          url=$(gcloud run services describe planner --project=route-planner-516903 \
+            --region=us-central1 --format='value(status.url)')
+          curl -fsS "$url/health" | tee /dev/stderr | grep -qF "\"version\":\"$STAMP\""
+          curl -fsS "$url/" | grep -q '<!doctype html>'
