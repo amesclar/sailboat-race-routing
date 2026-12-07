@@ -569,8 +569,7 @@ and refuses with 422 naming any documented mark that is in neither. A mark is th
 written down with a reason, never silently dropped, and a course with one unplaced mark cannot be
 confirmed or routed. A mark captured this way is labelled `captured`, with its precision in metres
 or "precision unknown"; a capture below zoom 12 is flagged for review, and nothing captured here is
-presented as document-supplied. The map's click is not unit-tested — jsdom has no WebGL — and a
-person checks it in a browser.
+presented as document-supplied.
 
 Two labels are not decoration. Every number derived from hand-entered wind and current carries
 "illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
@@ -581,9 +580,7 @@ sail-change margin is entered as a percentage and sent as a fraction; each leg's
 render directly beneath that leg, while `PlanOut.warnings` keeps the whole list, including the
 course-level one.
 
-The map's interaction cannot be tested here: jsdom has no WebGL, so the canvas is never instantiated
-under `MODE === "test"`, and click, drag and renumbering are checked by a person in a browser. What
-is testable lives in pure modules and is tested: the waypoint operations, the percent-to-fraction
+What is testable lives in pure modules and is tested: the waypoint operations, the percent-to-fraction
 margin, the time formatting and the schedule's rendering.
 
 ## Styling
@@ -756,7 +753,7 @@ One gate is declared: `backend_coverage` at 100%, the API's measured baseline on
 that adds code adds its tests in the same change.
 
 **No frontend coverage gate is declared.** The web's measured baseline is 67% — `App.tsx` is fully
-covered, and `MapCanvas.tsx` cannot be exercised in jsdom, which has no WebGL — and the upstream
+covered, and `MapCanvas.tsx` cannot be exercised in jsdom — and the upstream
 manifest's floor for `frontend_coverage` is 80. Declaring the gate at 67 would be the dishonesty
 this profile exists to prevent, so `apps/web/vite.config.ts` holds a local threshold at the measured
 66 instead: it still fails on a drop, and it is not a declared gate. Declare `frontend_coverage` in
@@ -855,6 +852,16 @@ the change that lifts the number to 80, which means a real browser suite for the
   the patch digit moves when a build goes to someone to review.
 - **Every release's notes end with a `Review:` line** — `clean`, or the follow-up tickets opened before
   the tag — and `./dev release` refuses notes without one.
+
+---
+<!-- from .rules/local/tickets.md -->
+
+# One ticket per repository
+
+- **Work spanning repositories gets one ticket per repository,** each with its own `System` value,
+  estimate and acceptance criteria.
+- **The umbrella stays open until every child is Done.**
+- **One repository keeps one ticket.**
 
 ---
 <!-- from .rules/local/trunk.md -->
