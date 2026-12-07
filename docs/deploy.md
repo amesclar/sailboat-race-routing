@@ -92,11 +92,16 @@ gcloud projects add-iam-policy-binding route-planner-516903 \
   --role=roles/artifactregistry.writer
 ```
 
-**A budget alert**, so a routing burst is reported rather than discovered:
+**A budget alert**, so a routing burst is reported rather than discovered. The budget belongs to the
+billing account, not the project, so the account is read first: its name is `billingAccounts/<id>`
+and the command wants the `<id>` alone.
 
 ```sh
+BILLING_ACCOUNT=$(gcloud billing projects describe route-planner-516903 \
+  --format='value(billingAccountName)')
+
 gcloud billing budgets create \
-  --billing-account=BILLING_ACCOUNT_ID \
+  --billing-account="${BILLING_ACCOUNT#billingAccounts/}" \
   --display-name="route-planner" \
   --budget-amount=5USD \
   --filter-projects=projects/route-planner-516903 \
@@ -105,12 +110,23 @@ gcloud billing budgets create \
   --threshold-rule=percent=1.0
 ```
 
-**The extraction key, if the paid path is wanted.** Create the secret `extraction-api-key` in the
-console (Secret Manager → Create secret) or with `gcloud secrets create --data-file`. Do not put the
-key in a command line, a file in this repository or a build argument: it reaches the process as an
+A project with no billing account answers `INVALID_ARGUMENT: Invalid billing account name`; one you
+cannot read there needs `roles/billing.viewer` on the account before the budget command works.
+
+**The extraction key, if the paid path is wanted.** This whole part is optional: without it the
+service plans, restores and files feedback, and `/health` reports `extraction: not configured`.
+
+**Create the secret first.** The binding below answers `404 ... Secret [...] not found` on a project
+where nobody created it, which is the failure this section used to walk into. Do not put the key in
+a command line, a file in this repository or a build argument: it reaches the process as an
 environment variable from Secret Manager, and `/health` reports only whether one is configured.
 
 ```sh
+read -rs EXTRACTION_KEY
+printf '%s' "$EXTRACTION_KEY" | gcloud secrets create extraction-api-key \
+  --project=route-planner-516903 --data-file=-
+unset EXTRACTION_KEY
+
 gcloud secrets add-iam-policy-binding extraction-api-key \
   --member=serviceAccount:planner-run@route-planner-516903.iam.gserviceaccount.com \
   --role=roles/secretmanager.secretAccessor \
@@ -175,6 +191,11 @@ gcloud run deploy planner \
   --set-secrets=EXTRACTION_API_KEY=extraction-api-key:latest,JIRA_API_TOKEN=jira-api-token:latest \
   --set-env-vars=JIRA_BASE_URL=https://your-instance.atlassian.net,JIRA_EMAIL=crew@example.org,JIRA_FEEDBACK_PROJECT=SCRUM
 ```
+
+Both secrets in that list must exist before the deploy runs, or the revision fails with a message
+naming the one it could not mount: `extraction-api-key` for the paid path, `jira-api-token` for the
+feedback dialog. Drop either from the list and its feature stays off; the rest of the service is
+unaffected.
 
 Every setting on that list is a decision, not a default:
 
