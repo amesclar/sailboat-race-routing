@@ -638,7 +638,13 @@ SQLite URL names (`./data/app.db`): SQLite creates the file and not the director
 checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
 an image, which is why it is the slow one. The development overlay mounts `VERSION` and `.git`
 read-only, so its API names the commit it is serving when asked; the production-shaped stack and
-the image have no repository and carry the stamp they were built with.
+the image have no repository and carry the stamp they were built with. Every loop exports that
+stamp from `scripts/stamp.py --sha`, the one command line over `app/version.py`, so `./dev api` and
+`./dev web` name the merge they serve too, and a container that mounts the repository without a git
+CLI reads `.git/HEAD` and its ref instead of answering `unknown` (SCRUM-713). A bare
+`docker compose up`, or a build submitted without `--substitutions=_SHA=…`, is the one way to get
+`v0.0.0-unknown`; the page draws that in the warning colour and says why on hover, because a stamp
+that cannot name its commit must not look like one that can.
 
 `./dev verify` runs the gates below with the same command strings this page and
 `.github/workflows/gates.yml` carry, so a green run locally is the check to make before a

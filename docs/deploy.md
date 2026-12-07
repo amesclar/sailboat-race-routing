@@ -146,6 +146,9 @@ because neither half can read them from a repository that the image does not car
 --substitutions=_VERSION=...,_SHA=...
 ```
 
+An image built without them says `v0.0.0-unknown`, which the badge draws in the warning colour: a
+build that cannot name its commit is visible rather than assumed (SCRUM-713).
+
 ## Deploying
 
 ```sh

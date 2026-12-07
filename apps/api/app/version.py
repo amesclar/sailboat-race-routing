@@ -19,6 +19,9 @@ from pathlib import Path
 UNKNOWN_SHA = "unknown"
 DEFAULT_VERSION = "0.0.0"
 _GIT_DIR = ".git"
+_REF_PREFIX = "ref: "
+# The short form git prints, and the length the stamp carries in the page and on /health.
+_SHORT_SHA = 7
 # The module's own directories, from app/ up to the root of the image or the repository.
 _PARENTS = Path(__file__).resolve().parents
 
@@ -80,6 +83,55 @@ def _git(*arguments: str) -> str | None:
     return completed.stdout.strip() or None
 
 
+def build_sha() -> str:
+    """Return the short commit this code came from: git, then the repository's own ref files.
+
+    The second half matters in a container: the development overlay mounts `.git` read-only and
+    carries no git CLI, so asking the binary alone answered `unknown` for a repository that was
+    right there (SCRUM-713). An image has no repository at all and names its commit in
+    `APP_BUILD_SHA`.
+    """
+    root = repo_root()
+    if root is not None:
+        return _git("rev-parse", "--short", "HEAD") or _sha_from_git_files(root) or UNKNOWN_SHA
+    return os.environ.get("APP_BUILD_SHA", "").strip() or UNKNOWN_SHA
+
+
+def _short(sha: str | None) -> str | None:
+    """Trim a commit to the short form the stamp carries; None when there is nothing to trim."""
+    trimmed = (sha or "").strip()[:_SHORT_SHA]
+    return trimmed or None
+
+
+def _sha_from_git_files(root: Path) -> str | None:
+    """Return the commit `.git` names, without running git.
+
+    A checkout writes `ref: refs/heads/<branch>` in `.git/HEAD` and the sha in the file that ref
+    names; `git gc` may move the ref into `.git/packed-refs` instead, and a detached HEAD holds the
+    sha itself.
+    """
+    git_dir = root / _GIT_DIR
+    try:
+        head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not head.startswith(_REF_PREFIX):
+        return _short(head)
+    ref = head[len(_REF_PREFIX) :].strip()
+    try:
+        loose = (git_dir / ref).read_text(encoding="utf-8")
+    except OSError:
+        try:
+            packed = (git_dir / "packed-refs").read_text(encoding="utf-8")
+        except OSError:
+            return None
+        for line in packed.splitlines():
+            if line.endswith(f" {ref}"):
+                return _short(line.split(" ", 1)[0])
+        return None
+    return _short(loose)
+
+
 def build_stamp() -> str:
     """Return the stamp for the code this process is serving now.
 
@@ -87,9 +139,9 @@ def build_stamp() -> str:
     names the new code. An image has no repository: `APP_BUILD_SHA` names the commit its build was
     given, and a change to the code beside it needs a rebuild, which is what a release does.
     """
-    if repo_root() is not None:
-        sha = _git("rev-parse", "--short", "HEAD") or UNKNOWN_SHA
+    root = repo_root()
+    if root is not None:
+        # `-dirty` needs git itself: a tree's cleanliness is not in the ref files.
         dirty = _git("status", "--porcelain") is not None
-        return format_stamp(read_version(), sha, dirty)
-    supplied = os.environ.get("APP_BUILD_SHA", "").strip()
-    return format_stamp(read_version(), supplied or UNKNOWN_SHA)
+        return format_stamp(read_version(), build_sha(), dirty)
+    return format_stamp(read_version(), build_sha())

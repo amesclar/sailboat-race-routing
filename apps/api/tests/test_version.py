@@ -134,10 +134,120 @@ def test_build_stamp_reads_git_and_marks_a_dirty_tree(monkeypatch: pytest.Monkey
     assert version.build_stamp() == "1.2.3-abc1234-dirty"
 
 
-def test_build_stamp_says_unknown_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
+def _mounted_repository(
+    root: Path, head: str, *, ref: str = "", sha: str = "", packed: str = ""
+) -> Path:
+    """A repository's files and nothing else: what a container mounts, with no git CLI."""
+    git = root / ".git"
+    git.mkdir()
+    (git / "HEAD").write_text(f"{head}\n", encoding="utf-8")
+    if ref:
+        loose = git / ref
+        loose.parent.mkdir(parents=True, exist_ok=True)
+        loose.write_text(sha, encoding="utf-8")
+    if packed:
+        (git / "packed-refs").write_text(packed, encoding="utf-8")
+    (root / "VERSION").write_text("1.2.3\n", encoding="utf-8")
+    return root
+
+
+def _without_git(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
+    """The container's conditions: the repository is there, the git CLI is not."""
     monkeypatch.delenv("APP_BUILD_SHA", raising=False)
     monkeypatch.setattr(version, "_git", lambda *arguments: None)
+    monkeypatch.setattr(version, "repo_root", lambda start=None: root)
+    monkeypatch.setattr(version, "VERSION_FILE", root / "VERSION")
+
+
+def test_build_stamp_reads_the_branch_file_without_git(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A container mounts .git and no CLI: the ref file names the commit (SCRUM-713)."""
+    _without_git(
+        monkeypatch,
+        _mounted_repository(
+            tmp_path, "ref: refs/heads/develop", ref="refs/heads/develop", sha="abcdef1234567890\n"
+        ),
+    )
+    assert version.build_stamp() == "1.2.3-abcdef1"
+
+
+def test_build_stamp_reads_a_packed_ref_without_git(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A repository collected by `git gc` keeps the sha in packed-refs instead of the ref file."""
+    _without_git(
+        monkeypatch,
+        _mounted_repository(
+            tmp_path,
+            "ref: refs/heads/develop",
+            packed="# pack-refs with: peeled\n1111111222222 refs/heads/develop\n",
+        ),
+    )
+    assert version.build_stamp() == "1.2.3-1111111"
+
+
+def test_build_stamp_reads_a_detached_head_without_git(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A detached HEAD holds the sha itself, so there is no ref to follow."""
+    _without_git(monkeypatch, _mounted_repository(tmp_path, "9876543210abcdef"))
+    assert version.build_stamp() == "1.2.3-9876543"
+
+
+def test_build_stamp_says_unknown_when_the_ref_is_in_no_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _without_git(
+        monkeypatch,
+        _mounted_repository(
+            tmp_path, "ref: refs/heads/develop", packed="# pack-refs with: peeled\n"
+        ),
+    )
     assert version.build_stamp().endswith("-unknown")
+
+
+def test_build_stamp_says_unknown_without_a_loose_ref_or_packed_refs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """HEAD names a branch whose ref was never written, and there is no packed-refs either."""
+    _without_git(monkeypatch, _mounted_repository(tmp_path, "ref: refs/heads/develop"))
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_build_stamp_says_unknown_without_a_head_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A .git directory that cannot be read names nothing, and says so rather than guessing."""
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "VERSION").write_text("1.2.3\n", encoding="utf-8")
+    _without_git(monkeypatch, tmp_path)
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_build_stamp_says_unknown_when_the_head_is_empty(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _without_git(monkeypatch, _mounted_repository(tmp_path, ""))
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_build_stamp_says_unknown_when_the_ref_file_is_empty(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _without_git(
+        monkeypatch,
+        _mounted_repository(
+            tmp_path, "ref: refs/heads/develop", ref="refs/heads/develop", sha="\n"
+        ),
+    )
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_a_sha_is_shortened_to_the_form_the_stamp_carries() -> None:
+    assert version._short(None) is None
+    assert version._short("  ") is None
+    assert version._short("abcdef1234") == "abcdef1"
 
 
 def test_git_reports_a_missing_binary(monkeypatch: pytest.MonkeyPatch) -> None:

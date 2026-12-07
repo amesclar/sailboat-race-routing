@@ -16,7 +16,7 @@ import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackButton } from "./vendor/feedback/FeedbackButton.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
 import { probeFeedback } from "./vendor/feedback/api.ts";
-import { APP_VERSION } from "./version";
+import { APP_VERSION, buildTitle, unnamedBuild } from "./version";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
 
 /** The steps wind-map's time bar carries. Display-only until SCRUM-693 supplies the series. */
@@ -238,11 +238,19 @@ export default function App() {
           <span className="whitespace-nowrap text-sm text-accent [&_button]:cursor-pointer">
             <FeedbackButton enabled={feedbackEnabled} onOpen={() => setFeedbackOpen(true)} />
           </span>
-          <VersionBadge
-            appName="Sailboat race routing"
-            version={build}
-            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] text-muted hover:border-accent hover:text-accent"
-          />
+          {/* The stamp is how a person knows which develop merge they are testing, so a build that
+              cannot name its commit is drawn as a warning and says why on hover (SCRUM-713). */}
+          <span data-testid="build-stamp" title={buildTitle(build)}>
+            <VersionBadge
+              appName="Sailboat race routing"
+              version={build}
+              className={`cursor-pointer rounded-[0.4rem] border bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] ${
+                unnamedBuild(build)
+                  ? "border-warn-edge text-warn-ink"
+                  : "border-hairline text-muted hover:border-accent hover:text-accent"
+              }`}
+            />
+          </span>
           <button
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
