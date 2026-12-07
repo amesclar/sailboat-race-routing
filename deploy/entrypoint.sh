@@ -19,9 +19,11 @@ cat > "$config" <<EOF
 dbs:
   - path: $database
     replicas:
-      - type: gs
-        bucket: $bucket
-        path: sqlite/app.db
+      # A replica is a URL in this Litestream line, and the GCS client in the pinned 0.3 is `gcs://`.
+      # `gs://` is gcloud's spelling (SCRUM-773): the binary refuses it, and the pre-0.3
+      # `type:`/`bucket:` block below it, with "unknown replica type in config" before the port is
+      # ever opened, which on Cloud Run is a revision that never starts.
+      - url: gcs://$bucket/sqlite/app.db
         sync-interval: 10s
 EOF
 
