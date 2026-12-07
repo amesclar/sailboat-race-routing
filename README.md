@@ -146,7 +146,7 @@ type:
 | `./dev watch` | the same, syncing saves into the running containers (Compose 2.22+) | no |
 | `./dev verify` | every gate CI runs: rules check, ruff, mypy, pytest, ESLint, tsc, vitest | no |
 | `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
-| `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `release-notes/` | no |
+| `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `docs/release-notes/` | no |
 
 `./dev web` and the `web-dev` service reinstall the web dependencies with `npm ci` when
 `apps/web/package.json` or `apps/web/package-lock.json` has changed since the last install. The stamp
@@ -169,7 +169,7 @@ and the images workflow pass at build time. Testing a feature uses `./dev api` a
 `./dev up`/`./dev watch`); only the image is baked and needs a rebuild. A test keeps `VERSION`,
 `apps/api/pyproject.toml` and `apps/web/package.json` in step. Bump the patch digit in `VERSION` when a build is handed to
 someone to review; every other build is already distinguished by its hash. A release sets `VERSION`
-with its notes in `release-notes/<version>.md`, merges into `master` and is tagged
+with its notes in `docs/release-notes/<version>.md`, merges into `master` and is tagged
 `v<version>-<sha>` by `./dev release`: [docs/release.md](docs/release.md) is the procedure, and `0.1.0`
 is the first release.
 

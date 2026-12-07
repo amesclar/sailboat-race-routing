@@ -94,11 +94,11 @@ verify() {
 }
 
 # The last step of a release (docs/release.md): the tag that names this build. VERSION and
-# release-notes/<version>.md are already on the branch by then, so this refuses what a tag must not be
+# docs/release-notes/<version>.md are already on the branch by then, so this refuses what a tag must not be
 # and creates v<version>-<short sha> with the notes as its message.
 release() {
 	version=$(cat VERSION)
-	notes="release-notes/$version.md"
+	notes="docs/release-notes/$version.md"
 	sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 	tag="v$version-$sha"
 	ok=1

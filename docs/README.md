@@ -30,7 +30,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 
 | Page | What it fixes |
 | --- | --- |
-| [release.md](release.md) | Where the notes live (`release-notes/<X.Y.Z>.md`), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, the `Review:` line every release carries, and the trigger for the first release, `0.1.0`. |
+| [release.md](release.md) | Where the notes live (`docs/release-notes/<X.Y.Z>.md`), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, the `Review:` line every release carries, and the trigger for the first release, `0.1.0`. |
 | [release-notes/0.1.0.md](release-notes/0.1.0.md) | First release: chart shell, route planning modal and results drawer, fixed-track evaluator and isochrone router, nautical chart layers, weather glyphs, SI/NOR intake, validation, units preference, place library, polar import, build stamp — and the `VERSION` bump from `0.0.0` to `0.1.0` (SCRUM-715). |
 
 ## Decisions of record
