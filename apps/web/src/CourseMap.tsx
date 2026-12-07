@@ -374,16 +374,10 @@ export function CourseMap({
       >
         {chartCredits(chart, overlays)}
       </p>
-      <ol
-        className="absolute bottom-[3.6rem] left-[0.9rem] z-[1] m-0 flex max-w-[40vw] list-none flex-wrap gap-x-4 gap-y-2 rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.8rem] text-muted"
-        aria-label="Marks on the map"
-      >
-        {course.map((waypoint, index) => (
-          <li key={`${index}-${waypoint.name}`}>
-            <span className="tabular-nums text-accent">{frames[index]}</span> {waypoint.name}
-          </li>
-        ))}
-      </ol>
+      {/* No list of the marks floats over the chart (SCRUM-812): every row repeated a label the
+          marker already carries and none of them did anything. The import's own confirmation in the
+          modal says what arrived, and a mark's name is the modal table's job until a marker can be
+          opened on the chart (SCRUM-745). */}
     </div>
   );
 }
