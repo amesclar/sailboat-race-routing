@@ -13,7 +13,7 @@ explanation kept out of the machine copy, so a rule and its reasoning sit togeth
 | [core-docs.md](core-docs.md) | `.rules/core/03-docs.md` | docs | 1075 |
 | [core-review.md](core-review.md) | `.rules/core/04-review.md` | review | 2623 |
 | [core-release.md](core-release.md) | `.rules/core/05-release.md` | release | 2559 |
-| [stack-python-react.md](stack-python-react.md) | `.rules/stack.md` | stack | 48251 |
+| [stack-python-react.md](stack-python-react.md) | `.rules/stack.md` | stack | 48281 |
 | [local-agents.md](local-agents.md) | `.rules/local/agents.md` | agents | 1113 |
 | [local-quality-gates.md](local-quality-gates.md) | `.rules/local/quality-gates.md` | quality-gates | 3881 |
 | [local-release.md](local-release.md) | `.rules/local/release.md` | release | 897 |

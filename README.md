@@ -176,10 +176,10 @@ with its notes in `docs/release-notes/<version>.md`, merges into `master` and is
 `v<version>-<sha>` by `./dev release`: [docs/release.md](docs/release.md) is the procedure, and `0.1.0`
 is the first release.
 
-The top bar carries the build stamp, and the stamp is the way into feedback (SCRUM-657): where the
-deployment can file, clicking `v<stamp>` opens the copied dialog and files the report against
-`POST /api/feedback`, with the stamp, the page URL, the timezone, the browser and the viewport
-travelling with it. Where it cannot file — `GET /api/feedback` answers whether it can — the stamp
+The top bar carries the build stamp beside its title (SCRUM-772), and the stamp is the way into
+feedback (SCRUM-657): where the deployment can file, clicking `v<stamp>` opens the copied dialog and
+files the report against `POST /api/feedback`, with the stamp, the page URL, the timezone, the
+browser and the viewport travelling with it. Where it cannot file — `GET /api/feedback` answers whether it can — the stamp
 keeps its other job and copies `v<stamp>` with the timezone and the browser, so a report never
 arrives without the build it came from. The four tracker settings it needs are listed in
 `.rules/stack.md` and `docs/deploy.md`.

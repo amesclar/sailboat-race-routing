@@ -171,6 +171,29 @@ export default function App() {
     <div className="fixed inset-0 flex flex-col bg-sea">
       <header className="fixed top-0 right-0 left-0 z-[4] flex items-center gap-3 border-b border-hairline bg-chart-fixed px-[0.9rem] py-2 backdrop-blur-[6px]">
         <h1 className="m-0 text-base font-bold tracking-[-0.01em] whitespace-nowrap">Sailboat race routing</h1>
+        {/* The stamp sits beside the title (SCRUM-772): it names the build the crew is testing, so it
+            reads as part of the heading rather than at the far end of the bar. It is also the way into
+            the feedback dialog (SCRUM-657) where the endpoint can file; where it cannot, it keeps its
+            other job — copying the version report — rather than opening a form that cannot send. */}
+        {feedbackEnabled ? (
+          <button
+            type="button"
+            ref={stamp}
+            className={stampClass}
+            aria-haspopup="dialog"
+            aria-expanded={feedbackOpen}
+            aria-label={`${build} Send feedback`}
+            title="Send feedback: the report carries this build"
+            data-testid="feedback-trigger"
+            onClick={() => setFeedbackOpen(true)}
+          >
+            v{build}
+          </button>
+        ) : (
+          <span data-testid="build-stamp" title={buildTitle(build)}>
+            <VersionBadge appName="Sailboat race routing" version={build} className={stampClass} />
+          </span>
+        )}
         <input
           type="search"
           className="w-48 rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.3rem] font-[inherit] text-[0.85rem] text-ink"
@@ -250,29 +273,6 @@ export default function App() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-3">
-          {/* The stamp is how a person knows which develop merge they are testing, and it is the
-              way into the feedback dialog (SCRUM-657): one control, so a report cannot arrive
-              without the build it came from. Where the endpoint cannot file, the stamp keeps its
-              other job — copying the version report — rather than opening a form that cannot send. */}
-          {feedbackEnabled ? (
-            <button
-              type="button"
-              ref={stamp}
-              className={stampClass}
-              aria-haspopup="dialog"
-              aria-expanded={feedbackOpen}
-              aria-label={`${build} Send feedback`}
-              title="Send feedback: the report carries this build"
-              data-testid="feedback-trigger"
-              onClick={() => setFeedbackOpen(true)}
-            >
-              v{build}
-            </button>
-          ) : (
-            <span data-testid="build-stamp" title={buildTitle(build)}>
-              <VersionBadge appName="Sailboat race routing" version={build} className={stampClass} />
-            </span>
-          )}
           <button
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
