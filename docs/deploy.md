@@ -259,6 +259,11 @@ from the Actions tab. The shape does not change: it runs the same `gcloud builds
   typed on the command line, and `gcloud builds submit` uploads whatever is on disk.
 - **It is inert until the federation exists.** The job is skipped, not failed, while the repository
   variables `WIF_PROVIDER` and `DEPLOY_SA` are unset, so merging the file deploys nothing.
+- **The checkout must be the commit, with one exception.** Before building, the job refuses any
+  difference between the runner's tree and `GITHUB_SHA`, tracked or untracked. The one path it
+  allows is `gha-creds-*.json`, the credential file the auth step writes into the workspace: without
+  that exception every run refuses itself before `gcloud builds submit` (SCRUM-786, which is what
+  the first runs did).
 - **One deploy at a time.** The job's `concurrency` group never cancels a rollout in flight: two
   revisions are two writers on one SQLite file.
 
