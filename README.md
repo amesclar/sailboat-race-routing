@@ -37,8 +37,10 @@ live in epic
   dimensions, each carrying its confidence; importing the boat's own ORC certificate is not built.
 - **The course** from the Notice of Race and the Sailing Instructions — **delivered**, with the
   mandatory human check: every documented mark is placed on the chart or written down with a reason,
-  and nothing routes before **Confirm course**. The chartplotter and seamark cross-check still lack
-  their source (SCRUM-658).
+  and nothing routes before **Confirm course**. A course also arrives as a file: **Import a GPX
+  course** reads an organiser's track or route in the page, replacing the marks or adding to them,
+  and the same gate applies ([docs/gpx-import.md](docs/gpx-import.md), SCRUM-736). The chartplotter
+  and seamark cross-check still lack their source (SCRUM-658).
 - **Conditions**: wind, current and tide from free public sources, each value carrying its source,
   mode and age — archived for a past race, forecast for a near one, refused beyond the forecast
   window — with the tide and the reference-only waves shown beside the track, the plan walking

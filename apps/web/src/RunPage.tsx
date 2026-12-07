@@ -33,6 +33,7 @@ import {
   toConditions,
 } from "./conditions";
 import { CourseMap } from "./CourseMap";
+import { GpxImport } from "./GpxImport";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -640,6 +641,12 @@ export function RunPage({
                 >
                   Start from the sample course
                 </button>
+                <GpxImport
+                  disabled={busy}
+                  onImport={(imported, mode) =>
+                    changeCourse(mode === "replace" ? imported : [...course, ...imported])
+                  }
+                />
                 <span className="m-0 max-w-[60ch] text-sm text-muted">
                   {course.length > 0
                     ? `Marks ${labels(course.length).join(", ")}.`

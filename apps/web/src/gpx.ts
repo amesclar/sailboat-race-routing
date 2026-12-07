@@ -1,0 +1,283 @@
+// The GPX course import (SCRUM-736): turn an organiser's file into the course the page draws.
+//
+// The rules here are `docs/gpx-import.md`, which the SCRUM-747 spike wrote against five files —
+// the crew's own Navionics export, this planner's own export, and three files written for the
+// shapes nothing real covered. This module implements that decision and adds none of its own.
+//
+// It parses in the page: no file leaves the browser. And it is deliberately lenient — the crew's
+// own export is not valid GPX 1.1 (it puts a `<time>` inside `<rte>`, carrying epoch seconds) and
+// every routing app reads it, so the file is never checked against the schema.
+
+import { type Waypoint, distanceNm, labels } from "./waypoints";
+
+/** 2 MiB: a 20-point route is 2.5 kB and a dense track log is hundreds of kB. */
+export const MAX_GPX_BYTES = 2 * 1024 * 1024;
+
+/** The export's own limit, so a course that cannot go back to the plotter cannot come in. */
+export const MAX_IMPORT_MARKS = 100;
+
+/** Two marks are one leg; one point is not a course. */
+export const MIN_IMPORT_MARKS = 2;
+
+/** GPX 1.1, GPX 1.0 and a stripped namespace are all read; anything else is not GPX. */
+const GPX_NAMESPACES: ReadonlySet<string> = new Set([
+  "http://www.topografix.com/GPX/1/1",
+  "http://www.topografix.com/GPX/1/0",
+  "",
+]);
+
+/** A logger that wrote the same fix twice must not become a zero-length leg. */
+const DUPLICATE_NM = 3 / 1852;
+
+/** The column a mark's name is stored in (`marks.name`), and the note's own limit. */
+const MAX_NAME = 120;
+const MAX_NOTE = 200;
+
+/** Our own export writes the label in `<name>` and the readable mark name in `<desc>`. */
+const LABEL = /^WP\d+$/;
+
+/** Which container the positions came from. */
+export type GpxShape = "route" | "waypoints" | "track";
+
+export type ImportedCourse = {
+  /** The marks in course order, each with the note the file carried, when it carried one. */
+  waypoints: Waypoint[];
+  shape: GpxShape;
+  /** What was read and what was left out — a sentence for the person, not a warning. */
+  summary: string;
+  /** Things accepted that the crew should look at: joined segments, dropped repeats, cut text. */
+  warnings: string[];
+};
+
+/** A file that cannot become a course, with the sentence the crew is shown. */
+export class GpxImportError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GpxImportError";
+  }
+}
+
+/** UTF-8 bytes, because the size limit is about the file and not its characters. */
+export function byteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+function children(parent: Element, name: string): Element[] {
+  return Array.from(parent.children).filter((child) => child.localName === name);
+}
+
+function descendants(root: Element, name: string): Element[] {
+  return Array.from(root.getElementsByTagNameNS("*", name));
+}
+
+function textOf(point: Element, name: string): string {
+  const child = children(point, name)[0];
+  return (child?.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+function truncated(value: string, limit: number): { value: string; cut: boolean } {
+  return value.length > limit ? { value: value.slice(0, limit), cut: true } : { value, cut: false };
+}
+
+type Position = { latitude: number; longitude: number };
+
+function position(point: Element, index: number, shape: GpxShape): Position {
+  const where = `the point at position ${index + 1} of the ${shape}`;
+  const latitude = point.getAttribute("lat");
+  const longitude = point.getAttribute("lon");
+  if (latitude === null || longitude === null) {
+    throw new GpxImportError(`${where} has no latitude or longitude`);
+  }
+  const values = [Number(latitude), Number(longitude)];
+  if (!Number.isFinite(values[0]) || !Number.isFinite(values[1])) {
+    throw new GpxImportError(
+      `${where} is not a number: lat ${JSON.stringify(latitude)}, lon ${JSON.stringify(longitude)}`,
+    );
+  }
+  const [north, east] = values as [number, number];
+  if (Math.abs(north) > 90 || Math.abs(east) > 180) {
+    throw new GpxImportError(
+      `${where} is outside the world: lat ${north}, lon ${east} (latitude ±90, longitude ±180)`,
+    );
+  }
+  return { latitude: north, longitude: east };
+}
+
+/** The mark's name and note, by the four naming cases the contract settled. */
+function naming(
+  point: Element,
+  shape: GpxShape,
+  label: string,
+): { name: string; note: string; cutName: boolean; cutNote: boolean } {
+  const name = textOf(point, "name");
+  const description = textOf(point, "desc");
+  const comment = textOf(point, "cmt");
+  // A description supplies the name only where a name belongs: a route or waypoint is a named
+  // thing, and a track point is not — what a log writes there is what the crew wrote, a note.
+  const fromDescription = (!name || LABEL.test(name)) && description !== "" && shape !== "track";
+  const rawName = name !== "" && !LABEL.test(name) ? name : fromDescription ? description : label;
+  const rawNote = comment !== "" ? comment : description !== "" && !fromDescription ? description : "";
+  const named = truncated(rawName, MAX_NAME);
+  const noted = truncated(rawNote, MAX_NOTE);
+  return { name: named.value, note: noted.value, cutName: named.cut, cutNote: noted.cut };
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/**
+ * Read a GPX file into a course, or refuse it with the sentence a person can act on.
+ *
+ * Every refusal imports nothing: the caller replaces the course only with a file read whole.
+ */
+export function parseCourseGpx(text: string): ImportedCourse {
+  const bytes = byteLength(text);
+  if (bytes > MAX_GPX_BYTES) {
+    throw new GpxImportError(
+      `a GPX import carries at most ${MAX_GPX_BYTES / 1024 / 1024} MB and this file is ` +
+        `${(bytes / 1024 / 1024).toFixed(1)} MB`,
+    );
+  }
+
+  const parsed = new DOMParser().parseFromString(text, "application/xml");
+  const failure = parsed.getElementsByTagName("parsererror")[0];
+  if (failure) {
+    const reason = (failure.textContent ?? "").replace(/\s+/g, " ").trim();
+    // Browsers say "error on line 4 at column 7"; jsdom says "5:8: unexpected close tag". Both
+    // name a line, and the crew can find the file's fault from either.
+    const line = /line[ :]+(\d+)/i.exec(reason)?.[1] ?? /^(\d+):\d+:/.exec(reason)?.[1];
+    throw new GpxImportError(
+      `this file is not readable as XML${line ? ` (line ${line})` : ""}: ${reason || "no reason given"}`,
+    );
+  }
+
+  const root = parsed.documentElement;
+  if (!root || root.localName !== "gpx") {
+    throw new GpxImportError(
+      `the root element is <${root?.localName ?? "none"}>, and a GPX file's root is <gpx>`,
+    );
+  }
+  const namespace = root.namespaceURI ?? "";
+  if (!GPX_NAMESPACES.has(namespace)) {
+    throw new GpxImportError(
+      `the root element is in the ${namespace} namespace, which is not a GPX namespace`,
+    );
+  }
+
+  const routes = descendants(root, "rte").filter((route) => children(route, "rtept").length > 0);
+  const waypoints = children(root, "wpt");
+  const segments = descendants(root, "trk").flatMap((track) => children(track, "trkseg"));
+  const trackPoints = segments.flatMap((segment) => children(segment, "trkpt"));
+
+  let shape: GpxShape;
+  let points: Element[];
+  let containers: number;
+  if (routes.length > 0) {
+    shape = "route";
+    containers = routes.length;
+    points = routes.flatMap((route) => children(route, "rtept"));
+  } else if (waypoints.length >= MIN_IMPORT_MARKS) {
+    shape = "waypoints";
+    containers = 1;
+    points = waypoints;
+  } else if (trackPoints.length > 0) {
+    shape = "track";
+    containers = segments.length;
+    points = trackPoints;
+  } else {
+    throw new GpxImportError(
+      "the file has no course in it: no route points, fewer than two waypoints and no track points",
+    );
+  }
+
+  const warnings: string[] = [];
+  if (containers > 1) {
+    warnings.push(
+      shape === "route"
+        ? `${plural(containers, "route", "routes")} were joined in file order; each join is a straight line`
+        : `${plural(containers, "track segment", "track segments")} were joined in file order; each join is a straight line`,
+    );
+  }
+
+  const read = points.map((point, index) => ({ ...position(point, index, shape), point }));
+
+  // Consecutive repeats collapse; a mark the course visits twice stays, because a start and finish
+  // at the same buoy is a course and not a duplicate.
+  const kept: typeof read = [];
+  let dropped = 0;
+  for (const candidate of read) {
+    const previous = kept[kept.length - 1];
+    if (previous && distanceNm(previous, candidate) < DUPLICATE_NM) {
+      dropped += 1;
+      continue;
+    }
+    kept.push(candidate);
+  }
+  if (dropped > 0) {
+    warnings.push(`${plural(dropped, "repeated position in a row was", "repeated positions in a row were")} dropped`);
+  }
+
+  if (kept.length < MIN_IMPORT_MARKS) {
+    throw new GpxImportError(
+      `a course needs at least ${MIN_IMPORT_MARKS} marks and this file has ${kept.length}`,
+    );
+  }
+  if (kept.length > MAX_IMPORT_MARKS) {
+    throw new GpxImportError(
+      `a course carries at most ${MAX_IMPORT_MARKS} marks and this file has ${kept.length}`,
+    );
+  }
+
+  const frames = labels(kept.length);
+  let cutNames = 0;
+  let cutNotes = 0;
+  const imported = kept.map((entry, index) => {
+    const named = naming(entry.point, shape, frames[index]);
+    if (named.cutName) {
+      cutNames += 1;
+    }
+    if (named.cutNote) {
+      cutNotes += 1;
+    }
+    return {
+      name: named.name,
+      latitude: entry.latitude,
+      longitude: entry.longitude,
+      ...(named.note === "" ? {} : { note: named.note }),
+    };
+  });
+  if (cutNames > 0) {
+    warnings.push(`${plural(cutNames, "mark name was", "mark names were")} cut to ${MAX_NAME} characters`);
+  }
+  if (cutNotes > 0) {
+    warnings.push(`${plural(cutNotes, "note was", "notes were")} cut to ${MAX_NOTE} characters`);
+  }
+
+  const ignored: string[] = [];
+  if (shape !== "route" && routes.length > 0) {
+    ignored.push(`${plural(routes.length, "route", "routes")}`);
+  }
+  if (shape !== "waypoints" && waypoints.length > 0) {
+    ignored.push(plural(waypoints.length, "waypoint", "waypoints"));
+  }
+  if (shape !== "track" && trackPoints.length > 0) {
+    ignored.push(plural(trackPoints.length, "track point", "track points"));
+  }
+
+  const source =
+    shape === "route"
+      ? containers === 1
+        ? "the route"
+        : `${containers} routes`
+      : shape === "waypoints"
+        ? "the waypoints"
+        : containers === 1
+          ? "the track"
+          : `${containers} track segments`;
+  const summary =
+    `Read ${plural(imported.length, "mark", "marks")} from ${source}` +
+    (ignored.length > 0 ? `; the file's ${ignored.join(" and ")} were ignored.` : ".");
+
+  return { waypoints: imported, shape, summary, warnings };
+}
