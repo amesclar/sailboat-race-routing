@@ -6,8 +6,8 @@ import { APP_VERSION } from "./version";
 
 // The shell carries the run page and the polar panel, both of which read the API on mount. A stub
 // that answers with no boats and no races keeps the page test about the shell. It also answers the
-// feedback capability probe with `[]`, so the copied control stays hidden unless a test asks for it
-// (SCRUM-650).
+// feedback capability probe with `[]`, so the stamp stays the copyable badge rather than the dialog's
+// trigger unless a test asks for it (SCRUM-650).
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
@@ -97,14 +97,15 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
   });
 
-  it("hides the feedback control where the endpoint cannot file", async () => {
+  it("keeps the stamp copyable where the endpoint cannot file, with no form to open", async () => {
     render(<App />);
     await openPlanning();
 
     expect(screen.queryByRole("button", { name: /send feedback/i })).toBeNull();
+    expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION);
   });
 
-  it("offers the copied feedback control and files a report against the mocked endpoint", async () => {
+  it("opens the copied dialog from the build stamp and files a report against the mocked endpoint", async () => {
     const posts: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -127,7 +128,13 @@ describe("App", () => {
     render(<App />);
     await openPlanning();
 
-    fireEvent.click(await screen.findByRole("button", { name: /send feedback/i }));
+    // The stamp is the trigger (SCRUM-657): one control, and its accessible name carries the build
+    // the report will name.
+    const trigger = await screen.findByRole("button", { name: /send feedback/i });
+    expect(trigger).toHaveAccessibleName(`${APP_VERSION} Send feedback`);
+    expect(trigger).toHaveTextContent(`v${APP_VERSION}`);
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(trigger);
     const dialog = screen.getByTestId("feedback-dialog");
     expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
 
@@ -146,6 +153,18 @@ describe("App", () => {
       app_version: APP_VERSION,
     });
     expect(await within(dialog).findByRole("status")).toHaveTextContent(/report was filed/i);
+
+    // The breadcrumbs the pinned copy does not gather itself travel with the report.
+    const extra = JSON.parse(JSON.parse(posts[0]).extra);
+    expect(extra.page).toContain("http");
+    expect(extra.timezone).toEqual(expect.any(String));
+    expect(extra.useragent.length).toBeLessThanOrEqual(200);
+    expect(extra.viewport).toMatch(/^\d+x\d+$/);
+
+    // Closing puts the focus back on the stamp, so a keyboard reader is where they left off.
+    fireEvent.click(within(dialog).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("feedback-dialog")).toBeNull();
+    expect(screen.getByTestId("feedback-trigger")).toHaveFocus();
   });
 
   it("copies the version report from the badge", async () => {

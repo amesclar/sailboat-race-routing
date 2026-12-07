@@ -118,8 +118,8 @@ gcloud secrets add-iam-policy-binding extraction-api-key \
 values in the deployment's environment: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and
 `JIRA_FEEDBACK_PROJECT`. The token is a secret like the extraction key and reaches the process the
 same way; the other three are plain settings. Until all four are present the endpoint answers `503`,
-`GET /api/feedback` names what is missing, and the top bar does not render the button at all — the app
-never offers a form that cannot file.
+`GET /api/feedback` names what is missing, and the build stamp then stays a copyable badge rather than
+opening the dialog — the app never offers a form that cannot file.
 
 ```sh
 gcloud secrets add-iam-policy-binding jira-api-token \

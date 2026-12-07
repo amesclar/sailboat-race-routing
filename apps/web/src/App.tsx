@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
@@ -13,7 +13,6 @@ import {
 } from "./chartSources";
 import { type Settings, loadSettings, saveSettings } from "./settings";
 import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
-import { FeedbackButton } from "./vendor/feedback/FeedbackButton.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
 import { probeFeedback } from "./vendor/feedback/api.ts";
 import { APP_VERSION, buildTitle, unnamedBuild } from "./version";
@@ -111,6 +110,16 @@ export default function App() {
       mounted = false;
     };
   }, []);
+  // The stamp is the way into the dialog (SCRUM-657), so closing puts the focus back on it. The
+  // effect runs after the children's, because the planning modal focuses its first control on every
+  // render it sees; focusing in the click handler would lose to it.
+  const stamp = useRef<HTMLButtonElement | null>(null);
+  const feedbackWasOpen = useRef(false);
+  useEffect(() => {
+    if (feedbackWasOpen.current && !feedbackOpen) stamp.current?.focus();
+    feedbackWasOpen.current = feedbackOpen;
+  }, [feedbackOpen]);
+
   const choose = (next: Settings) => {
     setSettings(next);
     saveSettings(next);
@@ -149,6 +158,14 @@ export default function App() {
       </main>
     );
   }
+
+  // One class for both shapes of the stamp: the trigger and the copyable badge look the same, and
+  // a build that cannot name its commit is drawn as a warning in either (SCRUM-713).
+  const stampClass = `cursor-pointer rounded-[0.4rem] border bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] ${
+    unnamedBuild(build)
+      ? "border-warn-edge text-warn-ink"
+      : "border-hairline text-muted hover:border-accent hover:text-accent"
+  }`;
 
   return (
     <div className="fixed inset-0 flex flex-col bg-sea">
@@ -233,24 +250,29 @@ export default function App() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-3">
-          {/* The copied control is unstyled by design, so the wrapper gives it the app's type and
-              colour, which preflight's `font: inherit` and `color: inherit` carry into the button. */}
-          <span className="whitespace-nowrap text-sm text-accent [&_button]:cursor-pointer">
-            <FeedbackButton enabled={feedbackEnabled} onOpen={() => setFeedbackOpen(true)} />
-          </span>
-          {/* The stamp is how a person knows which develop merge they are testing, so a build that
-              cannot name its commit is drawn as a warning and says why on hover (SCRUM-713). */}
-          <span data-testid="build-stamp" title={buildTitle(build)}>
-            <VersionBadge
-              appName="Sailboat race routing"
-              version={build}
-              className={`cursor-pointer rounded-[0.4rem] border bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] ${
-                unnamedBuild(build)
-                  ? "border-warn-edge text-warn-ink"
-                  : "border-hairline text-muted hover:border-accent hover:text-accent"
-              }`}
-            />
-          </span>
+          {/* The stamp is how a person knows which develop merge they are testing, and it is the
+              way into the feedback dialog (SCRUM-657): one control, so a report cannot arrive
+              without the build it came from. Where the endpoint cannot file, the stamp keeps its
+              other job — copying the version report — rather than opening a form that cannot send. */}
+          {feedbackEnabled ? (
+            <button
+              type="button"
+              ref={stamp}
+              className={stampClass}
+              aria-haspopup="dialog"
+              aria-expanded={feedbackOpen}
+              aria-label={`${build} Send feedback`}
+              title="Send feedback: the report carries this build"
+              data-testid="feedback-trigger"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              v{build}
+            </button>
+          ) : (
+            <span data-testid="build-stamp" title={buildTitle(build)}>
+              <VersionBadge appName="Sailboat race routing" version={build} className={stampClass} />
+            </span>
+          )}
           <button
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
@@ -320,7 +342,19 @@ export default function App() {
 
       {feedbackOpen ? (
         <div className={FEEDBACK_PANE}>
-          <FeedbackDialog open onClose={() => setFeedbackOpen(false)} appVersion={build} />
+          <FeedbackDialog
+            open
+            onClose={() => setFeedbackOpen(false)}
+            appVersion={build}
+            // The breadcrumbs the pinned copy does not gather itself (SCRUM-657): where the crew
+            // was, in what browser, at what size. The keys stay lower-case words for the endpoint.
+            extra={{
+              page: window.location.href,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              useragent: navigator.userAgent.slice(0, 200),
+              viewport: `${window.innerWidth}x${window.innerHeight}`,
+            }}
+          />
         </div>
       ) : null}
 
