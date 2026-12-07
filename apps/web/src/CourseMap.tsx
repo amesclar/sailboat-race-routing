@@ -20,9 +20,10 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
+import { courseFitter, type CourseFitter } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, planGlyphs } from "./weatherGlyphs";
-import { courseBounds, labels, type Waypoint } from "./waypoints";
+import { labels, type Waypoint } from "./waypoints";
 
 const START_CENTRE: [number, number] = [-122.44, 47.28];
 const LINE_SOURCE = "course";
@@ -124,6 +125,8 @@ export function CourseMap({
   const drawn = useRef(course);
   const overlayIds = useRef(overlays);
   const applied = useRef<string | null>(null);
+  const fitter = useRef<CourseFitter | null>(null);
+  const framed = useRef(false);
   const frames = labels(course.length);
 
   useEffect(() => {
@@ -153,10 +156,27 @@ export function CourseMap({
     // The chart's credit is drawn in the page, not in MapLibre's own control, so it is readable at
     // every size and the copy carries the same sentence as the bar (SCRUM-698).
     applied.current = `${chart}|${overlays.join(",")}`;
+    // The fit waits for a chart that can take the move, so the adapter is made once with the map.
+    fitter.current = courseFitter({
+      // MapLibre's own signature is `boolean | void`, and the fitter wants a yes or no.
+      isStyleLoaded: () => instance.isStyleLoaded() === true,
+      fitBounds: (bounds, options) => instance.fitBounds(bounds, options),
+      once: (event, listener) => {
+        instance.once(event, listener);
+      },
+    });
 
     instance.on("style.load", () => {
       drawOverlays(instance, overlayIds.current);
       drawCourse(instance, drawn.current);
+      // A course the page already holds is the reason the chart exists — a reload, or a stored
+      // course the crew just chose — so it is framed once, as soon as the style can take the move
+      // (SCRUM-789). Later imports ask for their own fit, and a chart change does not re-frame a
+      // view the crew has since adjusted.
+      if (!framed.current) {
+        framed.current = true;
+        fitter.current?.fit(drawn.current);
+      }
     });
 
     instance.on("click", (event) => {
@@ -169,6 +189,7 @@ export function CourseMap({
 
     return () => {
       instance.remove();
+      fitter.current = null;
       map.current = null;
       markers.current = [];
       glyphMarkers.current = [];
@@ -246,19 +267,32 @@ export function CourseMap({
   // An import can put the whole course an ocean away from the view on screen, which reads as a
   // failed import (SCRUM-754). The page bumps `fitToken` after one that succeeded, and the chart
   // fits the course the page holds — not the file's own bounds, so a de-duplicated import fits what
-  // is drawn. The padding keeps the outermost marks clear of the edges, and the map's own
-  // `fitBounds` animates nothing; a refused import never bumps the token, so the view holds still.
+  // is drawn. A refused import never bumps the token, so the view holds still.
+  //
+  // The fit goes through the fitter rather than straight to the map: on a cold page the chart is
+  // still loading when the crew imports, and a camera move asked for then is invisible by the time
+  // the chart draws (SCRUM-814). The fitter holds it until the map can take it.
   useEffect(() => {
-    const instance = map.current;
-    if (fitToken === 0 || !instance) {
+    if (fitToken === 0) {
       return;
     }
-    const bounds = courseBounds(drawn.current);
-    if (bounds === null) {
-      return;
-    }
-    instance.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 });
+    fitter.current?.fit(drawn.current);
   }, [fitToken]);
+
+  // The chart sits in a layer whose size follows the drawers, the panels and the window, and
+  // MapLibre only listens to the last of those on its own. A canvas drawn at one size stays that
+  // size — or, mounted before its layer has a height, draws nothing at all — until something asks
+  // it to resize (SCRUM-814).
+  useEffect(() => {
+    const element = container.current;
+    const instance = map.current;
+    if (!element || !instance || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(() => instance.resize());
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   // The map only ever renders inside `RunPage`'s fixed chart layer, so the height that layer used
   // to force through a descendant selector is the height written here.
