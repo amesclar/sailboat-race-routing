@@ -100,3 +100,31 @@ export function nextWaypoint(course: Waypoint[]): Waypoint {
     longitude: last ? Number((base.longitude + 0.01).toFixed(5)) : base.longitude,
   };
 }
+
+/** A box on the water, as MapLibre's `fitBounds` takes it: the south-west and north-east corners. */
+export type CourseBounds = [[number, number], [number, number]];
+
+/**
+ * The box the drawn course covers, so the chart can be fitted to it (SCRUM-754). It is measured from
+ * the course the page holds, not from the file an import came out of: a de-duplicated import fits
+ * what is actually on the map. An empty course has no box, and a course with no spread — one mark,
+ * or marks in a line — is given `span` degrees on the flat side, because a zero-size box is not a
+ * box a chart can fit: MapLibre would take it to its maximum zoom and show a single point of water.
+ */
+export function courseBounds(course: Waypoint[], span = 0.01): CourseBounds | null {
+  if (course.length === 0) {
+    return null;
+  }
+  const latitudes = course.map((mark) => mark.latitude);
+  const longitudes = course.map((mark) => mark.longitude);
+  const south = Math.min(...latitudes);
+  const north = Math.max(...latitudes);
+  const west = Math.min(...longitudes);
+  const east = Math.max(...longitudes);
+  const flatLatitude = south === north ? span : 0;
+  const flatLongitude = west === east ? span : 0;
+  return [
+    [west - flatLongitude, south - flatLatitude],
+    [east + flatLongitude, north + flatLatitude],
+  ];
+}
