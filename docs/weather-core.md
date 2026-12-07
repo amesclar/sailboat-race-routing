@@ -3,8 +3,8 @@
 The planner no longer carries its own weather client. Open-Meteo and CO-OPS plumbing — the request,
 the retry budget, the parsers, the model horizons, the cache protocol and the vector maths — lives in
 one tagged package that wind-map owns and both applications install:
-`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.0#subdirectory=packages/weather-core`
-(the pin today; SCRUM-693 moves it to `weather-core-v0.2.1` for the CO-OPS provider).
+`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.1#subdirectory=packages/weather-core`
+(`uv.lock` records `4cee051…`, the commit that tag pointed at when the pin moved in SCRUM-693).
 
 This page is the planner's half of the seam. The wind-map half — the package's own layout, its
 `Profile` object and the tests that prove parity there — is `docs/weather-core.md` in that repository
@@ -40,7 +40,8 @@ Everything that is this application's policy rather than a provider's protocol:
   the warning are `app/weather.py`'s.
 - **The current stations.** The five San Juan harmonic stations, each station's depth bin, the 20 nm
   nearest-two radius and the vector blend of the two that answer. The package parses one station's
-  payload; the planner decides which stations exist and how their predictions combine.
+  payload; `parse_currents` here is a thin adapter that maps its samples to the planner's and turns
+  the package's `ValueError` into a `ConditionsError`.
 - **Tide policy.** Friday Harbor above MLLW, with the 25 nm warning when the point is far from it.
 - **The windows.** At most 7 days per request, the 16-day forecast horizon, the 2018-01-01 archive
   start, and a refusal — never a split — for a window that straddles now. Each refusal names the
@@ -105,11 +106,14 @@ page first, then this repository's pin bump, then the re-check of the planner pa
 
 ## What is still not shared
 
-Two pieces of the planner's weather code remain here, and both are known rather than accidental:
+Two payload readers remain here, and both are known rather than accidental:
 
 - **The wind parser and the CO-OPS tide payload reader** in `app/weather.py`. The package reads a
   forecast and a tide *series*; the planner still walks the two payload shapes it asks for.
-- **The two-station current blend**, which is planner policy by design (see above).
+- **The two-station current blend**, which is planner policy by design (see above), and the adapter
+  that presents the shared current reader as the planner's own samples.
 
-SCRUM-693 tracks the move of the remaining readers and the pin to `weather-core-v0.2.1`; this page
-says which side of the seam each rule lives on, not that the split is finished.
+The currents parser left this module in SCRUM-693: `parse_currents` is now an adapter over
+`weather_core.providers.currents.parse_currents`, so there is one payload walk rather than two. The
+tide reader stays until the package owns the CO-OPS datagetter response, not only the tide series;
+this page says which side of the seam each rule lives on, not that the split is finished.

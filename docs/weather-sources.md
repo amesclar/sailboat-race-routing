@@ -128,16 +128,17 @@ talks to Open-Meteo and CO-OPS directly.
 ## What the shared package owns (SCRUM-693)
 
 `apps/api` pins `weather-core` to
-`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.0#subdirectory=packages/weather-core`;
+`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.1#subdirectory=packages/weather-core`;
 `uv.lock` records the commit the tag pointed at when the lock was written
-(`1ff9261…`, also in `[tool.uv.sources]`), so `uv sync --frozen` and the image build fetch exactly
+(`4cee051…`, also in `[tool.uv.sources]`), so `uv sync --frozen` and the image build fetch exactly
 that tree. The package and the planner divide the work like this:
 
 - **The package owns** the HTTP client and its retry policy (`Retry-After`, connection-level
   retries, the per-attempt budget), Open-Meteo's quota and coverage errors, the cache protocol and
   the schema-parameterised SQLite cache, the vector maths that turns a current's set and drift into
-  components and back, the wave-series parser and its land-cell policy, and the tide series and
-  datum it is read against (`MLLW_DATUM`, with no conversion). The planner runs each call on its own
+  components and back, the wave-series parser and its land-cell policy, the CO-OPS
+  `currents_predictions` reader with its signed flood/ebb axis (SCRUM-693, from the tag SCRUM-716
+  cut), and the tide series and datum it is read against (`MLLW_DATUM`, with no conversion). The planner runs each call on its own
   loop and closes the client afterwards, because a sync route can arrive on any worker thread.
 - **The planner still decides** which sources and models to ask (HRRR, GFS, the five CO-OPS current
   stations, Friday Harbor, GFS Wave), the window rules below, the provenance a series carries, the
@@ -153,13 +154,14 @@ a separate question and a second identical plan inside the lifetime costs no ups
 same file holds `weather_usage`, one row per reply with the cost Open-Meteo reported; `/health`
 returns its UTC-day total as `upstream_spend_today` (CO-OPS reports no cost, so it adds zero).
 
-**What is not shared yet:** the CO-OPS current parser and the CO-OPS tide payload reader still live
-in `app/weather.py`, because the package has no CO-OPS transport of its own and the planner's
-`currents_predictions` blend is provider-specific. [SCRUM-696](https://nehes.atlassian.net/browse/SCRUM-696)
-has landed the parts that are general — the wave parser and land-cell policy, and the tide series,
-window and datum — and left the provider-specific reading where it belongs.
-[SCRUM-716](https://nehes.atlassian.net/browse/SCRUM-716) is filing the current parser with the
-package, after which the planner's copy can go.
+**What is not shared yet:** the CO-OPS **tide** payload reader and the Open-Meteo wind parser still
+live in `app/weather.py`. The current parser is no longer one of them: the package owns the
+`currents_predictions` walk, its refusals and the signed `Velocity_Major` reading (SCRUM-716's tag),
+and the planner keeps only an adapter that maps the package's samples to its own and turns the
+package's `ValueError` into a `ConditionsError`. Which five stations exist, their depth bins, the
+20 nm radius and the two-station blend stay here, because they are planner policy rather than
+provider protocol. The tide reader has no shared home because the package owns the tide *series*,
+window, datum and extremes (SCRUM-696), not the datagetter response.
 
 ## The model change of 2026-11-03, and what it did not change (SCRUM-688)
 
