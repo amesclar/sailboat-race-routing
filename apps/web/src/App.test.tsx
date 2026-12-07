@@ -134,6 +134,10 @@ describe("App", () => {
     expect(trigger).toHaveAccessibleName(`${APP_VERSION} Send feedback`);
     expect(trigger).toHaveTextContent(`v${APP_VERSION}`);
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    // The stamp is the title's neighbour in the bar (SCRUM-772).
+    expect(
+      screen.getByRole("heading", { name: /sailboat race routing/i }).nextElementSibling,
+    ).toBe(trigger);
     fireEvent.click(trigger);
     const dialog = screen.getByTestId("feedback-dialog");
     expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
@@ -256,7 +260,11 @@ describe("App", () => {
     await openPlanning();
 
     const bar = screen.getByRole("banner");
-    expect(within(bar).getByTestId("app-version")).toHaveTextContent(APP_VERSION);
+    const heading = within(bar).getByRole("heading", { name: /sailboat race routing/i });
+    const stamp = within(bar).getByTestId("app-version");
+    expect(stamp).toHaveTextContent(APP_VERSION);
+    // Beside the title, not at the far end of the bar (SCRUM-772).
+    expect(heading.nextElementSibling).toContainElement(stamp);
     expect(within(bar).getByLabelText(/location search/i)).toBeDisabled();
     expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
     expect(within(bar).getByRole("button", { name: "Wind" })).toBeDisabled();

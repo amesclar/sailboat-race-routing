@@ -490,8 +490,9 @@ The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds th
 `feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
 `apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
 and the screen's stamp come from the same code the other app runs. `App.tsx` puts the badge where the
-build stamp used to be, and the stamp is the way into the dialog (SCRUM-657): the copied toolbar button
-is not mounted at all, so the report and the stamp cannot disagree about the build. Where
+build stamp used to be, beside the title (SCRUM-772), and the stamp is the way into the dialog
+(SCRUM-657): the copied toolbar button is not mounted at all, so the report and the stamp cannot
+disagree about the build. Where
 `GET /api/feedback` answers `enabled: true` the stamp is a button whose accessible name carries the
 build and **Send feedback**, and the report travels with the page URL, the timezone, the browser and
 the viewport as `extra` breadcrumbs, the ones the copy does not gather itself. Where the endpoint is
