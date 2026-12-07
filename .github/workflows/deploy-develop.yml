@@ -41,9 +41,15 @@ jobs:
       - name: build and deploy
         run: |
           set -euo pipefail
-          if [ -n "$(git status --porcelain)" ]; then
+          # The stamp is only evidence if the checkout is the commit it names, so anything the build
+          # did not put there is a refusal. One exception, and only one: the auth step above writes
+          # its own credential file into $GITHUB_WORKSPACE, and refusing that would refuse every run
+          # (SCRUM-786). The file is generated per run, never committed, and removed by the action's
+          # post step; every other untracked path still fails the job.
+          dirty=$(git status --porcelain | grep -v '^?? gha-creds-[0-9a-f]*\.json$' || true)
+          if [ -n "$dirty" ]; then
             echo "the checkout differs from $GITHUB_SHA; refusing to stamp it" >&2
-            git status --short >&2
+            printf '%s\n' "$dirty" >&2
             exit 1
           fi
           version=$(cat VERSION)
