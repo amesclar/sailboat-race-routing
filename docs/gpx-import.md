@@ -150,9 +150,15 @@ fit is what the crew sees when the modal closes.
 The fit asks the chart for a camera move only when the chart can take one (SCRUM-789, SCRUM-814). A
 cold page is still loading its style when the crew imports, and a move asked for then is lost: the
 chart draws at the centre the map was constructed with — Puget Sound — and reads as an import that
-did not land. So `courseFitter` (`apps/web/src/mapView.ts`) fits straight away when the style is
-loaded and otherwise holds the one waiting fit until the map's `load`, the later import replacing the
-earlier one because a fit is about the course on screen. The same fitter frames a course the page
+did not land. So `courseFitter` (`apps/web/src/mapView.ts`) fits straight away once the chart has
+drawn its style and otherwise holds the one waiting fit until it has, the later import replacing the
+earlier one because a fit is about the course on screen.
+
+Readiness is the first `style.load`, recorded by the map itself — never `isStyleLoaded()`. That one
+waits for every source to finish, so a chart fed by a slow external service reports not-loaded for
+as long as its tiles stream, and a fit gated on it is held indefinitely (the second attempt at this
+defect, SCRUM-789). `style.load` has the opposite property: it fires as soon as the style is built,
+which is exactly when a camera move becomes visible. The same fitter frames a course the page
 already holds — a reload, or a stored course chosen from the leg's list — once, on the first
 `style.load`, so a chart change or a second style load does not undo a view the crew has adjusted.
 The canvas follows its layer through a `ResizeObserver`, because MapLibre tracks only the window: a
@@ -160,10 +166,11 @@ chart mounted before its layer has a height otherwise draws nothing until someth
 
 `courseBounds` computes the box and is tested on an empty course, one mark, a course with no spread
 in one direction and the extremes of several marks; `courseFitter` is tested against a stand-in for
-the map — fitting a loaded chart, holding a fit for one that is loading and releasing it unchanged on
-`load`, keeping only the later of two waiting imports, and asking nothing of an empty course. The map
-itself is not instantiated under test, so the other half is a browser check: import a course an ocean
-from Puget Sound on a cold page and the chart ends on the course.
+the map — fitting a chart that has drawn, holding a fit for one that has not and releasing it
+unchanged on `style.load`, keeping only the later of two waiting imports, fitting again without
+waiting twice, and asking nothing of an empty course. The map itself is not instantiated under test,
+so the other half is a browser check: import a course an ocean from Puget Sound on a cold page and
+the chart ends on the course.
 
 The tests are the five fixtures read verbatim, the naming cases, the collapse and the kept
 non-consecutive repeat, each refusal above, the planner's own export read back to the same three

@@ -127,6 +127,8 @@ export function CourseMap({
   const applied = useRef<string | null>(null);
   const fitter = useRef<CourseFitter | null>(null);
   const framed = useRef(false);
+  // True once the style has loaded once, which is when a camera move is visible on the canvas.
+  const hasDrawn = useRef(false);
   const frames = labels(course.length);
 
   useEffect(() => {
@@ -157,16 +159,18 @@ export function CourseMap({
     // every size and the copy carries the same sentence as the bar (SCRUM-698).
     applied.current = `${chart}|${overlays.join(",")}`;
     // The fit waits for a chart that can take the move, so the adapter is made once with the map.
+    // Readiness is the style load handled below rather than `isStyleLoaded()`, which stays false
+    // while an external chart's tiles stream in and so held the fit indefinitely (SCRUM-789).
     fitter.current = courseFitter({
-      // MapLibre's own signature is `boolean | void`, and the fitter wants a yes or no.
-      isStyleLoaded: () => instance.isStyleLoaded() === true,
+      isReady: () => hasDrawn.current,
       fitBounds: (bounds, options) => instance.fitBounds(bounds, options),
-      once: (event, listener) => {
-        instance.once(event, listener);
+      whenReady: (listener) => {
+        instance.once("style.load", listener);
       },
     });
 
     instance.on("style.load", () => {
+      hasDrawn.current = true;
       drawOverlays(instance, overlayIds.current);
       drawCourse(instance, drawn.current);
       // A course the page already holds is the reason the chart exists — a reload, or a stored
@@ -190,6 +194,8 @@ export function CourseMap({
     return () => {
       instance.remove();
       fitter.current = null;
+      // The next map starts undrawn, or a re-mount would think a style it has never loaded was up.
+      hasDrawn.current = false;
       map.current = null;
       markers.current = [];
       glyphMarkers.current = [];
