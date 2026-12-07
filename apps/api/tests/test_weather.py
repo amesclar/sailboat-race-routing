@@ -14,6 +14,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from weather_core.client import WeatherClient
+from weather_core.models.marine import CurrentSample as CoreCurrentSample
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import weather
@@ -192,6 +193,24 @@ def test_the_current_prediction_is_read_as_flood_or_ebb_not_a_bare_number() -> N
     )
     flood = [sample for sample in samples if sample.set_deg == 347.0]
     assert flood and all(sample.drift_knots > 0 for sample in flood)
+
+
+def test_the_current_parser_is_an_adapter_over_the_shared_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SCRUM-693: the payload walk is weather-core's; here it is mapped to planner samples only."""
+    core = CoreCurrentSample(time=datetime(2026, 11, 7, tzinfo=UTC), set_deg=10.0, drift_knots=1.5)
+    calls: list[tuple[object, str]] = []
+
+    def shared(payload: object, station: str) -> tuple[CoreCurrentSample, ...]:
+        calls.append((payload, station))
+        return (core,)
+
+    monkeypatch.setattr(weather, "core_parse_currents", shared)
+    payload: object = {"current_predictions": {"cp": []}}
+    samples = weather.parse_currents(payload, CURRENT_STATIONS[0])
+    assert calls == [(payload, "PUG1703")]
+    assert samples == (CurrentSample(at=core.time, set_deg=10.0, drift_knots=1.5),)
 
 
 @pytest.mark.parametrize(

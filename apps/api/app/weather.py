@@ -41,9 +41,11 @@ from typing import Literal, Protocol
 
 import httpx
 from weather_core.client import WeatherClient
+from weather_core.models.marine import CurrentSample as CoreCurrentSample
 from weather_core.models.marine import WaveSample as CoreWaveSample
 from weather_core.policy.models import ModelCatalogue, ModelMetadata
 from weather_core.profile import Messages, Profile
+from weather_core.providers.currents import parse_currents as core_parse_currents
 from weather_core.providers.marine import parse_wave_series, wave_series_warning
 from weather_core.providers.open_meteo import QuotaExceededError, forecast_params
 from weather_core.providers.tides import MLLW_DATUM
@@ -704,38 +706,20 @@ def parse_wind(payload: object) -> tuple[WindSample, ...]:
 
 
 def parse_currents(payload: object, station: Station) -> tuple[CurrentSample, ...]:
-    """Read CO-OPS current predictions: the sign is flood or ebb, the magnitude is the drift.
+    """The shared CO-OPS reader, as the planner's own samples (SCRUM-693).
 
-    `Velocity_Major` is signed along the station's published flood axis: positive floods towards
-    `meanFloodDir`, negative ebbs towards `meanEbbDir`. That is the direction the source gives, and
-    it is a mean axis rather than the instantaneous set — the service says so in a warning.
+    Which stations exist, their depth bins, the 20 nm radius and the two-station blend stay here,
+    because they are this application's policy. The payload walk, its refusals and the signed-axis
+    reading are `weather_core`'s, so the planner keeps no second copy of them.
     """
-    predictions = _object(_object(payload, "the current response").get("current_predictions"), "cp")
-    records = _list(predictions.get("cp"), f"the current predictions for {station.id}")
-    samples: list[CurrentSample] = []
-    for record in records:
-        entry = _object(record, f"a current prediction at {station.id}")
-        velocity, flood, ebb = (
-            entry.get("Velocity_Major"),
-            entry.get("meanFloodDir"),
-            entry.get("meanEbbDir"),
-        )
-        if velocity in (None, "") or flood is None or ebb is None:
-            continue
-        drift = _number(velocity, f"the current at {station.id} {entry.get('Time')}")
-        samples.append(
-            CurrentSample(
-                at=_utc(_text(entry.get("Time"), "a current time")),
-                set_deg=(
-                    _number(flood, "meanFloodDir") if drift >= 0 else _number(ebb, "meanEbbDir")
-                )
-                % 360.0,
-                drift_knots=round(abs(drift), 2),
-            )
-        )
-    if not samples:
-        raise ConditionsError(f"the current response for {station.id} has no usable hours")
-    return tuple(samples)
+    try:
+        series: tuple[CoreCurrentSample, ...] = core_parse_currents(payload, station.id)
+    except ValueError as error:
+        raise ConditionsError(str(error)) from error
+    return tuple(
+        CurrentSample(at=sample.time, set_deg=sample.set_deg, drift_knots=sample.drift_knots)
+        for sample in series
+    )
 
 
 def parse_tide(payload: object) -> tuple[TideSample, ...]:
