@@ -147,6 +147,16 @@ gcloud secrets add-iam-policy-binding jira-api-token \
   --project=route-planner-516903
 ```
 
+**The same four on a local stack.** `./dev up` and `docker compose up` read them from the root
+`.env`, which is gitignored and never committed: compose substitutes the four into the API container,
+so a checkout with a filled `.env` files feedback exactly as the deployed service does. With no
+`.env` each value stays empty — absent to the tool's own check — and `GET /api/feedback` names all
+four as before. `./dev api` is the other local shape, a process on the host where compose plays no
+part: export the same four first, with `set -a; . ./.env; set +a`.
+
+The token belongs in that `.env` and nowhere else: it is the value the tracker's API page hands out,
+not a copy of one pasted into a command line, an issue or a file in this repository.
+
 ## Building the image
 
 ```sh
