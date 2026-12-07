@@ -5,8 +5,9 @@ repository. [ADR 0002](adr/0002-cloud-run-hosting.md) records why, and what woul
 is the change that built it. This page is the runbook: what the project needs once, how an image is
 built and deployed, how the data is restored, and what is deliberately left to a person.
 
-Nothing here runs from CI. A release is still the only routine way production changes
-(`.rules/core/05-release.md`), and the deploy is asked for by name.
+Two deployments, two rules. The service this project runs today is the **development** one, and it
+follows `develop` from CI (SCRUM-774). **Production** is still only a release
+(`.rules/core/05-release.md`): it is asked for by name, and it does not exist yet.
 
 ## What the deployed shape is
 
@@ -20,8 +21,8 @@ One container, one port:
   (`deploy/entrypoint.sh`). Its replica is `gcs://<LITESTREAM_BUCKET>/sqlite/app.db` — Litestream's
   scheme, not gcloud's `gs://`, which the pinned 0.3 line refuses as an unknown replica type
   (SCRUM-773).
-- The service URL is `https://planner-<hash>-uw.a.run.app` (or `-uc` in `us-central1`). It is the
-  unlisted URL version 1 asked for, its certificate is Google's, and there is no hostname to renew.
+- The service URL is `https://planner-758697028019.us-central1.run.app` — the unlisted URL version 1
+  asked for, with Google's certificate and no hostname to renew.
 
 `docker compose` is unchanged and remains the local and CI shape: two images, nginx in front.
 
@@ -213,6 +214,78 @@ answer `[]` or the boats that exist.
 The one check that is not a `curl` is the restore: save a run, deploy the same image again (a new
 revision starts with an empty `/data`), and confirm the run is still listed. That is the path a cold
 start takes every time the service scales to zero.
+
+## The development service, deployed from CI
+
+`.github/workflows/deploy-develop.yml` deploys this service on every push to `develop`, and by hand
+from the Actions tab. The shape does not change: it runs the same `gcloud builds submit` and
+`gcloud run deploy` strings as the sections above, against the development bucket.
+
+- **The stamp is the checkout's commit.** The build's `_SHA` and the image tag both come from
+  `git rev-parse` on the runner, never from a repository variable, and the last step asks the
+  revision it started for `/health` and fails when the answer is not `<VERSION>-<sha>`. The deploy
+  that came before this workflow shipped `a60fbfe`'s source under the tag `959dc60`: the hash was
+  typed on the command line, and `gcloud builds submit` uploads whatever is on disk.
+- **It is inert until the federation exists.** The job is skipped, not failed, while the repository
+  variables `WIF_PROVIDER` and `DEPLOY_SA` are unset, so merging the file deploys nothing.
+- **One deploy at a time.** The job's `concurrency` group never cancels a rollout in flight: two
+  revisions are two writers on one SQLite file.
+
+**The one-time federation is the owner's**, and no service-account key is created or stored — the
+workflow exchanges a GitHub OIDC token for a short-lived one:
+
+```sh
+PROJECT=route-planner-516903
+NUMBER=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
+
+gcloud iam workload-identity-pools create github --location=global --project=$PROJECT
+gcloud iam workload-identity-pools providers create-oidc github \
+  --location=global --workload-identity-pool=github --project=$PROJECT \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository \
+  --attribute-condition="assertion.repository=='amesclar/sailboat-race-routing'"
+
+gcloud iam service-accounts create planner-deploy --project=$PROJECT \
+  --display-name="Sailboat planner CI deploy"
+
+for role in roles/run.admin roles/cloudbuild.builds.editor roles/iam.serviceAccountUser; do
+  gcloud projects add-iam-policy-binding $PROJECT \
+    --member=serviceAccount:planner-deploy@$PROJECT.iam.gserviceaccount.com --role=$role
+done
+
+gcloud iam service-accounts add-iam-policy-binding \
+  planner-deploy@$PROJECT.iam.gserviceaccount.com --project=$PROJECT \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/amesclar/sailboat-race-routing"
+```
+
+Then set two repository variables (Settings → Secrets and variables → Actions → Variables):
+
+| variable | value |
+| --- | --- |
+| `WIF_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
+| `DEPLOY_SA` | `planner-deploy@route-planner-516903.iam.gserviceaccount.com` |
+
+`roles/iam.serviceAccountUser` is what lets the deploy act as `planner-run`, and without it the
+rollout fails before the container is ever checked. If the source upload to
+`gs://route-planner-516903_cloudbuild` is refused, that account needs object create there too.
+Neither these bindings nor the workflow have been run from this workspace: the commands are the
+ones the deploy needs, and the first push to `develop` after the variables exist is the check.
+
+## The same deploy from a laptop
+
+`./dev deploy` runs the build, the rollout and the health check for a clean `develop`:
+
+```sh
+git checkout develop && git pull --ff-only
+./dev deploy
+```
+
+It reads the hash from `git rev-parse` rather than taking one, and refuses when a tracked file
+differs from `HEAD` — the mistake that made an image stamped `959dc60` carry `a60fbfe`. Untracked
+files are not refused: `artifacts/` is never committed, and the Dockerfile copies named paths rather
+than the upload. It prints the service URL and the stamp it confirmed, and exits non-zero when
+`/health` names another build.
 
 ## Restoring a backup
 

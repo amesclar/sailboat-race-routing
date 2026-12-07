@@ -9,6 +9,7 @@
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
+#   ./dev deploy   build this commit and deploy it to the development Cloud Run service
 #   ./dev down     stop the stack
 #
 # Only `./dev stack` needs a rebuild when the source changes; the others reload.
@@ -39,7 +40,8 @@ usage: ./dev <command>
   verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
-	release  tag master with the release: v<version>-<sha>, notes as the message
+	  	release  tag master with the release: v<version>-<sha>, notes as the message
+	deploy   build this commit and deploy it to the development Cloud Run service
 	down     stop everything this repository started
 
 The quickest loop is the first two, in two terminals: no build, no container, reload on save.
@@ -135,6 +137,71 @@ release() {
 	printf 'this build reports %s-%s at /health and in the top bar.\n' "$version" "$sha"
 }
 
+# The development deployment (SCRUM-774), for the one-off deploy a person makes by name. The hash is
+# the checkout's own, never an argument: the deploy that came before this one stamped `959dc60` on
+# code from `a60fbfe`, and the only symptom was the old failure in the log.
+deploy() {
+	project=${PLANNER_PROJECT:-route-planner-516903}
+	region=${PLANNER_REGION:-us-central1}
+	bucket=${PLANNER_BUCKET:-route-planner-516903-planner-dev-data}
+
+	missing=""
+	command -v gcloud >/dev/null 2>&1 || missing="$missing gcloud"
+	command -v curl >/dev/null 2>&1 || missing="$missing curl"
+	if [ -n "$missing" ]; then
+		echo "dev deploy: missing$missing" >&2
+		echo "  install the Google Cloud CLI: https://cloud.google.com/sdk/docs/install" >&2
+		exit 1
+	fi
+
+	# Tracked changes only: an untracked folder (`artifacts/`, a `.env`) is never committed and does
+	# not reach the image's build context, but a tracked file that differs from HEAD makes the stamp a
+	# claim about code the build does not contain (SCRUM-714).
+	if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+		echo "dev deploy: tracked files differ from the commit; commit or stash them first" >&2
+		git status --short --untracked-files=no >&2
+		exit 1
+	fi
+
+	version=$(cat VERSION)
+	sha=$(git rev-parse --short HEAD)
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	printf 'dev deploy: building %s-%s from %s\n' "$version" "$sha" "$branch"
+
+	gcloud builds submit --config deploy/cloudbuild.yaml --project="$project" \
+		--substitutions=_VERSION="$version",_SHA="$sha"
+
+	# `--command= --args=` clears an override a bisect or a person left on the service, so the image's
+	# own entrypoint starts Litestream and the API. `--update-env-vars` merges: the tracker settings
+	# added once by hand survive every later deploy.
+	gcloud run deploy planner --project="$project" --region="$region" \
+		--image="$region-docker.pkg.dev/$project/planner/planner:$sha" \
+		--service-account="planner-run@$project.iam.gserviceaccount.com" \
+		--port=8080 --memory=1Gi --cpu=1 --min-instances=0 --max-instances=1 \
+		--no-cpu-throttling --timeout=900 --allow-unauthenticated \
+		--command= --args= \
+		--update-env-vars="LITESTREAM_BUCKET=$bucket"
+
+	url=$(gcloud run services describe planner --project="$project" --region="$region" \
+		--format='value(status.url)')
+	# The check a person skips: the revision that just started names the commit this command built.
+	health=$(curl -fsS "$url/health") || {
+		echo "dev deploy: $url/health did not answer" >&2
+		exit 1
+	}
+	if ! printf '%s' "$health" | grep -qF "\"version\":\"$version-$sha\""; then
+		echo "dev deploy: /health does not name $version-$sha" >&2
+		echo "$health" >&2
+		exit 1
+	fi
+	if ! curl -fsS "$url/" | grep -q '<!doctype html>'; then
+		echo "dev deploy: $url/ did not answer with the page" >&2
+		exit 1
+	fi
+
+	printf '\n%s is serving %s-%s\n' "$url" "$version" "$sha"
+}
+
 case "${1:-}" in
 	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web)
@@ -151,6 +218,7 @@ case "${1:-}" in
 	logs) exec $overlay logs -f api web-dev ;;
 	stack) stamp; exec docker compose up -d --build --wait ;;
 	release) release ;;
+	deploy) deploy ;;
 	down) exec docker compose down ;;
 	"" | -h | --help | help) usage ;;
 	*)
