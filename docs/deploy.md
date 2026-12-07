@@ -17,7 +17,9 @@ One container, one port:
   API, the prefix the bundle was built to call). nginx is in the composed stack, not in this image.
 - The database is `/data/app.db` inside the container. A Cloud Run instance has no disk to keep it
   on, so Litestream restores it from the bucket at start-up and replicates it back every 10 seconds
-  (`deploy/entrypoint.sh`).
+  (`deploy/entrypoint.sh`). Its replica is `gcs://<LITESTREAM_BUCKET>/sqlite/app.db` — Litestream's
+  scheme, not gcloud's `gs://`, which the pinned 0.3 line refuses as an unknown replica type
+  (SCRUM-773).
 - The service URL is `https://planner-<hash>-uw.a.run.app` (or `-uc` in `us-central1`). It is the
   unlisted URL version 1 asked for, its certificate is Google's, and there is no hostname to renew.
 
@@ -227,10 +229,14 @@ tar -C /tmp -xzf /tmp/litestream.tgz litestream
 gcloud auth application-default login
 
 /tmp/litestream restore -o ./restored.db \
-  gs://route-planner-516903-planner-data/sqlite/app.db
+  gcs://route-planner-516903-planner-data/sqlite/app.db
 
 sqlite3 ./restored.db 'select count(*) from runs;'
 ```
+
+The path is the same URL the container replicates to, `gcs://<bucket>/sqlite/app.db`: `gcs://` is
+Litestream's spelling of GCS and `gs://` here is refused with "unknown replica type in config",
+while the `gcloud storage` commands above keep `gs://` because that is gcloud's own.
 
 The restored file is a normal SQLite database: the same boats, courses and runs the service had. A
 point in time is a generation of the object (bucket versioning is on), not a different command.

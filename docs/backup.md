@@ -8,7 +8,7 @@ one dated copy a night.
 ## The deployed service
 
 Production is one Cloud Run service (ADR 0002): no VM and no volume. `/data/app.db` is rebuilt from
-`gs://route-planner-516903-planner-data/sqlite/app.db` at start-up and replicated back every ten
+`gcs://route-planner-516903-planner-data/sqlite/app.db` at start-up and replicated back every ten
 seconds (`deploy/entrypoint.sh`), and the bucket has versioning on, so an earlier generation can be
 rolled back to rather than only forward. That replica is the deployed backup, and restoring it is
 [deploy.md](deploy.md#restoring-a-backup)'s section, not this page's.
