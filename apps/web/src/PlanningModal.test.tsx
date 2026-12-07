@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PlanningModal } from "./PlanningModal";
@@ -49,6 +49,12 @@ describe("PlanningModal", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId("cancel-planning")).toHaveTextContent("Cancel");
     expect(screen.getByTestId("done-planning")).toHaveTextContent("Done");
+
+    // The footer stays outside the scrolling body: the panels can grow, the ways out cannot move.
+    const body = screen.getByTestId("planning-body");
+    expect(within(body).queryByTestId("cancel-planning")).toBeNull();
+    expect(within(body).queryByTestId("done-planning")).toBeNull();
+    expect(within(body).getByText("Course")).toBeInTheDocument();
   });
 
   it("closes when the page gives the footer no handlers of its own", () => {
