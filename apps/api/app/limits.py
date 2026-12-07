@@ -11,11 +11,14 @@ created here rather than in `app/models.py`, because nothing reads it as a domai
 per admitted plan, pruned on every write, so it holds a few days at most.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, text
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS plan_requests (
@@ -35,6 +38,33 @@ _DAY = "SELECT COUNT(*) FROM plan_requests WHERE day = :day"
 # Two days is enough for the minute window and the day cap, and short enough that the table is a
 # handful of rows rather than a log: nothing reads this table as a history of anything.
 KEEP_DAYS = 2
+
+
+@dataclass(frozen=True)
+class Allowance:
+    """What an admitted request leaves of its address's minute and the service's day.
+
+    This is the shape the `X-RateLimit-*` headers are written from (SCRUM-667): the allowance is
+    computed from the same two counts the limiter has already read, so the headers cannot disagree
+    with the decision that produced them.
+    """
+
+    limit: int
+    remaining: int
+    reset_seconds: int
+    day_limit: int
+    day_remaining: int
+
+
+def allowance_headers(allowance: Allowance) -> dict[str, str]:
+    """The allowance as response headers, named so a caller does not have to guess."""
+    return {
+        "X-RateLimit-Limit": str(allowance.limit),
+        "X-RateLimit-Remaining": str(allowance.remaining),
+        "X-RateLimit-Reset": str(allowance.reset_seconds),
+        "X-RateLimit-Day-Limit": str(allowance.day_limit),
+        "X-RateLimit-Day-Remaining": str(allowance.day_remaining),
+    }
 
 
 @dataclass
@@ -76,11 +106,12 @@ class PlanLimiter:
             "one job, so a longer course is refused rather than searched"
         )
 
-    def admit(self, address: str) -> None:
-        """Record one plan for this address, or refuse it and say when the next is allowed.
+    def admit(self, address: str) -> Allowance:
+        """Record one request for this address, or refuse it and say when the next is allowed.
 
         Both counts are read from the table inside the same transaction, so two requests racing
-        each other cannot both pass a limit of one: the second sees the first's row.
+        each other cannot both pass a limit of one: the second sees the first's row. What is left
+        comes back as an `Allowance`, so the response can say it without a second query.
         """
         now = self.clock().astimezone(UTC)
         minute = now.strftime("%Y-%m-%dT%H:%M")
@@ -110,6 +141,13 @@ class PlanLimiter:
                     retry_after=int((midnight - now).total_seconds()),
                 )
             connection.execute(text(_ASSIGN), {"address": address, "minute": minute, "day": day})
+            return Allowance(
+                limit=self.per_minute,
+                remaining=max(self.per_minute - used - 1, 0),
+                reset_seconds=60 - now.second,
+                day_limit=self.per_day,
+                day_remaining=max(self.per_day - today - 1, 0),
+            )
 
 
 _TILE_SCHEMA = """
@@ -173,3 +211,110 @@ class TileLimiter:
                     retry_after=wait,
                 )
             connection.execute(text(_TILE_ASSIGN), {"address": address, "minute": minute})
+
+
+# The routes that create work, matched by path rather than by a call in each route: they are spread
+# over four modules, and a new one that forgot the call would be uncounted (SCRUM-667). The plan
+# exports and the route export carry a suffix; the validation and extraction routes do not.
+_WORK_PATH = re.compile(r"/legs/\d+/(?:plans|routes|validation)(?:/gpx|\.pdf|\.csv)?$")
+_EXTRACTION_PATH = "/documents/extract"
+_BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
+
+
+def is_work_path(path: str) -> bool:
+    """Whether this path creates work, and so spends the service's minute and day (SCRUM-667)."""
+    return path.endswith(_EXTRACTION_PATH) or bool(_WORK_PATH.search(path))
+
+
+class WorkLimiter:
+    """The per-address minute, the UTC day's cap and the request-body cap, applied by path.
+
+    A middleware rather than a call at the top of each route, because the routes that create work
+    live in `api.py`, `routing_api.py`, `validation_api.py` and `extract_api.py`; one place that
+    decides what counts is how the route added next month is counted too. The body cap is checked
+    for every write, because the polar import and the SI/NOR import are the two bodies whose size a
+    caller chooses.
+    """
+
+    def __init__(self, app: ASGIApp, *, limiter: PlanLimiter, max_bytes: int) -> None:
+        self.app = app
+        self.limiter = limiter
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        headers = {key.decode().lower(): value.decode() for key, value in scope["headers"]}
+        if scope["method"] in _BODY_METHODS and _length(headers) > self.max_bytes:
+            await _refuse(
+                scope,
+                receive,
+                send,
+                status_code=413,
+                message=(
+                    f"MAX_REQUEST_BYTES is {self.max_bytes}; this request says it carries "
+                    f"{_length(headers)} bytes, so it is refused before it is read"
+                ),
+                headers={"X-RateLimit-Limit": str(self.limiter.per_minute)},
+            )
+            return
+        if not is_work_path(scope["path"]):
+            await self.app(scope, receive, send)
+            return
+        client = scope["client"]
+        address = client[0] if client else "unknown"
+        try:
+            allowance = self.limiter.admit(address)
+        except PlanRefused as refusal:
+            await _refuse(
+                scope,
+                receive,
+                send,
+                status_code=429,
+                message=refusal.message,
+                headers={
+                    "Retry-After": str(refusal.retry_after or 60),
+                    "X-RateLimit-Limit": str(self.limiter.per_minute),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
+            return
+
+        async def send_with_allowance(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message["headers"] = [
+                    *message.get("headers", []),
+                    # The same allowance the decision above was made from, so the headers cannot
+                    # describe a different count than the one that admitted the request.
+                    *(
+                        (name.encode(), value.encode())
+                        for name, value in allowance_headers(allowance).items()
+                    ),
+                ]
+            await send(message)
+
+        await self.app(scope, receive, send_with_allowance)
+
+
+def _length(headers: dict[str, str]) -> int:
+    """The body size the request declares, or zero when it declares none (chunked uploads)."""
+    try:
+        return int(headers.get("content-length", "0"))
+    except ValueError:
+        return 0
+
+
+async def _refuse(
+    scope: Scope,
+    receive: Receive,
+    send: Send,
+    *,
+    status_code: int,
+    message: str,
+    headers: dict[str, str],
+) -> None:
+    """Answer without reaching the application, in the API's own `detail` shape."""
+    await JSONResponse({"detail": message}, status_code=status_code, headers=headers)(
+        scope, receive, send
+    )

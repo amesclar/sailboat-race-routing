@@ -245,6 +245,31 @@ someone is planning. The numbers to keep in mind, at `us-central1` list prices:
 - The bucket is free under 5 GB; object operations are charged but trivial at this size.
 - There is no external IPv4 charge, unlike the VM this replaced (~$3.65 a month).
 
+## Limits on work (SCRUM-667)
+
+`app/limits.py` is the whole access control, because the service has no login and one instance is the
+whole service (`--max-instances=1`).
+
+- **One address's minute:** `PLAN_REQUESTS_PER_MINUTE` (6), counted by `WorkLimiter` on every route
+  that creates work — `POST /legs/{id}/plans` and its `.pdf`, `.csv` and `/gpx` exports,
+  `POST /legs/{id}/routes` and `/routes/gpx`, `POST /legs/{id}/validation`, and
+  `POST /documents/extract`. It matches those paths rather than trusting each route to call it, so a
+  route added later is counted without anyone remembering to ask.
+- **The UTC day:** `PLAN_RUNS_PER_DAY` (100) across every address and every one of those routes.
+- **What a refusal says:** both are 429s that name the setting and put the wait in `Retry-After`; an
+  admitted response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`,
+  `X-RateLimit-Day-Limit` and `X-RateLimit-Day-Remaining`.
+- **Rows, not memory:** the counts are rows in `plan_requests`, pruned on every write, so a new
+  revision starts with the rows the previous one left rather than a fresh day.
+- **A course's size:** `PLAN_MAX_MARKS` (500) refuses a larger course as a 422 with its count.
+- **A body's size:** `MAX_REQUEST_BYTES` (25 MiB) refuses a POST, PUT or PATCH that declares more,
+  before the body is read. The polar import and the SI/NOR document are the two bodies a caller sizes;
+  the cap sits above the extraction route's own limits (four documents of six million base64
+  characters), so that route keeps making its own, more useful refusal rather than being pre-empted.
+- **Chart tiles are their own counter:** the rasters the browser cannot fetch itself (CHS) are
+  counted separately, at `CHART_TILE_REQUESTS_PER_MINUTE` (600) per address, because a map asks for
+  dozens as it settles and that minute must not spend a crew's planning budget.
+
 ## Deliberately not here
 
 - **A tag-triggered deploy workflow.** It needs Workload Identity Federation in the project (a pool,
@@ -252,16 +277,5 @@ someone is planning. The numbers to keep in mind, at `us-central1` list prices:
   deploy above are run by hand.
 - **A custom hostname.** Cloud Run domain mappings do not list `us-west1`, and version 1 does not
   need a name: the service URL is the unlisted URL.
-- **Limits on anything but a plan.** `app/limits.py` bounds the plan route and the chart tile route
-  today: `PLAN_REQUESTS_PER_MINUTE` (6) for one address in one minute and `PLAN_RUNS_PER_DAY` (100)
-  across every address in a UTC day, each refused as a 429 that names the setting and the wait to the
-  next minute or the next midnight in `Retry-After`; `PLAN_MAX_MARKS` (500) refuses a larger course
-  as a 422 with its count, on every route that plans or exports through `_plan_for`. The counts are
-  rows in `plan_requests`, so a new revision starts with the rows the previous one left rather than
-  a fresh day. The chart tiles the browser cannot fetch itself (CHS) are counted separately, at
-  `CHART_TILE_REQUESTS_PER_MINUTE` (600) per address in `chart_tile_requests`: a map asks for dozens
-  of tiles as it settles, and that minute is deliberately not the planning one. SCRUM-667 still tracks the rest of its scope: the same per-address gate on the route
-  endpoint, the exports and the paid extraction path, a maximum body size for an uploaded polar and
-  for an SI/NOR document, and headers that report the allowance left.
 - **A second instance, or any background write.** `--max-instances=1` is the shape, not a setting to
   raise: see ADR 0002 for what would have to change first.

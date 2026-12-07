@@ -30,6 +30,12 @@ DEFAULT_PLAN_MAX_MARKS = 500
 # not a pan.
 DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE = 600
 
+# The largest body a write may declare (SCRUM-667). The two bodies whose size a caller chooses are
+# the polar import and the SI/NOR document, and a real one is kilobytes; the floor is the extraction
+# route, which accepts four documents of six million base64 characters each, so the global cap sits
+# above that route's own limits rather than in front of them.
+DEFAULT_MAX_REQUEST_BYTES = 26_214_400
+
 
 def _int_setting(name: str, default: int) -> int:
     """A positive whole number from the environment, refused by name when it is not one."""
@@ -83,6 +89,9 @@ class Settings:
     # The chart tile route's own minute (SCRUM-712), separate from the plan's so a chart cannot
     # spend a crew's planning budget.
     chart_tile_requests_per_minute: int = DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE
+    # The largest body a write may declare, checked before the body is read. Twenty-five mebibytes:
+    # above the extraction route's four 6 MB documents, far below a chart pack.
+    max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
     # The built web bundle, when this process serves the page itself. A Cloud Run service is one
     # container on one port, so `/` and `/api` come from here instead of nginx; unset, the composed
     # stack's two containers keep their own jobs.
@@ -132,5 +141,6 @@ def get_settings() -> Settings:
         chart_tile_requests_per_minute=_int_setting(
             "CHART_TILE_REQUESTS_PER_MINUTE", DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE
         ),
+        max_request_bytes=_int_setting("MAX_REQUEST_BYTES", DEFAULT_MAX_REQUEST_BYTES),
         web_dist=os.environ.get("WEB_DIST") or None,
     )
