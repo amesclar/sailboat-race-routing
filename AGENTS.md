@@ -346,7 +346,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
 
 # Releases here
 
-- **Release notes live in `release-notes/<X.Y.Z>.md`** (owner decision, 2026-12-06), one file per
+- **Release notes live in `docs/release-notes/<X.Y.Z>.md`** (owner decision, 2026-12-06), one file per
   version, named for the contents of `VERSION`, committed in the pull request that sets it. The
   procedure is `docs/release.md`, and `./dev release` performs its tagging step.
 - **The first release is `0.1.0`,** cut when the first map is available to a user or the first artifact

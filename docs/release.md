@@ -6,7 +6,7 @@ top bar, `/health`, the images and the tag all read it or derive from it.
 
 ## Notes and tags
 
-- **`release-notes/<X.Y.Z>.md`** is where a release's notes live: one file per version, named for the
+- **`docs/release-notes/<X.Y.Z>.md`** is where a release's notes live: one file per version, named for the
   contents of `VERSION`, committed in the pull request that sets it. A release whose notes are missing
   is not a release, and `./dev release` refuses to tag one.
 - **The tag is `v<X.Y.Z>-<short sha>`** — `v0.1.0-2b0da1f`. The commit is part of the name because the
@@ -36,7 +36,7 @@ not a host ([deploy.md](deploy.md)). Those arrive in later releases, each with i
 
 1. **A ticket** for the release, naming the `develop` slice it takes, because every change has one.
 2. **The bump and the notes in one pull request into `develop`**: `VERSION` set to the release,
-   `release-notes/<X.Y.Z>.md` written from the template below, `./dev verify` green.
+   `docs/release-notes/<X.Y.Z>.md` written from the template below, `./dev verify` green.
 3. **The release merge**: merge `develop` into `master`. Nothing else lands on `master`.
 4. **The tag, on `master`, with a clean tree**: `./dev release`. It refuses a tree that is not on
    `master`, a tree with uncommitted changes (the tag's hash would stop being the build's stamp), a
