@@ -1,11 +1,15 @@
-"""Render the AI tool rule files from the pinned rule layers (SCRUM-421, SCRUM-751).
+"""Render the AI tool rule files from the pinned rule layers (SCRUM-421, SCRUM-751, SCRUM-757).
 
-The rules are layered, and this script is the only thing that reads all of them:
+This is the canonical generator: a copy vendors it unchanged, and a change to it is a release of this
+repository rather than a local edit. The rules are layered, and this script is the only thing that
+reads all of them:
 
   - `.rules/core/*.md`   vendored from the upstream `ai-rules` repository at the tag named in
                          `rules.json`; byte-identical to the tag, never edited here.
   - `.rules/stack.md`    the upstream profile for the stack this repository selected. It holds the
                          toolchain commands the stack-blind core leaves to "your gates".
+  - `.rules/prose/stack.md`  the profile's long-form half: what the stack is, how it works and why.
+                         `sync` vendors it from `prose/<stack>.md` when upstream ships one.
   - `.rules/group/*.md`  rules this development group added on top of the core.
   - `.rules/local/*.md`  rules only this repository needs.
   - `.rules/prose/*.md`  long-form explanation, one file per layer stem. It is never rendered into
@@ -15,6 +19,10 @@ A layer is one source for two readers. An agent reads the machine targets below;
 `docs/rules/<layer>.md`, generated from the same bytes on every render and checked for drift. The
 long-form half of a layer is `.rules/prose/<stem>.md`: it is never rendered into a machine target and
 is appended to that layer's human page, so the rule file stays small without losing why.
+
+A copy's `rules.json` also holds `human.dir` (where the pages are written, `docs/rules` by default)
+and `budgets` (characters per layer, and for the whole body), so the ceiling is a property of the copy
+rather than of one tool's input limit.
 
 `rules.json` is the state of the copy: the upstream, the pinned ref, the stack, the parameters, the
 targets and the declared overrides. `.rules/upstream.json` is the upstream manifest at that tag with the
@@ -45,12 +53,13 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-GENERATOR_VERSION = "0.1.0"
+GENERATOR_VERSION = "0.2.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG = Path("rules.json")
 CORE_DIR = Path(".rules/core")
 STACK_PATH = Path(".rules/stack.md")
+PROFILE_PROSE = Path(".rules/prose")
 MANIFEST_PATH = Path(".rules/upstream.json")
 GROUP_DIR = Path(".rules/group")
 LOCAL_DIR = Path(".rules/local")
@@ -62,8 +71,20 @@ DEFAULT_BUDGETS = {"core": 14_000, "stack": 6_500, "local": 8_000, "total": 28_0
 
 CONFIG_KEYS = {
     "$comment", "upstream", "ref", "stack", "params", "targets", "overrides", "note",
-    "human", "budgets",
+    "human", "budgets", "stack_profile",
 }
+
+# `stack_profile` says where a copy's stack layer comes from: `upstream` (default) or `local`.
+#
+# `upstream` is the older behaviour: `sync` re-vendors the profile at the tag and records its hash, so
+# the copy follows the release. It is the default because a fresh copy has no stack file yet.
+#
+# `local` means `.rules/stack.md` is this repository's own file and `sync` leaves it alone. A profile
+# names one stack's gates, and a repository whose toolchain has drifted from the profile it started with
+# - a different package manager, a different directory, a different coverage mechanism - would otherwise
+# be forced to adopt commands it does not run, or to hand-edit a file whose sha256 `check` verifies. The
+# profile is still the starting point: copy it, correct it, and say so in rules.json.
+STACK_PROFILE_MODES = ("upstream", "local")
 REQUIRED_KEYS = ("upstream", "ref", "stack", "params", "targets")
 
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
@@ -141,6 +162,11 @@ def load_config(root: Path = ROOT) -> dict:
     unknown = sorted(set(config) - CONFIG_KEYS)
     if unknown:
         raise RulesError(f"unknown key in {CONFIG}: {', '.join(unknown)}")
+    mode = config.get("stack_profile", "upstream")
+    if mode not in STACK_PROFILE_MODES:
+        raise RulesError(
+            f"stack_profile in {CONFIG} is '{mode}'; it is one of {', '.join(STACK_PROFILE_MODES)}"
+        )
     return config
 
 
@@ -399,9 +425,9 @@ def render_human(root: Path, config: dict, manifest: dict) -> tuple[dict[Path, s
             parts.append(f"\n## How it works\n\n{_strip_heading(prose).strip()}\n")
         content = "".join(parts)
         name = f"{layer['slug']}.md"
-        outputs[directory / name] = content
+        outputs[root / directory / name] = content
         index.append(f"| [{name}]({name}) | `{layer['label']}` | {layer['rule']} | {len(content)} |\n")
-    outputs[directory / "README.md"] = "".join(index)
+    outputs[root / directory / "README.md"] = "".join(index)
     return outputs, warnings
 
 
@@ -459,7 +485,13 @@ def check(root: Path = ROOT) -> tuple[list[str], list[str]]:
     except RulesError as error:
         return [str(error)], []
     problems = vendored_problems(root, manifest)
-    if not manifest.get("profile"):
+    mode = load_config(root).get("stack_profile", "upstream")
+    if mode == "local":
+        warnings.append(
+            f"note: {STACK_PATH} is this copy's own layer (stack_profile: local); "
+            "keep it to commands and versions"
+        )
+    elif not manifest.get("profile"):
         warnings.append(f"warning: {STACK_PATH} is hand-written; propose it upstream as a profile")
     for path, content in outputs.items():
         label = _label(path, root)
@@ -528,9 +560,15 @@ def sync(root: Path = ROOT, ref: str | None = None) -> list[str]:
             files[_label(destination, root)] = _sha256(destination)
         stack = config["stack"]
         stack_path = root / STACK_PATH
+        prose_path = root / PROFILE_PROSE / "stack.md"
         profile = None
+        owned = config.get("stack_profile", "upstream") == "local"
         previous = _read_json(root / MANIFEST_PATH) if (root / MANIFEST_PATH).is_file() else {}
-        if stack in manifest.get("profiles", []):
+        if owned:
+            # The copy's own layer: the profile is a starting point it has already corrected, and
+            # re-vendoring it would replace commands the repository really runs with the tag's.
+            profile = previous.get("profile")
+        elif stack in manifest.get("profiles", []):
             source_file = source / "profiles" / f"{stack}.md"
             if not source_file.is_file():
                 raise RulesError(f"the upstream lists the profile {stack} but ships no file for it")
@@ -538,6 +576,11 @@ def sync(root: Path = ROOT, ref: str | None = None) -> list[str]:
             shutil.copyfile(source_file, stack_path)
             files[_label(stack_path, root)] = _sha256(stack_path)
             profile = f"profiles/{stack}.md"
+            source_prose = source / "prose" / f"{stack}.md"
+            if source_prose.is_file():
+                prose_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source_prose, prose_path)
+                files[_label(prose_path, root)] = _sha256(prose_path)
         elif stack_path.is_file() and previous.get("profile"):
             # The old profile described a different stack; a hand-written one is the group's own file.
             stack_path.unlink()
