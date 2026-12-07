@@ -83,6 +83,16 @@ gcloud storage buckets add-iam-policy-binding gs://route-planner-516903-planner-
   --role=roles/storage.objectAdmin
 ```
 
+Cloud Run pulls the image as this account, so it also needs read on the repository that holds it:
+without the binding a revision is created but never starts, and the service keeps serving the old one.
+
+```sh
+gcloud artifacts repositories add-iam-policy-binding planner \
+  --location=us-central1 --project=route-planner-516903 \
+  --member=serviceAccount:planner-run@route-planner-516903.iam.gserviceaccount.com \
+  --role=roles/artifactregistry.reader
+```
+
 **Permission for Cloud Build to push the image:**
 
 ```sh
@@ -284,7 +294,8 @@ gcloud iam workload-identity-pools providers create-oidc github \
 gcloud iam service-accounts create planner-deploy --project=$PROJECT \
   --display-name="Sailboat planner CI deploy"
 
-for role in roles/run.admin roles/cloudbuild.builds.editor roles/iam.serviceAccountUser; do
+for role in roles/run.admin roles/cloudbuild.builds.editor roles/iam.serviceAccountUser \
+            roles/serviceusage.serviceUsageConsumer roles/storage.bucketViewer; do
   gcloud projects add-iam-policy-binding $PROJECT \
     --member=serviceAccount:planner-deploy@$PROJECT.iam.gserviceaccount.com --role=$role
 done
@@ -293,6 +304,16 @@ gcloud iam service-accounts add-iam-policy-binding \
   planner-deploy@$PROJECT.iam.gserviceaccount.com --project=$PROJECT \
   --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/amesclar/sailboat-race-routing"
+
+gcloud storage buckets add-iam-policy-binding gs://$PROJECT_cloudbuild \
+  --project=$PROJECT \
+  --member=serviceAccount:planner-deploy@$PROJECT.iam.gserviceaccount.com \
+  --role=roles/storage.admin
+
+gcloud artifacts repositories add-iam-policy-binding planner \
+  --location=us-central1 --project=$PROJECT \
+  --member=serviceAccount:planner-deploy@$PROJECT.iam.gserviceaccount.com \
+  --role=roles/artifactregistry.reader
 ```
 
 Then set two repository variables (Settings → Secrets and variables → Actions → Variables):
@@ -303,10 +324,22 @@ Then set two repository variables (Settings → Secrets and variables → Action
 | `DEPLOY_SA` | `planner-deploy@route-planner-516903.iam.gserviceaccount.com` |
 
 `roles/iam.serviceAccountUser` is what lets the deploy act as `planner-run`, and without it the
-rollout fails before the container is ever checked. If the source upload to
-`gs://route-planner-516903_cloudbuild` is refused, that account needs object create there too.
-Neither these bindings nor the workflow have been run from this workspace: the commands are the
-ones the deploy needs, and the first push to `develop` after the variables exist is the check.
+rollout fails before the container is ever checked. The rest arrive as refusals that name a bucket or
+a repository rather than the missing permission, so they are worth knowing before they happen
+(SCRUM-787):
+
+- `roles/storage.bucketViewer` at the project, next to `roles/storage.admin` on
+  `gs://<project>_cloudbuild`. `gcloud builds submit` lists the project's buckets to choose a staging
+  one before it writes, and no bucket-level grant carries a project-level list: object create alone
+  is refused with "forbidden from accessing the bucket".
+- `roles/artifactregistry.reader` on the repository for `planner-deploy`. `gcloud run deploy` resolves
+  the image digest as the caller before Cloud Run ever sees the revision, and fails in under a second
+  with `artifactregistry.repositories.downloadArtifacts` when it cannot — a different failure from the
+  one the runtime account produces.
+- the same role for `planner-run`, above, so the revision can pull the image it starts from.
+
+These bindings and the workflow have been exercised end to end: run #15 deployed `0.1.0-fa67196` and
+`/health` reported that stamp. A new project still needs every command on this page run in order.
 
 ## The same deploy from a laptop
 
