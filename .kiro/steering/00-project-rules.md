@@ -322,7 +322,9 @@ largest course one plan will take (`PLAN_MAX_MARKS`). The counts are rows in a t
 creates itself, so a restart is not a fresh day, and every refusal names the setting, with the
 wait to the next minute or the next UTC midnight where there is one. The minute limit is checked
 on `POST /v1/legs/<leg>/plans`; the job size in `_plan_for`, which every plan and every export
-passes. `/health` reports the build and, for each data source the settings name, whether it is
+passes. The chart tile route keeps its own per-address minute (`CHART_TILE_REQUESTS_PER_MINUTE`,
+600) in its own table, separate so a map settling cannot spend the planning budget; a failed
+upstream there is a named 502, never a blank tile read as open water. `/health` reports the build and, for each data source the settings name, whether it is
 present: a recordings directory or a constraints file named in a setting and missing on disk is a
 503 naming the setting, never a `200` that hides it. `docs/backup.md` is the nightly copy and its
 restore; the drill is SCRUM-668.
@@ -488,17 +490,17 @@ schedule, its warnings and the three exports.
 
 **The course is drawn on a nautical chart** (SCRUM-698). `chartSources.ts` is wind-map's layer
 tables rewritten for MapLibre: one row per service — NOAA's paper chart, its CHS counterpart, the
-Open Waters Seamap vector style, a chart-less water row — plus one row each for the CHS NONNA depth
-shading and the OpenSeaMap seamarks. A row carries what to request, its credit, where its coverage
-ends and, where it cannot be drawn yet, the reason: CHS answers only a latitude-longitude request
-and a MapLibre raster source asks every WMS for a Web Mercator box, so that row is listed and
-disabled until SCRUM-712 adds the tile route that fixes the axis order. Nothing is ported from
-Leaflet: `chartStyle()` builds the style the map is given — water, the chosen base, then the
-overlays in table order — and a second chart is a row rather than a component. A coastal race opens
-on the paper chart with the seamarks over it, the top bar's **Chart** picker and its overlay
-checkboxes switch the rest, and the credit bar under the course names every source in the selection
-once, always ending in "Not for navigation". The map's drawing is checked by a person in a browser,
-as all the map work is; the table, the tile requests and the credits are tested as data.
+Open Waters Seamap vector style, a chart-less water row — plus the CHS NONNA depth shading and the
+OpenSeaMap seamarks. A row carries what to request, its credit and where its coverage ends; a row
+that cannot be drawn says why instead of disappearing. CHS answers only a latitude-longitude box, so
+the planner fetches it at `GET /v1/chart/tiles/<source>/<z>/<x>/<y>.png` (`app/charts.py`: the table
+and the tile arithmetic; `app/chart_api.py`: the route), from a host the table fixes, as an `xyz`
+row, with a day's `Cache-Control`. `chartStyle()` builds the style the map is given
+— water, the base, then the overlays in table order — so a second chart is a row, not a component.
+A coastal race opens on the paper chart with the seamarks over it, the **Chart** picker and its
+overlay checkboxes switch the rest, and the credit bar names every source once, ending in "Not for
+navigation". The map's drawing is checked by a person in a browser; the table, the tile requests and
+the credits are tested as data.
 
 ## The run page
 

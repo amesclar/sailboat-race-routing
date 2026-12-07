@@ -110,3 +110,66 @@ class PlanLimiter:
                     retry_after=int((midnight - now).total_seconds()),
                 )
             connection.execute(text(_ASSIGN), {"address": address, "minute": minute, "day": day})
+
+
+_TILE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chart_tile_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    address TEXT NOT NULL,
+    minute TEXT NOT NULL
+)
+"""
+_TILE_INDEX = (
+    "CREATE INDEX IF NOT EXISTS chart_tile_requests_address "
+    "ON chart_tile_requests (address, minute)"
+)
+_TILE_PRUNE = "DELETE FROM chart_tile_requests WHERE minute < :cutoff"
+_TILE_COUNT = (
+    "SELECT COUNT(*) FROM chart_tile_requests WHERE address = :address AND minute = :minute"
+)
+_TILE_ASSIGN = "INSERT INTO chart_tile_requests (address, minute) VALUES (:address, :minute)"
+
+
+class TileLimiter:
+    """One address's minute on the chart tile route (SCRUM-712).
+
+    A map asks for dozens of tiles as it settles, so this cap is deliberately far above the plan
+    cap (`CHART_TILE_REQUESTS_PER_MINUTE`, 600): it exists to stop a loop asking the Canadian
+    service for a chart a thousand times, not to make panning feel broken. The count is a row in its
+    own table rather than in the process, for the same reason the plan count is: a restart, or a
+    second worker, does not hand out a fresh minute.
+    """
+
+    def __init__(
+        self,
+        engine: Engine,
+        *,
+        per_minute: int,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.engine = engine
+        self.per_minute = per_minute
+        self.clock = clock
+        with engine.begin() as connection:
+            connection.execute(text(_TILE_SCHEMA))
+            connection.execute(text(_TILE_INDEX))
+
+    def admit(self, address: str) -> None:
+        """Record one tile for this address, or refuse it and say when the next is allowed."""
+        now = self.clock().astimezone(UTC)
+        minute = now.strftime("%Y-%m-%dT%H:%M")
+        with self.engine.begin() as connection:
+            # Only this minute can be counted, so the table holds a minute of tiles per address and
+            # nothing else: a prune on every write keeps it that way without a scheduled job.
+            connection.execute(text(_TILE_PRUNE), {"cutoff": minute})
+            used: int = connection.execute(
+                text(_TILE_COUNT), {"address": address, "minute": minute}
+            ).scalar_one()
+            if used >= self.per_minute:
+                wait = 60 - now.second
+                raise PlanRefused(
+                    f"CHART_TILE_REQUESTS_PER_MINUTE is {self.per_minute}; this address has asked "
+                    f"for {used} chart tile(s) this minute, and the next is allowed in {wait} s",
+                    retry_after=wait,
+                )
+            connection.execute(text(_TILE_ASSIGN), {"address": address, "minute": minute})

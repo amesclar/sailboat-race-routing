@@ -252,13 +252,15 @@ someone is planning. The numbers to keep in mind, at `us-central1` list prices:
   deploy above are run by hand.
 - **A custom hostname.** Cloud Run domain mappings do not list `us-west1`, and version 1 does not
   need a name: the service URL is the unlisted URL.
-- **Limits on anything but a plan.** `app/limits.py` bounds the plan route today:
-  `PLAN_REQUESTS_PER_MINUTE` (6) for one address in one minute and `PLAN_RUNS_PER_DAY` (100) across
-  every address in a UTC day, each refused as a 429 that names the setting and the wait to the next
-  minute or the next midnight in `Retry-After`; `PLAN_MAX_MARKS` (500) refuses a larger course as a
-  422 with its count, on every route that plans or exports through `_plan_for`. The counts are rows
-  in `plan_requests`, so a new revision starts with the rows the previous one left rather than a
-  fresh day. SCRUM-667 still tracks the rest of its scope: the same per-address gate on the route
+- **Limits on anything but a plan.** `app/limits.py` bounds the plan route and the chart tile route
+  today: `PLAN_REQUESTS_PER_MINUTE` (6) for one address in one minute and `PLAN_RUNS_PER_DAY` (100)
+  across every address in a UTC day, each refused as a 429 that names the setting and the wait to the
+  next minute or the next midnight in `Retry-After`; `PLAN_MAX_MARKS` (500) refuses a larger course
+  as a 422 with its count, on every route that plans or exports through `_plan_for`. The counts are
+  rows in `plan_requests`, so a new revision starts with the rows the previous one left rather than
+  a fresh day. The chart tiles the browser cannot fetch itself (CHS) are counted separately, at
+  `CHART_TILE_REQUESTS_PER_MINUTE` (600) per address in `chart_tile_requests`: a map asks for dozens
+  of tiles as it settles, and that minute is deliberately not the planning one. SCRUM-667 still tracks the rest of its scope: the same per-address gate on the route
   endpoint, the exports and the paid extraction path, a maximum body size for an uploaded polar and
   for an SI/NOR document, and headers that report the allowance left.
 - **A second instance, or any background write.** `--max-instances=1` is the shape, not a setting to

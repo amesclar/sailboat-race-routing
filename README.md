@@ -67,7 +67,8 @@ live in epic
 - Free and public met-ocean data only.
 - No accounts: an unlisted URL, per-address rate limits and a daily run cap
   (`PLAN_REQUESTS_PER_MINUTE`, `PLAN_RUNS_PER_DAY`, `PLAN_MAX_MARKS`, each refusal naming its
-  setting).
+  setting). The chart tile route has its own per-address minute
+  (`CHART_TILE_REQUESTS_PER_MINUTE`), so a map settling cannot spend the planning budget.
 
 Where the conditions come from, and what they cannot see, is on
 [`docs/weather-sources.md`](docs/weather-sources.md); [`docs/backup.md`](docs/backup.md) is the

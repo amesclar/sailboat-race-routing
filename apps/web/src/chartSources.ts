@@ -92,17 +92,13 @@ export const CHART_BASES: readonly ChartBase[] = [
     credit: "© CHS — Open Government Licence – Canada",
     coverage: "CHS coverage follows Canadian waters.",
     source: {
-      kind: "wms",
-      url: "https://egisp.dfo-mpo.gc.ca/arcgis/rest/services/chs/ENC_MaritimeChartService/MapServer/exts/MaritimeChartService/WMSServer",
-      layers: "0,1,2,3,4,5,6,7,8,9,10,11,12",
-      version: "1.3.0",
-      crs: "EPSG:4326",
+      // CHS answers only a latitude-longitude request, so the planner asks it and hands the
+      // browser the PNG (SCRUM-712): the tile route builds the GetMap in the axis order the
+      // service needs, which a MapLibre raster source cannot do.
+      kind: "xyz",
+      url: "/api/v1/chart/tiles/chs_chart/{z}/{x}/{y}.png",
       bounds: [-141, 47.9, -122, 56],
       maxzoom: 19,
-    },
-    unavailable: {
-      reason:
-        "CHS answers only a latitude-longitude request, and a MapLibre raster source asks every WMS for a Web Mercator box. SCRUM-712 adds the tile route that fixes the axis order.",
     },
   },
   {
@@ -168,7 +164,8 @@ export function overlayRow(id: ChartOverlayId): ChartOverlayRow {
 
 /**
  * The tile template MapLibre fills in. `{bbox-epsg-3857}` is the one box placeholder a raster source
- * substitutes — which is why the CHS row is unselectable until SCRUM-712.
+ * substitutes — which is why a service that wants a latitude-longitude box (CHS) goes through the
+ * planner's own tile route instead, as an `xyz` row (SCRUM-712).
  */
 export function tileUrl(source: ChartSource): string {
   if (source.kind !== "wms") {
