@@ -1,5 +1,5 @@
 <!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: .rules/core/05-release.md.
+<!-- Source of truth: .rules/core/05-release.md, overridden by Fred Ames (2026-12-06).
      Change a rule there, then run: python scripts/rules.py render -->
 
 # Releases and versions
@@ -17,7 +17,9 @@
   fails when they disagree. The version is never hardcoded in code or markup: the build reads the file.
 - **Release notes for every release,** one file per version, covering features, fixes, performance and
   rules, committed with the version bump. A release whose notes are missing is not a release.
-- **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
+- **Tag from the release branch,** `v` plus the contents of `VERSION` plus `-` plus the short hash of
+  the commit being tagged — `v1.2.3-a1b2c3d` — with the notes as the tag message. The hash is the one
+  the build reports, so a tag names exactly one build. A tag is never moved or reused.
 - **Dependency updates ride the next release:** they merge into `develop` like any other change.
 - **A security fix may go straight to production:** cherry-pick the bump onto a
   `fix/SCRUM-123-<description>` branch from `master`, open the pull request against
