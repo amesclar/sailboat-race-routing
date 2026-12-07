@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackButton } from './FeedbackButton.tsx';
 import { FeedbackDialog } from './FeedbackDialog.tsx';
@@ -47,6 +47,18 @@ describe('the dialog', () => {
     expect(screen.getByTestId('feedback-version').textContent).toContain('Version 0.0.0-abc1234');
   });
 
+  it('wraps a long subject instead of hiding it, keeping its value (SCRUM-813)', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const typed = 'waypoints shown after gpx file import, no save';
+
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: typed } });
+
+    const field = screen.getByLabelText('Subject') as HTMLTextAreaElement;
+    expect(field.tagName).toBe('TEXTAREA');
+    expect(field.value).toBe(typed);
+    expect(field.maxLength).toBe(50);
+  });
+
   it('files the report and says so', async () => {
     const fetchMock = vi.fn().mockResolvedValue(respond(201, { issue_key: 'DEMO-9', issue_url: 'https://x/9' }));
     vi.stubGlobal('fetch', fetchMock);
@@ -93,6 +105,36 @@ describe('the dialog', () => {
     fireEvent.change(input, { target: { files: [new File(['ok'], 'shot.png', { type: 'image/png' })] } });
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.queryByLabelText('Attachments')).toBeNull();
+  });
+
+  it('keeps Close then Send in one footer row, pushed to the right (SCRUM-790)', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+
+    const footer = screen.getByTestId('feedback-actions');
+    expect(footer.style.display).toBe('flex');
+    expect(footer.style.justifyContent).toBe('flex-end');
+    expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Close',
+      'Send',
+    ]);
+  });
+
+  it('adds Done to the footer beside Send, only after the report is filed (SCRUM-790)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(201, { issue_key: 'DEMO-9', issue_url: 'u' })));
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+
+    const footer = screen.getByTestId('feedback-actions');
+    expect(within(footer).queryByRole('button', { name: 'Done' })).toBeNull();
+
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(within(footer).getByRole('button', { name: 'Done' })).toBeTruthy());
+    expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Close',
+      'Send',
+      'Done',
+    ]);
   });
 
   it('closes on Escape, and on Done after a filed report', async () => {

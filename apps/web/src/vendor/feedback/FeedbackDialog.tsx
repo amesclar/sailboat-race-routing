@@ -55,6 +55,7 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const [failure, setFailure] = useState<string | null>(null);
   const closeButton = useRef<HTMLButtonElement | null>(null);
+  const subjectField = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -65,6 +66,19 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  /** The subject wraps onto up to three lines as it is typed (SCRUM-813); its 50-character cap stays. */
+  useEffect(() => {
+    const field = subjectField.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    const line = Number.parseFloat(getComputedStyle(field).lineHeight) || 20;
+    const cap = line * 3;
+    if (field.scrollHeight > 0) {
+      field.style.height = `${Math.min(field.scrollHeight, cap)}px`;
+      field.style.overflowY = field.scrollHeight > cap ? 'auto' : 'hidden';
+    }
+  }, [subject, open]);
 
   const addFiles = useCallback((incoming: FileList | null) => {
     if (!incoming) return;
@@ -186,11 +200,14 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
         </label>
         <label>
           Subject
-          <input
+          <textarea
+            ref={subjectField}
             name="subject"
             value={subject}
             maxLength={50}
             required
+            rows={1}
+            style={{ resize: 'none', overflowY: 'hidden' }}
             onChange={(event) => setSubject(event.target.value)}
           />
         </label>
@@ -253,25 +270,36 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
         <p data-testid="feedback-version">Version {appVersion}</p>
         {status === 'sent' && <p role="status">Thanks: your report was filed.</p>}
         {status === 'failed' && <p role="alert">The report could not be filed ({failure}).</p>}
-        <div>
+        {/* One row at the dialog's end: dismiss, then commit, with the sent-state Done beside Send.
+            The DOM order is Close → Send so the tab order still reads dismiss, then commit. */}
+        <div
+          data-testid="feedback-actions"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: '0.5rem',
+          }}
+        >
           <button ref={closeButton} type="button" onClick={onClose}>
             Close
           </button>
           <button type="submit" disabled={status === 'sending' || subject === '' || comments === ''}>
             {status === 'sending' ? 'Sending…' : 'Send'}
           </button>
+          {status === 'sent' && (
+            <button
+              type="button"
+              onClick={() => {
+                reset();
+                onClose();
+              }}
+            >
+              Done
+            </button>
+          )}
         </div>
-        {status === 'sent' && (
-          <button
-            type="button"
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-          >
-            Done
-          </button>
-        )}
       </form>
     </div>
   );
