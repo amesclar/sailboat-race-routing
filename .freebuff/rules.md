@@ -169,7 +169,7 @@ CI gates the release, the review produces tickets.
 - **Read the override list.** Once a quarter, read every override in `rules.json`; an override nobody can
   explain any more is a rule waiting to be written upstream or dropped.
 
-<!-- from .rules/core/05-release.md -->
+<!-- from .rules/core/05-release.md; overridden, approved at 2026-12-06 -->
 
 <!-- rule: release -->
 # Releases and versions
@@ -187,7 +187,9 @@ CI gates the release, the review produces tickets.
   fails when they disagree. The version is never hardcoded in code or markup: the build reads the file.
 - **Release notes for every release,** one file per version, covering features, fixes, performance and
   rules, committed with the version bump. A release whose notes are missing is not a release.
-- **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
+- **Tag from the release branch,** `v` plus the contents of `VERSION` plus `-` plus the short hash of
+  the commit being tagged — `v1.2.3-a1b2c3d` — with the notes as the tag message. The hash is the one
+  the build reports, so a tag names exactly one build. A tag is never moved or reused.
 - **Dependency updates ride the next release:** they merge into `develop` like any other change.
 - **A security fix may go straight to production:** cherry-pick the bump onto a
   `fix/SCRUM-123-<description>` branch from `master`, open the pull request against
@@ -347,10 +349,6 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **Release notes live in `release-notes/<X.Y.Z>.md`** (owner decision, 2026-12-06), one file per
   version, named for the contents of `VERSION`, committed in the pull request that sets it. The
   procedure is `docs/release.md`, and `./dev release` performs its tagging step.
-- **The tag carries the commit:** `v<X.Y.Z>-<short sha>`, cut on `master` with the notes as its
-  message. The core release rule's tag is the version alone; the owner added the short commit on
-  2026-12-06 so a tag names exactly one build and reads as the stamp `/health` reports. A tag is never
-  moved or reused.
 - **The first release is `0.1.0`,** cut when the first map is available to a user or the first artifact
   is out for a user's review, carrying the `develop` slice at that moment. `0.0.0` is handed to nobody:
   the patch digit moves when a build goes to someone to review.
