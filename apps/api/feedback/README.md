@@ -5,14 +5,19 @@ frontend and API are in this rule set. It replaces the copy-per-repository versi
 wind-map carried: the dialog, the attachments, the caps and the Jira write path, with nothing of
 wind-map's own left in them.
 
-Tag: `feedback-v0.1.0`. Copy the directory at that tag into the consuming repository; see the
+Tag: `feedback-v0.2.0`. Copy the directory at that tag into the consuming repository; see the
 [repository README](../README.md) for the pin.
 
 ## What it is
 
 - `web/` — a React dialog (`FeedbackDialog`), the toolbar control (`FeedbackButton`), the client for
-  the endpoint (`api.ts`), the attachment rules the server also applies (`attachments.ts`) and the
-  report a version badge copies (`report.ts`).
+the endpoint (`api.ts`), the attachment rules the server also applies (`attachments.ts`), the pasted
+screenshot naming and shrink helper (`screenshotPaste.ts`) and the report a version badge copies
+(`report.ts`).
+
+While the dialog is open, a screenshot pasted into it joins the attachments under a timestamped
+name, and one over the 4 MiB cap is re-encoded as a JPEG (falling qualities, then smaller scales)
+rather than refused. Dropped files take the picker's path and checks and are never re-encoded.
 - `api/` — a FastAPI router mounted at `/api/feedback`: multipart or JSON in, one tracker issue out,
   with per-address and global hourly caps, content-sniffed attachments, and configuration entirely
   from the environment.
