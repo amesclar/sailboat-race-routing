@@ -1,4 +1,4 @@
-"""Render the AI tool rule files from the pinned rule layers (SCRUM-421).
+"""Render the AI tool rule files from the pinned rule layers (SCRUM-421, SCRUM-751).
 
 The rules are layered, and this script is the only thing that reads all of them:
 
@@ -8,6 +8,13 @@ The rules are layered, and this script is the only thing that reads all of them:
                          toolchain commands the stack-blind core leaves to "your gates".
   - `.rules/group/*.md`  rules this development group added on top of the core.
   - `.rules/local/*.md`  rules only this repository needs.
+  - `.rules/prose/*.md`  long-form explanation, one file per layer stem. It is never rendered into
+                         a machine target; it is appended to that layer's human page.
+
+A layer is one source for two readers. An agent reads the machine targets below; a person reads
+`docs/rules/<layer>.md`, generated from the same bytes on every render and checked for drift. The
+long-form half of a layer is `.rules/prose/<stem>.md`: it is never rendered into a machine target and
+is appended to that layer's human page, so the rule file stays small without losing why.
 
 `rules.json` is the state of the copy: the upstream, the pinned ref, the stack, the parameters, the
 targets and the declared overrides. `.rules/upstream.json` is the upstream manifest at that tag with the
@@ -19,8 +26,9 @@ inserted verbatim, so braces there mean what they say.
 
 Usage:
     python scripts/rules.py sync [REF]   # vendor REF (default: the pinned one), then render
-    python scripts/rules.py render       # rewrite every generated target
-    python scripts/rules.py check        # exit 1 on drift, a bad override, a bad parameter or no stack
+    python scripts/rules.py render       # rewrite every generated target and human page
+    python scripts/rules.py check        # exit 1 on drift, a bad override, a bad parameter, no stack
+                                         # or a layer over its budget
 """
 
 from __future__ import annotations
@@ -46,8 +54,16 @@ STACK_PATH = Path(".rules/stack.md")
 MANIFEST_PATH = Path(".rules/upstream.json")
 GROUP_DIR = Path(".rules/group")
 LOCAL_DIR = Path(".rules/local")
+PROSE_DIR = Path(".rules/prose")
+HUMAN_DIR = Path("docs/rules")
 
-CONFIG_KEYS = {"$comment", "upstream", "ref", "stack", "params", "targets", "overrides", "note"}
+# Characters, per layer, so one layer cannot crowd out the rest. Overridable in rules.json.
+DEFAULT_BUDGETS = {"core": 14_000, "stack": 6_500, "local": 8_000, "total": 28_000}
+
+CONFIG_KEYS = {
+    "$comment", "upstream", "ref", "stack", "params", "targets", "overrides", "note",
+    "human", "budgets",
+}
 REQUIRED_KEYS = ("upstream", "ref", "stack", "params", "targets")
 
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
@@ -109,6 +125,11 @@ def _substitute(text: str, params: dict[str, str]) -> str:
         return params[name]
 
     return PLACEHOLDER.sub(replace, text)
+
+
+def _strip_comments(text: str) -> str:
+    """Return a layer with its leading provenance comments removed, for a human page that names them."""
+    return re.sub(r"\A(?:<!--.*?-->\s*\n)+", "", text, flags=re.S)
 
 
 def load_config(root: Path = ROOT) -> dict:
@@ -280,37 +301,122 @@ def inventory(root: Path, target: dict) -> str:
     return "".join(parts)
 
 
-def render_body(root: Path, config: dict, manifest: dict) -> tuple[str, list[str]]:
-    """Return the shared rule body and its warnings."""
+def render_layers(root: Path, config: dict, manifest: dict) -> tuple[list[dict], list[str]]:
+    """Return every layer of the copy in render order, with its machine text and its human text."""
     params = resolve_params(config, manifest)
     core = core_rules(root, manifest)
     declared, warnings = overrides(root, config, manifest, core)
-    stack = stack_text(root, config)
-    parts = [HEADER.format(upstream=config["upstream"], ref=config["ref"], stack=config["stack"])]
+    layers: list[dict] = []
     for rule, (label, text) in core.items():
         if rule in declared:
             entry = declared[rule]
-            parts.append(
-                f"\n---\n<!-- from {label}; overridden, approved at {entry['approved']} -->\n\n"
-                f"{entry['text'].strip()}\n\n"
-                f"<!-- overridden: {rule} by {entry['by']} ({entry['approved']}) -->\n"
-            )
+            body = entry["text"].strip()
+            note = f"overridden, approved at {entry['approved']}"
+            source = f"{label}, overridden by {entry['by']} ({entry['approved']})"
         else:
-            parts.append(f"\n---\n<!-- from {label} -->\n\n{_substitute(text, params)}\n")
-    parts.append(
-        f"\n---\n<!-- from {_label(root / STACK_PATH, root)} ({config['stack']}) -->\n\n{_substitute(stack, params)}\n"
-    )
-    for directory in (GROUP_DIR, LOCAL_DIR):
+            body = _substitute(text, params).strip()
+            note = None
+            source = label
+        layers.append({
+            "slug": f"core-{rule}", "group": "core", "rule": rule, "label": label,
+            "source": source, "note": note, "machine": body, "human": body,
+        })
+    stack = _substitute(stack_text(root, config), params).strip()
+    stack_label = _label(root / STACK_PATH, root)
+    layers.append({
+        "slug": f"stack-{config['stack']}", "group": "stack", "rule": "stack",
+        "label": stack_label, "source": stack_label, "note": None,
+        "machine": stack, "human": stack,
+    })
+    for directory, group in ((GROUP_DIR, "group"), (LOCAL_DIR, "local")):
         for path in sorted((root / directory).glob("*.md")):
-            parts.append(f"\n---\n<!-- from {_label(path, root)} -->\n\n{path.read_text(encoding='utf-8').strip()}\n")
+            body = path.read_text(encoding="utf-8").strip()
+            label = _label(path, root)
+            layers.append({
+                "slug": f"{group}-{path.stem}", "group": group, "rule": path.stem,
+                "label": label, "source": label, "note": None,
+                "machine": body, "human": body,
+            })
+    return layers, warnings
+
+
+def check_budgets(config: dict, layers: list[dict], body: str) -> None:
+    """Fail when one layer, or the whole body, is over the budget that keeps every copy small."""
+    budgets = {**DEFAULT_BUDGETS, **(config.get("budgets") or {})}
+    totals: dict[str, int] = {}
+    for layer in layers:
+        totals[layer["group"]] = totals.get(layer["group"], 0) + len(layer["machine"])
+    for name in ("core", "stack", "local", "group"):
+        if name in budgets and totals.get(name, 0) > budgets[name]:
+            raise RulesError(
+                f"the {name} layer is {totals[name]} characters; its budget is {budgets[name]}"
+            )
+    if "total" in budgets and len(body) > budgets["total"]:
+        raise RulesError(f"the rendered body is {len(body)} characters; its budget is {budgets['total']}")
+
+
+def render_body(root: Path, config: dict, manifest: dict) -> tuple[str, list[str]]:
+    """Return the shared machine body and its warnings."""
+    layers, warnings = render_layers(root, config, manifest)
+    parts = [HEADER.format(upstream=config["upstream"], ref=config["ref"], stack=config["stack"])]
+    for layer in layers:
+        provenance = f"<!-- from {layer['label']}"
+        provenance += f"; {layer['note']} -->" if layer["note"] else " -->"
+        parts.append(f"\n{provenance}\n\n{layer['machine']}\n")
     return "".join(parts), warnings
+
+
+def _prose_for(root: Path, label: str) -> Path:
+    """Return the prose file that belongs to a layer, whether or not it exists."""
+    return root / PROSE_DIR / f"{Path(label).stem}.md"
+
+
+def render_human(root: Path, config: dict, manifest: dict) -> tuple[dict[Path, str], list[str]]:
+    """Return one page per rule file, holding the rule and the prose kept out of the machine copy."""
+    layers, warnings = render_layers(root, config, manifest)
+    directory = Path((config.get("human") or {}).get("dir", str(HUMAN_DIR)))
+    outputs: dict[Path, str] = {}
+    index = [
+        "<!-- GENERATED FILE. Do not edit by hand. -->\n",
+        "<!-- Rebuild: python scripts/rules.py render -->\n\n",
+        "# Rules, for a person\n\n",
+        "One page per rule file. Each page carries the rules as an agent reads them, followed by the\n",
+        "explanation kept out of the machine copy, so a rule and its reasoning sit together.\n\n",
+        "| Page | Rule file | Rule | Characters |\n",
+        "| --- | --- | --- | --- |\n",
+    ]
+    for layer in layers:
+        prose_path = _prose_for(root, layer["label"])
+        prose = prose_path.read_text(encoding="utf-8") if prose_path.is_file() else ""
+        parts = [
+            "<!-- GENERATED FILE. Do not edit by hand. -->\n",
+            f"<!-- Source of truth: {layer['source']}"
+            + (f" and {_label(prose_path, root)}" if prose else "")
+            + ".\n     Change a rule there, then run: python scripts/rules.py render -->\n\n",
+            f"{_strip_comments(layer['human'])}\n",
+        ]
+        if prose.strip():
+            parts.append(f"\n## How it works\n\n{_strip_heading(prose).strip()}\n")
+        content = "".join(parts)
+        name = f"{layer['slug']}.md"
+        outputs[directory / name] = content
+        index.append(f"| [{name}]({name}) | `{layer['label']}` | {layer['rule']} | {len(content)} |\n")
+    outputs[directory / "README.md"] = "".join(index)
+    return outputs, warnings
+
+
+def _strip_heading(text: str) -> str:
+    """Return the text without its first level-1 heading, which the page carries at the top."""
+    return re.sub(r"\A#\s+.*\n", "", text, count=1)
 
 
 def render_targets(root: Path = ROOT) -> tuple[dict[Path, str], list[str]]:
     """Return the expected content of every generated file, and the warnings raised on the way."""
     config = load_config(root)
     manifest = load_upstream(root)
-    body, warnings = render_body(root, config, manifest)
+    layers, warnings = render_layers(root, config, manifest)
+    body, _ = render_body(root, config, manifest)
+    check_budgets(config, layers, body)
     outputs: dict[Path, str] = {}
     for target in targets(config):
         variant = target.get("variant", "rules")
@@ -324,6 +430,8 @@ def render_targets(root: Path = ROOT) -> tuple[dict[Path, str], list[str]]:
         if limit is not None and len(content) > limit:
             raise RulesError(f"{target['path']} is {len(content)} characters; limit is {limit}")
         outputs[root / target["path"]] = content
+    human, _ = render_human(root, config, manifest)
+    outputs.update(human)
     return outputs, warnings
 
 
