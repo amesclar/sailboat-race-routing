@@ -164,6 +164,16 @@ already holds — a reload, or a stored course chosen from the leg's list — on
 The canvas follows its layer through a `ResizeObserver`, because MapLibre tracks only the window: a
 chart mounted before its layer has a height otherwise draws nothing until something resizes it.
 
+When a fit still does not happen, the page can be made to say why (SCRUM-815): opened with
+`?debug-map=1`, the chart records each decision into `window.__mapTrace`, newest last and capped at
+200 entries — the mount with its container size, every `style.load`, each fit request with the
+token that asked for it, the camera on either side of every `map.fitBounds`, MapLibre's own errors,
+resizes, and the moves that follow. `window.__plannerMap` names the map itself, so the console can
+also ask it for `getBounds()`, `getZoom()` or `getStyle()`. One paste,
+`copy(JSON.stringify(window.__mapTrace, null, 2))`, answers whether the fit was refused, deferred,
+or applied and then undone by something else. The flag is read from the query string on every call
+and the page keeps nothing without it (`apps/web/src/mapTrace.ts`).
+
 `courseBounds` computes the box and is tested on an empty course, one mark, a course with no spread
 in one direction and the extremes of several marks; `courseFitter` is tested against a stand-in for
 the map — fitting a chart that has drawn, holding a fit for one that has not and releasing it

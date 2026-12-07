@@ -20,6 +20,7 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
+import { cameraOf, nameMap, trace } from "./mapTrace";
 import { courseFitter, type CourseFitter } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, planGlyphs } from "./weatherGlyphs";
@@ -155,6 +156,14 @@ export function CourseMap({
       attributionControl: false,
     });
     map.current = instance;
+    // `?debug-map=1` names the map and keeps a short log of every fit decision (SCRUM-815).
+    trace("mount", {
+      centre,
+      chart,
+      overlays,
+      size: [container.current.clientWidth, container.current.clientHeight],
+    });
+    nameMap(instance);
     // The chart's credit is drawn in the page, not in MapLibre's own control, so it is readable at
     // every size and the copy carries the same sentence as the bar (SCRUM-698).
     applied.current = `${chart}|${overlays.join(",")}`;
@@ -163,14 +172,22 @@ export function CourseMap({
     // while an external chart's tiles stream in and so held the fit indefinitely (SCRUM-789).
     fitter.current = courseFitter({
       isReady: () => hasDrawn.current,
-      fitBounds: (bounds, options) => instance.fitBounds(bounds, options),
+      fitBounds: (bounds, options) => {
+        const before = cameraOf(instance);
+        instance.fitBounds(bounds, options);
+        // The camera on either side of the move: a fit that is asked for and moves nothing shows
+        // here as a camera that did not change (SCRUM-815).
+        trace("fit:apply", { bounds, options, before, after: cameraOf(instance) });
+      },
       whenReady: (listener) => {
+        trace("fit:wait", { drawn: hasDrawn.current });
         instance.once("style.load", listener);
       },
     });
 
     instance.on("style.load", () => {
       hasDrawn.current = true;
+      trace("style.load", { framed: framed.current, marks: drawn.current.length });
       drawOverlays(instance, overlayIds.current);
       drawCourse(instance, drawn.current);
       // A course the page already holds is the reason the chart exists — a reload, or a stored
@@ -182,6 +199,11 @@ export function CourseMap({
         fitter.current?.fit(drawn.current);
       }
     });
+
+    // MapLibre reports a style it could not build here, which is one way a chart draws nothing.
+    instance.on("error", (event) => trace("error", { message: event.error?.message ?? "" }));
+    // A move the page did not ask for, logged so an applied fit that is later undone is visible.
+    instance.on("moveend", () => trace("moveend", cameraOf(instance)));
 
     instance.on("click", (event) => {
       if (placing.current) {
@@ -282,6 +304,12 @@ export function CourseMap({
     if (fitToken === 0) {
       return;
     }
+    trace("fit:request", {
+      token: fitToken,
+      marks: drawn.current.length,
+      fitter: fitter.current !== null,
+      drawn: hasDrawn.current,
+    });
     fitter.current?.fit(drawn.current);
   }, [fitToken]);
 
@@ -295,7 +323,10 @@ export function CourseMap({
     if (!element || !instance || typeof ResizeObserver === "undefined") {
       return;
     }
-    const observer = new ResizeObserver(() => instance.resize());
+    const observer = new ResizeObserver(() => {
+      instance.resize();
+      trace("resize", { size: [element.clientWidth, element.clientHeight] });
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
