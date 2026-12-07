@@ -40,7 +40,7 @@ list of `warnings`:
   is signed: positive along the flood direction, negative along the ebb, so set and drift come out
   as a real vector rather than a speed with a guessed direction.
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
-- **waves** — the model's own answer, or nothing plus a warning when the answer is a land cell.
+- **waves** — the model's own answer, with a warning when the series is an all-zero land cell.
 
 Each series carries `source`, `mode`, `detail`, `resolution_km` and `retrieved_at`; the API computes
 `age_hours` when the response is built. The modes are deliberately narrow:
@@ -67,10 +67,12 @@ feed would be a different kind of data and would need its own label.
 
 Asked for the reference weekend at 48.53, −122.95, the 0.25° GFS Wave model answers **0.0 m at
 every hour**. That is not a flat sea: the grid cell covers land inside the islands, so the model has
-no sea point to report. The API treats an all-zero series as exactly that — `waves: null` and a
-warning that says the cell is land — rather than printing "0.0 m" as if it had been forecast. The
-recorded response is kept in `fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json` so
-the refusal stays tested.
+no sea point to report. The API keeps the hours and attaches the land-cell warning to the response
+(SCRUM-696); the frontend groups it with the wave table rather than presenting the zeros as a
+forecast flat sea. The verdict is policy, not a parser branch: the shared parser returns the series,
+and `wave_series_warning` decides what an all-zero series means, so a genuinely calm cell and a land
+cell stay distinguishable. The recorded response is kept in
+`fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json` so the policy stays tested.
 
 ## How the plan uses them
 
@@ -117,20 +119,22 @@ talks to Open-Meteo and CO-OPS directly.
 ## What the shared package owns (SCRUM-693)
 
 `apps/api` pins `weather-core` to
-`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.1.0#subdirectory=packages/weather-core`;
+`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.0#subdirectory=packages/weather-core`;
 `uv.lock` records the commit the tag pointed at when the lock was written
-(`ea130f1…`, also in `[tool.uv.sources]`), so `uv sync --frozen` and the image build fetch exactly
+(`1ff9261…`, also in `[tool.uv.sources]`), so `uv sync --frozen` and the image build fetch exactly
 that tree. The package and the planner divide the work like this:
 
 - **The package owns** the HTTP client and its retry policy (`Retry-After`, connection-level
   retries, the per-attempt budget), Open-Meteo's quota and coverage errors, the cache protocol and
-  the schema-parameterised SQLite cache, and the vector maths that turns a current's set and drift
-  into components and back. The planner runs each call on its own loop and closes the client
-  afterwards, because a sync route can arrive on any worker thread.
+  the schema-parameterised SQLite cache, the vector maths that turns a current's set and drift into
+  components and back, the wave-series parser and its land-cell policy, and the tide series and
+  datum it is read against (`MLLW_DATUM`, with no conversion). The planner runs each call on its own
+  loop and closes the client afterwards, because a sync route can arrive on any worker thread.
 - **The planner still decides** which sources and models to ask (HRRR, GFS, the five CO-OPS current
   stations, Friday Harbor, GFS Wave), the window rules below, the provenance a series carries, the
   cache keys and their 30-minute lifetime, the spend counter and how `/health` reports it, and the
-  503 a spent quota produces.
+  503 a spent quota produces. It adapts the package's samples to its own response models and
+  attaches the land-cell warning to `warnings`.
 
 The payload cache is a table in `weather_cache.db`, beside `app.db` on the same volume unless
 `CONDITIONS_CACHE_PATH` names another file; an in-memory database has no file to put beside it, so
@@ -140,8 +144,8 @@ a separate question and a second identical plan inside the lifetime costs no ups
 same file holds `weather_usage`, one row per reply with the cost Open-Meteo reported; `/health`
 returns its UTC-day total as `upstream_spend_today` (CO-OPS reports no cost, so it adds zero).
 
-**What is not shared yet:** the CO-OPS current and tide parsers, the wave parser and its land-cell
-refusal still live in `app/weather.py`, because `weather-core` 0.1.0 covers Open-Meteo only.
-[SCRUM-696](https://nehes.atlassian.net/browse/SCRUM-696) is the ticket that moves the tide and
-wave implementation into the shared layer; until it lands, `weather.py` keeps those parsers and
-the transport beneath them is the package's.
+**What is not shared yet:** the CO-OPS current parser and the CO-OPS tide payload reader still live
+in `app/weather.py`, because the package has no CO-OPS transport of its own and the planner's
+`currents_predictions` blend is provider-specific. [SCRUM-696](https://nehes.atlassian.net/browse/SCRUM-696)
+has landed the parts that are general — the wave parser and land-cell policy, and the tide series,
+window and datum — and left the provider-specific reading where it belongs.

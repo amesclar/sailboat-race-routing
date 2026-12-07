@@ -238,6 +238,8 @@ def test_tide_is_read_in_feet_and_stored_in_metres() -> None:
     samples = parse_tide(TIDE)
     assert samples[0].at == datetime(2026, 11, 7, tzinfo=UTC)
     assert samples[0].height_m == pytest.approx(2.057, abs=0.001)
+    # The datum travels with every height; CO-OPS publishes above MLLW (SCRUM-696).
+    assert samples[0].datum == "MLLW"
     assert len(samples) == 48
 
 
@@ -312,9 +314,11 @@ def test_the_recording_answers_the_reference_weekend_with_provenance() -> None:
     assert report.tide.station.id == "9449880"
     assert report.tide.datum == "MLLW"
     assert any("does not publish its model run" in warning for warning in report.warnings)
-    assert report.waves is None
+    assert report.waves is not None
+    assert all(sample.height_m == 0 for sample in report.waves.samples)
     assert any(
-        "land cell with no sea point, not calm water" in warning for warning in report.warnings
+        "land cell with no sea point" in warning and warning.startswith("waves")
+        for warning in report.warnings
     )
 
 
@@ -646,10 +650,19 @@ def test_a_tide_hour_without_a_height_is_dropped() -> None:
     assert [sample.height_m for sample in parse_tide(payload)] == [1.829]
 
 
-def test_the_recorded_waves_are_a_land_cell_and_are_refused() -> None:
-    """The 0.25° cell over the San Juans answers 0.0 m every hour; that is no sea point."""
-    with pytest.raises(ConditionsError, match="land cell with no sea point"):
-        parse_waves(WAVES)
+def test_the_recorded_waves_are_a_land_cell_reported_as_policy() -> None:
+    """The 0.25° cell over the San Juans answers 0.0 m every hour; the hours survive the parser
+    and the service attaches the land-cell warning (SCRUM-696)."""
+    samples = parse_waves(WAVES)
+    assert samples
+    assert all(sample.height_m == 0 for sample in samples)
+
+    report = ConditionsService(FakeSource(waves=WAVES), clock=lambda: AFTER).report(
+        48.53, -122.95, START, START + timedelta(hours=6)
+    )
+    assert report.waves is not None
+    assert any("land cell with no sea point" in warning for warning in report.warnings)
+    assert not any("waves are not shown" in warning for warning in report.warnings)
 
 
 def test_waves_parse_into_hours_and_keep_a_missing_period_missing() -> None:
@@ -682,6 +695,22 @@ def test_waves_with_no_usable_hours_are_refused() -> None:
 def test_the_recording_refuses_waves_outside_the_weekend_it_covers() -> None:
     with pytest.raises(ConditionsError, match="has no waves at 48.53"):
         RecordedSource(FIXTURES).waves(48.53, -122.95, date(2026, 12, 1), date(2026, 12, 2))
+
+
+def test_a_wave_payload_with_no_usable_hours_is_not_shown() -> None:
+    """An empty series is still refused rather than drawn as a flat sea (SCRUM-696)."""
+    source = FakeSource(
+        waves={"hourly": {"time": [], "wave_height": [], "wave_period": [], "wave_direction": []}}
+    )
+    report = ConditionsService(source, clock=lambda: AFTER).report(
+        48.53, -122.95, START, START + timedelta(hours=6)
+    )
+
+    assert report.waves is None
+    assert any(
+        warning.startswith("waves are not shown") and "no usable hours" in warning
+        for warning in report.warnings
+    )
 
 
 def test_a_wave_series_travels_as_reference_only_never_as_a_plan_input() -> None:

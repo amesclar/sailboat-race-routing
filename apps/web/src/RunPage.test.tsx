@@ -412,8 +412,8 @@ const CONDITIONS = {
       age_hours: 0,
     },
     samples: [
-      { at: "2026-11-07T10:00:00Z", height_m: 1.23 },
-      { at: "2026-11-07T11:00:00Z", height_m: 1.45 },
+      { at: "2026-11-07T10:00:00Z", height_m: 1.23, datum: "MLLW" },
+      { at: "2026-11-07T11:00:00Z", height_m: 1.45, datum: "MLLW" },
     ],
   },
   waves: {

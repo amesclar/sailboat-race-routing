@@ -203,10 +203,11 @@ class WaveSampleOut(BaseModel):
 
 
 class TideSampleOut(BaseModel):
-    """One hour of predicted water level above the chart datum."""
+    """One hour of predicted water level above the datum its provider reports."""
 
     at: datetime
     height_m: float
+    datum: str
 
 
 class ConditionsSeriesIn(BaseModel):

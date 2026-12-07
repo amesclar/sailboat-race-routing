@@ -1322,7 +1322,8 @@ def test_conditions_come_back_with_their_source_mode_age_and_resolution(
     assert body["wind"]["samples"][0]["from_deg"] == 192.0
     assert "not an observation" in body["wind"]["detail"]
 
-    assert body["waves"] is None
+    assert body["waves"] is not None
+    assert body["waves"]["samples"][0]["height_m"] == 0.0
     assert any("land cell with no sea point" in warning for warning in body["warnings"])
 
     assert body["current"]["mode"] == "prediction"
@@ -1331,6 +1332,7 @@ def test_conditions_come_back_with_their_source_mode_age_and_resolution(
     assert body["tide"]["station"] == "9449880"
     assert body["tide"]["station_name"] == "Friday Harbor"
     assert body["tide"]["samples"][0]["height_m"] == pytest.approx(2.057, abs=0.001)
+    assert body["tide"]["samples"][0]["datum"] == "MLLW"
     assert any("does not publish its model run" in item for item in body["warnings"])
 
 
