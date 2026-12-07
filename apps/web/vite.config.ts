@@ -10,7 +10,8 @@ import { defineConfig } from "vitest/config";
 const API = process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000";
 
 // The build stamp, computed the way app/version.py computes it: VERSION, the short commit, and
-// -dirty when the tree has uncommitted changes. An image build has no repository and no VERSION
+// -dirty when the tree's tracked files have uncommitted changes (untracked paths do not count, so a
+// scratch folder does not mark a clean build; SCRUM-714). An image build has no repository and no VERSION
 // file beside this one, so the Dockerfile passes APP_VERSION and APP_BUILD_SHA instead.
 function git(...arguments_: string[]): string | null {
   try {
@@ -66,7 +67,7 @@ function buildStamp(): string {
   const supplied = process.env.APP_BUILD_SHA?.trim();
   const sha =
     supplied || git("rev-parse", "--short", "HEAD") || shaFromGitFiles() || "unknown";
-  const dirty = !supplied && git("status", "--porcelain") !== null;
+  const dirty = !supplied && git("status", "--porcelain", "--untracked-files=no") !== null;
   return `${version}-${sha}${dirty ? "-dirty" : ""}`;
 }
 
