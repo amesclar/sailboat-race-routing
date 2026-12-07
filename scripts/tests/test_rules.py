@@ -33,9 +33,9 @@ class TheRuleGenerator(unittest.TestCase):
     def test_every_rule_file_has_a_human_page(self) -> None:
         outputs, _ = rules.render_human(ROOT, self.config, self.manifest)
         directory = Path(self.config["human"]["dir"])
-        self.assertIn(directory / "README.md", outputs)
+        self.assertIn(ROOT / directory / "README.md", outputs)
         for layer in self.layers:
-            page = directory / f"{layer['slug']}.md"
+            page = ROOT / directory / f"{layer['slug']}.md"
             self.assertIn(page, outputs, f"{layer['label']} has no human page")
             self.assertTrue((ROOT / page).is_file(), f"{page} is missing on disk")
             self.assertEqual(
@@ -47,7 +47,7 @@ class TheRuleGenerator(unittest.TestCase):
     def test_a_human_page_names_its_sources(self) -> None:
         outputs, _ = rules.render_human(ROOT, self.config, self.manifest)
         for layer in self.layers:
-            content = outputs[Path(self.config["human"]["dir"]) / f"{layer['slug']}.md"]
+            content = outputs[ROOT / Path(self.config["human"]["dir"]) / f"{layer['slug']}.md"]
             self.assertIn(layer["label"], content, f"{layer['slug']} does not name its rule file")
             self.assertIn("scripts/rules.py render", content)
 

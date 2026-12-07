@@ -1,5 +1,5 @@
 <!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.4, stack python-react, then group and local).
+<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.10, stack python-react, then group and local).
      Change a rule there, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
@@ -23,13 +23,19 @@ placeholders from `rules.json`; it does not rewrite them.
 - **Then wait for direction.** Do not implement, branch or change files for that ticket until the user
   explicitly says to proceed (for example "implement SCRUM-123" or "go ahead").
 - **Name the owning repository in the tracker's system field.** A ticket carries the repository its change
-  lands in, in the field the tracker keeps for it (`System` in Jira), and the value is one the field
-  already offers. Read the field's options before the write: if the owning repository has no option,
-  stop, say which option is missing and which repository needs it, and leave the field unset. Do not
-  invent the option, create it, substitute a near match or fall back to a retired one; a person adds the
-  option in the tracker's field configuration first, and the value is set once it exists.
-- **The value comes from the ticket, not from the checkout.** The repository is the one that owns the code
-  the ticket changes; the repository the working copy happens to be is not evidence of it.
+  lands in, in the field the tracker keeps for it (`System` in Jira), using a value the field already
+  offers. Read its options before the write: if the repository has none, stop, name the missing option and
+  the repository that needs it, and leave the field unset — a person adds it in the tracker's field
+  configuration first. Never invent the option, create it, substitute a near match or reuse a retired one.
+- **The value comes from the ticket, not from the checkout:** the owning repository is the one whose code
+  the ticket changes, not the one the working copy happens to be.
+- **A change that spans repositories gets one ticket per repository,** never one ticket merged in
+  several: each carries its own `System` value, its own estimate and its own acceptance criteria, written
+  against that repository's copy of the work.
+- **One repository keeps one ticket.** The floor is one per repository touched; it is not a reason to
+  split single-repository work.
+- **The umbrella stays open until every child is Done.** List each child and its estimate on an unpointed
+  epic, and close it only after a read of its children shows all of them Done.
 - **The ticket appears in the branch, the commit and the pull request.** The project key is
   `SCRUM`.
 - **Branch naming:** `feature/SCRUM-123-<description>` or `fix/SCRUM-123-<description>`,
@@ -85,8 +91,8 @@ The policy here is stack-blind. Which command runs is the stack profile's busine
   repository whose gate commands are unknown is not finished, whatever the code looks like.
 - **Run the same checks CI runs before you push.** The commands come from the stack profile
   (`.rules/stack.md`), not from memory.
-- **Branch protection is the enforcement.** `develop` and `master` require the checks to pass;
-  do not push through them and do not use an administrator bypass without asking.
+- **Branch protection is the enforcement:** `develop` and `master` require the checks to pass,
+  and nothing is pushed through them.
 - **Fix findings; do not hide them.** Never make a check pass by disabling it, lowering a coverage
   threshold or adding a blanket suppression. A suppression needs a one-line reason next to it, in the
   code or the config.
@@ -169,14 +175,20 @@ CI gates the release, the review produces tickets.
 # Releases and versions
 
 - **One source for the version.** A `VERSION` file holds plain semver `MAJOR.MINOR.PATCH` with no `v`.
-  Nothing else is the version.
-- **Keep the manifests in sync with it** using the mechanism the stack profile names. A test fails when
-  they disagree, and the version is never hardcoded in code or markup: the build reads the file.
+  Nothing else is the version, and it starts at `0.0.0`: it is the version of record, not the version a
+  running build reports.
+- **A build reports its commit.** The version an app reports is `VERSION` plus `-` plus the short hash
+  of the commit it was built from — `0.0.0-<hash>` before the first release, `1.2.3-<hash>` after it.
+  The hash is the build's `GIT_SHA` argument when the build sets one, otherwise
+  `git rev-parse --short HEAD` from the checkout, and when there is neither the reported version is
+  plain `VERSION`: no hash is invented. A health endpoint and anything the interface displays report
+  the composed value; nothing writes it back into `VERSION`.
+- **Keep the manifests in sync with it** using the mechanism the stack profile names, with a test that
+  fails when they disagree. The version is never hardcoded in code or markup: the build reads the file.
 - **Release notes for every release,** one file per version, covering features, fixes, performance and
   rules, committed with the version bump. A release whose notes are missing is not a release.
 - **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
-- **Dependency updates ride the next release.** They merge into `develop` like any other change, and
-  `develop` deploys nothing.
+- **Dependency updates ride the next release:** they merge into `develop` like any other change.
 - **A security fix may go straight to production:** cherry-pick the bump onto a
   `fix/SCRUM-123-<description>` branch from `master`, open the pull request against
   `master`, and cut a patch release so the image tag and the health endpoint stay traceable.
@@ -344,15 +356,6 @@ in the change that lifts the number to 80, which means a real browser suite for 
   the patch digit moves when a build goes to someone to review.
 - **Every release's notes end with a `Review:` line** — `clean`, or the follow-up tickets opened before
   the tag — and `./dev release` refuses notes without one.
-
-<!-- from .rules/local/tickets.md -->
-
-# One ticket per repository
-
-- **Work spanning repositories gets one ticket per repository,** each with its own `System` value,
-  estimate and acceptance criteria.
-- **The umbrella stays open until every child is Done.**
-- **One repository keeps one ticket.**
 
 <!-- from .rules/local/trunk.md -->
 
