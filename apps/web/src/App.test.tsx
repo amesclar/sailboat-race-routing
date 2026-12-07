@@ -239,6 +239,55 @@ describe("App", () => {
     expect(written[0]).toContain("Timezone:");
   });
 
+  it("copies the build from inside the feedback dialog, where the stamp only opens it (SCRUM-817)", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/feedback") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ enabled: true, missing: [] }),
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+
+    // With feedback enabled the header stamp is the trigger, so the bar carries no copy of its own.
+    const trigger = await screen.findByTestId("feedback-trigger");
+    expect(screen.queryByTestId("app-version")).toBeNull();
+    fireEvent.click(trigger);
+
+    // The version the dialog prints and the copy beside it name the same build.
+    const dialog = screen.getByTestId("feedback-dialog");
+    expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
+    fireEvent.click(screen.getByTestId("app-version"));
+
+    expect(await screen.findByTestId("version-copy-status")).toHaveTextContent(
+      /copied to clipboard/i,
+    );
+    expect(written[0]).toContain(`Sailboat race routing v${APP_VERSION}`);
+    expect(written[0]).toContain("Page: http");
+    expect(written[0]).toContain("Browser:");
+
+    // Closing takes the copy with it: the overlay is the only place it was offered.
+    fireEvent.click(within(dialog).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("app-version")).toBeNull();
+  });
+
   it("prints the build stamp beside the health link", async () => {
     render(<App />);
     await openPlanning();
