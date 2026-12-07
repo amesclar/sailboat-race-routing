@@ -322,6 +322,39 @@ export function RunPage({
     }
   };
 
+  // What the modal was opened with, so Cancel can put the marks and conditions back (SCRUM-770).
+  // The refs are filled in by effects, not while rendering: an edit must not overwrite the snapshot.
+  const latest = useRef<{
+    course: Waypoint[];
+    conditions: ConditionInputs;
+    fetched: { note: string; source: ConditionsSource } | null;
+  }>({ course, conditions, fetched });
+  const opened = useRef<typeof latest.current | null>(null);
+  useEffect(() => {
+    latest.current = { course, conditions, fetched };
+  }, [course, conditions, fetched]);
+  useEffect(() => {
+    if (planningOpen) {
+      opened.current ??= latest.current;
+    } else {
+      opened.current = null;
+    }
+  }, [planningOpen]);
+
+  /** Cancel closes the modal and puts back the course and the conditions it was opened with. */
+  const cancelPlanning = () => {
+    const before = opened.current;
+    if (before !== null) {
+      setCourse(before.course);
+      setConditions(before.conditions);
+      setFetched(before.fetched);
+      setSelectedCourseId(null);
+      setConfirmedCourseId(null);
+      setImportedCourseId(null);
+    }
+    onClosePlanning();
+  };
+
   const fetchConditions = () =>
     act(async () => {
       const first = course[0];
@@ -477,7 +510,12 @@ export function RunPage({
         they are planned with. Its Plan closes it and shows the schedule in the drawer below.
       */}
       {planningOpen ? (
-        <PlanningModal title="Route planning" onClose={onClosePlanning}>
+        <PlanningModal
+          title="Route planning"
+          onClose={onClosePlanning}
+          onCancel={cancelPlanning}
+          onDone={onClosePlanning}
+        >
           <p className="m-0 max-w-[70ch] text-sm text-muted">
             Import the SI/NOR as a GPX course, or type the waypoints into the course table and draw
             them on the chart. A GPX file is read in this browser and is never uploaded; the SI/NOR

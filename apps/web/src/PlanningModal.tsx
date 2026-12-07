@@ -1,6 +1,7 @@
-// The route-planning modal (SCRUM-706): one dialog over the chart, opened from the top bar,
-// dismissed by Escape or its close control, with focus moved inside and put back on the control
-// that opened it. The panels are passed in, so the page keeps owning the state they edit.
+// The route-planning modal (SCRUM-706): one dialog over the chart, opened from the top bar, with
+// focus moved inside and put back on the control that opened it. Its panels are passed in, so the
+// page keeps owning the state they edit — including what Cancel puts back (SCRUM-770). It leaves by
+// Escape, the close control, a backdrop click, or the footer's Cancel and Done.
 
 import { type ReactNode, useEffect, useRef } from "react";
 
@@ -17,10 +18,17 @@ const FOCUSABLE = [
 export function PlanningModal({
   title,
   onClose,
+  onCancel = onClose,
+  onDone = onClose,
   children,
 }: {
   title: string;
+  /** Escape, the backdrop and the ×: leave, keeping what was entered. */
   onClose: () => void;
+  /** The footer's Cancel: the page puts back what the modal was opened with. */
+  onCancel?: () => void;
+  /** The footer's Done: leave, keeping what was entered. */
+  onDone?: () => void;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLElement | null>(null);
@@ -100,6 +108,29 @@ export function PlanningModal({
           </button>
         </div>
         {children}
+
+        {/*
+          The footer (SCRUM-770): the contents are editable, so leaving needs two plain words — one
+          that keeps what was entered and one that puts it back — rather than only a ×.
+        */}
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline pt-3">
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted"
+            data-testid="cancel-planning"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+            data-testid="done-planning"
+            onClick={onDone}
+          >
+            Done
+          </button>
+        </div>
       </section>
     </div>
   );

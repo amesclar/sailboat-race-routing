@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Plan } from "./api";
@@ -104,6 +105,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+/** The shell owns whether the modal is open, so a test can close and reopen it. */
+function ModalHarness() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        open planning
+      </button>
+      <RunPage planningOpen={open} drawerOpen onClosePlanning={() => setOpen(false)} />
+    </>
+  );
+}
 
 async function drawAndPlan() {
   fireEvent.click(await screen.findByTestId("sample-course"));
@@ -651,5 +665,26 @@ it("shows why there are no waves when the grid cell is land", async () => {
     };
     expect(plan.course_id).toBe(11);
     expect(posted.filter((call) => call.url === "/api/v1/legs/5/courses")).toHaveLength(1);
+  });
+
+  it("keeps the edits on Done and puts them back on Cancel", async () => {
+    mockApi(ROUTES);
+    render(<ModalHarness />);
+
+    fireEvent.click(await screen.findByTestId("sample-course"));
+    fireEvent.click(screen.getByLabelText(/delete WP03/i));
+    expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
+
+    // Done leaves with the edit, as the × always has.
+    fireEvent.click(screen.getByTestId("done-planning"));
+    fireEvent.click(screen.getByRole("button", { name: "open planning" }));
+    expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
+
+    // Cancel puts back what the modal was opened with.
+    fireEvent.click(screen.getByLabelText(/delete WP02/i));
+    expect(screen.getByText("Marks WP01.")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("cancel-planning"));
+    fireEvent.click(screen.getByRole("button", { name: "open planning" }));
+    expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
   });
 });
