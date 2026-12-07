@@ -13,26 +13,30 @@ const COURSE_BOX: CourseBounds = [
   [-122.44, 47.5],
 ];
 
-/** A map that records the camera moves it was asked for, and reports whether it could take one. */
-function standIn(styleLoaded: boolean) {
+/** A map that records the camera moves it was asked for, and reports whether it has drawn yet. */
+function standIn(ready: boolean) {
   const fits: { bounds: CourseBounds; options: typeof FIT_OPTIONS }[] = [];
   const listeners: (() => void)[] = [];
-  let ready = styleLoaded;
+  let drawn = ready;
   const target: FitTarget = {
-    isStyleLoaded: () => ready,
+    isReady: () => drawn,
     fitBounds: (bounds, options) => {
       fits.push({ bounds, options });
     },
-    once: (_event, listener) => {
-      listeners.push(listener);
+    whenReady: (listener) => {
+      // A map that has already drawn does not replay its load, which is what a naive
+      // `once("load")` got wrong: the fit was held for an event that had already passed.
+      if (!drawn) {
+        listeners.push(listener);
+      }
     },
   };
   return {
     target,
     fits,
-    /** The style has finished loading: what MapLibre does to whoever is waiting on `load`. */
-    chartLoads: () => {
-      ready = true;
+    /** The chart has drawn its style: what MapLibre does to whoever is waiting for it. */
+    styleLoads: () => {
+      drawn = true;
       for (const listener of listeners.splice(0)) {
         listener();
       }
@@ -42,19 +46,19 @@ function standIn(styleLoaded: boolean) {
 }
 
 describe("fitting the chart to a course", () => {
-  it("moves a chart that can take the move, straight away", () => {
+  it("moves a chart that has drawn, straight away", () => {
     const map = standIn(true);
     courseFitter(map.target).fit(COURSE);
     expect(map.fits).toEqual([{ bounds: COURSE_BOX, options: FIT_OPTIONS }]);
     expect(map.listeners).toHaveLength(0);
   });
 
-  it("waits for a chart that cannot, then fits the course unchanged", () => {
+  it("waits for a chart that has not drawn, then fits the course unchanged", () => {
     const map = standIn(false);
     courseFitter(map.target).fit(COURSE);
     // The crew's chart is still empty: nothing has been asked of the camera yet.
     expect(map.fits).toHaveLength(0);
-    map.chartLoads();
+    map.styleLoads();
     expect(map.fits).toEqual([{ bounds: COURSE_BOX, options: FIT_OPTIONS }]);
   });
 
@@ -69,7 +73,7 @@ describe("fitting the chart to a course", () => {
     fitter.fit(further);
     // One waiting fit, not two: the course on screen when the chart arrives is the second one.
     expect(map.listeners).toHaveLength(1);
-    map.chartLoads();
+    map.styleLoads();
     expect(map.fits).toEqual([
       {
         bounds: [
@@ -79,6 +83,15 @@ describe("fitting the chart to a course", () => {
         options: FIT_OPTIONS,
       },
     ]);
+  });
+
+  it("keeps fitting the course afterwards, without waiting again", () => {
+    const map = standIn(false);
+    const fitter = courseFitter(map.target);
+    fitter.fit(COURSE);
+    map.styleLoads();
+    fitter.fit(COURSE);
+    expect(map.fits).toHaveLength(2);
   });
 
   it("asks nothing of a chart for an empty course", () => {

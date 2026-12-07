@@ -1,8 +1,12 @@
 // When the chart may be moved (SCRUM-789, SCRUM-814). MapLibre accepts a camera move at any time,
 // but one asked for while the style is still loading lands on a map that is not drawing yet: the
 // crew sees an empty chart, and by the time the coastline arrives the view is wherever the map was
-// constructed — the default centre. So the rule is "fit now if the map can take it, otherwise fit
-// the moment it can". It lives here, away from WebGL, so a test can drive it.
+// constructed — the default centre. So the rule is "fit now if the chart has drawn its style,
+// otherwise fit the moment it has". It lives here, away from WebGL, so a test can drive it.
+//
+// Readiness is the style's own `style.load`, not `isStyleLoaded()`: that one waits for every
+// source to finish, so a chart whose external tiles are slow reports not-loaded for as long as they
+// stream (SCRUM-789, second attempt — the first waited on an event that had already fired).
 
 import { courseBounds, type CourseBounds, type Waypoint } from "./waypoints";
 
@@ -14,13 +18,15 @@ export const FIT_OPTIONS = { padding: 48, maxZoom: 14, duration: 0 } as const;
 
 /** The part of a MapLibre map a fit needs, so anything with the same shape can stand in for it. */
 export interface FitTarget {
-  isStyleLoaded(): boolean;
+  /** True once the chart has drawn its style at least once: a camera move now is visible. */
+  isReady(): boolean;
   fitBounds(bounds: CourseBounds, options: typeof FIT_OPTIONS): void;
-  once(event: "load", listener: () => void): void;
+  /** Call the listener when the style has loaded; not called again afterwards. */
+  whenReady(listener: () => void): void;
 }
 
 export interface CourseFitter {
-  /** Fit the chart to the whole course, now or as soon as the map can take the move. */
+  /** Fit the chart to the whole course, now or as soon as the chart can take the move. */
   fit(course: Waypoint[]): void;
 }
 
@@ -46,7 +52,7 @@ export function courseFitter(map: FitTarget): CourseFitter {
       if (bounds === null) {
         return;
       }
-      if (map.isStyleLoaded()) {
+      if (map.isReady()) {
         map.fitBounds(bounds, FIT_OPTIONS);
         return;
       }
@@ -55,7 +61,7 @@ export function courseFitter(map: FitTarget): CourseFitter {
         return;
       }
       waiting = true;
-      map.once("load", () => {
+      map.whenReady(() => {
         waiting = false;
         apply();
       });
