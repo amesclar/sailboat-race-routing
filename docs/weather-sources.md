@@ -86,6 +86,22 @@ The tide is shown at Friday Harbor above MLLW, and the waves as the model's own 
 reference-only warning, or the warning that says the cell is land. Neither is a plan input: a tide
 height is not steering, and a 0.25° wave cell is not a sea state inside the islands.
 
+## The glyphs on the chart (SCRUM-697)
+
+**Weather glyphs**, a toggle on the chart and off by default, draws the plan's own sampled readings
+over the course: a wind barb at the start of each leg, feathered from that leg's `tws_knots` and
+turned to its `wind_from_deg`, and a current chevron turned to `current_set_deg` and coloured by
+`current_drift_knots`. The glyphs read the leg values the plan JSON already carries, so the toggle
+fetches nothing and cannot disagree with the schedule. A routed plan's extra tacks are placed by
+the distance before each leg, not by the mark count.
+
+The legend names knots and the source the plan was made from, and its ranges are the shared tier
+tables themselves: the wind colour stops and `legendTicks`, and `CURRENT_TIERS` with
+`tierRangeLabel`, vendored byte-identical from wind-map at `chart-render-v0.1.0` into
+`apps/web/src/vendor/chart-render/` and pinned per file in `tools.lock`. The placements, feather
+counts and SVG are pure functions under test; the markers themselves are a MapLibre layer that jsdom
+cannot instantiate, so the drawn chart is a browser check.
+
 ## Offline: the recording
 
 `CONDITIONS_RECORDINGS` points at `fixtures/weather`. The recording answers only the windows it

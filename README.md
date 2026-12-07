@@ -41,8 +41,9 @@ live in epic
   their source (SCRUM-658).
 - **Conditions**: wind, current and tide from free public sources, each value carrying its source,
   mode and age — archived for a past race, forecast for a near one, refused beyond the forecast
-  window — with the tide and the reference-only waves shown beside the track and the plan walking
-  wind and current leg by leg — **delivered**.
+  window — with the tide and the reference-only waves shown beside the track, the plan walking
+  wind and current leg by leg, and a Weather glyphs toggle on the chart that draws each leg's
+  sampled wind and current — **delivered**.
 - **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**; excluding
   land and restricted areas is not (SCRUM-605 holds the check, not yet the steering).
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
@@ -87,6 +88,7 @@ VERSION             the one version; the API, the bundle, the images and the tes
 apps/api/           FastAPI service: app/ and tests/, locked with uv
 apps/api/app/gpx/   the vendored GPX 1.1 schema and its provenance, checked before any GPX leaves
 apps/web/           React, TypeScript, Vite and MapLibre
+apps/web/src/vendor/  copies pinned in tools.lock, chart-render's glyph maths among them
 compose.yaml        api, web and fixtures, with a named volume for the API's data
 compose.dev.yaml    the development overlay, loaded by name and never picked up automatically
 deploy/             the Cloud Run entrypoint and the Cloud Build step that builds its image
