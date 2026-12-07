@@ -25,7 +25,7 @@ from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, ru
 from app.exports import csv_document, format_time, gpx_document
 from app.gpxcheck import check_gpx
 from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
-from app.limits import PlanLimiter, PlanRefused
+from app.limits import PlanLimiter
 from app.models import (
     BoatProfile,
     Course,
@@ -1102,16 +1102,12 @@ def plan_leg(leg_id: int, payload: PlanIn, request: Request, session: SessionDep
     Nothing is saved: the plan is a pure function of the course, the polar and the two vectors, so
     the same inputs give the same schedule. Saving arrives with the run page, which is where a
     person decides a plan is worth keeping.
+
+    The per-address minute and the day's cap are counted by `WorkLimiter`, the middleware that wraps
+    every route creating work (SCRUM-667), so this route admits nothing itself: a limit checked in
+    each route is a limit the next route forgets.
     """
-    limiter: PlanLimiter = request.app.state.limiter
-    try:
-        limiter.admit(request.client.host if request.client else "unknown")
-    except PlanRefused as refusal:
-        headers = {"Retry-After": str(refusal.retry_after)} if refusal.retry_after else None
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS, refusal.message, headers=headers
-        ) from refusal
-    return _plan_for(session, leg_id, payload, limiter).plan
+    return _plan_for(session, leg_id, payload, request.app.state.limiter).plan
 
 
 @router.post("/legs/{leg_id}/plans/gpx", response_class=Response)

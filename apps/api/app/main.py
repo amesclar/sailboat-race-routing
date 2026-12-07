@@ -24,7 +24,7 @@ from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
 from app.extract import ExtractionService
 from app.extract_api import router as extraction_router
-from app.limits import PlanLimiter, TileLimiter
+from app.limits import PlanLimiter, TileLimiter, WorkLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
 from app.validation_api import router as validation_router
@@ -114,6 +114,14 @@ def create_app(
         per_minute=config.plan_requests_per_minute,
         per_day=config.plan_runs_per_day,
         max_marks=config.plan_max_marks,
+    )
+    # The gate on every route that creates work (SCRUM-667): the plan, its three exports, the route,
+    # the validation and the paid extraction path, all counted by path so a route added later is
+    # counted too, and the request-body cap checked before the body is read.
+    application.add_middleware(
+        WorkLimiter,
+        limiter=application.state.limiter,
+        max_bytes=config.max_request_bytes,
     )
     # The chart tile route bounds itself too (SCRUM-712), on its own counter: a map asks for dozens
     # of tiles as it settles, and that must not spend a crew's planning budget.
