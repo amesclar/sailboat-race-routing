@@ -3,7 +3,8 @@
 The planner no longer carries its own weather client. Open-Meteo and CO-OPS plumbing — the request,
 the retry budget, the parsers, the model horizons, the cache protocol and the vector maths — lives in
 one tagged package that wind-map owns and both applications install:
-`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.1#subdirectory=packages/weather-core`.
+`weather_core @ git+https://github.com/amesclar/wind-map@weather-core-v0.2.0#subdirectory=packages/weather-core`
+(the pin today; SCRUM-693 moves it to `weather-core-v0.2.1` for the CO-OPS provider).
 
 This page is the planner's half of the seam. The wind-map half — the package's own layout, its
 `Profile` object and the tests that prove parity there — is `docs/weather-core.md` in that repository
