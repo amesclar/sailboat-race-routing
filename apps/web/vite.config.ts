@@ -35,10 +35,37 @@ function declaredVersion(): string | null {
   }
 }
 
+/**
+ * The commit `.git` names, without running git (SCRUM-713). A repository mounted into a container
+ * comes without the CLI, and a build that answers `unknown` beside a real checkout is the one thing
+ * the stamp exists to prevent: `.git/HEAD` names the branch (or the sha when detached) and
+ * `.git/<ref>` — or `packed-refs`, after a `git gc` — holds the sha.
+ */
+function shaFromGitFiles(): string | null {
+  try {
+    const directory = new URL("../../.git/", import.meta.url);
+    const head = readFileSync(new URL("HEAD", directory), "utf8").trim();
+    if (!head.startsWith("ref: ")) {
+      return head.slice(0, 7) || null;
+    }
+    const ref = head.slice("ref: ".length).trim();
+    try {
+      return readFileSync(new URL(ref, directory), "utf8").trim().slice(0, 7) || null;
+    } catch {
+      const packed = readFileSync(new URL("packed-refs", directory), "utf8");
+      const line = packed.split("\n").find((entry) => entry.endsWith(` ${ref}`));
+      return line ? line.split(" ")[0].slice(0, 7) : null;
+    }
+  } catch {
+    return null;
+  }
+}
+
 function buildStamp(): string {
   const version = declaredVersion() ?? "0.0.0";
   const supplied = process.env.APP_BUILD_SHA?.trim();
-  const sha = supplied || git("rev-parse", "--short", "HEAD") || "unknown";
+  const sha =
+    supplied || git("rev-parse", "--short", "HEAD") || shaFromGitFiles() || "unknown";
   const dirty = !supplied && git("status", "--porcelain") !== null;
   return `${version}-${sha}${dirty ? "-dirty" : ""}`;
 }

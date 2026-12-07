@@ -21,7 +21,10 @@ overlay="docker compose -f compose.yaml -f compose.dev.yaml"
 # repository, so the value is passed in.
 stamp() {
 	APP_VERSION=$(cat VERSION)
-	APP_BUILD_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+	# One implementation for the page, /health and this shell (SCRUM-713): a container that mounts the
+	# repository but carries no git CLI still names its commit, and a typo here cannot start an app
+	# with an empty stamp.
+	APP_BUILD_SHA=$(python3 scripts/stamp.py --sha)
 	export APP_VERSION APP_BUILD_SHA
 }
 
@@ -133,8 +136,10 @@ release() {
 }
 
 case "${1:-}" in
-	api) exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
+	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web)
+		# The host loop names its commit too, so the badge on 5173 says which merge is on screen.
+		stamp
 		# A tree that exists is not a tree that is current: after a dependency change Vite dies on
 		# the first CSS import naming a missing plugin instead of a stale install (SCRUM-711).
 		node apps/web/scripts/ensure-modules.mjs
