@@ -91,6 +91,8 @@ const ROUTES: Handler = (method, url) => {
   if (url === "/api/v1/boats") return { body: [BOAT] };
   if (url === "/api/v1/events") return { body: [RACE] };
   if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+  if (method === "GET" && url === "/api/v1/legs/5/courses") return { body: [] };
+  if (method === "DELETE" && url.startsWith("/api/v1/courses/")) return { status: 204 };
   if (method === "POST" && url === "/api/v1/legs/5/courses") {
     return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
   }
@@ -611,5 +613,43 @@ it("shows why there are no waves when the grid cell is land", async () => {
     expect(posted.some((call) => call.url === "/api/v1/legs/5/courses")).toBe(false);
     const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
     expect((plan?.body as { course_id: number }).course_id).toBe(22);
+  });
+
+  it("stores an uploaded GPX as a course and plans with it, rather than storing a copy", async () => {
+    const gpx = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
+      '<wpt lat="47.2805" lon="-122.4415"><name>Start</name></wpt>',
+      '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>',
+      "</gpx>",
+    ].join("");
+    const { posted } = mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await screen.findByTestId("sample-course");
+    fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+      target: { files: [new File([gpx], "round-whidbey.gpx", { type: "application/gpx+xml" })] },
+    });
+
+    await waitFor(() =>
+      expect(posted.some((call) => call.url === "/api/v1/legs/5/courses")).toBe(true),
+    );
+    const stored = posted.find((call) => call.url === "/api/v1/legs/5/courses")?.body as {
+      kind: string;
+      source_quote: string;
+      marks: { name: string }[];
+    };
+    expect(stored.kind).toBe("verified");
+    expect(stored.source_quote).toBe("Imported from round-whidbey.gpx");
+    expect(stored.marks.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    await screen.findByTestId("schedule");
+
+    const plan = posted.filter((call) => call.url === "/api/v1/legs/5/plans").at(-1)?.body as {
+      course_id: number;
+    };
+    expect(plan.course_id).toBe(11);
+    expect(posted.filter((call) => call.url === "/api/v1/legs/5/courses")).toHaveLength(1);
   });
 });

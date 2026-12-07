@@ -131,9 +131,12 @@ limits and every refusal. A refused file changes nothing on the map, and names t
 stopped on or the point whose position is wrong. A note the file carried is kept on the mark
 (`Waypoint.note`); showing and editing it is SCRUM-758.
 
-The confirmation gate is unchanged, because an import is an edit like any other: the course on
-screen is unconfirmed until **Confirm course**, and nothing plans or routes before it. The import is
-one course edit, so SCRUM-743's undo covers it when that lands.
+An import is stored, not only drawn: the file becomes a **Verified course** on the leg with
+`Imported from <file name>` as its provenance, so it appears in the planning modal's **Available
+courses** list and can be chosen again, planned by its id, or deleted (SCRUM-766). Choosing a stored
+course replaces the marks on screen; an SI/NOR draft keeps its own **Confirm course** gate, and an
+upload or a choice clears it. Deleting refuses with the plan's name when a saved run still pins the
+course. An import stays one course edit, so SCRUM-743's undo covers it when that lands.
 
 The tests are the five fixtures read verbatim, the naming cases, the collapse and the kept
 non-consecutive repeat, each refusal above, the planner's own export read back to the same three

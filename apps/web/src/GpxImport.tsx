@@ -17,8 +17,11 @@ export function GpxImport({
   onImport,
   disabled = false,
 }: {
-  /** Handed the marks in file order, and what the crew chose to do with the course on screen. */
-  onImport: (waypoints: Waypoint[], mode: ImportMode) => void;
+  /**
+   * Handed the marks in file order, what the crew chose to do with the course on screen, and the
+   * file's name, which the page keeps as the stored course's provenance.
+   */
+  onImport: (waypoints: Waypoint[], mode: ImportMode, fileName: string) => void;
   disabled?: boolean;
 }) {
   const [mode, setMode] = useState<ImportMode>("replace");
@@ -42,7 +45,7 @@ export function GpxImport({
     }
     try {
       const course = parseCourseGpx(await file.text());
-      onImport(course.waypoints, mode);
+      onImport(course.waypoints, mode, file.name);
       setFailure(null);
       setRead(
         [course.summary, ...course.warnings.map((warning) => `${warning}.`)].join(" "),

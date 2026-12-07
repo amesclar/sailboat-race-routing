@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import {
   type Boat,
+  type Course,
   type ConditionsReport,
   type ConditionsSource,
   type Leg,
@@ -32,8 +33,9 @@ import {
   startsAt,
   toConditions,
 } from "./conditions";
+import { CourseLibrary } from "./CourseLibrary";
 import { CourseMap } from "./CourseMap";
-import { GpxImport } from "./GpxImport";
+import { GpxImport, type ImportMode } from "./GpxImport";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -134,6 +136,10 @@ export function RunPage({
   // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
   const [routed, setRouted] = useState(false);
   const [confirmedCourseId, setConfirmedCourseId] = useState<number | null>(null);
+  // The stored course the plan will name, when one was chosen from the leg's list (SCRUM-766).
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  // Bumped whenever a course is stored, so the list in the modal reads itself again.
+  const [libraryVersion, setLibraryVersion] = useState(0);
   // Which unplaced mark is waiting for a click on the map, and the point that click produced.
   const [pickingIndex, setPickingIndex] = useState<number | null>(null);
   const [picked, setPicked] = useState<PickedPoint | null>(null);
@@ -247,8 +253,59 @@ export function RunPage({
   /** Any edit after a confirmation makes the confirmed course no longer what is on screen. */
   const changeCourse = (next: Waypoint[]) => {
     setCourse(next);
+    setSelectedCourseId(null);
     if (confirmedCourseId !== null) {
       setConfirmedCourseId(null);
+    }
+  };
+
+  /** A stored course is the course on screen: its marks, and the id the next plan will name. */
+  const useStoredCourse = (stored: Course) => {
+    setCourse(
+      [...stored.marks]
+        .sort((left, right) => left.position - right.position)
+        .map((mark) => ({
+          name: mark.name,
+          latitude: mark.latitude,
+          longitude: mark.longitude,
+        })),
+    );
+    setSelectedCourseId(stored.id);
+    // The screen now holds a stored course, so an SI/NOR draft is no longer the thing being confirmed.
+    setImportedCourseId(null);
+    setConfirmedCourseId(null);
+  };
+
+  /** An uploaded file is a course like any other: stored against the leg, then chosen. */
+  const importCourse = (imported: Waypoint[], mode: ImportMode, fileName: string) =>
+    act(async () => {
+      const combined = mode === "replace" ? imported : [...course, ...imported];
+      if (leg === null) {
+        // No race to store it against yet: the marks wait on screen and are stored with the leg.
+        changeCourse(combined);
+        return;
+      }
+      const stored = await postJson<Course>(`/api/v1/legs/${leg.id}/courses`, {
+        kind: "verified",
+        // The file is the provenance: a stored course says where its marks came from.
+        source_quote: `Imported from ${fileName}`.slice(0, 480),
+        marks: toMarks(combined).map((mark, position) => ({
+          ...mark,
+          rounding: null,
+          position,
+        })),
+      });
+      setCourse(combined);
+      setSelectedCourseId(stored.id);
+      setImportedCourseId(null);
+      setConfirmedCourseId(null);
+      setLibraryVersion((version) => version + 1);
+    });
+
+  /** Deleting the course the planner was using leaves its marks on screen as an unsaved course. */
+  const forgetCourse = (stored: Course) => {
+    if (stored.id === selectedCourseId) {
+      setSelectedCourseId(null);
     }
   };
 
@@ -310,7 +367,9 @@ export function RunPage({
       if (importedCourseId !== null && confirmedCourseId === null) {
         throw new Error("Confirm the imported SI/NOR course before planning.");
       }
-      let courseId = confirmedCourseId;
+      // A confirmed SI/NOR course or one chosen from the leg's list needs no copy: the plan names
+      // it. Anything else is the crew's own marks, stored as a verified course first.
+      let courseId = confirmedCourseId ?? selectedCourseId;
       if (courseId === null) {
         // Marks are sent with their index: the drawn order is the order they are sailed in.
         const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
@@ -322,6 +381,8 @@ export function RunPage({
           })),
         });
         courseId = saved.id;
+        setSelectedCourseId(saved.id);
+        setLibraryVersion((version) => version + 1);
       }
       const body: PlanRequest = {
         course_id: courseId,
@@ -434,6 +495,22 @@ export function RunPage({
         The course comes first (SCRUM-767): the crew imports the SI/NOR before it has a boat, a polar
         or a race, and the marks are page state until the race exists and the course is confirmed.
       */}
+      {/*
+        A stored course belongs to a leg, so the leg's list appears with the race (SCRUM-766).
+        Before that the marks are page state: they are stored when a race exists.
+      */}
+      {leg === null ? null : (
+        <CourseLibrary
+          legId={leg.id}
+          selectedId={selectedCourseId}
+          marksOnScreen={course.length}
+          unsaved={selectedCourseId === null && course.length > 0}
+          disabled={busy}
+          refreshToken={libraryVersion}
+          onSelect={useStoredCourse}
+          onDeleted={forgetCourse}
+        />
+      )}
       <CoursePanel
         course={course}
         distanceNm={courseDistanceNm(course)}
@@ -453,8 +530,8 @@ export function RunPage({
         </button>
         <GpxImport
           disabled={busy}
-          onImport={(imported, mode) =>
-            changeCourse(mode === "replace" ? imported : [...course, ...imported])
+          onImport={(imported, mode, fileName) =>
+            void importCourse(imported, mode, fileName)
           }
         />
         <span className="m-0 max-w-[60ch] text-sm text-muted">
