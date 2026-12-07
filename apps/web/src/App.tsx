@@ -60,6 +60,39 @@ function GearIcon() {
   );
 }
 
+/**
+ * The answer to a sent report (SCRUM-777). The copied dialog prints a muted `role="status"` line of
+ * its own, which a sender reads as an unchanged panel; this app instead replaces the form with a
+ * panel that says the report arrived in words a sailor uses. It names no issue key and links to
+ * nothing: the tracker is not the sender's surface.
+ */
+function FeedbackFiled({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="feedback-filed-title"
+      data-testid="feedback-filed"
+    >
+      <h2 id="feedback-filed-title">Thank you</h2>
+      <p>Your feedback has been logged.</p>
+      <div>
+        <button type="button" autoFocus onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   // The page's display choices are read once and kept in the browser, so a reload keeps them.
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -99,6 +132,9 @@ export default function App() {
   // offering a form that cannot send (SCRUM-650).
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackEnabled, setFeedbackEnabled] = useState(false);
+  // True once the endpoint has taken the report, so the pane shows the acknowledgement instead of
+  // the form (SCRUM-777). Reset on open, so the next report starts at the form again.
+  const [feedbackFiled, setFeedbackFiled] = useState(false);
   useEffect(() => {
     let mounted = true;
     probeFeedback()
@@ -185,7 +221,10 @@ export default function App() {
             aria-label={`${build} Send feedback`}
             title="Send feedback: the report carries this build"
             data-testid="feedback-trigger"
-            onClick={() => setFeedbackOpen(true)}
+            onClick={() => {
+              setFeedbackFiled(false);
+              setFeedbackOpen(true);
+            }}
           >
             v{build}
           </button>
@@ -342,19 +381,25 @@ export default function App() {
 
       {feedbackOpen ? (
         <div className={FEEDBACK_PANE}>
-          <FeedbackDialog
-            open
-            onClose={() => setFeedbackOpen(false)}
-            appVersion={build}
-            // The breadcrumbs the pinned copy does not gather itself (SCRUM-657): where the crew
-            // was, in what browser, at what size. The keys stay lower-case words for the endpoint.
-            extra={{
-              page: window.location.href,
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-              useragent: navigator.userAgent.slice(0, 200),
-              viewport: `${window.innerWidth}x${window.innerHeight}`,
-            }}
-          />
+          {feedbackFiled ? (
+            <FeedbackFiled onClose={() => setFeedbackOpen(false)} />
+          ) : (
+            <FeedbackDialog
+              open
+              onClose={() => setFeedbackOpen(false)}
+              appVersion={build}
+              // The endpoint took the report: the pane answers it in the app's own words (SCRUM-777).
+              onFiled={() => setFeedbackFiled(true)}
+              // The breadcrumbs the pinned copy does not gather itself (SCRUM-657): where the crew
+              // was, in what browser, at what size. The keys stay lower-case words for the endpoint.
+              extra={{
+                page: window.location.href,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                useragent: navigator.userAgent.slice(0, 200),
+                viewport: `${window.innerWidth}x${window.innerHeight}`,
+              }}
+            />
+          )}
         </div>
       ) : null}
 

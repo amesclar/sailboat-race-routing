@@ -156,7 +156,13 @@ describe("App", () => {
       subject: "The chart does not draw",
       app_version: APP_VERSION,
     });
-    expect(await within(dialog).findByRole("status")).toHaveTextContent(/report was filed/i);
+    // The app answers the send itself (SCRUM-777): the form goes and a plain acknowledgement takes
+    // its place, with no issue key — the sender is not a reader of the tracker.
+    const filed = await screen.findByTestId("feedback-filed");
+    expect(filed).toHaveTextContent(/thank you/i);
+    expect(filed).toHaveTextContent(/your feedback has been logged/i);
+    expect(filed).not.toHaveTextContent(/SCRUM-1/);
+    expect(screen.queryByTestId("feedback-dialog")).toBeNull();
 
     // The breadcrumbs the pinned copy does not gather itself travel with the report.
     const extra = JSON.parse(JSON.parse(posts[0]).extra);
@@ -166,8 +172,48 @@ describe("App", () => {
     expect(extra.viewport).toMatch(/^\d+x\d+$/);
 
     // Closing puts the focus back on the stamp, so a keyboard reader is where they left off.
-    fireEvent.click(within(dialog).getByRole("button", { name: /^close$/i }));
-    expect(screen.queryByTestId("feedback-dialog")).toBeNull();
+    fireEvent.click(within(filed).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("feedback-filed")).toBeNull();
+    expect(screen.getByTestId("feedback-trigger")).toHaveFocus();
+
+    // The next open starts at the form again, not at the acknowledgement.
+    fireEvent.click(screen.getByTestId("feedback-trigger"));
+    expect(screen.getByTestId("feedback-dialog")).toBeTruthy();
+  });
+
+  it("dismisses the acknowledgement on Escape", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/feedback" && (init?.method ?? "GET") !== "GET") {
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ issue_key: "SCRUM-1", issue_url: "https://example.test/SCRUM-1" }),
+          } as Response;
+        }
+        if (url === "/api/feedback") {
+          return { ok: true, status: 200, json: async () => ({ enabled: true, missing: [] }) } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+    fireEvent.click(await screen.findByRole("button", { name: /send feedback/i }));
+    const dialog = screen.getByTestId("feedback-dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /subject/i }), {
+      target: { value: "Waves are blank" },
+    });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /what happened/i }), {
+      target: { value: "The overlay draws nothing." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^send$/i }));
+    await screen.findByTestId("feedback-filed");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("feedback-filed")).toBeNull();
     expect(screen.getByTestId("feedback-trigger")).toHaveFocus();
   });
 
