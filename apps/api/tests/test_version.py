@@ -159,6 +159,19 @@ def _without_git(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
     monkeypatch.setattr(version, "VERSION_FILE", root / "VERSION")
 
 
+def test_build_stamp_ignores_untracked_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A scratch folder must not mark a build that matches its commit as edited (SCRUM-714)."""
+    asked: list[tuple[str, ...]] = []
+
+    def fake_git(*arguments: str) -> str | None:
+        asked.append(arguments)
+        return "abc1234" if arguments[0] == "rev-parse" else None
+
+    monkeypatch.setattr(version, "_git", fake_git)
+    assert version.build_stamp().endswith("-abc1234")
+    assert ("status", "--porcelain", "--untracked-files=no") in asked
+
+
 def test_build_stamp_reads_the_branch_file_without_git(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

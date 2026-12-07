@@ -447,7 +447,8 @@ stamp from `scripts/stamp.py --sha`, the one command line over `app/version.py`,
 CLI reads `.git/HEAD` and its ref instead of answering `unknown` (SCRUM-713). A bare
 `docker compose up`, or a build submitted without `--substitutions=_SHA=…`, is the one way to get
 `v0.0.0-unknown`; the page draws that in the warning colour and says why on hover, because a stamp
-that cannot name its commit must not look like one that can.
+that cannot name its commit must not look like one that can. `-dirty` covers tracked changes only, so
+an untracked scratch folder does not mark a build that matches its commit as edited (SCRUM-714).
 
 `./dev verify` runs the gates below with the same command strings this page and
 `.github/workflows/gates.yml` carry, so a green run locally is the check to make before a

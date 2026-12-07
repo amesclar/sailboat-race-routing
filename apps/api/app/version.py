@@ -1,8 +1,9 @@
 """The build stamp: the product version plus the commit the build came from.
 
 One stamp for the whole stack. `VERSION` is the source of truth; the short commit makes every build
-distinguishable, and `-dirty` marks a tree edited after that commit. The web build computes the same
-string in `apps/web/vite.config.ts`, and `tests/test_version.py` keeps the two manifests in step.
+distinguishable, and `-dirty` marks a tree whose tracked files were edited after that commit. The
+web build computes the same string in `apps/web/vite.config.ts`, and `tests/test_version.py` keeps
+the two manifests in step.
 
 A repository beside the process is read whenever the stamp is asked for, so a dev server that
 outlives a merge names the code it is serving instead of the code it started on. An image has no
@@ -63,7 +64,7 @@ def read_version() -> str:
 
 
 def format_stamp(version: str, sha: str, dirty: bool = False) -> str:
-    """Return `<version>-<short sha>`, with `-dirty` when the tree was edited after the commit."""
+    """Return `<version>-<short sha>`, `-dirty` when tracked files changed after the commit."""
     return f"{version}-{sha}{'-dirty' if dirty else ''}"
 
 
@@ -141,7 +142,9 @@ def build_stamp() -> str:
     """
     root = repo_root()
     if root is not None:
-        # `-dirty` needs git itself: a tree's cleanliness is not in the ref files.
-        dirty = _git("status", "--porcelain") is not None
+        # `-dirty` needs git itself: a tree's cleanliness is not in the ref files. Untracked
+        # paths are left out, so a scratch folder (`artifacts/`) does not mark a build that
+        # matches its commit as edited (SCRUM-714).
+        dirty = _git("status", "--porcelain", "--untracked-files=no") is not None
         return format_stamp(read_version(), build_sha(), dirty)
     return format_stamp(read_version(), build_sha())
