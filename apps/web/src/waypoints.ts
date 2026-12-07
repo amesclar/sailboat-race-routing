@@ -10,6 +10,12 @@ export type Waypoint = {
   name: string;
   latitude: number;
   longitude: number;
+  /**
+   * The crew's own words about the mark — "leave to port", "tide rips here" (SCRUM-758). The GPX
+   * import carries one when the file has it (SCRUM-736, `docs/gpx-import.md`); an import is not
+   * allowed to drop it.
+   */
+  note?: string;
 };
 
 const EARTH_RADIUS_NM = 3440.065;
@@ -49,8 +55,11 @@ export function toMarks(course: Waypoint[]): Mark[] {
   }));
 }
 
+/** A position, with or without the rest of a mark: the import measures points it has no name for. */
+export type Position = { latitude: number; longitude: number };
+
 /** Great-circle distance in nautical miles; a sphere is plenty for a course a few miles long. */
-export function distanceNm(from: Waypoint, to: Waypoint): number {
+export function distanceNm(from: Position | Waypoint, to: Position | Waypoint): number {
   const lat1 = (from.latitude * Math.PI) / 180;
   const lat2 = (to.latitude * Math.PI) / 180;
   const dLat = lat2 - lat1;
