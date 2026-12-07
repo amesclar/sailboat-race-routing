@@ -19,11 +19,12 @@ from fastapi.staticfiles import StaticFiles
 
 from app import land_mask, version
 from app.api import router
+from app.chart_api import router as chart_router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
 from app.extract import ExtractionService
 from app.extract_api import router as extraction_router
-from app.limits import PlanLimiter
+from app.limits import PlanLimiter, TileLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
 from app.validation_api import router as validation_router
@@ -114,6 +115,11 @@ def create_app(
         per_day=config.plan_runs_per_day,
         max_marks=config.plan_max_marks,
     )
+    # The chart tile route bounds itself too (SCRUM-712), on its own counter: a map asks for dozens
+    # of tiles as it settles, and that must not spend a crew's planning budget.
+    application.state.tile_limiter = TileLimiter(
+        engine, per_minute=config.chart_tile_requests_per_minute
+    )
 
     @application.get("/health")
     def health() -> JSONResponse:
@@ -155,7 +161,7 @@ def create_app(
         }
         return JSONResponse(body, status_code=503 if missing else 200)
 
-    routers = (router, extraction_router, routing_router, validation_router)
+    routers = (router, extraction_router, routing_router, validation_router, chart_router)
     for item in routers:
         application.include_router(item)
 

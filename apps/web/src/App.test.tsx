@@ -54,12 +54,12 @@ async function openPlanning() {
 describe("App", () => {
   it("greets the crew with the NOAA paper chart and its credit (SCRUM-698)", async () => {
     render(<App />);
-    // The picker opens on the paper chart; CHS is listed and says why it cannot be drawn yet.
+    // The picker opens on the paper chart; CHS draws through the planner's tile route (SCRUM-712).
     const picker = screen.getByTestId("chart-source") as HTMLSelectElement;
     expect(picker.value).toBe("paper_chart");
     const chs = within(picker).getByRole("option", { name: "CHS" }) as HTMLOptionElement;
-    expect(chs.disabled).toBe(true);
-    expect(chs.title).toMatch(/latitude-longitude/);
+    expect(chs.disabled).toBe(false);
+    expect(chs.title).toMatch(/Canadian waters/);
 
     // Seamarks are on by default and the depth shading is not; flipping one flips the bar's credit.
     expect((screen.getByTestId("overlay-seamarks") as HTMLInputElement).checked).toBe(true);

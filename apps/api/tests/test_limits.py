@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.db import build_engine
-from app.limits import PlanLimiter, PlanRefused
+from app.limits import PlanLimiter, PlanRefused, TileLimiter
 
 MOMENT = datetime(2026, 12, 5, 21, 30, 20, tzinfo=UTC)
 
@@ -88,3 +88,21 @@ def test_a_course_past_the_job_size_is_named_with_its_count() -> None:
     assert message is not None
     assert "PLAN_MAX_MARKS is 4" in message
     assert "5 marks" in message
+
+
+def test_a_chart_tile_minute_is_its_own_counter() -> None:
+    """A map settling must not spend a crew's planning budget (SCRUM-712)."""
+    limiter = TileLimiter(build_engine("sqlite:///:memory:"), per_minute=1, clock=Clock(MOMENT))
+
+    limiter.admit("203.0.113.7")
+    with pytest.raises(PlanRefused, match="CHART_TILE_REQUESTS_PER_MINUTE is 1"):
+        limiter.admit("203.0.113.7")
+
+
+def test_a_chart_tile_minute_passes_and_the_old_rows_go() -> None:
+    clock = Clock(MOMENT)
+    limiter = TileLimiter(build_engine("sqlite:///:memory:"), per_minute=1, clock=clock)
+    limiter.admit("203.0.113.7")
+
+    clock.moment = MOMENT + timedelta(minutes=1)
+    limiter.admit("203.0.113.7")

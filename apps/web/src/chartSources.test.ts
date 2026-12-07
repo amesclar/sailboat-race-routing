@@ -28,7 +28,8 @@ describe("the chart source table", () => {
       expect(base.credit).not.toBe("");
       expect(base.coverage).not.toBe("");
       if (base.source) {
-        expect(base.source.url).toMatch(/^https:\/\//);
+        // A service the planner proxies is asked on the page's own origin, not on the service's.
+        expect(base.source.url).toMatch(/^(https:\/\/|\/api\/)/);
       } else {
         expect(base.unavailable).toBeUndefined();
       }
@@ -65,8 +66,16 @@ describe("the chart source table", () => {
     expect(url).toContain("format=image/png");
   });
 
-  it("says why the CHS row cannot be drawn yet", () => {
-    expect(chartBase("chs_chart").unavailable?.reason).toMatch(/latitude-longitude/);
+  it("asks the planner's tile route for the CHS chart (SCRUM-712)", () => {
+    const base = chartBase("chs_chart");
+    expect(base.unavailable).toBeUndefined();
+    expect(tileUrl(base.source!)).toBe("/api/v1/chart/tiles/chs_chart/{z}/{x}/{y}.png");
+    // The chart keeps its coverage box, so MapLibre does not ask for ink outside Canadian waters.
+    expect(base.source?.bounds).toEqual([-141, 47.9, -122, 56]);
+    const style = spec(chartStyle("chs_chart", []));
+    const chart = (style.sources ?? {}).chart as { tiles: string[]; maxzoom: number };
+    expect(chart.tiles).toEqual(["/api/v1/chart/tiles/chs_chart/{z}/{x}/{y}.png"]);
+    expect(chart.maxzoom).toBe(19);
   });
 
   it("names the seamark overlay's own tile template", () => {

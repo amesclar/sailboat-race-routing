@@ -25,6 +25,11 @@ DEFAULT_PLAN_REQUESTS_PER_MINUTE = 6
 DEFAULT_PLAN_RUNS_PER_DAY = 100
 DEFAULT_PLAN_MAX_MARKS = 500
 
+# The chart tile route (SCRUM-712) fetches rasters the browser cannot ask for itself. A map settles
+# with dozens of tiles, so this cap is two orders of magnitude above the plan's: it bounds a loop,
+# not a pan.
+DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE = 600
+
 
 def _int_setting(name: str, default: int) -> int:
     """A positive whole number from the environment, refused by name when it is not one."""
@@ -75,6 +80,9 @@ class Settings:
     plan_requests_per_minute: int = DEFAULT_PLAN_REQUESTS_PER_MINUTE
     plan_runs_per_day: int = DEFAULT_PLAN_RUNS_PER_DAY
     plan_max_marks: int = DEFAULT_PLAN_MAX_MARKS
+    # The chart tile route's own minute (SCRUM-712), separate from the plan's so a chart cannot
+    # spend a crew's planning budget.
+    chart_tile_requests_per_minute: int = DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE
     # The built web bundle, when this process serves the page itself. A Cloud Run service is one
     # container on one port, so `/` and `/api` come from here instead of nginx; unset, the composed
     # stack's two containers keep their own jobs.
@@ -121,5 +129,8 @@ def get_settings() -> Settings:
         ),
         plan_runs_per_day=_int_setting("PLAN_RUNS_PER_DAY", DEFAULT_PLAN_RUNS_PER_DAY),
         plan_max_marks=_int_setting("PLAN_MAX_MARKS", DEFAULT_PLAN_MAX_MARKS),
+        chart_tile_requests_per_minute=_int_setting(
+            "CHART_TILE_REQUESTS_PER_MINUTE", DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE
+        ),
         web_dist=os.environ.get("WEB_DIST") or None,
     )
