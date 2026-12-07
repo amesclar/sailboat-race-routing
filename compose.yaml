@@ -18,10 +18,13 @@ services:
       target: api
     environment:
       APP_ENV: local
-      # The build stamp: `./dev`, CI and a release fill these from VERSION and the commit; a plain
-      # `docker compose up` falls back to a stamp that says the commit is unknown.
+      # The build stamp: `./dev`, CI and a release fill these from VERSION and the commit; the
+      # checkout mounted below lets any stack read both halves itself (SCRUM-726). These defaults
+      # remain for an image that has neither.
       APP_VERSION: ${APP_VERSION:-0.0.0}
       APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
+      # Read the stamp from the mounted checkout, not from the image's empty root.
+      APP_REPO_ROOT: /repo
       # The database lives on the named volume. The image's default would put it inside the
       # container's writable layer, where a rebuild would lose it.
       DATABASE_URL: sqlite:////data/app.db
@@ -32,6 +35,9 @@ services:
     volumes:
       - api-data:/data
       - ./fixtures/weather:/fixtures/weather:ro
+      # Whole and read-only: in a partial tree `git status` calls every tracked file deleted and
+      # the stamp would say `-dirty`. A pull then shows at the next /health read, with no rebuild.
+      - ./:/repo:ro
     healthcheck:
       test:
         - CMD

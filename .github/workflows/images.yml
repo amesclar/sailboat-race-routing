@@ -169,6 +169,40 @@ jobs:
           assert any(row["id"] == boat["id"] for row in boats), boats
           print(f"listed {len(boats)} boat(s) through nginx at /api/v1/boats")
           PY
+      # The README's first command is a plain `docker compose up --build`, with neither stamp
+      # variable exported. Recreate the stack that way and hold its stamp to the checkout
+      # (SCRUM-726); until now CI only ever booted it with both variables set.
+      - name: the plain stack names the commit it serves
+        run: |
+          set -euo pipefail
+          unset APP_VERSION APP_BUILD_SHA
+          docker compose down
+          docker compose up -d --wait
+          python3 - <<'PY'
+          import json
+          import subprocess
+          import urllib.request
+
+          version = open("VERSION", encoding="utf-8").read().strip()
+          sha = subprocess.run(
+              ["git", "rev-parse", "--short=7", "HEAD"],
+              check=True,
+              capture_output=True,
+              text=True,
+          ).stdout.strip()
+          expected = f"{version}-{sha}"
+
+          def stamp(url):
+              with urllib.request.urlopen(url, timeout=10) as response:
+                  return json.load(response)["version"]
+
+          direct = stamp("http://localhost:8000/health")
+          proxied = stamp("http://localhost:8080/health")
+          assert direct == expected, (direct, expected)
+          assert proxied == expected, (proxied, expected)
+          assert not direct.endswith(("-unknown", "-dirty")), direct
+          print(f"plain stack says {direct}")
+          PY
       - name: report the stack when something failed
         if: failure()
         run: |

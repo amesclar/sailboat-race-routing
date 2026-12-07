@@ -162,11 +162,11 @@ a release runs.
 **Build identity.** The top bar prints the stamp — `VERSION`, a hyphen, the short commit, and
 `-dirty` when the tree has uncommitted changes — and `/health` reports the same string, read when
 it is asked, so a screenshot and a health check name one build and a pull shows after a refresh.
-On the host the API reads `VERSION` and asks git; the development overlay mounts the repository
-read-only so its container does the same. The production-shaped stack and the image have no
-repository: their stamp is baked from `APP_VERSION` and `APP_BUILD_SHA`, which `./dev stack` and
-the images workflow pass at build time, so testing a feature uses `./dev api` and `./dev web` (or
-`./dev up`/`./dev watch`) and only the baked stack needs a rebuild. A test keeps `VERSION`,
+On the host the API reads `VERSION` and asks git, and every compose stack mounts the checkout
+read-only at `/repo` so its API does the same: a pull changes the stamp without a rebuild. The image
+has no repository, so its stamp is baked from `APP_VERSION` and `APP_BUILD_SHA`, which `./dev stack`
+and the images workflow pass at build time. Testing a feature uses `./dev api` and `./dev web` (or
+`./dev up`/`./dev watch`); only the image is baked and needs a rebuild. A test keeps `VERSION`,
 `apps/api/pyproject.toml` and `apps/web/package.json` in step. Bump the patch digit in `VERSION` when a build is handed to
 someone to review; every other build is already distinguished by its hash. A release sets `VERSION`
 with its notes in `release-notes/<version>.md`, merges into `master` and is tagged
