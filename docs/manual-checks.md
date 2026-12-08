@@ -219,7 +219,9 @@ a mark's name belongs to its modal now.
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
-  writes, and the estimate, are still a person's to confirm.
+  writes, and the estimate, are still a person's to confirm. A subject of about 90 characters is
+  fully visible while it is typed and arrives as the issue's summary: the field and the endpoint
+  both stop at 100 (SCRUM-865).
 - `./dev verify`, and the stack smoke test (POST a boat through `/v1`, read it back through nginx).
 
 ## Why some of this is not automated

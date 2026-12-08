@@ -149,6 +149,15 @@ def test_a_missing_variable_answers_503(monkeypatch):
     assert response.json()["detail"] == {"code": "feedback_unavailable"}
 
 
+def test_the_subject_cap_is_100_characters(client, filed):
+    accepted = client.post("/api/feedback", json=dict(PAYLOAD, subject="s" * 100))
+    assert accepted.status_code == 201
+    assert filed["issues"][0]["subject"] == "s" * 100
+    refused = client.post("/api/feedback", json=dict(PAYLOAD, subject="s" * 101))
+    assert refused.status_code == 422
+    assert "100" in refused.json()["detail"][0]["msg"]
+
+
 def test_a_bad_field_answers_422_without_echoing_the_text(client):
     response = client.post("/api/feedback", json=dict(PAYLOAD, contact_email="not-an-email"))
     assert response.status_code == 422
