@@ -40,6 +40,59 @@ never reaches the page.
 Add `?debug-map=1` to the URL for the map's trace: `window.__mapTrace` records every fit decision and
 camera move.
 
+[Am I testing this commit?](#am-i-testing-this-commit) is the short version for the start of a
+session: it turns the traps above into a checklist.
+
+## Am I testing this commit?
+
+The badge is not proof. On 5173 the page first paints the stamp Vite baked when it started, then
+replaces it from `/health`, and `/health` reads the mounted checkout live (`APP_REPO_ROOT=/repo` in
+`compose.yaml`). So the badge names the repository, not the modules the browser received: a
+`web-dev` container or a host Vite that started before the pull can serve older code under a current
+stamp, and 8080 serves a bundle baked when its image was built.
+
+1. **Start clean after a pull or a branch switch.**
+
+   ```sh
+   git switch <branch-under-test>   # develop for a standing pass
+   git pull --ff-only
+   docker compose -f compose.yaml -f compose.dev.yaml down
+   docker compose -f compose.yaml -f compose.dev.yaml ps
+   lsof -nP -iTCP:5173 -sTCP:LISTEN
+   ./dev up
+   ```
+
+   `./dev down` runs the base file only, so the overlay's `down` above is what stops `web-dev` too.
+   `ps` and the port check must both be empty: `./dev up` refuses a host server on 5173 and names the
+   process, but it reuses an already-running `web-dev` container, which is the same Vite process from
+   before the pull.
+
+2. **Test on 5173, not 8080.** 5173 is Vite over the bind-mounted `apps/web`, so it serves the
+   checkout live. 8080 is nginx over a bundle baked into the image: after a pull it needs `./dev
+   stack` (or `./dev up`) to rebuild, and until then it is the old front end behind a current badge.
+
+3. **Restart Vite when its start-up state matters.** After a pull, a branch switch, a
+   `vite.config.ts` change, or a `package.json`/lockfile change, restart it:
+
+   ```sh
+   docker compose -f compose.yaml -f compose.dev.yaml restart web-dev
+   ```
+
+   Configuration is read at start-up, and renamed or deleted modules can outlive HMR. `./dev web` and
+   `web-dev` reinstall on a manifest change, but the running process still has to be restarted.
+
+4. **Check the module Vite actually serves.** Grep a symbol the commit introduced out of the
+   transformed source:
+
+   ```sh
+   git rev-parse --short HEAD
+   curl -fsS http://localhost:5173/src/CourseMap.tsx | grep -c MapControls
+   ```
+
+   The count must be non-zero. In DevTools, disable cache, hard-reload, and open Sources → `src/`: it
+   shows the same transformed module the browser executes. That is the check the badge cannot give
+   you — it proves the file being served, not the checkout behind `/health`.
+
 ## SCRUM-735 — the chart's zoom and compass
 
 The map carries its own controls at the right edge, above the chart credit. wind-map's top-right
@@ -233,4 +286,4 @@ real 20-mark fixture against a mocked API. The rule of thumb: **anything that ch
 anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real
 browser in front of it.
 
-Checked 2026-12-08 against `develop` at `f3a932f`.
+Checked 2026-12-08 against `develop` at `5909164`.
