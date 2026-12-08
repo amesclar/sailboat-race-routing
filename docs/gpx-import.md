@@ -147,6 +147,13 @@ course rather than the marks that arrived. A refused file bumps nothing and the 
 There is one chart: it is the page's fixed layer under the modal and the results drawer alike, so the
 fit is what the crew sees when the modal closes.
 
+A file almost never says which side a mark is left on, so an import carries no constraint and every
+mark arrives as a plain rounding. The chart is where that changes: clicking a marker opens it
+(SCRUM-745) and its **Course routing constraint** — round it, keep to port, keep to starboard — is a
+value in a closed set, stored on the mark and read by the planner. The crew's own words about the same
+mark go in the popover's **Note**, which nothing but a person reads. That split is the point: a rule a
+routing algorithm can act on is a constraint, and prose is an annotation.
+
 The chart carries no list of the marks (SCRUM-812): a floating list of every `WPnn` and its name
 repeated what the markers already said, covered a third of a twenty-mark course, and offered nothing
 to click. What replaces it is the import's own confirmation in a `role="status"` line — "Read 20 marks

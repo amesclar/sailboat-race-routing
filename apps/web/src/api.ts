@@ -23,10 +23,18 @@ export type PolarSet = {
   points: PolarPoint[];
 };
 
+/**
+ * The side a mark is left on. A closed set, because the planner reads it as a rule: `none` is a
+ * mark rounded normally, and `port`/`starboard` are the NOR's "must be kept to ..." constraints.
+ */
+export type Rounding = "port" | "starboard" | "none";
+
 export type Mark = {
   name: string;
   latitude: number;
   longitude: number;
+  /** The constraint, when the crew set one on the chart (SCRUM-745). */
+  rounding?: Rounding | null;
 };
 
 export type StoredMark = Mark & {

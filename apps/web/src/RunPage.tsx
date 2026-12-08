@@ -15,6 +15,7 @@ import {
   type PlannedLeg,
   type PolarSet,
   type Race,
+  type Rounding,
   describe,
   download,
   postJson,
@@ -58,10 +59,16 @@ import {
   courseDistanceNm,
   labels,
   moveWaypoint,
+  removeWaypoint,
   sampleCourse,
   toMarks,
   type Waypoint,
 } from "./waypoints";
+
+/** A stored mark's rounding, when the server holds one the page can act on. */
+function roundingOf(value: string | null): Rounding | undefined {
+  return value === "port" || value === "starboard" || value === "none" ? value : undefined;
+}
 
 type BoatForm = { name: string; loa: string; beam: string; draft: string };
 type RaceForm = { name: string; date: string; leg: string };
@@ -143,6 +150,8 @@ export function RunPage({
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   // Bumped whenever a course is stored, so the list in the modal reads itself again.
   const [libraryVersion, setLibraryVersion] = useState(0);
+  // The mark whose popover is open on the chart: one at a time, and no mark is open by default.
+  const [selectedMark, setSelectedMark] = useState<number | null>(null);
   // Which unplaced mark is waiting for a click on the map, and the point that click produced.
   const [pickingIndex, setPickingIndex] = useState<number | null>(null);
   const [picked, setPicked] = useState<PickedPoint | null>(null);
@@ -256,6 +265,8 @@ export function RunPage({
   /** Any edit after a confirmation makes the confirmed course no longer what is on screen. */
   const changeCourse = (next: Waypoint[]) => {
     setCourse(next);
+    // A mark that left the course takes its popover with it; the marks after it keep their labels.
+    setSelectedMark((current) => (current !== null && current >= next.length ? null : current));
     setSelectedCourseId(null);
     if (confirmedCourseId !== null) {
       setConfirmedCourseId(null);
@@ -271,6 +282,8 @@ export function RunPage({
           name: mark.name,
           latitude: mark.latitude,
           longitude: mark.longitude,
+          // The stored constraint comes back with the course, so the next plan still reads it.
+          rounding: roundingOf(mark.rounding),
         })),
     );
     setSelectedCourseId(stored.id);
@@ -295,7 +308,6 @@ export function RunPage({
         source_quote: `Imported from ${fileName}`.slice(0, 480),
         marks: toMarks(combined).map((mark, position) => ({
           ...mark,
-          rounding: null,
           position,
         })),
       });
@@ -415,7 +427,6 @@ export function RunPage({
           kind: "verified",
           marks: toMarks(course).map((mark, position) => ({
             ...mark,
-            rounding: null,
             position,
           })),
         });
@@ -484,6 +495,10 @@ export function RunPage({
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
           fitToken={fitToken}
+          selected={selectedMark}
+          onSelect={setSelectedMark}
+          onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
+          onDelete={(index) => changeCourse(removeWaypoint(course, index))}
           picking={pickingIndex !== null}
           onPick={(latitude, longitude) => {
             if (pickingIndex === null) {

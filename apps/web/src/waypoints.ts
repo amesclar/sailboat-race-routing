@@ -3,7 +3,7 @@
 // so click, drag and delete are verified by a person in a browser; everything they *change* is
 // decided here and covered by tests.
 
-import type { Mark } from "./api";
+import type { Mark, Rounding } from "./api";
 
 export type Waypoint = {
   /** The mark's own name, as the race documents give it. */
@@ -13,9 +13,15 @@ export type Waypoint = {
   /**
    * The crew's own words about the mark — "leave to port", "tide rips here" (SCRUM-758). The GPX
    * import carries one when the file has it (SCRUM-736, `docs/gpx-import.md`); an import is not
-   * allowed to drop it.
+   * allowed to drop it. Nothing reads it but a person.
    */
   note?: string;
+  /**
+   * The side to leave the mark on — the NOR's "must be kept to port" as a value the planner can
+   * read (SCRUM-745). It is a constraint, not an annotation: a closed set rather than prose, so a
+   * routing algorithm never has to parse a sentence. Unset means the mark is rounded normally.
+   */
+  rounding?: Rounding;
 };
 
 const EARTH_RADIUS_NM = 3440.065;
@@ -52,6 +58,8 @@ export function toMarks(course: Waypoint[]): Mark[] {
     name: waypoint.name.trim() || "Mark",
     latitude: waypoint.latitude,
     longitude: waypoint.longitude,
+    // The constraint travels with the mark: a course stored from the chart keeps what the crew set.
+    rounding: waypoint.rounding ?? null,
   }));
 }
 
