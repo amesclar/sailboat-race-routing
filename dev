@@ -29,6 +29,50 @@ stamp() {
 	export APP_VERSION APP_BUILD_SHA
 }
 
+# A port something else already holds is the failure that looks like a broken app. Compose prints
+# "port is already allocated" and stops, but the browser keeps loading whichever server was there
+# first -- a host `./dev web` left running reads exactly like the container's Vite, on the tree it
+# started from (SCRUM-831). The probe binds, which is the question compose is about to ask.
+port_free() {
+	python3 - "$1" <<'PY'
+import socket
+import sys
+
+probe = socket.socket()
+probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+try:
+    probe.bind(("0.0.0.0", int(sys.argv[1])))
+except OSError:
+    sys.exit(1)
+finally:
+    probe.close()
+PY
+}
+
+# `lsof` is not on every host. Where it is, it names the process to stop instead of the port alone.
+port_holder() {
+	command -v lsof >/dev/null 2>&1 || return 0
+	lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR > 1 { print "    " $1 " (pid " $2 ")" }' | sort -u
+}
+
+require_ports() {
+	busy=""
+	for port in "$@"; do
+		port_free "$port" || busy="$busy $port"
+	done
+	[ -n "$busy" ] || return 0
+	echo "dev: port$busy already in use; nothing was started" >&2
+	for port in $busy; do
+		holder=$(port_holder "$port")
+		if [ -n "$holder" ]; then
+			printf '  %s:\n%s\n' "$port" "$holder" >&2
+		fi
+	done
+	echo "  find the holder with: lsof -nP -iTCP:<port> -sTCP:LISTEN" >&2
+	echo "  the containers this repository runs: docker compose ps" >&2
+	exit 1
+}
+
 usage() {
 	cat <<'TEXT'
 usage: ./dev <command>
@@ -212,8 +256,8 @@ case "${1:-}" in
 		node apps/web/scripts/ensure-modules.mjs
 		exec npm --prefix apps/web run dev
 		;;
-	up) stamp; exec $overlay up --build api web-dev ;;
-	watch) stamp; exec $overlay watch api web-dev ;;
+	up) require_ports 5173 8000; stamp; exec $overlay up --build api web-dev ;;
+	watch) require_ports 5173 8000; stamp; exec $overlay watch api web-dev ;;
 	verify) verify ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	stack) stamp; exec docker compose up -d --build --wait ;;

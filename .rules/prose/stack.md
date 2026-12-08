@@ -435,7 +435,12 @@ proxy without that rewrite answers every page request with a 404. Both web dev s
 before they start when `apps/web/package.json` or `package-lock.json` has changed since the last
 install, stamped at `apps/web/node_modules/.install-stamp`: a tree installed before a dependency
 change is otherwise reused, and Vite reports that as a missing PostCSS plugin rather than as a stale
-install (SCRUM-711). The API creates the folder its
+install (SCRUM-711). A tree that keeps its stamp but has lost `@tailwindcss/postcss` is reinstalled
+too, because a pruned install keeps the stamp a complete one wrote, and the same message came back
+with the guard claiming the tree was current (SCRUM-831). `./dev up` also checks 5173 and 8000 before
+it starts and names the process holding either port: a host `./dev web` left running answers on the
+container's port from its own tree, so the page that loads is not the one the container built, and
+compose's `port is already allocated` is the only sign of it (SCRUM-831). The API creates the folder its
 SQLite URL names (`./data/app.db`): SQLite creates the file and not the directory, so a fresh
 checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
 an image, which is why it is the slow one. Every compose stack mounts the checkout read-only at
