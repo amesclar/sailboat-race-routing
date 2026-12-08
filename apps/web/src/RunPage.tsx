@@ -39,13 +39,16 @@ import { DuplicateCourse } from "./DuplicateCourse";
 import { CourseMap } from "./CourseMap";
 import { GpxImport, type ImportMode } from "./GpxImport";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
+import { PlanPrint } from "./PlanPrint";
 import { PlanTimeline } from "./PlanTimeline";
+import { type CaptureChart, type ChartPicture, sailChanges } from "./printing";
 import { boatAt, ribbonAt, timelineOf } from "./timeline";
 import {
   type ChartBaseId,
   type ChartOverlayId,
   DEFAULT_CHART,
   DEFAULT_OVERLAYS,
+  chartPrintable,
 } from "./chartSources";
 import { CoursePanel } from "./CoursePanel";
 import { IntakePanel, type PickedPoint } from "./IntakePanel";
@@ -144,6 +147,11 @@ export function RunPage({
   // The minute the time cursor names, in seconds from the plan's start (SCRUM-843). A plan puts the
   // boat on the start mark; nothing on the page moves it but the slider and its two buttons.
   const [cursor, setCursor] = useState<number | null>(null);
+  // The printed plan (SCRUM-830): the chart's capture is asked for at the moment of printing, and
+  // the print view exists only while the browser's print dialog is up.
+  const capture = useRef<CaptureChart | null>(null);
+  const [picture, setPicture] = useState<ChartPicture | null>(null);
+  const [printing, setPrinting] = useState(false);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A failed fetch says so beside the control that started it (SCRUM-844): the page's own banner
@@ -554,6 +562,29 @@ export function RunPage({
     () => (cursor === null ? [] : ribbonAt(readings, cursor)),
     [readings, cursor],
   );
+  // The legs where the sail changes, for the printed picture and its list.
+  const printChanges = useMemo(() => sailChanges(readings), [readings]);
+
+  /**
+   * Print the plan: take the chart's picture now, mount the print view, and let the browser's own
+   * dialog do the rest. A chart licensed for display only is not captured, and the print says why.
+   */
+  const printPlan = () => {
+    setPicture(chartPrintable(chart).printable ? (capture.current?.() ?? null) : null);
+    setPrinting(true);
+  };
+
+  // The view must be in the document before the dialog opens, so it is printed from the effect that
+  // follows the render. `afterprint` is the browser saying the dialog has closed: the copy goes then.
+  useEffect(() => {
+    if (!printing) {
+      return;
+    }
+    window.print();
+    const done = () => setPrinting(false);
+    window.addEventListener("afterprint", done);
+    return () => window.removeEventListener("afterprint", done);
+  }, [printing]);
 
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
   // The glyph legend names where the plan's sampled wind and current came from, and only the
@@ -571,7 +602,7 @@ export function RunPage({
   return (
     <>
       {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
-      <div className="fixed inset-0 z-0" role="group" aria-label="Course chart">
+      <div className="fixed inset-0 z-0 print:hidden" role="group" aria-label="Course chart">
         <CourseMap
           course={course}
           chart={chart}
@@ -581,6 +612,8 @@ export function RunPage({
           fitToken={fitToken}
           boat={boat}
           ribbon={ribbon}
+          captureRef={capture}
+          sailChanges={printChanges}
           selected={selectedMark}
           onSelect={setSelectedMark}
           onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
@@ -967,7 +1000,7 @@ export function RunPage({
       */}
       <aside
         id="route-panels"
-        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex w-[min(30rem,46vw)] flex-col gap-4 overflow-y-auto border-l border-hairline bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] ${drawerOpen ? "visible translate-x-0" : "invisible translate-x-full"}`}
+        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex w-[min(30rem,46vw)] flex-col gap-4 overflow-y-auto border-l border-hairline bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] print:hidden ${drawerOpen ? "visible translate-x-0" : "invisible translate-x-full"}`}
         aria-label="Schedule"
         data-testid="drawer"
         inert={!drawerOpen}
@@ -994,6 +1027,7 @@ export function RunPage({
             marginPercent={conditions.marginPercent}
             exporting={busy}
             onExport={(format) => void exportPlan(format)}
+            onPrint={printPlan}
           />
         ) : (
           <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
@@ -1002,6 +1036,24 @@ export function RunPage({
           </p>
         )}
       </aside>
+
+      {/* The paper copy, mounted only while printing (SCRUM-830). */}
+      {printing && plan !== null ? (
+        <PlanPrint
+          legName={leg?.name ?? "the leg"}
+          boatName={boats.find((candidate) => candidate.id === boatId)?.name ?? null}
+          plan={plan}
+          polar={polar}
+          course={course}
+          readings={readings}
+          picture={picture}
+          chart={chart}
+          overlays={overlays}
+          units={units}
+          conditionsNote={fetched?.note ?? null}
+          marginPercent={conditions.marginPercent}
+        />
+      ) : null}
     </>
   );
 }

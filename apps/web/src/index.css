@@ -59,3 +59,41 @@
     line-height: 1.5;
   }
 }
+
+/* Paper (SCRUM-830). The app is a fixed, dark, one-viewport surface, which a printer renders as a
+   single clipped dark page. In print it becomes normal flow: the print view's own white sheet, the
+   tokens reduced to ink so the schedule's tables read on paper, and no controls — the print is a
+   copy, and a button has no place in it. Unlayered rules win over `@layer base`, which is why these
+   need no `!important` to undo the tokens. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+  }
+
+  #root,
+  #root * {
+    background: transparent !important;
+    color: #111 !important;
+    border-color: #9a9a9a !important;
+  }
+
+  #root img {
+    background: #fff !important;
+  }
+
+  #root button {
+    display: none !important;
+  }
+}

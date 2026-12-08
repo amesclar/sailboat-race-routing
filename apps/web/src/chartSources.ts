@@ -57,6 +57,13 @@ export interface ChartBase {
   source: ChartSource | null;
   /** Set where a row exists but MapLibre cannot request it yet (SCRUM-712). */
   unavailable?: Unavailable;
+  /**
+   * False where the service's terms cover display and not a stored copy (SCRUM-830). A printed plan
+   * is a copy, so the two imagery rows cannot be captured into it; absent means printable.
+   */
+  printable?: boolean;
+  /** Why a row may be shown but not printed, in the service's own terms. */
+  printReason?: string;
 }
 
 export interface ChartOverlayRow {
@@ -140,6 +147,9 @@ export const CHART_BASES: readonly ChartBase[] = [
     credit: ESRI_ATTRIBUTION,
     coverage: "Imagery, not a survey: newer than the chart under it, with no edition or date.",
     source: { kind: "xyz", url: ESRI_TILE_URL, maxzoom: 19 },
+    printable: false,
+    printReason:
+      "Esri's basemap terms cover a live display, not a stored or printed copy (SCRUM-830).",
   },
   {
     id: "google_satellite",
@@ -148,6 +158,9 @@ export const CHART_BASES: readonly ChartBase[] = [
     coverage: "Imagery, not a survey: newer than the chart under it, with no edition or date.",
     // The template is the session's, not a constant: `chartStyle` takes it as an argument.
     source: { kind: "xyz", url: "", maxzoom: 21 },
+    printable: false,
+    printReason:
+      "Google's terms do not allow its tiles to be stored or printed outside a live Google map (SCRUM-830).",
   },
   {
     id: "no_chart",
@@ -302,6 +315,21 @@ export function chartStyle(
     } as (typeof layers)[number]);
   }
   return { version: 8, sources, layers } as unknown as StyleSpecification;
+}
+
+/**
+ * Whether the chosen chart may be captured into a printed plan (SCRUM-830).
+ *
+ * The print is a copy, not a display, so a row whose terms stop at display is refused by name rather
+ * than printed and hoped over. Every row without `printable: false` is licensed for it: NOAA, CHS,
+ * Seamap and the plain water.
+ */
+export function chartPrintable(id: ChartBaseId): { printable: boolean; reason: string | null } {
+  const base = chartBase(id);
+  if (base.printable === false) {
+    return { printable: false, reason: base.printReason ?? `${base.label} may not be printed.` };
+  }
+  return { printable: true, reason: null };
 }
 
 /** Every credit the selection owes, each once, ending with the notice the licence asks for. */

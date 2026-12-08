@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -181,6 +181,28 @@ describe("RunPage", () => {
 
     // Every number in the readout came with the plan: a scrub is arithmetic, not a fetch.
     expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
+  it("prints the plan with its tables, and drops the copy when the dialog closes", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("print-plan"));
+
+    expect(print).toHaveBeenCalledTimes(1);
+    const view = await screen.findByTestId("print-plan-view");
+    expect(within(view).getByTestId("print-marks")).toHaveTextContent("Peapod Rocks");
+    expect(within(view).getByTestId("print-sail-changes")).toHaveTextContent("Genoa 2");
+    // jsdom draws no map, so the copy says the picture is missing instead of printing a blank one.
+    expect(within(view).getByTestId("print-picture-missing")).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    expect(screen.queryByTestId("print-plan-view")).toBeNull();
   });
 
   it("says a planned route is a suggestion, not a navigation instruction", async () => {

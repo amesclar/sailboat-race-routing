@@ -47,6 +47,32 @@ With a plan on screen the run page shows the sentence in `apps/web/src/navigatio
 the same plan and the GPX description carries the shorter line, with no paragraph and no line
 breaks. Both wordings and why they differ are [navigation-notice.md](navigation-notice.md).
 
+## SCRUM-830 — the printed plan
+
+Plan a leg, open **Panels**, and press **Print the plan (map and tables)** in the schedule. In the
+browser's print preview:
+
+1. **The copy.** A title with the leg, the start and arrival times, the distance and the duration; the
+   not-for-navigation sentence; then the chart picture, the sail-change list, the marks table and the
+   schedule's tables. No app header, footer, drawer, buttons or timeline bar.
+2. **The picture.** The chart is the one on screen, with the track line, each mark's frame inside its
+   shape (circle, square with P or S, diamond for a comment), a chip naming each sail change, and the
+   wind/current glyphs when **Weather glyphs** is on. The figure's caption carries the base's credit
+   and "Not for navigation".
+3. **The marks land on the water they mark.** The overlays are projected at capture time: pan or zoom
+   before printing and they follow; if they do not, the projection, not the map, is wrong.
+4. **Page breaks.** The picture keeps a page to itself and the tables follow; the marks table starts a
+   fresh page. Import the 20-mark `round-whidbey` course, plan it and print: all 20 marks are listed
+   and nothing is clipped at the paper's edge.
+5. **A chart that may not be printed.** Choose **Esri Satellite** (or Google where enabled) and print
+   again: there is no picture, the copy says in the service's own terms why, and the tables still
+   print. Switch back to **NOAA** and the picture returns.
+6. **The screen afterwards.** Close the dialog: the page is where it was, and a second print still
+   works.
+
+Only the browser can judge the capture, the overlay positions and the page breaks. The copy's
+numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web/src/printing.test.ts`.
+
 ## SCRUM-843 — the time cursor
 
 Plan a leg (the sample course is enough) and the bar appears at the chart's lower left: a **Time**

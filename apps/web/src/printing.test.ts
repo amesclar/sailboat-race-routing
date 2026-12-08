@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+
+import { constraintLabel, markRows, sailChanges } from "./printing";
+import { timelineOf } from "./timeline";
+import { sampleCourse, type Waypoint } from "./waypoints";
+
+const COURSE = sampleCourse();
+
+const PLAN = {
+  course_kind: "verified",
+  distance_nm: 12.4,
+  duration_seconds: 4600,
+  arrived_at: "2026-11-07T11:16:40Z",
+  warnings: [],
+  legs: [
+    {
+      index: 1,
+      from_waypoint: "WP01",
+      to_waypoint: "WP02",
+      from_mark: "Start",
+      to_mark: "Peapod Rocks",
+      bearing_deg: 312,
+      distance_nm: 6.2,
+      twa_deg: 102,
+      tws_knots: 12,
+      wind_from_deg: 205,
+      current_set_deg: 14,
+      current_drift_knots: 0.58,
+      boat_speed_knots: 7.9,
+      ground_speed_knots: 8.2,
+      sail: "Spinnaker light",
+      outside_range: false,
+      started_at: "2026-11-07T10:00:00Z",
+      arrived_at: "2026-11-07T10:45:00Z",
+      warnings: [],
+    },
+    {
+      index: 2,
+      from_waypoint: "WP02",
+      to_waypoint: "WP03",
+      from_mark: "Peapod Rocks",
+      to_mark: "Finish",
+      bearing_deg: 140,
+      distance_nm: 6.2,
+      twa_deg: 70,
+      tws_knots: 12,
+      wind_from_deg: 212,
+      current_set_deg: 20,
+      current_drift_knots: 0.82,
+      boat_speed_knots: 6.9,
+      ground_speed_knots: 7.1,
+      sail: "Genoa 2",
+      outside_range: false,
+      started_at: "2026-11-07T10:45:00Z",
+      arrived_at: "2026-11-07T11:16:40Z",
+      warnings: [],
+    },
+    {
+      index: 3,
+      from_waypoint: "WP03",
+      to_waypoint: "WP03",
+      from_mark: "Finish",
+      to_mark: "Finish",
+      bearing_deg: 0,
+      distance_nm: 0.1,
+      twa_deg: 70,
+      tws_knots: 12,
+      wind_from_deg: 212,
+      current_set_deg: 20,
+      current_drift_knots: 0.82,
+      boat_speed_knots: 6.9,
+      ground_speed_knots: 7.1,
+      sail: "Genoa 2",
+      outside_range: false,
+      started_at: "2026-11-07T11:16:40Z",
+      arrived_at: "2026-11-07T11:20:00Z",
+      warnings: [],
+    },
+  ],
+};
+
+describe("what the printed plan reads", () => {
+  it("lists a sail change at the leg that starts with the new sail, and only there", () => {
+    const readings = timelineOf(PLAN, COURSE);
+    const changes = sailChanges(readings);
+
+    // The first leg's sail is what the plan starts with; the identical third leg is not a change.
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({
+      waypoint: "WP02",
+      mark: "Peapod Rocks",
+      sail: "Genoa 2",
+      from: 2700,
+    });
+    // The change is drawn where the leg it starts is drawn, on the plan's own mileage.
+    expect(changes[0]?.latitude).toBeCloseTo(readings[1].latitude, 6);
+    expect(changes[0]?.longitude).toBeCloseTo(readings[1].longitude, 6);
+    expect(sailChanges([])).toEqual([]);
+  });
+
+  it("reads a constraint in the chart key's words", () => {
+    expect(constraintLabel("port")).toBe("Keep to port");
+    expect(constraintLabel("starboard")).toBe("Keep to starboard");
+    expect(constraintLabel("none")).toBe("—");
+    expect(constraintLabel(undefined)).toBe("—");
+  });
+
+  it("lists every mark with its frame, position, constraint and comment", () => {
+    const course: Waypoint[] = [
+      { name: "Start", latitude: 47.28, longitude: -122.44, rounding: "port" },
+      { name: "Peapod Rocks", latitude: 47.34123, longitude: -122.51274, note: "  tide rips  " },
+      { name: "Finish", latitude: 47.31, longitude: -122.39, rounding: "starboard", note: "gate" },
+    ];
+
+    expect(markRows(course)).toEqual([
+      {
+        frame: "WP01",
+        name: "Start",
+        latitude: "47.28000",
+        longitude: "-122.44000",
+        constraint: "Keep to port",
+        note: "",
+      },
+      {
+        frame: "WP02",
+        name: "Peapod Rocks",
+        latitude: "47.34123",
+        longitude: "-122.51274",
+        constraint: "—",
+        note: "tide rips",
+      },
+      {
+        frame: "WP03",
+        name: "Finish",
+        latitude: "47.31000",
+        longitude: "-122.39000",
+        constraint: "Keep to starboard",
+        note: "gate",
+      },
+    ]);
+  });
+
+  it("numbers the frames as the chart and the exports do", () => {
+    const course = Array.from({ length: 20 }, (_, index) => ({
+      name: `Mark ${index + 1}`,
+      latitude: 47.28 + index / 1000,
+      longitude: -122.44 - index / 1000,
+    }));
+
+    const rows = markRows(course);
+
+    expect(rows).toHaveLength(20);
+    expect(rows[0]?.frame).toBe("WP01");
+    expect(rows[19]?.frame).toBe("WP20");
+  });
+});

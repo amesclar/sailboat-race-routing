@@ -1,0 +1,246 @@
+// The plan on paper (SCRUM-830): the chart as one picture — the track, the marks with their symbols,
+// the sail changes and the weather the plan sampled — then the per-mark list and the schedule's own
+// tables. It is mounted only while printing, so the screen never carries a second copy of the plan.
+//
+// The picture is the chart canvas, which holds the chart and the track line; the marks, the sail
+// changes and the weather glyphs are DOM markers over it, so they travel separately as fractions of
+// the picture and are drawn over the image here. A chart whose terms stop at display (Esri, Google)
+// is refused by name rather than captured — the print is a copy, not a display.
+
+import type { Plan, PolarSet } from "./api";
+import {
+  type ChartBaseId,
+  type ChartOverlayId,
+  chartCredits,
+  chartPrintable,
+} from "./chartSources";
+import { clock, dateOf, elapsed } from "./format";
+import type { SymbolShape } from "./markSymbol";
+import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
+import type { ChartPicture } from "./printing";
+import { type MarkRow, markRows, sailChanges } from "./printing";
+import { Schedule } from "./Schedule";
+import { type Reading, instantOf } from "./timeline";
+import { type Units, formatDistance } from "./units";
+import type { Waypoint } from "./waypoints";
+
+/** The mark's shape on paper: the same three flavours the chart uses, in ink rather than colour. */
+const SHAPES: Record<SymbolShape, string> = {
+  circle: "rounded-full",
+  square: "rounded-[0.1rem]",
+  diamond: "rotate-45 rounded-[0.08rem]",
+};
+
+function MarkSymbol({
+  frame,
+  shape,
+  side,
+}: {
+  frame: string;
+  shape: SymbolShape;
+  side: string;
+}) {
+  return (
+    <span
+      className={`inline-flex h-5 w-5 items-center justify-center border border-black bg-white text-[0.4rem] font-bold ${SHAPES[shape]}`}
+    >
+      <span className={shape === "diamond" ? "-rotate-45" : undefined}>
+        {frame}
+        {side === "" ? null : <sup>{side}</sup>}
+      </span>
+    </span>
+  );
+}
+
+function MarkTable({ rows }: { rows: MarkRow[] }) {
+  return (
+    <table className="w-full border-collapse text-[0.7rem]" data-testid="print-marks">
+      <thead>
+        <tr>
+          <th className="border border-black px-1 py-[0.15rem] text-left">Mark</th>
+          <th className="border border-black px-1 py-[0.15rem] text-left">Name</th>
+          <th className="border border-black px-1 py-[0.15rem] text-left">Latitude</th>
+          <th className="border border-black px-1 py-[0.15rem] text-left">Longitude</th>
+          <th className="border border-black px-1 py-[0.15rem] text-left">Constraint</th>
+          <th className="border border-black px-1 py-[0.15rem] text-left">Comment</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.frame}>
+            <td className="border border-black px-1 py-[0.1rem] tabular-nums">{row.frame}</td>
+            <td className="border border-black px-1 py-[0.1rem]">{row.name}</td>
+            <td className="border border-black px-1 py-[0.1rem] tabular-nums">{row.latitude}</td>
+            <td className="border border-black px-1 py-[0.1rem] tabular-nums">{row.longitude}</td>
+            <td className="border border-black px-1 py-[0.1rem]">{row.constraint}</td>
+            <td className="border border-black px-1 py-[0.1rem]">{row.note}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function PlanPrint({
+  legName,
+  boatName,
+  plan,
+  polar,
+  course,
+  readings,
+  picture,
+  chart,
+  overlays,
+  units,
+  conditionsNote = null,
+  marginPercent,
+}: {
+  /** The leg's name, as the page names it above the schedule. */
+  legName: string;
+  boatName: string | null;
+  plan: Plan;
+  polar: PolarSet | null;
+  course: readonly Waypoint[];
+  /** The plan's legs as the cursor reads them: the sail-change list comes from here. */
+  readings: readonly Reading[];
+  /** The chart's capture, or nothing when it could not be taken. */
+  picture: ChartPicture | null;
+  chart: ChartBaseId;
+  overlays: readonly ChartOverlayId[];
+  units: Units;
+  conditionsNote?: string | null;
+  marginPercent: string;
+}) {
+  const start = instantOf(plan, 0);
+  const changes = sailChanges(readings);
+  const licence = chartPrintable(chart);
+  // The image and its overlays are the chart on screen; a chart licensed for display only is not
+  // captured at all, and the reason takes its place.
+  const drawn = licence.printable ? picture : null;
+  const rows = markRows(course);
+
+  return (
+    <section className="hidden bg-white text-black print:block" data-testid="print-plan-view">
+      <header className="mb-3 border-b border-black pb-2">
+        <h1 className="m-0 text-[1.3rem]">Route plan — {legName}</h1>
+        <p className="m-0 mt-1 text-[0.75rem]">
+          Start {start ? `${clock(start)} on ${dateOf(start)}` : "—"} · arrive{" "}
+          {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)} ·{" "}
+          {formatDistance(plan.distance_nm, units.distance)} · {elapsed(plan.duration_seconds)}
+        </p>
+        <p className="m-0 mt-1 text-[0.75rem]">
+          {boatName ?? "Boat not named"} ·{" "}
+          {polar
+            ? `${polar.name} (${polar.confidence === "measured" ? "measured" : "not verified"})`
+            : "No polar named"}{" "}
+          · {conditionsNote ? `Conditions: ${conditionsNote}` : "Conditions: hand-entered"}
+        </p>
+      </header>
+
+      <p className="m-0 mb-2 border border-black px-2 py-1 text-[0.7rem]" data-testid="print-notice">
+        {PLAN_IS_NOT_NAVIGATION}
+      </p>
+
+      <section className="break-after-page" aria-label="The chart">
+        <h2 className="mt-0 mb-1 text-[1rem]">The chart</h2>
+        {drawn === null ? (
+          <p className="m-0 max-w-[40rem] text-[0.75rem]" data-testid="print-picture-missing">
+            {licence.reason ??
+              "The chart could not be captured. Show the course on the chart and print again."}
+          </p>
+        ) : (
+          <figure className="m-0">
+            <div className="relative w-full" data-testid="print-picture">
+              <img
+                className="block h-auto w-full"
+                src={drawn.image}
+                alt={`The planned track on the chart, from ${course[0]?.name ?? "the start"} to ${
+                  course[course.length - 1]?.name ?? "the finish"
+                }`}
+              />
+              {drawn.glyphs.map((glyph, index) => (
+                <span
+                  className="absolute -translate-x-1/2 -translate-y-1/2 [&>svg]:h-6 [&>svg]:w-6"
+                  key={`glyph-${index}`}
+                  style={{ left: `${glyph.x * 100}%`, top: `${glyph.y * 100}%` }}
+                  // The glyph is the chart's own SVG: the same drawing wherever it appears.
+                  dangerouslySetInnerHTML={{ __html: glyph.svg }}
+                />
+              ))}
+              {drawn.sails.map((sail, index) => (
+                <span
+                  className="absolute -translate-x-1/2 -translate-y-[160%]"
+                  key={`sail-${index}`}
+                  style={{ left: `${sail.x * 100}%`, top: `${sail.y * 100}%` }}
+                >
+                  <span className="whitespace-nowrap border border-black bg-white px-[0.15rem] text-[0.45rem]">
+                    ▾ {sail.sail}
+                  </span>
+                </span>
+              ))}
+              {drawn.marks.map((mark) => (
+                <span
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  key={mark.frame}
+                  style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%` }}
+                  title={`${mark.frame} ${mark.name}`}
+                >
+                  <MarkSymbol frame={mark.frame} shape={mark.shape} side={mark.side} />
+                </span>
+              ))}
+            </div>
+            <figcaption className="mt-1 text-[0.6rem]">
+              {chartCredits(chart, overlays)}. The wind and current glyphs are the plan's own sampled
+              readings.
+            </figcaption>
+          </figure>
+        )}
+
+        <h3 className="mt-2 mb-1 text-[0.85rem]">Sail changes</h3>
+        {changes.length === 0 ? (
+          <p className="m-0 text-[0.7rem]">One sail for the whole leg.</p>
+        ) : (
+          <table className="w-full border-collapse text-[0.7rem]" data-testid="print-sail-changes">
+            <thead>
+              <tr>
+                <th className="border border-black px-1 py-[0.15rem] text-left">At</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Mark</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Time</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Sail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {changes.map((change, index) => (
+                <tr key={`${change.waypoint}-${index}`}>
+                  <td className="border border-black px-1 py-[0.1rem] tabular-nums">{change.waypoint}</td>
+                  <td className="border border-black px-1 py-[0.1rem]">{change.mark}</td>
+                  <td className="border border-black px-1 py-[0.1rem] tabular-nums">
+                    {clock(instantOf(plan, change.from) ?? plan.arrived_at)}
+                  </td>
+                  <td className="border border-black px-1 py-[0.1rem]">{change.sail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="break-before-page" aria-label="The marks">
+        <h2 className="mt-0 mb-1 text-[1rem]">Marks</h2>
+        <MarkTable rows={rows} />
+      </section>
+
+      <section className="break-before-page" aria-label="The plan's tables">
+        <h2 className="mt-0 mb-1 text-[1rem]">The plan</h2>
+        <Schedule
+          plan={plan}
+          polar={polar}
+          units={units}
+          conditionsNote={conditionsNote}
+          marginPercent={marginPercent}
+          onExport={() => undefined}
+        />
+      </section>
+    </section>
+  );
+}

@@ -1,0 +1,63 @@
+# The printed plan
+
+A print-only copy of the plan (SCRUM-830): the chart as one picture — the track, every mark with its
+symbol, the sail changes and the weather glyphs — followed by a per-mark list and the schedule's own
+tables. The control is **Print the plan (map and tables)** in the drawer, beside the three exports; it
+is `apps/web/src/PlanPrint.tsx`, and what the copy reads is decided in `apps/web/src/printing.ts`.
+
+The PDF export is unchanged and remains all tables: this is the browser's print, for a crew that wants
+the picture on paper. Nothing new is served, and the print is a file the crew saves, not a delivery.
+
+## What the copy carries
+
+| Part | Where it comes from |
+| --- | --- |
+| The chart picture | The live MapLibre canvas, captured at the moment of printing |
+| The marks on it | The chart's own markers, projected to fractions of the picture |
+| The sail changes | The plan's legs where the sail differs from the leg before |
+| The weather glyphs | The chart's own SVG, placed where the plan sampled wind and current |
+| The marks table | `markRows(course)`: frame, name, five-decimal position, constraint, comment |
+| The plan's numbers | The `Schedule` component itself, so the paper and the screen cannot disagree |
+
+The marks, sail changes and glyphs are DOM markers over the canvas, not layers in it, so the canvas
+alone would print a track on a chart with nothing on it. The capture therefore returns the image plus
+each marker's position as a fraction of the picture's width and height, and the print view draws them
+back over the image at any size. The canvas is created with `preserveDrawingBuffer`, because a copy
+taken after the browser has cleared the drawing buffer can come back empty.
+
+The picture's resolution is the canvas's own: its CSS size times the device pixel ratio. On a typical
+laptop screen that is about 2 400 px across, which at A4's printable width is roughly 300 dpi — a
+screen capture, not a re-render at a print DPI.
+
+## The base it may use
+
+A print is a **copy**, not a display, and the two are licensed differently. The rows this app may
+capture are the ones it licenses for redistribution — NOAA, CHS, Open Waters Seamap (with
+OpenStreetMap) and the plain water — and each carries its own credit line, which the figure prints
+with the account's own "Not for navigation" notice.
+
+Esri's basemap terms cover a live display and Google's terms do not allow its tiles to be stored or
+printed outside a live Google map, so those two rows are marked `printable: false` in
+`apps/web/src/chartSources.ts`, with the reason in the service's own terms. `chartPrintable` reads
+that flag; printing on one of them is not attempted, and the copy says why in place of the picture.
+The tables still print: the refusal is about the image, not the plan.
+
+## What it does not do
+
+- **No print-resolution re-render.** The picture is the canvas at its own size, captured once.
+- **No server-side map.** The API's PDF stays tables; drawing and licensing tiles server-side is not
+  part of this change.
+- **No page-size control.** The browser's print dialog owns paper size, margins and headers.
+- **No vector chart export** and no change to the GPX or CSV.
+- **No new mark list on screen.** SCRUM-819 removed it; it returns here because a print is the one
+  place it can be read without the map.
+
+## Checking it
+
+`apps/web/src/printing.test.ts` proves the sail-change rule, the constraint wording and the mark
+list, including a 20-mark course. `apps/web/src/PlanPrint.test.tsx` proves the copy's numbers, the
+picture and its overlays, the refusal for Esri, and the missing-picture case.
+`apps/web/src/RunPage.test.tsx` proves the button prints once and the copy leaves the document when
+the dialog closes. `apps/web/src/chartSources.test.ts` holds the two unprintable rows. What only a
+person's eyes settle — whether the marks land on their marks, whether the page breaks fall between the
+picture and the tables — is in [manual-checks.md](manual-checks.md), under SCRUM-830.

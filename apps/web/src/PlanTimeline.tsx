@@ -45,7 +45,7 @@ export function PlanTimeline({
 
   return (
     <section
-      className="fixed bottom-[0.9rem] left-[0.9rem] z-[2] flex w-[min(34rem,calc(100vw-1.8rem))] flex-col gap-[0.4rem] rounded-xl border border-hairline bg-chart-list px-4 py-3 text-[0.8rem]"
+      className="fixed bottom-[0.9rem] left-[0.9rem] z-[2] flex w-[min(34rem,calc(100vw-1.8rem))] flex-col gap-[0.4rem] rounded-xl border border-hairline bg-chart-list px-4 py-3 text-[0.8rem] print:hidden"
       aria-label="Time cursor"
       data-testid="plan-timeline"
     >
