@@ -455,6 +455,18 @@ per-leg warnings and the GPX, CSV and PDF exports live in the results drawer, wh
 as it closes the modal; the modal and the drawer are never open together. One body still feeds both
 surfaces and all three files: the page owns it, and the exports post what produced the table.
 
+The route the crew drew is checked before it leaves the page: `POST /v1/legs/<leg>/validation`
+takes the stored course's id and the marks on screen and answers with findings, each at the position
+it is about (SCRUM-659). The `Route check` panel lists every blocking finding before every warning,
+with the API's code and words, and a row flies the chart to its marker. The drawn line is repainted
+where the findings are — red for a blocked stretch, amber for a warned one — and a blocking finding
+wins a stretch that carries both. The check is a press, not a background request, because the API
+needs a confirmed course to name; an edit clears the id and the findings with it. A report whose
+`checked_against` is null does not read as clear: the panel prints the API's own sentence about land
+that was not checked. The order, colours, verdicts and segment mapping are pure and tested
+(`validation.ts`); the markers, the painted line and the flight are the browser's check
+(`docs/manual-checks.md`).
+
 The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); **Add boat** opens
 the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,
 because a schedule belongs to the boat it was made for.

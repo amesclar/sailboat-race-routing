@@ -1,0 +1,153 @@
+// The route check's list, over the chart and beside it (SCRUM-659). One row per finding, blocking
+// ones first, each naming its code and its message in the API's own words; a row selects the marker
+// on the chart and centres it, which is the one thing here that needs the canvas.
+//
+// The panel is the reason a route is never called "clear" by omission: with `checked_against: null`
+// it prints the API's sentence about land that was not checked, instead of an empty list of problems.
+
+import {
+  FINDING_STYLE,
+  type ValidationFinding,
+  type ValidationReport,
+  findingsOf,
+  uncheckedNote,
+  verdictLine,
+  verdictOf,
+} from "./validation";
+
+export function ValidationPanel({
+  report,
+  error = null,
+  busy = false,
+  canCheck,
+  selected = null,
+  onCheck,
+  onSelect,
+}: {
+  /** The last answer, or none before the first check and after a course change. */
+  report: ValidationReport | null;
+  /** Why the check could not be made, in the API's own words. */
+  error?: string | null;
+  /** True while the request is out. */
+  busy?: boolean;
+  /** Whether there is a stored course on screen for the check to name. */
+  canCheck: boolean;
+  /** The finding whose marker is selected, as an index into the panel's own order. */
+  selected?: number | null;
+  onCheck: () => void;
+  onSelect: (finding: ValidationFinding, index: number) => void;
+}) {
+  const findings = report === null ? [] : findingsOf(report);
+  const note = report === null ? null : uncheckedNote(report);
+  const verdict = report === null ? null : verdictOf(report);
+
+  return (
+    <section
+      className="fixed top-[9.5rem] left-[0.9rem] z-[2] flex max-h-[calc(100vh-16rem)] w-[min(22rem,calc(100vw-1.8rem))] flex-col gap-[0.45rem] overflow-y-auto rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] print:hidden"
+      aria-label="Route check"
+      data-testid="route-check"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="m-0 text-sm font-bold">Route check</h2>
+        <button
+          type="button"
+          className="cursor-pointer rounded-[0.35rem] border border-accent bg-transparent px-[0.5rem] py-[0.1rem] font-[inherit] text-[0.7rem] text-accent disabled:cursor-default disabled:opacity-50"
+          disabled={!canCheck || busy}
+          onClick={onCheck}
+          data-testid="check-route"
+        >
+          {report === null ? "Check" : "Check again"}
+        </button>
+      </div>
+
+      {canCheck ? null : (
+        <p className="m-0 text-[0.72rem] text-muted" data-testid="route-check-needed">
+          Plan a leg, or choose a stored course, before the route can be checked.
+        </p>
+      )}
+
+      {busy ? (
+        <p className="m-0 text-[0.72rem] text-muted" data-testid="route-check-busy">
+          Checking the route…
+        </p>
+      ) : null}
+
+      {error === null ? null : (
+        <p
+          className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-2 py-1 text-[0.72rem] text-alert-ink"
+          role="alert"
+          data-testid="route-check-error"
+        >
+          {error}
+        </p>
+      )}
+
+      {report === null || busy ? null : (
+        <>
+          <p
+            className={
+              verdict === "clear"
+                ? "m-0 font-bold text-good"
+                : verdict === "blocked"
+                  ? "m-0 font-bold text-alert-ink"
+                  : "m-0 font-bold text-warn-ink"
+            }
+            data-testid="route-check-verdict"
+          >
+            {verdictLine(report)}
+          </p>
+
+          {note === null ? null : (
+            <p className="m-0 text-[0.7rem] text-warn-ink" data-testid="route-check-not-checked">
+              {note}
+            </p>
+          )}
+
+          {report.checked_against === null ? null : (
+            <p className="m-0 text-[0.68rem] text-muted" data-testid="route-check-against">
+              Checked against {report.checked_against.source}.
+            </p>
+          )}
+
+          {findings.length === 0 ? (
+            // A report that did not look at land has nothing to list and is not clear either: the
+            // sentence above is the whole answer, so no "no problems" line is added under it.
+            note === null ? (
+              <p className="m-0 text-[0.72rem] text-muted" data-testid="route-check-clear">
+                No blocking findings and no warnings.
+              </p>
+            ) : null
+          ) : (
+            <ol className="m-0 flex list-none flex-col gap-[0.3rem] p-0">
+              {findings.map((finding, index) => {
+                const style = FINDING_STYLE[finding.level];
+                return (
+                  <li key={`${finding.code}-${index}`}>
+                    <button
+                      type="button"
+                      className={`flex w-full cursor-pointer flex-col items-start gap-[0.1rem] rounded-lg border bg-sea px-2 py-[0.35rem] text-left font-[inherit] text-ink ${
+                        index === selected ? "ring-2 ring-accent" : ""
+                      } ${finding.level === "blocking" ? "border-alert-edge" : "border-warn-edge"}`}
+                      aria-pressed={index === selected}
+                      onClick={() => onSelect(finding, index)}
+                      data-testid={`finding-${index}`}
+                    >
+                      <span className="flex items-center gap-[0.35rem]">
+                        <span className={`border px-[0.3rem] text-[0.62rem] font-bold ${style.marker}`}>
+                          {style.label}
+                        </span>
+                        <code className="text-[0.66rem] text-muted">{finding.code}</code>
+                        <span className="text-[0.66rem] text-muted">{finding.subject}</span>
+                      </span>
+                      <span className="text-[0.72rem]">{finding.message}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

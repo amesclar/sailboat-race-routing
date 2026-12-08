@@ -1,0 +1,141 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { ValidationPanel } from "./ValidationPanel";
+import { NOT_CHECKED_SENTENCE, type ValidationReport } from "./validation";
+
+const BLOCKING = {
+  level: "blocking" as const,
+  code: "land",
+  message: "the route crosses Alcatraz Island",
+  latitude: 37.8267,
+  longitude: -122.423,
+  subject: "Alcatraz Island",
+};
+
+const WARNING = {
+  level: "warning" as const,
+  code: "shoal",
+  message: "the route passes over a shoal 3.2 m deep",
+  latitude: 37.821,
+  longitude: -122.41,
+  subject: "shoal 3.2 m",
+};
+
+const REPORT: ValidationReport = {
+  course_id: 11,
+  ok: false,
+  positions: 3,
+  blocking: [BLOCKING],
+  warnings: [WARNING],
+  checked_against: { source: "the recorded San Francisco Bay chart", retrieved_at: "2026-12-02T00:00:00Z" },
+};
+
+const UNCHECKED: ValidationReport = {
+  ...REPORT,
+  ok: true,
+  blocking: [],
+  warnings: [
+    {
+      level: "warning",
+      code: "land_not_checked",
+      message: NOT_CHECKED_SENTENCE,
+      latitude: 37.8,
+      longitude: -122.4,
+      subject: "route",
+    },
+  ],
+  checked_against: null,
+};
+
+describe("ValidationPanel", () => {
+  it("lists blocking before warning, each with its code and message", () => {
+    render(
+      <ValidationPanel report={REPORT} canCheck onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+
+    const panel = screen.getByTestId("route-check");
+    expect(panel).toHaveTextContent("1 blocking finding, 1 warning");
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("Blocking");
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("land");
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("the route crosses Alcatraz Island");
+    expect(screen.getByTestId("finding-1")).toHaveTextContent("Warning");
+    expect(screen.getByTestId("finding-1")).toHaveTextContent("shoal");
+    expect(screen.getByTestId("route-check-against")).toHaveTextContent(
+      "the recorded San Francisco Bay chart",
+    );
+  });
+
+  it("selects a finding and hands the page its position", () => {
+    const onSelect = vi.fn();
+    render(
+      <ValidationPanel report={REPORT} canCheck onCheck={() => undefined} onSelect={onSelect} />,
+    );
+
+    fireEvent.click(screen.getByTestId("finding-1"));
+
+    expect(onSelect).toHaveBeenCalledWith(WARNING, 1);
+  });
+
+  it("rings the selected finding's row", () => {
+    render(
+      <ValidationPanel
+        report={REPORT}
+        canCheck
+        selected={0}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("finding-0")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("finding-1")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("says land was not checked, in the API's words, instead of a clean list", () => {
+    render(
+      <ValidationPanel report={UNCHECKED} canCheck onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+
+    expect(screen.getByTestId("route-check-verdict")).toHaveTextContent("Not checked against land");
+    expect(screen.getByTestId("route-check-not-checked")).toHaveTextContent(
+      /land and shoal boundaries were not checked/i,
+    );
+    // The one thing it must never say: that the water is clear.
+    expect(screen.queryByTestId("route-check-clear")).toBeNull();
+    expect(screen.getByTestId("route-check")).not.toHaveTextContent(/no blocking findings/i);
+    expect(screen.queryByTestId("route-check-against")).toBeNull();
+  });
+
+  it("says so when the check failed, and asks again on the button", () => {
+    const onCheck = vi.fn();
+    render(
+      <ValidationPanel
+        report={null}
+        error="legs: no leg with that id"
+        canCheck
+        onCheck={onCheck}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("legs: no leg with that id");
+    fireEvent.click(screen.getByTestId("check-route"));
+    expect(onCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a course that is stored before it offers a check", () => {
+    render(
+      <ValidationPanel report={null} canCheck={false} onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+    expect(screen.getByTestId("route-check-needed")).toHaveTextContent(/stored course/i);
+    expect(screen.getByTestId("check-route")).toBeDisabled();
+  });
+
+  it("says it is checking while the request is out", () => {
+    render(
+      <ValidationPanel report={null} busy canCheck onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+    expect(screen.getByTestId("route-check-busy")).toHaveTextContent("Checking the route…");
+    expect(screen.getByTestId("check-route")).toBeDisabled();
+  });
+});

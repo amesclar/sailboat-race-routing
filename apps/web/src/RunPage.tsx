@@ -53,6 +53,8 @@ import { GpxImport, type ImportMode } from "./GpxImport";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { PlanPrint } from "./PlanPrint";
 import { PlanTimeline } from "./PlanTimeline";
+import { ValidationPanel } from "./ValidationPanel";
+import { type ValidationReport, findingsOf } from "./validation";
 import { type CaptureChart, type ChartPicture, sailChanges } from "./printing";
 import { boatAt, ribbonAt, timelineOf } from "./timeline";
 import {
@@ -98,6 +100,8 @@ const DEFAULT_BOAT: BoatForm = { name: "J/120", loa: "12.09", beam: "3.65", draf
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
 const NO_LEGS: PlannedLeg[] = [];
+/** And one for the route check, for the same reason: a new array would rebuild every marker. */
+const NO_FINDINGS = [] as const;
 
 /** The class boat's metres as the form reads them: feet when the page is set to feet. */
 function boatFormIn(units: Units): BoatForm {
@@ -194,6 +198,19 @@ export function RunPage({
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   // Bumped whenever a course is stored, so the list in the modal reads itself again.
   const [libraryVersion, setLibraryVersion] = useState(0);
+  // The route check's last answer, why it failed, and which finding the list has selected
+  // (SCRUM-659). The chart owns the markers; this page owns what they mean.
+  // The answer carries the course it names: a report for another course, or for no course any
+  // more, is not shown at all — a finding about marks that have left the screen is not news.
+  const [checked, setChecked] = useState<{ courseId: number; report: ValidationReport } | null>(null);
+  const [checkFailure, setCheckFailure] = useState<{ courseId: number; message: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [selectedFinding, setSelectedFinding] = useState<number | null>(null);
+  const [focusPoint, setFocusPoint] = useState<{
+    latitude: number;
+    longitude: number;
+    token: number;
+  } | null>(null);
   // An import that reads a course the leg already holds, waiting on the crew's answer (SCRUM-788).
   const [duplicate, setDuplicate] = useState<{
     stored: Course;
@@ -754,6 +771,52 @@ export function RunPage({
     course.length >= 2 &&
     (importedCourseId === null || confirmedCourseId !== null);
 
+  // The check names a stored course: a confirmed SI/NOR course, or the one chosen from the leg's
+  // list and stored on the next plan. The marks on screen are the route it is asked about.
+  const checkCourseId = confirmedCourseId ?? selectedCourseId;
+  const checkable = leg !== null && checkCourseId !== null && course.length >= 2;
+  const validation =
+    checked !== null && checkCourseId !== null && checked.courseId === checkCourseId
+      ? checked.report
+      : null;
+  const validationError =
+    checkFailure !== null && checkCourseId !== null && checkFailure.courseId === checkCourseId
+      ? checkFailure.message
+      : null;
+  const findings = useMemo(
+    () => (validation === null ? NO_FINDINGS : findingsOf(validation)),
+    [validation],
+  );
+
+  /**
+   * Ask the API about the route on screen. Nothing is posted when there is no course to name: the
+   * server refuses an unconfirmed one with 409, and a check nobody can make is not a result.
+   */
+  const checkRoute = () => {
+    if (leg === null || checkCourseId === null || course.length < 2) {
+      return;
+    }
+    const positions = course.map((mark) => ({
+      latitude: mark.latitude,
+      longitude: mark.longitude,
+    }));
+    const courseId = checkCourseId;
+    setChecking(true);
+    setChecked(null);
+    setCheckFailure(null);
+    setSelectedFinding(null);
+    setFocusPoint(null);
+    postJson<ValidationReport>(`/api/v1/legs/${leg.id}/validation`, {
+      course_id: courseId,
+      positions,
+    })
+      .then((report) => setChecked({ courseId, report }))
+      .catch((reason: unknown) =>
+        setCheckFailure({ courseId, message: describe(reason) }),
+      )
+      .finally(() => setChecking(false));
+  };
+
   return (
     <>
       {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
@@ -799,6 +862,10 @@ export function RunPage({
               }),
             )
           }
+          findings={findings}
+          selectedFinding={selectedFinding}
+          onSelectFinding={setSelectedFinding}
+          focus={focusPoint}
         />
       </div>
 
@@ -816,6 +883,27 @@ export function RunPage({
         error={chartError}
         units={units}
         onRetry={() => setChartTry((attempt) => attempt + 1)}
+      />
+
+      {/*
+        The route check's findings, beside the chart they mark (SCRUM-659). The list selects a
+        finding and centres it; the list and the markers read one order, `findingsOf`.
+      */}
+      <ValidationPanel
+        report={validation}
+        error={validationError}
+        busy={checking}
+        canCheck={checkable}
+        selected={selectedFinding}
+        onCheck={checkRoute}
+        onSelect={(finding, index) => {
+          setSelectedFinding(index);
+          setFocusPoint({
+            latitude: finding.latitude,
+            longitude: finding.longitude,
+            token: Date.now(),
+          });
+        }}
       />
 
       {/*

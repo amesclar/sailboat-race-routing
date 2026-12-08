@@ -93,6 +93,28 @@ const PLAN: Plan = {
   ],
 };
 
+/** The route check's answer: a blocked route, checked against the recorded chart (SCRUM-659). */
+const VALIDATION = {
+  course_id: 11,
+  ok: false,
+  positions: 3,
+  blocking: [
+    {
+      level: "blocking",
+      code: "land",
+      message: "the route crosses Alcatraz Island",
+      latitude: 37.8267,
+      longitude: -122.423,
+      subject: "Alcatraz Island",
+    },
+  ],
+  warnings: [],
+  checked_against: {
+    source: "the recorded San Francisco Bay chart",
+    retrieved_at: "2026-12-02T00:00:00Z",
+  },
+};
+
 type Reply = { status?: number; body?: unknown };
 type Handler = (method: string, url: string, body: unknown) => Reply;
 
@@ -122,6 +144,7 @@ const ROUTES: Handler = (method, url) => {
     return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
   }
   if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: PLAN };
+  if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: VALIDATION };
   // The chart's readout asks on mount, before any plan exists (SCRUM-738).
   if (url.startsWith("/api/v1/conditions")) return { body: RECORDED_CONDITIONS };
   return { status: 404, body: { detail: `no route for ${method} ${url}` } };
@@ -227,6 +250,30 @@ describe("RunPage", () => {
       window.dispatchEvent(new Event("afterprint"));
     });
     expect(screen.queryByTestId("print-plan-view")).toBeNull();
+  });
+
+  it("checks the route on screen and lists what the API found", async () => {
+    const { posted } = mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("check-route"));
+
+    const panel = screen.getByTestId("route-check");
+    expect(await within(panel).findByTestId("finding-0")).toHaveTextContent(
+      "the route crosses Alcatraz Island",
+    );
+    expect(within(panel).getByTestId("route-check-verdict")).toHaveTextContent(
+      "1 blocking finding",
+    );
+
+    // The check names the stored course and sends the marks that are drawn, in order.
+    const check = posted.find((call) => call.url === "/api/v1/legs/5/validation");
+    const body = check?.body as { course_id: number; positions: { latitude: number }[] };
+    expect(body.course_id).toBe(11);
+    expect(body.positions.map((position) => position.latitude)).toEqual(
+      sampleCourse().map((mark) => mark.latitude),
+    );
   });
 
   it("says a planned route is a suggestion, not a navigation instruction", async () => {
