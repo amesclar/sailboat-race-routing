@@ -155,6 +155,11 @@ type:
 `apps/web/package.json` or `apps/web/package-lock.json` has changed since the last install. The stamp
 is `apps/web/node_modules/.install-stamp`, so a checkout installed before a dependency change heals
 itself instead of failing on the first CSS import with a message about a missing plugin (SCRUM-711).
+A tree that carries the stamp but has lost `@tailwindcss/postcss` is reinstalled as well, because a
+pruned install (`npm ci --omit=dev`) keeps the stamp a complete one wrote (SCRUM-831). `./dev up`
+checks 5173 and 8000 before it starts and names the process holding either port: a host `./dev web`
+left running answers on the container's port from its own tree, and the page that loads is that one
+(SCRUM-831).
 
 `./dev logs` follows the development containers and `./dev down` stops what the repository
 started. Only `./dev stack` bakes the source into an image. The overlay it leaves out,

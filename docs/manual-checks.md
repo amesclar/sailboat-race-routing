@@ -32,6 +32,11 @@ stamp names the repository, not the bundle the browser is running. `docker compo
 container on each port; `./dev down` stops the production shape, and
 `docker compose -f compose.yaml -f compose.dev.yaml down` stops both.
 
+`./dev up` checks 5173 and 8000 before it starts and names the process holding either one, so a host
+`./dev web` left running cannot quietly be the server you are looking at (SCRUM-831). A server that
+started before `npm ci` keeps serving from the tree it resolved at start: restart it, or the install
+never reaches the page.
+
 Add `?debug-map=1` to the URL for the map's trace: `window.__mapTrace` records every fit decision and
 camera move.
 

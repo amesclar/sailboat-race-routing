@@ -13,10 +13,15 @@
  *
  * Called by `./dev web` and by the `web-dev` service in `compose.dev.yaml`, so the host and the
  * container cannot drift apart.
+ *
+ * The stamp alone is not enough (SCRUM-831): a tree installed and then pruned -- `npm ci --omit=dev`,
+ * `NODE_ENV=production` -- keeps a matching stamp and is missing every devDependency, so the same
+ * message came back with the guard claiming the tree was current. One package the stylesheet cannot
+ * be built without is probed for, and a tree that has lost it is reinstalled under the same rule.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -25,6 +30,9 @@ export const MANIFESTS = ["package.json", "package-lock.json"];
 
 /** Where the stamp sits, relative to `apps/web`. */
 export const STAMP = join("node_modules", ".install-stamp");
+
+/** A package the tree cannot build without: PostCSS loads it from `postcss.config.js`. */
+export const PROBE = "@tailwindcss/postcss";
 
 /** The hash of the manifests as they are on disk now. */
 export function dependencyStamp(directory) {
@@ -49,17 +57,35 @@ export function needsInstall(current, installed) {
   return current !== installed;
 }
 
+/** Whether the installed tree actually holds that package. */
+export function hasProbe(directory) {
+  return existsSync(join(directory, "node_modules", PROBE, "package.json"));
+}
+
+/**
+ * Why the tree has to be replaced, or null when it is current and complete. The two reasons stay
+ * separate in the message: a stamp that matches says the lockfile has not moved, so a tree that is
+ * still short a package was pruned rather than stale, and naming which one it is is the diagnosis.
+ */
+export function installReason(directory) {
+  if (needsInstall(dependencyStamp(directory), installedStamp(directory))) {
+    return "missing or older than package-lock.json";
+  }
+  if (!hasProbe(directory)) {
+    return `stamped current but missing ${PROBE}`;
+  }
+  return null;
+}
+
 function main() {
   const directory = fileURLToPath(new URL("..", import.meta.url));
-  const current = dependencyStamp(directory);
-  if (!needsInstall(current, installedStamp(directory))) {
+  const reason = installReason(directory);
+  if (!reason) {
     return;
   }
-  console.error(
-    "web: node_modules is missing or older than package-lock.json; installing it (npm ci)",
-  );
+  console.error(`web: node_modules is ${reason}; installing it (npm ci)`);
   execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: directory, stdio: "inherit" });
-  writeFileSync(join(directory, STAMP), `${current}\n`);
+  writeFileSync(join(directory, STAMP), `${dependencyStamp(directory)}\n`);
 }
 
 // Only when run, not when a test imports the helpers above.
