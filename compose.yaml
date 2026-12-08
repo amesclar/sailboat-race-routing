@@ -38,6 +38,11 @@ services:
       JIRA_EMAIL: ${JIRA_EMAIL:-}
       JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
       JIRA_FEEDBACK_PROJECT: ${JIRA_FEEDBACK_PROJECT:-}
+      # The System pair (SCRUM-854): a filed report then names the repository that will fix it, as an
+      # option id rather than its text. Either half empty sends no field, so a .env with neither
+      # files exactly as it did before.
+      FEEDBACK_SYSTEM_FIELD: ${FEEDBACK_SYSTEM_FIELD:-}
+      FEEDBACK_SYSTEM_VALUE: ${FEEDBACK_SYSTEM_VALUE:-}
     ports:
       - "8000:8000"
     volumes:

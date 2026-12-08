@@ -5,7 +5,7 @@ frontend and API are in this rule set. It replaces the copy-per-repository versi
 wind-map carried: the dialog, the attachments, the caps and the Jira write path, with nothing of
 wind-map's own left in them.
 
-Tag: `feedback-v0.2.2`. Copy the directory at that tag into the consuming repository; see the
+Tag: `feedback-v0.2.3`. Copy the directory at that tag into the consuming repository; see the
 [repository README](../README.md) for the pin.
 
 ## What it is
@@ -61,7 +61,10 @@ id) sends it there.
 `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and `JIRA_FEEDBACK_PROJECT` are required; without all
 four the endpoint answers `503` and `GET` names what is missing.
 
-Optional, with their defaults: `FEEDBACK_LABELS` (none), `FEEDBACK_ISSUE_TYPES`
+Optional, with their defaults: `FEEDBACK_LABELS` (none), `FEEDBACK_SYSTEM_FIELD` /
+`FEEDBACK_SYSTEM_VALUE` (none: a custom field id and the option id to set on every filed issue, e.g.
+`customfield_10037` and `10070`, so the issue carries the repository it came from; with either unset no
+field is sent), `FEEDBACK_ISSUE_TYPES`
 (`bug:Bug,new feature:Task,comment:Task`), `FEEDBACK_FALLBACK_ISSUE_TYPE` (`Task`),
 `FEEDBACK_MAX_PER_HOUR` (5) and `FEEDBACK_GLOBAL_MAX_PER_HOUR` (50), `FEEDBACK_MAX_FILES` (3),
 `FEEDBACK_MAX_FILE_BYTES` (4 MiB) and `FEEDBACK_MAX_FILES_BYTES` (12 MiB),
@@ -82,6 +85,9 @@ as many entries as proxies you declare).
   onFiled={(url) => setFiledUrl(url)}
 />
 ```
+
+The dialog fills the report's `timezone`, `user_agent` and `viewport` from `clientInfo` in `report.ts`, so
+a filed issue says which browser, screen and zone the reporter used even though the form never asks.
 
 The rules put the control in the toolbar's upper right, beside settings; the button's `aria-label` is
 `Send feedback`, so the placement can be asserted in a test.

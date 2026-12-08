@@ -150,6 +150,13 @@ same way; the other three are plain settings. Until all four are present the end
 `GET /api/feedback` names what is missing, and the build stamp then stays a copyable badge rather than
 opening the dialog — the app never offers a form that cannot file.
 
+Two optional values decide the repository a report is filed against (SCRUM-854):
+`FEEDBACK_SYSTEM_FIELD` and `FEEDBACK_SYSTEM_VALUE`, a custom field id and the option id to set on
+every filed issue. Here they are `customfield_10037` and `10070`, the `System` field's
+`sailboat-race-routing` option. The option id is sent rather than its text, so renaming the option in
+the tracker does not break filing. With both set a report arrives owned; with either empty no field is
+sent, so a deployment that sets neither files exactly as it did before.
+
 ```sh
 gcloud secrets add-iam-policy-binding jira-api-token \
   --member=serviceAccount:planner-run@route-planner-516903.iam.gserviceaccount.com \
@@ -162,7 +169,9 @@ gcloud secrets add-iam-policy-binding jira-api-token \
 so a checkout with a filled `.env` files feedback exactly as the deployed service does. With no
 `.env` each value stays empty — absent to the tool's own check — and `GET /api/feedback` names all
 four as before. `./dev api` is the other local shape, a process on the host where compose plays no
-part: export the same four first, with `set -a; . ./.env; set +a`.
+part: export the same four first, with `set -a; . ./.env; set +a`. The optional pair rides the same
+way: `FEEDBACK_SYSTEM_FIELD=customfield_10037` and `FEEDBACK_SYSTEM_VALUE=10070` go in that `.env`
+with the rest, and leave a report without its `System` when they are absent.
 
 The token belongs in that `.env` and nowhere else: it is the value the tracker's API page hands out,
 not a copy of one pasted into a command line, an issue or a file in this repository.
@@ -209,7 +218,7 @@ gcloud run deploy planner \
   --timeout=900 \
   --allow-unauthenticated \
   --set-secrets=EXTRACTION_API_KEY=extraction-api-key:latest,JIRA_API_TOKEN=jira-api-token:latest \
-  --set-env-vars=JIRA_BASE_URL=https://your-instance.atlassian.net,JIRA_EMAIL=crew@example.org,JIRA_FEEDBACK_PROJECT=SCRUM
+  --set-env-vars=JIRA_BASE_URL=https://your-instance.atlassian.net,JIRA_EMAIL=crew@example.org,JIRA_FEEDBACK_PROJECT=SCRUM,FEEDBACK_SYSTEM_FIELD=customfield_10037,FEEDBACK_SYSTEM_VALUE=10070
 ```
 
 Both secrets in that list must exist before the deploy runs, or the revision fails with a message

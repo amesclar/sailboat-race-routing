@@ -56,7 +56,7 @@
       "files": {
         "apps/api/feedback/README.md": {
           "path": "feedback/README.md",
-          "sha256": "289c1883b2357abcb064ce406d8ccf094cf7a797a62f8f490d64fb6ab5114626"
+          "sha256": "66e741a80ea5b4bd7ce345b361c38915fdba1135c083e2110856559df2b58329"
         },
         "apps/api/feedback/api/__init__.py": {
           "path": "feedback/api/__init__.py",
@@ -68,11 +68,11 @@
         },
         "apps/api/feedback/api/config.py": {
           "path": "feedback/api/config.py",
-          "sha256": "1dfaa27ee7d1841f7c8db967cf2f972d7ecfabf77d288801978395995afd1ea5"
+          "sha256": "c605d6277c911128f947ddcede0cd82c9e3364c667626f7696ec2eefa9e66aac"
         },
         "apps/api/feedback/api/jira.py": {
           "path": "feedback/api/jira.py",
-          "sha256": "90d7c6b520c456c15f242741f936d1abd81f9106b242fd705f38926ea310c866"
+          "sha256": "4b4326573ff39cefe38836a38bb192ca51812ff595184c2620417437334f1918"
         },
         "apps/api/feedback/api/limiter.py": {
           "path": "feedback/api/limiter.py",
@@ -100,7 +100,7 @@
         },
         "apps/api/feedback/api/tests/test_attachments.py": {
           "path": "feedback/api/tests/test_attachments.py",
-          "sha256": "f3a07fe8851550cd2da7b50b9cf98c964b5942d35607a7c2126a2c4fb55acc80"
+          "sha256": "f61f499786dd57b97cc0d3dc7119bbcd5ce52583dc91eb602b5c85b5721a4265"
         },
         "apps/api/feedback/api/tests/test_limiter.py": {
           "path": "feedback/api/tests/test_limiter.py",
@@ -112,7 +112,7 @@
         },
         "apps/api/feedback/api/tests/test_router.py": {
           "path": "feedback/api/tests/test_router.py",
-          "sha256": "c26752a4ac42dda6ef02f4a1f6509fb7cf711af1b77efeb7ce15af0ae6eec3ea"
+          "sha256": "c679d899993fcd4bc504ea6a026021134c727631e6351563a35e3e59a24aa21c"
         },
         "apps/web/src/vendor/feedback/FeedbackButton.tsx": {
           "path": "feedback/web/src/FeedbackButton.tsx",
@@ -120,11 +120,11 @@
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx": {
           "path": "feedback/web/src/FeedbackDialog.test.tsx",
-          "sha256": "12ea3d3f3576acfd1e3fd5982d6f86dc521a6ab39ab27a6074db0906fb954759"
+          "sha256": "b6fa81bd22e79d44a5c62cfbdaf7d0c678d60e6da12d4beec68cec4b3150f796"
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.tsx": {
           "path": "feedback/web/src/FeedbackDialog.tsx",
-          "sha256": "2d20e287d10cbced3610582916cb29aab08d0b7d028deb227264b29fd42264fd"
+          "sha256": "4c17690686d52d02df8742b8ca2610dde61567ce6ef329fc4d0eda9fd368a91e"
         },
         "apps/web/src/vendor/feedback/api.test.ts": {
           "path": "feedback/web/src/api.test.ts",
@@ -160,7 +160,7 @@
         }
       },
       "repo": "amesclar/repo-tools",
-      "tag": "feedback-v0.2.2"
+      "tag": "feedback-v0.2.3"
     }
   }
 }

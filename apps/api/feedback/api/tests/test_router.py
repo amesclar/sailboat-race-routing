@@ -2,6 +2,7 @@
 
 import json
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -102,6 +103,34 @@ def test_an_existing_app_can_send_its_own_fields(client, filed):
     client.post("/api/feedback", json=payload)
     assert "course_id: 7" in filed["issues"][0]["description"]
     assert "note: leg 2" in filed["issues"][0]["description"]
+
+
+def test_a_configured_system_field_carries_its_option_id(monkeypatch):
+    monkeypatch.setenv("FEEDBACK_SYSTEM_FIELD", "customfield_10037")
+    monkeypatch.setenv("FEEDBACK_SYSTEM_VALUE", "10070")
+    fields = jira._payload("subject", "description", "Bug", config.load())["fields"]
+    assert fields["customfield_10037"] == {"id": "10070"}
+
+
+@pytest.mark.parametrize("pair", [("", ""), ("customfield_10037", ""), ("", "10070")])
+def test_the_system_field_needs_both_halves(monkeypatch, pair):
+    monkeypatch.setenv("FEEDBACK_SYSTEM_FIELD", pair[0])
+    monkeypatch.setenv("FEEDBACK_SYSTEM_VALUE", pair[1])
+    fields = jira._payload("subject", "description", "Bug", config.load())["fields"]
+    assert set(fields) == {"project", "summary", "description", "issuetype"}
+
+
+def test_an_option_the_tracker_rejects_is_a_502(client, monkeypatch):
+    monkeypatch.setenv("FEEDBACK_SYSTEM_FIELD", "customfield_10037")
+    monkeypatch.setenv("FEEDBACK_SYSTEM_VALUE", "99999")
+
+    async def rejected(settings, subject, description, issue_type):
+        return httpx.Response(400, json={"errors": {"customfield_10037": "Option id '99999' is not valid"}})
+
+    monkeypatch.setattr(jira, "_post", rejected)
+    response = client.post("/api/feedback", json=PAYLOAD)
+    assert response.status_code == 502
+    assert response.json()["detail"] == {"code": "feedback_failed"}
 
 
 def test_extra_must_be_an_object_of_simple_fields(client):

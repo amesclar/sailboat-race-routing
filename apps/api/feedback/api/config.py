@@ -41,6 +41,8 @@ class Settings:
     token: str
     project: str
     labels: tuple[str, ...]
+    system_field: str
+    system_value: str
     issue_types: dict[str, str]
     fallback_issue_type: str
     max_per_hour: int
@@ -95,6 +97,8 @@ def load() -> Settings:
         token=_text("JIRA_API_TOKEN"),
         project=_text("JIRA_FEEDBACK_PROJECT"),
         labels=_labels("FEEDBACK_LABELS"),
+        system_field=_text("FEEDBACK_SYSTEM_FIELD"),
+        system_value=_text("FEEDBACK_SYSTEM_VALUE"),
         issue_types=_issue_types(_text("FEEDBACK_ISSUE_TYPES", "bug:Bug,new feature:Task,comment:Task")),
         fallback_issue_type=_text("FEEDBACK_FALLBACK_ISSUE_TYPE", "Task"),
         max_per_hour=_number("FEEDBACK_MAX_PER_HOUR", 5, 1),
