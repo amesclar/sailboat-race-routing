@@ -337,8 +337,33 @@ async function detailOf(response: Response): Promise<string> {
   return "";
 }
 
-export async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+/**
+ * How long a call may take before the page stops waiting (SCRUM-878).
+ *
+ * A fetch that never settles used to leave the caller's `busy` flag true for ever: every button
+ * stayed disabled and no error was on screen, and a reload was the only way out. A request now
+ * gives up, and the refusal is a sentence the page can show like any other.
+ */
+export const REQUEST_TIMEOUT_MS = 60_000;
+
+/** Fetch, with a deadline: the one place a call can end without an answer. */
+async function send(url: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(timeoutMs) });
+  } catch (reason) {
+    if (reason instanceof DOMException && reason.name === "TimeoutError") {
+      throw new Error("The API did not answer in time. Try again.", { cause: reason });
+    }
+    throw reason;
+  }
+}
+
+export async function request<T>(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<T> {
+  const response = await send(url, init, timeoutMs);
   if (!response.ok) {
     const detail = await detailOf(response);
     const method = init?.method ?? "GET";
@@ -370,7 +395,7 @@ export async function patchJson<T>(url: string, body: unknown): Promise<T> {
  * hands it to this: the schedule on screen and the file cannot describe different courses.
  */
 export async function download(url: string, body: unknown, fileName: string): Promise<void> {
-  const response = await fetch(url, {
+  const response = await send(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),

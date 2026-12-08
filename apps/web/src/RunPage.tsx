@@ -327,7 +327,9 @@ export function RunPage({
     setPlan(null);
     setPlannedWith(null);
     setCursor(null);
-    void loadPolars(id);
+    // A polar list that cannot be read used to be an unhandled rejection: the button stayed
+    // disabled and nothing on screen said why (SCRUM-878).
+    void loadPolars(id).catch((reason: unknown) => setError(describe(reason)));
   };
 
   const seedPolar = () =>
@@ -580,7 +582,7 @@ export function RunPage({
   const planLeg = () =>
     act(async () => {
       if (leg === null || boatId === null || polarId === null) {
-        return;
+        throw new Error("The leg needs a boat and its polar set before it can be planned.");
       }
       if (course.length < 2) {
         throw new Error("A course needs at least two marks before it can be planned.");
@@ -792,6 +794,20 @@ export function RunPage({
     polarId !== null &&
     course.length >= 2 &&
     (importedCourseId === null || confirmedCourseId !== null);
+  // Why Plan is unavailable, in the words of what is missing (SCRUM-878): the reported symptom
+  // was a disabled button with no sentence beside it, so the sentence is part of the fix.
+  const planBlocker =
+    leg === null
+      ? "Save the race before the leg can be planned."
+      : boatId === null
+        ? "Choose the boat the leg is planned for."
+        : polarId === null
+          ? "This boat has no polar set yet. Seed the polar, then plan."
+          : course.length < 2
+            ? "Draw at least two marks before the leg can be planned."
+            : importedCourseId === null || confirmedCourseId !== null
+              ? null
+              : "Confirm the imported SI/NOR course before planning.";
 
   // The check names a stored course: a confirmed SI/NOR course, or the one chosen from the leg's
   // list and stored on the next plan. The marks on screen are the route it is asked about.
@@ -1256,6 +1272,7 @@ export function RunPage({
                 provenance={fetched?.note ?? null}
                 busy={busy}
                 canPlan={ready}
+                blocked={planBlocker}
                 canFetch={course.length > 0}
               />
               {report ? <ConditionsPanel report={report} units={units} /> : null}

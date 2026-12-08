@@ -319,6 +319,9 @@ a mark's name belongs to its modal now.
   changed.
 - Plan, then the schedule appears; the GPX and the CSV export name the same marks in the same order,
   and the GPX description carries the shorter notice.
+- Choose a boat whose polar list cannot be read: the error names it, and **Plan the leg** says a polar
+  set is needed. Nothing is stuck behind a disabled button (SCRUM-878). A plan call that never
+  answers gives up inside a minute and says so rather than leaving the panel waiting for ever.
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
