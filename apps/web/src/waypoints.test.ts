@@ -76,7 +76,18 @@ describe("editing a course", () => {
   it("sends marks in order and refuses to send a blank name", () => {
     const marks = toMarks([...COURSE, { name: "  ", latitude: 47.1, longitude: -122.1 }]);
     expect(marks.map((mark) => mark.name)).toEqual(["Start", "Peapod Rocks", "Finish", "Mark"]);
-    expect(marks[1]).toEqual({ name: "Peapod Rocks", latitude: 47.34, longitude: -122.51 });
+    expect(marks[1]).toEqual({
+      name: "Peapod Rocks",
+      latitude: 47.34,
+      longitude: -122.51,
+      rounding: null,
+    });
+  });
+
+  it("carries a mark's routing constraint, and an unset one as null (SCRUM-745)", () => {
+    const marks = toMarks([{ ...COURSE[0], rounding: "port" }, COURSE[1]]);
+    expect(marks[0].rounding).toBe("port");
+    expect(marks[1].rounding).toBeNull();
   });
 
   it("places a new mark clear of the last one", () => {

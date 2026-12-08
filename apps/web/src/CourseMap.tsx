@@ -20,6 +20,7 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
+import { MarkPopover } from "./MarkPopover";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { courseFitter, type CourseFitter } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
@@ -83,6 +84,10 @@ export function CourseMap({
   course,
   onAdd,
   onMove,
+  onEdit,
+  onDelete,
+  selected = null,
+  onSelect,
   picking = false,
   onPick,
   chart = DEFAULT_CHART,
@@ -94,6 +99,12 @@ export function CourseMap({
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
   onMove: (index: number, latitude: number, longitude: number) => void;
+  /** Any change the popover makes to the selected mark (SCRUM-745). */
+  onEdit: (index: number, change: Partial<Waypoint>) => void;
+  onDelete: (index: number) => void;
+  /** The mark whose popover is open, or none: the page owns it so an edit can close it. */
+  selected?: number | null;
+  onSelect: (index: number | null) => void;
   /** True while the crew is placing one named mark: a click reports a point instead of adding. */
   picking?: boolean;
   onPick?: (latitude: number, longitude: number) => void;
@@ -121,8 +132,19 @@ export function CourseMap({
   // without tearing the map down on every edit.
   const add = useRef(onAdd);
   const move = useRef(onMove);
+  const edit = useRef(onEdit);
+  const drop = useRef(onDelete);
+  const choose = useRef(onSelect);
   const pick = useRef(onPick);
   const placing = useRef(picking);
+  // Which mark a click on the water is repositioning (the popover's Move), if any.
+  const movingIndex = useRef<number | null>(null);
+  const [moving, setMoving] = useState<number | null>(null);
+  // When a marker was last clicked, so the click the marker handled is not also read as "add a mark
+  // here" by the map underneath it.
+  const markerClickAt = useRef(0);
+  // Where the selected marker sits in the chart element: the popover is anchored there.
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const drawn = useRef(course);
   const overlayIds = useRef(overlays);
   const applied = useRef<string | null>(null);
@@ -135,8 +157,12 @@ export function CourseMap({
   useEffect(() => {
     add.current = onAdd;
     move.current = onMove;
+    edit.current = onEdit;
+    drop.current = onDelete;
+    choose.current = onSelect;
     pick.current = onPick;
     placing.current = picking;
+    movingIndex.current = moving;
     drawn.current = course;
     overlayIds.current = overlays;
   });
@@ -206,8 +232,21 @@ export function CourseMap({
     instance.on("moveend", () => trace("moveend", cameraOf(instance)));
 
     instance.on("click", (event) => {
+      // A marker's own click selects it; that click must not also append a mark on the water.
+      if (Date.now() - markerClickAt.current < 300) {
+        return;
+      }
       if (placing.current) {
         pick.current?.(event.lngLat.lat, event.lngLat.lng);
+        return;
+      }
+      // "Move" in a mark's popover: the next click is that mark's new position (SCRUM-745).
+      if (movingIndex.current !== null) {
+        edit.current(movingIndex.current, {
+          latitude: Number(event.lngLat.lat.toFixed(5)),
+          longitude: Number(event.lngLat.lng.toFixed(5)),
+        });
+        setMoving(null);
         return;
       }
       add.current(event.lngLat.lat, event.lngLat.lng);
@@ -251,10 +290,23 @@ export function CourseMap({
     markers.current = course.map((waypoint, index) => {
       const element = document.createElement("span");
       // The marker label is a DOM node MapLibre owns, so its styling is a class string here rather
-      // than JSX; the utilities are the ones the old `.course-marker` rule spelled out.
+      // than JSX; the utilities are the ones the old `.course-marker` rule spelled out. The mark
+      // that has its popover open carries a second ring, so "this one" is visible on the water
+      // (SCRUM-745).
       element.className =
-        "inline-block cursor-grab rounded-full border border-accent bg-sea px-[0.4rem] py-[0.15rem] text-[0.7rem] text-accent";
+        index === selected
+          ? "inline-block cursor-pointer rounded-full border-2 border-accent bg-accent px-[0.4rem] py-[0.15rem] text-[0.7rem] font-bold text-sea ring-2 ring-accent"
+          : "inline-block cursor-pointer rounded-full border border-accent bg-sea px-[0.4rem] py-[0.15rem] text-[0.7rem] text-accent";
       element.textContent = frames[index];
+      element.title = waypoint.name;
+      element.dataset.markIndex = String(index);
+      // A click selects; a drag moves. MapLibre reports a drag as a `dragend` on the marker and the
+      // element's own click only fires when the pointer went down and up on it.
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        markerClickAt.current = Date.now();
+        choose.current(index);
+      });
       const marker = new maplibregl.Marker({ element, draggable: true })
         .setLngLat([waypoint.longitude, waypoint.latitude])
         .addTo(instance);
@@ -264,7 +316,37 @@ export function CourseMap({
       });
       return marker;
     });
-  }, [course, frames]);
+    // The selected marker was replaced by this rebuild, so the popover's anchor is re-measured.
+    if (selected !== null) {
+      const mark = course[selected];
+      if (mark) {
+        const point = instance.project([mark.longitude, mark.latitude]);
+        setAnchor({ x: point.x, y: point.y });
+      }
+    }
+  }, [course, frames, selected]);
+
+  // The popover follows its marker: a pan, a zoom or a resize moves the anchor with the chart, and a
+  // course edit moves it with the mark.
+  useEffect(() => {
+    const instance = map.current;
+    const mark = selected === null ? undefined : course[selected];
+    if (!instance || !mark) {
+      setAnchor(null);
+      return;
+    }
+    const measure = () => {
+      const point = instance.project([mark.longitude, mark.latitude]);
+      setAnchor({ x: point.x, y: point.y });
+    };
+    measure();
+    instance.on("move", measure);
+    instance.on("resize", measure);
+    return () => {
+      instance.off("move", measure);
+      instance.off("resize", measure);
+    };
+  }, [selected, course]);
 
   // The glyphs are DOM markers, like the marks, so a style change does not drop them. They are
   // replaced whenever the plan, the course or the toggle changes, and removed when it goes off.
@@ -368,6 +450,26 @@ export function CourseMap({
           Click the chart position of the selected mark.
         </p>
       ) : null}
+      {selected !== null && anchor !== null && course[selected] ? (
+        <MarkPopover
+          key={selected}
+          frame={frames[selected]}
+          waypoint={course[selected]}
+          point={anchor}
+          onEdit={(change) => edit.current(selected, change)}
+          onMove={() => setMoving(selected)}
+          onDelete={() => {
+            drop.current(selected);
+            choose.current(null);
+          }}
+          onClose={() => choose.current(null)}
+        />
+      ) : null}
+      {moving === null ? null : (
+        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="map-moving">
+          Click the chart position of {frames[moving]}.
+        </p>
+      )}
       <p
         className="absolute right-[0.9rem] bottom-[3.6rem] z-[1] m-0 max-w-[45vw] rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.75rem] text-muted"
         data-testid="chart-attribution"
