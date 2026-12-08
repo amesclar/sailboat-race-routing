@@ -161,6 +161,19 @@ export type ConditionsSource = {
   retrieved_at: string;
   resolution_km?: number | null;
   detail?: string | null;
+  /** The model the crew chose; absent when the planner's own chain answered (SCRUM-842). */
+  model?: string | null;
+};
+
+/** One wind model a plan may be made with, and the numbers a crew judges it by (SCRUM-842). */
+export type ForecastModel = {
+  id: string;
+  label: string;
+  resolution_km: number;
+  area: string;
+  update_hours: number;
+  forecast_horizon_hours: number;
+  archive_starts_on: string;
 };
 
 export type WindSampleOut = { at: string; from_deg: number; knots: number };

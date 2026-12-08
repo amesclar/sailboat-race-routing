@@ -175,6 +175,21 @@ class ConditionsSourceIn(BaseModel):
     retrieved_at: datetime
     resolution_km: float | None = Field(default=None, gt=0)
     detail: str | None = Field(default=None, max_length=480)
+    # The wind model the crew chose, when they chose one (SCRUM-842). Absent means the planner's own
+    # HRRR-then-GFS chain answered, so a saved run and a printed sheet tell the two apart.
+    model: str | None = Field(default=None, max_length=80)
+
+
+class ForecastModelOut(BaseModel):
+    """One wind model a plan may be made with, and the numbers a crew judges it by (SCRUM-842)."""
+
+    id: str
+    label: str
+    resolution_km: float
+    area: str
+    update_hours: int
+    forecast_horizon_hours: int
+    archive_starts_on: date
 
 
 class WindSampleOut(BaseModel):

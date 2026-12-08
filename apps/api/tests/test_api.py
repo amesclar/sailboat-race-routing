@@ -1441,6 +1441,93 @@ def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(
     assert "entered by hand" in text
 
 
+def test_the_forecast_model_list_says_what_each_model_covers_and_how_old_it_is(
+    weather_client: TestClient,
+) -> None:
+    """The crew can only choose from the planner's own models, so the list is that tuple."""
+    response = weather_client.get("/v1/forecast-models")
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert [model["id"] for model in body] == ["ncep_hrrr_conus", "ncep_gfs_seamless"]
+    hrrr, gfs = body
+    assert hrrr["label"] == "NOAA HRRR (3 km) via Open-Meteo"
+    assert hrrr["resolution_km"] == 3.0
+    assert hrrr["area"].startswith("CONUS")
+    assert hrrr["update_hours"] == 1
+    assert hrrr["forecast_horizon_hours"] == 384
+    assert hrrr["archive_starts_on"] == "2018-01-01"
+    assert gfs["resolution_km"] == 13.0
+    assert gfs["update_hours"] == 6
+
+
+def test_a_chosen_model_answers_the_conditions_request_and_says_it_was_chosen(
+    weather_client: TestClient,
+) -> None:
+    """Asked by name, GFS answers alone: no fallback, and the provenance names the choice."""
+    response = weather_client.get(
+        "/v1/conditions", params=_conditions_query(model="ncep_gfs_seamless")
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert body["wind"]["source"] == "NOAA GFS (0.11°) via Open-Meteo"
+    assert body["wind"]["resolution_km"] == 13.0
+    assert "the crew chose this model" in body["wind"]["detail"]
+    assert not any("fell back" in warning for warning in body["warnings"])
+
+
+def test_an_unknown_model_on_the_conditions_route_is_refused_with_the_ones_it_knows(
+    weather_client: TestClient,
+) -> None:
+    response = weather_client.get(
+        "/v1/conditions", params=_conditions_query(model="ncep_nam_conus")
+    )
+    assert response.status_code == 422, response.text
+    detail = response.json()["detail"]
+    assert "ncep_nam_conus" in detail
+    assert "ncep_hrrr_conus" in detail
+
+
+def test_a_chosen_model_is_recorded_on_the_plan_its_files_and_its_saved_run(
+    weather_client: TestClient,
+) -> None:
+    """The choice reaches the plan, the GPX description, the sheet and the frozen run."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_source"] = {
+        "source": "NOAA GFS (0.11°) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+        "resolution_km": 13.0,
+        "detail": (
+            "an archived model forecast — a reconstruction, not an observation of the wind; the "
+            "crew chose this model rather than the planner's own chain"
+        ),
+        "model": "ncep_gfs_seamless",
+    }
+
+    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert any(
+        warning.startswith("conditions: NOAA GFS") and "the crew chose this model" in warning
+        for warning in plan["warnings"]
+    )
+
+    gpx = weather_client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
+    assert "the crew chose this model" in gpx.text
+    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "the crew chose this model" in text
+
+    saved = weather_client.post(
+        f"/v1/legs/{leg['id']}/plans/saved", json={"name": "GFS plan", "request": body}
+    )
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["inputs"]["conditions_source"]["model"] == "ncep_gfs_seamless"
+
+
 def test_the_conditions_endpoint_shows_waves_but_says_they_are_not_planned_with(
     wave_client: TestClient,
 ) -> None:

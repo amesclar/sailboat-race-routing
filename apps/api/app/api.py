@@ -76,6 +76,7 @@ from app.schemas import (
     CurrentSampleOut,
     EventIn,
     EventOut,
+    ForecastModelOut,
     ImportedMarkOut,
     PlaceIn,
     PlaceOut,
@@ -113,6 +114,9 @@ from app.stored import (
     summary,
 )
 from app.weather import (
+    ARCHIVE_START,
+    FORECAST_HORIZON_DAYS,
+    WIND_MODELS,
     ConditionsError,
     ConditionsSeries,
     ConditionsService,
@@ -439,6 +443,28 @@ def _provenance_out(provenance: Provenance, now: datetime) -> ProvenanceOut:
     )
 
 
+@router.get("/forecast-models", response_model=list[ForecastModelOut])
+def read_forecast_models() -> list[ForecastModelOut]:
+    """The wind models a plan may be made with, in the order the planner tries them (SCRUM-842).
+
+    Each entry says what it covers and how old it is: the area, the grid, how often a new run
+    exists, how far ahead it forecasts and where its archive begins. The list is the planner's own
+    models, not a catalogue of everything a provider serves.
+    """
+    return [
+        ForecastModelOut(
+            id=model.id,
+            label=model.label,
+            resolution_km=model.resolution_km,
+            area=model.area,
+            update_hours=model.update_hours,
+            forecast_horizon_hours=FORECAST_HORIZON_DAYS * 24,
+            archive_starts_on=ARCHIVE_START,
+        )
+        for model in WIND_MODELS
+    ]
+
+
 @router.get("/conditions", response_model=ConditionsOut)
 def read_conditions(
     request: Request,
@@ -447,15 +473,19 @@ def read_conditions(
     start: Annotated[datetime, Query(description="window start, with a timezone")],
     end: Annotated[datetime, Query(description="window end, with a timezone")],
     mode: Annotated[Literal["auto", "forecast", "archived"], Query()] = "auto",
+    model: Annotated[
+        str | None, Query(description="a wind model id from /v1/forecast-models")
+    ] = None,
 ) -> ConditionsOut:
     """Wind, current and tide for one point and window, each with its source and age.
 
     A past window is answered from the archived model output, a future one from the forecast, and a
     window that lands outside either is refused with the window named rather than approximated.
+    `model` is the model the crew chose; given, it is asked alone, and its refusal names it.
     """
     service: ConditionsService = request.app.state.conditions
     try:
-        report = service.report(latitude, longitude, start, end, mode)
+        report = service.report(latitude, longitude, start, end, mode, model=model)
     except QuotaExceededError as error:
         # A spent upstream quota is a named 503: the source will answer again at `reset_at`, and a
         # 502 would tell the crew to try the same request immediately.

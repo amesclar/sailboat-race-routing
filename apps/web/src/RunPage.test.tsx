@@ -20,6 +20,26 @@ const POLAR = {
   points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
 };
 const RACE = { id: 3, name: "Puget Sound race", legs: [{ id: 5, number: 1, name: "Day one" }] };
+const MODELS = [
+  {
+    id: "ncep_hrrr_conus",
+    label: "NOAA HRRR (3 km) via Open-Meteo",
+    resolution_km: 3,
+    area: "CONUS: the lower 48 states and the coastal waters around them",
+    update_hours: 1,
+    forecast_horizon_hours: 384,
+    archive_starts_on: "2018-01-01",
+  },
+  {
+    id: "ncep_gfs_seamless",
+    label: "NOAA GFS (0.11°) via Open-Meteo",
+    resolution_km: 13,
+    area: "global",
+    update_hours: 6,
+    forecast_horizon_hours: 384,
+    archive_starts_on: "2018-01-01",
+  },
+];
 
 const PLAN: Plan = {
   course_kind: "verified",
@@ -542,6 +562,37 @@ it("fills the form from the fetched series and sends its source with the plan", 
   const body = plan?.body as { conditions_source?: { source: string; mode: string } };
   expect(body.conditions_source?.source).toBe("NOAA HRRR (3 km) via Open-Meteo");
   expect(body.conditions_source?.mode).toBe("archived");
+});
+
+it("asks for the model the crew chose, and the plan records the choice", async () => {
+  const asked: string[] = [];
+  const { posted } = mockApi((method, url) => {
+    if (url === "/api/v1/forecast-models") return { body: MODELS };
+    if (url.startsWith("/api/v1/conditions")) {
+      asked.push(url);
+      return { body: CONDITIONS };
+    }
+    return ROUTES(method, url, null);
+  });
+  render(<RunPage planningOpen drawerOpen />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  const select = await screen.findByLabelText(/forecast model/i);
+  await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(3));
+
+  fireEvent.change(select, { target: { value: "ncep_gfs_seamless" } });
+  await waitFor(() =>
+    expect(asked.some((url) => url.includes("model=ncep_gfs_seamless"))).toBe(true),
+  );
+  // What the chosen model covers is on the form, not only in its name.
+  expect(screen.getByTestId("forecast-model-detail")).toHaveTextContent(/global/);
+  expect(screen.getByTestId("forecast-model-detail")).toHaveTextContent(/every 6 h/);
+
+  fireEvent.submit(screen.getByRole("form", { name: /conditions/i }));
+  await screen.findByTestId("schedule");
+  const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+  const body = plan?.body as { conditions_source?: { model?: string } };
+  expect(body.conditions_source?.model).toBe("ncep_gfs_seamless");
 });
 
 it("says a failed fetch beside the button that asked for it, not only at the top of the modal", async () => {

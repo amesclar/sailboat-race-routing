@@ -26,6 +26,7 @@ from app.weather import (
     FORECAST_HORIZON_DAYS,
     GFS,
     HRRR,
+    WIND_MODELS,
     CachedSource,
     ConditionsError,
     ConditionsService,
@@ -339,6 +340,70 @@ def test_the_recording_answers_the_reference_weekend_with_provenance() -> None:
         "land cell with no sea point" in warning and warning.startswith("waves")
         for warning in report.warnings
     )
+
+
+def _wind_with_first_speed(knots: float) -> dict[str, object]:
+    """The recorded wind with one hour changed, so a model's answer is visibly its own."""
+    payload = json.loads(json.dumps(WIND))
+    hourly = payload["hourly"]
+    assert isinstance(hourly, dict)
+    hourly["wind_speed_10m"][0] = knots
+    return dict(payload)
+
+
+def test_the_models_a_crew_may_choose_are_the_chain_the_planner_walks() -> None:
+    """One tuple: a model cannot be pickable and unsupported, or supported and absent."""
+    assert tuple(model.id for model in WIND_MODELS) == (HRRR.id, GFS.id)
+
+
+def test_a_chosen_model_is_asked_alone_and_moves_the_numbers_it_serves() -> None:
+    """The crew's model answers by itself, and its provenance says the choice was theirs."""
+    source = FakeSource(wind={GFS.id: _wind_with_first_speed(9.9)})
+    chosen = ConditionsService(source, clock=lambda: AFTER).report(
+        48.53, -122.95, START, END, model=GFS.id
+    )
+    automatic = ConditionsService(source, clock=lambda: AFTER).report(48.53, -122.95, START, END)
+
+    assert chosen.wind.provenance.source == GFS.label
+    assert chosen.wind.provenance.resolution_km == 13.0
+    assert "the crew chose this model" in chosen.wind.provenance.detail
+    assert chosen.wind.samples[0].knots == 9.9
+    assert automatic.wind.provenance.source == HRRR.label
+    assert automatic.wind.samples[0].knots == 4.6
+    assert "the crew chose" not in automatic.wind.provenance.detail
+
+
+def test_a_chosen_model_that_cannot_answer_is_refused_in_its_own_name() -> None:
+    """No silent fallback from a model somebody picked: the refusal is the model's (SCRUM-842)."""
+    source = FakeSource(wind_errors=(GFS.id,))
+    with pytest.raises(ConditionsError, match="NOAA GFS .* was chosen and cannot serve this plan"):
+        ConditionsService(source, clock=lambda: AFTER).report(
+            48.53, -122.95, START, END, model=GFS.id
+        )
+    # The same failure inside the chain is a step to the next model, because nothing was chosen.
+    automatic = ConditionsService(source, clock=lambda: AFTER).report(48.53, -122.95, START, END)
+    assert automatic.wind.provenance.source == HRRR.label
+
+
+def test_a_chosen_model_that_does_not_reach_the_window_is_refused_with_its_horizon() -> None:
+    """HRRR stops at 48 h; a longer forecast is GFS's, and the refusal says whose limit it is."""
+    start = datetime(2026, 12, 7, 10, tzinfo=UTC)
+    end = datetime(2026, 12, 12, 10, tzinfo=UTC)
+    with pytest.raises(ConditionsError, match="NOAA HRRR .* forecasts 48 h ahead"):
+        _service().report(48.53, -122.95, start, end, model=HRRR.id)
+    # A window inside its horizon is answered, so the limit is the model's and not a blanket ban.
+    short_start = datetime(2026, 12, 6, 10, tzinfo=UTC)
+    short = ConditionsService(FakeSource(), clock=lambda: AFTER).report(
+        48.53, -122.95, short_start, short_start + timedelta(hours=12), model=HRRR.id
+    )
+    assert short.wind.provenance.source == HRRR.label
+
+
+def test_an_unknown_model_is_refused_naming_the_ones_that_exist() -> None:
+    with pytest.raises(ConditionsError, match="ncep_nam_conus") as refused:
+        _service().report(48.53, -122.95, START, END, model="ncep_nam_conus")
+    assert HRRR.id in str(refused.value)
+    assert GFS.id in str(refused.value)
 
 
 def test_a_window_that_spans_now_is_refused_rather_than_split() -> None:
