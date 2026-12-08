@@ -127,6 +127,9 @@ export function CourseMap({
   const glyphMarkers = useRef<maplibregl.Marker[]>([]);
   // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
   const [showGlyphs, setShowGlyphs] = useState(false);
+  // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
+  // template of its own, so the chart asks for one and draws when it arrives.
+  const [googleTile, setGoogleTile] = useState<string | null>(null);
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
@@ -176,7 +179,7 @@ export function CourseMap({
       : START_CENTRE;
     const instance = new maplibregl.Map({
       container: container.current,
-      style: chartStyle(chart, overlays) as StyleSpecification | string,
+      style: chartStyle(chart, overlays, googleTile ?? undefined) as StyleSpecification | string,
       center: centre,
       zoom: 11,
       attributionControl: false,
@@ -270,16 +273,39 @@ export function CourseMap({
   }, []);
 
   // A chart or overlay change replaces the whole style, which drops the course with it; the
-  // `style.load` handler above draws both back. The first render is the mount effect's style.
+  // `style.load` handler above draws both back. The first render is the mount effect's style. The
+  // Google session is part of the key, so the style is applied again when its template arrives.
   useEffect(() => {
     const instance = map.current;
-    const key = `${chart}|${overlays.join(",")}`;
+    const key = `${chart}|${overlays.join(",")}|${googleTile ?? ""}`;
     if (!instance || applied.current === null || applied.current === key) {
       return;
     }
     applied.current = key;
-    instance.setStyle(chartStyle(chart, overlays) as StyleSpecification | string);
-  }, [chart, overlays]);
+    instance.setStyle(
+      chartStyle(chart, overlays, googleTile ?? undefined) as StyleSpecification | string,
+    );
+  }, [chart, overlays, googleTile]);
+
+  // Ask for a Google session when that row is chosen, and only then: a deployment with no key
+  // answers 503 and the row is already disabled, so nothing is requested for a chart nobody chose.
+  useEffect(() => {
+    if (chart !== "google_satellite" || googleTile !== null) {
+      return;
+    }
+    let live = true;
+    fetch("/api/v1/map/google-session")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { tile_url?: string } | null) => {
+        if (live && body && typeof body.tile_url === "string") {
+          setGoogleTile(body.tile_url);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [chart, googleTile]);
 
   // Markers are cheap to rebuild and dragging one is rare, so the whole set is replaced whenever
   // the course changes. That also renumbers the labels after a delete, which is the requirement.

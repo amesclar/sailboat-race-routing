@@ -36,7 +36,13 @@ export interface ChartSource {
   crs?: string;
 }
 
-export type ChartBaseId = "paper_chart" | "chs_chart" | "seamap" | "no_chart";
+export type ChartBaseId =
+  | "paper_chart"
+  | "chs_chart"
+  | "seamap"
+  | "esri_satellite"
+  | "google_satellite"
+  | "no_chart";
 
 export type ChartOverlayId = "seamarks" | "depth";
 
@@ -65,6 +71,26 @@ export const NOT_FOR_NAVIGATION = "Not for navigation";
 
 const NOAA_URL =
   "https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/exts/MaritimeChartService/WMSServer";
+
+/**
+ * The two imagery rows (SCRUM-822). Satellite imagery is what a crew recognises a mark on, not what
+ * it sails by: it is newer than any survey and dated by nobody, which is what the coverage line says.
+ *
+ * Esri answers a plain XYZ template, with its attribution in its own words. Google does not: its Map
+ * Tiles API serves tiles only inside a session the server opens with a key, so that row carries no
+ * URL of its own and MapLibre is handed the session's template (`chartStyle`'s third argument).
+ */
+export const ESRI_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+export const ESRI_ATTRIBUTION =
+  "Tiles © Esri — Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, " +
+  "IGP, UPR-EGP, and the GIS User Community";
+export const GOOGLE_ATTRIBUTION = "© Google";
+
+/** What a row says when its imagery cannot be drawn: named, never hidden. */
+export const GOOGLE_UNAVAILABLE: Unavailable = {
+  reason: "Google's imagery needs a Maps key this deployment has not been given.",
+};
 
 /**
  * The paper chart is opaque, so it replaces the base instead of overlaying it; CHS is its Canadian
@@ -109,6 +135,21 @@ export const CHART_BASES: readonly ChartBase[] = [
     source: { kind: "style", url: "https://tiles.openwaters.io/seamap/style.json", maxzoom: 14 },
   },
   {
+    id: "esri_satellite",
+    label: "Esri Satellite",
+    credit: ESRI_ATTRIBUTION,
+    coverage: "Imagery, not a survey: newer than the chart under it, with no edition or date.",
+    source: { kind: "xyz", url: ESRI_TILE_URL, maxzoom: 19 },
+  },
+  {
+    id: "google_satellite",
+    label: "Google Satellite",
+    credit: GOOGLE_ATTRIBUTION,
+    coverage: "Imagery, not a survey: newer than the chart under it, with no edition or date.",
+    // The template is the session's, not a constant: `chartStyle` takes it as an argument.
+    source: { kind: "xyz", url: "", maxzoom: 21 },
+  },
+  {
     id: "no_chart",
     label: "No chart",
     credit: "No chart source",
@@ -145,6 +186,16 @@ export const CHART_OVERLAYS: readonly ChartOverlayRow[] = [
 ];
 
 export const DEFAULT_OVERLAYS: readonly ChartOverlayId[] = ["seamarks"];
+
+/**
+ * The picker's rows in table order, with the Google row disabled when the server reports no key
+ * (SCRUM-822). A row that cannot draw says why rather than vanishing from the list.
+ */
+export function chartBases(googleEnabled: boolean): readonly ChartBase[] {
+  return CHART_BASES.map((base) =>
+    base.id === "google_satellite" && !googleEnabled ? { ...base, unavailable: GOOGLE_UNAVAILABLE } : base,
+  );
+}
 
 export function chartBase(id: ChartBaseId): ChartBase {
   const found = CHART_BASES.find((base) => base.id === id);
@@ -215,22 +266,29 @@ function rasterPaint(source: ChartSource) {
 export function chartStyle(
   id: ChartBaseId,
   overlays: readonly ChartOverlayId[],
+  googleTileUrl?: string,
 ): StyleSpecification | string {
   const base = chartBase(id);
-  if (base.source?.kind === "style") {
-    return base.source.url;
+  // Google's row has no template of its own: it draws with the session the server opened, and until
+  // that arrives the chart is water rather than somebody else's imagery (SCRUM-822).
+  const source =
+    base.id === "google_satellite" && base.source
+      ? { ...base.source, url: googleTileUrl ?? "" }
+      : base.source;
+  if (source?.kind === "style") {
+    return source.url;
   }
   const sources: Record<string, ReturnType<typeof rasterSourceFor>> = {};
   const layers: Exclude<StyleSpecification["layers"], undefined> = [
     { id: "water", type: "background", paint: { "background-color": SEA } },
   ];
-  if (base.source) {
-    sources.chart = rasterSourceFor(base.source);
+  if (source && source.url !== "") {
+    sources.chart = rasterSourceFor(source);
     layers.push({
       id: "chart",
       type: "raster",
       source: "chart",
-      paint: rasterPaint(base.source),
+      paint: rasterPaint(source),
     } as (typeof layers)[number]);
   }
   for (const overlay of overlays) {
