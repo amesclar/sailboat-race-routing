@@ -18,6 +18,10 @@ Two rules:
 Each ticket that changes what the map does appends its own section here, in its own pull request. The
 page is not rewritten wholesale.
 
+To turn a section into the checklist a test ticket carries, print it through `./dev checks <section>`
+(`./dev checks --list` names the sections). Every criterion comes back with `✅ / ❌` after it: keep
+the one that matches, delete the other, and file a ticket for a failure. The page itself stays unmarked.
+
 ## Before you start: which port is which
 
 `./dev up` serves Vite on `http://localhost:5173` and reloads on save. `./dev stack` builds the image
@@ -286,4 +290,4 @@ real 20-mark fixture against a mocked API. The rule of thumb: **anything that ch
 anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real
 browser in front of it.
 
-Checked 2026-12-08 against `develop` at `5909164`.
+Checked 2026-12-08 against `develop` at `16de769`.
