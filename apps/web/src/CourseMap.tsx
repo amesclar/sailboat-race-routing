@@ -20,6 +20,8 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
+import { MapControls } from "./MapControls";
+import { mapControlState } from "./mapCamera";
 import { MarkModal } from "./MarkModal";
 import { SYMBOL_KEY, markSymbol, type SymbolShape, type SymbolTone } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
@@ -271,6 +273,9 @@ export function CourseMap({
   // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
   // template of its own, so the chart asks for one and draws when it arrives.
   const [googleTile, setGoogleTile] = useState<string | null>(null);
+  // What the chart's own controls draw (SCRUM-735): the level and the compass are the camera MapLibre
+  // owns, reported to React below, so a wheel or a pinch moves them too.
+  const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
@@ -354,6 +359,22 @@ export function CourseMap({
       size: [container.current.clientWidth, container.current.clientHeight],
     });
     nameMap(instance);
+    // The controls follow the camera (SCRUM-735): a wheel, a pinch, a right-drag or the compass's own
+    // reset all report here, so the level and the two ends are never guessed from React state.
+    const syncControls = () =>
+      setView(
+        mapControlState({
+          zoom: instance.getZoom(),
+          minZoom: instance.getMinZoom(),
+          maxZoom: instance.getMaxZoom(),
+          bearing: instance.getBearing(),
+          pitch: instance.getPitch(),
+        }),
+      );
+    syncControls();
+    instance.on("zoom", syncControls);
+    instance.on("rotate", syncControls);
+    instance.on("pitch", syncControls);
     // The printed plan's picture: the canvas, plus what the canvas does not hold. The marks and the
     // weather glyphs are DOM markers over the map, so each is projected to the picture's own
     // fraction of its width and height and drawn over the image by the print (SCRUM-830).
@@ -728,6 +749,12 @@ export function CourseMap({
         }
         ref={container}
         data-testid="course-map"
+      />
+      <MapControls
+        view={view}
+        onZoomIn={() => map.current?.zoomIn()}
+        onZoomOut={() => map.current?.zoomOut()}
+        onResetBearing={() => map.current?.resetNorthPitch()}
       />
       {picking ? (
         <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="map-picking">

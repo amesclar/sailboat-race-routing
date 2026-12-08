@@ -40,6 +40,25 @@ never reaches the page.
 Add `?debug-map=1` to the URL for the map's trace: `window.__mapTrace` records every fit decision and
 camera move.
 
+## SCRUM-735 — the chart's zoom and compass
+
+The map carries its own controls at the right edge, above the chart credit. wind-map's top-right
+corner is this page's conditions readout, so the group takes the same edge lower down rather than
+covering it.
+
+1. **Zoom in and out.** `+` and `−` step one level; the number between them follows the wheel and a
+   pinch too, and each button disables at the map's own minimum or maximum.
+2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
+   is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
+   it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
+3. **The print.** Print the plan: neither control appears on the sheet.
+4. **The rest of the map.** A click on open water still adds one mark, a marker still drags, and the
+   conditions readout at the top right is not covered.
+
+The button states and the compass's visibility are covered by `mapCamera.test.ts` and
+`MapControls.test.tsx`; the map is not instantiated in jsdom, so the camera moves themselves are a
+browser check.
+
 ## SCRUM-823 — the suggestion notice
 
 With a plan on screen the run page shows the sentence in `apps/web/src/navigationNotice.ts`
@@ -212,4 +231,4 @@ real 20-mark fixture against a mocked API. The rule of thumb: **anything that ch
 anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real
 browser in front of it.
 
-Checked 2026-12-08 against `develop` at `4bcc7dc`.
+Checked 2026-12-08 against `develop` at `f3a932f`.
