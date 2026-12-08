@@ -38,6 +38,7 @@ import { CourseLibrary } from "./CourseLibrary";
 import { DuplicateCourse } from "./DuplicateCourse";
 import { CourseMap } from "./CourseMap";
 import { GpxImport, type ImportMode } from "./GpxImport";
+import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -856,6 +857,14 @@ export function RunPage({
               </>
             ) : null}
             .
+          </p>
+
+          <p
+            className="m-0 max-w-[70ch] rounded-[0.6rem] border border-hairline bg-panel px-4 py-3 text-[0.8rem] text-muted"
+            role="note"
+            data-testid="plan-notice"
+          >
+            {PLAN_IS_NOT_NAVIGATION}
           </p>
 
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5">

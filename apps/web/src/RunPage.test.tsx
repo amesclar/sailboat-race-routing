@@ -164,6 +164,17 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
   });
 
+  it("says a planned route is a suggestion, not a navigation instruction", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+
+    const notice = screen.getByTestId("plan-notice");
+    expect(notice).toHaveTextContent("Planned routes are suggestions, not navigation instructions");
+    expect(notice).toHaveTextContent("Notices to Mariners");
+  });
+
   it("tells the shell a plan came back, so it can close the modal and show the schedule", async () => {
     mockApi(ROUTES);
     const onPlanned = vi.fn();

@@ -74,6 +74,14 @@ MARK_MATCH_NM = 0.02
 # track log from becoming a file no device will open.
 MAX_ROUTE_POINTS = 2_000
 
+# What both files say about themselves (SCRUM-823). The page carries the longer sentence
+# (`apps/web/src/navigationNotice.ts`); a plotter shows one line of description, so the file
+# says the same three things in fewer words. `docs/navigation-notice.md` records both wordings.
+NOT_A_NAVIGATION_INSTRUCTION = (
+    "not for navigation: a suggested route over public chart and forecast services; "
+    "check current charts and notices to mariners before you use it"
+)
+
 
 # About a metre of longitude per nautical mile of northing: enough to match a route point to a mark.
 NM_PER_DEGREE = 60.0
@@ -247,7 +255,10 @@ def route_gpx_document(
 
     track = ElementTree.SubElement(root, f"{{{GPX_NAMESPACE}}}trk")
     _text(track, "name", f"{name} - {course_name}")
-    description = f"route: {name}; course: {course_name}; points: {len(positions)}"
+    description = (
+        f"route: {name}; course: {course_name}; points: {len(positions)}; "
+        f"{NOT_A_NAVIGATION_INSTRUCTION}"
+    )
     _text(track, "desc", f"{description}; {note}" if note else description)
     segment = ElementTree.SubElement(track, f"{{{GPX_NAMESPACE}}}trkseg")
     for index, (latitude, longitude) in enumerate(positions, start=1):
@@ -327,7 +338,7 @@ def _track_description(plan: Plan, boat_name: str, course_name: str, change_marg
     return (
         f"boat: {boat_name}; course: {course_name} ({plan.course_kind}); track: {track}; "
         f"sail-change margin: {format_number(change_margin * 100, 1)}%; "
-        f"warnings: {warnings}"
+        f"warnings: {warnings}; {NOT_A_NAVIGATION_INSTRUCTION}"
     )
 
 
