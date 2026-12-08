@@ -17,7 +17,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import chart_data, land_mask, version
+from app import chart_data, depth_mask, land_mask, version
 from app.api import router
 from app.chart_api import router as chart_router
 from app.config import Settings, get_settings
@@ -152,6 +152,9 @@ def create_app(
             # cannot be read costs the check its shoals and restricted areas and is reported rather
             # than taking the service out of rotation.
             "chart": "ready" if chart_data.available(config.chart_directory) else "missing",
+            # The depth grid the router tests a draft against (SCRUM-845), bundled like the others:
+            # unreadable, routes plan and say depth was not checked.
+            "depth": "ready" if depth_mask.available(config.depth_mask_file) else "missing",
             "extraction": "configured" if config.extraction_configured else "not configured",
         }
         missing: list[str] = []
@@ -161,6 +164,8 @@ def create_app(
             missing.append("CONSTRAINTS_PATH")
         if config.chart_dir and not Path(config.chart_dir).is_dir():
             missing.append("CHART_DIR")
+        if config.depth_mask_path and not Path(config.depth_mask_path).is_file():
+            missing.append("DEPTH_MASK_PATH")
         body: dict[str, object] = {
             "status": "degraded" if missing else "ok",
             "service": "api",

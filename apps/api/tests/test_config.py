@@ -56,6 +56,18 @@ def test_the_chart_directory_defaults_to_the_bundled_extracts(
     assert named.chart_directory == "/srv/charts"
 
 
+def test_the_depth_grid_defaults_to_the_bundled_copy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The image carries a depth grid, so a deployment with no setting still tests a draft."""
+    monkeypatch.delenv("DEPTH_MASK_PATH", raising=False)
+    settings = get_settings()
+    assert settings.depth_mask_path is None
+    assert settings.depth_mask_file.endswith("app/data/depth_1km_sf_bay.bin.z")
+
+    monkeypatch.setenv("DEPTH_MASK_PATH", "/srv/depth.bin.z")
+    named = get_settings()
+    assert named.depth_mask_file == "/srv/depth.bin.z"
+
+
 def test_the_caps_have_defaults_and_can_be_raised(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         "EXTRACTION_MAX_RUN_TOKENS",

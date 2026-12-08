@@ -191,6 +191,21 @@ legality —
 land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
 validation route — and it does not plan: the plan walks the posted course mark to mark.
 
+Two grids keep a candidate off water it cannot use, and both ship in the image. The GLOBE 1 km land
+grid is sampled at 0.1 NM along every step (SCRUM-841), and a second 1 km grid on the same cells
+holds the shallowest depth the recorded NOAA ENC `DEPARE` areas give for a cell (SCRUM-845):
+`app/depth_mask.py` reads `app/data/depth_1km_sf_bay.bin.z` over `-122.55, 37.75, -122.30, 37.90`,
+built offline by `scripts/build-depth-mask.py` from the recording beside it and pinned by
+`DEPTH_SHA256`. The mask holds depths; the loader applies the boat's `draft_m` times three
+(`DRAFT_FACTOR`), so one mask serves every boat. A candidate whose step enters water below that, or
+a cell inside the box with no depth area, is dropped, counted and named with the point, the depth,
+the draft and the source; outside the box the mask has no jurisdiction and the route says how many
+samples it could not check. A boat with no draft gets no grid, and a grid that cannot be read makes
+the route say water depth was not checked rather than refusing to plan; `/health` reports
+`data_sources.depth`, and `DEPTH_MASK_PATH` names another recording. The datum is chart datum and
+not the tide, and one cell is about a kilometre, which is what the warnings and
+`docs/adr/0004-depth-against-draft.md` say it does not catch.
+
 Not verified: no route has been compared with a sailed track, which is the replay SCRUM-607 would
 add, and the router is exercised on a flat polar and synthetic bands rather than on the class polar
 over a real course.

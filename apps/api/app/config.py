@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass, field
 
 from app.chart_data import CHART_DIR
+from app.depth_mask import DEPTH_PATH
 from app.land_mask import MASK_PATH
 from app.version import build_stamp
 
@@ -82,6 +83,10 @@ class Settings:
     # is used; a deployment that brings its own grid names it here, and a grid that cannot be read
     # becomes the `land_not_checked` warning rather than a refusal to plan.
     land_mask_path: str | None = None
+    # The 1 km depth grid the router tests a boat's draft against (SCRUM-845). Unset, the copy
+    # bundled beside the app is used; an unreadable grid makes every route say depth was not
+    # checked rather than refusing to plan.
+    depth_mask_path: str | None = None
     # The directory of recorded chart extracts the route check reads (SCRUM-658): one adapter per
     # source, the OSM shoreline and the NOAA ENC depth and restricted areas. Unset, the copies
     # bundled beside the app are used; a deployment with its own recording names it here.
@@ -123,6 +128,11 @@ class Settings:
         return self.land_mask_path or str(MASK_PATH)
 
     @property
+    def depth_mask_file(self) -> str:
+        """The depth grid to read: the setting when one is given, else the bundled copy."""
+        return self.depth_mask_path or str(DEPTH_PATH)
+
+    @property
     def chart_directory(self) -> str:
         """The chart extracts to read: the setting when one is given, else the bundled copies."""
         return self.chart_dir or str(CHART_DIR)
@@ -154,6 +164,7 @@ def get_settings() -> Settings:
         google_maps_key=os.environ.get("GCP_MAP_KEY") or None,
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
         land_mask_path=os.environ.get("LAND_MASK_PATH") or None,
+        depth_mask_path=os.environ.get("DEPTH_MASK_PATH") or None,
         chart_dir=os.environ.get("CHART_DIR") or None,
         plan_requests_per_minute=_int_setting(
             "PLAN_REQUESTS_PER_MINUTE", DEFAULT_PLAN_REQUESTS_PER_MINUTE

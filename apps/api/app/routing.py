@@ -55,6 +55,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from app.depth_mask import DepthGrid
 from app.evaluate import (
     CHANGE_MARGIN,
     Conditions,
@@ -249,6 +250,7 @@ def route(
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     sail_factor: float = 1.0,
     land: LandGrid | None = None,
+    depth: DepthGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> Route:
@@ -266,6 +268,11 @@ def route(
     detour has an explanation. The start and the finish are not sampled — a race may put a mark on
     the shoreline — and without a grid at all the route says land was not checked rather than
     implying clear water.
+
+    `depth` is the same test for water: a candidate that enters a cell whose recorded depth is
+    below the boat's draft times three is dropped and named with its depth and the draft, and a
+    cell inside the grid with no recorded depth is refused rather than read as clear (SCRUM-845). A
+    point outside the grid is not checked, and the route says how many samples it could not check.
     """
     if starts_at.tzinfo is None or starts_at.utcoffset() is None:
         raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
@@ -336,6 +343,11 @@ def route(
     refused = 0
     land_refused = 0
     land_at: LatLon | None = None
+    shallow_refused = 0
+    dry_refused = 0
+    shallow_at: _Shallow | None = None
+    dry_at: _Shallow | None = None
+    depth_unchecked = 0
     outside_count = 1 if opening_outside else 0
     step = 0
     arrival: int | None = None
@@ -391,6 +403,22 @@ def route(
                         land_refused += 1
                         land_at = land_at or hit
                         continue
+                    if depth is not None:
+                        shallow, unchecked = _first_shallow(
+                            (here.latitude, here.longitude),
+                            (finish_lat, finish_lon),
+                            depth,
+                            include_end=False,
+                        )
+                        depth_unchecked += unchecked
+                        if shallow is not None:
+                            if shallow.depth_m is None:
+                                dry_refused += 1
+                                dry_at = dry_at or shallow
+                            else:
+                                shallow_refused += 1
+                                shallow_at = shallow_at or shallow
+                            continue
                     arrived = round_to_second(
                         moment + timedelta(seconds=remaining_here / ground * 3600)
                     )
@@ -447,6 +475,22 @@ def route(
                     land_refused += 1
                     land_at = land_at or hit
                     continue
+                if depth is not None:
+                    shallow, unchecked = _first_shallow(
+                        (here.latitude, here.longitude), (latitude, longitude), depth
+                    )
+                    depth_unchecked += unchecked
+                    if shallow is not None:
+                        # Too shallow, or no depth recorded: refused before the cell is recorded
+                        # for the same reason land is, so a shallow cannot dominate the water
+                        # beside it.
+                        if shallow.depth_m is None:
+                            dry_refused += 1
+                            dry_at = dry_at or shallow
+                        else:
+                            shallow_refused += 1
+                            shallow_at = shallow_at or shallow
+                        continue
                 reached[key] = next_moment
                 nodes.append(node)
                 next_frontier.append(len(nodes) - 1)
@@ -461,6 +505,11 @@ def route(
         blocked = f"{refused} candidates could not make ground"
         if land is not None and land_refused:
             blocked += f", {land_refused} ran into land on the {land.source}"
+        if depth is not None and (shallow_refused or dry_refused):
+            blocked += (
+                f", {shallow_refused + dry_refused} were in water too shallow for the "
+                f"boat's draft on the {depth.source}"
+            )
         raise ValueError(
             f"the frontier did not reach '{finish[0]}' in {max_steps} steps of {step_seconds:g} s "
             f"({blocked}); the horizon is {max_steps} steps, and a longer one is a different plan"
@@ -513,6 +562,32 @@ def route(
             "that water rather than across it. The grid is about a kilometre across and sees "
             "nothing smaller than a cell"
         )
+    if depth is None:
+        warnings.append(
+            "water depth was not checked: no depth grid was given for the boat's draft, so this "
+            "route may cross a shoal"
+        )
+    else:
+        if shallow_refused and shallow_at is not None:
+            warnings.append(
+                f"{shallow_refused} candidate headings were dropped where the water is shallower "
+                f"than this boat needs — the first at {shallow_at.latitude:.4f}, "
+                f"{shallow_at.longitude:.4f}, where the {depth.source} records "
+                f"{shallow_at.depth_m:g} m and a draft of "
+                f"{depth.draft_m:g} m needs {depth.required_m:g} m (draft times 3) — so the line "
+                "goes round that water rather than across it"
+            )
+        if dry_refused and dry_at is not None:
+            warnings.append(
+                f"{dry_refused} candidate headings were dropped where the {depth.source} records "
+                f"no depth area — the first at {dry_at.latitude:.4f}, {dry_at.longitude:.4f} — "
+                "because a cell with no answer is not clear water"
+            )
+        if depth_unchecked:
+            warnings.append(
+                f"water depth was not checked at {depth_unchecked} sampled points outside the "
+                f"{depth.source} grid, so a shoal there is not in this answer"
+            )
     if outside_count:
         warnings.append(
             f"{outside_count} of {candidates} candidate readings sat outside the polar's grid and "
@@ -603,6 +678,7 @@ def route_course(
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     change_margin: float = CHANGE_MARGIN,
     land: LandGrid | None = None,
+    depth: DepthGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> RoutedCourse:
@@ -616,8 +692,8 @@ def route_course(
     whole leg, because the polar is scaled by one factor per leg. That is the approximation this
     makes, and the leg's own warnings say so instead of hiding it.
 
-    `land` is handed to every leg unchanged, so one grid checks the whole course and the schedule
-    cannot be part checked against one source and part against another.
+    `land` and `depth` are handed to every leg unchanged, so one grid of each checks the whole
+    course and the schedule cannot be part checked against one source and part against another.
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -664,6 +740,7 @@ def route_course(
             max_evaluations=max_evaluations,
             sail_factor=in_force.factor,
             land=land,
+            depth=depth,
         )
         leg_warnings = (
             *result.warnings,
@@ -783,6 +860,7 @@ def route_plan(
     step_seconds: float = DEFAULT_STEP_SECONDS,
     change_margin: float = CHANGE_MARGIN,
     land: LandGrid | None = None,
+    depth: DepthGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> Plan:
@@ -801,6 +879,7 @@ def route_plan(
         step_seconds=step_seconds,
         change_margin=change_margin,
         land=land,
+        depth=depth,
         course_kind=course_kind,
         conditions_note=conditions_note,
     ).plan
@@ -826,6 +905,45 @@ def _first_land(
         if land.is_land(latitude, longitude):
             return latitude, longitude
     return None
+
+
+@dataclass(frozen=True)
+class _Shallow:
+    """The first sampled point too shallow for the boat, and the depth recorded there.
+
+    `depth_m` is `None` when the grid is inside its box but records no depth area: that is a
+    refusal too, because an answer the source did not give is not clear water (SCRUM-845).
+    """
+
+    latitude: float
+    longitude: float
+    depth_m: float | None
+
+
+def _first_shallow(
+    start: LatLon, end: LatLon, depth: DepthGrid, *, include_end: bool = True
+) -> tuple[_Shallow | None, int]:
+    """The first point of a step that is too shallow, and how many points it could not check.
+
+    Sampled at `LAND_SAMPLE_NM`, the spacing the land test and the route check use, so a step
+    cannot jump a cell between two samples. The start is never sampled for the same reason it is not
+    sampled for land: it was admitted by the step before it, or it is the mark the race set there.
+    `include_end=False` is the last straight line to the finish, whose own cell is allowed to be
+    shallow for the same reason a mark may sit on the shoreline.
+    """
+    steps = max(1, math.ceil(distance_nm(start, end) / LAND_SAMPLE_NM))
+    last = steps if include_end else steps - 1
+    unchecked = 0
+    for index in range(1, last + 1):
+        latitude = start[0] + (end[0] - start[0]) * index / steps
+        longitude = start[1] + (end[1] - start[1]) * index / steps
+        if not depth.covers(latitude, longitude):
+            unchecked += 1
+            continue
+        found = depth.shallow(latitude, longitude)
+        if found is None or found < depth.required_m:
+            return _Shallow(latitude=latitude, longitude=longitude, depth_m=found), unchecked
+    return None, unchecked
 
 
 def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:

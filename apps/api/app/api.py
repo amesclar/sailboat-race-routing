@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
-from app import land_mask
+from app import depth_mask, land_mask
 from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
@@ -1161,6 +1161,9 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
                 # The grid that ships with the image, so a plan goes round a headland; unreadable,
                 # the route says land was not checked instead of claiming clear water.
                 land=land_mask.load(get_settings().land_mask_file),
+                # The recorded depth grid with this boat's draft applied; a boat with no draft on
+                # file gets no grid, and the route says depth was not checked (SCRUM-845).
+                depth=depth_mask.load(get_settings().depth_mask_file, draft_m=boat.draft_m),
                 course_kind=course.kind,
                 conditions_note=note,
             )
