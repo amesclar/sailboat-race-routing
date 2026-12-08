@@ -11,6 +11,12 @@
 import { courseBounds, type CourseBounds, type Waypoint } from "./waypoints";
 
 /**
+ * Where the chart opens before a course gives it somewhere to look (SCRUM-738): the planner's own
+ * water, and the point the conditions readout asks about until the view is moved.
+ */
+export const START_CENTRE: [number, number] = [-122.44, 47.28];
+
+/**
  * What a fit asks for: the outermost marks stay clear of the edges, and a course that would fit
  * inside a few streets of water stops short of the maximum zoom instead of racing to it.
  */

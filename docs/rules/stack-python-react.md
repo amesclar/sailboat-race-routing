@@ -360,14 +360,24 @@ wind, current and waves, and chooses from there — **Route planning** opens the
 set up, **Panels** opens the results drawer. Both are `inert` while closed, so a keyboard cannot
 reach a surface nobody can see, and each has its own close control. The two are never open together.
 
-**The search, the layer toggle, the model selector and the forecast steps are placeholders.** They
-render disabled and say why, because the shared weather series is SCRUM-693 and the glyphs a map key
-would describe are SCRUM-697 — so the shell carries no key at all rather than inventing a scale. A
-phone gets one notice instead of the planner: a viewport under 768 px (`viewport.ts`) reads "Route
-planning on phones is not currently supported. Please use a tablet or laptop", and no phone layout
-is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
+**The search, the layer toggle and the model selector are still placeholders.** Each renders
+disabled and names the ticket that wires it — SCRUM-737 for the place search, SCRUM-709 for the one
+overlay control, SCRUM-842 for the model — rather than a ticket that is already done. The forecast
+steps are live (SCRUM-738): each one names its hour in the bar and asks the readout for that hour.
+The glyphs a map key would describe are SCRUM-697, so the shell carries no key at all rather than
+inventing a scale. A phone gets one notice instead of the planner: a viewport under 768 px
+(`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or
+laptop", and no phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
 setup and the drawer the results, so the drawer is no longer temporary — what it carries is the
 schedule, its warnings and the three exports.
+
+**The chart reads the conditions without a plan** (SCRUM-738). `ChartReadout` floats over the chart
+with the wind, the current, the waves and the tide for the place and hour on screen — the start mark
+once a course is drawn, the chart's centre while none is — each with its source, mode and age, and
+the API's own sentence when the waves are missing. `chartConditions.ts` owns the step's hour (the
+clock rounded down, plus the step) and picks the report's nearest sample; the body is
+`/v1/conditions`, the same endpoint the planning modal fetches, and nothing here feeds the plan.
+A refusal is printed where the values would be, with **Try again**.
 
 **The course is drawn on a nautical chart** (SCRUM-698). `chartSources.ts` is wind-map's layer
 tables rewritten for MapLibre: one row per service — NOAA's paper chart, its CHS counterpart, the

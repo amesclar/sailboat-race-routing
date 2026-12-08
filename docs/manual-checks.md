@@ -137,6 +137,28 @@ Open, and not this page's to report: a click outside the modal is swallowed rath
 (the scrim is over the canvas, which is what closed SCRUM-825), and the symbol key sits under the
 Weather glyphs line, where a long glyph legend can push it down.
 
+## SCRUM-738 — the chart's conditions
+
+Load the page on a cold browser and do not open **Route planning**:
+
+1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
+   then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
+   many hours old the copy is. None of it needs a plan.
+2. **The hour.** Press `+2h`: the pressed step changes, the footer reads `Showing +2h — HH:MM local`,
+   the panel's title moves two hours on, and the network tab shows one `/v1/conditions` call for that
+   hour. Press it back to `Now` and the panel returns to the hour it opened in.
+3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
+   with its own fetch. Then draw the sample course: the place becomes the start mark, and the
+   coordinates are that mark's.
+4. **The values.** Cross-check one row against the same `/v1/conditions` response: the hour nearest
+   the panel's title is the number shown. The waves read `ref. only` and the tide names Friday
+   Harbor and MLLW; the wind and current agree with what the planning form fills in once it fetches.
+5. **A refusal.** Point the page at an API that answers 503, or stop the one it is using: the panel
+   shows the API's sentence in an alert with **Try again**, and no values. Start it again, press
+   **Try again**: the values come back for the same hour, with exactly one more fetch.
+6. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
+   titles name SCRUM-709 and SCRUM-842 — no control cites a ticket that is already Done.
+
 ## SCRUM-817 — the copyable version
 
 Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`. After filing, the

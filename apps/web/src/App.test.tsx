@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
+import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import { APP_VERSION } from "./version";
 
 // The shell carries the run page and the polar panel, both of which read the API on mount. A stub
@@ -9,9 +10,14 @@ import { APP_VERSION } from "./version";
 // feedback capability probe with `[]`, so the stamp stays the copyable badge rather than the dialog's
 // trigger unless a test asks for it (SCRUM-650).
 beforeEach(() => {
+  // The chart's readout asks for conditions as soon as the page mounts (SCRUM-738), so the stub
+  // answers it with the recorded weekend; every other endpoint still answers with nothing.
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as Response),
+    vi.fn(async (input: RequestInfo | URL) => {
+      const body = String(input).startsWith("/api/v1/conditions") ? RECORDED_CONDITIONS : [];
+      return { ok: true, status: 200, json: async () => body } as Response;
+    }),
   );
   // The stored choice outlives a test otherwise, and the next one opens on the wrong unit.
   window.localStorage.clear();
@@ -395,7 +401,11 @@ describe("App", () => {
     render(<App />);
     await screen.findByRole("group", { name: /weather layer/i });
 
-    // The map, its wind and current controls, and nothing over them.
+    // The map, its wind and current controls, and nothing over them — but the conditions it is
+    // showing, which need no plan (SCRUM-738).
+    expect(
+      within(await screen.findByTestId("chart-readout")).getByTestId("readout-wind"),
+    ).toHaveTextContent(/kn from \d{3}°/);
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
     expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
     expect(screen.getByRole("button", { name: "Wind" })).toBeInTheDocument();
@@ -455,13 +465,38 @@ describe("App", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("puts the forecast steps in a time bar, unwired", async () => {
+  it("shows the forecast steps, and each one names the hour it reads (SCRUM-738)", async () => {
     render(<App />);
     await openPlanning();
 
     const steps = screen.getByRole("group", { name: /forecast steps/i });
-    expect(within(steps).getAllByRole("button")).toHaveLength(6);
-    expect(within(steps).getByRole("button", { name: "Now" })).toBeDisabled();
+    const buttons = within(steps).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "Now",
+      "+2h",
+      "+4h",
+      "+6h",
+      "+8h",
+      "+10h",
+    ]);
+    expect(within(steps).getByRole("button", { name: "Now" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByTestId("shown-hour")).toHaveTextContent("Showing now");
+
+    fireEvent.click(within(steps).getByRole("button", { name: "+2h" }));
+    expect(within(steps).getByRole("button", { name: "+2h" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(steps).getByRole("button", { name: "Now" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    // The footer names the hour, not only the step: the readout and the bar show the same time.
+    expect(screen.getByTestId("shown-hour")).toHaveTextContent("Showing +2h");
+    expect(screen.getByTestId("shown-hour")).toHaveTextContent(/\d{2}:\d{2} local/);
     expect(screen.getByLabelText(/forecast time/i)).toBeInTheDocument();
   });
 
