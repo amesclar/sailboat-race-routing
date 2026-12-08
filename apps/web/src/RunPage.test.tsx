@@ -499,6 +499,23 @@ it("fills the form from the fetched series and sends its source with the plan", 
   expect(body.conditions_source?.mode).toBe("archived");
 });
 
+it("says a failed fetch beside the button that asked for it, not only at the top of the modal", async () => {
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions")
+      ? { status: 502, body: { detail: "Open-Meteo answered 502; try again in a minute." } }
+      : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(screen.getByTestId("fetch-conditions"));
+
+  // The form owns the refusal: one alert, inside Conditions, where the crew is looking.
+  const form = screen.getByRole("form", { name: /conditions/i });
+  expect(await within(form).findByRole("alert")).toHaveTextContent(/try again in a minute/);
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+});
+
 it("drops the fetched provenance when a person types over a number", async () => {
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),

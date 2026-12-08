@@ -9,6 +9,7 @@ export function ConditionsForm({
   onChange,
   onPlan,
   onFetch,
+  error = null,
   provenance = null,
   busy = false,
   canPlan = true,
@@ -18,6 +19,8 @@ export function ConditionsForm({
   onChange: (value: ConditionInputs) => void;
   onPlan: () => void;
   onFetch?: () => void;
+  /** Why the last fetch failed, drawn beside the button that asked for it (SCRUM-844). */
+  error?: string | null;
   provenance?: string | null;
   busy?: boolean;
   canPlan?: boolean;
@@ -142,6 +145,16 @@ export function ConditionsForm({
           Plan the leg
         </button>
       </div>
+
+      {error ? (
+        <p
+          className="m-0 max-w-[60ch] rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink"
+          role="alert"
+          data-testid="conditions-error"
+        >
+          {error}
+        </p>
+      ) : null}
 
       {provenance ? (
         <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="conditions-provenance">
