@@ -21,6 +21,8 @@ def settings(**overrides):
         "token": "",
         "project": "DEMO",
         "labels": (),
+        "system_field": "",
+        "system_value": "",
         "issue_types": {"bug": "Bug"},
         "fallback_issue_type": "Task",
         "max_per_hour": 5,

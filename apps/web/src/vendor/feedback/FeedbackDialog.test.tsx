@@ -73,6 +73,21 @@ describe('the dialog', () => {
     expect(body.extra).toBe('{"map_zoom":7}');
   });
 
+  it('sends the browser details with a report, and no extra when the app has none', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(respond(201, { issue_key: 'DEMO-9', issue_url: 'u' }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('filed'));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.timezone).toBeTruthy();
+    expect(body.user_agent).toBeTruthy();
+    expect(body.viewport).toMatch(/^\d+x\d+ @\d/);
+    expect(body.app_version).toBe('0.0.0-abc1234');
+    expect(body.extra).toBeUndefined();
+  });
+
   it('reports the failure code when the server refuses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(502, { detail: { code: 'feedback_failed' } })));
     render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);

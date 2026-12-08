@@ -130,8 +130,10 @@ a mark's name belongs to its modal now.
   changed.
 - Plan, then the schedule appears; the GPX and the CSV export name the same marks in the same order,
   and the GPX description carries the shorter notice.
-- Feedback → a ticket: the ticket carries `[agent]` only on agent writes, an estimate, and `System`
-  set to this repository.
+- Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
+  lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
+  dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
+  writes, and the estimate, are still a person's to confirm.
 - `./dev verify`, and the stack smoke test (POST a boat through `/v1`, read it back through nginx).
 
 ## Why some of this is not automated

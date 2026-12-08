@@ -66,6 +66,10 @@ def _payload(subject, description, issue_type, settings):
     if settings.labels:
         # Jira rejects an empty label list, and a copy without configured labels sends none.
         fields["labels"] = list(settings.labels)
+    if settings.system_field and settings.system_value:
+        # An option id, not its text: renaming the option must not break filing. Either half empty
+        # sends no field, so a copy that configures neither files exactly as it did before.
+        fields[settings.system_field] = {"id": settings.system_value}
     return {"fields": fields}
 
 

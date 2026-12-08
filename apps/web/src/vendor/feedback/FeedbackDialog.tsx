@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { ATTACHMENT_ACCEPT, formatFileSize, attachmentProblem } from './attachments.ts';
 import { DEFAULT_ENDPOINT, FeedbackError, submitFeedback, type FeedbackFields } from './api.ts';
+import { clientInfo } from './report.ts';
 import {
   SHRINK_FAILED_MESSAGE,
   screenshotExtension,
@@ -165,7 +166,8 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
       subject,
       comments,
       contactEmail: contactEmail || undefined,
-      appVersion,
+      // The browser's own details: the form never asks, and the issue is unreproducible without them.
+      ...clientInfo(appVersion),
       extra,
     };
     try {
