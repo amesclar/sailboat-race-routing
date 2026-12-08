@@ -141,6 +141,10 @@ export function RunPage({
   const [plan, setPlan] = useState<Plan | null>(null);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed fetch says so beside the control that started it (SCRUM-844): the page's own banner
+  // sits at the top of the modal, and a fetch asked for at the bottom of the form failed out of
+  // sight. It is cleared by the next action, so a stale refusal never outlives its attempt.
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // An imported course is unconfirmed until the workspace says otherwise, and only a confirmed one
   // may be planned; a manual course drawn below is posted as verified, as it always was.
@@ -227,17 +231,21 @@ export function RunPage({
     };
   }, [loadPolars]);
 
-  const act = useCallback(async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (reason) {
-      setError(describe(reason));
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const act = useCallback(
+    async (work: () => Promise<void>, report: (message: string) => void = setError) => {
+      setBusy(true);
+      setError(null);
+      setFetchError(null);
+      try {
+        await work();
+      } catch (reason) {
+        report(describe(reason));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [],
+  );
 
   const createBoat = () =>
     act(async () => {
@@ -451,7 +459,7 @@ export function RunPage({
       setConditions({ ...conditions, ...got.inputs });
       setFetched({ note: got.note, source: got.source });
       setReport(fetchedReport);
-    });
+    }, setFetchError);
 
   const createRace = () =>
     act(async () => {
@@ -888,6 +896,7 @@ export function RunPage({
                 onChange={changeConditions}
                 onPlan={() => void planLeg()}
                 onFetch={() => void fetchConditions()}
+                error={fetchError}
                 provenance={fetched?.note ?? null}
                 busy={busy}
                 canPlan={ready}

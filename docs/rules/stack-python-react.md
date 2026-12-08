@@ -456,7 +456,9 @@ Two labels are not decoration. Every number derived from hand-entered wind and c
 "illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
 the schedule, because a seed or an estimate is not a measurement. When conditions were fetched, the
 banner names the source and the schedule says the wind and current were sampled at each leg's
-start; the tide-and-waves panel beside the form shows what was fetched but not planned with. The
+start; the tide-and-waves panel beside the form shows what was fetched but not planned with, and a
+fetch that fails says why under the buttons that asked for it rather than only in the banner at the
+top of the modal (SCRUM-844). The
 sail-change margin is entered as a percentage and sent as a fraction; each leg's own `warnings`
 render directly beneath that leg, while `PlanOut.warnings` keeps the whole list, including the
 course-level one.
