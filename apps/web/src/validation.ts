@@ -1,0 +1,198 @@
+// The route check's screen side (SCRUM-659). The API says what is wrong and where; this module says
+// how the page shows it: the order of the findings, the one colour per level, the sentence that
+// stands in for a check that could not be made, and the stretch of the drawn line each finding is
+// about.
+//
+// It is pure on purpose. jsdom has no WebGL, so `CourseMap` never instantiates under test; what the
+// chart draws is decided here and asserted here, and the canvas itself is a person's check
+// (`docs/manual-checks.md`).
+
+export type FindingLevel = "blocking" | "warning";
+
+export type Position = { latitude: number; longitude: number };
+
+/** One finding, at the chart position it is about: the API's `FindingOut`, mirrored. */
+export type ValidationFinding = {
+  level: FindingLevel;
+  code: string;
+  message: string;
+  latitude: number;
+  longitude: number;
+  subject: string;
+};
+
+/** What the check ran against. `null` on the report is "nothing was checked", not "clear". */
+export type CheckedAgainst = { source: string; retrieved_at: string };
+
+/** The API's answer to `POST /v1/legs/<leg>/validation`, as the page reads it. */
+export type ValidationReport = {
+  course_id: number;
+  ok: boolean;
+  positions: number;
+  blocking: ValidationFinding[];
+  warnings: ValidationFinding[];
+  checked_against: CheckedAgainst | null;
+};
+
+/**
+ * One treatment per level, and the one place either colour is written down.
+ *
+ * `line` is a map paint colour and so a literal: MapLibre cannot read a Tailwind utility. The marker
+ * and the list row take the tokens the rest of the page uses, so a blocking finding is the alert
+ * pair on the chart and in the list, and a warning is the warn pair in both.
+ */
+export const FINDING_STYLE: Record<FindingLevel, { label: string; marker: string; line: string }> = {
+  blocking: {
+    label: "Blocking",
+    marker: "border-alert-edge bg-alert-bg text-alert-ink",
+    line: "#d9534f",
+  },
+  warning: {
+    label: "Warning",
+    marker: "border-warn-edge bg-warn-bg text-warn-ink",
+    line: "#d98b3a",
+  },
+};
+
+/**
+ * The API's sentence for a check it could not run against land, word for word.
+ *
+ * The server sends this as a `land_not_checked` warning with a null `checked_against`; this copy is
+ * only used if a report carries the null without that warning, so the page still never prints "the
+ * water is clear" for a check it did not make.
+ */
+export const NOT_CHECKED_SENTENCE =
+  "land and shoal boundaries were not checked: no obstacle file is configured " +
+  "(CONSTRAINTS_PATH) and the land grid could not be read. This route was only checked against " +
+  "the course and its lines";
+
+/**
+ * The findings in the order the screen shows them: every blocking one before any warning.
+ *
+ * The server already sends the two lists apart; this is the one place their order is decided, so the
+ * list, the markers and the selected index cannot disagree.
+ */
+export function findingsOf(report: ValidationReport): ValidationFinding[] {
+  return [...report.blocking, ...report.warnings];
+}
+
+/** The API's own sentence when the check did not include land, or `null` when it did. */
+export function uncheckedNote(report: ValidationReport): string | null {
+  if (report.checked_against !== null) {
+    return null;
+  }
+  const named = report.warnings.find((finding) => finding.code === "land_not_checked");
+  return named?.message ?? NOT_CHECKED_SENTENCE;
+}
+
+/**
+ * The one-word answer: `blocked`, `clear` or `not checked`.
+ *
+ * A blocking finding outranks the null `checked_against` — both are shown, and the route is still
+ * blocked by what was found. "Not checked" outranks "clear" because a check that did not include
+ * land must never read as a clean one.
+ */
+export type Verdict = "blocked" | "clear" | "not checked";
+
+export function verdictOf(report: ValidationReport): Verdict {
+  if (report.blocking.length > 0) {
+    return "blocked";
+  }
+  return report.checked_against === null ? "not checked" : "clear";
+}
+
+/** The sentence under the panel's title: what was found, counted, or what was not checked. */
+export function verdictLine(report: ValidationReport): string {
+  const blocking = report.blocking.length;
+  const warnings = report.warnings.length;
+  const many = warnings === 1 ? "warning" : "warnings";
+  if (blocking > 0) {
+    const blockingText = `${blocking} blocking ${blocking === 1 ? "finding" : "findings"}`;
+    return warnings === 0 ? blockingText : `${blockingText}, ${warnings} ${many}`;
+  }
+  if (verdictOf(report) === "not checked") {
+    return "Not checked against land";
+  }
+  return warnings === 0 ? "No blocking findings" : `No blocking findings, ${warnings} ${many}`;
+}
+
+// One nautical mile as an angle on the earth, the scale the route is measured on.
+const NM_PER_DEGREE = 60;
+
+/**
+ * How far `point` sits from the straight line between `start` and `end`, in nautical miles.
+ *
+ * A local flat plane is enough: the question is which drawn segment a finding is nearest to, and a
+ * course is tens of miles long at most. Longitude is scaled by the latitude's cosine so the answer
+ * does not favour the east-west segments.
+ */
+export function segmentDistance(start: Position, end: Position, point: Position): number {
+  const scale = Math.cos((point.latitude * Math.PI) / 180);
+  const east = (position: Position) => (position.longitude - point.longitude) * scale * NM_PER_DEGREE;
+  const north = (position: Position) => (position.latitude - point.latitude) * NM_PER_DEGREE;
+  const x = east(end) - east(start);
+  const y = north(end) - north(start);
+  const lengthSquared = x * x + y * y;
+  const along =
+    lengthSquared === 0
+      ? 0
+      : Math.max(0, Math.min(1, (-east(start) * x + -north(start) * y) / lengthSquared));
+  const dx = east(start) + along * x;
+  const dy = north(start) + along * y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** The index of the drawn segment nearest `point`, or `null` when there is no segment to draw. */
+export function nearestSegment(positions: readonly Position[], point: Position): number | null {
+  let nearest: number | null = null;
+  let shortest = Number.POSITIVE_INFINITY;
+  for (let index = 0; index + 1 < positions.length; index += 1) {
+    const start = positions[index];
+    const end = positions[index + 1];
+    if (start === undefined || end === undefined) {
+      continue;
+    }
+    const distance = segmentDistance(start, end, point);
+    if (distance < shortest) {
+      shortest = distance;
+      nearest = index;
+    }
+  }
+  return nearest;
+}
+
+/** The stretches of the drawn line, split by the colour the chart paints them. */
+export type FindingSegments = { blocking: Position[][]; warning: Position[][] };
+
+/**
+ * The drawn segments the findings are about: one two-point line per segment that carries a finding.
+ *
+ * A finding between two marks belongs to the segment it is nearest, and blocking wins where a
+ * warning lands on the same segment — the line never paints a blocked leg as only a warning. A
+ * warning on another segment still shows, so it cannot be hidden by the blocking one.
+ */
+export function segmentsByLevel(
+  positions: readonly Position[],
+  findings: readonly ValidationFinding[],
+): FindingSegments {
+  const levels = new Map<number, FindingLevel>();
+  for (const finding of findings) {
+    const index = nearestSegment(positions, finding);
+    if (index === null) {
+      continue;
+    }
+    if (finding.level === "blocking" || !levels.has(index)) {
+      levels.set(index, finding.level);
+    }
+  }
+  const blocking: Position[][] = [];
+  const warning: Position[][] = [];
+  for (const index of [...levels.keys()].sort((left, right) => left - right)) {
+    const segment = positions.slice(index, index + 2);
+    if (segment.length < 2) {
+      continue;
+    }
+    (levels.get(index) === "blocking" ? blocking : warning).push(segment);
+  }
+  return { blocking, warning };
+}

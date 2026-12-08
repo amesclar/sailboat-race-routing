@@ -26,6 +26,7 @@ import { MarkModal } from "./MarkModal";
 import { SYMBOL_KEY, markSymbol, type SymbolShape, type SymbolTone } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
+import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, glyphSvg, planGlyphs } from "./weatherGlyphs";
 import type { CaptureChart, SailChange } from "./printing";
@@ -35,6 +36,9 @@ import { labels, type Position, type Waypoint } from "./waypoints";
 const LINE_SOURCE = "course";
 const RIBBON_SOURCE = "boat-ribbon";
 const SAMPLES_SOURCE = "boat-ribbon-samples";
+// The route check's own layers, above the course line (SCRUM-659).
+const BLOCKED_SOURCE = "validation-blocked";
+const WARNING_SOURCE = "validation-warning";
 
 // The three flavours as shapes (SCRUM-819). The shape is a separate element from the marker so a
 // diamond's rotation never fights MapLibre's own transform on the marker element, and the shape and
@@ -83,6 +87,70 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
   element.title = `${frame} ${waypoint.name} — ${symbol.meaning}`;
   element.setAttribute("aria-label", element.title);
   return element;
+}
+
+/** One finding on the chart: its level's colour, and a mark that is not a level's twin. */
+function findingElement(finding: ValidationFinding, selected: boolean): HTMLButtonElement {
+  const style = FINDING_STYLE[finding.level];
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className =
+    "inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border text-[0.7rem] font-bold" +
+    ` ${style.marker}${selected ? " ring-2 ring-accent" : ""}`;
+  element.textContent = finding.level === "blocking" ? "×" : "!";
+  element.title = `${style.label}: ${finding.message} (${finding.code})`;
+  element.setAttribute("aria-label", element.title);
+  return element;
+}
+
+/** The two-point segments a paint colour covers, as the one FeatureCollection a source takes. */
+function segmentsFeature(
+  segments: ReadonlyArray<ReadonlyArray<{ latitude: number; longitude: number }>>,
+) {
+  return {
+    type: "FeatureCollection" as const,
+    features: segments.map((segment) => ({
+      type: "Feature" as const,
+      properties: {},
+      geometry: {
+        type: "LineString" as const,
+        coordinates: segment.map((point) => [point.longitude, point.latitude]),
+      },
+    })),
+  };
+}
+
+/**
+ * The route line where the check found something: red over the blocked stretches, amber over the
+ * warned ones, so the line itself says what the list says (SCRUM-659). `setStyle` drops sources and
+ * layers, so this also runs on every `style.load`.
+ */
+function drawFindings(
+  instance: maplibregl.Map,
+  positions: Waypoint[],
+  findings: readonly ValidationFinding[],
+) {
+  const { blocking, warning } = segmentsByLevel(positions, findings);
+  const painted = [
+    { source: BLOCKED_SOURCE, segments: blocking, colour: FINDING_STYLE.blocking.line },
+    { source: WARNING_SOURCE, segments: warning, colour: FINDING_STYLE.warning.line },
+  ];
+  for (const part of painted) {
+    const data = segmentsFeature(part.segments);
+    const drawn = instance.getSource(part.source);
+    if (drawn && "setData" in drawn) {
+      (drawn as maplibregl.GeoJSONSource).setData(data);
+      continue;
+    }
+    instance.addSource(part.source, { type: "geojson", data });
+    instance.addLayer({
+      id: `${part.source}-line`,
+      type: "line",
+      source: part.source,
+      layout: { "line-cap": "round" },
+      paint: { "line-color": part.colour, "line-width": 5, "line-opacity": 0.85 },
+    });
+  }
 }
 
 function lineFeature(course: Waypoint[]) {
@@ -221,6 +289,10 @@ export function CourseMap({
   captureRef,
   sailChanges = [],
   onCentre,
+  findings = [],
+  selectedFinding = null,
+  onSelectFinding,
+  focus = null,
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -263,11 +335,20 @@ export function CourseMap({
    * where they are looking rather than where the page opened.
    */
   onCentre?: (latitude: number, longitude: number) => void;
+  /** The route check's findings, blocking first, as `findingsOf` puts them (SCRUM-659). */
+  findings?: readonly ValidationFinding[];
+  /** The finding whose marker is ringed, or none: the page owns it so the list can move it. */
+  selectedFinding?: number | null;
+  /** A click on a finding's marker, so the list can follow it. */
+  onSelectFinding?: (index: number) => void;
+  /** A point the page wants the chart to fly to, with a token so the same point can be asked twice. */
+  focus?: { latitude: number; longitude: number; token: number } | null;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
   const glyphMarkers = useRef<maplibregl.Marker[]>([]);
+  const findingMarkers = useRef<maplibregl.Marker[]>([]);
   // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
   const [showGlyphs, setShowGlyphs] = useState(false);
   // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
@@ -307,6 +388,8 @@ export function CourseMap({
   const ribbonNow = useRef<readonly Position[]>([]);
   const glyphsNow = useRef(glyphs);
   const sailsNow = useRef(sailChanges);
+  const findingsNow = useRef(findings);
+  const selectFinding = useRef(onSelectFinding);
   const centreAt = useRef(onCentre);
   const boatMarker = useRef<{
     element: HTMLElement;
@@ -330,6 +413,8 @@ export function CourseMap({
     ribbonNow.current = ribbon;
     glyphsNow.current = glyphs;
     sailsNow.current = sailChanges;
+    findingsNow.current = findings;
+    selectFinding.current = onSelectFinding;
     centreAt.current = onCentre;
   });
 
@@ -445,6 +530,7 @@ export function CourseMap({
       trace("style.load", { framed: framed.current, marks: drawn.current.length });
       drawOverlays(instance, overlayIds.current);
       drawCourse(instance, drawn.current);
+      drawFindings(instance, drawn.current, findingsNow.current);
       drawRibbon(instance, trailOf(boatNow.current, ribbonNow.current), ribbonNow.current);
       // A course the page already holds is the reason the chart exists — a reload, or a stored
       // course the crew just chose — so it is framed once, as soon as the style can take the move
@@ -500,6 +586,7 @@ export function CourseMap({
       map.current = null;
       markers.current = [];
       glyphMarkers.current = [];
+      findingMarkers.current = [];
       boatMarker.current?.marker.remove();
       boatMarker.current = null;
       if (captureRef) {
@@ -593,6 +680,31 @@ export function CourseMap({
     (at(previous) ?? at(previous - 1) ?? host.querySelector<HTMLElement>("[data-mark-index]"))?.focus();
   }, [selected]);
 
+  // The findings are DOM markers, like the marks, so a chart change does not drop them. A click
+  // selects its row in the list; the list's own click flies the chart instead.
+  useEffect(() => {
+    const instance = map.current;
+    for (const marker of findingMarkers.current) {
+      marker.remove();
+    }
+    findingMarkers.current = [];
+    if (!instance) {
+      return;
+    }
+    findingMarkers.current = findings.map((finding, index) => {
+      const element = findingElement(finding, index === selectedFinding);
+      element.dataset.findingIndex = String(index);
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        markerClickAt.current = Date.now();
+        selectFinding.current?.(index);
+      });
+      return new maplibregl.Marker({ element, anchor: "center" })
+        .setLngLat([finding.longitude, finding.latitude])
+        .addTo(instance);
+    });
+  }, [findings, selectedFinding]);
+
   // The glyphs are DOM markers, like the marks, so a style change does not drop them. They are
   // replaced whenever the plan, the course or the toggle changes, and removed when it goes off.
   useEffect(() => {
@@ -662,7 +774,25 @@ export function CourseMap({
     if (source && "setData" in source) {
       (source as maplibregl.GeoJSONSource).setData(lineFeature(course));
     }
-  }, [course]);
+    // Before the first style load there is no course source yet; the `style.load` handler draws
+    // whatever the refs hold when the chart is ready.
+    if (instance?.getSource(LINE_SOURCE)) {
+      drawFindings(instance, course, findings);
+    }
+  }, [course, findings]);
+
+  // A row in the check's list flies the chart to its finding. The token is what makes a second
+  // click on the same row a fresh reason to move, as the import's fit token does (SCRUM-754).
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || focus === null) {
+      return;
+    }
+    instance.flyTo({
+      center: [focus.longitude, focus.latitude],
+      zoom: Math.max(instance.getZoom(), 12),
+    });
+  }, [focus]);
 
   // An import can put the whole course an ocean away from the view on screen, which reads as a
   // failed import (SCRUM-754). The page bumps `fitToken` after one that succeeded, and the chart
