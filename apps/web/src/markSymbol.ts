@@ -1,0 +1,71 @@
+// A mark's symbol, decided once, so the chart and the key beside it cannot disagree (SCRUM-819).
+//
+// Three flavours, told apart by shape first and colour second — a crew looking at a chart on a phone
+// in the sun gets nothing from a colour alone, and a colour-blind crew gets nothing from it either.
+// The precedence is the ticket's: a mark that carries a routing constraint reads as constrained even
+// when it also carries a note, because the constraint is the thing the planner acts on; the note is
+// still in the modal, one click away.
+
+import type { Waypoint } from "./waypoints";
+
+export type SymbolShape = "circle" | "square" | "diamond";
+export type SymbolFlavour = "plain" | "constrained" | "commented";
+/** Which colour the symbol takes; the chart maps these to its own tokens. */
+export type SymbolTone = "plain" | "port" | "starboard" | "comment";
+
+export type MarkSymbol = {
+  flavour: SymbolFlavour;
+  shape: SymbolShape;
+  tone: SymbolTone;
+  /** The side, when the mark has one, so the side is on the mark and not only in its tooltip. */
+  side: "P" | "S" | "";
+  /** What the symbol says, in words: the marker's accessible name and the key's own label. */
+  meaning: string;
+};
+
+/**
+ * A constraint is a side the planner can read — port or starboard. `"none"` (and an absent
+ * `rounding`) is a mark rounded normally: the crew chose "no side", which changes nothing.
+ */
+function constrainedSide(rounding: Waypoint["rounding"]): "port" | "starboard" | null {
+  return rounding === "port" || rounding === "starboard" ? rounding : null;
+}
+
+export function markSymbol(waypoint: Waypoint): MarkSymbol {
+  const side = constrainedSide(waypoint.rounding);
+  if (side !== null) {
+    return {
+      flavour: "constrained",
+      shape: "square",
+      tone: side,
+      side: side === "port" ? "P" : "S",
+      meaning: `keep to ${side}`,
+    };
+  }
+  if ((waypoint.note ?? "").trim() !== "") {
+    return {
+      flavour: "commented",
+      shape: "diamond",
+      tone: "comment",
+      side: "",
+      meaning: "has a comment",
+    };
+  }
+  return {
+    flavour: "plain",
+    shape: "circle",
+    tone: "plain",
+    side: "",
+    meaning: "no constraint or comment",
+  };
+}
+
+/**
+ * The three flavours as the key beside the chart names them. Ordered plain, constrained, commented
+ * so the key reads as the precedence rule: what a mark is, then what it gains.
+ */
+export const SYMBOL_KEY: readonly { shape: SymbolShape; tone: SymbolTone; label: string }[] = [
+  { shape: "circle", tone: "plain", label: "no constraint" },
+  { shape: "square", tone: "port", label: "keep to port or starboard" },
+  { shape: "diamond", tone: "comment", label: "a comment (a constraint wins)" },
+];
