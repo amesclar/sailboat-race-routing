@@ -46,6 +46,8 @@ import {
   toConditions,
 } from "./conditions";
 import { CourseLibrary } from "./CourseLibrary";
+import { DepthNotice } from "./DepthNotice";
+import type { DepthReport } from "./depth";
 import { DuplicateCourse } from "./DuplicateCourse";
 import { START_CENTRE } from "./mapView";
 import { CourseMap } from "./CourseMap";
@@ -168,6 +170,9 @@ export function RunPage({
   // An empty choice is the planner's own chain, which is what every plan made before this did.
   const [models, setModels] = useState<ForecastModel[]>([]);
   const [windModel, setWindModel] = useState("");
+  // What water the depth check covers (SCRUM-880): the API holds the boxes, so the page asks once
+  // and answers for whichever course is on screen.
+  const [depthReport, setDepthReport] = useState<DepthReport | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   // The minute the time cursor names, in seconds from the plan's start (SCRUM-843). A plan puts the
   // boat on the start mark; nothing on the page moves it but the slider and its two buttons.
@@ -492,6 +497,23 @@ export function RunPage({
     }
     onClosePlanning();
   };
+
+  // The recorded depth is read once, like the model list. A failed request leaves the notice out:
+  // the plan's own warnings still say depth was not checked, and a notice about a grid nobody
+  // could describe would be a guess.
+  useEffect(() => {
+    let live = true;
+    request<DepthReport>("/api/v1/depth")
+      .then((body) => {
+        if (live) {
+          setDepthReport(body);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // The model list is read once; a page whose request fails keeps the automatic chain, which is
   // what the form shows when it has no models to offer.
@@ -972,6 +994,8 @@ export function RunPage({
         onChange={changeCourse}
         disabled={busy}
       />
+      {/* The water this course is sailed in, when the recorded depth does not cover it (SCRUM-880). */}
+      <DepthNotice report={depthReport} points={course} courseName={raceForm.name} />
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"

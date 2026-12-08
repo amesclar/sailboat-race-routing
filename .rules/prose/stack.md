@@ -114,15 +114,18 @@ validation route — and it does not plan: the plan walks the posted course mark
 Two grids keep a candidate off water it cannot use, and both ship in the image. The GLOBE 1 km land
 grid is sampled at 0.1 NM along every step (SCRUM-841), and a second 1 km grid on the same cells
 holds the shallowest depth the recorded NOAA ENC `DEPARE` areas give for a cell (SCRUM-845):
-`app/depth_mask.py` reads `app/data/depth_1km_sf_bay.bin.z` over `-122.55, 37.75, -122.30, 37.90`,
-built offline by `scripts/build-depth-mask.py` from the recording beside it and pinned by
+`app/depth_mask.py` reads `app/data/depth_1km.bin.z`, one asset of recorded boxes — San Francisco
+Bay over `-122.55, 37.75, -122.30, 37.90` and the San Juan Islands over `-123.20, 48.35, -122.55,
+48.85` — built offline by `scripts/build-depth-mask.py` from the recordings beside it and pinned by
 `DEPTH_SHA256`. The mask holds depths; the loader applies the boat's `draft_m` times three
 (`DRAFT_FACTOR`), so one mask serves every boat. A candidate whose step enters water below that, or
 a cell inside the box with no depth area, is dropped, counted and named with the point, the depth,
 the draft and the source; outside the box the mask has no jurisdiction and the route says how many
 samples it could not check. A boat with no draft gets no grid, and a grid that cannot be read makes
 the route say water depth was not checked rather than refusing to plan; `/health` reports
-`data_sources.depth`, and `DEPTH_MASK_PATH` names another recording. The datum is chart datum and
+`data_sources.depth`, and `DEPTH_MASK_PATH` names another recording. `GET /v1/depth` names the boxes,
+and the planning modal shows a notice with the steps to ask for a recording when a mark of the course
+lies outside all of them (SCRUM-880). The datum is chart datum and
 not the tide, and one cell is about a kilometre, which is what the warnings and
 `docs/adr/0004-depth-against-draft.md` say it does not catch.
 

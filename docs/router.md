@@ -96,15 +96,18 @@ does, rather than claiming clear water.
 
 Every admitted step is sampled against a **second** 1 km grid, on the same cells as the land grid,
 that holds the shallowest depth the recorded NOAA ENC depth areas give for a cell
-(`app/depth_mask.py`, `app/data/depth_1km_sf_bay.bin.z`, pinned by `DEPTH_SHA256`). The mask holds
+(`app/depth_mask.py`, `app/data/depth_1km.bin.z`, pinned by `DEPTH_SHA256`). The asset holds every
+recorded box — San Francisco Bay and the San Juan Islands — and a position is answered by the box
+that holds it. The mask holds
 depths and the boat supplies the rule: a cell is refused when its depth is below `draft_m × 3`
 (`DRAFT_FACTOR`), so one mask serves every boat and a draft change rebuilds nothing. The refusal
 names the point, the depth, the draft and what it needs, so a crew can check a detour against the
 chart.
 
-- **Source:** NOAA ENC `Depth_Area` (DEPARE), the recording `app/data/depth/` holds: every depth area
-  in `-122.55, 37.75, -122.30, 37.90`, ENC cells US5OAKEF to US5OAKGI, retrieved 2026-12-08. The
-  bands are the ENC compilation's, 1:12,000–1:22,000 in this box; `DRVAL1` is the shallow bound.
+- **Source:** NOAA ENC `Depth_Area` (DEPARE), the recordings `app/data/depth/` holds: every depth
+  area in `-122.55, 37.75, -122.30, 37.90` (ENC cells US5OAKEF to US5OAKGI) and in `-123.20, 48.35,
+  -122.55, 48.85` (round Orcas, San Juan and Lopez islands, the water the reference race is sailed
+  in), retrieved 2026-12-08. The bands are the ENC compilation's; `DRVAL1` is the shallow bound.
 - **Datum:** chart datum, MLLW. The depth is not tide-adjusted: a rising tide can make a refused cell
   passable and a falling one the reverse, and that is a different ticket.
 - **Where the recording has no answer:** inside the box a cell with no depth area is refused, because
@@ -112,8 +115,16 @@ chart.
   route plans untested, and the warnings say how many sampled points it could not check. The choice
   and its reasons are [ADR 0004](adr/0004-depth-against-draft.md).
 - **What it does not catch:** bands, not a continuous surface; a kilometre of averaging, so a channel
-  narrower than a cell disappears into its neighbours; no sub-cell precision; and no water outside the
+  narrower than a cell disappears into its neighbours; no sub-cell precision; and no water outside a
   recorded box. CUDEM at 1/3 arc-second is the finer answer and a new dependency.
+
+**A crew is told when their water is not recorded.** `GET /v1/depth` (`app/depth_api.py`) answers with
+every box, its source and its day; the planning modal compares the marks on screen with those boxes
+(`apps/web/src/depth.ts`) and shows a notice when a mark lies outside all of them, or when the grid
+could not be read. The notice names the recorded water, and its button gives the steps to have a
+recording made and copies a request that names the race and the course's bounds. That is the route
+from a plan with no depth check to a box that has one, without a crew reading this page to find out
+what is missing.
 
 A boat with no draft on file gets no depth grid, and the route says water depth was not checked rather
 than picking a number. A grid that cannot be read says the same; `/health` names it as `missing`.

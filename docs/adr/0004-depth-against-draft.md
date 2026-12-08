@@ -56,6 +56,26 @@ The candidates the ticket names, with what each would cost:
    `data_sources.depth` as `missing`, and a `DEPTH_MASK_PATH` that points nowhere is a 503 naming the
    setting.
 
+## Several recorded boxes, and the notice when none holds the course (SCRUM-880)
+
+The decision above was written for one box and said so. The reference race is sailed in Puget Sound,
+so its routes planned with no depth check at all. This section ends that, and gives a crew whose
+water is still unrecorded a way out that is not "ask someone who reads the code".
+
+1. **One asset, several boxes.** The asset header names each recording's box and where its cells
+   start; the loader answers a position from the box that holds it and has no jurisdiction outside
+   all of them. A second box is a row in `RECORDINGS` in the build script and a rebuilt asset — not
+   a second code path, and not a second file for the loader to choose between.
+2. **The reference race's water is recorded.** NOAA ENC `DEPARE` round Orcas, San Juan and Lopez
+   islands, `-123.20, 48.35, -122.55, 48.85`, the same service, fields and day as the bay: 78 × 60
+   cells at 1 km. The extract ships gzipped because it holds 6,951 areas.
+3. **A crew whose water has no recording is told.** `GET /v1/depth` reports the boxes, their source
+   and their day; the planning modal compares the marks on screen with them and says "water depth is
+   not checked for this course" when a mark lies outside every box. Its button gives the steps to
+   have a recording made and copies a request naming the race and the course's bounds. The plan still
+   runs, as it did, with the warning that depth was not checked: the notice is a request, not a
+   refusal.
+
 ## Consequences
 
 - A route now plans around a shoal the boat cannot cross, and names the point, the recorded depth and
@@ -64,8 +84,9 @@ The candidates the ticket names, with what each would cost:
   averaged into its neighbours; a band says "at least this deep", not how deep; and the datum is chart
   datum, so a rising tide can make a refused cell passable and a falling one the reverse. Tide-adjusted
   depth is out of scope, and the warnings say so by naming the source and the threshold.
-- The box is San Francisco Bay. The reference race's water is not covered, so its routes plan as they
-  did and carry the "not checked outside the grid" warning — by design, not by accident, and the
-  ticket that adds a recording for it is the one that changes this paragraph.
+- Two boxes are recorded: San Francisco Bay and the San Juan Islands. Any other water plans as it
+  did, with the "not checked outside the grid" warning, and the page now shows the notice with the
+  steps to ask for a recording (SCRUM-880) — a recording is a build and a pull request, not a code
+  change.
 - CUDEM stays the better answer for a box that needs it: this decision is a source and a shape, not a
   claim that 1 km is fine survey. A finer raster is a new dependency, a new build and a new ticket.

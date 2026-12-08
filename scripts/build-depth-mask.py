@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build the 1 km depth grid from the recorded NOAA ENC depth areas (SCRUM-845).
+"""Build the 1 km depth grid from the recorded NOAA ENC depth areas (SCRUM-845, SCRUM-880).
 
-Reads `apps/api/app/data/depth/noaa-enc-sf-bay-depth.geojson` and writes
-`apps/api/app/data/depth_1km_sf_bay.bin.z`: one byte per 0.008333° cell over the recording's box,
-holding the shallowest depth bound any recorded depth area gives for that cell.
+Reads every recording listed in `RECORDINGS` — `apps/api/app/data/depth/` — and writes
+`apps/api/app/data/depth_1km.bin.z`: a JSON header naming the boxes, a newline, then one byte per
+0.008333° cell, holding the shallowest depth bound any recorded depth area gives for that cell.
 
-The build is offline on purpose: it reads the recording the image ships, so a rebuild needs no
+The build is offline on purpose: it reads the recordings the image ships, so a rebuild needs no
 network and no raster library. The grid is aligned to the land grid's cells (`land_mask.py`), so the
 two masks answer about the same square metre.
 
@@ -17,28 +17,76 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import math
 import sys
 import zlib
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RECORDING = ROOT / "apps/api/app/data/depth/noaa-enc-sf-bay-depth.geojson"
-ASSET = ROOT / "apps/api/app/data/depth_1km_sf_bay.bin.z"
+DIRECTORY = ROOT / "apps/api/app/data/depth"
+ASSET = ROOT / "apps/api/app/data/depth_1km.bin.z"
 
 # The same cell the land grid uses (180° / 21,600 rows), so a depth cell and a land cell cover the
 # same water. The box is the recording's own, snapped outward to whole cells.
 CELL_DEG = 180.0 / 21_600
-WEST = -122.55
-SOUTH = 37.75
-COLS = 30
-ROWS = 18
+# The day the recordings were fetched: one day for both, so the asset names one.
+RETRIEVED = "2026-12-08"
+# What every warning repeats, and the boxes it names after it.
+SOURCE = "NOAA ENC Depth_Area (DEPARE), 1 km cells, MLLW"
 
 # How many sample points of a cell must be tested: the centre and the four quarter points, so a
 # narrow shoal that only clips a corner is still recorded. A cell keeps the shallowest answer.
 SAMPLES = (0.5, 0.25, 0.75)
+
+# The bucket a polygon is filed under, in degrees, so a sample is tested against the few areas near
+# it rather than all of them. A polygon covering more than `BIG_CELLS` buckets is always tested.
+BUCKET_DEG = 0.02
+BIG_CELLS = 4
+
+
+@dataclass(frozen=True)
+class Recording:
+    """One recorded water: its file, the box it is built over, and the name a warning uses."""
+
+    name: str
+    file: str
+    west: float
+    south: float
+    cols: int
+    rows: int
+
+
+RECORDINGS = (
+    Recording(
+        name="San Francisco Bay",
+        file="noaa-enc-sf-bay-depth.geojson",
+        west=-122.55,
+        south=37.75,
+        cols=30,
+        rows=18,
+    ),
+    Recording(
+        name="San Juan Islands",
+        file="noaa-enc-san-juan-islands-depth.geojson.gz",
+        west=-123.20,
+        south=48.35,
+        cols=78,
+        rows=60,
+    ),
+)
+
+
+def read_recording(recording: Recording) -> dict:
+    """The GeoJSON document of a recording, plain or gzipped."""
+    path = DIRECTORY / recording.file
+    body = path.read_bytes()
+    if path.suffix == ".gz":
+        body = gzip.decompress(body)
+    return json.loads(body)
 
 
 def rings(geometry: dict) -> list[list[tuple[float, float]]]:
@@ -72,6 +120,33 @@ def inside(ring: list[tuple[float, float]], longitude: float, latitude: float) -
     return found
 
 
+class Index:
+    """The recorded areas, filed by bucket so a sample tests the few polygons that could cover it."""
+
+    def __init__(self) -> None:
+        self.buckets: dict[tuple[int, int], list[tuple[list, float]]] = {}
+        self.big: list[tuple[list, float]] = []
+
+    def add(self, area: tuple[list, float]) -> None:
+        """File an area under every bucket its rings' boxes touch, or under `big` when they span many."""
+        for _ring, box in area[0]:
+            low_x = math.floor(box[0] / BUCKET_DEG)
+            high_x = math.floor(box[2] / BUCKET_DEG)
+            low_y = math.floor(box[1] / BUCKET_DEG)
+            high_y = math.floor(box[3] / BUCKET_DEG)
+            if (high_x - low_x + 1) * (high_y - low_y + 1) > BIG_CELLS:
+                if area not in self.big:
+                    self.big.append(area)
+                return
+            for x in range(low_x, high_x + 1):
+                for y in range(low_y, high_y + 1):
+                    self.buckets.setdefault((x, y), []).append(area)
+
+    def near(self, longitude: float, latitude: float) -> list[tuple[list, float]]:
+        """The areas that could cover a point."""
+        return self.buckets.get((math.floor(longitude / BUCKET_DEG), math.floor(latitude / BUCKET_DEG)), []) + self.big
+
+
 def depth_at(areas: list[tuple[list, float]], longitude: float, latitude: float) -> float | None:
     """The shallowest bound of any area covering a point, or `None` when none does.
 
@@ -91,45 +166,75 @@ def depth_at(areas: list[tuple[list, float]], longitude: float, latitude: float)
     return shallowest
 
 
-def build(recording: Path) -> bytes:
-    """The packed grid: one byte per cell, 0 for no area, else the shallow bound in decimetres."""
-    document = json.loads(recording.read_text())
-    areas: list[tuple[list, float]] = []
+def cells_of(recording: Recording) -> bytes:
+    """The recording's cells: 0 for no area, else the shallow bound in decimetres."""
+    document = read_recording(recording)
+    index = Index()
     for feature in document["features"]:
         bound = feature["properties"]["DRVAL1"]
         if bound is None:
             continue
-        areas.append(([(ring, bbox(ring)) for ring in rings(feature["geometry"])], float(bound)))
+        index.add(([(ring, bbox(ring)) for ring in rings(feature["geometry"])], float(bound)))
 
-    cells = bytearray(ROWS * COLS)
-    for row in range(ROWS):
-        for column in range(COLS):
+    cells = bytearray(recording.rows * recording.cols)
+    for row in range(recording.rows):
+        for column in range(recording.cols):
             shallowest: float | None = None
             for latitude_step in SAMPLES:
-                latitude = SOUTH + (ROWS - row - 1 + latitude_step) * CELL_DEG
+                latitude = recording.south + (recording.rows - row - 1 + latitude_step) * CELL_DEG
                 for longitude_step in SAMPLES:
-                    longitude = WEST + (column + longitude_step) * CELL_DEG
-                    depth = depth_at(areas, longitude, latitude)
+                    longitude = recording.west + (column + longitude_step) * CELL_DEG
+                    depth = depth_at(index.near(longitude, latitude), longitude, latitude)
                     if depth is not None and (shallowest is None or depth < shallowest):
                         shallowest = depth
             if shallowest is not None:
                 # Drying heights are negative: the cell is at or above chart datum, which is as
                 # shallow as a byte can say.
-                cells[row * COLS + column] = max(1, min(250, math.ceil(shallowest * 10)))
-    return zlib.compress(bytes(cells), 9)
+                cells[row * recording.cols + column] = max(1, min(250, math.ceil(shallowest * 10)))
+    return bytes(cells)
+
+
+def build() -> bytes:
+    """The packed asset: a header naming every box, a newline, then the cells in order."""
+    boxes = []
+    offset = 0
+    body = bytearray()
+    for recording in RECORDINGS:
+        boxes.append(
+            {
+                "name": recording.name,
+                "west": round(recording.west, 6),
+                "south": round(recording.south, 6),
+                "cols": recording.cols,
+                "rows": recording.rows,
+                "offset": offset,
+            }
+        )
+        cells = cells_of(recording)
+        body.extend(cells)
+        offset += len(cells)
+
+    header = {
+        "boxes": boxes,
+        "cell_deg": CELL_DEG,
+        "retrieved": RETRIEVED,
+        "source": f"{SOURCE}: {', '.join(recording.name for recording in RECORDINGS)}",
+    }
+    line = json.dumps(header, sort_keys=True, separators=(",", ":")).encode()
+    return zlib.compress(line + b"\n" + bytes(body), 9)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare, write nothing")
     arguments = parser.parse_args()
-    packed = build(RECORDING)
+    packed = build()
     if arguments.check:
         current = ASSET.read_bytes()
         if current != packed:
-            print(f"{ASSET.name} is not the recording's rebuild; run this script", file=sys.stderr)
+            print(f"{ASSET.name} is not the recordings' rebuild; run this script", file=sys.stderr)
             return 1
-        print(f"{ASSET.name} is the recording's rebuild")
+        print(f"{ASSET.name} is the recordings' rebuild")
         return 0
     ASSET.write_bytes(packed)
     print(f"wrote {ASSET.relative_to(ROOT)} ({len(packed)} bytes)")

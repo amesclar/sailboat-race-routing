@@ -30,21 +30,28 @@ boxes, queries, licences and cell editions; `CHART_DIR` points a deployment at a
 
 ## The depth grid in this folder
 
-`depth_1km_sf_bay.bin.z` is the water depth the router tests a boat's draft against (SCRUM-845), on
-the same 0.008333° cells as the land grid: 30 columns × 18 rows over `-122.55, 37.75, -122.30,
-37.90`, one byte per cell, row-major from the north-west corner, zlib level 9.
+`depth_1km.bin.z` is the water depth the router tests a boat's draft against (SCRUM-845, SCRUM-880),
+on the same 0.008333° cells as the land grid. It holds two recorded boxes: San Francisco Bay, 30
+columns × 18 rows over `-122.55, 37.75, -122.30, 37.90`, and the San Juan Islands, 78 × 60 over
+`-123.20, 48.35, -122.55, 48.85`. The file is zlib level 9 over a JSON header, a newline, then one
+byte per cell: the header names each box (name, west, south, cols, rows, offset into the body), the
+cell size, the source and the day, so a recording added to the asset needs no constant in the code.
+Inside a box the cells run row-major from its north-west corner.
 
 - **What a byte means.** 0 is "no depth area recorded in this cell"; 1–250 are the shallowest
   recorded depth bound in decimetres (0.1–25.0 m), from the NOAA ENC `DEPARE` area's `DRVAL1`, at
   chart datum (MLLW). A drying area (a negative height) is stored as 1. The shallow bound is the only
   number safe to route against: the water is at least that deep.
-- **The source recording** is `depth/noaa-enc-sf-bay-depth.geojson`: every depth area in that box
-  from ENC cells US5OAKEF to US5OAKGI, retrieved 2026-12-08 from NOAA's ENC Direct to GIS service,
-  public domain as a U.S. Government work. Its own `metadata` block carries the query box, the
-  fields, the notice and the licence.
-- **Checksum.** `sha256 55b04ba4c5493e1eb1c819b73863c7bdd038b97ac3189ae588a9491490e89d1c`, asserted
+- **The source recordings** are `depth/noaa-enc-sf-bay-depth.geojson` — every depth area in that box
+  from ENC cells US5OAKEF to US5OAKGI — and `depth/noaa-enc-san-juan-islands-depth.geojson.gz`, every
+  depth area round Orcas, San Juan and Lopez islands, both read through the same query and fields
+  from NOAA's ENC Direct to GIS service (`encdirect/enc_harbour`, layer 227) on 2026-12-08, public
+  domain as U.S. Government works. The San Juan extract is gzipped because it holds 6,951 areas;
+  `scripts/build-depth-mask.py` reads either suffix. The SF Bay file's own `metadata` block carries
+  its query box, fields, notice and licence.
+- **Checksum.** `sha256 0836b0ac6dc58a44e48d52e4a901855b702302a1a215d97b3fe40b35d5b5ed6d`, asserted
   by `tests/test_depth_mask.py` and named in `app/depth_mask.py`. Upgrading the grid is a pull
-  request that changes both, and `python3 scripts/build-depth-mask.py` rebuilds it from the recording
+  request that changes both, and `python3 scripts/build-depth-mask.py` rebuilds it from the recordings
   with the standard library alone (`--check` compares without writing).
 - **The threshold is not here.** The mask holds depths; `app/depth_mask.py` applies the boat's draft
   times three when it loads them, so one mask serves every boat. `DEPTH_MASK_PATH` renames it for a

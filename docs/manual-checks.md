@@ -296,6 +296,20 @@ copy bar is gone with the form, and the ≥ and ≤ buttons still step the dial 
 Nothing floats there any more. The import's own message and the numbered markers are the whole story;
 a mark's name belongs to its modal now.
 
+## Depth coverage on the run page (SCRUM-880)
+
+- Fresh stack on the sample course (San Francisco Bay): the planning modal shows no depth notice.
+- Import or draw a course with a mark outside both boxes (for example round Vancouver Island): the
+  notice says water depth is not checked and names San Francisco Bay and San Juan Islands as the
+  recorded water.
+- **How to get a recording** opens the three steps; **Copy the request** puts a sentence naming the
+  race and the course's four bounds on the clipboard and says "Request copied." The page needs
+  HTTPS or `localhost` for the clipboard, as any browser copy does.
+- `GET /v1/depth` with the bundled asset: `available: true`, two boxes, `retrieved_at 2026-12-08`.
+  With `DEPTH_MASK_PATH` pointing at a missing file, `available: false` and no boxes, and the page
+  says the grid could not be read.
+- A plan on the uncovered course still runs, and its warnings still say depth was not checked.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

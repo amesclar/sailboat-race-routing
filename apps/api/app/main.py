@@ -22,6 +22,7 @@ from app.api import router
 from app.chart_api import router as chart_router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
+from app.depth_api import router as depth_router
 from app.extract import ExtractionService
 from app.extract_api import router as extraction_router
 from app.limits import PlanLimiter, TileLimiter, WorkLimiter
@@ -186,7 +187,14 @@ def create_app(
         }
         return JSONResponse(body, status_code=503 if missing else 200)
 
-    routers = (router, extraction_router, routing_router, validation_router, chart_router)
+    routers = (
+        router,
+        extraction_router,
+        routing_router,
+        validation_router,
+        chart_router,
+        depth_router,
+    )
     for item in routers:
         application.include_router(item)
 
