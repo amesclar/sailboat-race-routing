@@ -1,20 +1,24 @@
-"""The 1 km depth grid, and the rule that turns it into a boat's shallow water (SCRUM-845).
+"""The 1 km depth grid, and the rule that turns it into a boat's shallow water.
+
+Built for one bay (SCRUM-845) and extended to the reference race's water (SCRUM-880).
 
 `land_mask.py` keeps a route off a headland. It says nothing about water that is deep enough to
 float a hull on the chart but not deep enough to float this one, and a shoal is as unswimable as a
 rock. The boat already carries `draft_m`; this module supplies the missing side: a depth per cell,
 and a decision that a cell is too shallow when its depth is below the draft times `DRAFT_FACTOR`.
 
-**The grid is the recording's, not a survey.** It is built offline by
-`scripts/build-depth-mask.py` from the NOAA ENC depth areas this repository records
-(`app/data/chart/noaa-enc-sf-bay-depth.geojson`, SCRUM-658's source, DEPARE, public domain, MLLW),
-one byte per 0.008333° cell over that recording's box: the shallowest depth bound any recorded area
-gives for the cell, in decimetres, 0 where no depth area covers it. It is committed and pinned by
+**The grid is the recordings', not a survey.** It is built offline by
+`scripts/build-depth-mask.py` from the NOAA ENC depth areas this repository records in
+`app/data/depth/` (DEPARE, public domain, MLLW), one byte per 0.008333° cell. One asset holds
+several recorded boxes — San Francisco Bay, and the San Juan Islands the reference race is sailed
+in — because a crew plans in whichever water they race in, and a file per venue would make the
+loader guess which one applies. Each byte is the shallowest depth bound any recorded area gives for
+that cell, in decimetres, 0 where no depth area covers it. The asset is committed and pinned by
 `DEPTH_SHA256`, so a copy that changes without this line changing fails its test.
 
-**Three answers, and they are not two.** A position outside the box is not checked and the route
-says how many samples it could not check; a cell inside the box with no depth area has *no answer*
-and fails closed, because admitting it would be guessing; a cell with a depth is compared with the
+**Three answers, and they are not two.** A position outside every box is not checked and the route
+says how many samples it could not check; a cell inside a box with no depth area has *no answer* and
+fails closed, because admitting it would be guessing; a cell with a depth is compared with the
 draft. A depth area is a band (`DRVAL1`–`DRVAL2`), and the shallow bound is the only number safe to
 route against: the water is at least that deep, and may be more.
 
@@ -27,6 +31,7 @@ and left to assume "deep enough".
 
 from __future__ import annotations
 
+import json
 import math
 import zlib
 from dataclasses import dataclass
@@ -37,35 +42,30 @@ from typing import Protocol
 
 # The copy bundled with the image: `app/data/` travels with `app/`, so an image needs no download
 # and no volume to have a depth check. `DEPTH_MASK_PATH` renames it for a deployment with its own.
-DEPTH_PATH = Path(__file__).resolve().parent / "data" / "depth_1km_sf_bay.bin.z"
+DEPTH_PATH = Path(__file__).resolve().parent / "data" / "depth_1km.bin.z"
 
-# The same cell and origin as the land grid (`land_mask.py`), so a depth cell and a land cell cover
-# the same water. The box is the recording's own, snapped outward to whole cells.
+# The same cell as the land grid (`land_mask.py`), so a depth cell and a land cell cover the same
+# water. Each box is the recording's own, snapped outward to whole cells.
 CELL_DEG = 180.0 / 21_600  # 0.008333°, about 1 km
-WEST = -122.55
-SOUTH = 37.75
-COLS = 30
-ROWS = 18
-NORTH = SOUTH + ROWS * CELL_DEG  # 37.90
-EAST = WEST + COLS * CELL_DEG  # -122.30
 
 # The boat is refused water shallower than three times its draft: one draft to float it and two to
 # take the sea that is left — the swell, the heel, the tide against it and a metre of chart error.
 DRAFT_FACTOR = 3.0
 
-# The response says what the route was checked against, and the day this copy was taken.
-DEPTH_SOURCE = "NOAA ENC Depth_Area (DEPARE), San Francisco Bay, 1 km cells"
+# The base of the words a warning repeats; a built grid carries its own line, naming its boxes.
+DEPTH_SOURCE = "NOAA ENC Depth_Area (DEPARE), 1 km cells, MLLW"
+# The day both bundled recordings were fetched (UTC). A deployment's own grid carries its own day.
 DEPTH_RETRIEVED_AT = datetime(2026, 12, 8, tzinfo=UTC)
 # The asset is committed, so its hash is the pin: a copy that changes without this line changing
 # fails `tests/test_depth_mask.py` rather than shipping a grid nobody reviewed.
-DEPTH_SHA256 = "55b04ba4c5493e1eb1c819b73863c7bdd038b97ac3189ae588a9491490e89d1c"
+DEPTH_SHA256 = "0836b0ac6dc58a44e48d52e4a901855b702302a1a215d97b3fe40b35d5b5ed6d"
 
 
 class DepthGrid(Protocol):
     """What the router needs from a depth source: what the boat needs, where, and what is there.
 
     A protocol rather than the class itself, because the router's tests check the detour against a
-    rectangle of invented shallow water rather than the recorded bay.
+    rectangle of invented shallow water rather than the recorded water.
     """
 
     @property
@@ -93,30 +93,66 @@ class DepthGrid(Protocol):
 
 
 @dataclass(frozen=True)
+class DepthBox:
+    """One recorded box: its south-west corner, its size in cells, and where its cells start."""
+
+    name: str
+    west: float
+    south: float
+    cols: int
+    rows: int
+    offset: int
+
+    @property
+    def east(self) -> float:
+        return self.west + self.cols * CELL_DEG
+
+    @property
+    def north(self) -> float:
+        return self.south + self.rows * CELL_DEG
+
+    def locate(self, latitude: float, longitude: float) -> int | None:
+        """The cell's place in the buffer, or `None` when the position is outside this box."""
+        if not (self.west <= longitude < self.east and self.south <= latitude < self.north):
+            return None
+        row = min(self.rows - 1, max(0, math.floor((self.north - latitude) / CELL_DEG)))
+        column = min(self.cols - 1, max(0, math.floor((longitude - self.west) / CELL_DEG)))
+        return self.offset + row * self.cols + column
+
+
+@dataclass(frozen=True)
 class DepthMask:
-    """The unpacked grid: one byte per cell, decimetres, 0 for no depth area."""
+    """The unpacked grid: one byte per cell over every recorded box, decimetres, 0 for no area."""
 
     cells: bytes
+    boxes: tuple[DepthBox, ...]
     source: str = DEPTH_SOURCE
     retrieved_at: datetime = DEPTH_RETRIEVED_AT
 
     def _index(self, latitude: float, longitude: float) -> int | None:
-        """The cell's place in the buffer, or `None` when the position is outside the box."""
-        if not (WEST <= longitude < EAST and SOUTH <= latitude < NORTH):
-            return None
-        row = min(ROWS - 1, max(0, math.floor((NORTH - latitude) / CELL_DEG)))
-        column = min(COLS - 1, max(0, math.floor((longitude - WEST) / CELL_DEG)))
-        return row * COLS + column
+        """The cell's place in the buffer, or `None` when no recorded box holds the position."""
+        for box in self.boxes:
+            index = box.locate(latitude, longitude)
+            if index is not None:
+                return index
+        return None
+
+    def box_at(self, latitude: float, longitude: float) -> DepthBox | None:
+        """The box that holds the position, for a reader that asks which water was checked."""
+        for box in self.boxes:
+            if box.locate(latitude, longitude) is not None:
+                return box
+        return None
 
     def covers(self, latitude: float, longitude: float) -> bool:
-        """Whether the position is inside the recorded box."""
+        """Whether the position is inside any recorded box."""
         return self._index(latitude, longitude) is not None
 
     def shallow(self, latitude: float, longitude: float) -> float | None:
-        """The cell's shallowest recorded depth, or `None` inside the box where none is recorded.
+        """The cell's shallowest recorded depth, or `None` inside a box where none is recorded.
 
-        Outside the box the caller asks `covers` first; this answers `None` there too, because there
-        is no depth to give either way.
+        Outside every box the caller asks `covers` first; this answers `None` there too, because
+        there is no depth to give either way.
         """
         index = self._index(latitude, longitude)
         if index is None:
@@ -163,20 +199,58 @@ def load(path: str | Path = DEPTH_PATH, *, draft_m: float | None = None) -> Dept
     """
     if draft_m is None or not math.isfinite(draft_m) or draft_m <= 0:
         return None
-    mask = _unpack(str(path))
+    mask = read(path)
     return None if mask is None else DepthLimit(mask=mask, draft_m=draft_m)
+
+
+def read(path: str | Path = DEPTH_PATH) -> DepthMask | None:
+    """The grid at `path` with no boat applied, or `None` when it cannot be read.
+
+    The route that answers "is my course recorded?" needs the boxes and the source and no draft, so
+    this is the one reader both the router and that route go through.
+    """
+    return _unpack(str(path))
 
 
 @lru_cache(maxsize=4)
 def _unpack(path: str) -> DepthMask | None:
-    """The grid at `path`, or `None` when it cannot be read."""
+    """The grid at `path`, or `None` when it cannot be read.
+
+    The body is a JSON header, a newline, then the cells: the header carries the boxes, so a
+    recording added to the asset needs no constant here and no second code path.
+    """
     try:
         raw = zlib.decompress(Path(path).read_bytes())
     except (OSError, zlib.error):
         return None
-    if len(raw) != ROWS * COLS:
+    header, separator, cells = raw.partition(b"\n")
+    if not separator:
         return None
-    return DepthMask(cells=raw)
+    try:
+        document = json.loads(header)
+        boxes = tuple(
+            DepthBox(
+                name=str(entry["name"]),
+                west=float(entry["west"]),
+                south=float(entry["south"]),
+                cols=int(entry["cols"]),
+                rows=int(entry["rows"]),
+                offset=int(entry["offset"]),
+            )
+            for entry in document["boxes"]
+        )
+        source = str(document["source"])
+        retrieved = datetime.fromisoformat(str(document["retrieved"])).replace(tzinfo=UTC)
+    except (KeyError, TypeError, ValueError):
+        return None
+    expected_offset = 0
+    for box in boxes:
+        if box.cols <= 0 or box.rows <= 0 or box.offset != expected_offset:
+            return None
+        expected_offset += box.cols * box.rows
+    if not boxes or expected_offset != len(cells):
+        return None
+    return DepthMask(cells=cells, boxes=boxes, source=source, retrieved_at=retrieved)
 
 
 def available(path: str | Path = DEPTH_PATH) -> bool:
@@ -185,5 +259,5 @@ def available(path: str | Path = DEPTH_PATH) -> bool:
 
 
 def clear_cache() -> None:
-    """Drop the grids `load` remembers. The tests use it; a process never needs to."""
+    """Drop the grids `read` remembers. The tests use it; a process never needs to."""
     _unpack.cache_clear()

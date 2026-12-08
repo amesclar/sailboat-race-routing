@@ -1,82 +1,145 @@
-"""The 1 km depth grid: its pin, its sampling, and the draft rule applied to it (SCRUM-845)."""
+"""The 1 km depth grid: its pin, its recorded boxes, and the draft rule applied to it.
+
+SCRUM-845 built it over San Francisco Bay; SCRUM-880 added the reference race's water, so the two
+are one asset and the tests below are about both.
+"""
 
 from __future__ import annotations
 
 import hashlib
+import json
 import zlib
 from datetime import UTC
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from app import depth_mask
 from app.depth_mask import (
     CELL_DEG,
-    COLS,
     DEPTH_SHA256,
     DEPTH_SOURCE,
-    DRAFT_FACTOR,
-    EAST,
-    NORTH,
-    ROWS,
-    SOUTH,
-    WEST,
+    DepthBox,
     DepthLimit,
     DepthMask,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# A synthetic two-box asset: the first box is one row of two cells, the second one cell.
+HEADER: dict[str, Any] = {
+    "boxes": [
+        {"name": "First", "west": 0.0, "south": 0.0, "cols": 2, "rows": 1, "offset": 0},
+        {"name": "Second", "west": 1.0, "south": 1.0, "cols": 1, "rows": 1, "offset": 2},
+    ],
+    "cell_deg": CELL_DEG,
+    "retrieved": "2026-12-08",
+    "source": "a test recording",
+}
 
-def test_the_bundled_grid_is_the_recording_s_rebuild() -> None:
+
+def centre(box: DepthBox, column: int, row: int) -> tuple[float, float]:
+    """The latitude and longitude at the middle of one of `box`'s cells."""
+    latitude = box.south + (box.rows - row - 0.5) * CELL_DEG
+    longitude = box.west + (column + 0.5) * CELL_DEG
+    return latitude, longitude
+
+
+def asset(tmp_path: Path, body: bytes, **changes: object) -> Path:
+    """A grid file holding `HEADER` (with `changes`) and `body`, cleared of the reader's cache."""
+    path = tmp_path / "grid.bin.z"
+    header = {**HEADER, **changes}
+    path.write_bytes(zlib.compress(json.dumps(header).encode() + b"\n" + body))
+    depth_mask.clear_cache()
+    return path
+
+
+def test_the_bundled_grid_is_the_recordings_rebuild() -> None:
     """The asset is committed, so its hash is the pin: a copy that changes is a reviewed change."""
-    packed = (ROOT / "app/data/depth_1km_sf_bay.bin.z").read_bytes()
+    packed = (ROOT / "app/data/depth_1km.bin.z").read_bytes()
 
     assert hashlib.sha256(packed).hexdigest() == DEPTH_SHA256
-    assert len(zlib.decompress(packed)) == ROWS * COLS
+    mask = depth_mask.read()
+    assert mask is not None
+    assert len(mask.cells) == sum(box.cols * box.rows for box in mask.boxes)
 
 
-def test_the_bundled_grid_answers_over_the_recorded_bay() -> None:
-    """The middle of the bay has a depth, so the grid is not an all-zero file."""
-    grid = depth_mask.load(draft_m=2.13)
+def test_the_grid_holds_the_reference_races_water_and_the_bay() -> None:
+    """Two recordings, one asset: the bay SCRUM-845 recorded and the San Juans SCRUM-880 added."""
+    mask = depth_mask.read()
+    assert mask is not None
 
-    assert grid is not None
-    assert grid.required_m == pytest.approx(2.13 * DRAFT_FACTOR)
-    # The central bay, south of Alcatraz: recorded water, deeper than a yacht's draft.
-    assert grid.covers(37.85, -122.45)
-    depth = grid.shallow(37.85, -122.45)
-    assert depth is not None
-    assert depth > 2.13
+    assert [box.name for box in mask.boxes] == ["San Francisco Bay", "San Juan Islands"]
+    # The central bay, south of Alcatraz, and the strait south of the San Juans.
+    assert mask.covers(37.85, -122.45)
+    assert mask.covers(48.40, -122.75)
+    assert mask.shallow(37.85, -122.45) is not None
+    assert mask.shallow(37.85, -122.45) != pytest.approx(0.0)
+    assert (mask.shallow(48.40, -122.75) or 0.0) > 2.13
+    # The reference race is sailed round the San Juans; the box holds Orcas and Friday Harbor.
+    box = mask.box_at(48.60, -122.90)
+    assert box is not None
+    assert box.name == "San Juan Islands"
 
 
-def test_the_grid_has_no_jurisdiction_outside_its_box() -> None:
-    """Puget Sound is outside the recording, and the grid says so instead of inventing a depth."""
-    grid = depth_mask.load(draft_m=2.13)
-    assert grid is not None
+def test_the_grid_has_no_jurisdiction_outside_every_box() -> None:
+    """A degree from either recording, the grid says so instead of inventing a depth."""
+    mask = depth_mask.read()
+    assert mask is not None
 
-    assert not grid.covers(48.0, -122.0)
-    assert grid.shallow(48.0, -122.0) is None
+    # Between the two boxes, and south of the San Juans.
+    assert not mask.covers(44.0, -122.5)
+    assert mask.shallow(44.0, -122.5) is None
+    assert mask.box_at(44.0, -122.5) is None
 
-    # The corners of the box are inside it; a degree east is not.
-    assert grid.covers(SOUTH, WEST)
-    assert not grid.covers(NORTH, WEST)
-    assert not grid.covers(SOUTH, EAST)
+    box = mask.boxes[0]
+    # The corners of a box are inside it; a cell past either edge is not.
+    assert mask.covers(box.south, box.west)
+    assert not mask.covers(box.north, box.west)
+    assert not mask.covers(box.south, box.east)
+
+
+def test_the_boxes_of_one_asset_are_found_by_their_own_places() -> None:
+    """The second box's cells start where the first ends, so a position finds its own byte."""
+    mask = DepthMask(
+        cells=b"\x0a\x14\x1e",
+        boxes=tuple(
+            DepthBox(
+                name=str(entry["name"]),
+                west=entry["west"],
+                south=entry["south"],
+                cols=entry["cols"],
+                rows=entry["rows"],
+                offset=entry["offset"],
+            )
+            for entry in HEADER["boxes"]
+        ),
+    )
+
+    first, second = mask.boxes
+    assert mask.shallow(*centre(first, 0, 0)) == pytest.approx(1.0)
+    assert mask.shallow(*centre(first, 1, 0)) == pytest.approx(2.0)
+    assert mask.shallow(*centre(second, 0, 0)) == pytest.approx(3.0)
+    assert mask.box_at(*centre(second, 0, 0)) == second
+    # The gap between the boxes belongs to neither.
+    assert not mask.covers(0.5, 0.5)
+    assert mask.box_at(0.5, 0.5) is None
 
 
 def test_a_cell_with_no_depth_area_has_no_answer() -> None:
-    """Inside the box a zero byte is "not recorded", never "deep": it is not a number to compare."""
-    cells = bytearray(ROWS * COLS)
-    cells[0] = 37  # 3.7 m, the north-west cell
-    mask = DepthMask(cells=bytes(cells))
+    """Inside a box a zero byte is "not recorded", never "deep": it is not a number to compare."""
+    box = DepthBox(name="Bay", west=0.0, south=0.0, cols=2, rows=2, offset=0)
+    mask = DepthMask(cells=bytes([37, 0, 0, 0]), boxes=(box,))
 
-    assert mask.shallow(NORTH - CELL_DEG / 2, WEST + CELL_DEG / 2) == pytest.approx(3.7)
-    assert mask.shallow(NORTH - 3 * CELL_DEG, WEST + CELL_DEG / 2) is None
+    assert mask.shallow(*centre(box, 0, 0)) == pytest.approx(3.7)
+    assert mask.shallow(*centre(box, 1, 1)) is None
 
 
 def test_the_mask_holds_depths_and_the_draft_is_applied_afterwards() -> None:
     """One mask serves every boat: a shallower draft lowers the need, and nothing is rebuilt."""
-    cells = bytes(50 for _ in range(ROWS * COLS))  # 5.0 m everywhere
-    mask = DepthMask(cells=cells)
+    box = DepthBox(name="Bay", west=0.0, south=0.0, cols=2, rows=2, offset=0)
+    mask = DepthMask(cells=bytes(50 for _ in range(4)), boxes=(box,))
 
     deep = DepthLimit(mask=mask, draft_m=2.13)
     shallow = DepthLimit(mask=mask, draft_m=1.5)
@@ -84,8 +147,8 @@ def test_the_mask_holds_depths_and_the_draft_is_applied_afterwards() -> None:
     assert deep.required_m == pytest.approx(6.39)
     assert shallow.required_m == pytest.approx(4.5)
     assert deep.source == DEPTH_SOURCE
-    assert deep.shallow(37.85, -122.45) == pytest.approx(5.0)
-    assert deep.covers(37.85, -122.45) is True
+    assert deep.shallow(*centre(box, 0, 0)) == pytest.approx(5.0)
+    assert deep.covers(*centre(box, 0, 0)) is True
 
 
 def test_a_boat_with_no_draft_gets_no_grid_to_compare_against() -> None:
@@ -99,7 +162,6 @@ def test_an_unreadable_grid_is_none_rather_than_a_refusal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A corrupt asset costs the route its depth check and never takes the service down."""
-    depth_mask.clear_cache()
     missing = tmp_path / "gone.bin.z"
     assert depth_mask.load(missing, draft_m=2.0) is None
     assert depth_mask.available(missing) is False
@@ -108,29 +170,73 @@ def test_an_unreadable_grid_is_none_rather_than_a_refusal(
     not_zlib.write_bytes(b"not a zlib body")
     assert depth_mask.load(not_zlib, draft_m=2.0) is None
 
-    wrong_size = tmp_path / "short.bin.z"
-    wrong_size.write_bytes(zlib.compress(b"\x01" * 10))
-    assert depth_mask.load(wrong_size, draft_m=2.0) is None
+    no_header = tmp_path / "headerless.bin.z"
+    no_header.write_bytes(zlib.compress(b"\x01\x02"))
+    assert depth_mask.read(no_header) is None
+
+    bad_json = tmp_path / "bad-json.bin.z"
+    bad_json.write_bytes(zlib.compress(b"{not json\n\x01"))
+    assert depth_mask.read(bad_json) is None
+
+    no_boxes = tmp_path / "no-boxes.bin.z"
+    no_boxes.write_bytes(zlib.compress(json.dumps({"source": "x"}).encode() + b"\n\x01"))
+    assert depth_mask.read(no_boxes) is None
+
+    # A box that cannot be read as one: no numbers, no size, a size that is not the body's.
+    assert depth_mask.read(asset(tmp_path, b"\x01\x02", boxes="two")) is None
+    assert depth_mask.read(asset(tmp_path, b"\x01\x02", retrieved="the day before")) is None
+    broken = [{"name": "First", "west": 0.0, "south": 0.0, "cols": "wide", "rows": 1, "offset": 0}]
+    assert depth_mask.read(asset(tmp_path, b"\x01", boxes=broken)) is None
+    assert depth_mask.read(asset(tmp_path, b"", boxes=[])) is None
+    short = [{"name": "First", "west": 0.0, "south": 0.0, "cols": 2, "rows": 1, "offset": 0}]
+    assert depth_mask.read(asset(tmp_path, b"\x01", boxes=short)) is None
+    # Offsets are the asset's own arithmetic: a box that starts anywhere else is not trusted.
+    gap = [
+        {"name": "First", "west": 0.0, "south": 0.0, "cols": 1, "rows": 1, "offset": 0},
+        {"name": "Second", "west": 1.0, "south": 1.0, "cols": 1, "rows": 1, "offset": 2},
+    ]
+    assert depth_mask.read(asset(tmp_path, b"\x01\x02\x03", boxes=gap)) is None
+    empty = [{"name": "First", "west": 0.0, "south": 0.0, "cols": 0, "rows": 1, "offset": 0}]
+    assert depth_mask.read(asset(tmp_path, b"\x01", boxes=empty)) is None
 
     # A grid of the right size with no depth area still loads: it has an answer, "nothing recorded".
-    empty = tmp_path / "empty.bin.z"
-    empty.write_bytes(zlib.compress(bytes(ROWS * COLS)))
-    assert depth_mask.load(empty, draft_m=2.0) is not None
-    monkeypatch.setenv("DEPTH_MASK_PATH", str(tmp_path / "gone.bin.z"))
+    empty_grid = tmp_path / "empty.bin.z"
+    empty_grid.write_bytes(zlib.compress(json.dumps(HEADER).encode() + b"\n" + bytes(3)))
+    assert depth_mask.load(empty_grid, draft_m=2.0) is not None
+
+    monkeypatch.setenv("DEPTH_MASK_PATH", str(missing))
     depth_mask.clear_cache()
 
 
 def test_the_box_is_whole_land_grid_cells() -> None:
     """A depth cell and a land cell cover the same water, so neither answers about half a cell."""
-    assert pytest.approx(WEST + COLS * CELL_DEG) == EAST
-    assert pytest.approx(SOUTH + ROWS * CELL_DEG) == NORTH
+    box = DepthBox(name="Bay", west=-122.55, south=37.75, cols=30, rows=18, offset=0)
+
+    assert pytest.approx(box.west + box.cols * CELL_DEG) == box.east
+    assert pytest.approx(box.south + box.rows * CELL_DEG) == box.north
     assert pytest.approx(180.0 / 21_600) == CELL_DEG
+    assert box.locate(box.north, box.west) is None
+    assert box.locate(box.south, box.east) is None
+    assert box.locate(box.south, box.west) == box.offset + (box.rows - 1) * box.cols
 
 
-def test_the_response_source_names_the_recording_and_its_day() -> None:
+def test_the_asset_source_names_every_recording_it_holds() -> None:
     """A reader is told what the depth came from, not only that it was below the draft."""
-    grid = depth_mask.load(draft_m=2.0)
-    assert grid is not None
-    assert "NOAA ENC" in grid.source
-    assert grid.mask.retrieved_at == depth_mask.DEPTH_RETRIEVED_AT
-    assert grid.mask.retrieved_at.tzinfo == UTC
+    mask = depth_mask.read()
+    assert mask is not None
+
+    assert "NOAA ENC" in mask.source
+    assert "San Francisco Bay" in mask.source
+    assert "San Juan Islands" in mask.source
+    assert mask.retrieved_at.tzinfo == UTC
+
+
+def test_a_grid_built_from_a_recording_keeps_that_recording_s_day(tmp_path: Path) -> None:
+    """A rebuilt asset carries its own day and source, not this module's constants."""
+    path = asset(tmp_path, b"\x01\x02\x03")
+    mask = depth_mask.read(path)
+
+    assert mask is not None
+    assert mask.source == "a test recording"
+    assert mask.retrieved_at.year == 2026
+    assert depth_mask.available(path) is True

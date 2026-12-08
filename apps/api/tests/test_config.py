@@ -61,7 +61,7 @@ def test_the_depth_grid_defaults_to_the_bundled_copy(monkeypatch: pytest.MonkeyP
     monkeypatch.delenv("DEPTH_MASK_PATH", raising=False)
     settings = get_settings()
     assert settings.depth_mask_path is None
-    assert settings.depth_mask_file.endswith("app/data/depth_1km_sf_bay.bin.z")
+    assert settings.depth_mask_file.endswith("app/data/depth_1km.bin.z")
 
     monkeypatch.setenv("DEPTH_MASK_PATH", "/srv/depth.bin.z")
     named = get_settings()
