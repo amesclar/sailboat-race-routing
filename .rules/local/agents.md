@@ -8,6 +8,13 @@
   who wrote the text, not which tool ran.
 - **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
   make old notes match is the one change that makes the record less honest.
-- **The reason:** a bot account is the alternative and it costs a licensed seat per tracker, so a
-  repository with one maintainer marks the writes instead. A copy that does run a bot account can drop
-  this rule by override.
+- **A manual test plan is a ticket.** When a change needs checks only a person's eyes can make, the
+  agent files them as a ticket rather than handing the plan over in a reply: parented to that change's
+  epic, `System` set to the repository the change lands in, left unpointed, with the steps as the
+  description and the markers it wants reported back. `docs/manual-checks.md` holds the checks
+  themselves, so the ticket points at that section rather than restating it.
+- **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
+  keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
+- **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per
+  tracker, so a repository with one maintainer marks the writes instead. A copy that does run a bot
+  account can drop this rule by override.

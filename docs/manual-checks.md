@@ -16,7 +16,8 @@ Two rules:
   twice.
 
 Each ticket that changes what the map does appends its own section here, in its own pull request. The
-page is not rewritten wholesale.
+page is not rewritten wholesale. The plan itself lives in a ticket, under the change's epic; this page
+is what that ticket points at and `./dev checks <section>` is what prints it.
 
 To turn a section into the checklist a test ticket carries, print it through `./dev checks <section>`
 (`./dev checks --list` names the sections). Every criterion comes back with `✅ / ❌` after it: keep
