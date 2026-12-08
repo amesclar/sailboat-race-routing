@@ -275,6 +275,13 @@ carrying the brand, the copied version badge, a location search, the weather-lay
 selector; a time bar of forecast steps along the bottom; and a right-hand drawer holding the
 results — the schedule, its warnings and the exports.
 
+**The chart carries its own map controls** (SCRUM-735). A zoom group in wind-map's shape — `+`, the
+live level and `−` — sits on the chart's right edge above the credit, and a compass appears above it
+once the chart has been turned; pressing it returns the camera to north-up and flat in one move.
+wind-map's top-right corner is this page's conditions readout, so the group takes the same edge lower
+down instead of covering it. The level and the two ends are read from the map's camera, so a wheel or
+a pinch moves the same numbers the buttons do.
+
 **The chart is the landing page.** Both surfaces start closed: the crew lands on the map with its
 wind, current and waves, and chooses from there — **Route planning** opens the modal where a plan is
 set up, **Panels** opens the results drawer. Both are `inert` while closed, so a keyboard cannot
