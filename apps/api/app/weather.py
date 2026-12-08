@@ -94,19 +94,48 @@ class ConditionsError(ValueError):
 
 @dataclass(frozen=True)
 class Model:
-    """A wind model as this application names it, with the resolution it is quoted at."""
+    """A wind model as this application names it: what it covers, and how often it is refreshed.
+
+    `update_hours` is how old the newest run can be, `horizon_hours` how far ahead the model
+    forecasts — the two numbers a crew needs to judge whether a choice is the right one. A model
+    that reaches the endpoint's own 16-day horizon leaves `horizon_hours` unset.
+    """
 
     id: str
     label: str
     resolution_km: float
+    area: str = ""
+    update_hours: int = 6
+    update_cycles_utc: tuple[int, ...] = (0, 6, 12, 18)
+    horizon_hours: float | None = None
 
 
 # HRRR is the 3 km model that resolves the passes; GFS is the 0.11° fallback that always exists.
 # HRRR is still operational: the models NOAA retired on 2026-11-03 were the NAM, NAM Nest, HiresW
 # (outside Guam), HREF and SREF, and RRFSv1 stood up in their place. HRRR's own retirement is tied
 # to the later RRFSv2, which has no date, so the chain below stays HRRR then GFS (SCRUM-688, 718).
-HRRR = Model("ncep_hrrr_conus", "NOAA HRRR (3 km) via Open-Meteo", 3.0)
-GFS = Model("ncep_gfs_seamless", "NOAA GFS (0.11°) via Open-Meteo", 13.0)
+HRRR = Model(
+    "ncep_hrrr_conus",
+    "NOAA HRRR (3 km) via Open-Meteo",
+    3.0,
+    area="CONUS: the lower 48 states and the coastal waters around them",
+    update_hours=1,
+    update_cycles_utc=tuple(range(24)),
+    # 18 h on its off-cycle runs and 48 h on the 00/06/12/18Z ones, which is the figure a crew can
+    # plan on; a longer window is GFS's job rather than HRRR's.
+    horizon_hours=48.0,
+)
+GFS = Model(
+    "ncep_gfs_seamless",
+    "NOAA GFS (0.11°) via Open-Meteo",
+    13.0,
+    area="global",
+    update_hours=6,
+)
+# The models a crew may plan with, in the order the planner tries them when nobody chose
+# (SCRUM-842). The chain and the list are the same tuple, so a model cannot be pickable and
+# unsupported, or supported and absent from the list.
+WIND_MODELS: tuple[Model, ...] = (HRRR, GFS)
 # Waves are displayed, never planned with: the 0.25° grid has no sea cell inside the San Juans.
 WAVE_MODEL = Model("ncep_gfswave025", "NOAA GFS Wave (0.25°) via Open-Meteo", 25.0)
 
@@ -428,18 +457,15 @@ class PackageTransport:
     """
 
     def __init__(self, usage: UpstreamUsage | None = None, *, timeout: float = 30.0) -> None:
+        # Built from the same tuple the choice and the chain read, so a cadence is written once.
         catalogue = ModelCatalogue(
             {
-                HRRR.id: ModelMetadata(
-                    update_hours=1,
-                    update_cycles_utc=tuple(range(24)),
+                model.id: ModelMetadata(
+                    update_hours=model.update_hours,
+                    update_cycles_utc=model.update_cycles_utc,
                     horizon_hours=FORECAST_HORIZON_DAYS * 24,
-                ),
-                GFS.id: ModelMetadata(
-                    update_hours=6,
-                    update_cycles_utc=(0, 6, 12, 18),
-                    horizon_hours=FORECAST_HORIZON_DAYS * 24,
-                ),
+                )
+                for model in WIND_MODELS
             },
             default_model=GFS.id,
         )
@@ -877,13 +903,30 @@ def _hours(start: datetime, end: datetime) -> list[datetime]:
     return hours
 
 
-def _provenance(model: Model, mode: Mode, now: datetime, warnings: list[str]) -> Provenance:
+def wind_model(model: str | None) -> Model | None:
+    """The model a crew chose, or None for the planner's own chain; an unknown id is refused."""
+    if model is None:
+        return None
+    for candidate in WIND_MODELS:
+        if candidate.id == model:
+            return candidate
+    known = ", ".join(candidate.id for candidate in WIND_MODELS)
+    raise ConditionsError(f"{model} is not a model this planner asks; it knows {known}")
+
+
+def _provenance(
+    model: Model, mode: Mode, now: datetime, warnings: list[str], *, chosen: bool = False
+) -> Provenance:
     """The wind's provenance, including the one thing this interface cannot report."""
     detail = (
         "an archived model forecast — a reconstruction, not an observation of the wind"
         if mode == "archived"
         else "a model forecast, so the error grows with lead time"
     )
+    if chosen:
+        # The plan, its GPX and its sheet carry this sentence, so a reader sees that the model was
+        # the crew's rather than the planner's own chain (SCRUM-842).
+        detail = f"{detail}; the crew chose this model rather than the planner's own chain"
     warnings.append(
         f"{model.label} does not publish its model run or issue time through this interface; "
         "the retrieval time is recorded instead"
@@ -911,8 +954,15 @@ class ConditionsService:
         start: datetime,
         end: datetime,
         mode: ModeChoice = "auto",
+        *,
+        model: str | None = None,
     ) -> Conditions:
-        """Wind, current and tide for a point and a window, each with its provenance."""
+        """Wind, current and tide for a point and a window, each with its provenance.
+
+        `model` is a wind model the crew chose (SCRUM-842). Left out, the planner asks HRRR and
+        then GFS; given, only that model is asked, and a refusal names it instead of answering
+        with a forecast nobody picked.
+        """
         now = self.clock()
         if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
             raise ConditionsError(f"{latitude}, {longitude} is not a point on earth")
@@ -929,7 +979,7 @@ class ConditionsService:
             raise ConditionsError("a forecast request cannot start in the past")
 
         warnings: list[str] = []
-        wind = self._wind(latitude, longitude, start, end, chosen, now, warnings)
+        wind = self._wind(latitude, longitude, start, end, chosen, now, warnings, wind_model(model))
         current = self._current(latitude, longitude, start, end, now, warnings)
         tide = self._tide(latitude, longitude, start, end, now, warnings)
         waves = self._waves(latitude, longitude, start, end, chosen, now, warnings)
@@ -954,10 +1004,13 @@ class ConditionsService:
         mode: Mode,
         now: datetime,
         warnings: list[str],
+        choice: Model | None = None,
     ) -> Wind:
-        """HRRR first, GFS second, and a warning naming the fallback when it is used."""
+        """The crew's model alone, or HRRR then GFS with a warning when the planner falls back."""
+        if choice is not None:
+            return self._chosen(choice, latitude, longitude, start, end, mode, now, warnings)
         refused: list[str] = []
-        for model in (HRRR, GFS):
+        for model in WIND_MODELS:
             try:
                 payload = self.source.wind(
                     model.id, latitude, longitude, start.date(), end.date(), mode
@@ -970,6 +1023,39 @@ class ConditionsService:
                 warnings.append(f"wind fell back to {model.label} because {'; '.join(refused)}")
             return Wind(provenance=_provenance(model, mode, now, warnings), samples=samples)
         raise ConditionsError("no wind source answered: " + "; ".join(refused))
+
+    def _chosen(
+        self,
+        model: Model,
+        latitude: float,
+        longitude: float,
+        start: datetime,
+        end: datetime,
+        mode: Mode,
+        now: datetime,
+        warnings: list[str],
+    ) -> Wind:
+        """One model, asked by name: a refusal says which model could not answer, and why."""
+        if mode == "forecast" and model.horizon_hours is not None:
+            limit = now + timedelta(hours=model.horizon_hours)
+            if end > limit:
+                raise ConditionsError(
+                    f"{model.label} forecasts {model.horizon_hours:g} h ahead, and this window "
+                    f"ends {end:%Y-%m-%d %H:%M} UTC; choose a model that reaches it or shorten "
+                    "the window"
+                )
+        try:
+            payload = self.source.wind(
+                model.id, latitude, longitude, start.date(), end.date(), mode
+            )
+            samples = parse_wind(payload)
+        except ConditionsError as error:
+            raise ConditionsError(
+                f"{model.label} was chosen and cannot serve this plan: {error}"
+            ) from error
+        return Wind(
+            provenance=_provenance(model, mode, now, warnings, chosen=True), samples=samples
+        )
 
     def _current(
         self,

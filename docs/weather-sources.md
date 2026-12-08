@@ -57,6 +57,35 @@ Each series carries `source`, `mode`, `detail`, `resolution_km` and `retrieved_a
 There is no `measured` mode, because none of these sources measures anything. A station observation
 feed would be a different kind of data and would need its own label.
 
+## The crew's choice of model (SCRUM-842)
+
+The planner asks HRRR and then GFS unless somebody says otherwise, and `GET /v1/forecast-models` is
+what a crew chooses from. Each entry carries the numbers a choice turns on: `area` and
+`resolution_km` say what it covers, `update_hours` how old its newest run can be, and
+`forecast_horizon_hours` with `archive_starts_on` how far forward and back it answers. The list is the
+planner's own two models — the same tuple the automatic chain walks — not everything Open-Meteo
+serves, because a model the planner cannot plan with is not a choice.
+
+`GET /v1/conditions?…&model=ncep_gfs_seamless` asks that model **alone**. There is no fallback:
+answering with a forecast nobody picked would move the plan's numbers without saying so, so a model
+that cannot answer is refused in its own name
+(`NOAA GFS (0.11°) via Open-Meteo was chosen and cannot serve this plan: …`). The same holds for a
+window it does not reach: HRRR forecasts 48 h ahead, so a longer forecast window is refused as
+HRRR's limit rather than quietly served by GFS. An id the planner does not ask is refused with the
+ids it knows.
+
+The choice is recorded, not re-derived. The wind provenance's `detail` says the crew chose the model,
+the plan body's `conditions_source.model` carries the id, and a saved plan and a routed run freeze
+that block in their inputs. Because the provenance line is also the plan's note, the choice reads the
+same in the plan JSON's warnings, the GPX track description and the printed sheet. With no `model`
+the block is exactly what it was before this ticket, so a plan made on the automatic chain is not
+relabelled.
+
+The recording holds the same hours for HRRR and GFS over the reference weekend — the two payloads
+agree hour for hour — so the offline tests prove the path (which model answered, what its provenance
+says, what a refusal names) rather than a difference in the numbers. Where the models disagree, the
+numbers move with the choice, which is the point of making it.
+
 ## The window rules
 
 - One request covers **at most 7 days**.

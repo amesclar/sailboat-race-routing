@@ -9,6 +9,7 @@ import {
   type Course,
   type ConditionsReport,
   type ConditionsSource,
+  type ForecastModel,
   type Leg,
   type Plan,
   type PlanRequest,
@@ -159,6 +160,10 @@ export function RunPage({
   const [fetched, setFetched] = useState<{ note: string; source: ConditionsSource } | null>(null);
   // The whole fetched report, kept so the tide and waves can be shown and the plan can walk it.
   const [report, setReport] = useState<ConditionsReport | null>(null);
+  // The models the conditions fetch may be asked for, and the one the crew chose (SCRUM-842).
+  // An empty choice is the planner's own chain, which is what every plan made before this did.
+  const [models, setModels] = useState<ForecastModel[]>([]);
+  const [windModel, setWindModel] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
   // The minute the time cursor names, in seconds from the plan's start (SCRUM-843). A plan puts the
   // boat on the start mark; nothing on the page moves it but the slider and its two buttons.
@@ -471,7 +476,23 @@ export function RunPage({
     onClosePlanning();
   };
 
-  const fetchConditions = () =>
+  // The model list is read once; a page whose request fails keeps the automatic chain, which is
+  // what the form shows when it has no models to offer.
+  useEffect(() => {
+    let live = true;
+    request<ForecastModel[]>("/api/v1/forecast-models")
+      .then((body) => {
+        if (live) {
+          setModels(body);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const fetchConditions = (model: string = windModel) =>
     act(async () => {
       const first = course[0];
       if (first === undefined) {
@@ -485,14 +506,26 @@ export function RunPage({
         start: starts,
         end: ends,
       });
+      if (model) {
+        query.set("model", model);
+      }
       const fetchedReport = await request<ConditionsReport>(
         `/api/v1/conditions?${query.toString()}`,
       );
       const got = fromReport(fetchedReport, starts);
       setConditions({ ...conditions, ...got.inputs });
-      setFetched({ note: got.note, source: got.source });
+      // The choice rides with the provenance, so the plan, its GPX and its sheet name the model.
+      setFetched({ note: got.note, source: model ? { ...got.source, model } : got.source });
       setReport(fetchedReport);
     }, setFetchError);
+
+  /** A model the crew picks is asked for at once, so the numbers are that model's (SCRUM-842). */
+  const changeModel = (model: string) => {
+    setWindModel(model);
+    if (course[0] !== undefined) {
+      void fetchConditions(model);
+    }
+  };
 
   const createRace = () =>
     act(async () => {
@@ -1104,6 +1137,9 @@ export function RunPage({
                 onChange={changeConditions}
                 onPlan={() => void planLeg()}
                 onFetch={() => void fetchConditions()}
+                models={models}
+                model={windModel}
+                onModel={changeModel}
                 error={fetchError}
                 provenance={fetched?.note ?? null}
                 busy={busy}

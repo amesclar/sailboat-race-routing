@@ -2,6 +2,7 @@
 // sail-change margin. A fetch fills the two vectors and leaves the provenance beside them; typing
 // over a fetched number drops that provenance, because the number is no longer the source's.
 
+import type { ForecastModel } from "./api";
 import { type ConditionInputs } from "./conditions";
 
 export function ConditionsForm({
@@ -9,6 +10,9 @@ export function ConditionsForm({
   onChange,
   onPlan,
   onFetch,
+  models = [],
+  model = "",
+  onModel,
   error = null,
   provenance = null,
   busy = false,
@@ -19,6 +23,11 @@ export function ConditionsForm({
   onChange: (value: ConditionInputs) => void;
   onPlan: () => void;
   onFetch?: () => void;
+  /** The models the planner may be asked for, in the order it would try them itself (SCRUM-842). */
+  models?: ForecastModel[];
+  /** The model the crew chose, or an empty string for the planner's own chain. */
+  model?: string;
+  onModel?: (model: string) => void;
   /** Why the last fetch failed, drawn beside the button that asked for it (SCRUM-844). */
   error?: string | null;
   provenance?: string | null;
@@ -28,6 +37,8 @@ export function ConditionsForm({
 }) {
   const set = (change: Partial<ConditionInputs>) => onChange({ ...value, ...change });
   const margin = Number(value.marginPercent);
+  // What the chosen model covers, so the choice is made on its limits rather than on its name.
+  const chosen = models.find((candidate) => candidate.id === model) ?? null;
 
   return (
     <form
@@ -45,6 +56,32 @@ export function ConditionsForm({
           Fetch them for the first mark, or type them.
         </p>
       </div>
+
+      <label className="flex max-w-[26rem] flex-col gap-1 text-[0.8rem] text-muted">
+        Forecast model
+        <select
+          className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+          value={model}
+          disabled={busy || models.length === 0}
+          onChange={(event) => onModel?.(event.target.value)}
+          data-testid="forecast-model"
+        >
+          <option value="">Automatic — HRRR, then GFS</option>
+          {models.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="forecast-model-detail">
+        {chosen
+          ? `${chosen.area}, ${chosen.resolution_km} km, a new run every ${chosen.update_hours} h, ` +
+            `forecasting ${chosen.forecast_horizon_hours / 24} days ahead. A window it cannot ` +
+            "reach is refused in its own name rather than answered by another model."
+          : "Fetched wind comes from the first model that answers, HRRR then GFS. Choose one to ask " +
+            "it alone, and the plan records which model it was."}
+      </p>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
         <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
