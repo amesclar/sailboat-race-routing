@@ -1,0 +1,105 @@
+# The manual checks
+
+The map is the one part of the page the suite cannot see. `apps/web/src/CourseMap.tsx` never
+instantiates under vitest — jsdom has no WebGL — so click versus drag, the click that opens a mark
+and the click that adds one under it, where a popover lands, and whether an import moves the chart
+are facts only a person's eyes settle. This page keeps them in one place, so a change is checked once,
+deliberately, instead of being re-derived by feel every time (SCRUM-826).
+
+Two rules:
+
+- **Only what a person's eyes decide.** Anything that changes data is tested: selection state, the
+  popover's edits, the duplicate question and its two answers, the notice's wording. A manual item
+  never stands in for a test that could exist.
+- **Only the most recent handful of changes.** An older item moves into the standing pass once it has
+  held twice, and a case earns a place in the browser suite (SCRUM-827) only after it has failed
+  twice.
+
+Each ticket that changes what the map does appends its own section here, in its own pull request. The
+page is not rewritten wholesale.
+
+## Before you start: which port is which
+
+`./dev up` serves Vite on `http://localhost:5173` and reloads on save. `./dev stack` builds the image
+and serves the production shape on `http://localhost:8080`; it needs a rebuild after a pull, because
+the bundle is baked into the image.
+
+A `web` container left over from an earlier `./dev stack` is the trap: it keeps 8080 on the code it
+was built from, while `./dev up` starts a new `api` and `web-dev` beside it. The page then looks
+current and behaves old, because the badge is read from `/health` (`apps/web/src/App.tsx`), and the
+local API answers that from the mounted checkout on every call (`apps/api/app/version.py`) — so the
+stamp names the repository, not the bundle the browser is running. `docker compose ps` names the
+container on each port; `./dev down` stops the production shape, and
+`docker compose -f compose.yaml -f compose.dev.yaml down` stops both.
+
+Add `?debug-map=1` to the URL for the map's trace: `window.__mapTrace` records every fit decision and
+camera move.
+
+## SCRUM-823 — the suggestion notice
+
+With a plan on screen the run page shows the sentence in `apps/web/src/navigationNotice.ts`
+(`data-testid="plan-notice"`): "Planned routes are suggestions, not navigation instructions…". Export
+the same plan and the GPX description carries the shorter line, with no paragraph and no line
+breaks. Both wordings and why they differ are [navigation-notice.md](navigation-notice.md).
+
+## SCRUM-745 and 788 together — five minutes
+
+Start on a leg with a race, so courses can be stored, and import
+`round-whidbey-2026-navionics-rte.gpx` from `apps/web/src/fixtures/gpx`.
+
+1. **Import it once.** Expect 20 markers, fitted into the view, and "Read 20 marks from the route."
+   in the modal. Nothing floats in the chart's lower left (SCRUM-812).
+2. **Import the same file again.** Expect the question "This leg already holds this course: verified
+   course · 20 marks · v1 stored …", and then:
+   - **Use the stored course** — the question goes, the marks stay, and nothing new appears in
+     Available courses;
+   - **Import it again** — a second row does appear, with the same marks.
+3. **Click a marker.** Expect a ring around it and a popover: name, latitude, longitude, Course
+   routing constraint, Note, Move, Delete.
+   - the popover stays above the marker while you pan and zoom;
+   - **drag** a marker: it moves, and no popover opens;
+   - **click empty water**: exactly one mark is added, and no popover opens — the click that selected
+     a marker must not also add one;
+   - **Escape** and **Close** both dismiss it;
+   - **Move**, then a click on the water: that mark is now there.
+4. **Round trip a constraint.** Set Keep to port, close the popover, plan the leg, then choose that
+   course back from Available courses: Keep to port still shows. That is the path that had been
+   silently nulled.
+5. **A file the leg does not hold** (`marks-only-wpt.gpx`) imports with no question and one new row.
+
+Open, and not this page's to report: near the chart's edge the popover can run off the page, and a
+click outside it adds a mark — SCRUM-825, which SCRUM-819's modal replaces.
+
+## SCRUM-817 — the copyable version
+
+Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`. After filing, the
+copy bar is gone with the form, and the ≥ and ≤ buttons still step the dial size.
+
+## SCRUM-812 — the chart's lower left
+
+Nothing floats there any more. The import's own message and the numbered markers are the whole story;
+a mark's name belongs to the popover now.
+
+## The standing pass, before a release cut
+
+- Cold load with no course: the chart draws at its default view, with no error toast.
+- Import the 20-mark course on a cold page: the fit happens **after** the chart draws. The symptom to
+  watch for is a course that stays off screen until you touch the map (SCRUM-789, 814, 815).
+- `?debug-map=1`, then an import: `window.__mapTrace` records `fit:apply` with a camera that actually
+  changed.
+- Plan, then the schedule appears; the GPX and the CSV export name the same marks in the same order,
+  and the GPX description carries the shorter notice.
+- Feedback → a ticket: the ticket carries `[agent]` only on agent writes, an estimate, and `System`
+  set to this repository.
+- `./dev verify`, and the stack smoke test (POST a boat through `/v1`, read it back through nginx).
+
+## Why some of this is not automated
+
+jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
+that must not add a mark, the popover's placement and the post-import fit are all browser facts. The
+parts that decide something are covered by the unit suite, including `RunPage` cases that drive the
+real 20-mark fixture against a mocked API. The rule of thumb: **anything that changes data is tested;
+anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real
+browser in front of it.
+
+Checked 2026-12-08 against `develop` at `4bcc7dc`.
