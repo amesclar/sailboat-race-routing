@@ -19,6 +19,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
+from app import land_mask
+from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
 from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
@@ -1101,6 +1103,9 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
                 starts_at=payload.starts_at,
                 step_seconds=payload.step_seconds,
                 change_margin=payload.change_margin,
+                # The grid that ships with the image, so a plan goes round a headland; unreadable,
+                # the route says land was not checked instead of claiming clear water.
+                land=land_mask.load(get_settings().land_mask_file),
                 course_kind=course.kind,
                 conditions_note=note,
             )

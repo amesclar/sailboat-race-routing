@@ -60,12 +60,36 @@ does not hold.
 - Nothing is guessed about the water: a reading outside the polar's grid keeps the edge speed and is
   counted in the warnings, a heading the current cancels outright is dropped rather than given a zero
   speed, and the route says which field shape it was given.
+- A candidate whose step would enter a cell the land grid calls land: it is dropped before it joins
+  the frontier, counted, and named with the grid and the first point in the warnings. A search with
+  no water left says how many ran into land instead of reporting only the horizon.
+
+## Land (SCRUM-841)
+
+Every admitted candidate is sampled against a land grid before it joins the frontier — the step from
+where it came from to where it reached, at the same 0.1 NM spacing the route check uses, so a step
+cannot jump over a cell. A step that touches a cell the grid calls land is dropped, counted, and
+named in the route's warnings with the grid and the first dropped point, because a detour a reader
+cannot explain is one they will not trust. The last straight line to the finish is sampled the same
+way except for its own endpoint: a race may put a finish on the shoreline, and the route check
+allows a mark in a coastal cell for the same reason. The start is never sampled either — it is a
+mark, not a step.
+
+The grid is the GLOBE v1.0 1 km land/sea grid that ships with the image (`app/land_mask.py`,
+`app/data/land_mask_1km.bin.z`, pinned by `MASK_SHA256`). The two endpoints that plan load it once
+and hand it to the router, so a plan served to the page is checked. **One cell is about a
+kilometre**, a cell that touches the shore counts as land, and a breakwater, a rock, a moored
+pontoon or a drying shoal is smaller than a cell: this keeps a line off a headland, and it is not a
+chart. Shoals, restricted areas and rounding sides stay with SCRUM-605's check on a saved route,
+and the OSM seamark and NOAA ENC adapters (SCRUM-658) are the answer for anything a boat can hit.
+If the grid cannot be read the route still plans and says land was not checked, as the route check
+does, rather than claiming clear water.
 
 ## What is not here
 
-Land, shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's
-validation route, run on the route this one returns: a route that is fast and a route that is allowed
-are different questions. The routed schedule reaches the plan's GPX and CSV exports and the run page
+Shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's validation
+route, run on the route this one returns: a route that is fast and a route that is allowed are
+different questions. The routed schedule reaches the plan's GPX and CSV exports and the run page
 (SCRUM-665): `PlanIn.route` makes `/plans`, `/plans/gpx`, `/plans.csv` and `/plans.pdf` solve the legs
 rather than walk the marks, so the screen and the exports are one `Plan` built from one body — the
 solved line in each leg's `points`, the GPX drawing that line, and the `WP01..WPn` labels unchanged.
