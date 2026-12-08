@@ -497,6 +497,32 @@ describe("RunPage", () => {
     expect((select as HTMLSelectElement).value).toBe("2");
   });
 
+  it("says why the leg cannot be planned when the chosen boat's polar list fails (SCRUM-878)", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") {
+        return { status: 502, body: { detail: "the polar store is down" } };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("sample-course"));
+    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
+    expect(screen.queryByTestId("plan-blocked")).toBeNull();
+
+    fireEvent.change(select, { target: { value: "2" } });
+
+    // The failure is on screen, not an unhandled rejection behind a disabled button.
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("the polar store is down"),
+    );
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/polar set/i);
+    const plan = screen.getByRole("button", { name: /plan the leg/i }) as HTMLButtonElement;
+    expect(plan.disabled).toBe(true);
+  });
+
   it("adds a boat from the list, selects it and closes the form", async () => {
     const created = { id: 9, name: "J/111" };
     const { posted } = mockApi((method, url) => {

@@ -17,6 +17,7 @@ export function ConditionsForm({
   provenance = null,
   busy = false,
   canPlan = true,
+  blocked = null,
   canFetch = false,
 }: {
   value: ConditionInputs;
@@ -33,6 +34,8 @@ export function ConditionsForm({
   provenance?: string | null;
   busy?: boolean;
   canPlan?: boolean;
+  /** Why Plan is unavailable, shown beside the disabled button (SCRUM-878). */
+  blocked?: string | null;
   canFetch?: boolean;
 }) {
   const set = (change: Partial<ConditionInputs>) => onChange({ ...value, ...change });
@@ -182,6 +185,13 @@ export function ConditionsForm({
           Plan the leg
         </button>
       </div>
+
+      {/* A disabled button says what is missing, so a stuck panel is readable without a reload. */}
+      {!busy && !canPlan && blocked !== null ? (
+        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
+          {blocked}
+        </p>
+      ) : null}
 
       {error ? (
         <p
