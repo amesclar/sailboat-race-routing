@@ -5,7 +5,7 @@ frontend and API are in this rule set. It replaces the copy-per-repository versi
 wind-map carried: the dialog, the attachments, the caps and the Jira write path, with nothing of
 wind-map's own left in them.
 
-Tag: `feedback-v0.2.3`. Copy the directory at that tag into the consuming repository; see the
+Tag: `feedback-v0.2.4`. Copy the directory at that tag into the consuming repository; see the
 [repository README](../README.md) for the pin.
 
 ## What it is

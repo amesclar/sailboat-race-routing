@@ -56,7 +56,7 @@
       "files": {
         "apps/api/feedback/README.md": {
           "path": "feedback/README.md",
-          "sha256": "66e741a80ea5b4bd7ce345b361c38915fdba1135c083e2110856559df2b58329"
+          "sha256": "66d8fbbce3221c8eed70b5bf265a92eab2b67a15ba1539d935aa0c6639cb665b"
         },
         "apps/api/feedback/api/__init__.py": {
           "path": "feedback/api/__init__.py",
@@ -92,7 +92,7 @@
         },
         "apps/api/feedback/api/router.py": {
           "path": "feedback/api/router.py",
-          "sha256": "c3639d68def4e6b9a2e0302b73caab1cf9d1ed2a19bad4f83f7214b3b54aca35"
+          "sha256": "2213d07704aebc27e74d2b90270a530c348a7675d23ab422a42110283393f62a"
         },
         "apps/api/feedback/api/tests/conftest.py": {
           "path": "feedback/api/tests/conftest.py",
@@ -112,7 +112,7 @@
         },
         "apps/api/feedback/api/tests/test_router.py": {
           "path": "feedback/api/tests/test_router.py",
-          "sha256": "c679d899993fcd4bc504ea6a026021134c727631e6351563a35e3e59a24aa21c"
+          "sha256": "3f5e2f410c06c1284e0f03a834c3da7519c425b623bd26346382cb40a62b6100"
         },
         "apps/web/src/vendor/feedback/FeedbackButton.tsx": {
           "path": "feedback/web/src/FeedbackButton.tsx",
@@ -120,11 +120,11 @@
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx": {
           "path": "feedback/web/src/FeedbackDialog.test.tsx",
-          "sha256": "b6fa81bd22e79d44a5c62cfbdaf7d0c678d60e6da12d4beec68cec4b3150f796"
+          "sha256": "14c0cc9fdf5f22debb4ff8e3ec7a063e1801e62261cd5668517f3f06cfb9d178"
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.tsx": {
           "path": "feedback/web/src/FeedbackDialog.tsx",
-          "sha256": "4c17690686d52d02df8742b8ca2610dde61567ce6ef329fc4d0eda9fd368a91e"
+          "sha256": "1ace312ee36dcc4bdd30cd6e484e140c8e8d2891b7fe453a0fa53f685d6e5630"
         },
         "apps/web/src/vendor/feedback/api.test.ts": {
           "path": "feedback/web/src/api.test.ts",
@@ -160,7 +160,7 @@
         }
       },
       "repo": "amesclar/repo-tools",
-      "tag": "feedback-v0.2.3"
+      "tag": "feedback-v0.2.4"
     }
   }
 }

@@ -56,7 +56,7 @@ describe('the dialog', () => {
     const field = screen.getByLabelText('Subject') as HTMLTextAreaElement;
     expect(field.tagName).toBe('TEXTAREA');
     expect(field.value).toBe(typed);
-    expect(field.maxLength).toBe(50);
+    expect(field.maxLength).toBe(100);
   });
 
   it('files the report and says so', async () => {

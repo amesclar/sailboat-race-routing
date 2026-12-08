@@ -29,7 +29,7 @@ from feedback.api.net import client_ip
 
 logger = logging.getLogger(__name__)
 
-MAX_SUBJECT = 50
+MAX_SUBJECT = 100
 MAX_COMMENTS = 1000
 MAX_EMAIL = 254
 MAX_USER_AGENT = 200

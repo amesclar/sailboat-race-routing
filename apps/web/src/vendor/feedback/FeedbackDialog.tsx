@@ -206,7 +206,7 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
             ref={subjectField}
             name="subject"
             value={subject}
-            maxLength={50}
+            maxLength={100}
             required
             rows={1}
             style={{ resize: 'none', overflowY: 'hidden' }}

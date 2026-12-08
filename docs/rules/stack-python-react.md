@@ -554,7 +554,7 @@ the image builds need the network and stay in CI.
 ## The vendored tools
 
 `feedback` is copied from [`amesclar/repo-tools`](https://github.com/amesclar/repo-tools) at its tag
-`feedback-v0.2.3`, the whole directory and unmodified. `apps/api/feedback/` holds the FastAPI router,
+`feedback-v0.2.4`, the whole directory and unmodified. `apps/api/feedback/` holds the FastAPI router,
 which `app/main.py` mounts with `build_router()` at the tool's own `/api/feedback` prefix — the path its
 dialog posts to — so it is mounted once, outside the set the bundle registers under `/api`, and nginx and
 the Vite dev proxy pass that one path through untrimmed where every other `/api/...` request is trimmed.
