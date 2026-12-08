@@ -37,6 +37,7 @@ export function Schedule({
   marginPercent,
   onExport,
   exporting = false,
+  onPrint,
 }: {
   plan: Plan;
   polar: PolarSet | null;
@@ -46,6 +47,11 @@ export function Schedule({
   marginPercent: string;
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
+  /**
+   * Print the plan, chart and tables together (SCRUM-830). Absent inside the print view itself, which
+   * already is the copy, and in a test that only reads the table.
+   */
+  onPrint?: () => void;
 }) {
   const course = courseWarnings(plan);
 
@@ -162,6 +168,16 @@ export function Schedule({
             {label}
           </button>
         ))}
+        {onPrint ? (
+          <button
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+            type="button"
+            data-testid="print-plan"
+            onClick={onPrint}
+          >
+            Print the plan (map and tables)
+          </button>
+        ) : null}
       </div>
     </section>
   );

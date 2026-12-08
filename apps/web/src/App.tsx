@@ -31,7 +31,7 @@ const NOT_WIRED = "Not wired yet: the shared weather series is SCRUM-693";
  * this one element keep every rule inside the app, and the copy stays the tagged bytes (SCRUM-650).
  */
 const FEEDBACK_PANE = [
-  "fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6",
+  "fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6 print:hidden",
   "[&>[role=dialog]]:flex [&>[role=dialog]]:max-h-full [&>[role=dialog]]:w-[min(32rem,100%)] [&>[role=dialog]]:flex-col [&>[role=dialog]]:gap-3 [&>[role=dialog]]:overflow-y-auto [&>[role=dialog]]:rounded-xl [&>[role=dialog]]:border [&>[role=dialog]]:border-hairline [&>[role=dialog]]:bg-panel [&>[role=dialog]]:p-5",
   "[&_h2]:m-0 [&_h2]:text-xl [&_h2]:font-bold",
   "[&_form]:flex [&_form]:flex-col [&_form]:gap-3",
@@ -219,8 +219,8 @@ export default function App() {
   }`;
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-sea">
-      <header className="fixed top-0 right-0 left-0 z-[4] flex items-center gap-3 border-b border-hairline bg-chart-fixed px-[0.9rem] py-2 backdrop-blur-[6px]">
+    <div className="fixed inset-0 flex flex-col bg-sea print:static print:block print:h-auto print:overflow-visible print:bg-white">
+      <header className="fixed top-0 right-0 left-0 z-[4] flex items-center gap-3 border-b border-hairline bg-chart-fixed px-[0.9rem] py-2 backdrop-blur-[6px] print:hidden">
         <h1 className="m-0 text-base font-bold tracking-[-0.01em] whitespace-nowrap">Sailboat race routing</h1>
         {/* The stamp sits beside the title (SCRUM-772): it names the build the crew is testing, so it
             reads as part of the heading rather than at the far end of the bar. It is also the way into
@@ -375,7 +375,7 @@ export default function App() {
         <PolarView units={settings.units} />
       </RunPage>
 
-      <footer className="fixed right-0 bottom-0 left-0 z-[4] flex flex-wrap items-center gap-3 border-t border-hairline bg-chart-fixed px-[0.9rem] py-[0.4rem]" aria-label="Forecast time">
+      <footer className="fixed right-0 bottom-0 left-0 z-[4] flex flex-wrap items-center gap-3 border-t border-hairline bg-chart-fixed px-[0.9rem] py-[0.4rem] print:hidden" aria-label="Forecast time">
         <div className="flex gap-[0.3rem]" role="group" aria-label="Forecast steps">
           {STEPS.map((step) => (
             <button

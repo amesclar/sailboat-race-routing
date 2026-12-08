@@ -6,7 +6,7 @@
 
 import maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { PlannedLeg } from "./api";
@@ -25,7 +25,8 @@ import { SYMBOL_KEY, markSymbol, type SymbolShape, type SymbolTone } from "./mar
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
-import { glyphElement, planGlyphs } from "./weatherGlyphs";
+import { glyphElement, glyphSvg, planGlyphs } from "./weatherGlyphs";
+import type { CaptureChart, SailChange } from "./printing";
 import type { Boat } from "./timeline";
 import { labels, type Position, type Waypoint } from "./waypoints";
 
@@ -216,6 +217,8 @@ export function CourseMap({
   fitToken = 0,
   boat = null,
   ribbon = [],
+  captureRef,
+  sailChanges = [],
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -245,6 +248,13 @@ export function CourseMap({
   boat?: Boat | null;
   /** The sampled readings just behind it, drawn faintly so the trend along the leg shows. */
   ribbon?: readonly Position[];
+  /**
+   * Set to the chart's capture while it is mounted, cleared after (SCRUM-830). The print asks for the
+   * picture at the moment it prints, so the drawing is the one on screen.
+   */
+  captureRef?: MutableRefObject<CaptureChart | null>;
+  /** Where the plan changes sail, marked on the printed picture (SCRUM-830). */
+  sailChanges?: readonly SailChange[];
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -284,6 +294,8 @@ export function CourseMap({
   // chart change draws what the cursor currently names, not what it named when the map was built.
   const boatNow = useRef<Boat | null>(null);
   const ribbonNow = useRef<readonly Position[]>([]);
+  const glyphsNow = useRef(glyphs);
+  const sailsNow = useRef(sailChanges);
   const boatMarker = useRef<{
     element: HTMLElement;
     arrow: HTMLElement;
@@ -304,6 +316,8 @@ export function CourseMap({
     overlayIds.current = overlays;
     boatNow.current = boat;
     ribbonNow.current = ribbon;
+    glyphsNow.current = glyphs;
+    sailsNow.current = sailChanges;
   });
 
   useEffect(() => {
@@ -319,6 +333,9 @@ export function CourseMap({
       center: centre,
       zoom: 11,
       attributionControl: false,
+      // The canvas keeps its last frame so the print can read it (SCRUM-830). Without it a capture
+      // can come back as an empty image depending on when the browser clears the drawing buffer.
+      canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     map.current = instance;
     // `?debug-map=1` names the map and keeps a short log of every fit decision (SCRUM-815).
@@ -329,6 +346,50 @@ export function CourseMap({
       size: [container.current.clientWidth, container.current.clientHeight],
     });
     nameMap(instance);
+    // The printed plan's picture: the canvas, plus what the canvas does not hold. The marks and the
+    // weather glyphs are DOM markers over the map, so each is projected to the picture's own
+    // fraction of its width and height and drawn over the image by the print (SCRUM-830).
+    if (captureRef) {
+      captureRef.current = () => {
+        const canvas = instance.getCanvas();
+        const width = canvas.clientWidth || canvas.width;
+        const height = canvas.clientHeight || canvas.height;
+        if (width === 0 || height === 0) {
+          return null;
+        }
+        const place = (longitude: number, latitude: number) => {
+          const point = instance.project([longitude, latitude]);
+          return { x: point.x / width, y: point.y / height };
+        };
+        const marked = drawn.current;
+        const markedFrames = labels(marked.length);
+        return {
+          image: canvas.toDataURL("image/png"),
+          width,
+          height,
+          marks: marked.map((waypoint, index) => {
+            const symbol = markSymbol(waypoint);
+            return {
+              ...place(waypoint.longitude, waypoint.latitude),
+              frame: markedFrames[index],
+              name: waypoint.name,
+              shape: symbol.shape,
+              tone: symbol.tone,
+              side: symbol.side,
+            };
+          }),
+          glyphs: glyphsNow.current.map((glyph) => ({
+            ...place(glyph.longitude, glyph.latitude),
+            svg: glyphSvg(glyph),
+          })),
+          sails: sailsNow.current.map((change) => ({
+            ...place(change.longitude, change.latitude),
+            sail: change.sail,
+            waypoint: change.waypoint,
+          })),
+        };
+      };
+    }
     // The chart's credit is drawn in the page, not in MapLibre's own control, so it is readable at
     // every size and the copy carries the same sentence as the bar (SCRUM-698).
     applied.current = `${chart}|${overlays.join(",")}`;
@@ -406,6 +467,9 @@ export function CourseMap({
       glyphMarkers.current = [];
       boatMarker.current?.marker.remove();
       boatMarker.current = null;
+      if (captureRef) {
+        captureRef.current = null;
+      }
     };
     // The map is built once; later edits and chart changes are drawn by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps

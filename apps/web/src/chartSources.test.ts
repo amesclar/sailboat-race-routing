@@ -16,6 +16,7 @@ import {
   chartBase,
   chartBases,
   chartCredits,
+  chartPrintable,
   chartStyle,
   overlayRow,
   tileUrl,
@@ -197,5 +198,18 @@ describe("the imagery rows (SCRUM-822)", () => {
   it("credits each imagery row in the licence's own words", () => {
     expect(chartCredits("esri_satellite", [])).toContain("Tiles © Esri");
     expect(chartCredits("google_satellite", [])).toContain("© Google");
+  });
+
+  it("refuses to capture either imagery row into a printed copy, and names the terms", () => {
+    expect(chartPrintable("esri_satellite")).toMatchObject({ printable: false });
+    expect(chartPrintable("esri_satellite").reason).toMatch(/stored or printed/i);
+    expect(chartPrintable("google_satellite")).toMatchObject({ printable: false });
+    expect(chartPrintable("google_satellite").reason).toMatch(/live Google map/i);
+  });
+
+  it("prints the charts this app licenses, with no refusal to report", () => {
+    for (const id of ["paper_chart", "chs_chart", "seamap", "no_chart"] as ChartBaseId[]) {
+      expect(chartPrintable(id)).toEqual({ printable: true, reason: null });
+    }
   });
 });

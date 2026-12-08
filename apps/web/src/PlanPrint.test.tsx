@@ -1,0 +1,216 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { Plan, PolarSet } from "./api";
+import { clock, elapsed } from "./format";
+import type { ChartPicture } from "./printing";
+import { PlanPrint } from "./PlanPrint";
+import { DEFAULT_SETTINGS } from "./settings";
+import { instantOf, timelineOf } from "./timeline";
+import { type Waypoint } from "./waypoints";
+
+const COURSE: Waypoint[] = [
+  { name: "Start", latitude: 47.28, longitude: -122.44, rounding: "port" },
+  { name: "Peapod Rocks", latitude: 47.3412, longitude: -122.5127, note: "tide rips" },
+  { name: "Finish", latitude: 47.3098, longitude: -122.3872 },
+];
+
+const PLAN: Plan = {
+  course_kind: "verified",
+  distance_nm: 12.4,
+  duration_seconds: 4600,
+  arrived_at: "2026-11-07T11:16:40Z",
+  warnings: [],
+  legs: [
+    {
+      index: 1,
+      from_waypoint: "WP01",
+      to_waypoint: "WP02",
+      from_mark: "Start",
+      to_mark: "Peapod Rocks",
+      bearing_deg: 312,
+      distance_nm: 6.2,
+      twa_deg: 102,
+      tws_knots: 12,
+      wind_from_deg: 205,
+      current_set_deg: 14,
+      current_drift_knots: 0.58,
+      boat_speed_knots: 7.9,
+      ground_speed_knots: 8.2,
+      sail: "Spinnaker light",
+      outside_range: false,
+      started_at: "2026-11-07T10:00:00Z",
+      arrived_at: "2026-11-07T10:45:00Z",
+      warnings: [],
+    },
+    {
+      index: 2,
+      from_waypoint: "WP02",
+      to_waypoint: "WP03",
+      from_mark: "Peapod Rocks",
+      to_mark: "Finish",
+      bearing_deg: 140,
+      distance_nm: 6.2,
+      twa_deg: 70,
+      tws_knots: 12,
+      wind_from_deg: 212,
+      current_set_deg: 20,
+      current_drift_knots: 0.82,
+      boat_speed_knots: 6.9,
+      ground_speed_knots: 7.1,
+      sail: "Genoa 2",
+      outside_range: false,
+      started_at: "2026-11-07T10:45:00Z",
+      arrived_at: "2026-11-07T11:16:40Z",
+      warnings: [],
+    },
+  ],
+};
+
+const POLAR: PolarSet = {
+  id: 7,
+  name: "J/120 generic",
+  source: "class seed",
+  confidence: "generic",
+  points: [],
+};
+
+const READINGS = timelineOf(PLAN, COURSE);
+
+const PICTURE: ChartPicture = {
+  image: "data:image/png;base64,AAAA",
+  width: 800,
+  height: 600,
+  marks: [
+    { x: 0.1, y: 0.2, frame: "WP01", name: "Start", shape: "square", tone: "port", side: "P" },
+    { x: 0.5, y: 0.4, frame: "WP02", name: "Peapod Rocks", shape: "diamond", tone: "comment", side: "" },
+    { x: 0.9, y: 0.8, frame: "WP03", name: "Finish", shape: "circle", tone: "plain", side: "" },
+  ],
+  glyphs: [
+    {
+      x: 0.4,
+      y: 0.3,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><path d="M24 30 L24 8"/></svg>',
+    },
+  ],
+  sails: [{ x: 0.5, y: 0.4, sail: "Genoa 2", waypoint: "WP02" }],
+};
+
+function show({
+  picture = PICTURE,
+  chart = "paper_chart" as const,
+  course = COURSE,
+  readings = READINGS,
+  plan = PLAN,
+}: {
+  picture?: ChartPicture | null;
+  chart?: "paper_chart" | "esri_satellite";
+  course?: Waypoint[];
+  readings?: typeof READINGS;
+  plan?: Plan;
+} = {}) {
+  return render(
+    <PlanPrint
+      legName="Day one"
+      boatName="J/120"
+      plan={plan}
+      polar={POLAR}
+      course={course}
+      readings={readings}
+      picture={picture}
+      chart={chart}
+      overlays={["seamarks"]}
+      units={DEFAULT_SETTINGS.units}
+      conditionsNote={null}
+      marginPercent="2"
+    />,
+  );
+}
+
+describe("PlanPrint", () => {
+  it("names the leg, its hours, the boat and the plan's own totals", () => {
+    show();
+
+    expect(screen.getByRole("heading", { name: /route plan — day one/i })).toBeInTheDocument();
+    expect(screen.getByTestId("print-plan-view")).toHaveTextContent(
+      `${clock("2026-11-07T10:00:00Z")}`,
+    );
+    expect(screen.getByTestId("print-plan-view")).toHaveTextContent(elapsed(4600));
+    expect(screen.getByTestId("print-plan-view")).toHaveTextContent("J/120");
+    expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/J\/120 generic/);
+    expect(screen.getByTestId("print-notice")).toHaveTextContent(
+      /Planned routes are suggestions, not navigation instructions/,
+    );
+  });
+
+  it("draws the chart, its marks, the sail change and the base's credit", () => {
+    const { container } = show();
+
+    expect(screen.getByAltText(/the planned track on the chart/i)).toHaveAttribute(
+      "src",
+      PICTURE.image,
+    );
+    const picture = screen.getByTestId("print-picture");
+    expect(within(picture).getByTitle("WP01 Start")).toBeInTheDocument();
+    expect(within(picture).getByTitle("WP03 Finish")).toBeInTheDocument();
+    expect(within(picture).getByText("▾ Genoa 2")).toBeInTheDocument();
+    // The weather glyph is the chart's own SVG, drawn over the picture.
+    expect(container.querySelectorAll("svg")).toHaveLength(1);
+    expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/© NOAA Office of Coast Survey/);
+    expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/Not for navigation/);
+  });
+
+  it("lists the sail change once, with the leg it starts", () => {
+    show();
+
+    const changes = screen.getByTestId("print-sail-changes");
+    expect(within(changes).getAllByRole("row")).toHaveLength(2);
+    expect(changes).toHaveTextContent("WP02");
+    expect(changes).toHaveTextContent("Peapod Rocks");
+    expect(changes).toHaveTextContent("Genoa 2");
+    expect(changes).toHaveTextContent(clock(instantOf(PLAN, 2700)!));
+  });
+
+  it("lists every mark with its constraint and comment", () => {
+    show();
+
+    const marks = screen.getByTestId("print-marks");
+    expect(within(marks).getAllByRole("row")).toHaveLength(4);
+    expect(marks).toHaveTextContent("WP01");
+    expect(marks).toHaveTextContent("Keep to port");
+    expect(marks).toHaveTextContent("tide rips");
+    expect(marks).toHaveTextContent("47.34120");
+  });
+
+  it("prints a 20-mark course's marks in full", () => {
+    const course = Array.from({ length: 20 }, (_, index) => ({
+      name: `Mark ${index + 1}`,
+      latitude: 47.28 + index / 1000,
+      longitude: -122.44 - index / 1000,
+    }));
+    show({ course, readings: [] });
+
+    const marks = screen.getByTestId("print-marks");
+    expect(within(marks).getAllByRole("row")).toHaveLength(21);
+    expect(marks).toHaveTextContent("WP20");
+  });
+
+  it("refuses a chart whose terms stop at display, and says so in its own words", () => {
+    show({ chart: "esri_satellite" });
+
+    expect(screen.queryByAltText(/the planned track on the chart/i)).toBeNull();
+    expect(screen.getByTestId("print-picture-missing")).toHaveTextContent(
+      /Esri's basemap terms cover a live display/i,
+    );
+    // The tables still print: the refusal is about the picture, not the plan.
+    expect(screen.getByTestId("print-marks")).toBeInTheDocument();
+  });
+
+  it("says the chart could not be captured rather than printing an empty picture", () => {
+    show({ picture: null });
+
+    expect(screen.getByTestId("print-picture-missing")).toHaveTextContent(
+      /could not be captured/i,
+    );
+  });
+});
