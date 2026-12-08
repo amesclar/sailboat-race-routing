@@ -1,4 +1,5 @@
-"""The isochrone frontier: the direct line, a band it enters, a band it avoids, and every refusal.
+"""The isochrone frontier: the direct line, a band it enters, a band it avoids, a headland it goes
+round, and every refusal.
 
 The polar here is flat — six knots on every heading — on purpose. These tests are about geometry and
 current, and a hull that cares where it points would hide the thing under test behind a tack.
@@ -80,6 +81,29 @@ class Patch:
     def describe(self) -> str:
         """A test field says it is one; nothing here is a forecast."""
         return "conditions: a test patch, not a forecast"
+
+
+@dataclass(frozen=True)
+class Headland:
+    """A rectangle of invented land across the fixture's water, and nothing else.
+
+    The grid is the test's own rather than the GLOBE asset: `route` reads the land it is given, so
+    the detour is the only thing that can explain where the line went.
+    """
+
+    west_nm: float = 0.7
+    east_nm: float = 1.3
+    south_nm: float = -0.3
+    north_nm: float = 0.3
+    source: str = "GLOBE v1.0 test rectangle (invented land, not chart data)"
+    retrieved_at: datetime = datetime(2026, 12, 8, tzinfo=UTC)
+
+    def is_land(self, latitude: float, longitude: float) -> bool:
+        """Whether a position is inside the rectangle, in the fixture's own nautical miles."""
+        northing, easting = _offsets(latitude, longitude)
+        return (
+            self.west_nm <= easting <= self.east_nm and self.south_nm <= northing <= self.north_nm
+        )
 
 
 def test_a_calm_uniform_field_follows_the_direct_line() -> None:
@@ -400,6 +424,58 @@ def test_a_favourable_band_changes_the_path_of_the_leg_between_marks() -> None:
 
     assert favour.duration_seconds < against.duration_seconds
     assert favour.legs[0].points != against.legs[0].points
+
+
+def test_a_headland_across_the_line_is_crossed_only_when_no_grid_is_given() -> None:
+    """Acceptance: the leg goes round land the grid names, and says so when no grid was given."""
+    headland = Headland()
+    direct = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    assert any(headland.is_land(point.latitude, point.longitude) for point in direct.points)
+    assert any("land was not checked" in warning for warning in direct.warnings)
+
+    around = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, land=headland)
+
+    assert not any(headland.is_land(point.latitude, point.longitude) for point in around.points)
+    assert around.points[-1].longitude == pytest.approx(FINISH[2])
+    assert around.distance_nm > direct.distance_nm
+    warning = next(item for item in around.warnings if "dropped" in item)
+    assert headland.source in warning
+    assert "the first at" in warning
+    # The start and the finish are marks, not steps: a race may put either on the shoreline.
+    assert not any("land was not checked" in item for item in around.warnings)
+
+
+def test_a_routed_course_hands_the_same_grid_to_every_leg() -> None:
+    """The schedule's legs are solved against the grid the course was given, not a fresh one."""
+    headland = Headland()
+    result = route_course(
+        [START, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        land=headland,
+    )
+
+    points = result.legs[0].points
+    assert not any(headland.is_land(point.latitude, point.longitude) for point in points)
+    assert any("dropped" in warning for warning in result.legs[0].warnings)
+
+
+def test_a_finish_beside_an_islet_is_approached_round_it() -> None:
+    """The last straight line is sampled too: the mark is reachable, the water before it is not."""
+    islet = Headland(west_nm=1.85, east_nm=1.93, south_nm=-0.05, north_nm=0.05)
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, land=islet)
+
+    assert not any(islet.is_land(point.latitude, point.longitude) for point in result.points)
+    assert result.points[-1].longitude == pytest.approx(FINISH[2])
+
+
+def test_a_search_with_no_water_left_names_the_grid_that_blocked_it() -> None:
+    """A grid that calls the whole leg land refuses by name, not as a horizon that gave up."""
+    wall = Headland(west_nm=-10.0, east_nm=10.0, south_nm=-10.0, north_nm=10.0)
+    with pytest.raises(ValueError, match="ran into land on the GLOBE v1.0 test rectangle"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, land=wall)
 
 
 def test_a_course_needs_two_marks_and_a_crossover_table() -> None:

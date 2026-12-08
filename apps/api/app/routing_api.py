@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
 
+from app import land_mask
 from app.api import (
     SessionDep,
     _boat,
@@ -33,6 +34,7 @@ from app.api import (
     _leg,
     _polars_for,
 )
+from app.config import get_settings
 from app.evaluate import DEFAULT_RULES, Conditions, rules_for_inventory
 from app.exports import format_time
 from app.models import Run, snapshot
@@ -214,6 +216,9 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             cell_nm=payload.cell_nm,
             max_steps=payload.max_steps,
             change_margin=payload.change_margin,
+            # The grid that ships with the image, so a leg goes round a headland; unreadable, the
+            # route says land was not checked instead of claiming clear water.
+            land=land_mask.load(get_settings().land_mask_file),
             course_kind=course.kind,
             conditions_note=_conditions_note(payload.conditions_source, posted is not None),
         )

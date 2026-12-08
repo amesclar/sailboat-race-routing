@@ -17,9 +17,13 @@ What it deliberately does not do:
     dropped with it. What bounds the work is the horizon and the two caps, and each one is refused
     with its own limit named rather than by searching until it gives up.
   - **No sails.** The polar is read at its face value; a schedule with a sail per leg is SCRUM-644.
-  - **No land, no restricted areas, no rounding sides.** A route here is a geometric answer. Whether
-    it is legal is SCRUM-605's check, on its own route, on purpose: the two questions are different
-    and a route that is fast is not automatically a route that is allowed.
+  - **No restricted areas, no rounding sides, and land only as coarse as the grid.** A route here
+    is a geometric answer, and with a land grid handed over (the endpoints hand the bundled GLOBE
+    1 km one) every step is sampled against it: a candidate that enters a cell it calls land is
+    dropped before it joins the frontier, so the line goes round a headland rather than across it,
+    and the route says how many were dropped and where the first one was. Whether a route is
+    *legal* is SCRUM-605's check, on its own route, on purpose: the two questions are different,
+    and the grid sees nothing smaller than a kilometre.
   - **No schedule of its own.** One call answers "where would I sail" between two marks;
     walking a whole confirmed course mark to mark, with an arrival at each mark and a sail per leg,
     is `route_course` below (SCRUM-644), which calls this for every leg.
@@ -65,6 +69,7 @@ from app.evaluate import (
     round_to_second,
 )
 from app.exports import waypoint_labels
+from app.land_mask import LandGrid
 from app.polars import PolarTable
 
 # One step is two minutes: long enough that a leg is a handful of steps rather than hundreds, short
@@ -102,6 +107,12 @@ MIN_GROUND_SPEED_KNOTS = 0.05
 # reaches zero at the pole. No race is sailed there, so a start outside this band is refused rather
 # than silently distorted.
 MAX_ABSOLUTE_LATITUDE = 80.0
+
+# How far apart a step is sampled against the land grid: about 185 m, five samples to a 1 km cell,
+# the spacing `constraints.py` checks a saved route with, so a step cannot jump over a cell of land.
+# A constant rather than a setting: it belongs to the grid, and a finer chart arrives with its own
+# module.
+LAND_SAMPLE_NM = 0.1
 
 LatLon = tuple[float, float]
 
@@ -237,6 +248,7 @@ def route(
     max_steps: int = DEFAULT_MAX_STEPS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     sail_factor: float = 1.0,
+    land: LandGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> Route:
@@ -248,6 +260,12 @@ def route(
 
     `sail_factor` scales the polar by the sail the leg is sailed with: `route_course` chooses one
     sail per leg and passes its factor here, so the line found is the line that sail gives.
+
+    `land` is the grid every admitted step is sampled against: a candidate that enters a cell it
+    calls land is dropped, counted, and named in the warnings with the grid and the point, so a
+    detour has an explanation. The start and the finish are not sampled — a race may put a mark on
+    the shoreline — and without a grid at all the route says land was not checked rather than
+    implying clear water.
     """
     if starts_at.tzinfo is None or starts_at.utcoffset() is None:
         raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
@@ -316,6 +334,8 @@ def route(
     candidates = 0
     dominated = 0
     refused = 0
+    land_refused = 0
+    land_at: LatLon | None = None
     outside_count = 1 if opening_outside else 0
     step = 0
     arrival: int | None = None
@@ -354,6 +374,23 @@ def route(
                 if offset == 0 and remaining_here <= advance:
                     # The mark is reachable inside this step and this heading points at it: the last
                     # leg is that straight line, so the arrival is exact and never overshoots it.
+                    # The finish itself is not sampled — a mark on the shoreline sits in a cell the
+                    # grid calls land, and refusing it would refuse the race's own finish — but the
+                    # water between here and it is, so the last hop cannot cut a point either.
+                    hit = (
+                        None
+                        if land is None
+                        else _first_land(
+                            (here.latitude, here.longitude),
+                            (finish_lat, finish_lon),
+                            land,
+                            include_end=False,
+                        )
+                    )
+                    if hit is not None:
+                        land_refused += 1
+                        land_at = land_at or hit
+                        continue
                     arrived = round_to_second(
                         moment + timedelta(seconds=remaining_here / ground * 3600)
                     )
@@ -398,6 +435,18 @@ def route(
                     # step. The comparison is the arrival time, never the distance still to go.
                     dominated += 1
                     continue
+                hit = (
+                    None
+                    if land is None
+                    else _first_land((here.latitude, here.longitude), (latitude, longitude), land)
+                )
+                if hit is not None:
+                    # The grid calls this cell land: the candidate is refused before it joins the
+                    # frontier, so the detour is the route. Dropping it after the cell was recorded
+                    # would let land dominate the water on either side of it.
+                    land_refused += 1
+                    land_at = land_at or hit
+                    continue
                 reached[key] = next_moment
                 nodes.append(node)
                 next_frontier.append(len(nodes) - 1)
@@ -409,10 +458,12 @@ def route(
         step += 1
 
     if arrival is None or finish_at is None:
+        blocked = f"{refused} candidates could not make ground"
+        if land is not None and land_refused:
+            blocked += f", {land_refused} ran into land on the {land.source}"
         raise ValueError(
             f"the frontier did not reach '{finish[0]}' in {max_steps} steps of {step_seconds:g} s "
-            f"({refused} candidates could not make ground); the horizon is {max_steps} steps, "
-            "and a longer one is a different plan"
+            f"({blocked}); the horizon is {max_steps} steps, and a longer one is a different plan"
         )
 
     selected: list[_Node] = []
@@ -451,6 +502,17 @@ def route(
         f"the route is the fastest path found on a {cell_nm:g} NM grid at {heading_step_deg:g}° "
         "heading steps; a finer grid is a different, more expensive answer"
     )
+    if land is None:
+        warnings.append(
+            "land was not checked: no land grid was given, so this route may cross a headland"
+        )
+    elif land_refused and land_at is not None:
+        warnings.append(
+            f"{land_refused} candidate headings were dropped where the {land.source} calls the "
+            f"cell land — the first at {land_at[0]:.4f}, {land_at[1]:.4f} — so the line goes round "
+            "that water rather than across it. The grid is about a kilometre across and sees "
+            "nothing smaller than a cell"
+        )
     if outside_count:
         warnings.append(
             f"{outside_count} of {candidates} candidate readings sat outside the polar's grid and "
@@ -540,6 +602,7 @@ def route_course(
     max_steps: int = DEFAULT_MAX_STEPS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     change_margin: float = CHANGE_MARGIN,
+    land: LandGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> RoutedCourse:
@@ -552,6 +615,9 @@ def route_course(
     The sail is chosen for the leg's own bearing and the reading at its start, and then held for the
     whole leg, because the polar is scaled by one factor per leg. That is the approximation this
     makes, and the leg's own warnings say so instead of hiding it.
+
+    `land` is handed to every leg unchanged, so one grid checks the whole course and the schedule
+    cannot be part checked against one source and part against another.
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -597,6 +663,7 @@ def route_course(
             max_steps=horizon,
             max_evaluations=max_evaluations,
             sail_factor=in_force.factor,
+            land=land,
         )
         leg_warnings = (
             *result.warnings,
@@ -715,6 +782,7 @@ def route_plan(
     starts_at: datetime,
     step_seconds: float = DEFAULT_STEP_SECONDS,
     change_margin: float = CHANGE_MARGIN,
+    land: LandGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> Plan:
@@ -732,9 +800,32 @@ def route_plan(
         starts_at=starts_at,
         step_seconds=step_seconds,
         change_margin=change_margin,
+        land=land,
         course_kind=course_kind,
         conditions_note=conditions_note,
     ).plan
+
+
+def _first_land(
+    start: LatLon, end: LatLon, land: LandGrid, *, include_end: bool = True
+) -> LatLon | None:
+    """The first point of a step the grid calls land, or `None` when the step stays in water.
+
+    Sampled at `LAND_SAMPLE_NM`, the spacing the route check uses, so a step cannot jump a cell
+    between two samples even at twenty knots. The start is never sampled: it was admitted by the
+    step before it, or it is the start mark, which a race may place on the shoreline.
+
+    `include_end=False` is the last straight line to the finish, whose own cell is allowed to be
+    land for the same reason.
+    """
+    steps = max(1, math.ceil(distance_nm(start, end) / LAND_SAMPLE_NM))
+    last = steps if include_end else steps - 1
+    for index in range(1, last + 1):
+        latitude = start[0] + (end[0] - start[0]) * index / steps
+        longitude = start[1] + (end[1] - start[1]) * index / steps
+        if land.is_land(latitude, longitude):
+            return latitude, longitude
+    return None
 
 
 def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:

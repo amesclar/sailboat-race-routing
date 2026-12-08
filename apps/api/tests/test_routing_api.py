@@ -19,8 +19,10 @@ CONDITIONS = {
     "current_set_deg": 90.0,
     "current_drift_knots": 0.0,
 }
-MARK_START = {"name": "Start", "latitude": 48.0, "longitude": -122.0, "position": 0}
-MARK_FINISH = {"name": "Finish", "latitude": 48.0, "longitude": -121.95, "position": 1}
+# A short reach of open water in Puget Sound, so the land grid the router reads every step
+# against does not decide these tests: the marks are water, and the line between them is water.
+MARK_START = {"name": "Start", "latitude": 47.6, "longitude": -122.45, "position": 0}
+MARK_FINISH = {"name": "Finish", "latitude": 47.6, "longitude": -122.42, "position": 1}
 
 
 @pytest.fixture
@@ -134,8 +136,8 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("WP01", "WP02")
     assert legs[0]["sail"]
     assert len(legs[0]["points"]) >= 2
-    assert legs[0]["points"][0]["latitude"] == 48.0
-    assert legs[0]["points"][-1]["longitude"] == pytest.approx(-121.95)
+    assert legs[0]["points"][0]["latitude"] == 47.6
+    assert legs[0]["points"][-1]["longitude"] == pytest.approx(-122.42)
     assert route["duration_seconds"] > 0
     assert route["arrived_at"].endswith("Z")
     assert any("one reading held over the whole course" in warning for warning in route["warnings"])
@@ -195,8 +197,8 @@ def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
             MARK_START,
             {
                 "name": "Peapod Rocks",
-                "latitude": 48.01,
-                "longitude": -121.975,
+                "latitude": 47.6,
+                "longitude": -122.435,
                 "rounding": "starboard",
                 "position": 1,
             },
