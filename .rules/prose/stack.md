@@ -181,14 +181,29 @@ toward the course and the finish line away from it. `POST /v1/legs/<leg>/validat
 supplied route (`app/validation_api.py`), refusing an unconfirmed course with 409 like planning and
 exporting do.
 
-**The polygons are an operator's file, not a chart.** `CONSTRAINTS_PATH` names one JSON document —
-`{"source", "retrieved_at", "obstacles": [{"name", "kind", "ring"}]}`, each ring closed and each
-point `[latitude, longitude]`, each kind `land`, `shoal` or `restricted`. A file that does not match
-that shape is refused by field. The only polygon file in the repository is the synthetic set in
-`apps/api/tests/fixtures/obstacles.json`, labelled as invented, and the OSM seamark and NOAA ENC
-adapters are SCRUM-658. With the setting unset the check still answers about the marks and the
-lines, and warns that shoals and restricted areas were not read; it never reports clear water it
-did not look at.
+**Chart data ships with the image (SCRUM-658).** `app/chart_data.py` turns two recordings under
+`apps/api/app/data/chart/` into the same obstacle set the check takes: an OpenStreetMap extract
+(ODbL) where a closed `natural=coastline` or `place=island|islet` way is land and a
+`seamark:type=rock|shoal` or `natural=shoal|rock|reef` way is a shoal, and a recorded NOAA ENC
+response (public domain) where a depth area charted shallower than `SHALLOW_DEPTH_M` (5 m) is a
+shoal and a restricted area is `restricted`. The NOAA file's metadata names its service, licence,
+retrieval day and every cell with its edition and compilation scale, and the answer's
+`checked_against.source` repeats them, so a finding can name the chart it came from. `CHART_DIR`
+points at another recording, and `/health` names `chart` `ready` or `missing`. A recording that is
+there and cannot be parsed is a 503 naming the file — never an empty set, because an empty set reads
+as clear water. A feature with a hole or a second part is not recorded, and one that appears anyway
+is refused by name: the check tests one ring per polygon, so the venue recording keeps single-ring
+areas. `app/data/chart/README.md` carries the boxes, the queries, the cell editions and what was
+left out.
+
+**The operator's file stays, beside the chart data.** `CONSTRAINTS_PATH` names one JSON document —
+`{"source", "retrieved_at", "obstacles": [{"name", "kind", "ring"}]}`, each point
+`[latitude, longitude]`, each kind `land`, `shoal` or `restricted`. A file that does not match that
+shape is refused by field, and a deployment that sets it adds its polygons to the recorded ones
+rather than replacing them. The synthetic set in `apps/api/tests/fixtures/obstacles.json` is
+labelled as invented and is the only polygon file that is not a chart. With neither the setting nor
+a recording the check still answers about the marks and the lines, and warns that shoals and
+restricted areas were not read; it never reports clear water it did not look at.
 
 **Land is checked anyway, coarsely, from a grid that ships.** `app/land_mask.py` reads the
 NOAA/NCEI GLOBE v1.0 land/sea grid copied from wind-map at `apps/api/app/data/land_mask_1km.bin.z`:
@@ -202,7 +217,7 @@ the response falls back to the `land_not_checked` warning with `checked_against:
 names it `ready` or `missing`, and `LAND_MASK_PATH` points at another grid. **One kilometre is a
 coarse interim**: a rock, a breakwater or a drying shoal is smaller than a cell and a cell touching
 the shore is land, so a route brushing a coastline can be flagged, which is why every finding names
-this grid rather than just "land" and why SCRUM-658 still matters.
+this grid rather than just "land" and why the chart extracts are a second, finer source beside it.
 
 **Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
 message and the position on the chart it is about, so a screen can mark the place rather than print
@@ -213,11 +228,15 @@ a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_r
 rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
 named side, computed as the sign of the cross product of the nearest segment and the mark.
 
-**The geometry is planar and local.** Points are projected to nautical miles east and north of one
-reference latitude, which is good to about a metre per mile of northing over a leg or two and wrong
-over a degree. Polygon holes, self-intersection, the antimeridian and a spatial index are not
-handled; they belong with the chart adapters, and the module says so. The response carries locations
-but **the screen does not yet draw them** — the map side of "flagged on the map" is SCRUM-659.
+**The geometry is a local Mercator, and every obstacle carries its box.** Points are projected to
+nautical miles east and north of a chosen centre, with the scale fixed at that centre, so a course
+drawn as a rhumb line stays straight and a nautical mile there is one; each test projects around
+its own feature, and the error away from the centre grows with the square of the distance. A segment
+that cannot meet a polygon's bounding box is not tested against its ring, which is what makes a
+coastline of thousands of edges affordable. A ring that spans the antimeridian or crosses itself is
+refused by name when the polygon is built: testing it anyway would invent an inside. The response
+carries locations but **the screen does not yet draw them** — the map side of "flagged on the map"
+is SCRUM-659.
 
 **Nothing invalid reaches the plotter.** `xmlschema` moved from the development group to a runtime
 dependency at the same pin (4.3.2), the GPX 1.1 schema is shipped at `app/gpx/gpx.xsd` with its

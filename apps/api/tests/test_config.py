@@ -42,6 +42,20 @@ def test_an_empty_provider_setting_is_absent_rather_than_blank(
     assert settings.extraction_configured is False
 
 
+def test_the_chart_directory_defaults_to_the_bundled_extracts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The image carries a recording, so a deployment with no setting still has a shoreline."""
+    monkeypatch.delenv("CHART_DIR", raising=False)
+    settings = get_settings()
+    assert settings.chart_dir is None
+    assert settings.chart_directory.endswith("app/data/chart")
+
+    monkeypatch.setenv("CHART_DIR", "/srv/charts")
+    named = get_settings()
+    assert named.chart_directory == "/srv/charts"
+
+
 def test_the_caps_have_defaults_and_can_be_raised(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         "EXTRACTION_MAX_RUN_TOKENS",
