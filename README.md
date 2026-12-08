@@ -67,7 +67,11 @@ live in epic
   ([docs/router.md](docs/router.md)).
 - The official course, the crew-verified course and the optimised route are separate objects, and
   the optimised one never overwrites the other two.
-- Free and public met-ocean data only.
+- Free and public met-ocean data only, and the code that parses it is pinned rather than copied:
+  `weather-core` lives in [wind-map](https://github.com/amesclar/wind-map) and this planner consumes a
+  tag in `apps/api/pyproject.toml` and `uv.lock`; the package owns transport and parsing, the planner
+  keeps models, stations, windows, provenance, cache and spend, and the two clients therefore run two
+  budgets ([docs/weather-core.md](docs/weather-core.md), [ADR 0003](docs/adr/0003-two-repos-and-a-pinned-weather-package.md)).
 - No accounts: an unlisted URL, per-address rate limits and a daily run cap
   (`PLAN_REQUESTS_PER_MINUTE`, `PLAN_RUNS_PER_DAY`, `PLAN_MAX_MARKS`, each refusal naming its
   setting). The chart tile route has its own per-address minute
@@ -85,6 +89,9 @@ records the call for version 1, the four answers of 2026-12-05 and what would re
 row; the documents themselves are in [`docs/`](docs/README.md).
 
 ## Layout
+
+Top level only, one line per entry: the detail for a directory lives in that directory's README or
+[`docs/`](docs/README.md), because a file list here would grow with the code and date the page.
 
 ```
 dev                 the local loop: api, web, up, watch, verify, logs, stack, release, down
