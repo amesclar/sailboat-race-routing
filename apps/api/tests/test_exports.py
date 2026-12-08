@@ -12,6 +12,7 @@ from app.exports import (
     CSV_COLUMNS,
     MAX_GPX_WAYPOINTS,
     MAX_ROUTE_POINTS,
+    NOT_A_NAVIGATION_INSTRUCTION,
     csv_document,
     format_number,
     format_time,
@@ -115,6 +116,8 @@ def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:
     assert "<desc>Start</desc>" in document
     assert "sail-change margin: 2.0%" in document
     assert "leg 1: needs a tack" in document
+    # The file says what it is not, as well as what it is (SCRUM-823).
+    assert NOT_A_NAVIGATION_INSTRUCTION in document
 
 
 def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:
@@ -153,6 +156,17 @@ def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:
     assert "<name>WP02</name>" in document
     assert "<name>WP03</name>" in document
     assert document.count("<trkpt ") > len(MARKS)
+
+
+def test_a_route_file_says_what_it_is_not() -> None:
+    """A route handed to a plotter carries the warning its description has room for."""
+    document = route_gpx_document(
+        ((48.5, -122.9), (48.6, -122.8)),
+        name="Margaret II",
+        course_name="Day one",
+    )
+    assert "route: Margaret II; course: Day one; points: 2" in document
+    assert NOT_A_NAVIGATION_INSTRUCTION in document
 
 
 def test_a_plan_with_no_warnings_says_none() -> None:
