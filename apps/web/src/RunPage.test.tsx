@@ -3,6 +3,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Plan } from "./api";
+import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
+import { parseCourseGpx } from "./gpx";
 import { PRESET_UNITS } from "./settings";
 import { RunPage } from "./RunPage";
 
@@ -688,3 +690,89 @@ it("shows why there are no waves when the grid cell is land", async () => {
     expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
   });
 });
+
+  // SCRUM-788: the file on disk is usually the file that was imported last time.
+  describe("importing a course the leg already holds", () => {
+    const read = parseCourseGpx(roundWhidbey);
+    const STORED = {
+      id: 11,
+      leg_id: 5,
+      kind: "official",
+      version: 1,
+      source_quote: "Imported from round-whidbey-2026-navionics-rte.gpx",
+      created_at: "2026-12-04T09:15:00Z",
+      marks: read.waypoints.map((waypoint, position) => ({
+        ...waypoint,
+        id: position + 1,
+        position,
+        rounding: null,
+        source_quote: null,
+      })),
+    };
+
+    const withStored: Handler = (method, url, body) => {
+      if (method === "GET" && url === "/api/v1/legs/5/courses") {
+        return { body: [STORED] };
+      }
+      return ROUTES(method, url, body);
+    };
+
+    const file = () =>
+      new File([roundWhidbey], "round-whidbey-2026-navionics-rte.gpx", {
+        type: "application/gpx+xml",
+      });
+
+    const pick = async () => {
+      await screen.findByTestId("sample-course");
+      fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+        target: { files: [file()] },
+      });
+    };
+
+    const storedPosts = (posted: { url: string; body: unknown }[]) =>
+      posted.filter((call) => call.url === "/api/v1/legs/5/courses");
+
+    it("asks first, and Use the stored course stores nothing", async () => {
+      const { posted } = mockApi(withStored);
+      render(<RunPage planningOpen drawerOpen />);
+
+      await pick();
+      const question = await screen.findByLabelText("This course is already stored");
+      expect(question.textContent).toContain("official course · 20 marks · v1");
+
+      // Nothing was written while the question was open.
+      expect(storedPosts(posted)).toHaveLength(0);
+
+      fireEvent.click(screen.getByRole("button", { name: "Use the stored course" }));
+
+      await waitFor(() =>
+        expect(screen.queryByLabelText("This course is already stored")).toBeNull(),
+      );
+      expect(storedPosts(posted)).toHaveLength(0);
+      // The stored course is the course on screen, all twenty marks of it.
+      expect(screen.getByText(/Marks WP01, WP02/).textContent).toContain("WP20");
+    });
+
+    it("stores the file once when the crew says to import it again", async () => {
+      const { posted } = mockApi(withStored);
+      render(<RunPage planningOpen drawerOpen />);
+
+      await pick();
+      await screen.findByLabelText("This course is already stored");
+      fireEvent.click(screen.getByRole("button", { name: "Import it again" }));
+
+      await waitFor(() => expect(storedPosts(posted)).toHaveLength(1));
+      const body = storedPosts(posted)[0]?.body as { marks: unknown[]; kind: string };
+      expect(body.kind).toBe("verified");
+      expect(body.marks).toHaveLength(20);
+    });
+
+    it("never asks for a file the leg does not hold", async () => {
+      const { posted } = mockApi(ROUTES);
+      render(<RunPage planningOpen drawerOpen />);
+
+      await pick();
+      await waitFor(() => expect(storedPosts(posted)).toHaveLength(1));
+      expect(screen.queryByLabelText("This course is already stored")).toBeNull();
+    });
+  });

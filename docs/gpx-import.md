@@ -147,6 +147,12 @@ course rather than the marks that arrived. A refused file bumps nothing and the 
 There is one chart: it is the page's fixed layer under the modal and the results drawer alike, so the
 fit is what the crew sees when the modal closes.
 
+A stored course is recognised by what it is, not by its file's name (SCRUM-788): same count, same
+order, same names and positions to five decimals (`sameCourse` in `waypoints.ts`). When the leg already
+holds the course, the import writes nothing and asks — **Use the stored course** selects it, **Import
+it again** stores the file as a second course. Deleting is the leg list's job and merging two courses
+is not offered: the question only stops a duplicate being created by accident.
+
 A file almost never says which side a mark is left on, so an import carries no constraint and every
 mark arrives as a plain rounding. The chart is where that changes: clicking a marker opens it
 (SCRUM-745) and its **Course routing constraint** — round it, keep to port, keep to starboard — is a
