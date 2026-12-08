@@ -164,6 +164,25 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
   });
 
+  it("scrubs the plan's own clock without asking the API again", async () => {
+    const { fetchMock } = mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    const slider = (await screen.findByTestId("time-cursor")) as HTMLInputElement;
+    expect(slider.max).toBe(String(PLAN.duration_seconds));
+
+    const calls = fetchMock.mock.calls.length;
+    fireEvent.change(slider, { target: { value: "2700" } });
+    expect(screen.getByTestId("cursor-sail")).toHaveTextContent("Genoa 2");
+
+    fireEvent.change(slider, { target: { value: "60" } });
+    expect(screen.getByTestId("cursor-sail")).toHaveTextContent("Spinnaker light");
+
+    // Every number in the readout came with the plan: a scrub is arithmetic, not a fetch.
+    expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
   it("says a planned route is a suggestion, not a navigation instruction", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);

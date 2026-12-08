@@ -2,7 +2,7 @@
 // in the drawer. It owns the one request body a plan is made from, so the JSON, the GPX and the CSV
 // that leave this page are the same plan — the exports re-post the body that produced the screen.
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   type Boat,
@@ -39,6 +39,8 @@ import { DuplicateCourse } from "./DuplicateCourse";
 import { CourseMap } from "./CourseMap";
 import { GpxImport, type ImportMode } from "./GpxImport";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
+import { PlanTimeline } from "./PlanTimeline";
+import { boatAt, ribbonAt, timelineOf } from "./timeline";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -139,6 +141,9 @@ export function RunPage({
   // The whole fetched report, kept so the tide and waves can be shown and the plan can walk it.
   const [report, setReport] = useState<ConditionsReport | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
+  // The minute the time cursor names, in seconds from the plan's start (SCRUM-843). A plan puts the
+  // boat on the start mark; nothing on the page moves it but the slider and its two buttons.
+  const [cursor, setCursor] = useState<number | null>(null);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A failed fetch says so beside the control that started it (SCRUM-844): the page's own banner
@@ -267,6 +272,7 @@ export function RunPage({
     setPolarId(null);
     setPlan(null);
     setPlannedWith(null);
+    setCursor(null);
     void loadPolars(id);
   };
 
@@ -514,6 +520,7 @@ export function RunPage({
       };
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
+      setCursor(0);
       setPlannedWith(body);
       // The plan is the point of the modal: closing it reveals the schedule in the drawer.
       onPlanned();
@@ -535,6 +542,18 @@ export function RunPage({
         `plan-${leg.name.replace(/\s+/g, "-").toLowerCase()}.${format}`,
       );
     });
+
+  // The plan's own clock, its boat and the few readings behind it. All three are derived from the
+  // plan and the drawn course, so a scrub is arithmetic: no request, no second copy of the weather.
+  const readings = useMemo(() => (plan === null ? [] : timelineOf(plan, course)), [plan, course]);
+  const boat = useMemo(
+    () => (cursor === null ? null : boatAt(course, readings, cursor)),
+    [course, readings, cursor],
+  );
+  const ribbon = useMemo(
+    () => (cursor === null ? [] : ribbonAt(readings, cursor)),
+    [readings, cursor],
+  );
 
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
   // The glyph legend names where the plan's sampled wind and current came from, and only the
@@ -560,6 +579,8 @@ export function RunPage({
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
           fitToken={fitToken}
+          boat={boat}
+          ribbon={ribbon}
           selected={selectedMark}
           onSelect={setSelectedMark}
           onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
@@ -591,6 +612,21 @@ export function RunPage({
           }
         />
       </div>
+
+      {/*
+        The plan's clock sits on the chart, where the boat it moves is (SCRUM-843). It is only there
+        once a plan exists: before that there are no minutes to scrub and no samples to read.
+      */}
+      {plan !== null && cursor !== null && readings.length > 0 ? (
+        <PlanTimeline
+          plan={plan}
+          readings={readings}
+          seconds={cursor}
+          onChange={setCursor}
+          report={report}
+          units={units}
+        />
+      ) : null}
 
       {/*
         Setting a plan up happens in the modal (SCRUM-706): course, boat, polar and the conditions

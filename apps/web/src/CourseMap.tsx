@@ -26,10 +26,13 @@ import { cameraOf, nameMap, trace } from "./mapTrace";
 import { courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, planGlyphs } from "./weatherGlyphs";
-import { labels, type Waypoint } from "./waypoints";
+import type { Boat } from "./timeline";
+import { labels, type Position, type Waypoint } from "./waypoints";
 
 const START_CENTRE: [number, number] = [-122.44, 47.28];
 const LINE_SOURCE = "course";
+const RIBBON_SOURCE = "boat-ribbon";
+const SAMPLES_SOURCE = "boat-ribbon-samples";
 
 // The three flavours as shapes (SCRUM-819). The shape is a separate element from the marker so a
 // diamond's rotation never fights MapLibre's own transform on the marker element, and the shape and
@@ -92,6 +95,72 @@ function lineFeature(course: Waypoint[]) {
 }
 
 /**
+ * The last few readings behind the boat, as a faint line, with a dot at each sample it passes
+ * (SCRUM-843). It is drawn from the plan alone, so scrubbing redraws it without asking for data.
+ * `setStyle` drops sources and layers, so this also runs on every `style.load`.
+ */
+function drawRibbon(instance: maplibregl.Map, trail: readonly Position[], samples: readonly Position[]) {
+  const line = {
+    type: "Feature" as const,
+    properties: {},
+    geometry: {
+      type: "LineString" as const,
+      coordinates: trail.map((point) => [point.longitude, point.latitude]),
+    },
+  };
+  const dots = {
+    type: "FeatureCollection" as const,
+    features: samples.map((point) => ({
+      type: "Feature" as const,
+      properties: {},
+      geometry: { type: "Point" as const, coordinates: [point.longitude, point.latitude] },
+    })),
+  };
+  const drawn = instance.getSource(RIBBON_SOURCE);
+  if (drawn && "setData" in drawn) {
+    (drawn as maplibregl.GeoJSONSource).setData(line);
+    const dotsDrawn = instance.getSource(SAMPLES_SOURCE);
+    if (dotsDrawn && "setData" in dotsDrawn) {
+      (dotsDrawn as maplibregl.GeoJSONSource).setData(dots);
+    }
+    return;
+  }
+  instance.addSource(RIBBON_SOURCE, { type: "geojson", data: line });
+  instance.addLayer({
+    id: "boat-ribbon-line",
+    type: "line",
+    source: RIBBON_SOURCE,
+    paint: {
+      "line-color": "#f4a259",
+      "line-width": 2,
+      "line-opacity": 0.35,
+      "line-dasharray": [1.5, 1.5],
+    },
+  });
+  instance.addSource(SAMPLES_SOURCE, { type: "geojson", data: dots });
+  instance.addLayer({
+    id: "boat-ribbon-samples",
+    type: "circle",
+    source: SAMPLES_SOURCE,
+    paint: {
+      "circle-radius": 3,
+      "circle-color": "#f4a259",
+      "circle-opacity": 0.35,
+      "circle-stroke-color": "#0b1220",
+      "circle-stroke-opacity": 0.2,
+      "circle-stroke-width": 1,
+    },
+  });
+}
+
+/** The line the ribbon draws: the sampled readings and, when there is one, the boat's own point. */
+function trailOf(boat: Boat | null, ribbon: readonly Position[]): Position[] {
+  return boat === null
+    ? [...ribbon]
+    : [...ribbon, { latitude: boat.latitude, longitude: boat.longitude }];
+}
+
+/**
  * The course, above whatever the chart style put there. `setStyle` drops every source and layer, so
  * this runs again on each `style.load` — the initial one and one per chart change — and returns
  * early when the course is already drawn.
@@ -145,6 +214,8 @@ export function CourseMap({
   legs = [],
   glyphSource = "the plan's conditions",
   fitToken = 0,
+  boat = null,
+  ribbon = [],
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -170,6 +241,10 @@ export function CourseMap({
    * not a flag, so two imports in a row each fit: the second one is a fresh reason to move the view.
    */
   fitToken?: number;
+  /** Where the time cursor puts the boat on the drawn track (SCRUM-843), or nowhere. */
+  boat?: Boat | null;
+  /** The sampled readings just behind it, drawn faintly so the trend along the leg shows. */
+  ribbon?: readonly Position[];
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -205,6 +280,15 @@ export function CourseMap({
   const framed = useRef(false);
   // True once the style has loaded once, which is when a camera move is visible on the canvas.
   const hasDrawn = useRef(false);
+  // The cursor's boat and its ribbon are drawn by effects below; the style handler reads these so a
+  // chart change draws what the cursor currently names, not what it named when the map was built.
+  const boatNow = useRef<Boat | null>(null);
+  const ribbonNow = useRef<readonly Position[]>([]);
+  const boatMarker = useRef<{
+    element: HTMLElement;
+    arrow: HTMLElement;
+    marker: maplibregl.Marker;
+  } | null>(null);
   const frames = labels(course.length);
 
   useEffect(() => {
@@ -218,6 +302,8 @@ export function CourseMap({
     movingIndex.current = moving;
     drawn.current = course;
     overlayIds.current = overlays;
+    boatNow.current = boat;
+    ribbonNow.current = ribbon;
   });
 
   useEffect(() => {
@@ -269,6 +355,7 @@ export function CourseMap({
       trace("style.load", { framed: framed.current, marks: drawn.current.length });
       drawOverlays(instance, overlayIds.current);
       drawCourse(instance, drawn.current);
+      drawRibbon(instance, trailOf(boatNow.current, ribbonNow.current), ribbonNow.current);
       // A course the page already holds is the reason the chart exists — a reload, or a stored
       // course the crew just chose — so it is framed once, as soon as the style can take the move
       // (SCRUM-789). Later imports ask for their own fit, and a chart change does not re-frame a
@@ -317,6 +404,8 @@ export function CourseMap({
       map.current = null;
       markers.current = [];
       glyphMarkers.current = [];
+      boatMarker.current?.marker.remove();
+      boatMarker.current = null;
     };
     // The map is built once; later edits and chart changes are drawn by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -422,6 +511,51 @@ export function CourseMap({
         .addTo(instance),
     );
   }, [glyphs, showGlyphs]);
+
+  // The boat is a marker like a mark, so a chart change does not drop it and only the cursor moves it.
+  // The arrow turns to the track's own bearing, which is what makes a corner at a mark visible.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) {
+      return;
+    }
+    if (boat === null) {
+      boatMarker.current?.marker.remove();
+      boatMarker.current = null;
+      return;
+    }
+    if (boatMarker.current === null) {
+      const element = document.createElement("div");
+      element.className = "flex flex-col items-center";
+      element.dataset.boatCursor = "1";
+      const arrow = document.createElement("span");
+      arrow.className =
+        "block h-0 w-0 border-x-[0.45rem] border-b-[1rem] border-x-transparent border-b-[#f4a259]";
+      element.append(arrow);
+      boatMarker.current = {
+        element,
+        arrow,
+        marker: new maplibregl.Marker({ element, anchor: "center" })
+          .setLngLat([boat.longitude, boat.latitude])
+          .addTo(instance),
+      };
+    }
+    const { element, arrow, marker } = boatMarker.current;
+    marker.setLngLat([boat.longitude, boat.latitude]);
+    arrow.style.transform = `rotate(${boat.headingDeg}deg)`;
+    element.title = `Boat heading ${Math.round(boat.headingDeg)}°`;
+    element.setAttribute("aria-label", element.title);
+  }, [boat]);
+
+  // The ribbon follows the boat. Before the first style load there is no source to write to; the
+  // `style.load` handler above draws the ribbon the refs hold when the chart is ready.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !instance.getSource(RIBBON_SOURCE)) {
+      return;
+    }
+    drawRibbon(instance, trailOf(boat, ribbon), ribbon);
+  }, [boat, ribbon]);
 
   useEffect(() => {
     const instance = map.current;
