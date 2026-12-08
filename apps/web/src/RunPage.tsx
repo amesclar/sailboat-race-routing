@@ -596,9 +596,9 @@ export function RunPage({
           onDone={onClosePlanning}
         >
           <p className="m-0 max-w-[70ch] text-sm text-muted">
-            Import the SI/NOR as a GPX course, or type the waypoints into the course table and draw
-            them on the chart. A GPX file is read in this browser and is never uploaded; the SI/NOR
-            intake pane arrives once a race exists.
+            Import the SI/NOR as a GPX course, or click the chart to place the waypoints. A GPX file
+            is read in this browser and is never uploaded; the SI/NOR intake pane arrives once a race
+            exists.
           </p>
 
           <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">

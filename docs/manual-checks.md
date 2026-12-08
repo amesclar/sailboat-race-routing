@@ -42,7 +42,7 @@ With a plan on screen the run page shows the sentence in `apps/web/src/navigatio
 the same plan and the GPX description carries the shorter line, with no paragraph and no line
 breaks. Both wordings and why they differ are [navigation-notice.md](navigation-notice.md).
 
-## SCRUM-745 and 788 together — five minutes
+## SCRUM-745, 788 and 819 together — five minutes
 
 Start on a leg with a race, so courses can be stored, and import
 `round-whidbey-2026-navionics-rte.gpx` from `apps/web/src/fixtures/gpx`.
@@ -54,21 +54,31 @@ Start on a leg with a race, so courses can be stored, and import
    - **Use the stored course** — the question goes, the marks stay, and nothing new appears in
      Available courses;
    - **Import it again** — a second row does appear, with the same marks.
-3. **Click a marker.** Expect a ring around it and a popover: name, latitude, longitude, Course
-   routing constraint, Note, Move, Delete.
-   - the popover stays above the marker while you pan and zoom;
-   - **drag** a marker: it moves, and no popover opens;
-   - **click empty water**: exactly one mark is added, and no popover opens — the click that selected
+3. **Click a marker.** Expect a ring around it and a modal over the chart: Name, Latitude,
+   Longitude, Course routing constraint, Comments, Move, Delete, Cancel, Save.
+   - **edit, then Cancel**: nothing changes, and the marker's tooltip still carries the old name;
+   - **edit, then Save**: every field is written at once and the modal closes;
+   - **Escape** cancels the same way;
+   - **drag** a marker: it moves, and no modal opens;
+   - **click empty water**: exactly one mark is added, and no modal opens — the click that selected
      a marker must not also add one;
-   - **Escape** and **Close** both dismiss it;
-   - **Move**, then a click on the water: that mark is now there.
-4. **Round trip a constraint.** Set Keep to port, close the popover, plan the leg, then choose that
+   - **Delete**: asks inside the dialog; **Keep WPnn** leaves the mark, **Yes, delete** removes it and
+     the focus lands on the mark before it;
+   - **Move**, then a click on the water: that mark is now there;
+   - **delete down to one mark**: Plan the leg goes disabled, and no plan is posted.
+4. **Read the symbols.** Keep to port or Keep to starboard makes the mark a **square** in that side's
+   colour with a **P** or **S** badge; comments and no constraint make it an amber **diamond**;
+   everything else is the neutral **circle**. Add a comment to a constrained mark: it stays a square —
+   the constraint wins — and the comment is still in its modal. The key under the Weather glyphs line
+   names all three.
+5. **Round trip a constraint.** Set Keep to port, **Save**, plan the leg, then choose that
    course back from Available courses: Keep to port still shows. That is the path that had been
    silently nulled.
-5. **A file the leg does not hold** (`marks-only-wpt.gpx`) imports with no question and one new row.
+6. **A file the leg does not hold** (`marks-only-wpt.gpx`) imports with no question and one new row.
 
-Open, and not this page's to report: near the chart's edge the popover can run off the page, and a
-click outside it adds a mark — SCRUM-825, which SCRUM-819's modal replaces.
+Open, and not this page's to report: a click outside the modal is swallowed rather than adding a mark
+(the scrim is over the canvas, which is what closed SCRUM-825), and the symbol key sits under the
+Weather glyphs line, where a long glyph legend can push it down.
 
 ## SCRUM-817 — the copyable version
 
@@ -78,7 +88,7 @@ copy bar is gone with the form, and the ≥ and ≤ buttons still step the dial 
 ## SCRUM-812 — the chart's lower left
 
 Nothing floats there any more. The import's own message and the numbered markers are the whole story;
-a mark's name belongs to the popover now.
+a mark's name belongs to its modal now.
 
 ## The standing pass, before a release cut
 
@@ -96,7 +106,7 @@ a mark's name belongs to the popover now.
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
-that must not add a mark, the popover's placement and the post-import fit are all browser facts. The
+that must not add a mark, the markers' shapes and the post-import fit are all browser facts. The
 parts that decide something are covered by the unit suite, including `RunPage` cases that drive the
 real 20-mark fixture against a mocked API. The rule of thumb: **anything that changes data is tested;
 anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real

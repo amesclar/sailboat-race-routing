@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import { SYMBOL_KEY, markSymbol } from "./markSymbol";
+import type { Waypoint } from "./waypoints";
+
+const mark: Waypoint = { name: "Peapod Rocks", latitude: 47.3412, longitude: -122.5127 };
+
+describe("markSymbol", () => {
+  it("gives a plain mark a neutral circle", () => {
+    expect(markSymbol(mark)).toEqual({
+      flavour: "plain",
+      shape: "circle",
+      tone: "plain",
+      side: "",
+      meaning: "no constraint or comment",
+    });
+  });
+
+  it("gives a constrained mark a square in the side's own colour, with the side on it", () => {
+    expect(markSymbol({ ...mark, rounding: "port" })).toMatchObject({
+      flavour: "constrained",
+      shape: "square",
+      tone: "port",
+      side: "P",
+    });
+    expect(markSymbol({ ...mark, rounding: "starboard" })).toMatchObject({
+      flavour: "constrained",
+      shape: "square",
+      tone: "starboard",
+      side: "S",
+    });
+  });
+
+  it("gives a commented mark a diamond", () => {
+    expect(markSymbol({ ...mark, note: "tide rips here" })).toMatchObject({
+      flavour: "commented",
+      shape: "diamond",
+      tone: "comment",
+    });
+  });
+
+  it("lets the constraint win when a mark has both, and still counts an empty note as none", () => {
+    expect(
+      markSymbol({ ...mark, rounding: "port", note: "tide rips here" }),
+    ).toMatchObject({ flavour: "constrained", shape: "square" });
+    // A note that is only whitespace is no comment: the textarea's empties must not change a shape.
+    expect(markSymbol({ ...mark, note: "   " })).toMatchObject({ flavour: "plain", shape: "circle" });
+  });
+
+  it("keeps the three shapes distinct in the key", () => {
+    expect(SYMBOL_KEY.map((entry) => entry.shape)).toEqual(["circle", "square", "diamond"]);
+  });
+});

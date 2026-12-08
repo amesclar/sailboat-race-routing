@@ -154,18 +154,21 @@ it again** stores the file as a second course. Deleting is the leg list's job an
 is not offered: the question only stops a duplicate being created by accident.
 
 A file almost never says which side a mark is left on, so an import carries no constraint and every
-mark arrives as a plain rounding. The chart is where that changes: clicking a marker opens it
-(SCRUM-745) and its **Course routing constraint** — round it, keep to port, keep to starboard — is a
-value in a closed set, stored on the mark and read by the planner. The crew's own words about the same
-mark go in the popover's **Note**, which nothing but a person reads. That split is the point: a rule a
-routing algorithm can act on is a constraint, and prose is an annotation.
+mark arrives as a plain rounding. The chart is where that changes: clicking a marker opens its modal
+(SCRUM-745, SCRUM-819) and its **Course routing constraint** — round it, keep to port, keep to
+starboard — is a value in a closed set, stored on the mark and read by the planner. The crew's own
+words about the same mark go in the modal's **Comments**, which nothing but a person reads. That split
+is the point: a rule a routing algorithm can act on is a constraint, and prose is an annotation.
 
 The chart carries no list of the marks (SCRUM-812): a floating list of every `WPnn` and its name
 repeated what the markers already said, covered a third of a twenty-mark course, and offered nothing
 to click. What replaces it is the import's own confirmation in a `role="status"` line — "Read 20 marks
 from the route; the file's 3 track points were ignored." — read while the modal is still open, and
-the numbered markers on the fitted course. A mark's name stays in the modal's course table until a
-marker can be opened on the chart (SCRUM-745).
+the numbered markers on the fitted course. A mark's name is in the modal its marker opens (SCRUM-745),
+and the marker's shape says what it carries before it is opened (SCRUM-819): a circle is a plain mark,
+a square is a routing constraint in that side's colour with a P or S badge, and an amber diamond is a
+comment. A mark with both reads as constrained — the constraint is what the planner acts on — and the
+comment is still in the modal.
 
 The fit asks the chart for a camera move only when the chart can take one (SCRUM-789, SCRUM-814). A
 cold page is still loading its style when the crew imports, and a move asked for then is lost: the

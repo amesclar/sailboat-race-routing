@@ -20,7 +20,8 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
-import { MarkPopover } from "./MarkPopover";
+import { MarkModal } from "./MarkModal";
+import { SYMBOL_KEY, markSymbol, type SymbolShape, type SymbolTone } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
@@ -29,6 +30,55 @@ import { labels, type Waypoint } from "./waypoints";
 
 const START_CENTRE: [number, number] = [-122.44, 47.28];
 const LINE_SOURCE = "course";
+
+// The three flavours as shapes (SCRUM-819). The shape is a separate element from the marker so a
+// diamond's rotation never fights MapLibre's own transform on the marker element, and the shape and
+// the colour are chosen together: no crew has to read a colour alone.
+const SHAPES: Record<SymbolShape, string> = {
+  circle: "rounded-full",
+  square: "rounded-[0.2rem]",
+  diamond: "rotate-45 rounded-[0.15rem]",
+};
+
+const TONES: Record<SymbolTone, string> = {
+  plain: "border-accent bg-sea text-accent",
+  port: "border-alert-edge bg-alert-bg text-alert-ink",
+  starboard: "border-good bg-sea text-good",
+  comment: "border-warn-edge bg-warn-bg text-warn-ink",
+};
+
+/** One mark on the chart: its frame, its symbol, and the side letter when it carries one. */
+function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTMLButtonElement {
+  const symbol = markSymbol(waypoint);
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className =
+    "inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
+  const shape = document.createElement("span");
+  shape.className = [
+    "relative inline-flex h-6 w-6 items-center justify-center border text-[0.6rem] font-bold",
+    SHAPES[symbol.shape],
+    TONES[symbol.tone],
+    selected ? "ring-2 ring-accent" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const text = document.createElement("span");
+  text.className = `relative ${symbol.shape === "diamond" ? "-rotate-45" : ""}`;
+  text.textContent = frame;
+  if (symbol.side !== "") {
+    const badge = document.createElement("span");
+    badge.className =
+      "absolute -right-[0.3rem] -bottom-[0.3rem] rounded-full bg-sea px-[0.1rem] text-[0.45rem] text-ink";
+    badge.textContent = symbol.side;
+    text.append(badge);
+  }
+  shape.append(text);
+  element.append(shape);
+  element.title = `${frame} ${waypoint.name} — ${symbol.meaning}`;
+  element.setAttribute("aria-label", element.title);
+  return element;
+}
 
 function lineFeature(course: Waypoint[]) {
   return {
@@ -146,8 +196,8 @@ export function CourseMap({
   // When a marker was last clicked, so the click the marker handled is not also read as "add a mark
   // here" by the map underneath it.
   const markerClickAt = useRef(0);
-  // Where the selected marker sits in the chart element: the popover is anchored there.
-  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  // The mark whose modal was last open, so focus goes back to its marker when the modal closes.
+  const lastSelected = useRef<number | null>(null);
   const drawn = useRef(course);
   const overlayIds = useRef(overlays);
   const applied = useRef<string | null>(null);
@@ -318,17 +368,9 @@ export function CourseMap({
       marker.remove();
     }
     markers.current = course.map((waypoint, index) => {
-      const element = document.createElement("span");
-      // The marker label is a DOM node MapLibre owns, so its styling is a class string here rather
-      // than JSX; the utilities are the ones the old `.course-marker` rule spelled out. The mark
-      // that has its popover open carries a second ring, so "this one" is visible on the water
-      // (SCRUM-745).
-      element.className =
-        index === selected
-          ? "inline-block cursor-pointer rounded-full border-2 border-accent bg-accent px-[0.4rem] py-[0.15rem] text-[0.7rem] font-bold text-sea ring-2 ring-accent"
-          : "inline-block cursor-pointer rounded-full border border-accent bg-sea px-[0.4rem] py-[0.15rem] text-[0.7rem] text-accent";
-      element.textContent = frames[index];
-      element.title = waypoint.name;
+      // A button, because it is one: Enter and Space open the mark's modal, and a crew with a
+      // keyboard can reach every mark on the chart without a list of them (SCRUM-819).
+      const element = markElement(waypoint, frames[index], index === selected);
       element.dataset.markIndex = String(index);
       // A click selects; a drag moves. MapLibre reports a drag as a `dragend` on the marker and the
       // element's own click only fires when the pointer went down and up on it.
@@ -346,37 +388,22 @@ export function CourseMap({
       });
       return marker;
     });
-    // The selected marker was replaced by this rebuild, so the popover's anchor is re-measured.
-    if (selected !== null) {
-      const mark = course[selected];
-      if (mark) {
-        const point = instance.project([mark.longitude, mark.latitude]);
-        setAnchor({ x: point.x, y: point.y });
-      }
-    }
   }, [course, frames, selected]);
 
-  // The popover follows its marker: a pan, a zoom or a resize moves the anchor with the chart, and a
-  // course edit moves it with the mark.
+  // Closing the modal puts focus back on the mark it was opened from, so the keyboard does not land
+  // at the top of the page (SCRUM-819). A deleted mark is gone: the mark before it takes the focus,
+  // and a course with nothing left hands it back to the chart's first marker if there is one.
   useEffect(() => {
-    const instance = map.current;
-    const mark = selected === null ? undefined : course[selected];
-    if (!instance || !mark) {
-      setAnchor(null);
+    const previous = lastSelected.current;
+    lastSelected.current = selected;
+    const host = container.current;
+    if (previous === null || selected !== null || !host) {
       return;
     }
-    const measure = () => {
-      const point = instance.project([mark.longitude, mark.latitude]);
-      setAnchor({ x: point.x, y: point.y });
-    };
-    measure();
-    instance.on("move", measure);
-    instance.on("resize", measure);
-    return () => {
-      instance.off("move", measure);
-      instance.off("resize", measure);
-    };
-  }, [selected, course]);
+    const at = (index: number) =>
+      host.querySelector<HTMLElement>(`[data-mark-index="${index}"]`);
+    (at(previous) ?? at(previous - 1) ?? host.querySelector<HTMLElement>("[data-mark-index]"))?.focus();
+  }, [selected]);
 
   // The glyphs are DOM markers, like the marks, so a style change does not drop them. They are
   // replaced whenever the plan, the course or the toggle changes, and removed when it goes off.
@@ -465,6 +492,21 @@ export function CourseMap({
               Plan a course to see the wind and current it sampled.
             </p>
           ) : null}
+        {/* The key names the three flavours, so a shape on the water is never a guess (SCRUM-819). */}
+        <div
+          className="flex flex-wrap items-center gap-x-[0.5rem] gap-y-[0.2rem] text-[0.7rem]"
+          data-testid="symbol-key"
+        >
+          {SYMBOL_KEY.map((entry) => (
+            <span key={entry.tone} className="inline-flex items-center gap-[0.25rem]">
+              <span
+                aria-hidden="true"
+                className={`inline-block h-[0.6rem] w-[0.6rem] border ${SHAPES[entry.shape]} ${TONES[entry.tone]}`}
+              />
+              {entry.label}
+            </span>
+          ))}
+        </div>
       </div>
       <div
         className={
@@ -480,19 +522,24 @@ export function CourseMap({
           Click the chart position of the selected mark.
         </p>
       ) : null}
-      {selected !== null && anchor !== null && course[selected] ? (
-        <MarkPopover
+      {selected !== null && course[selected] ? (
+        <MarkModal
           key={selected}
           frame={frames[selected]}
           waypoint={course[selected]}
-          point={anchor}
-          onEdit={(change) => edit.current(selected, change)}
-          onMove={() => setMoving(selected)}
+          onSave={(change) => {
+            edit.current(selected, change);
+            choose.current(null);
+          }}
+          onMove={() => {
+            setMoving(selected);
+            choose.current(null);
+          }}
           onDelete={() => {
             drop.current(selected);
             choose.current(null);
           }}
-          onClose={() => choose.current(null)}
+          onCancel={() => choose.current(null)}
         />
       ) : null}
       {moving === null ? null : (
@@ -506,10 +553,9 @@ export function CourseMap({
       >
         {chartCredits(chart, overlays)}
       </p>
-      {/* No list of the marks floats over the chart (SCRUM-812): every row repeated a label the
-          marker already carries and none of them did anything. The import's own confirmation in the
-          modal says what arrived, and a mark's name is the modal table's job until a marker can be
-          opened on the chart (SCRUM-745). */}
+      {/* No list of the marks floats over the chart (SCRUM-812), and the course panel no longer
+          renders one either (SCRUM-819): the marks are on the chart, numbered, with a symbol that
+          says what each one carries, and a click opens the one modal that edits a mark. */}
     </div>
   );
 }

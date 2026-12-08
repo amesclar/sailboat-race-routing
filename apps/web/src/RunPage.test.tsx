@@ -321,15 +321,28 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
   });
 
-  it("re-indexes the marks when one is deleted", async () => {
+  it("re-indexes the marks when a shorter file replaces the course", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("sample-course"));
-    fireEvent.click(screen.getByLabelText(/delete WP02/i));
+    const twoMarks = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
+      '<wpt lat="47.2805" lon="-122.4415"><name>Start</name></wpt>',
+      '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>',
+      "</gpx>",
+    ].join("");
+    fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+      target: {
+        files: [new File([twoMarks], "two-marks.gpx", { type: "application/gpx+xml" })],
+      },
+    });
 
-    expect(screen.getByLabelText(/name of WP02/i)).toHaveValue("Finish");
-    expect(screen.queryByLabelText(/name of WP03/i)).not.toBeInTheDocument();
+    // The file's course is the course on screen: the third mark is gone and the two that remain take
+    // WP01 and WP02. The delete that used to make this point is the map's now (SCRUM-819).
+    await waitFor(() => expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument());
+    expect(screen.queryByText(/WP03/)).not.toBeInTheDocument();
   });
 
   it("reads the hull in feet and posts metres when the page is set to feet", async () => {
@@ -573,19 +586,9 @@ it("shows why there are no waves when the grid cell is land", async () => {
   expect(within(panel).getByTestId("waves")).toHaveTextContent(/land cell/i);
 });
 
-  it("will not plan a course with one mark", async () => {
-    const { fetchMock } = mockApi(ROUTES);
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("sample-course"));
-    fireEvent.click(screen.getByLabelText(/delete WP03/i));
-    fireEvent.click(screen.getByLabelText(/delete WP02/i));
-
-    expect(screen.getByRole("button", { name: /plan the leg/i })).toBeDisabled();
-    await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false),
-    );
-  });
+  // "Will not plan a course with one mark" has no DOM path any more: an import needs two marks
+  // (gpx.ts) and deleting down to one is the map's modal (SCRUM-819), which jsdom cannot drive. The
+  // guard itself is checked in the browser pass (`docs/manual-checks.md`).
 
   it("plans the confirmed imported course instead of posting a new one", async () => {
     const { posted } = mockApi((method, url) => {
@@ -685,20 +688,22 @@ it("shows why there are no waves when the grid cell is land", async () => {
     render(<ModalHarness />);
 
     fireEvent.click(await screen.findByTestId("sample-course"));
-    fireEvent.click(screen.getByLabelText(/delete WP03/i));
-    expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add mark" }));
+    expect(screen.getByText(/Marks WP01, WP02, WP03, WP04\./)).toBeInTheDocument();
 
     // Done leaves with the edit, as the × always has.
     fireEvent.click(screen.getByTestId("done-planning"));
     fireEvent.click(screen.getByRole("button", { name: "open planning" }));
-    expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
+    expect(screen.getByText(/Marks WP01, WP02, WP03, WP04\./)).toBeInTheDocument();
 
     // Cancel puts back what the modal was opened with.
-    fireEvent.click(screen.getByLabelText(/delete WP02/i));
-    expect(screen.getByText("Marks WP01.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add mark" }));
+    expect(
+      screen.getByText(/Marks WP01, WP02, WP03, WP04, WP05\./),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("cancel-planning"));
     fireEvent.click(screen.getByRole("button", { name: "open planning" }));
-    expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument();
+    expect(screen.getByText(/Marks WP01, WP02, WP03, WP04\./)).toBeInTheDocument();
   });
 });
 
