@@ -1,0 +1,67 @@
+# The plan's clock
+
+A time cursor over the plan the page is showing (SCRUM-843): one slider from the start to the finish,
+the boat on the chart at the minute it names, and the readings that minute was sailed with. It is
+`apps/web/src/PlanTimeline.tsx` on screen and `apps/web/src/timeline.ts` for every number in it.
+
+The slide is the demo beat the request asks for — "move time forward and back to show updated boat
+position and wind/current/wave data" — and it is deliberately arithmetic. Nothing in either file
+calls `fetch`: the plan already carries the wind and current it sampled, and the conditions the page
+fetched once are already in memory, so a scrub cannot spend quota or land on a model that answered
+differently from the plan on screen.
+
+## The readings
+
+| Reading | Where it comes from | How it moves |
+| --- | --- | --- |
+| Wind direction and speed | The leg's own `wind_from_deg` and `tws_knots` | Holds for that leg; changes at the mark |
+| Current set and drift | The leg's own `current_set_deg` and `current_drift_knots` | Holds for that leg; changes at the mark |
+| Sail | The leg's own `sail` | Changes at the mark |
+| Speed over ground | The leg's own `ground_speed_knots` | Holds for that leg |
+| Wave height | The fetched conditions report's `waves.samples` | Interpolated between the samples, held at either end |
+
+The first four are the numbers the schedule prints for that leg, from the same plan body, so the
+readout and the row cannot disagree. That is why nothing is interpolated *between* legs: the plan
+sampled wind and current once per leg, and a readout that drifted from the schedule would be a second
+answer to the same question.
+
+Waves are the one exception the plan itself makes: it samples wind and current leg by leg and never
+uses the wave field (`docs/weather-sources.md`), and the wave grid is too coarse to resolve a pass.
+The cursor therefore walks the fetched series, which is a point series at the start mark, and the
+readout says `ref. only`. With no fetch in the page there is no wave series and the row says
+`not fetched`; a fetch whose grid cell is land says `—`.
+
+## The boat
+
+The boat's position is the plan's own `distance_nm` walked along the **drawn** course, not a straight
+chord between the marks and not a new route. Within a leg the boat is at the same fraction of the
+mileage as the fraction of the leg's minutes; the arrow turns to the bearing of the segment it is on,
+so a corner at a mark is visible as the boat crosses it.
+
+A routed plan measures its legs along the route the router solved while the chart draws the marks.
+The walk is clamped at the last mark, so the boat stays on the drawn line rather than running past the
+finish into water the page never drew. The glyphs (`apps/web/src/weatherGlyphs.ts`) make the same
+compromise for the same reason.
+
+The ribbon behind the boat is the last five sampled readings, drawn as a faint dashed line with a dot
+at each sample, joined to the boat. It is there so the trend along the leg is visible while the
+readout names one minute.
+
+## What it does not do
+
+- **No network.** A scrub is derived state; the test in `apps/web/src/RunPage.test.tsx` counts the
+  fetches before and after two scrubs and expects the same number.
+- **No animation.** Drag and the two ten-minute buttons, nothing that runs on its own.
+- **No grid overlay.** The readings come from the samples the plan already stored, which is the
+  decision SCRUM-832 records: a grid is more tiles, more quota and a second weather path in the
+  planner.
+- **No new model choice.** Which model produced the series is the ticket of its own.
+- **No second schedule.** The readout is a view of the legs, not a recomputation of them.
+
+## Checking it
+
+`apps/web/src/timeline.test.ts` proves the walk, the leg boundary, the readout matching the leg's
+own samples, the ribbon and the wave interpolation. `apps/web/src/PlanTimeline.test.tsx` proves the
+panel's numbers, steps and unit conversion. What a person's eyes settle — the arrow on the chart, the
+ribbon, and that the network panel stays quiet — is in [manual-checks.md](manual-checks.md),
+under SCRUM-843.

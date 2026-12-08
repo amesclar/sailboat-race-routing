@@ -47,6 +47,32 @@ With a plan on screen the run page shows the sentence in `apps/web/src/navigatio
 the same plan and the GPX description carries the shorter line, with no paragraph and no line
 breaks. Both wordings and why they differ are [navigation-notice.md](navigation-notice.md).
 
+## SCRUM-843 — the time cursor
+
+Plan a leg (the sample course is enough) and the bar appears at the chart's lower left: a **Time**
+slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
+waves and ground speed.
+
+1. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
+   and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
+   reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
+   disabled at the start.
+2. **Match the row.** At any minute, the sail, wind, current and ground speed in the bar are the
+   numbers on that leg's row in the schedule. That is the point of the cursor: one answer, two views.
+3. **Waves.** Without fetching conditions the row says `not fetched`. Fetch them, then the height
+   walks between the report's hours and carries `ref. only`. A report whose cell was land shows `—`.
+4. **Keyboard.** Tab to the slider and press the arrow keys: a minute a press, and the boat follows.
+5. **The ribbon.** The last few readings are a faint dashed line with a dot at each sample, joined to
+   the boat, so the trend along the leg is visible at a glance.
+6. **Network.** DevTools → Network, then drag: no request appears. The bar reads the plan
+   (`docs/plan-timeline.md`), and a scrub must never fetch.
+7. **The chart still edits.** A marker still drags, and a click on open water still adds a mark —
+   the bar covers only the lower left.
+
+What the eyes settle here is the arrow's rotation, the ribbon's faintness and the bar's place over the
+chart; the numbers, steps and units are covered by `apps/web/src/timeline.test.ts` and
+`apps/web/src/PlanTimeline.test.tsx`.
+
 ## SCRUM-745, 788 and 819 together — five minutes
 
 Start on a leg with a race, so courses can be stored, and import
