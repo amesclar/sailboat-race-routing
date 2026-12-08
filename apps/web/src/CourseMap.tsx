@@ -22,7 +22,7 @@ import {
 } from "./chartSources";
 import { MarkPopover } from "./MarkPopover";
 import { cameraOf, nameMap, trace } from "./mapTrace";
-import { courseFitter, type CourseFitter } from "./mapView";
+import { courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, planGlyphs } from "./weatherGlyphs";
 import { labels, type Waypoint } from "./waypoints";
@@ -232,7 +232,11 @@ export function CourseMap({
     instance.on("moveend", () => trace("moveend", cameraOf(instance)));
 
     instance.on("click", (event) => {
-      // A marker's own click selects it; that click must not also append a mark on the water.
+      // A marker's own click selects it; that click must not also append a mark on the water. What
+      // the gesture hit decides it (SCRUM-824), not only how recently the mark was clicked.
+      if (isMarkClick(event.originalEvent?.target ?? null)) {
+        return;
+      }
       if (Date.now() - markerClickAt.current < 300) {
         return;
       }
