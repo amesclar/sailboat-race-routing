@@ -81,7 +81,9 @@ and hand it to the router, so a plan served to the page is checked. **One cell i
 kilometre**, a cell that touches the shore counts as land, and a breakwater, a rock, a moored
 pontoon or a drying shoal is smaller than a cell: this keeps a line off a headland, and it is not a
 chart. Shoals, restricted areas and rounding sides stay with SCRUM-605's check on a saved route,
-and the OSM seamark and NOAA ENC adapters (SCRUM-658) are the answer for anything a boat can hit.
+which reads the recorded OpenStreetMap shoreline and NOAA ENC depth and restricted areas that ship
+in the image (SCRUM-658): this grid keeps a line off a headland, and that check is the answer for
+anything a boat can hit.
 If the grid cannot be read the route still plans and says land was not checked, as the route check
 does, rather than claiming clear water.
 

@@ -32,6 +32,7 @@ def test_health_reports_ok() -> None:
             "conditions_recordings": "not set",
             "constraints": "not set",
             "land_mask": "ready",
+            "chart": "ready",
             "extraction": "not configured",
         },
         "missing": [],
@@ -136,6 +137,7 @@ def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: Path) ->
         environment="test",
         conditions_recordings=str(tmp_path / "gone"),
         constraints_path=str(tmp_path / "gone.json"),
+        chart_dir=str(tmp_path / "no-charts"),
     )
     client = TestClient(create_app(settings, url="sqlite:///:memory:"))
 
@@ -144,7 +146,7 @@ def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: Path) ->
     assert response.status_code == 503
     body = response.json()
     assert body["status"] == "degraded"
-    assert body["missing"] == ["CONDITIONS_RECORDINGS", "CONSTRAINTS_PATH"]
+    assert body["missing"] == ["CONDITIONS_RECORDINGS", "CONSTRAINTS_PATH", "CHART_DIR"]
     assert body["data_sources"]["conditions_recordings"] == "set"
 
 
@@ -155,6 +157,15 @@ def test_health_names_a_land_grid_that_cannot_be_read(tmp_path: Path) -> None:
 
     assert body["data_sources"]["land_mask"] == "missing"
     assert body["missing"] == []
+
+
+def test_health_names_a_chart_recording_that_cannot_be_read(tmp_path: Path) -> None:
+    """An empty directory is not a fault, but it is not chart data either, and the body says so."""
+    settings = Settings(environment="test", chart_dir=str(tmp_path))
+    response = TestClient(create_app(settings)).get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["data_sources"]["chart"] == "missing"
 
 
 def test_health_needs_all_three_provider_settings() -> None:

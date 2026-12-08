@@ -21,5 +21,9 @@ in the service does.
 
 **What it cannot see.** A 1 km cell that touches the shore is land, and anything smaller than a cell
 — a rock, a breakwater, a pontoon, a drying shoal — is invisible. A route brushing a coastline can
-therefore be reported as crossing it. This is a coarse interim until the OSM seamark and NOAA ENC
-adapters land (SCRUM-658), which is why every finding names this grid rather than just "land".
+therefore be reported as crossing it, which is why every finding names this grid rather than just
+"land".
+
+The finer answer is in `chart/`: the recorded OpenStreetMap shoreline and the NOAA ENC depth and
+restricted areas that `app/chart_data.py` reads (SCRUM-658). That folder's own README carries their
+boxes, queries, licences and cell editions; `CHART_DIR` points a deployment at another recording.

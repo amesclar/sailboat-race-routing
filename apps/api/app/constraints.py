@@ -20,11 +20,18 @@ one segment. A route that begins or ends in a cell the grid calls land is left t
 polygons, because a finish mark on the shoreline sits inside a coastal cell and refusing it for
 being "on the beach" would teach a crew to ignore the check.
 
-**Geometry is planar and local.** Points are projected to nautical miles east and north of one
-reference latitude (`_plane`), which is exact enough over a leg or two of a coastal race and wrong
-over a degree of latitude: a metre of error per mile of northing is the scale to expect. A real
-projection, a spatial index and polygon edge cases (antimeridian, holes, self-intersection) belong
-with the chart adapters, not here.
+**Geometry is a local projection, and each test projects around its own feature.** Points become
+nautical miles east and north of a chosen centre on a Mercator whose scale is fixed at that centre
+(`_project`), so a course drawn as a rhumb line stays straight and a nautical mile at the centre is
+one. Distortion grows with the square of the distance from the centre, so a segment is projected
+around its own midpoint and a point-in-polygon test around the point. Polygon
+edge cases are refused by name when the polygon is built — a ring that crosses the antimeridian or
+crosses itself cannot be tested, and saying so is better than testing it wrongly. A hole is not
+representable in the operator's file and is refused by the chart adapters, which record only
+single-ring areas (SCRUM-658).
+
+**Every obstacle carries its bounding box.** A segment that cannot meet an obstacle's box is not
+tested against its ring, which is what makes a coastline of thousands of edges affordable.
 
 **Refusals vs findings.** A malformed polygon file or a route with fewer than two points is a
 `ConstraintRefusal` — the check cannot run, and saying "clear" would be a lie. A route that crosses
@@ -36,7 +43,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -67,9 +74,6 @@ LAND_SAMPLE_NM = 0.1
 # which is the grid's resolution rather than the boat's course.
 LAND_MIN_SAMPLES = 2
 
-# One nautical mile per minute of latitude, which is what makes the plane exact in the northing.
-NM_PER_DEGREE = 60.0
-
 Position = tuple[float, float]
 Level = Literal["blocking", "warning"]
 
@@ -88,6 +92,9 @@ class Obstacle:
     name: str
     kind: str
     ring: tuple[Position, ...]
+    # Filled in `__post_init__`: every corner's extent, so a segment nowhere near the polygon is
+    # skipped before its edges are looked at. Declared here so it is part of the object.
+    bbox: tuple[float, float, float, float] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         """Refuse a polygon that cannot be tested: too few corners, a bad kind, a range error."""
@@ -104,6 +111,14 @@ class Obstacle:
             )
         for latitude, longitude in self.ring:
             _check_position(latitude, longitude, where=f"obstacle {self.name!r}")
+        _refuse_bad_ring(self.name, self.ring)
+        latitudes = [corner[0] for corner in self.ring]
+        longitudes = [corner[1] for corner in self.ring]
+        object.__setattr__(
+            self,
+            "bbox",
+            (min(latitudes), min(longitudes), max(latitudes), max(longitudes)),
+        )
 
 
 @dataclass(frozen=True)
@@ -202,17 +217,33 @@ def _check_position(latitude: float, longitude: float, *, where: str) -> None:
             raise ConstraintRefusal(f"{where}: {name} {value!r} is outside -{limit:g}..{limit:g}")
 
 
-def _plane(reference_latitude: float, point: Position) -> tuple[float, float]:
-    """Project a position to nautical miles east and north of one reference latitude.
+# One nautical mile as an angle on the earth: the radius the projection scales by.
+EARTH_RADIUS_NM = 3440.065
 
-    The plane is local on purpose: over a leg or two of a coastal race the error is smaller than
-    the rounding of a chart position, and over a degree it is not — see the module docstring.
+
+def _project(centre: Position, point: Position) -> tuple[float, float]:
+    """Project a position to nautical miles east and north of `centre`, on a local Mercator.
+
+    Mercator, not a flat lat/lon plane, because a course is drawn as a rhumb line between two
+    chart positions and Mercator is the projection where that line stays straight: a route that
+    runs along a line, or a mark exactly on it, keeps its exact answer instead of drifting a few
+    metres with the latitude. The scale is fixed at the centre, so one nautical mile there is one
+    nautical mile; away from the centre the error grows with the square of the distance, which is
+    why each test projects around the feature it is testing rather than around the first point of
+    the route.
     """
-    latitude, longitude = point
+    latitude, longitude = map(math.radians, point)
+    origin_latitude, origin_longitude = map(math.radians, centre)
+    scale = EARTH_RADIUS_NM * math.cos(origin_latitude)
     return (
-        longitude * NM_PER_DEGREE * math.cos(math.radians(reference_latitude)),
-        latitude * NM_PER_DEGREE,
+        scale * (longitude - origin_longitude),
+        scale * (_mercator(latitude) - _mercator(origin_latitude)),
     )
+
+
+def _mercator(latitude: float) -> float:
+    """The Mercator northing for a latitude in radians, which makes a rhumb line straight."""
+    return math.log(math.tan(math.pi / 4 + latitude / 2))
 
 
 def _cross(
@@ -231,15 +262,96 @@ def _sign(value: float) -> int:
     return 1 if value > 0 else -1
 
 
+def _box(start: Position, end: Position) -> tuple[float, float, float, float]:
+    """The latitude and longitude extent of a segment, as south, west, north, east."""
+    return (
+        min(start[0], end[0]),
+        min(start[1], end[1]),
+        max(start[0], end[0]),
+        max(start[1], end[1]),
+    )
+
+
+def _boxes_overlap(
+    first: tuple[float, float, float, float], second: tuple[float, float, float, float]
+) -> bool:
+    """Whether two extents meet. Touching counts, because a corner can be on the edge."""
+    return (
+        first[0] <= second[2]
+        and second[0] <= first[2]
+        and first[1] <= second[3]
+        and second[1] <= first[3]
+    )
+
+
+def _refuse_bad_ring(name: str, ring: tuple[Position, ...]) -> None:
+    """Refuse a ring the check cannot test: one spanning the antimeridian or crossing itself.
+
+    Both are reported by name rather than tested anyway: a ring that wraps the date line has an
+    extent 360° wide, and a ring that crosses itself has an inside the even-odd rule would invent.
+    """
+    longitudes = [corner[1] for corner in ring]
+    if max(longitudes) - min(longitudes) > 180.0:
+        raise ConstraintRefusal(
+            f"obstacle {name!r} spans the antimeridian, which this check cannot test; split it "
+            "into one polygon per side of the date line"
+        )
+    corners = [_project(ring[0], corner) for corner in ring]
+    for index in range(len(corners)):
+        first = corners[index]
+        following = corners[(index + 1) % len(corners)]
+        if first == following:
+            continue
+        extent = (
+            min(first[0], following[0]),
+            min(first[1], following[1]),
+            max(first[0], following[0]),
+            max(first[1], following[1]),
+        )
+        for other in range(index + 2, len(corners)):
+            if index == 0 and other == len(corners) - 1:
+                continue
+            second = corners[other]
+            third = corners[(other + 1) % len(corners)]
+            if not _boxes_overlap(
+                extent,
+                (
+                    min(second[0], third[0]),
+                    min(second[1], third[1]),
+                    max(second[0], third[0]),
+                    max(second[1], third[1]),
+                ),
+            ):
+                continue
+            if _segments_cross(first, following, second, third):
+                raise ConstraintRefusal(
+                    f"obstacle {name!r} crosses itself, so which side is inside cannot be decided; "
+                    "split it into simple polygons"
+                )
+
+
+def _segments_cross(
+    first: tuple[float, float],
+    second: tuple[float, float],
+    third: tuple[float, float],
+    fourth: tuple[float, float],
+) -> bool:
+    """Whether two segments of a projected ring cross, by the four orientation tests."""
+    first_side = _sign(_cross(first, second, third))
+    second_side = _sign(_cross(first, second, fourth))
+    third_side = _sign(_cross(third, fourth, first))
+    fourth_side = _sign(_cross(third, fourth, second))
+    return first_side * second_side < 0 and third_side * fourth_side < 0
+
+
 def _point_in_ring(point: Position, ring: tuple[Position, ...]) -> bool:
     """Whether a position is inside a closed ring, by the even-odd rule on the local plane."""
-    reference = point[0]
-    x, y = _plane(reference, point)
+    x, y = _project(point, point)
     inside = False
     for index, corner in enumerate(ring):
         following = ring[(index + 1) % len(ring)]
-        x1, y1 = _plane(reference, corner)
-        x2, y2 = _plane(reference, following)
+        x1, y1 = _project(point, corner)
+        x2, y2 = _project(point, following)
         if (y1 > y) != (y2 > y):
             crossing_x = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
             if x < crossing_x:
@@ -255,11 +367,11 @@ def _segment_point(
     Standard orientation test, then the intersection is solved in the plane so the crossing can be
     reported at the place a person has to look at on the chart.
     """
-    reference = (start[0] + end[0]) / 2
-    ax, ay = _plane(reference, start)
-    bx, by = _plane(reference, end)
-    cx, cy = _plane(reference, first)
-    dx, dy = _plane(reference, second)
+    centre = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+    ax, ay = _project(centre, start)
+    bx, by = _project(centre, end)
+    cx, cy = _project(centre, first)
+    dx, dy = _project(centre, second)
     first_side = _sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax))
     second_side = _sign((bx - ax) * (dy - ay) - (by - ay) * (dx - ax))
     third_side = _sign((dx - cx) * (ay - cy) - (dy - cy) * (ax - cx))
@@ -300,10 +412,9 @@ def _segment_hits_ring(
 
 def _distance_to_segment(point: Position, start: Position, end: Position) -> float:
     """The shortest distance in nautical miles from a position to a segment, in the local plane."""
-    reference = point[0]
-    px, py = _plane(reference, point)
-    ax, ay = _plane(reference, start)
-    bx, by = _plane(reference, end)
+    px, py = _project(point, point)
+    ax, ay = _project(point, start)
+    bx, by = _project(point, end)
     dx, dy = bx - ax, by - ay
     length_squared = dx * dx + dy * dy
     if length_squared == 0:
@@ -315,10 +426,7 @@ def _distance_to_segment(point: Position, start: Position, end: Position) -> flo
 def _side_of_line(point: Position, line: Line) -> int:
     """Which side of a line a position is on: positive is port of `ends[0] -> ends[1]`."""
     first, second = line.ends
-    reference = point[0]
-    return _sign(
-        _cross(_plane(reference, first), _plane(reference, second), _plane(reference, point))
-    )
+    return _sign(_cross(_project(point, first), _project(point, second), _project(point, point)))
 
 
 def _line_crossing(positions: list[Position], line: Line) -> tuple[int, int, Position | None]:
@@ -429,7 +537,12 @@ def _obstacle_findings(positions: list[Position], obstacles: ObstacleSet) -> lis
     """Every segment that enters a polygon, reported once per polygon at its crossing point."""
     findings: list[Finding] = []
     for start, end in zip(positions, positions[1:], strict=False):
+        segment = _box(start, end)
         for obstacle in obstacles.obstacles:
+            if not _boxes_overlap(segment, obstacle.bbox):
+                # A segment outside the polygon's own extent cannot enter it, and a coastline's
+                # thousands of edges are the reason this is asked before any of them is.
+                continue
             crossing = _segment_hits_ring(start, end, obstacle.ring)
             if crossing is None:
                 continue
@@ -489,11 +602,10 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
             )
             continue
         # The mark's side of the track: positive means left of the boat, which is the port side.
-        reference = mark.position[0]
         cross = _cross(
-            _plane(reference, nearest[1]),
-            _plane(reference, nearest[2]),
-            _plane(reference, mark.position),
+            _project(mark.position, nearest[1]),
+            _project(mark.position, nearest[2]),
+            _project(mark.position, mark.position),
         )
         passed = "port" if cross > 0 else "starboard"
         if _sign(cross) == 0 or passed != mark.rounding:
@@ -663,8 +775,8 @@ def _checked_against(obstacles: ObstacleSet | None, mask: LandGrid | None) -> Ch
 
 def _length_nm(start: Position, end: Position) -> float:
     """A segment's length in nautical miles, on the same local plane the rest of the module uses."""
-    ax, ay = _plane(start[0], start)
-    bx, by = _plane(start[0], end)
+    ax, ay = _project(start, start)
+    bx, by = _project(start, end)
     return math.hypot(bx - ax, by - ay)
 
 

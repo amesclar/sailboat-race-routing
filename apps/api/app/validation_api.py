@@ -29,7 +29,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app import land_mask
+from app import chart_data, land_mask
 from app.api import SessionDep, _course_for, _leg
 from app.config import get_settings
 from app.constraints import (
@@ -139,22 +139,32 @@ def _verified_course(session: Session, leg_id: int, course_id: int) -> Course:
 
 
 def _obstacles() -> ObstacleSet | None:
-    """The polygon file this process is configured with, or `None` when there is none.
+    """The chart extracts and the operator's polygon file together, or `None` when neither is set.
 
-    A file that is configured but unusable is a fault in the deployment, so it is a 503 naming the
-    field at fault rather than a 500 with a traceback: nobody at the chart table can fix either, but
-    only one of them says what to fix.
+    The recorded extracts are the chart data the check reads without anyone configuring it
+    (SCRUM-658); the operator's file stays as an addition, not a replacement. Either one that is
+    configured but unusable is a fault in the deployment, so it is a 503 naming the field at fault
+    rather than a 500 with a traceback: nobody at the chart table can fix either, but only one of
+    them says what to fix.
     """
-    path = get_settings().constraints_path
-    if path is None:
-        return None
+    settings = get_settings()
     try:
-        return load_obstacle_set(path)
+        chart = chart_data.load(settings.chart_directory)
+    except ConstraintRefusal as error:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            f"the chart data cannot be used: {error}",
+        ) from error
+    if settings.constraints_path is None:
+        return chart
+    try:
+        operator = load_obstacle_set(settings.constraints_path)
     except ConstraintRefusal as error:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             f"the obstacle file cannot be used: {error}",
         ) from error
+    return chart_data.combine((chart, operator))
 
 
 def _land_mask() -> LandGrid | None:

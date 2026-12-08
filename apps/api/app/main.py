@@ -17,7 +17,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import land_mask, version
+from app import chart_data, land_mask, version
 from app.api import router
 from app.chart_api import router as chart_router
 from app.config import Settings, get_settings
@@ -148,6 +148,10 @@ def create_app(
             # source whose absence is a build fault: it makes every route say land was not checked,
             # but it does not take the service out of rotation, so it is reported and not a 503.
             "land_mask": "ready" if land_mask.available(config.land_mask_file) else "missing",
+            # Recorded chart extracts, bundled the same way (SCRUM-658). Like the grid, a copy that
+            # cannot be read costs the check its shoals and restricted areas and is reported rather
+            # than taking the service out of rotation.
+            "chart": "ready" if chart_data.available(config.chart_directory) else "missing",
             "extraction": "configured" if config.extraction_configured else "not configured",
         }
         missing: list[str] = []
@@ -155,6 +159,8 @@ def create_app(
             missing.append("CONDITIONS_RECORDINGS")
         if config.constraints_path and not Path(config.constraints_path).is_file():
             missing.append("CONSTRAINTS_PATH")
+        if config.chart_dir and not Path(config.chart_dir).is_dir():
+            missing.append("CHART_DIR")
         body: dict[str, object] = {
             "status": "degraded" if missing else "ok",
             "service": "api",

@@ -15,6 +15,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app import chart_data
 from app.config import Settings
 from app.exports import MAX_ROUTE_POINTS
 from app.gpxcheck import check_gpx
@@ -123,9 +124,47 @@ def test_a_route_across_the_synthetic_shoal_is_blocked_and_located(
     finding = body["blocking"][0]
     assert finding["level"] == "blocking"
     assert finding["subject"] == "Synthetic shoal"
-    assert 48.52 <= finding["latitude"] <= 48.54
-    assert body["checked_against"]["source"].startswith("synthetic polygons")
+    assert 48.515 <= finding["latitude"] <= 48.54
+    # The bundled chart data and the grid are checked too, so the source names all of them and
+    # the operator's file is the one this test is about.
+    assert "synthetic polygons" in body["checked_against"]["source"]
     assert body["positions"] == 2
+
+
+def test_the_bundled_chart_data_blocks_a_route_across_a_real_shoreline(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """No setting needed: the recorded OpenStreetMap shoreline is land the check will not cross.
+
+    This is SCRUM-658's acceptance test. The land grid is switched off so the finding can only be
+    the polygon's: a 1 km cell over Alcatraz is land too, and the point is that the chart adapter
+    answers without anyone configuring a polygon file.
+    """
+    monkeypatch.delenv("CONSTRAINTS_PATH", raising=False)
+    monkeypatch.delenv("CHART_DIR", raising=False)
+    monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "no-grid.bin.z"))
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+    chart = chart_data.load()
+    assert chart is not None
+    island = max(
+        (obstacle for obstacle in chart.obstacles if obstacle.kind == "land"),
+        key=lambda obstacle: len(obstacle.ring),
+    )
+    south, west, north, east = island.bbox
+    middle = (west + east) / 2
+    positions = [
+        {"latitude": south - 0.002, "longitude": middle},
+        {"latitude": north + 0.002, "longitude": middle},
+    ]
+
+    body = _validation(client, leg["id"], course["id"], positions=positions).json()
+
+    crossings = [finding for finding in body["blocking"] if finding["code"] == "crosses_land"]
+    assert crossings, body
+    assert crossings[0]["subject"].startswith("OpenStreetMap")
+    assert "OpenStreetMap" in body["checked_against"]["source"]
+    assert "NOAA ENC" in body["checked_against"]["source"]
 
 
 def test_a_clean_route_keeps_only_its_warnings(
@@ -151,10 +190,11 @@ def test_a_clean_route_keeps_only_its_warnings(
 
 
 def test_without_a_polygon_file_land_is_still_checked_by_the_grid(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The grid answers for land; shoals and ranges say plainly that they were not read."""
     monkeypatch.delenv("CONSTRAINTS_PATH", raising=False)
+    monkeypatch.setenv("CHART_DIR", str(tmp_path / "no-charts"))
     leg = _leg(client)
     course = _course(client, leg["id"])
 
@@ -171,6 +211,7 @@ def test_with_no_grid_and_no_file_the_answer_says_land_was_not_checked(
 ) -> None:
     """`null` plus a warning: a caller can tell 'checked and clean' from 'not checked'."""
     monkeypatch.delenv("CONSTRAINTS_PATH", raising=False)
+    monkeypatch.setenv("CHART_DIR", str(tmp_path / "no-charts"))
     monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "gone.bin.z"))
     leg = _leg(client)
     course = _course(client, leg["id"])
@@ -181,6 +222,21 @@ def test_with_no_grid_and_no_file_the_answer_says_land_was_not_checked(
     codes = [finding["code"] for finding in body["warnings"]]
     assert codes == ["land_not_checked", "rounding_not_stated"]
     assert "land and shoal boundaries were not checked" in body["warnings"][0]["message"]
+
+
+def test_an_unusable_chart_recording_is_a_503_naming_it(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A recording that cannot be parsed is a deployment fault, and the answer says which file."""
+    monkeypatch.setenv("CHART_DIR", str(tmp_path))
+    (tmp_path / "venue.geojson").write_text("{", encoding="utf-8")
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+
+    response = _validation(client, leg["id"], course["id"])
+
+    assert response.status_code == 503
+    assert "the chart data cannot be used" in response.json()["detail"]
 
 
 def test_an_unusable_polygon_file_is_a_503_naming_the_field(

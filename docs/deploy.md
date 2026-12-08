@@ -23,6 +23,10 @@ One container, one port:
   (SCRUM-773).
 - The service URL is `https://planner-758697028019.us-central1.run.app` — the unlisted URL version 1
   asked for, with Google's certificate and no hostname to renew.
+- The chart data rides in the image: `apps/api/app/data/chart/` holds one recorded OpenStreetMap
+  extract and one NOAA ENC response (SCRUM-658), so the route check has a shoreline and charted
+  water without any setting. `CHART_DIR` names another recording, and `/health` reports `chart` as
+  `ready` or `missing` beside the land grid.
 
 `docker compose` is unchanged and remains the local and CI shape: two images, nginx in front.
 
@@ -257,8 +261,8 @@ curl -fsS "$URL/api/v1/boats"
 curl -fsS "$URL/" | head -c 200
 ```
 
-`/health` must name the commit that was built (`<version>-<sha>`), say `"conditions": "live"` and
-report the extraction key as configured or not. The page must be HTML, and `/api/v1/boats` must
+`/health` must name the commit that was built (`<version>-<sha>`), say `"conditions": "live"`,
+report the extraction key as configured or not, and name both `land_mask` and `chart` as `ready`. The page must be HTML, and `/api/v1/boats` must
 answer `[]` or the boats that exist.
 
 The one check that is not a `curl` is the restore: save a run, deploy the same image again (a new

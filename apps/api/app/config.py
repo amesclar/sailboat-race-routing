@@ -3,6 +3,7 @@
 import os
 from dataclasses import dataclass, field
 
+from app.chart_data import CHART_DIR
 from app.land_mask import MASK_PATH
 from app.version import build_stamp
 
@@ -81,6 +82,10 @@ class Settings:
     # is used; a deployment that brings its own grid names it here, and a grid that cannot be read
     # becomes the `land_not_checked` warning rather than a refusal to plan.
     land_mask_path: str | None = None
+    # The directory of recorded chart extracts the route check reads (SCRUM-658): one adapter per
+    # source, the OSM shoreline and the NOAA ENC depth and restricted areas. Unset, the copies
+    # bundled beside the app are used; a deployment with its own recording names it here.
+    chart_dir: str | None = None
     # The bounds every refusal names (SCRUM-606): the plan requests one address gets in a minute,
     # the plans made in a UTC day across all addresses, and the marks one plan may carry.
     plan_requests_per_minute: int = DEFAULT_PLAN_REQUESTS_PER_MINUTE
@@ -118,6 +123,11 @@ class Settings:
         return self.land_mask_path or str(MASK_PATH)
 
     @property
+    def chart_directory(self) -> str:
+        """The chart extracts to read: the setting when one is given, else the bundled copies."""
+        return self.chart_dir or str(CHART_DIR)
+
+    @property
     def conditions_source(self) -> str:
         """Which conditions source the process was configured with, for `/health` to report.
 
@@ -144,6 +154,7 @@ def get_settings() -> Settings:
         google_maps_key=os.environ.get("GCP_MAP_KEY") or None,
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
         land_mask_path=os.environ.get("LAND_MASK_PATH") or None,
+        chart_dir=os.environ.get("CHART_DIR") or None,
         plan_requests_per_minute=_int_setting(
             "PLAN_REQUESTS_PER_MINUTE", DEFAULT_PLAN_REQUESTS_PER_MINUTE
         ),

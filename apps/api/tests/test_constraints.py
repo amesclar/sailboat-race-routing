@@ -24,6 +24,8 @@ from app.constraints import (
     Position,
     RoundMark,
     Validation,
+    _segment_hits_ring,
+    _segment_point,
     check,
     load_obstacle_set,
 )
@@ -589,3 +591,51 @@ def test_a_malformed_obstacle_is_refused_by_field(
     payload["obstacles"] = [obstacle]
     with pytest.raises(ConstraintRefusal, match=message):
         load_obstacle_set(_write(tmp_path, payload))
+
+
+def test_a_polygon_that_spans_the_antimeridian_is_refused() -> None:
+    """A ring 360° wide has no inside the check can decide, so it is refused by name."""
+    with pytest.raises(ConstraintRefusal, match="spans the antimeridian"):
+        Obstacle(
+            name="Dateline",
+            kind="land",
+            ring=((10.0, 179.0), (10.0, -179.0), (11.0, -179.0), (11.0, 179.0)),
+        )
+
+
+def test_a_polygon_that_crosses_itself_is_refused() -> None:
+    """A bow tie has two insides; guessing one of them would be a claim nobody made."""
+    with pytest.raises(ConstraintRefusal, match="crosses itself"):
+        Obstacle(
+            name="Bow tie",
+            kind="land",
+            ring=((0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0)),
+        )
+
+
+def test_a_segment_collinear_with_a_polygon_edge_is_not_a_crossing() -> None:
+    """Running along an edge enters nothing: the edge is handled by the tests either side."""
+    assert _segment_point((0.0, -1.0), (0.0, 2.0), (0.0, 0.0), (0.0, 1.0)) is None
+
+
+def test_a_segment_beside_a_ring_that_it_does_not_cross_hits_nothing() -> None:
+    """The ring is tested and passed by, which is not an entry."""
+    ring = ((48.52, -122.86), (48.52, -122.84), (48.54, -122.84), (48.54, -122.86))
+    assert _segment_hits_ring((48.515, -122.87), (48.515, -122.83), ring) is None
+
+
+def test_an_obstacle_near_the_route_that_it_does_not_cross_is_passed_by() -> None:
+    """A long diagonal and a polygon inside its rectangle: the box meets, the ring does not."""
+    obstacles = ObstacleSet(
+        source="test",
+        retrieved_at=datetime(2026, 12, 8, tzinfo=UTC),
+        obstacles=(
+            Obstacle(
+                name="Away",
+                kind="shoal",
+                ring=((40.8, -122.2), (40.8, -122.1), (40.9, -122.1), (40.9, -122.2)),
+            ),
+        ),
+    )
+    validation = _check([(39.0, -123.0), (41.0, -121.0)], obstacles=obstacles)
+    assert validation.findings == ()
