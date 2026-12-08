@@ -3,10 +3,12 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Plan } from "./api";
+import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
 import { PRESET_UNITS } from "./settings";
 import { RunPage } from "./RunPage";
+import { sampleCourse } from "./waypoints";
 
 const BOAT = { id: 1, name: "J/120" };
 const MARGARET = { id: 2, name: "Margaret II" };
@@ -100,6 +102,8 @@ const ROUTES: Handler = (method, url) => {
     return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
   }
   if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: PLAN };
+  // The chart's readout asks on mount, before any plan exists (SCRUM-738).
+  if (url.startsWith("/api/v1/conditions")) return { body: RECORDED_CONDITIONS };
   return { status: 404, body: { detail: `no route for ${method} ${url}` } };
 };
 
@@ -551,10 +555,12 @@ it("says a failed fetch beside the button that asked for it, not only at the top
   fireEvent.click(await screen.findByTestId("sample-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
 
-  // The form owns the refusal: one alert, inside Conditions, where the crew is looking.
+  // The form owns the refusal: one alert, inside Conditions, where the crew is looking. The chart's
+  // own readout carries the same refusal beside its own values (SCRUM-738), so the count is the
+  // form's, not the page's.
   const form = screen.getByRole("form", { name: /conditions/i });
   expect(await within(form).findByRole("alert")).toHaveTextContent(/try again in a minute/);
-  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(within(form).getAllByRole("alert")).toHaveLength(1);
 });
 
 it("drops the fetched provenance when a person types over a number", async () => {
@@ -848,5 +854,98 @@ it("shows why there are no waves when the grid cell is land", async () => {
       await pick();
       await waitFor(() => expect(storedPosts(posted)).toHaveLength(1));
       expect(screen.queryByLabelText("This course is already stored")).toBeNull();
+    });
+  });
+
+  // SCRUM-738: the chart reads the conditions where it is looking, with no leg planned.
+  describe("the chart's conditions readout", () => {
+    it("shows wind, current, waves and tide before any leg is planned", async () => {
+      mockApi(ROUTES);
+      // The recorded weekend's 10:00 report, read under the hour the time bar names.
+      render(<RunPage shownAt="2026-11-07T10:00:00.000Z" />);
+
+      const readout = await screen.findByTestId("chart-readout");
+      expect(within(readout).getByTestId("readout-place")).toHaveTextContent(/chart centre/i);
+      expect(await within(readout).findByTestId("readout-wind")).toHaveTextContent(
+        "15.4 kn from 212°",
+      );
+      expect(within(readout).getByTestId("readout-wind-source")).toHaveTextContent(
+        /NOAA HRRR .* archived, 3 km .* 0 h old/,
+      );
+      expect(within(readout).getByTestId("readout-current")).toHaveTextContent(
+        "0.82 kn setting 020°",
+      );
+      expect(within(readout).getByTestId("readout-current-source")).toHaveTextContent(/prediction/);
+      expect(within(readout).getByTestId("readout-waves")).toHaveTextContent("0.60 m ref. only");
+      expect(within(readout).getByTestId("readout-tide")).toHaveTextContent(
+        "1.23 m at Friday Harbor (MLLW)",
+      );
+      expect(within(readout).getByTestId("readout-waves-note")).toHaveTextContent(
+        /reference only/i,
+      );
+    });
+
+    it("asks for the hour the shell's time bar names, over a six-hour window", async () => {
+      const { fetchMock } = mockApi(ROUTES);
+      render(<RunPage shownAt="2026-11-08T12:00:00.000Z" />);
+
+      const readout = await screen.findByTestId("chart-readout");
+      expect(await within(readout).findByTestId("readout-wind")).toBeInTheDocument();
+      const asked = fetchMock.mock.calls
+        .map(([input]) => String(input))
+        .filter((url) => url.startsWith("/api/v1/conditions"));
+      expect(asked.at(-1)).toContain("start=2026-11-08T12%3A00%3A00.000Z");
+      expect(asked.at(-1)).toContain("end=2026-11-08T18%3A00%3A00.000Z");
+    });
+
+    it("reads the start mark once a course is drawn, not the centre", async () => {
+      const { fetchMock } = mockApi(ROUTES);
+      render(<RunPage planningOpen />);
+
+      fireEvent.click(await screen.findByTestId("sample-course"));
+      const first = sampleCourse()[0];
+      if (first === undefined) {
+        throw new Error("the sample course must have a first mark");
+      }
+
+      await waitFor(() => {
+        const last = fetchMock.mock.calls
+          .map(([input]) => String(input))
+          .filter((url) => url.startsWith("/api/v1/conditions"))
+          .at(-1);
+        expect(last).toContain(`latitude=${first.latitude}`);
+        expect(last).toContain(`longitude=${first.longitude}`);
+      });
+      const readout = screen.getByTestId("chart-readout");
+      await waitFor(() =>
+        expect(within(readout).getByTestId("readout-place")).toHaveTextContent(/start mark/i),
+      );
+    });
+
+    it("says why the conditions could not be read, and asks again on Try again", async () => {
+      let attempts = 0;
+      const { fetchMock } = mockApi((method, url) => {
+        if (url.startsWith("/api/v1/conditions")) {
+          attempts += 1;
+          return attempts === 1
+            ? { status: 503, body: { detail: "Open-Meteo is out of quota for today." } }
+            : { body: RECORDED_CONDITIONS };
+        }
+        return ROUTES(method, url, null);
+      });
+      render(<RunPage shownAt="2026-11-07T10:00:00.000Z" />);
+
+      const readout = await screen.findByTestId("chart-readout");
+      expect(await within(readout).findByRole("alert")).toHaveTextContent(/out of quota/i);
+      expect(within(readout).queryByTestId("readout-wind")).toBeNull();
+
+      fireEvent.click(within(readout).getByTestId("readout-retry"));
+      expect(await within(readout).findByTestId("readout-wind")).toHaveTextContent(
+        "15.4 kn from 212°",
+      );
+      const asked = fetchMock.mock.calls
+        .map(([input]) => String(input))
+        .filter((url) => url.startsWith("/api/v1/conditions"));
+      expect(asked).toHaveLength(2);
     });
   });

@@ -23,14 +23,13 @@ import {
 import { MarkModal } from "./MarkModal";
 import { SYMBOL_KEY, markSymbol, type SymbolShape, type SymbolTone } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
-import { courseFitter, type CourseFitter, isMarkClick } from "./mapView";
+import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, glyphSvg, planGlyphs } from "./weatherGlyphs";
 import type { CaptureChart, SailChange } from "./printing";
 import type { Boat } from "./timeline";
 import { labels, type Position, type Waypoint } from "./waypoints";
 
-const START_CENTRE: [number, number] = [-122.44, 47.28];
 const LINE_SOURCE = "course";
 const RIBBON_SOURCE = "boat-ribbon";
 const SAMPLES_SOURCE = "boat-ribbon-samples";
@@ -219,6 +218,7 @@ export function CourseMap({
   ribbon = [],
   captureRef,
   sailChanges = [],
+  onCentre,
 }: {
   course: Waypoint[];
   onAdd: (latitude: number, longitude: number) => void;
@@ -255,6 +255,12 @@ export function CourseMap({
   captureRef?: MutableRefObject<CaptureChart | null>;
   /** Where the plan changes sail, marked on the printed picture (SCRUM-830). */
   sailChanges?: readonly SailChange[];
+  /**
+   * Where the chart is looking, reported when the map settles (SCRUM-738). The conditions readout
+   * asks about this point when no course is drawn, so a crew that pans the chart reads the weather
+   * where they are looking rather than where the page opened.
+   */
+  onCentre?: (latitude: number, longitude: number) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -296,6 +302,7 @@ export function CourseMap({
   const ribbonNow = useRef<readonly Position[]>([]);
   const glyphsNow = useRef(glyphs);
   const sailsNow = useRef(sailChanges);
+  const centreAt = useRef(onCentre);
   const boatMarker = useRef<{
     element: HTMLElement;
     arrow: HTMLElement;
@@ -318,6 +325,7 @@ export function CourseMap({
     ribbonNow.current = ribbon;
     glyphsNow.current = glyphs;
     sailsNow.current = sailChanges;
+    centreAt.current = onCentre;
   });
 
   useEffect(() => {
@@ -430,7 +438,13 @@ export function CourseMap({
     // MapLibre reports a style it could not build here, which is one way a chart draws nothing.
     instance.on("error", (event) => trace("error", { message: event.error?.message ?? "" }));
     // A move the page did not ask for, logged so an applied fit that is later undone is visible.
-    instance.on("moveend", () => trace("moveend", cameraOf(instance)));
+    // The settled view is also what the conditions readout asks about (SCRUM-738), so the centre
+    // is reported here rather than read from the map by the page: MapLibre owns the camera.
+    instance.on("moveend", () => {
+      trace("moveend", cameraOf(instance));
+      const settled = instance.getCenter();
+      centreAt.current?.(settled.lat, settled.lng);
+    });
 
     instance.on("click", (event) => {
       // A marker's own click selects it; that click must not also append a mark on the water. What

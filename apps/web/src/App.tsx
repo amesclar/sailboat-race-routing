@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CHART_STEPS, stepHour } from "./chartConditions";
+import { clock } from "./format";
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
@@ -18,11 +20,13 @@ import { probeFeedback } from "./vendor/feedback/api.ts";
 import { APP_VERSION, buildTitle, unnamedBuild } from "./version";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
 
-/** The steps wind-map's time bar carries. Display-only until SCRUM-693 supplies the series. */
-const STEPS = ["Now", "+2h", "+4h", "+6h", "+8h", "+10h"];
-
-/** Said, not hidden: a control that does nothing should say why it does nothing. */
-const NOT_WIRED = "Not wired yet: the shared weather series is SCRUM-693";
+/**
+ * Said, not hidden: a control that does nothing names the ticket that will make it do something.
+ * The forecast steps are wired (SCRUM-738); these three are still somebody else's work.
+ */
+const SEARCH_NOT_WIRED = "Place search arrives with SCRUM-737";
+const LAYERS_NOT_WIRED = "One overlay control for wind, current and waves arrives with SCRUM-709";
+const MODEL_NOT_WIRED = "Choosing the forecast model for a plan arrives with SCRUM-842";
 
 /**
  * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
@@ -112,6 +116,11 @@ export default function App() {
   // seamarks over it, and the picker offers the rest of the table.
   const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
   const [overlays, setOverlays] = useState<readonly ChartOverlayId[]>(DEFAULT_OVERLAYS);
+  // The time bar's step (SCRUM-738): the hour the chart and its readout are asked about. The clock
+  // is read once, so every step is measured from the same hour instead of from each click.
+  const [openedAt] = useState(() => new Date());
+  const [shownStep, setShownStep] = useState(0);
+  const shownAt = stepHour(openedAt, shownStep).toISOString();
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
   // baked stamp is the first value, and the fallback when the API cannot be asked.
@@ -253,7 +262,7 @@ export default function App() {
           className="w-48 rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.3rem] font-[inherit] text-[0.85rem] text-ink"
           aria-label="Location search"
           placeholder="Search a place"
-          title={NOT_WIRED}
+          title={SEARCH_NOT_WIRED}
           disabled
         />
         <div className="flex gap-1" role="group" aria-label="Weather layer">
@@ -261,7 +270,7 @@ export default function App() {
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink aria-pressed:border-accent aria-pressed:text-accent disabled:cursor-default disabled:opacity-55"
             aria-pressed="true"
-            title={NOT_WIRED}
+            title={LAYERS_NOT_WIRED}
             disabled
           >
             Wind
@@ -270,7 +279,7 @@ export default function App() {
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink aria-pressed:border-accent aria-pressed:text-accent disabled:cursor-default disabled:opacity-55"
             aria-pressed="false"
-            title={NOT_WIRED}
+            title={LAYERS_NOT_WIRED}
             disabled
           >
             Currents
@@ -281,7 +290,7 @@ export default function App() {
           <select
             className="rounded-[0.4rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
             aria-label="Model"
-            title={NOT_WIRED}
+            title={MODEL_NOT_WIRED}
             defaultValue="best_match"
             disabled
           >
@@ -370,6 +379,7 @@ export default function App() {
         onClosePlanning={() => setPlanningOpen(false)}
         onPlanned={showResults}
         drawerOpen={drawerOpen}
+        shownAt={shownAt}
         onCloseDrawer={() => setDrawerOpen(false)}
       >
         <PolarView units={settings.units} />
@@ -377,20 +387,24 @@ export default function App() {
 
       <footer className="fixed right-0 bottom-0 left-0 z-[4] flex flex-wrap items-center gap-3 border-t border-hairline bg-chart-fixed px-[0.9rem] py-[0.4rem] print:hidden" aria-label="Forecast time">
         <div className="flex gap-[0.3rem]" role="group" aria-label="Forecast steps">
-          {STEPS.map((step) => (
+          {CHART_STEPS.map((step, index) => (
             <button
               type="button"
-              className="rounded-[0.4rem] border border-hairline bg-transparent px-[0.55rem] py-1 font-[inherit] text-[0.78rem] text-ink disabled:cursor-default disabled:opacity-55"
-              key={step}
-              title={NOT_WIRED}
-              disabled
+              className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.55rem] py-1 font-[inherit] text-[0.78rem] text-ink aria-pressed:border-accent aria-pressed:text-accent"
+              key={step.label}
+              aria-pressed={index === shownStep}
+              data-testid={`time-step-${index}`}
+              onClick={() => setShownStep(index)}
             >
-              {step}
+              {step.label}
             </button>
           ))}
         </div>
-        <p className="m-0 text-[0.75rem] text-muted">
-          Model run and map time are not wired yet (SCRUM-693). Showing: now.
+        {/* The hour, not only the step: a crew reading 10:00 on the chart and 14:00 in the readout
+            would otherwise have to work out which one the buttons moved (SCRUM-738). */}
+        <p className="m-0 text-[0.75rem] text-muted" data-testid="shown-hour">
+          Showing {shownStep === 0 ? "now" : CHART_STEPS[shownStep].label} — {clock(shownAt)} local, at
+          the chart's centre.
         </p>
       </footer>
 

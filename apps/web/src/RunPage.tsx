@@ -22,6 +22,14 @@ import {
   request,
 } from "./api";
 import { classFirst } from "./boats";
+import { ChartReadout } from "./ChartReadout";
+import {
+  chartReading,
+  conditionsWindow,
+  readableReport,
+  stepHour,
+  waveNotice,
+} from "./chartConditions";
 import { ConditionsForm } from "./ConditionsForm";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { PlanningModal } from "./PlanningModal";
@@ -36,6 +44,7 @@ import {
 } from "./conditions";
 import { CourseLibrary } from "./CourseLibrary";
 import { DuplicateCourse } from "./DuplicateCourse";
+import { START_CENTRE } from "./mapView";
 import { CourseMap } from "./CourseMap";
 import { GpxImport, type ImportMode } from "./GpxImport";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
@@ -108,6 +117,8 @@ export function RunPage({
   // The chart under the course is the shell's choice, so a bare render gets the paper chart.
   chart = DEFAULT_CHART,
   overlays = DEFAULT_OVERLAYS,
+  // The hour the shell's time bar names (SCRUM-738). A bare render reads the hour it opened in.
+  shownAt,
   onCloseDrawer = () => undefined,
   children,
 }: {
@@ -122,6 +133,8 @@ export function RunPage({
   /** The chart under the course and the overlays over it (SCRUM-698). */
   chart?: ChartBaseId;
   overlays?: readonly ChartOverlayId[];
+  /** The hour the time bar shows, as an ISO timestamp; the readout's place and window follow it. */
+  shownAt?: string;
   onCloseDrawer?: () => void;
   /** Panels the page renders but does not own — the boat's polar view. */
   children?: ReactNode;
@@ -592,6 +605,69 @@ export function RunPage({
   const glyphSource = report
     ? `${report.wind.source}; current from ${report.current.stations.join(", ")}`
     : "the conditions entered in the form";
+
+  // The chart's own conditions (SCRUM-738): the hour the time bar names, the point on screen and
+  // the report for both. It needs no plan — a crew that has planned nothing still reads what the
+  // weather is doing where they are looking — and nothing here feeds the plan's maths.
+  const [openedAt] = useState(() => stepHour(new Date(), 0).toISOString());
+  const hour = shownAt ?? openedAt;
+  const [centre, setCentre] = useState<[number, number]>(START_CENTRE);
+  const [chartAnswer, setChartAnswer] = useState<
+    | { at: string; report: ConditionsReport; error: null }
+    | { at: string; report: null; error: string }
+    | null
+  >(null);
+  // Bumped by Try again: the same hour and place are asked for once more.
+  const [chartTry, setChartTry] = useState(0);
+  // A drawn course is where the plan starts, so its first mark wins over the centre; the primitives
+  // are what the effect depends on, not the mark object the editor rebuilds on every edit.
+  const startMark = course[0] ?? null;
+  const placeLatitude = startMark?.latitude ?? centre[1];
+  const placeLongitude = startMark?.longitude ?? centre[0];
+  const placeName = startMark === null ? "Chart centre" : `${startMark.name} (start mark)`;
+
+  useEffect(() => {
+    const { start, end } = conditionsWindow(hour);
+    const query = new URLSearchParams({
+      latitude: String(placeLatitude),
+      longitude: String(placeLongitude),
+      start,
+      end,
+    });
+    let live = true;
+    request<ConditionsReport>(`/api/v1/conditions?${query.toString()}`)
+      .then((body) => {
+        if (!live) {
+          return;
+        }
+        const answer = readableReport(body);
+        setChartAnswer(
+          answer === null
+            ? {
+                at: hour,
+                report: null,
+                error: "The conditions API answered without wind or current series.",
+              }
+            : { at: hour, report: answer, error: null },
+        );
+      })
+      .catch((reason: unknown) => {
+        // A refusal is named where the values would be: a failed fetch is not an empty sky.
+        if (live) {
+          setChartAnswer({ at: hour, report: null, error: describe(reason) });
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [hour, placeLatitude, placeLongitude, chartTry]);
+
+  // An answer is only shown under the hour it was asked for, so a step change never puts last
+  // hour's numbers under this hour's clock while the new fetch is still out.
+  const chartNow = chartAnswer?.at === hour ? chartAnswer.report : null;
+  const chartError = chartAnswer?.at === hour ? chartAnswer.error : null;
+  const chartReadingNow = chartNow === null ? null : chartReading(chartNow, hour);
+
   const ready =
     leg !== null &&
     boatId !== null &&
@@ -614,6 +690,7 @@ export function RunPage({
           ribbon={ribbon}
           captureRef={capture}
           sailChanges={printChanges}
+          onCentre={(latitude, longitude) => setCentre([longitude, latitude])}
           selected={selectedMark}
           onSelect={setSelectedMark}
           onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
@@ -645,6 +722,22 @@ export function RunPage({
           }
         />
       </div>
+
+      {/*
+        What the chart is showing, at the hour the time bar names (SCRUM-738): the readout is there
+        before a plan exists and stays there after one, because it answers a different question.
+      */}
+      <ChartReadout
+        reading={chartReadingNow}
+        at={hour}
+        latitude={placeLatitude}
+        longitude={placeLongitude}
+        place={placeName}
+        waveNote={waveNotice(chartNow)}
+        error={chartError}
+        units={units}
+        onRetry={() => setChartTry((attempt) => attempt + 1)}
+      />
 
       {/*
         The plan's clock sits on the chart, where the boat it moves is (SCRUM-843). It is only there
