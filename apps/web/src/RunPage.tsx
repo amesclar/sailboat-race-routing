@@ -35,6 +35,7 @@ import {
   toConditions,
 } from "./conditions";
 import { CourseLibrary } from "./CourseLibrary";
+import { DuplicateCourse } from "./DuplicateCourse";
 import { CourseMap } from "./CourseMap";
 import { GpxImport, type ImportMode } from "./GpxImport";
 import {
@@ -60,6 +61,7 @@ import {
   labels,
   moveWaypoint,
   removeWaypoint,
+  sameCourse,
   sampleCourse,
   toMarks,
   type Waypoint,
@@ -150,6 +152,12 @@ export function RunPage({
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   // Bumped whenever a course is stored, so the list in the modal reads itself again.
   const [libraryVersion, setLibraryVersion] = useState(0);
+  // An import that reads a course the leg already holds, waiting on the crew's answer (SCRUM-788).
+  const [duplicate, setDuplicate] = useState<{
+    stored: Course;
+    combined: Waypoint[];
+    fileName: string;
+  } | null>(null);
   // The mark whose popover is open on the chart: one at a time, and no mark is open by default.
   const [selectedMark, setSelectedMark] = useState<number | null>(null);
   // Which unplaced mark is waiting for a click on the map, and the point that click produced.
@@ -274,7 +282,7 @@ export function RunPage({
   };
 
   /** A stored course is the course on screen: its marks, and the id the next plan will name. */
-  const useStoredCourse = (stored: Course) => {
+  const showStoredCourse = (stored: Course) => {
     setCourse(
       [...stored.marks]
         .sort((left, right) => left.position - right.position)
@@ -292,17 +300,15 @@ export function RunPage({
     setConfirmedCourseId(null);
   };
 
-  /** An uploaded file is a course like any other: stored against the leg, then chosen. */
-  const importCourse = (imported: Waypoint[], mode: ImportMode, fileName: string) =>
-    act(async () => {
-      const combined = mode === "replace" ? imported : [...course, ...imported];
-      if (leg === null) {
-        // No race to store it against yet: the marks wait on screen and are stored with the leg.
-        changeCourse(combined);
-        setFitToken((token) => token + 1);
-        return;
-      }
-      const stored = await postJson<Course>(`/api/v1/legs/${leg.id}/courses`, {
+  /** Store the marks as the leg's course and make them the course on screen. */
+  const storeCourse = async (combined: Waypoint[], fileName: string) => {
+    if (leg === null) {
+      // No race to store it against yet: the marks wait on screen and are stored with the leg.
+      changeCourse(combined);
+      setFitToken((token) => token + 1);
+      return;
+    }
+    const stored = await postJson<Course>(`/api/v1/legs/${leg.id}/courses`, {
         kind: "verified",
         // The file is the provenance: a stored course says where its marks came from.
         source_quote: `Imported from ${fileName}`.slice(0, 480),
@@ -316,9 +322,57 @@ export function RunPage({
       setImportedCourseId(null);
       setConfirmedCourseId(null);
       setLibraryVersion((version) => version + 1);
-      // The whole course, appended marks included: the crew is looking at what just arrived.
-      setFitToken((token) => token + 1);
+    // The whole course, appended marks included: the crew is looking at what just arrived.
+    setFitToken((token) => token + 1);
+  };
+
+  /**
+   * An uploaded file is a course like any other: stored against the leg, then chosen — unless the
+   * leg already holds this course, in which case the crew is asked before anything is stored
+   * (SCRUM-788). The file on disk is usually the same file that was imported last time.
+   */
+  const importCourse = (imported: Waypoint[], mode: ImportMode, fileName: string) =>
+    act(async () => {
+      const combined = mode === "replace" ? imported : [...course, ...imported];
+      if (leg === null) {
+        await storeCourse(combined, fileName);
+        return;
+      }
+      const storedCourses = await request<Course[]>(`/api/v1/legs/${leg.id}/courses`);
+      const match = storedCourses.find((held) =>
+        sameCourse(
+          combined,
+          [...held.marks].sort((left, right) => left.position - right.position),
+        ),
+      );
+      if (match) {
+        setDuplicate({ stored: match, combined, fileName });
+        return;
+      }
+      await storeCourse(combined, fileName);
     });
+
+  /** The crew said the stored course is the one they meant: use it and store nothing. */
+  const acceptDuplicate = () => {
+    if (duplicate === null) {
+      return;
+    }
+    const { stored } = duplicate;
+    setDuplicate(null);
+    showStoredCourse(stored);
+    setLibraryVersion((version) => version + 1);
+    setFitToken((token) => token + 1);
+  };
+
+  /** The crew said the file is a course of its own after all: store it as an import always did. */
+  const importDuplicate = () => {
+    if (duplicate === null) {
+      return;
+    }
+    const { combined, fileName } = duplicate;
+    setDuplicate(null);
+    void act(() => storeCourse(combined, fileName));
+  };
 
   /** Deleting the course the planner was using leaves its marks on screen as an unsaved course. */
   const forgetCourse = (stored: Course) => {
@@ -369,6 +423,8 @@ export function RunPage({
       setSelectedCourseId(null);
       setConfirmedCourseId(null);
       setImportedCourseId(null);
+      // A question never answered goes with the modal it was asked in.
+      setDuplicate(null);
     }
     onClosePlanning();
   };
@@ -567,7 +623,7 @@ export function RunPage({
           unsaved={selectedCourseId === null && course.length > 0}
           disabled={busy}
           refreshToken={libraryVersion}
-          onSelect={useStoredCourse}
+          onSelect={showStoredCourse}
           onDeleted={forgetCourse}
         />
       )}
@@ -600,6 +656,14 @@ export function RunPage({
             : "No marks drawn yet."}
         </span>
       </div>
+
+      {duplicate === null ? null : (
+        <DuplicateCourse
+          stored={duplicate.stored}
+          onUse={acceptDuplicate}
+          onImportAgain={importDuplicate}
+        />
+      )}
 
       <section
         className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"

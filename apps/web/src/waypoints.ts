@@ -52,6 +52,31 @@ export function removeWaypoint(course: Waypoint[], index: number): Waypoint[] {
   return course.filter((_, position) => position !== index);
 }
 
+/**
+ * Whether two courses are the same course, mark for mark (SCRUM-788).
+ *
+ * The file on disk is already in the leg's list more often than the crew remembers, so an import
+ * has to recognise it: same count, same order, same names and the same positions to five decimals —
+ * the precision the page writes everywhere else, so a round trip through the API still matches. A
+ * stored mark carries more than a `Waypoint`, which is why only the three things a course *is* are
+ * compared.
+ */
+export function sameCourse(
+  left: readonly Waypoint[],
+  right: readonly { name: string; latitude: number; longitude: number }[],
+): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const toKey = (mark: { name: string; latitude: number; longitude: number }) =>
+    [
+      mark.name.trim(),
+      Math.round(mark.latitude * 100_000),
+      Math.round(mark.longitude * 100_000),
+    ].join("|");
+  return left.every((mark, index) => toKey(right[index]) === toKey(mark));
+}
+
 /** Marks are sent with their index as `position`, which is what preserves the drawn order. */
 export function toMarks(course: Waypoint[]): Mark[] {
   return course.map((waypoint) => ({

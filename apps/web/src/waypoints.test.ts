@@ -9,6 +9,7 @@ import {
   moveWaypoint,
   nextWaypoint,
   removeWaypoint,
+  sameCourse,
   sampleCourse,
   toMarks,
   type Waypoint,
@@ -147,5 +148,52 @@ describe("course bounds", () => {
     expect(southWest[1]).toBeCloseTo(47.28, 6);
     expect(northEast[1]).toBeCloseTo(47.5, 6);
     expect(northEast[0] - southWest[0]).toBeCloseTo(0.02, 6);
+  });
+});
+
+describe("the same course twice (SCRUM-788)", () => {
+  it("matches a stored course with the same marks in the same order", () => {
+    const stored = COURSE.map((mark, position) => ({ ...mark, id: position + 1, position }));
+    expect(sameCourse(COURSE, stored)).toBe(true);
+  });
+
+  it("ignores what a stored mark carries beyond being a mark", () => {
+    const stored = COURSE.map((mark, position) => ({
+      ...mark,
+      id: position + 1,
+      position,
+      rounding: "port",
+      source_quote: "WP02",
+    }));
+    expect(sameCourse(COURSE, stored)).toBe(true);
+  });
+
+  it("does not match a different count, order, name or a position past five decimals", () => {
+    const stored = COURSE.map((mark, position) => ({ ...mark, position }));
+    expect(sameCourse(COURSE, stored.slice(0, 2))).toBe(false);
+    expect(sameCourse(COURSE, [stored[1], stored[0], stored[2]])).toBe(false);
+    expect(sameCourse(COURSE, stored.map((mark, index) => (index === 1 ? { ...mark, name: "Peapod" } : mark)))).toBe(false);
+    // Five decimals is the precision the page writes, so a smaller change is not a different course.
+    expect(
+      sameCourse(
+        COURSE,
+        stored.map((mark, index) =>
+          index === 1 ? { ...mark, latitude: mark.latitude + 0.000001 } : mark,
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      sameCourse(
+        COURSE,
+        stored.map((mark, index) =>
+          index === 1 ? { ...mark, latitude: mark.latitude + 0.0001 } : mark,
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it("matches nothing against an empty list", () => {
+    expect(sameCourse(COURSE, [])).toBe(false);
+    expect(sameCourse([], [])).toBe(true);
   });
 });
