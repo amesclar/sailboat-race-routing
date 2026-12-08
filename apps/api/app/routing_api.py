@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
 
-from app import land_mask
+from app import depth_mask, land_mask
 from app.api import (
     SessionDep,
     _boat,
@@ -219,6 +219,9 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             # The grid that ships with the image, so a leg goes round a headland; unreadable, the
             # route says land was not checked instead of claiming clear water.
             land=land_mask.load(get_settings().land_mask_file),
+            # The recorded depth grid with this boat's draft applied; no draft on file means the
+            # route says depth was not checked rather than guessing one (SCRUM-845).
+            depth=depth_mask.load(get_settings().depth_mask_file, draft_m=boat.draft_m),
             course_kind=course.kind,
             conditions_note=_conditions_note(payload.conditions_source, posted is not None),
         )

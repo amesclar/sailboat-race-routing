@@ -63,6 +63,10 @@ does not hold.
 - A candidate whose step would enter a cell the land grid calls land: it is dropped before it joins
   the frontier, counted, and named with the grid and the first point in the warnings. A search with
   no water left says how many ran into land instead of reporting only the horizon.
+- A candidate whose step would enter water shallower than the boat's draft times three, or a cell
+  inside the depth grid with no recorded depth: dropped before it joins the frontier, counted, and
+  named with the point, the recorded depth, the draft and the source. A search with no water left
+  says how many were refused for depth (SCRUM-845).
 
 ## Land (SCRUM-841)
 
@@ -80,17 +84,45 @@ The grid is the GLOBE v1.0 1 km land/sea grid that ships with the image (`app/la
 and hand it to the router, so a plan served to the page is checked. **One cell is about a
 kilometre**, a cell that touches the shore counts as land, and a breakwater, a rock, a moored
 pontoon or a drying shoal is smaller than a cell: this keeps a line off a headland, and it is not a
-chart. Shoals, restricted areas and rounding sides stay with SCRUM-605's check on a saved route,
+chart. Tidal depth is not tested — the depth grid is chart datum — and restricted areas and rounding
+sides stay with SCRUM-605's check on a saved route,
 which reads the recorded OpenStreetMap shoreline and NOAA ENC depth and restricted areas that ship
 in the image (SCRUM-658): this grid keeps a line off a headland, and that check is the answer for
 anything a boat can hit.
 If the grid cannot be read the route still plans and says land was not checked, as the route check
 does, rather than claiming clear water.
 
+## Depth against draft (SCRUM-845)
+
+Every admitted step is sampled against a **second** 1 km grid, on the same cells as the land grid,
+that holds the shallowest depth the recorded NOAA ENC depth areas give for a cell
+(`app/depth_mask.py`, `app/data/depth_1km_sf_bay.bin.z`, pinned by `DEPTH_SHA256`). The mask holds
+depths and the boat supplies the rule: a cell is refused when its depth is below `draft_m × 3`
+(`DRAFT_FACTOR`), so one mask serves every boat and a draft change rebuilds nothing. The refusal
+names the point, the depth, the draft and what it needs, so a crew can check a detour against the
+chart.
+
+- **Source:** NOAA ENC `Depth_Area` (DEPARE), the recording `app/data/depth/` holds: every depth area
+  in `-122.55, 37.75, -122.30, 37.90`, ENC cells US5OAKEF to US5OAKGI, retrieved 2026-12-08. The
+  bands are the ENC compilation's, 1:12,000–1:22,000 in this box; `DRVAL1` is the shallow bound.
+- **Datum:** chart datum, MLLW. The depth is not tide-adjusted: a rising tide can make a refused cell
+  passable and a falling one the reverse, and that is a different ticket.
+- **Where the recording has no answer:** inside the box a cell with no depth area is refused, because
+  silence is not an answer that the water is deep; outside the box the mask has no jurisdiction, the
+  route plans untested, and the warnings say how many sampled points it could not check. The choice
+  and its reasons are [ADR 0004](adr/0004-depth-against-draft.md).
+- **What it does not catch:** bands, not a continuous surface; a kilometre of averaging, so a channel
+  narrower than a cell disappears into its neighbours; no sub-cell precision; and no water outside the
+  recorded box. CUDEM at 1/3 arc-second is the finer answer and a new dependency.
+
+A boat with no draft on file gets no depth grid, and the route says water depth was not checked rather
+than picking a number. A grid that cannot be read says the same; `/health` names it as `missing`.
+
 ## What is not here
 
-Shoals, restricted areas, rounding sides and the start and finish lines are SCRUM-605's validation
-route, run on the route this one returns: a route that is fast and a route that is allowed are
+A shoal the boat cannot float on is now refused here, but only where the depth recording reaches
+(SCRUM-845); restricted areas, rounding sides and the start and finish lines are SCRUM-605's
+validation route, run on the route this one returns: a route that is fast and a route that is allowed are
 different questions. The routed schedule reaches the plan's GPX and CSV exports and the run page
 (SCRUM-665): `PlanIn.route` makes `/plans`, `/plans/gpx`, `/plans.csv` and `/plans.pdf` solve the legs
 rather than walk the marks, so the screen and the exports are one `Plan` built from one body — the

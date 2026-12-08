@@ -497,6 +497,143 @@ def test_a_course_needs_two_marks_and_a_crossover_table() -> None:
         )
 
 
+@dataclass(frozen=True)
+class Shoal:
+    """A rectangle of invented shallow water, and the boat's draft applied to it (SCRUM-845).
+
+    The grid is the test's own rather than the recorded bay, for the reason `Headland` gives: the
+    router reads the depths it is handed, so a detour can only be explained by the shoal.
+    """
+
+    depth_m: float = 5.0
+    draft_m: float = 2.13
+    west_nm: float = 0.8
+    east_nm: float = 1.2
+    south_nm: float = -0.3
+    north_nm: float = 0.3
+    coverage: bool = True
+    no_answer: bool = False
+    source: str = "NOAA ENC test rectangle (invented depth, not chart data)"
+
+    @property
+    def required_m(self) -> float:
+        """Three drafts, the rule the router applies."""
+        return self.draft_m * 3.0
+
+    def covers(self, latitude: float, longitude: float) -> bool:
+        """Coverage is the whole fixture unless a test asks for a grid that ends early."""
+        return self.coverage
+
+    def shallow(self, latitude: float, longitude: float) -> float | None:
+        """The shoal's depth inside the rectangle, deep water outside it, or no answer."""
+        northing, easting = _offsets(latitude, longitude)
+        inside = (
+            self.west_nm <= easting <= self.east_nm and self.south_nm <= northing <= self.north_nm
+        )
+        if not inside:
+            return 10.0
+        return None if self.no_answer else self.depth_m
+
+    def too_shallow(self, latitude: float, longitude: float) -> bool:
+        """Whether a point is water this boat may not enter, the way the router decides it."""
+        found = self.shallow(latitude, longitude)
+        return found is None or found < self.required_m
+
+
+def test_a_shoal_across_the_line_is_routed_around_for_a_deep_draft() -> None:
+    """Acceptance: the depth term moves the line, and a shallower draft may go straight through."""
+    shoal = Shoal()
+
+    # Without a depth grid the direct line crosses the shoal: this is the failure the term prevents.
+    without = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    assert any(shoal.too_shallow(point.latitude, point.longitude) for point in without.points)
+    assert any("water depth was not checked" in item for item in without.warnings)
+
+    around = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=shoal)
+
+    assert not any(shoal.too_shallow(point.latitude, point.longitude) for point in around.points)
+    assert around.points[-1].longitude == pytest.approx(FINISH[2])
+    assert around.distance_nm > without.distance_nm
+    warning = next(item for item in around.warnings if "shallower than this boat needs" in item)
+    assert shoal.source in warning
+    assert "records 5 m" in warning
+    assert "a draft of 2.13 m needs 6.39 m" in warning
+
+    # The same water, a boat that floats on it: 1.5 m needs 4.5 m, and the line is the direct one.
+    shallow_draft = Shoal(draft_m=1.5)
+    through = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=shallow_draft)
+    assert any(shoal.too_shallow(point.latitude, point.longitude) for point in through.points)
+    assert not any("shallower than this boat needs" in item for item in through.warnings)
+    assert through.distance_nm == pytest.approx(without.distance_nm)
+
+
+def test_a_routed_course_hands_the_same_depth_to_every_leg() -> None:
+    """The schedule's legs are tested against the grid the course was given, not a fresh one."""
+    shoal = Shoal()
+    result = route_course(
+        [START, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        depth=shoal,
+    )
+
+    points = result.legs[0].points
+    assert not any(shoal.too_shallow(point.latitude, point.longitude) for point in points)
+    assert any("shallower than this boat needs" in item for item in result.legs[0].warnings)
+
+
+def test_a_cell_with_no_recorded_depth_is_refused_rather_than_read_as_clear() -> None:
+    """Failing closed: the recording's silence is not an answer that the water is deep."""
+    silent = Shoal(no_answer=True)
+    around = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=silent)
+
+    assert not any(silent.too_shallow(point.latitude, point.longitude) for point in around.points)
+    warning = next(item for item in around.warnings if "records no depth area" in item)
+    assert silent.source in warning
+    assert "is not clear water" in warning
+
+    wall = Shoal(no_answer=True, west_nm=-10.0, east_nm=10.0, south_nm=-10.0, north_nm=10.0)
+    with pytest.raises(ValueError, match="were in water too shallow for the boat's draft"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=wall)
+
+
+def test_a_grid_that_does_not_cover_the_leg_says_what_it_could_not_check() -> None:
+    """Outside the recording the route still plans, and says how many samples were unchecked."""
+    outside = Shoal(coverage=False)
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=outside)
+
+    warning = next(item for item in result.warnings if "outside the" in item)
+    assert outside.source in warning
+    assert "sampled points" in warning
+    assert not any("shallower than this boat needs" in item for item in result.warnings)
+
+
+def test_a_finish_beside_a_shoal_is_approached_round_it() -> None:
+    """The last straight line is sampled: the mark is reachable, the water before it is not."""
+    shoal = Shoal(depth_m=1.0, west_nm=1.85, east_nm=1.93, south_nm=-0.05, north_nm=0.05)
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=shoal)
+
+    assert not any(shoal.too_shallow(point.latitude, point.longitude) for point in result.points)
+    assert result.points[-1].longitude == pytest.approx(FINISH[2])
+    assert any("shallower than this boat needs" in item for item in result.warnings)
+
+    # The same line, a cell with no answer: the finish is still refused at the last hop, and the
+    # route says the recording is silent there rather than that the water is deep (SCRUM-845).
+    silent = Shoal(no_answer=True, west_nm=1.85, east_nm=1.93, south_nm=-0.05, north_nm=0.05)
+    around = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=silent)
+    assert not any(silent.too_shallow(point.latitude, point.longitude) for point in around.points)
+    assert any("records no depth area" in item for item in around.warnings)
+
+
+def test_a_search_with_no_water_left_names_the_depth_that_blocked_it() -> None:
+    """A shoal over the whole leg refuses by name, not as a horizon that gave up."""
+    wall = Shoal(depth_m=1.0, west_nm=-10.0, east_nm=10.0, south_nm=-10.0, north_nm=10.0)
+    with pytest.raises(ValueError, match="were in water too shallow for the boat's draft"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=wall)
+
+
 def test_an_unverified_course_and_fetched_conditions_are_named_on_the_course() -> None:
     """The course, not each leg, carries the sentence a reader needs to distrust the whole plan."""
     result = route_course(

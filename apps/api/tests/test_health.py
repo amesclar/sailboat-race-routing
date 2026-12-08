@@ -33,6 +33,7 @@ def test_health_reports_ok() -> None:
             "constraints": "not set",
             "land_mask": "ready",
             "chart": "ready",
+            "depth": "ready",
             "extraction": "not configured",
         },
         "missing": [],
@@ -157,6 +158,16 @@ def test_health_names_a_land_grid_that_cannot_be_read(tmp_path: Path) -> None:
 
     assert body["data_sources"]["land_mask"] == "missing"
     assert body["missing"] == []
+
+
+def test_health_names_a_depth_grid_that_cannot_be_read(tmp_path: Path) -> None:
+    """The depth grid ships with the image; a missing one makes routes say depth was not checked."""
+    settings = Settings(environment="test", depth_mask_path=str(tmp_path / "gone.bin.z"))
+    response = TestClient(create_app(settings)).get("/health")
+
+    assert response.status_code == 503
+    assert response.json()["data_sources"]["depth"] == "missing"
+    assert response.json()["missing"] == ["DEPTH_MASK_PATH"]
 
 
 def test_health_names_a_chart_recording_that_cannot_be_read(tmp_path: Path) -> None:
