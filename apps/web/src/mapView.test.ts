@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { courseFitter, FIT_OPTIONS, type FitTarget } from "./mapView";
+import { courseFitter, FIT_OPTIONS, type FitTarget, isMarkClick } from "./mapView";
 import type { CourseBounds, Waypoint } from "./waypoints";
+
+describe("a click tells the mark from the water (SCRUM-824)", () => {
+  it("knows a mark's element and anything inside it", () => {
+    const mark = document.createElement("span");
+    mark.dataset.markIndex = "2";
+    const label = document.createElement("b");
+    mark.append(label);
+    document.body.append(mark);
+
+    expect(isMarkClick(label)).toBe(true);
+    expect(isMarkClick(mark)).toBe(true);
+    expect(isMarkClick(document.body)).toBe(false);
+    expect(isMarkClick(null)).toBe(false);
+    expect(isMarkClick(new EventTarget())).toBe(false);
+    mark.remove();
+  });
+});
 
 const COURSE: Waypoint[] = [
   { name: "Start", latitude: 47.28, longitude: -122.44 },

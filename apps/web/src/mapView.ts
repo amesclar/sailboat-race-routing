@@ -25,6 +25,18 @@ export interface FitTarget {
   whenReady(listener: () => void): void;
 }
 
+/**
+ * True when a click arrived from a mark's own element (SCRUM-824).
+ *
+ * MapLibre builds its `click` from the canvas, but a browser can report the marker's element as the
+ * target of the same gesture — and when a marker is dragged, its own click and the map's can both
+ * arrive. The mark carries its index in `data-mark-index`, so the water handler tells the two apart
+ * by what was hit rather than by how many milliseconds ago the mark was clicked.
+ */
+export function isMarkClick(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-mark-index]") !== null;
+}
+
 export interface CourseFitter {
   /** Fit the chart to the whole course, now or as soon as the chart can take the move. */
   fit(course: Waypoint[]): void;
