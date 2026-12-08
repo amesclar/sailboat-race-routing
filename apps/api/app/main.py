@@ -100,6 +100,9 @@ def create_app(
     )
     if cache_path is not None:
         source = CachedSource(source, WeatherCache(cache_path))
+    # The settings, for the routes that read one at request time: the Google session route needs
+    # the key, and a test needs to stand a different one in.
+    application.state.settings = config
     application.state.conditions = conditions or ConditionsService(source)
     application.state.usage = usage
     # The paid path is built either way: unconfigured it refuses with 503 and a pointer at the
@@ -160,6 +163,9 @@ def create_app(
             # it is serving, not the commit it started on.
             "version": version.build_stamp(),
             "extraction": data_sources["extraction"],
+            # The page reads this to offer the Google satellite row (SCRUM-822): a key is the only
+            # thing that can open its session, and the row says so when there is none.
+            "google_satellite_enabled": config.google_satellite_enabled,
             "conditions": config.conditions_source,
             # Today's weighted calls, from the provider's own cost header; zero when the cache file
             # is off (an in-memory database) or nothing has been asked yet.

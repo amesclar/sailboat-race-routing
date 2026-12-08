@@ -11,8 +11,10 @@ import {
   type ChartBaseId,
   DEFAULT_CHART,
   DEFAULT_OVERLAYS,
+  ESRI_TILE_URL,
   NOT_FOR_NAVIGATION,
   chartBase,
+  chartBases,
   chartCredits,
   chartStyle,
   overlayRow,
@@ -28,8 +30,13 @@ describe("the chart source table", () => {
       expect(base.credit).not.toBe("");
       expect(base.coverage).not.toBe("");
       if (base.source) {
-        // A service the planner proxies is asked on the page's own origin, not on the service's.
-        expect(base.source.url).toMatch(/^(https:\/\/|\/api\/)/);
+        // A service the planner proxies is asked on the page's own origin, not on the service's. The
+        // Google row is the exception: its template is the session's, so it carries none of its own.
+        if (base.id === "google_satellite") {
+          expect(base.source.url).toBe("");
+        } else {
+          expect(base.source.url).toMatch(/^(https:\/\/|\/api\/)/);
+        }
       } else {
         expect(base.unavailable).toBeUndefined();
       }
@@ -45,11 +52,13 @@ describe("the chart source table", () => {
     expect(chartBase(DEFAULT_CHART).label).toBe("NOAA");
   });
 
-  it("carries the same bases wind-map's radios carry", () => {
+  it("carries the same bases wind-map's radios carry, plus the two imagery rows", () => {
     expect(CHART_BASES.map((base) => base.id)).toEqual([
       "paper_chart",
       "chs_chart",
       "seamap",
+      "esri_satellite",
+      "google_satellite",
       "no_chart",
     ]);
   });
@@ -158,5 +167,35 @@ describe("the credits the chart owes", () => {
     for (const row of CHART_OVERLAYS) {
       expect(chartCredits("no_chart", [row.id])).toContain(row.credit);
     }
+  });
+});
+
+describe("the imagery rows (SCRUM-822)", () => {
+  it("draws Esri's imagery from its own XYZ template", () => {
+    const style = spec(chartStyle("esri_satellite", []));
+    const chart = (style.sources ?? {}).chart as { tiles: string[]; maxzoom: number };
+    expect(chart.tiles[0]).toBe(ESRI_TILE_URL);
+    expect(chart.maxzoom).toBe(19);
+  });
+
+  it("draws Google's imagery from the session's template, and water before it arrives", () => {
+    const drawn = spec(chartStyle("google_satellite", [], "https://tile.test/{z}/{x}/{y}?s=t"));
+    expect((drawn.sources ?? {}).chart).toMatchObject({
+      tiles: ["https://tile.test/{z}/{x}/{y}?s=t"],
+    });
+    // No session yet: the chart is water rather than somebody else's imagery.
+    expect(spec(chartStyle("google_satellite", [])).sources).toEqual({});
+  });
+
+  it("disables the Google row when the deployment has no key, and says why", () => {
+    const off = chartBases(false).find((row) => row.id === "google_satellite");
+    const on = chartBases(true).find((row) => row.id === "google_satellite");
+    expect(off?.unavailable?.reason).toContain("Maps key");
+    expect(on?.unavailable).toBeUndefined();
+  });
+
+  it("credits each imagery row in the licence's own words", () => {
+    expect(chartCredits("esri_satellite", [])).toContain("Tiles © Esri");
+    expect(chartCredits("google_satellite", [])).toContain("© Google");
   });
 });

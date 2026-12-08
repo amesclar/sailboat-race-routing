@@ -4,7 +4,7 @@ import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
 import {
-  CHART_BASES,
+  chartBases,
   CHART_OVERLAYS,
   type ChartBaseId,
   type ChartOverlayId,
@@ -116,12 +116,23 @@ export default function App() {
   // refresh after a pull names the code being served even when this bundle was built before it. The
   // baked stamp is the first value, and the fallback when the API cannot be asked.
   const [build, setBuild] = useState(APP_VERSION);
+  // Whether the server holds a Google Maps key (SCRUM-822). Off until it says so, so a deployment
+  // without one shows the row disabled with its reason instead of a chart that draws nothing.
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   useEffect(() => {
     let mounted = true;
     fetch("/health")
       .then((response) => (response.ok ? response.json() : null))
-      .then((body: { version?: string } | null) => {
-        if (mounted && body && typeof body.version === "string") setBuild(body.version);
+      .then((body: { version?: string; google_satellite_enabled?: boolean } | null) => {
+        if (!mounted || !body) {
+          return;
+        }
+        if (typeof body.version === "string") {
+          setBuild(body.version);
+        }
+        if (typeof body.google_satellite_enabled === "boolean") {
+          setGoogleEnabled(body.google_satellite_enabled);
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -286,7 +297,7 @@ export default function App() {
             value={chart}
             onChange={(event) => setChart(event.target.value as ChartBaseId)}
           >
-            {CHART_BASES.map((base) => (
+            {chartBases(googleEnabled).map((base) => (
               <option
                 key={base.id}
                 value={base.id}

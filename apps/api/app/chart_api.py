@@ -19,7 +19,7 @@ from __future__ import annotations
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from app import charts
+from app import charts, google_maps
 from app.limits import PlanRefused
 
 router = APIRouter(prefix="/v1", tags=["charts"])
@@ -47,6 +47,39 @@ def _client_address(request: Request) -> str:
 def fetch(url: str) -> httpx.Response:
     """Ask the upstream service for the tile. A function, so a test can answer instead of CHS."""
     return httpx.get(url, timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT})
+
+
+@router.get(
+    "/map/google-session",
+    responses={
+        503: {"description": "This deployment has no Google Maps key"},
+        502: {"description": "Google refused the session or answered something else"},
+    },
+)
+def read_google_session(request: Request) -> dict[str, object]:
+    """The session the Google satellite row draws with (SCRUM-822).
+
+    The key stays in this process: the browser gets a token and the template it names, both of which
+    Google limits to display. Unconfigured, the route refuses by name, which is why the row says
+    what is missing instead of drawing an empty chart.
+    """
+    settings = request.app.state.settings
+    if not settings.google_maps_key:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "this deployment has no Google Maps key, so the Google satellite base cannot open a "
+            "session; set GCP_MAP_KEY or choose another chart",
+        )
+    try:
+        held = google_maps.session(settings.google_maps_key)
+    except google_maps.GoogleMapsError as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from error
+    return {
+        "session": held.session,
+        "tile_url": held.tile_url,
+        "expiry": held.expires_at,
+        "attribution": google_maps.ATTRIBUTION,
+    }
 
 
 @router.get(

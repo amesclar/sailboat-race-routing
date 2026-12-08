@@ -89,6 +89,11 @@ class Settings:
     # The chart tile route's own minute (SCRUM-712), separate from the plan's so a chart cannot
     # spend a crew's planning budget.
     chart_tile_requests_per_minute: int = DEFAULT_CHART_TILE_REQUESTS_PER_MINUTE
+    # The Google satellite base's key (SCRUM-822). Only this process sees it: it opens a Map Tiles
+    # session and `/health` reports whether one is set rather than the value. Unset, the chart row
+    # says why it is unavailable rather than disappearing.
+    google_maps_key: str | None = None
+
     # The largest body a write may declare, checked before the body is read. Twenty-five mebibytes:
     # above the extraction route's four 6 MB documents, far below a chart pack.
     max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
@@ -96,6 +101,11 @@ class Settings:
     # container on one port, so `/` and `/api` come from here instead of nginx; unset, the composed
     # stack's two containers keep their own jobs.
     web_dist: str | None = None
+
+    @property
+    def google_satellite_enabled(self) -> bool:
+        """A key exists, so the Google row can open a session (SCRUM-822)."""
+        return bool(self.google_maps_key)
 
     @property
     def extraction_configured(self) -> bool:
@@ -131,6 +141,7 @@ def get_settings() -> Settings:
         extraction_max_output_tokens=_int_setting(
             "EXTRACTION_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS
         ),
+        google_maps_key=os.environ.get("GCP_MAP_KEY") or None,
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
         land_mask_path=os.environ.get("LAND_MASK_PATH") or None,
         plan_requests_per_minute=_int_setting(

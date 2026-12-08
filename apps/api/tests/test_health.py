@@ -25,6 +25,7 @@ def test_health_reports_ok() -> None:
         "environment": "test",
         "version": settings.version,
         "extraction": "not configured",
+        "google_satellite_enabled": False,
         "conditions": "live",
         "upstream_spend_today": 0.0,
         "data_sources": {

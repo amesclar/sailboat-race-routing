@@ -33,6 +33,8 @@ The charts and the weather a plan is computed from are public services, not navi
 | NOAA Chart Display | The paper-symbology service, drawn as raster tiles. It is not a corrected ENC with a chart edition and date on screen, and its coverage stops at the Canadian border. |
 | CHS charts and NONNA depth | Served through this app's tile route, at a limited zoom. NONNA is a bathymetric overview, not soundings. |
 | Open Waters: Seamap, OpenSeaMap | Community and third-party tiles, thin in US waters, licensed for display rather than for navigation. |
+| Esri World Imagery | Satellite imagery (SCRUM-822). It is newer than the survey under it and carries no edition, so a mark's position on it is where the picture puts it, not where the chart does. |
+| Google satellite imagery | Served only inside a session a key opens (SCRUM-822), and Google's terms forbid storing it. Display only: a row with no key says so instead of drawing an empty chart. |
 | The forecast models | One model's opinion on a grid, sampled leg by leg. A model is not an observation and not a Notice to Mariners. |
 
 None of them carries a current edition date or Notices to Mariners, and the router answers one model's

@@ -8,6 +8,7 @@ from app.config import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_MAX_RUN_TOKENS,
     DEFAULT_MONTH_TOKENS,
+    Settings,
     get_settings,
 )
 
@@ -68,6 +69,15 @@ def test_a_cap_that_is_not_a_number_is_refused_by_name(
     monkeypatch.setenv("EXTRACTION_MONTH_TOKENS", "lots")
     with pytest.raises(ValueError, match="EXTRACTION_MONTH_TOKENS"):
         get_settings()
+
+
+def test_a_google_key_is_what_makes_the_satellite_row_drawable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The key is the only thing that can open a session (SCRUM-822)."""
+    monkeypatch.delenv("GCP_MAP_KEY", raising=False)
+    assert get_settings().google_satellite_enabled is False
+    assert Settings(google_maps_key="k").google_satellite_enabled is True
 
 
 def test_a_cap_of_zero_is_refused_rather_than_disabling_the_path(
