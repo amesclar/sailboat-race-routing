@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.db import build_engine
-from app.limits import PlanLimiter, PlanRefused, TileLimiter
+from app.limits import PlanLimiter, PlanRefused, TileLimiter, is_work_path
 
 MOMENT = datetime(2026, 12, 5, 21, 30, 20, tzinfo=UTC)
 
@@ -77,6 +77,15 @@ def test_the_day_cap_counts_every_address() -> None:
 
     with pytest.raises(PlanRefused, match="PLAN_RUNS_PER_DAY is 2"):
         limiter.admit("203.0.113.9")
+
+
+def test_saving_a_plan_counts_as_work() -> None:
+    """Saving evaluates the leg, so it spends the same minute a plan does (SCRUM-839)."""
+    assert is_work_path("/v1/legs/5/plans/saved")
+    assert is_work_path("/v1/legs/5/plans")
+    assert not is_work_path("/v1/legs/5/plans/saved" + "/extra")
+    # Reading a saved plan back renders stored numbers: no evaluation, so no work.
+    assert not is_work_path("/v1/saved-plans/5/gpx")
 
 
 def test_a_course_past_the_job_size_is_named_with_its_count() -> None:

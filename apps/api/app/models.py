@@ -162,6 +162,9 @@ class Leg(Base):
     event: Mapped[Event] = relationship(back_populates="legs")
     courses: Mapped[list[Course]] = relationship(back_populates="leg", cascade="all, delete-orphan")
     runs: Mapped[list[Run]] = relationship(back_populates="leg", cascade="all, delete-orphan")
+    saved_plans: Mapped[list[SavedPlan]] = relationship(
+        back_populates="leg", cascade="all, delete-orphan", order_by="SavedPlan.id"
+    )
 
 
 class Course(Base):
@@ -348,6 +351,28 @@ class Run(Base):
     ) -> Run:
         """Save a run pinned to the values it was planned from."""
         return cls(name=name, leg=leg, pins=snapshot(boat=boat, polars=polars, course=course))
+
+
+class SavedPlan(Base):
+    """One plan a crew saved, its numbers frozen with the inputs they were computed from.
+
+    Two JSON documents rather than columns, for the reason `Run.pins` is JSON: a saved plan is the
+    record of one evaluation, and a schema change afterwards must not rewrite it. `plan` holds the
+    schedule the service returned, per-leg track points included; `inputs` holds the boat, polar
+    and course snapshot, the start, the conditions vectors and their source, the margin, the step,
+    whether the leg was routed, and the request body that produced it. Exporting renders `plan`.
+    """
+
+    __tablename__ = "saved_plans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    leg_id: Mapped[int] = mapped_column(ForeignKey("legs.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    plan: Mapped[dict[str, Any]] = mapped_column(JSON)
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    leg: Mapped[Leg] = relationship(back_populates="saved_plans")
 
 
 def snapshot(*, boat: BoatProfile, polars: PolarSet, course: Course) -> dict[str, Any]:

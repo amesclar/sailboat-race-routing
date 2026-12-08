@@ -216,7 +216,7 @@ class TileLimiter:
 # The routes that create work, matched by path rather than by a call in each route: they are spread
 # over four modules, and a new one that forgot the call would be uncounted (SCRUM-667). The plan
 # exports and the route export carry a suffix; the validation and extraction routes do not.
-_WORK_PATH = re.compile(r"/legs/\d+/(?:plans|routes|validation)(?:/gpx|\.pdf|\.csv)?$")
+_WORK_PATH = re.compile(r"/legs/\d+/(?:plans(?:/saved)?|routes|validation)(?:/gpx|\.pdf|\.csv)?$")
 _EXTRACTION_PATH = "/documents/extract"
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 

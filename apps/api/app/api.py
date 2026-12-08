@@ -12,7 +12,7 @@ import base64
 import binascii
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
-from typing import Annotated, Literal, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
@@ -43,6 +43,8 @@ from app.models import (
     PolarSet,
     Run,
     Sail,
+    SavedPlan,
+    snapshot,
 )
 from app.pdf import PlanSource, pdf_document
 from app.places import needs_review, normalise_aliases, precision_m, short_code, unique_code
@@ -92,12 +94,23 @@ from app.schemas import (
     SailIn,
     SailOrder,
     SailOut,
+    SavedPlanIn,
+    SavedPlanOut,
+    SavedPlanPatch,
+    SavedPlanSummaryOut,
     TideOut,
     TideSampleOut,
     WaveSampleOut,
     WavesOut,
     WindOut,
     WindSampleOut,
+)
+from app.stored import (
+    mark_rows,
+    plan_document,
+    plan_from_document,
+    sheet_source,
+    summary,
 )
 from app.weather import (
     ConditionsError,
@@ -140,6 +153,13 @@ def _run(session: Session, run_id: int) -> Run:
     if run is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"run {run_id} not found")
     return run
+
+
+def _saved_plan(session: Session, saved_id: int) -> SavedPlan:
+    saved = session.get(SavedPlan, saved_id)
+    if saved is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"saved plan {saved_id} not found")
+    return saved
 
 
 def _sail(boat: BoatProfile, sail_id: int) -> Sail:
@@ -1001,6 +1021,11 @@ def _dimensions(boat: BoatProfile) -> str:
     return ", ".join(named) if named else "no dimensions recorded"
 
 
+def _default_plan_name(starts_at: datetime) -> str:
+    """A saved plan's name when the crew gave none: the start it was planned from."""
+    return f"Plan {starts_at.astimezone(UTC).strftime('%Y-%m-%d %H:%M')} UTC"
+
+
 class _Planning(NamedTuple):
     """Everything the plan routes need once the inputs have been checked and the table filtered."""
 
@@ -1142,6 +1167,142 @@ def plan_leg(leg_id: int, payload: PlanIn, request: Request, session: SessionDep
     each route is a limit the next route forgets.
     """
     return _plan_for(session, leg_id, payload, request.app.state.limiter).plan
+
+
+@router.post(
+    "/legs/{leg_id}/plans/saved",
+    response_model=SavedPlanOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def save_plan(
+    leg_id: int, payload: SavedPlanIn, request: Request, session: SessionDep
+) -> SavedPlan:
+    """Plan a leg and keep it: the numbers frozen with the inputs they came from (SCRUM-839).
+
+    The evaluation is the same `_plan_for` every other plan route uses, so what is stored is the
+    schedule the screen would have shown. The inputs are a snapshot of the boat, the polar and the
+    course, the start, the conditions and their source, and the request itself; the plan document
+    is the schedule, per-leg track points included. Nothing here re-reads those objects later.
+    """
+    planning = _plan_for(session, leg_id, payload.request, request.app.state.limiter)
+    posted = payload.request
+    saved = SavedPlan(
+        leg=planning.leg,
+        name=((payload.name or "").strip() or _default_plan_name(posted.starts_at))[:120],
+        plan=plan_document(planning.plan),
+        inputs={
+            "pins": snapshot(boat=planning.boat, polars=planning.polars, course=planning.course),
+            "starts_at": posted.starts_at.isoformat(),
+            "conditions": posted.conditions.model_dump(mode="json"),
+            "conditions_source": (
+                None
+                if posted.conditions_source is None
+                else posted.conditions_source.model_dump(mode="json")
+            ),
+            "change_margin": posted.change_margin,
+            "step_seconds": posted.step_seconds,
+            "route": posted.route,
+            "time_zone": planning.leg.event.time_zone,
+            "course_name": planning.leg.name,
+            "boat_dimensions": _dimensions(planning.boat),
+            "marks": [
+                {
+                    "name": mark.name,
+                    "latitude": mark.latitude,
+                    "longitude": mark.longitude,
+                    "rounding": mark.rounding,
+                }
+                for mark in planning.course.marks
+            ],
+            "request": posted.model_dump(mode="json"),
+        },
+    )
+    session.add(saved)
+    session.flush()
+    return saved
+
+
+@router.get("/legs/{leg_id}/plans/saved", response_model=list[SavedPlanSummaryOut])
+def list_saved_plans(leg_id: int, session: SessionDep) -> list[dict[str, Any]]:
+    """The plans this leg keeps, newest first: one row each, not their schedules."""
+    leg = _leg(session, leg_id)
+    return [summary(saved) for saved in reversed(leg.saved_plans)]
+
+
+@router.get("/saved-plans/{saved_id}", response_model=SavedPlanOut)
+def read_saved_plan(saved_id: int, session: SessionDep) -> SavedPlan:
+    """One saved plan: its frozen schedule and the inputs it was computed from."""
+    return _saved_plan(session, saved_id)
+
+
+@router.patch("/saved-plans/{saved_id}", response_model=SavedPlanOut)
+def rename_saved_plan(saved_id: int, payload: SavedPlanPatch, session: SessionDep) -> SavedPlan:
+    """Rename a saved plan; its numbers and its inputs do not move."""
+    saved = _saved_plan(session, saved_id)
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "a saved plan's name cannot be blank"
+        )
+    saved.name = name[:120]
+    session.flush()
+    return saved
+
+
+@router.delete("/saved-plans/{saved_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_saved_plan(saved_id: int, session: SessionDep) -> Response:
+    """Remove a saved plan. The course, the boat and the polar it named are not touched."""
+    session.delete(_saved_plan(session, saved_id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/saved-plans/{saved_id}/gpx", response_class=Response)
+def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
+    """The saved plan as GPX, rendered from the stored numbers (SCRUM-839)."""
+    saved = _saved_plan(session, saved_id)
+    plan = plan_from_document(saved.plan)
+    try:
+        document = gpx_document(
+            plan,
+            mark_rows(saved.inputs),
+            boat_name=str(saved.inputs["pins"]["boat"]["name"]),
+            course_name=str(saved.inputs["course_name"]),
+            change_margin=float(saved.inputs["change_margin"]),
+        )
+        check_gpx(document)
+    except ValueError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    return Response(
+        content=document,
+        media_type="application/gpx+xml",
+        headers={"content-disposition": f'attachment; filename="saved-plan-{saved.id}.gpx"'},
+    )
+
+
+@router.get("/saved-plans/{saved_id}/csv", response_class=Response)
+def export_saved_plan_csv(saved_id: int, session: SessionDep) -> Response:
+    """The saved plan as the cockpit's CSV, from the same stored schedule."""
+    saved = _saved_plan(session, saved_id)
+    return Response(
+        content=csv_document(plan_from_document(saved.plan), mark_rows(saved.inputs)),
+        media_type="text/csv; charset=utf-8",
+        headers={"content-disposition": f'attachment; filename="saved-plan-{saved.id}.csv"'},
+    )
+
+
+@router.get("/saved-plans/{saved_id}/pdf", response_class=Response)
+def export_saved_plan_pdf(saved_id: int, session: SessionDep) -> Response:
+    """The saved plan as a printable sheet, carrying the provenance it was saved with."""
+    saved = _saved_plan(session, saved_id)
+    return Response(
+        content=pdf_document(
+            plan_from_document(saved.plan),
+            mark_rows(saved.inputs),
+            sheet_source(saved.inputs, generated_at=saved.created_at),
+        ),
+        media_type="application/pdf",
+        headers={"content-disposition": f'attachment; filename="saved-plan-{saved.id}.pdf"'},
+    )
 
 
 @router.post("/legs/{leg_id}/plans/gpx", response_class=Response)

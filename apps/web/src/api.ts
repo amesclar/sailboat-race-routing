@@ -256,6 +256,58 @@ export type Plan = {
   warnings: string[];
 };
 
+/** A saved plan's row in its leg's list: enough to choose one, not the schedule (SCRUM-839). */
+export type SavedPlanSummary = {
+  id: number;
+  leg_id: number;
+  name: string;
+  created_at: string;
+  starts_at: string;
+  course_kind: string;
+  legs: number;
+  distance_nm: number;
+  duration_seconds: number;
+  arrived_at: string;
+  warnings: number;
+};
+
+/** One point of a routed leg's frozen line. */
+export type SavedTrackPoint = {
+  latitude: number;
+  longitude: number;
+  arrived_at: string;
+};
+
+/** The provenance and request a plan was saved with, read back with its numbers. */
+export type SavedPlanInputs = {
+  starts_at: string;
+  conditions: Conditions;
+  conditions_source: ConditionsSource | null;
+  change_margin: number;
+  step_seconds: number;
+  route: boolean;
+  time_zone: string;
+  course_name: string;
+  boat_dimensions: string;
+  marks: { name: string; latitude: number; longitude: number; rounding: string | null }[];
+  request: PlanRequest;
+  pins: {
+    boat: { name: string };
+    polars: { name: string; source: string; confidence: Confidence };
+    course: { kind: string; version: number };
+  };
+};
+
+/** A saved plan: the schedule it froze, and the inputs it was computed from. */
+export type SavedPlan = {
+  id: number;
+  leg_id: number;
+  name: string;
+  created_at: string;
+  plan: Plan & { legs: (PlannedLeg & { points: SavedTrackPoint[] })[] };
+  inputs: SavedPlanInputs;
+};
+
 /** The API's `detail`, when it refused with one: that sentence is meant for the person. */
 async function detailOf(response: Response): Promise<string> {
   try {
@@ -290,6 +342,14 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
   });
 }
 
+export async function patchJson<T>(url: string, body: unknown): Promise<T> {
+  return request<T>(url, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 /**
  * POST a body and save the file that comes back.
  *
@@ -305,6 +365,27 @@ export async function download(url: string, body: unknown, fileName: string): Pr
   if (!response.ok) {
     const detail = await detailOf(response);
     throw new Error(detail || `POST ${url} answered ${response.status}`);
+  }
+  const blob = await response.blob();
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(href);
+}
+
+/**
+ * GET a file and save it.
+ *
+ * A saved plan's export renders the numbers it froze, so it takes no body: asking again with the
+ * plan's request would evaluate the leg anew, which is the thing a saved plan exists to prevent.
+ */
+export async function downloadGet(url: string, fileName: string): Promise<void> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    const detail = await detailOf(response);
+    throw new Error(detail || `GET ${url} answered ${response.status}`);
   }
   const blob = await response.blob();
   const href = URL.createObjectURL(blob);
