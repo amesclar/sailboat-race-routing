@@ -147,6 +147,13 @@ course rather than the marks that arrived. A refused file bumps nothing and the 
 There is one chart: it is the page's fixed layer under the modal and the results drawer alike, so the
 fit is what the crew sees when the modal closes.
 
+The chart carries no list of the marks (SCRUM-812): a floating list of every `WPnn` and its name
+repeated what the markers already said, covered a third of a twenty-mark course, and offered nothing
+to click. What replaces it is the import's own confirmation in a `role="status"` line — "Read 20 marks
+from the route; the file's 3 track points were ignored." — read while the modal is still open, and
+the numbered markers on the fitted course. A mark's name stays in the modal's course table until a
+marker can be opened on the chart (SCRUM-745).
+
 The fit asks the chart for a camera move only when the chart can take one (SCRUM-789, SCRUM-814). A
 cold page is still loading its style when the crew imports, and a move asked for then is lost: the
 chart draws at the centre the map was constructed with — Puget Sound — and reads as an import that
