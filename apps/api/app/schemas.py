@@ -376,6 +376,71 @@ class PlanOut(BaseModel):
     warnings: list[str]
 
 
+class SavedPlanIn(BaseModel):
+    """A plan to keep: an optional name, and the request that produces the numbers (SCRUM-839)."""
+
+    name: str | None = Field(default=None, max_length=120)
+    request: PlanIn
+
+
+class SavedPlanPatch(BaseModel):
+    """A saved plan's new name."""
+
+    name: str = Field(min_length=1, max_length=120)
+
+
+class SavedPlanSummaryOut(BaseModel):
+    """One line in a leg's list of saved plans: enough to choose one, not the schedule."""
+
+    id: int
+    leg_id: int
+    name: str
+    created_at: datetime
+    starts_at: datetime
+    course_kind: str
+    legs: int
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: int
+
+
+class SavedTrackPointOut(BaseModel):
+    """One point of a routed leg's solved line."""
+
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+
+
+class SavedPlanLegOut(PlanLegOut):
+    """A saved leg: the numbers it froze, and the line a routed leg was sailed along."""
+
+    points: list[SavedTrackPointOut]
+
+
+class SavedPlanDocument(BaseModel):
+    """A saved plan's schedule, read back as it was written."""
+
+    course_kind: str
+    legs: list[SavedPlanLegOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: list[str]
+
+
+class SavedPlanOut(BaseModel):
+    """A saved plan: the schedule it froze, and the inputs it was computed from."""
+
+    id: int
+    leg_id: int
+    name: str
+    created_at: datetime
+    plan: SavedPlanDocument
+    inputs: dict[str, Any]
+
+
 class MarkIn(BaseModel):
     """A rounding mark, with the side to leave it on when the documents say so.
 

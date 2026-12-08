@@ -16,8 +16,10 @@ import {
   type PolarSet,
   type Race,
   type Rounding,
+  type SavedPlan,
   describe,
   download,
+  downloadGet,
   postJson,
   request,
 } from "./api";
@@ -61,6 +63,7 @@ import {
 } from "./chartSources";
 import { CoursePanel } from "./CoursePanel";
 import { IntakePanel, type PickedPoint } from "./IntakePanel";
+import { SavedPlans } from "./SavedPlans";
 import { type ExportFormat, Schedule } from "./Schedule";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
@@ -166,6 +169,9 @@ export function RunPage({
   const [picture, setPicture] = useState<ChartPicture | null>(null);
   const [printing, setPrinting] = useState(false);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
+  // The saved plan on screen, when the schedule came from one (SCRUM-839). Its exports render the
+  // numbers it froze; a freshly planned schedule has no id and exports by re-posting its request.
+  const [openSavedId, setOpenSavedId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A failed fetch says so beside the control that started it (SCRUM-844): the page's own banner
   // sits at the top of the modal, and a fetch asked for at the bottom of the form failed out of
@@ -543,12 +549,22 @@ export function RunPage({
       setPlan(answer);
       setCursor(0);
       setPlannedWith(body);
+      // A fresh evaluation is not the saved plan that was on screen a moment ago.
+      setOpenSavedId(null);
       // The plan is the point of the modal: closing it reveals the schedule in the drawer.
       onPlanned();
     });
 
   const exportPlan = (format: ExportFormat) =>
     act(async () => {
+      // An opened saved plan exports its stored numbers, not a new evaluation of its request.
+      if (openSavedId !== null) {
+        await downloadGet(
+          `/api/v1/saved-plans/${openSavedId}/${format}`,
+          `saved-plan-${openSavedId}.${format}`,
+        );
+        return;
+      }
       if (leg === null || plannedWith === null) {
         return;
       }
@@ -563,6 +579,36 @@ export function RunPage({
         `plan-${leg.name.replace(/\s+/g, "-").toLowerCase()}.${format}`,
       );
     });
+
+  /**
+   * Reopen a saved plan: its frozen schedule goes on screen with the course it was planned from.
+   *
+   * The conditions form is left alone on purpose: editing the marks and planning again is how a
+   * crew changes a plan, and it makes a new one. This plan keeps the numbers it was saved with,
+   * and its exports render those numbers.
+   */
+  const openSavedPlan = (saved: SavedPlan) => {
+    setPlan(saved.plan);
+    setPlannedWith(saved.inputs.request);
+    setOpenSavedId(saved.id);
+    setRouted(saved.inputs.route);
+    setCourse(
+      saved.inputs.marks.map((mark) => ({
+        name: mark.name,
+        latitude: mark.latitude,
+        longitude: mark.longitude,
+        ...(mark.rounding === "port" || mark.rounding === "starboard"
+          ? { rounding: mark.rounding }
+          : {}),
+      })),
+    );
+    // The course the plan named is the one it is shown against, even if the list has moved on.
+    setConfirmedCourseId(saved.inputs.request.course_id);
+    setSelectedCourseId(saved.inputs.request.course_id);
+    setFitToken((token) => token + 1);
+    setCursor(0);
+    onPlanned();
+  };
 
   // The plan's own clock, its boat and the few readings behind it. All three are derived from the
   // plan and the drawn course, so a scrub is arithmetic: no request, no second copy of the weather.
@@ -1127,6 +1173,17 @@ export function RunPage({
             No plan yet. Plan the leg from Route planning: the schedule, its warnings and the GPX,
             CSV and PDF exports appear here, and nothing is saved until then.
           </p>
+        )}
+
+        {leg === null ? null : (
+          <SavedPlans
+            legId={leg.id}
+            planRequest={plannedWith}
+            openId={openSavedId}
+            units={units}
+            disabled={busy}
+            onOpen={openSavedPlan}
+          />
         )}
       </aside>
 

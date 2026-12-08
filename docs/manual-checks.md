@@ -159,6 +159,25 @@ Load the page on a cold browser and do not open **Route planning**:
 6. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
    titles name SCRUM-709 and SCRUM-842 — no control cites a ticket that is already Done.
 
+## SCRUM-839 — saved plans
+
+Plan the sample course, then with the schedule open in the drawer:
+
+1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the network tab
+   posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
+   fetch `/v1/saved-plans/<id>/gpx` instead of re-posting the plan.
+2. **A second save, unnamed.** Clear the name field and save again: the row is named `Plan <start>`
+   in UTC, and the list is newest first.
+3. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
+   first saved plan: its schedule and totals are the old numbers, its course is the one it was
+   planned from, and its GPX is byte-identical to the file it exported before the edit.
+4. **Rename.** Press **Rename** on a row, press **Rename it**: the name changes and the numbers stay. A name of
+   only spaces is refused with the API's sentence.
+5. **Delete.** Press **Delete**, check the row asks first, then **Delete it**: the row goes, the
+   course list still holds the course it named, and a reload does not bring it back.
+6. **The budget.** Save a plan: it counts against the per-minute planning limit exactly as
+   **Plan** does, and reading a saved plan back does not.
+
 ## SCRUM-817 — the copyable version
 
 Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`. After filing, the
