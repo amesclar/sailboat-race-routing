@@ -222,10 +222,12 @@ footer names — the bar along the bottom of the page, with the steps `Now`, `+2
 planning** closed unless a step says to open it: none of this needs a plan.
 
 **Before you start.** Run `./dev up`, open `http://localhost:5173/` and wait for the chart to paint.
-The map's own tiles come from the fixtures service and can take a minute on the first load: until
-they arrive the chart is blank, and the readout's **Try again** does not fill it — that button
-repeats the readout's own request, not the map's. If the chart is still blank after a minute, note
-how long it took and what the network tab shows failing.
+The chart opens on the NOAA paper chart, drawn from tiles that come over the internet: the first
+load can take a minute while they arrive, and until they do the water is blank. The readout's
+**Try again** does not fill it — that button repeats the readout's own request, not the chart's. If
+the chart is still blank after a minute, note how long it took and which requests the network tab
+shows failing; a machine with no connection can still draw the course with the chart picker's
+**No chart** row, which needs no tiles.
 
 1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
    then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
