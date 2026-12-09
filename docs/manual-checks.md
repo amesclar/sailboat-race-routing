@@ -216,24 +216,42 @@ Weather glyphs line, where a long glyph legend can push it down.
 
 ## SCRUM-738 — the chart's conditions
 
-Load the page on a cold browser and do not open **Route planning**:
+The readout is the panel at the chart's **top right**, under the top bar. It reads the hour the
+footer names — the bar along the bottom of the page, with the steps `Now`, `+2h`, `+4h`, `+6h`,
+`+8h` and `+10h` and the line `Showing now — HH:MM local, at the chart's centre.` Leave **Route
+planning** closed unless a step says to open it: none of this needs a plan.
+
+**Before you start.** Run `./dev up`, open `http://localhost:5173/` and wait for the chart to paint.
+The map's own tiles come from the fixtures service and can take a minute on the first load: until
+they arrive the chart is blank, and the readout's **Try again** does not fill it — that button
+repeats the readout's own request, not the map's. If the chart is still blank after a minute, note
+how long it took and what the network tab shows failing.
 
 1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
    then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
-   many hours old the copy is. None of it needs a plan.
-2. **The hour.** Press `+2h`: the pressed step changes, the footer reads `Showing +2h — HH:MM local`,
-   the panel's title moves two hours on, and the network tab shows one `/v1/conditions` call for that
-   hour. Press it back to `Now` and the panel returns to the hour it opened in.
+   many hours old the copy is. None of it needs a plan. When the readout cannot read, it shows an
+   alert and **Try again** instead of the four rows: write down the sentence it shows.
+2. **The hour.** The title names the clock rounded down to the whole hour plus the step, not the time
+   in the app bar: at 21:23, `Now` reads `Conditions at 21:00` and `+2h` reads `Conditions at 23:00`.
+   Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local, at the chart's
+   centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
+   panel returns to the hour it opened in.
 3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
-   with its own fetch. Then draw the sample course: the place becomes the start mark, and the
-   coordinates are that mark's.
-4. **The values.** Cross-check one row against the same `/v1/conditions` response: the hour nearest
-   the panel's title is the number shown. The waves read `ref. only` and the tide names Friday
-   Harbor and MLLW; the wind and current agree with what the planning form fills in once it fetches.
-5. **A refusal.** Point the page at an API that answers 503, or stop the one it is using: the panel
-   shows the API's sentence in an alert with **Try again**, and no values. Start it again, press
-   **Try again**: the values come back for the same hour, with exactly one more fetch.
-6. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
+   with its own fetch. Then open **Route planning**, press **Start from the sample course**, press
+   **Done**: the place becomes the start mark, and the coordinates are that mark's.
+4. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
+   response for the hour in the title, and compare one row with it: the sample nearest that hour is
+   the number shown, in the unit the settings name. The waves read `ref. only` and the tide names
+   Friday Harbor and MLLW. An alert with no rows means there is nothing to compare yet: record its
+   sentence, press **Try again**, and run this step only when the rows are back.
+5. **A refusal.** Stop the API alone: `docker compose -f compose.yaml -f compose.dev.yaml stop api`.
+   The panel replaces the four rows with an alert that carries the sentence which answered, and
+   **Try again**. Start it again with `docker compose -f compose.yaml -f compose.dev.yaml start api`,
+   press **Try again**: the values come back for the same hour, with exactly one more fetch.
+6. **No overlap.** With the readout showing the four rows, check that it covers none of the
+   **Weather glyphs** box at the top left, the attribution at the bottom right, or the plan timeline
+   at the bottom left. The timeline needs a plan; if you have none, tick this part once one exists.
+7. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
    titles name SCRUM-709 and SCRUM-842 — no control cites a ticket that is already Done.
 
 ## SCRUM-839 — saved plans
