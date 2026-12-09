@@ -742,6 +742,17 @@ Plan a leg, then open the schedule drawer.
 3. **The sheet reads the same on both.** The plan, the schedule and the mark list print; the map
    section either has the picture or the sentence.
 
+## SCRUM-846 — the "already stored" question goes with the course
+
+Import a course the leg already holds, then delete that stored course from **Available courses**.
+
+1. **The question goes.** `This course is already stored` disappears with the course it named. No
+   stale `Delete it` or `Use the stored course` buttons stay on screen.
+2. **The same file imports.** Upload the same `.gpx` again: it is stored without a question, because
+   nothing with those marks is stored any more.
+3. **A different course's question stays.** Import a duplicate of another stored course and delete a
+   third one: the question about the first is still there.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

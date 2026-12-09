@@ -1124,6 +1124,24 @@ it("shows why there are no waves when the grid cell is land", async () => {
       expect(screen.getByTestId("chart-course")).toHaveTextContent("20 marks on the chart");
     });
 
+    it("drops the question when the stored course is deleted (SCRUM-846)", async () => {
+      mockApi(withStored);
+      render(<RunPage planningOpen drawerOpen />);
+
+      await pick();
+      await screen.findByLabelText("This course is already stored");
+
+      const library = screen.getByLabelText("Available courses");
+      fireEvent.click(within(library).getByRole("button", { name: "Delete" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete it" }));
+
+      // The course the question named is gone, so the question goes with it: importing the same
+      // file now stores it instead of asking about a course nobody holds.
+      await waitFor(() =>
+        expect(screen.queryByLabelText("This course is already stored")).toBeNull(),
+      );
+    });
+
     it("stores the file once when the crew says to import it again", async () => {
       const { posted } = mockApi(withStored);
       render(<RunPage planningOpen drawerOpen />);
