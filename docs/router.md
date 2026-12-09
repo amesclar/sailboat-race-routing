@@ -176,6 +176,10 @@ the answer is legal. The routed schedule reaches the plan's GPX and CSV exports 
 (SCRUM-665): `PlanIn.route` makes `/plans`, `/plans/gpx`, `/plans.csv` and `/plans.pdf` solve the legs
 rather than walk the marks, so the screen and the exports are one `Plan` built from one body — the
 solved line in each leg's `points`, the GPX drawing that line, and the `WP01..WPn` labels unchanged.
+Each leg of a routed plan hands its solved line to the page as `points` (SCRUM-921), so the chart
+draws the route the router found rather than a chord between the marks, and the time cursor's boat
+walks that line. A plan that walks the marks carries no points, and the chart draws the chords.
+
 `route_plan` is the same schedule in the evaluator's shape. The router's horizon follows the leg
 (three times it at the sail's own speed) because a 12 NM beat is hours, and a fixed 600 steps would
 refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one. A gridded wind

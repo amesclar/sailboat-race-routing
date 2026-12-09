@@ -19,6 +19,9 @@ the picture on paper. Nothing new is served, and the print is a file the crew sa
 | The marks table | `markRows(course)`: frame, name, five-decimal position, constraint, comment |
 | The plan's numbers | The `Schedule` component itself, so the paper and the screen cannot disagree |
 
+The line is a layer in the canvas, so the sheet carries the line the screen draws — the route the plan
+solved when it has one (SCRUM-921), and the chords between the marks when it does not.
+
 The marks, sail changes and glyphs are DOM markers over the canvas, not layers in it, so the canvas
 alone would print a track on a chart with nothing on it. The capture therefore returns the image plus
 each marker's position as a fraction of the picture's width and height, and the print view draws them

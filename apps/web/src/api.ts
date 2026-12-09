@@ -258,6 +258,11 @@ export type PlannedLeg = {
   arrived_at: string;
   /** This leg's own warnings; the server also repeats them in the plan's flat list. */
   warnings?: string[];
+  /**
+   * The line the router solved for this leg, in order (SCRUM-921). Empty when the plan walked the
+   * marks, so the chart draws the chord it always drew.
+   */
+  points?: SavedTrackPoint[];
 };
 
 export type Plan = {

@@ -32,7 +32,7 @@ import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./valida
 import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, glyphSvg, planGlyphs } from "./weatherGlyphs";
 import type { CaptureChart, SailChange } from "./printing";
-import type { Boat } from "./timeline";
+import { type Boat, trackOf } from "./timeline";
 import { labels, type Position, type Waypoint } from "./waypoints";
 
 const LINE_SOURCE = "course";
@@ -143,13 +143,13 @@ function drawFindings(
   }
 }
 
-function lineFeature(course: Waypoint[]) {
+function lineFeature(track: readonly Position[]) {
   return {
     type: "Feature" as const,
     properties: {},
     geometry: {
       type: "LineString" as const,
-      coordinates: course.map((mark) => [mark.longitude, mark.latitude]),
+      coordinates: track.map((point) => [point.longitude, point.latitude]),
     },
   };
 }
@@ -225,11 +225,11 @@ function trailOf(boat: Boat | null, ribbon: readonly Position[]): Position[] {
  * this runs again on each `style.load` — the initial one and one per chart change — and returns
  * early when the course is already drawn.
  */
-function drawCourse(instance: maplibregl.Map, course: Waypoint[]) {
+function drawCourse(instance: maplibregl.Map, track: readonly Position[]) {
   if (instance.getSource(LINE_SOURCE)) {
     return;
   }
-  instance.addSource(LINE_SOURCE, { type: "geojson", data: lineFeature(course) });
+  instance.addSource(LINE_SOURCE, { type: "geojson", data: lineFeature(track) });
   instance.addLayer({
     id: "course-line",
     type: "line",
@@ -351,6 +351,9 @@ export function CourseMap({
   // owns, reported to React below, so a wheel or a pinch moves them too.
   const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
+  // The line the chart draws (SCRUM-921): the route the plan solved when it has one, and the marks
+  // themselves when it does not. The marks stay where they are either way.
+  const track = useMemo(() => trackOf(course, legs), [course, legs]);
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
   const add = useRef(onAdd);
@@ -369,6 +372,7 @@ export function CourseMap({
   // The mark whose modal was last open, so focus goes back to its marker when the modal closes.
   const lastSelected = useRef<number | null>(null);
   const drawn = useRef(course);
+  const trackNow = useRef<readonly Position[]>(track);
   const overlayIds = useRef(overlays);
   const applied = useRef<string | null>(null);
   const fitter = useRef<CourseFitter | null>(null);
@@ -401,6 +405,7 @@ export function CourseMap({
     placing.current = picking;
     movingIndex.current = moving;
     drawn.current = course;
+    trackNow.current = track;
     overlayIds.current = overlays;
     boatNow.current = boat;
     ribbonNow.current = ribbon;
@@ -524,7 +529,7 @@ export function CourseMap({
       hasDrawn.current = true;
       trace("style.load", { framed: framed.current, marks: drawn.current.length });
       drawOverlays(instance, overlayIds.current);
-      drawCourse(instance, drawn.current);
+      drawCourse(instance, trackNow.current);
       drawFindings(instance, drawn.current, findingsNow.current);
       drawRibbon(instance, trailOf(boatNow.current, ribbonNow.current), ribbonNow.current);
       // A course the page already holds is the reason the chart exists — a reload, or a stored
@@ -767,14 +772,14 @@ export function CourseMap({
     const instance = map.current;
     const source = instance?.getSource(LINE_SOURCE);
     if (source && "setData" in source) {
-      (source as maplibregl.GeoJSONSource).setData(lineFeature(course));
+      (source as maplibregl.GeoJSONSource).setData(lineFeature(track));
     }
     // Before the first style load there is no course source yet; the `style.load` handler draws
     // whatever the refs hold when the chart is ready.
     if (instance?.getSource(LINE_SOURCE)) {
       drawFindings(instance, course, findings);
     }
-  }, [course, findings]);
+  }, [course, track, findings]);
 
   // A row in the check's list flies the chart to its finding. The token is what makes a second
   // click on the same row a fresh reason to move, as the import's fit token does (SCRUM-754).

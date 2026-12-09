@@ -38,10 +38,11 @@ chord between the marks and not a new route. Within a leg the boat is at the sam
 mileage as the fraction of the leg's minutes; the arrow turns to the bearing of the segment it is on,
 so a corner at a mark is visible as the boat crosses it.
 
-A routed plan measures its legs along the route the router solved while the chart draws the marks.
-The walk is clamped at the last mark, so the boat stays on the drawn line rather than running past the
-finish into water the page never drew. The glyphs (`apps/web/src/weatherGlyphs.ts`) make the same
-compromise for the same reason.
+A routed plan carries the line the router solved, leg by leg, and the chart draws that line
+(SCRUM-921). The boat walks it, so it follows the water rather than a chord between the marks. The
+walk is clamped at the last point, so the boat stays on the drawn line rather than running past the
+finish into water the page never drew. The glyphs (`apps/web/src/weatherGlyphs.ts`) still sit at the
+marks, because a leg's sampled reading is the one at its start.
 
 The ribbon behind the boat is the last five sampled readings, drawn as a faint dashed line with a dot
 at each sample, joined to the boat. It is there so the trend along the leg is visible while the

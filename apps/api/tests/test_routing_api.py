@@ -468,3 +468,22 @@ def test_a_search_that_hits_its_limit_is_a_422_naming_the_limit(client: TestClie
     )
     assert over_budget.status_code == 422
     assert "48 h" in over_budget.text
+
+
+def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
+    """The page draws the route, so the plan hands it the points (SCRUM-921)."""
+    leg_id, boat, polars, course = _setup(client)
+    body = _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"], route=True)
+
+    routed = client.post(f"/v1/legs/{leg_id}/plans", json=body)
+    assert routed.status_code == 200, routed.text
+    points = routed.json()["legs"][0]["points"]
+    assert len(points) > 2
+    assert points[0]["latitude"] == pytest.approx(MARK_START["latitude"], abs=1e-6)
+    assert points[-1]["longitude"] == pytest.approx(MARK_FINISH["longitude"], abs=1e-6)
+    assert all(point["arrived_at"] for point in points)
+
+    # A plan that walks the marks has no line of its own: the chart draws the chord.
+    chorded = client.post(f"/v1/legs/{leg_id}/plans", json={**body, "route": False})
+    assert chorded.status_code == 200, chorded.text
+    assert chorded.json()["legs"][0]["points"] == []
