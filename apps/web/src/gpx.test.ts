@@ -1,8 +1,9 @@
-// The GPX import, measured against the five committed fixtures and the refusals the contract names.
+// The GPX import, measured against the six committed fixtures and the refusals the contract names.
 //
 // The fixtures are imported verbatim (`?raw`), so a test parses exactly the bytes whose checksums
 // are recorded in apps/web/src/fixtures/gpx/README.md.
 
+import rtcDay1 from "./fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx?raw";
 import emptyTrack from "./fixtures/gpx/empty-track.gpx?raw";
 import marksOnly from "./fixtures/gpx/marks-only-wpt.gpx?raw";
 import plannerExport from "./fixtures/gpx/planner-export-sample-course.gpx?raw";
@@ -13,6 +14,7 @@ import { GpxImportError, MAX_GPX_BYTES, MAX_IMPORT_MARKS, parseCourseGpx } from 
 import { sampleCourse } from "./waypoints";
 
 const FIXTURES = {
+  "2026-RTC-NOR-SI-course-day1.gpx": rtcDay1,
   "round-whidbey-2026-navionics-rte.gpx": roundWhidbey,
   "planner-export-sample-course.gpx": plannerExport,
   "plotter-track-multi-segment.gpx": plotterTrack,
@@ -134,6 +136,70 @@ describe("a mark list", () => {
     expect(imported.waypoints[3]?.name).toBe("Southern tip of Blake Island");
     expect(imported.waypoints[3]?.note).toBe("shortened-course finish");
     expect(imported.waypoints[1]?.note).toBeUndefined();
+  });
+});
+
+describe("a rounding side the note names", () => {
+  it("reads it from the Round the County course and leaves the line marks plain", () => {
+    const imported = parseCourseGpx(fixture("2026-RTC-NOR-SI-course-day1.gpx"));
+
+    expect(imported.shape).toBe("route");
+    expect(imported.waypoints).toHaveLength(12);
+    expect(imported.waypoints.filter((mark) => mark.rounding === "starboard")).toHaveLength(10);
+    expect(imported.waypoints[0]?.name).toBe("Start - Lydia Shoal");
+    expect(imported.waypoints[0]?.rounding).toBeUndefined();
+    expect(imported.waypoints[11]?.name).toBe("Finish - Mosquito Pass");
+    expect(imported.waypoints[11]?.rounding).toBeUndefined();
+    // The short-course line names its side after the sentence that introduces it.
+    expect(imported.waypoints[8]?.name).toBe("Iceberg Point");
+    expect(imported.waypoints[8]?.rounding).toBe("starboard");
+    expect(imported.warnings).toEqual([
+      "10 marks took their rounding side from their note; check them on the chart",
+    ]);
+  });
+
+  it("reads port and starboard from a mark list, and says how many", () => {
+    const imported = parseCourseGpx(fixture("marks-only-wpt.gpx"));
+
+    expect(imported.waypoints[0]?.rounding).toBe("port");
+    expect(imported.waypoints[1]?.rounding).toBeUndefined();
+    expect(imported.waypoints[2]?.rounding).toBe("starboard");
+    expect(imported.warnings).toContain(
+      "2 marks took their rounding side from their note; check them on the chart",
+    );
+  });
+
+  it("reads it from a track point's description too", () => {
+    const imported = parseCourseGpx(fixture("plotter-track-multi-segment.gpx"));
+
+    expect(imported.waypoints[0]?.rounding).toBe("port");
+    expect(imported.waypoints[7]?.rounding).toBe("starboard");
+  });
+
+  it("sets no side when the note names both, and names the mark", () => {
+    const imported = parseCourseGpx(
+      course(
+        point(47.2, -122.4, "<name>A</name><cmt>leave it to port or to starboard</cmt>") +
+          point(47.3, -122.5, "<name>B</name>"),
+      ),
+    );
+
+    expect(imported.waypoints[0]?.rounding).toBeUndefined();
+    expect(imported.warnings).toContain(
+      "1 mark names both port and starboard, so no rounding side was set: WP01",
+    );
+  });
+
+  it("takes no side from a note that only mentions the word", () => {
+    const imported = parseCourseGpx(
+      course(
+        point(47.2, -122.4, "<name>A</name><cmt>tide rips here; the starboard side is shallow</cmt>") +
+          point(47.3, -122.5, "<name>B</name>"),
+      ),
+    );
+
+    expect(imported.waypoints[0]?.rounding).toBeUndefined();
+    expect(imported.warnings).toEqual([]);
   });
 });
 

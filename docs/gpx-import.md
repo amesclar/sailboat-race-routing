@@ -10,11 +10,12 @@ beside them.
 
 ## What the files actually contain
 
-Five files, of which two are real output and three were written for the shape they exercise. The
-last column is the rule it forced.
+Six files: the crew's own export, this planner's own export, one course built from a NOR/SI table,
+and three written for the shape they exercise. The last column is the rule it forced.
 
 | File | Shape | Points | Per-point elements | Names | What it forces |
 | --- | --- | --- | --- | --- | --- |
+| `2026-RTC-NOR-SI-course-day1.gpx` (built from a supplied NOR/SI table) | one `<rte>` of `rtept` | 12 | `name`, `cmt` | `Start - Lydia Shoal`, `Blakely Island`, … | a note that names the side to leave a mark on, which the import reads as a constraint (SCRUM-895) |
 | `round-whidbey-2026-navionics-rte.gpx` (the crew's own export) | one `<rte>` of `rtept` | 20 | `name` only | `WP1aba039c-001` … `-020`, 14 characters, numeric suffix out of order | the document order is the only order; no elevation and no timestamps; a `<time>` inside `<rte>` is not in GPX 1.1, so a schema check would refuse the crew's own file |
 | `planner-export-sample-course.gpx` (written by this repository's exporter) | `<wpt>` and `<trk>` in one file | 3 + 3 | `name`, `desc` | `WP01` with `<desc>Start</desc>` | both shapes at once: the waypoints are the marks, and the label is not the name |
 | `plotter-track-multi-segment.gpx` (invented) | one `<trk>`, two `<trkseg>` | 12, one position repeated | `ele`, `time`, `name`, `cmt`, `desc`, `sym` | `Start`, `Bøje 3`, `Finish`, the rest unnamed | segments concatenate; elevation and time have no place in a course; a description on an unnamed track point is a note |
@@ -110,13 +111,23 @@ Every one of them imports nothing — the course is replaced only by a file that
 A malformed file is never half-imported and a warning is never a refusal: joined segments, dropped
 duplicates, a truncated note and a substituted name are reported, not rejected.
 
-### 7. A note is carried, not yet obeyed
+### 7. A note is carried, and the side it names is obeyed
 
 Round Whidbey carries no comment on any point, so the import must not assume one; when one is
-there, rule 3 keeps it. What the note is *for* is being built separately: [SCRUM-758](https://nehes.atlassian.net/browse/SCRUM-758)
-captures and shows it, and [SCRUM-759](https://nehes.atlassian.net/browse/SCRUM-759) makes a mark's
-rounding side constrain the isochrone route, because `app/routing.py` ignores rounding sides today
-and a "leave to port" that changes no route is decoration.
+there, rule 3 keeps it, and [SCRUM-758](https://nehes.atlassian.net/browse/SCRUM-758) shows and edits
+it.
+
+A note is prose, so only a phrase that reads as an instruction sets a constraint (SCRUM-895): the
+words `to port` or `to starboard`, or `port rounding` / `starboard rounding`, anywhere in the note.
+"Keep to starboard", "leave Kellett Ledge to port" and "starboard rounding" all set that mark's
+rounding side; "the starboard side is shallow" does not, because nothing says to leave the mark that
+way. A note that names both sides is ambiguous, so it sets none and the warning names the mark. The
+note is never removed or rewritten: it stays the mark's comment as well.
+
+The constraint is stored, so the mark is a square with a P or S badge and a course saved from the
+chart keeps it. It does not yet change the route: `app/routing.py` ignores rounding sides, and
+[SCRUM-759](https://nehes.atlassian.net/browse/SCRUM-759) is where "leave to port" starts to steer,
+because a constraint that changes no route is decoration.
 
 ## What the import does (SCRUM-736)
 
@@ -129,7 +140,8 @@ it had to accept on the way: joined segments, dropped repeats, text cut to a col
 does everything above: the precedence, the segment joins, the 3 m collapse, the naming table, the
 limits and every refusal. A refused file changes nothing on the map, and names the line the parser
 stopped on or the point whose position is wrong. A note the file carried is kept on the mark
-(`Waypoint.note`); showing and editing it is SCRUM-758.
+(`Waypoint.note`), and the side it names becomes the mark's constraint; showing and editing the note
+is SCRUM-758.
 
 An import is stored, not only drawn: the file becomes a **Verified course** on the leg with
 `Imported from <file name>` as its provenance, so it appears in the planning modal's **Available
@@ -153,8 +165,9 @@ holds the course, the import writes nothing and asks — **Use the stored course
 it again** stores the file as a second course. Deleting is the leg list's job and merging two courses
 is not offered: the question only stops a duplicate being created by accident.
 
-A file almost never says which side a mark is left on, so an import carries no constraint and every
-mark arrives as a plain rounding. The chart is where that changes: clicking a marker opens its modal
+A plotter's file usually says nothing about which side a mark is left on, and a mark whose note names
+no side arrives as a plain rounding. Where the note does name one, section 7 reads it. The chart is
+where a crew changes either: clicking a marker opens its modal
 (SCRUM-745, SCRUM-819) and its **Course routing constraint** — round it, keep to port, keep to
 starboard — is a value in a closed set, stored on the mark and read by the planner. The crew's own
 words about the same mark go in the modal's **Comments**, which nothing but a person reads. That split
@@ -207,7 +220,7 @@ waiting twice, and asking nothing of an empty course. The map itself is not inst
 so the other half is a browser check: import a course an ocean from Puget Sound on a cold page and
 the chart ends on the course.
 
-The tests are the five fixtures read verbatim, the naming cases, the collapse and the kept
+The tests are the six fixtures read verbatim, the naming cases, the collapse and the kept
 non-consecutive repeat, each refusal above, the planner's own export read back to the same three
 marks in the same order and positions with the names `Start`, `Peapod Rocks` and `Finish`, the
 bounds above (`apps/web/src/waypoints.test.ts`), and the control's two modes

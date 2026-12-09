@@ -8,21 +8,24 @@ competitors. The decision they support is [docs/gpx-import.md](../../../../../do
 
 | File | Provenance | What it exercises |
 | --- | --- | --- |
+| `2026-RTC-NOR-SI-course-day1.gpx` | Built by this project on 2026-12-09 from a condensed NOR/SI reference table the owner supplied: start off Lydia Shoal, the landmarks to leave to starboard, the Iceberg Point short-course line, finish off Mosquito Pass. The positions are reference and charted points, not race-day buoy or committee-boat positions, and the file is not an organiser's published document. | A route of 12 `rtept` whose `<cmt>` names a rounding side in prose: ten marks say keep to starboard, and the start and finish say neither. |
 | `round-whidbey-2026-navionics-rte.gpx` | The crew's own export of the 2026 Round Whidbey course, made in the Navionics Boating App and attached to epic SCRUM-741 on 2026-12-07 (attachment 10110). Kept verbatim. | A route of 20 `rtept` with names only: no elevation, no timestamps, names whose numeric suffix is out of order, and a `<time>` inside `<rte>` that GPX 1.1 does not define. |
 | `planner-export-sample-course.gpx` | Written by this repository's own exporter, `app.exports.gpx_document`, at commit `ab42a42`: the sample three-mark course off Tacoma, the generic J/120 seed polar, one vector of 205° / 12 kn wind and 14° / 0.58 kn current from 2026-11-07T16:00Z, a 2 % sail-change margin. Kept verbatim. | Both `<wpt>` and `<trk>` in one file, and a label in `<name>` with the readable mark name in `<desc>`. |
 | `plotter-track-multi-segment.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A `<trk>` with two `<trkseg>`s, elevation and timestamps on every point, a comment, a non-ASCII name, and one position written twice. |
 | `marks-only-wpt.gpx` | **Invented** for SCRUM-747, modelled on the shape a NOR mark list takes when only the marks are exported. Not a recording of any race. | Waypoints and nothing else, with the rounding instructions in `<cmt>` and one in `<desc>`. |
 | `empty-track.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A well-formed GPX with no course in it, which is what a device writes when the log never started. |
 
-The two real files are the crew's own and this repository's own output; neither is an organiser's
-published document, and no licence beyond that is claimed for them. The three invented files exist
-because a second real track log was not available; they carry "NOT a real recording" in their own
-descriptions so a reader of the file cannot mistake one.
+The crew's own file and this repository's own output are real. The Round the County course is built
+from a table the owner supplied, so it is neither an export nor an organiser's published document.
+The three invented files exist because a second real track log was not available; they carry "NOT a
+real recording" in their own descriptions so a reader of the file cannot mistake one. No licence
+beyond that is claimed for any of them.
 
 ## Checksums
 
 | File | SHA-256 |
 | --- | --- |
+| `2026-RTC-NOR-SI-course-day1.gpx` | `69a34f434ab8b701870d9e3d83aa6cb31219a87189794831ab9382c80e7546af` |
 | `round-whidbey-2026-navionics-rte.gpx` | `c5b7b169421ebb27e07560d4c76324487c4969b3f2455ec8a70879ee425f95b8` |
 | `planner-export-sample-course.gpx` | `c931da164a2f3689bc5a4216093ea88a0701a07bff0da4587c280102294141d8` |
 | `plotter-track-multi-segment.gpx` | `ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95` |
@@ -33,6 +36,7 @@ Check them from the repository root with:
 
 ```sh
 cd apps/web/src/fixtures/gpx && sha256sum --check <<'SUMS'
+69a34f434ab8b701870d9e3d83aa6cb31219a87189794831ab9382c80e7546af  2026-RTC-NOR-SI-course-day1.gpx
 c5b7b169421ebb27e07560d4c76324487c4969b3f2455ec8a70879ee425f95b8  round-whidbey-2026-navionics-rte.gpx
 c931da164a2f3689bc5a4216093ea88a0701a07bff0da4587c280102294141d8  planner-export-sample-course.gpx
 ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95  plotter-track-multi-segment.gpx
@@ -48,6 +52,7 @@ waypoints, then track; consecutive points within 3 m collapsed).
 
 | File | Shape read | Points | Points kept | Notes kept |
 | --- | --- | --- | --- | --- |
+| `2026-RTC-NOR-SI-course-day1.gpx` | `<rte>` | 12 | 12 | 12 |
 | `round-whidbey-2026-navionics-rte.gpx` | `<rte>` | 20 | 20 | 0 |
 | `planner-export-sample-course.gpx` | `<wpt>` | 3 | 3 | 0 |
 | `plotter-track-multi-segment.gpx` | `<trk>`, 2 segments | 12 | 11 | 2 |
