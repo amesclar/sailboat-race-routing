@@ -513,7 +513,10 @@ container's port from its own tree, so the page that loads is not the one the co
 compose's `port is already allocated` is the only sign of it (SCRUM-831). `./dev down` stops both
 file sets, because the dev overlay's web is `web-dev`: a down that loaded `compose.yaml` alone left
 that container running, held the network and the port, and the next `./dev up` stopped at the guard
-(SCRUM-900). The API creates the folder its
+(SCRUM-900). Because the page is the checkout, a merge reaches it only after a pull and a restart, and
+the footer is the only sign of which build is on screen: `./dev reset` does both and compares the
+running API's `/health` answer with `HEAD`, so a round cannot run on a page older than the branch it
+names (SCRUM-923). The API creates the folder its
 SQLite URL names (`./data/app.db`): SQLite creates the file and not the directory, so a fresh
 checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
 an image, which is why it is the slow one. Every compose stack mounts the checkout read-only at

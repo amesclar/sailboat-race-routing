@@ -779,6 +779,16 @@ Open the page on a cold load, then open Route planning with a saved race.
 4. **A clean course plans.** Replace it with a course the check passes and press once: the
    schedule appears, and `Plan the route` is the only button that started it.
 
+## SCRUM-923 — one reset, and the build it serves
+
+1. **It names both lines.** With the stack running and a merge behind `develop`, run `./dev reset`.
+   It pulls, restarts and ends with `checkout:` and `served:` on the same hash. The page's footer
+   shows that hash too.
+2. **A dirty tree stops it.** Change one tracked file and run it again: it prints the changed files
+   and exits before it switches or pulls, so the change is still there.
+3. **A stale page cannot pass.** If the API serves another commit, the command ends non-zero and
+   says which one it found.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

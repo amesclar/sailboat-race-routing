@@ -11,6 +11,7 @@
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
 #   ./dev deploy   build this commit and deploy it to the development Cloud Run service
+#   ./dev reset    pull develop and restart, and name the build the page serves
 #   ./dev down     stop the stack
 #
 # Only `./dev stack` needs a rebuild when the source changes; the others reload.
@@ -89,6 +90,7 @@ usage: ./dev <command>
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
 	deploy   build this commit and deploy it to the development Cloud Run service
+	reset    pull develop, restart the API and Vite, and name the build they serve
 	down     stop everything this repository started
 
 The quickest loop is the first two, in two terminals: no build, no container, reload on save.
@@ -258,6 +260,36 @@ deploy() {
 	printf '\n%s is serving %s-%s\n' "$url" "$version" "$sha"
 }
 
+# The page is the checkout, so a merge reaches it only after a pull and a restart: a restart without
+# the pull serves the commit the build baked, and the round runs on a build nobody named. One command
+# does both and then says whether the two agree (SCRUM-923).
+reset() {
+	# A reset may not throw away work: a change in the tree is the operator's, not the loop's.
+	if [ -n "$(git status --porcelain)" ]; then
+		echo "dev reset: the tree has uncommitted changes; commit or stash them first" >&2
+		git status --short >&2
+		exit 1
+	fi
+	git switch develop
+	git pull --ff-only
+	$overlay down --remove-orphans
+	docker compose down --remove-orphans
+	stamp
+	want=$(git rev-parse --short HEAD)
+	$overlay up -d --build --wait api web-dev
+	# /health asks the running API which commit it sees, so this is the container's answer and not
+	# the stamp this shell computed.
+	served=$(curl -fsS http://127.0.0.1:8000/health | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')
+	printf '\ncheckout: %s\nserved:   %s\n' "$want" "$served"
+	case "$served" in
+	*"-$want") printf 'dev reset: the page on http://localhost:5173/ is %s\n' "$want" ;;
+	*)
+		echo "dev reset: the API serves $served, not $want, so the page is not this checkout" >&2
+		exit 1
+		;;
+	esac
+}
+
 case "${1:-}" in
 	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web)
@@ -273,6 +305,7 @@ case "${1:-}" in
 	verify) verify ;;
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
+	reset) reset ;;
 	stack) stamp; exec docker compose up -d --build --wait ;;
 	release) release ;;
 	deploy) deploy ;;
