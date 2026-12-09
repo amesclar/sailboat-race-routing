@@ -697,6 +697,16 @@ then press `Check` at the chart's upper left.
    waypoint, its position and the code. The row's own text does not change.
 5. **The chart still agrees.** A click on a row flies to its marker, as before.
 
+## SCRUM-847 — the mark modal ends with the position
+
+Click a mark on the chart.
+
+1. **The order.** Name, then Course routing constraint, then Comments, then Latitude and Longitude
+   side by side. The position is last, not between the constraint and the comment.
+2. **Nothing moved into hiding.** Both position fields still show the mark's numbers, and Save still
+   writes a changed latitude.
+3. **The symbol key stays at the top**, under the heading.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
