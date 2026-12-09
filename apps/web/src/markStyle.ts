@@ -1,5 +1,5 @@
 // The mark's shape and colour as classes, in one place: the chart's markers (SCRUM-819) and the key
-// the mark's modal shows (SCRUM-883) read the same two tables, so a square in the key is the square
+// the mark's modal shows (SCRUM-883) read the same two tables, so a diamond in the key is the diamond
 // on the water.
 
 import type { SymbolShape, SymbolTone } from "./markSymbol";

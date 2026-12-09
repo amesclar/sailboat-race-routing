@@ -126,7 +126,7 @@ rounding side; "the starboard side is shallow" does not, because nothing says to
 way. A note that names both sides is ambiguous, so it sets none and the warning names the mark. The
 note is never removed or rewritten: it stays the mark's comment as well.
 
-The constraint is stored, so the mark is a square with a P or S badge and a course saved from the
+The constraint is stored, so the mark is a diamond with a P or S badge and a course saved from the
 chart keeps it. It also steers the route from
 [SCRUM-759](https://nehes.atlassian.net/browse/SCRUM-759): the plan passes a stated mark on that side
 rather than through it ([router.md](router.md)), so a "leave to port" in the file changes the line.
@@ -181,8 +181,8 @@ to click. What replaces it is the import's own confirmation in a `role="status"`
 from the route; the file's 3 track points were ignored." — read while the modal is still open, and
 the numbered markers on the fitted course. A mark's name is in the modal its marker opens (SCRUM-745),
 and the marker's shape says what it carries before it is opened (SCRUM-819): a circle is a plain mark,
-a square is a routing constraint in that side's colour with a P or S badge, and an amber diamond is a
-comment. A mark with both reads as constrained — the constraint is what the planner acts on — and the
+a diamond is a routing constraint in that side's colour with a P or S badge, and an amber square is a
+comment (the shapes were swapped in SCRUM-912). A mark with both reads as constrained — the constraint is what the planner acts on — and the
 comment is still in the modal. The chart carries no key of those three shapes (SCRUM-883): the modal
 that opens a mark names them, under the line saying what that mark reads as, because a crew reads the
 key when it is changing one and not before.

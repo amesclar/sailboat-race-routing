@@ -15,7 +15,7 @@ import { SymbolKey } from "./SymbolKey";
 import type { Waypoint } from "./waypoints";
 
 const SIDES: { value: string; label: string }[] = [
-  { value: "none", label: "Round it (no side)" },
+  { value: "none", label: "Rounding (either side)" },
   { value: "port", label: "Keep to port" },
   { value: "starboard", label: "Keep to starboard" },
 ];
@@ -52,7 +52,7 @@ export function MarkModal({
   const [confirming, setConfirming] = useState(false);
 
   // The symbol the drafts would give this mark, so the precedence rule is visible while it is set:
-  // a crew that adds a note to a constrained mark sees it stay a square.
+  // a crew that adds a note to a constrained mark sees it stay a diamond.
   const symbol = markSymbol({
     ...waypoint,
     rounding: side === "none" ? undefined : (side as Waypoint["rounding"]),
@@ -130,6 +130,25 @@ export function MarkModal({
           />
         </label>
 
+        {/* The two fields a crew changes most sit straight under the name (SCRUM-912): the
+            constraint decides the mark's shape and the router's leg, so it comes before the
+            position, which is usually only read. */}
+        <label className="flex flex-col gap-1 text-muted">
+          Course routing constraint
+          <select
+            aria-label={`Course routing constraint for ${frame}`}
+            className="rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-ink"
+            value={side}
+            onChange={(event) => setSide(event.target.value)}
+          >
+            {SIDES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <div className="flex gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-muted">
             Latitude
@@ -154,22 +173,6 @@ export function MarkModal({
             />
           </label>
         </div>
-
-        <label className="flex flex-col gap-1 text-muted">
-          Course routing constraint
-          <select
-            aria-label={`Course routing constraint for ${frame}`}
-            className="rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-ink"
-            value={side}
-            onChange={(event) => setSide(event.target.value)}
-          >
-            {SIDES.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
 
         <label className="flex flex-col gap-1 text-muted">
           Comments (yours alone, not read by the planner)

@@ -21,7 +21,7 @@ export function SymbolKey() {
         <li key={entry.tone} className="inline-flex items-center gap-[0.25rem]">
           <span
             aria-hidden="true"
-            className={`inline-block h-[0.6rem] w-[0.6rem] border ${SHAPE_CLASS[entry.shape]} ${TONE_CLASS[entry.tone]}`}
+            className={`inline-block h-[0.7rem] w-[0.7rem] border-2 ${SHAPE_CLASS[entry.shape]} ${TONE_CLASS[entry.tone]}`}
           />
           {entry.label}
         </li>
