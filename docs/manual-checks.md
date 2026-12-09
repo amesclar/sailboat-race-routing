@@ -297,6 +297,34 @@ Open **Route planning** with the chart on screen; none of this needs a plan.
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
 
+## SCRUM-759 — the rounding side steers the route
+
+Plan a leg whose course has three or more marks. Open a middle mark on the chart, set **Course
+routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
+
+1. **The line passes the mark.** It bends a few tens of metres off the mark rather than running
+   through it, and it goes by on the side the constraint asks for: the mark sits on the boat's port
+   side as it passes. The first leg ends and the second leg starts at that point. The schedule's
+   warnings carry `<mark> must be left to port: the route rounds it 0.02 NM off the mark on that
+   side, so the line passes it rather than through it`. (SCRUM-759)
+2. **The other side.** Set the same mark to **Keep to starboard** and plan again: the line passes the
+   mark on the other side, and the warning says starboard. Plan again with the first constraint and
+   the line comes back: the same inputs give the same route.
+3. **A mark with no side.** Leave another mark at no statement: the warnings say `no rounding side is
+   recorded for …, so the route was not checked against them` and nothing claims that mark was passed
+   on either side. A course with no side anywhere says nothing about rounding.
+4. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
+   `wrong_rounding_side` and no `mark_not_rounded` row for the constrained mark, and no red stretch
+   at it. A route drawn by hand through the mark still reports it, so the check is not silent.
+5. **The saved run.** Read the run in the network tab or in **Saved plans**: `pins.route.roundings`
+   names the mark, its side and the point it was rounded at.
+6. **The export and the print.** The GPX, the CSV and the printed picture carry the same line, bent at
+   the same point. The start and the finish mark are not bent round: a side stated for either appears
+   as a warning and as the check's own finding.
+
+Only the line's look and where the bend sits are browser facts; the geometry, the warnings and the pins
+are covered by `apps/api/tests/test_routing.py` and `apps/api/tests/test_routing_api.py`.
+
 ## SCRUM-839 — saved plans
 
 Plan the sample course, then with the schedule open in the drawer:

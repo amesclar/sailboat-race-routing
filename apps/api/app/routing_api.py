@@ -90,6 +90,15 @@ def _route_pins(result: RoutedCourse, inputs: dict[str, object]) -> dict[str, ob
         "distance_nm": result.distance_nm,
         "duration_seconds": result.duration_seconds,
         "arrived_at": format_time(result.arrived_at),
+        "roundings": [
+            {
+                "name": rounding.name,
+                "side": rounding.side,
+                "latitude": rounding.latitude,
+                "longitude": rounding.longitude,
+            }
+            for rounding in result.roundings
+        ],
         "legs": [
             {
                 "index": leg.index,
@@ -222,6 +231,9 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             # The recorded depth grid with this boat's draft applied; no draft on file means the
             # route says depth was not checked rather than guessing one (SCRUM-845).
             depth=depth_mask.load(get_settings().depth_mask_file, draft_m=boat.draft_m),
+            # The sides the course states, mark by mark: a mark the SI names a side for is rounded,
+            # not crossed, so the line is one the route check can pass (SCRUM-759).
+            rounding=tuple(mark.rounding for mark in course.marks),
             course_kind=course.kind,
             conditions_note=_conditions_note(payload.conditions_source, posted is not None),
         )

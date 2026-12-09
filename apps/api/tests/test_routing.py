@@ -14,9 +14,18 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.constraints import RoundMark, check
 from app.evaluate import DEFAULT_RULES, Conditions
 from app.polars import PolarTable
-from app.routing import HeldField, Route, SeriesField, route, route_course, route_plan
+from app.routing import (
+    ROUNDING_GAP_NM,
+    HeldField,
+    Route,
+    SeriesField,
+    route,
+    route_course,
+    route_plan,
+)
 from app.weather import CurrentSample, WindSample, conditions_series
 
 START_AT = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
@@ -648,3 +657,201 @@ def test_an_unverified_course_and_fetched_conditions_are_named_on_the_course() -
 
     assert any("the course is official" in warning for warning in result.warnings)
     assert "conditions: fetched from Open-Meteo HRRR" in result.warnings
+
+
+# --- rounding sides (SCRUM-759) --------------------------------------------------------------
+
+# A course that bends at its middle mark: two miles east, then a mile north. The bend is what gives
+# the mark a side to be passed on, and it is the geometry a windward mark leaves.
+NORTH = ("North", 48.02, -121.975)
+BENT = [START, MIDDLE, NORTH]
+
+
+def _gate_offsets(index: int, sides: list[str | None]) -> tuple[float, float]:
+    """The point the route rounded `BENT[index]` at, in northing and easting from the start."""
+    result = route_course(
+        BENT, FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT, rounding=sides
+    )
+    rounding = next(item for item in result.roundings if item.name == BENT[index][0])
+    return _offsets(rounding.latitude, rounding.longitude)
+
+
+def test_a_mark_left_to_port_is_rounded_on_its_port_side() -> None:
+    """The line passes the mark rather than through it, with the mark on the boat's left."""
+    result = route_course(
+        BENT,
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        rounding=[None, "port", None],
+    )
+
+    assert [(rounding.name, rounding.side) for rounding in result.roundings] == [("Middle", "port")]
+    # Half the gap south and half east of the mark: square to the north-east the boat travels, and
+    # on the right of it, which leaves the mark to port.
+    half = ROUNDING_GAP_NM / math.sqrt(2.0)
+    mark_north, mark_east = _offsets(MIDDLE[1], MIDDLE[2])
+    northing, easting = _offsets(result.roundings[0].latitude, result.roundings[0].longitude)
+    assert northing == pytest.approx(mark_north - half, abs=1e-6)
+    assert easting == pytest.approx(mark_east + half, abs=1e-6)
+    # Both legs meeting there end at that point: the trace passes it, it does not cross it.
+    assert result.legs[0].points[-1].latitude == pytest.approx(result.roundings[0].latitude)
+    assert result.legs[1].points[0].latitude == pytest.approx(result.roundings[0].latitude)
+    assert result.legs[0].points[-1].latitude != pytest.approx(MIDDLE[1], abs=1e-6)
+
+
+def test_a_mark_left_to_starboard_passes_it_the_other_way() -> None:
+    """The same course with the other side: the line is bent to the other side of the mark."""
+    half = ROUNDING_GAP_NM / math.sqrt(2.0)
+    mark_north, mark_east = _offsets(MIDDLE[1], MIDDLE[2])
+    northing, easting = _gate_offsets(1, [None, "starboard", None])
+
+    assert northing == pytest.approx(mark_north + half, abs=1e-6)
+    assert easting == pytest.approx(mark_east - half, abs=1e-6)
+
+
+def test_the_route_check_agrees_with_the_rounded_route() -> None:
+    """Acceptance: the route and the check agree about every constrained mark's side."""
+    for side in ("port", "starboard"):
+        result = route_course(
+            BENT,
+            FLAT,
+            HeldField(CALM),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            rounding=[None, side, None],
+        )
+        positions = [
+            (point.latitude, point.longitude) for leg in result.legs for point in leg.points
+        ]
+        marks = tuple(
+            RoundMark(name=name, position=(latitude, longitude), rounding=given)
+            for (name, latitude, longitude), given in zip(BENT, [None, side, None], strict=True)
+        )
+        validation = check(positions, obstacles=None, marks=marks)
+
+        codes = [finding.code for finding in validation.findings]
+        assert "wrong_rounding_side" not in codes, side
+        assert "mark_not_rounded" not in codes, side
+
+
+def test_a_course_with_no_stated_side_plans_as_it_did() -> None:
+    """No side given is no constraint: the legs still end on their marks and nothing is claimed."""
+    result = route_course(BENT, FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT)
+
+    assert result.roundings == ()
+    assert result.legs[0].points[-1].latitude == pytest.approx(MIDDLE[1], abs=1e-6)
+    assert not any("rounding" in warning for warning in result.plan.warnings)
+
+
+def test_a_course_with_one_stated_side_names_the_marks_it_could_not_check() -> None:
+    """The marks with no side are named in the route check's own words, not assumed either way."""
+    plan = route_plan(
+        BENT,
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        rounding=[None, "port", None],
+    )
+
+    warning = next(item for item in plan.warnings if "no rounding side is recorded" in item)
+    assert warning.startswith("no rounding side is recorded for Start, North, ")
+    assert warning.endswith("so the route was not checked against them")
+    assert any("Middle must be left to port" in item for item in plan.warnings)
+
+
+def test_a_side_on_the_first_or_last_mark_is_reported_rather_than_sailed() -> None:
+    """A route begins and ends on those marks, so a side there is the check's finding, not ours."""
+    result = route_course(
+        BENT,
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        rounding=["port", None, "starboard"],
+    )
+
+    assert result.roundings == ()
+    assert result.legs[0].points[-1].latitude == pytest.approx(MIDDLE[1], abs=1e-6)
+    assert any("'Start' is not sailed" in item for item in result.warnings)
+    assert any("'North' is not sailed" in item for item in result.warnings)
+
+
+def test_the_same_sides_give_the_same_route() -> None:
+    """Determinism is unchanged by the constraint: one answer, twice, point for point."""
+    sides = [None, "starboard", None]
+    first = route_course(
+        BENT, FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT, rounding=sides
+    )
+    second = route_course(
+        BENT, FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT, rounding=sides
+    )
+
+    assert [leg.points for leg in first.legs] == [leg.points for leg in second.legs]
+    assert first.arrived_at == second.arrived_at
+
+
+def test_a_course_dead_straight_through_a_mark_passes_it_on_the_stated_side() -> None:
+    """A gate the SI says to pass on one side has no bend to follow, so the line is offset."""
+    result = route_course(
+        [START, MIDDLE, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        rounding=[None, "port", None],
+    )
+
+    mark_north, mark_east = _offsets(MIDDLE[1], MIDDLE[2])
+    northing, easting = _offsets(result.roundings[0].latitude, result.roundings[0].longitude)
+    # Due east, so the right of the boat is south: the mark is left to port by passing south of it.
+    assert northing == pytest.approx(mark_north - ROUNDING_GAP_NM, abs=1e-6)
+    assert easting == pytest.approx(mark_east, abs=1e-6)
+
+
+def test_a_mark_repeated_on_the_course_still_gives_its_side_a_direction() -> None:
+    """Two marks at one position have no heading between them; the side comes from the next leg."""
+    result = route_course(
+        [START, START, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        rounding=[None, "port", None],
+    )
+
+    assert [(rounding.name, rounding.side) for rounding in result.roundings] == [("Start", "port")]
+    assert result.legs[-1].points[-1].longitude == pytest.approx(FINISH[2])
+
+
+def test_a_course_that_reverses_at_a_mark_uses_the_leg_it_arrived_on() -> None:
+    """A 180° turn has no bisector, so the direction the boat arrives on is the one that counts."""
+    back = ("Back", 48.0, -122.05)
+    result = route_course(
+        [START, MIDDLE, back],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        rounding=[None, "starboard", None],
+    )
+
+    mark_north, _ = _offsets(MIDDLE[1], MIDDLE[2])
+    northing, _ = _offsets(result.roundings[0].latitude, result.roundings[0].longitude)
+    # Arriving due east, the boat passes north of the mark, which leaves the mark to starboard.
+    assert northing == pytest.approx(mark_north + ROUNDING_GAP_NM, abs=1e-6)
+
+
+def test_a_rounding_list_belongs_to_one_mark_each() -> None:
+    """A side that names no mark is refused by name rather than applied to the wrong one."""
+    with pytest.raises(ValueError, match="rounding has 2 entries for 3 marks"):
+        route_course(
+            BENT,
+            FLAT,
+            HeldField(CALM),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            rounding=["port", None],
+        )

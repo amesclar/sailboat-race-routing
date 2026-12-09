@@ -118,6 +118,50 @@ def _setup(client: TestClient) -> tuple[int, dict[str, Any], dict[str, Any], dic
     return leg_id, boat, polars, course
 
 
+def test_a_run_pins_the_rounding_sides_that_steered_the_route(client: TestClient) -> None:
+    """A stored run says which marks it obeyed, so a changed side is visibly a different run."""
+    leg_id = _leg(client)
+    boat = _boat(client)
+    polars = _polars(client, boat["id"])
+    course = _course(
+        client,
+        leg_id,
+        marks=[
+            {**MARK_START, "rounding": "none"},
+            {
+                "name": "Mid mark",
+                "latitude": 47.62,
+                "longitude": -122.45,
+                "position": 1,
+                "rounding": "starboard",
+            },
+            {
+                "name": "Finish",
+                "latitude": 47.62,
+                "longitude": -122.42,
+                "position": 2,
+                "rounding": "none",
+            },
+        ],
+    )
+    response = _route(
+        client,
+        leg_id,
+        _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"]),
+    )
+    assert response.status_code == 201, response.text
+    run = client.get(f"/v1/runs/{response.json()['run_id']}").json()
+
+    pins = run["pins"]["route"]
+    assert [(item["name"], item["side"]) for item in pins["roundings"]] == [
+        ("Mid mark", "starboard")
+    ]
+    # The point the mark was rounded at is a few metres off it, not the mark itself.
+    assert abs(pins["roundings"][0]["latitude"] - 47.62) < 0.001
+    assert abs(pins["roundings"][0]["longitude"] + 122.45) < 0.001
+    assert any("Mid mark must be left to starboard" in item for item in pins["warnings"])
+
+
 def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     """The acceptance path: a route out, and the run that pins what produced it."""
     leg_id, boat, polars, course = _setup(client)

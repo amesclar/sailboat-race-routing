@@ -38,6 +38,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | Page | What it fixes |
 | --- | --- |
 | [release.md](release.md) | Where the notes live (`docs/release-notes/<X.Y.Z>.md`), the rule that every merge into `develop` moves the patch digit (SCRUM-894), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [release-notes/0.1.4.md](release-notes/0.1.4.md) | A stated rounding side steers the isochrone route: a constrained mark is passed on the side the course asks for, the marks without a side are named, and the route check agrees (SCRUM-759). Under the rule that every merge moves the patch digit (SCRUM-894), with the notes of the four merges before it. |
 | [release-notes/0.1.3.md](release-notes/0.1.3.md) | The day 2 Round the County course joins the import fixtures at 14 marks and 11 keep-to-starboard, and the day 1 short-course mark stops claiming a side its table never gave (SCRUM-898). |
 | [release-notes/0.1.2.md](release-notes/0.1.2.md) | A GPX note that names a rounding side now sets it, so an imported course arrives with its "keep to starboard" marks constrained; the Round the County day 1 course joins the import fixtures (SCRUM-895). |
 | [release-notes/0.1.1.md](release-notes/0.1.1.md) | The version policy: every merge into `develop` moves the patch digit and brings its notes, so this merge is `0.1.1`, and a release tags the version `develop` carries (SCRUM-894). |
