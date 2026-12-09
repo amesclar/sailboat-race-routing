@@ -21,7 +21,37 @@ is what that ticket points at and `./dev checks <section>` is what prints it.
 
 To turn a section into the checklist a test ticket carries, print it through `./dev checks <section>`
 (`./dev checks --list` names the sections). Every criterion comes back with `✅ / ❌` after it: keep
-the one that matches, delete the other, and file a ticket for a failure. The page itself stays unmarked.
+the one that matches, delete the other, and file a ticket for a failure. The page itself stays unmarked,
+and the print opens with the block below, so the ticket starts with the setup it needs.
+
+## Every test plan starts here
+
+`./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy
+it whole, then paste the steps under it. It carries no `✅ / ❌`, because it is not a result to report.
+A fail here is a test setup problem: fix it, then start again.
+
+```sh
+git switch develop && git pull --ff-only
+./dev up
+```
+
+Then open <http://localhost:5173/> and wait for the chart to paint.
+
+**What to look for before you trust what the page shows**
+
+- **5173, not 8080.** 5173 is Vite over the checkout, so a pull reaches it. 8080 is nginx over a
+  bundle baked into the image: it stays old until `./dev stack` rebuilds it.
+- **A restarted dev server.** `web-dev` keeps the Vite process it started with, so a pull does not
+  reach the browser until it is restarted with
+  `docker compose -f compose.yaml -f compose.dev.yaml restart web-dev`.
+- **A build stamp that is no proof.** The line under the title comes from `/health`, which reads the
+  mounted checkout live. It names the repository, not the modules the browser runs.
+- **The module Vite serves.** `curl -fsS http://localhost:5173/src/CourseMap.tsx | grep -c MapControls`
+  must not print `0`.
+
+The long version of these traps is
+[Before you start: which port is which](#before-you-start-which-port-is-which), and the checklist is
+[Am I testing this commit?](#am-i-testing-this-commit).
 
 ## Before you start: which port is which
 
@@ -46,7 +76,8 @@ Add `?debug-map=1` to the URL for the map's trace: `window.__mapTrace` records e
 camera move.
 
 [Am I testing this commit?](#am-i-testing-this-commit) is the short version for the start of a
-session: it turns the traps above into a checklist.
+session: it turns the traps above into a checklist. [Every test plan starts here](#every-test-plan-starts-here)
+is the copy-paste block a test ticket opens with.
 
 ## Am I testing this commit?
 

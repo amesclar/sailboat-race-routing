@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -91,14 +92,60 @@ class TheSections(unittest.TestCase):
         self.assertIn("SCRUM-830 — the printed plan", str(caught.exception))
 
 
+class TheStartBlock(unittest.TestCase):
+    """SCRUM-899: the setup every plan opens with, printed first and never marked."""
+
+    PAGE = (
+        "# Page\n\n## Every test plan starts here\n\nCopy it.\n\n```sh\ngit switch develop\n```\n\n"
+        "## SCRUM-830 — the printed plan\n\n1. **Print it.**\n"
+    )
+
+    def page(self, body: str) -> Path:
+        handle = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8")
+        handle.write(body)
+        handle.close()
+        self.addCleanup(Path(handle.name).unlink)
+        return Path(handle.name)
+
+    def printed(self, page: Path, wanted: list[str]) -> str:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(manual_checks.main(wanted, page), 0)
+        return output.getvalue()
+
+    def test_a_plan_opens_with_the_start_block(self) -> None:
+        text = self.printed(self.page(self.PAGE), ["SCRUM-830"])
+        self.assertTrue(text.startswith("## Every test plan starts here"))
+        self.assertLess(text.index("Every test plan"), text.index("SCRUM-830"))
+        self.assertIn("git switch develop\n```", text)
+
+    def test_the_start_block_carries_no_marker(self) -> None:
+        text = self.printed(self.page(self.PAGE), ["SCRUM-830"])
+        block, steps = text.split("## SCRUM-830")
+        self.assertNotIn("✅", block)
+        self.assertIn("1. **Print it.** ✅ / ❌", steps)
+
+    def test_the_start_block_asked_for_alone_prints_once(self) -> None:
+        text = self.printed(self.page(self.PAGE), ["every test plan"])
+        self.assertEqual(text.count("## Every test plan starts here"), 1)
+
+    def test_the_real_page_opens_a_plan_with_it(self) -> None:
+        text = self.printed(PAGE, ["SCRUM-830"])
+        self.assertTrue(text.startswith("## Every test plan starts here"))
+        self.assertIn("git switch develop && git pull --ff-only", text)
+        self.assertIn("http://localhost:5173", text)
+
+
 class TheCommand(unittest.TestCase):
     def test_the_real_page_renders_a_section_with_markers(self) -> None:
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             completed = manual_checks.main(["SCRUM-830"], PAGE)
         self.assertEqual(completed, 0)
-        self.assertTrue(output.getvalue().startswith("## SCRUM-830"))
-        self.assertIn("✅ / ❌", output.getvalue())
+        text = output.getvalue()
+        self.assertTrue(text.startswith("## Every test plan starts here"))
+        self.assertIn("## SCRUM-830 — the printed plan", text)
+        self.assertIn("✅ / ❌", text)
 
     def test_the_real_page_marks_no_code_line(self) -> None:
         section = manual_checks.select(manual_checks.sections(PAGE.read_text(encoding="utf-8")), [
