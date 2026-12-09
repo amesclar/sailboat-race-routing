@@ -1,13 +1,14 @@
-# The route planning modal: the four review notes answered (SCRUM-856)
+# The route planning modal: two reviews answered (SCRUM-856, SCRUM-882)
 
-**Status:** proposal. The ticket asks for suggestions and a mockup; the code change is a separate
+**Status:** proposal. Both tickets ask for suggestions and a mockup; the code change is a separate
 ticket. Nothing here describes behaviour that exists unless it says so.
 
 **What was read:** the four screenshots attached to SCRUM-856 (08 December 2026) — the course list,
-the boat, the conditions and the polar — and the modal as `develop` renders it. The first version of
-this page did not read the screenshots, and it answered the wrong questions.
+the boat, the conditions and the polar — the annotated screenshot read on 09 December 2026 — the
+wireframe of the first review with six notes on it — and the modal as `develop` renders it. The first
+version of this page did not read the screenshots, and it answered the wrong questions.
 
-## The notes, one by one
+## The first review: the fourteen notes (SCRUM-856)
 
 | # | The note | What it asks for | What I suggest | Size |
 | --- | --- | --- | --- | --- |
@@ -26,20 +27,40 @@ this page did not read the screenshots, and it answered the wrong questions.
 | 13 | *How to shrink the section; buttons for "Import polar graphic or table" and "Polar from Internet search"* | A small polar block with two entries | **Import a table** (CSV or Excel, as today) and **Search by class** (a shipped table of class polars, J/120 first). The second needs a source and a licence before it can ship. | medium |
 | 14 | *If we allowed import graphic — how to translate it to what the planner needs* | Could a picture of a polar be read | Not honestly. A picture has no machine-readable axes, units or grid; anything read from it is an estimate typed by eye. So: a table now, a class search next, and a graphic import as its own ticket whose output is labelled "estimate from a picture", never "measured". | none yet |
 
+## The second review: six notes (SCRUM-882)
+
+The screenshot of 09 December 2026 is the wireframe of the first review, marked up. Each note is
+answered in the wireframe, and the notes below give the reasons.
+
+| # | The note | What it asks for | What I suggest | Size |
+| --- | --- | --- | --- | --- |
+| 15 | *Where did this come from — I'd say leave it off* (the leg label "Day one · Round the County 2026" at the top right) | The heading carries no leg name | Remove it. The heading is "Route planning" alone. A reader who opened the modal from the leg already knows the leg, and the label names a shared date that stops being true when the start changes below. | copy |
+| 16 | *Change label -> Start from this course* | A clearer name for the button | The button reads **Start from this course**. It acts on the course selected above, not on the shipped sample. | copy |
+| 17 | *Mark count and distance not needed — shown in list* (the hint under the buttons) | The hint repeats what the list says | The hint is one line: "Click the water to add a mark." Every row carries its count and its length — "20 marks · 24.6 nm" — where a reader compares one course with another. | copy |
+| 18 | *Move these buttons above to align with field — there are three options; pick a boat, upload your data, search by class* | One row of three ways to give a boat | The boat field, **Import a table** and **Search by class** stand on one row. The field is the first option, not a separate idea. The hint under the row names the three: "Pick a boat above, import your own table, or search a class." | small |
+| 19 | *Move this button to align with check boxes — the button is grey until all boxes are checked* | The plan button belongs to the readiness line | **Plan the leg** moves into the bar at the row's right, level with the three ticks. It is disabled, and grey, until the three are set. One line says so: "Grey until all three ticks are set." | small |
+| 20 | (the **Start** card, from notes 9 and 19 together) | The card keeps only what a person types | The card holds the start date, the start time and the model line. It no longer holds the plan button. | copy |
+
 ## The layout that follows
 
-One column, four cards, in the order the notes put them:
+One column, four parts, in the order the notes put them:
 
-1. **Available courses** — the scrolling list (select a row, delete a row), then **Start from the
-   sample course** and **Import a GPX course**, then the one-line hint with the mark count and the
-   length. No **Course** panel, no **Add mark**.
-2. **Boat and polar** — the type-ahead boat select; under it the polar as one row with **Import a
-   table** and **Search by class**; under that the sail-change margin.
-3. **Start** — start date, start time, the model, and one line saying conditions are read along the
-   route. No wind or current boxes. **Plan the leg** sits here.
-4. **The bar** — the three readiness ticks and the depth notice, pinned under the cards.
+1. **Available courses** — the heading, then the scrolling list: each row names the course with its
+   marks and its length ("20 marks · 24.6 nm"), selects on a click, and deletes at its right. Under
+   the list, **Start from this course** and **Import a GPX course**, then one line: "Click the water to
+   add a mark." No **Course** panel, no **Add mark**, no leg label in the heading.
+2. **Boat and polar** — one row of three: the boat field with its type-ahead, **Import a table**,
+   **Search by class**. Under the row, the polar's label and source as one strip; then the line about
+   the curve; then the sail-change margin. The three ways to give a boat read as one choice, not as a
+   field plus a detached toolbar.
+3. **Start** — start date, start time, and one line saying wind, current and waves are read at the
+   start and at each point along the route. No wind or current boxes, and no plan button.
+4. **The bar** — the three readiness ticks, **Plan the leg** at the row's right and grey until the
+   three are set, and the depth notice under them.
 
-The wireframe is [the mockup](route-planner-mockup.svg).
+The wireframe is [the mockup](route-planner-mockup.svg). The earlier wireframe, which the marked-up
+screenshot was taken on, is at commit `9f31a36` in this file's history. The proposal is committed
+with this change, so the page and the picture that answers SCRUM-882 stay together.
 
 ## What this costs, and what to decide
 
@@ -53,3 +74,10 @@ The wireframe is [the mockup](route-planner-mockup.svg).
   import ships, its confidence must say "estimate", like the generic seed does.
 - **Note 8 keeps the code.** The SI/NOR module and its tests stay; only the render goes. The ticket
   that returns the feature brings back the pane without a rewrite.
+- **Note 19 moves markup, not logic.** The button already waits for a chosen course, a boat with a
+  polar and a start time (SCRUM-878, SCRUM-861). The change is where it sits and that its disabled
+  state reads as grey rather than as a live button. Keep one source for "all three are set": the
+  ticks and the button read the same value.
+- **Note 18 does not shorten the polar row.** With the two buttons moved up, the strip below holds
+  the label and the source only; the buttons keep their own words, because "Import a table" beside a
+  boat field could be read as importing a boat.
