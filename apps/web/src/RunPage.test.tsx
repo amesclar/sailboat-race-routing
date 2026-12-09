@@ -107,6 +107,8 @@ const VALIDATION = {
       latitude: 37.8267,
       longitude: -122.423,
       subject: "Alcatraz Island",
+      waypoint: "WP02",
+      evidence: "",
     },
   ],
   warnings: [],

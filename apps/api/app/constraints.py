@@ -168,7 +168,8 @@ class Finding:
     """One thing the check found, at the place on the chart a person has to look.
 
     `subject` is the obstacle, mark or line the finding is about, so a screen can group by it
-    without parsing the message.
+    without parsing the message. `message` is the one sentence a person needs; `evidence` is what
+    the check looked at to say it, shown when someone opens the finding up (SCRUM-908).
     """
 
     level: Level
@@ -177,6 +178,7 @@ class Finding:
     latitude: float
     longitude: float
     subject: str
+    evidence: str = ""
 
 
 @dataclass(frozen=True)
@@ -821,13 +823,11 @@ def _mask_findings(positions: list[Position], mask: LandGrid) -> list[Finding]:
             Finding(
                 level="blocking",
                 code="crosses_land",
-                message=(
-                    "the route crosses land at this point: the "
-                    f"{mask.source} calls the 1 km cell land"
-                ),
+                message="The route crosses land.",
                 latitude=crossing[0],
                 longitude=crossing[1],
                 subject="land",
+                evidence=f"the {mask.source} calls the 1 km cell at this point land",
             )
         )
     return findings

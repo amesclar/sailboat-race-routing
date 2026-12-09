@@ -682,6 +682,21 @@ comment. Print the plan (`Print` in the export row) and put the paper beside the
 3. **A mark reads over the chart.** Where a glyph or a chart line runs behind a mark, a thin white
    ring keeps the mark's black outline clean.
 
+## SCRUM-908 — a route check row names its waypoint, and keeps the evidence behind Why
+
+Plan a route that crosses land more than once (`Route along the water` unticked on a coastline helps),
+then press `Check` at the chart's upper left.
+
+1. **The line under the heading.** It reads `Checked on the marks on screen. A mark change needs Check
+   again.` Move a mark: the line stays, and the list stays until you press again.
+2. **Every row starts with a waypoint.** `WP03`, then Blocking or Warning, then the code and the
+   subject. Each waypoint exists in the course. Two rows on the same shore show different waypoints
+   when the crossings are near different marks.
+3. **The row is one sentence.** The land row reads `The route crosses land.` — no grid, no citation.
+4. **Why opens.** Press `Why` under a row: the grid or polygon name the check used appears, with the
+   waypoint, its position and the code. The row's own text does not change.
+5. **The chart still agrees.** A click on a row flies to its marker, as before.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

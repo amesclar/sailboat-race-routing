@@ -42,7 +42,7 @@ from app.constraints import (
     check,
     load_obstacle_set,
 )
-from app.exports import route_gpx_document
+from app.exports import route_gpx_document, waypoint_labels
 from app.gpxcheck import check_gpx
 from app.land_mask import LandGrid
 from app.models import Course
@@ -81,7 +81,12 @@ class RouteGpxIn(BaseModel):
 
 
 class FindingOut(BaseModel):
-    """One finding, with the position the screen marks and the thing it is about."""
+    """One finding, with the position the screen marks and the thing it is about.
+
+    `waypoint` is the route point nearest the finding, named as the chart names it (`WP03`), so a
+    reader can tell which mark a row is about when several marks crowd the same shore (SCRUM-908).
+    `evidence` is what the check looked at, kept out of `message` so the row stays one sentence.
+    """
 
     level: Literal["blocking", "warning"]
     code: str
@@ -89,6 +94,8 @@ class FindingOut(BaseModel):
     latitude: float
     longitude: float
     subject: str
+    waypoint: str
+    evidence: str
 
 
 class CheckedAgainstOut(BaseModel):
@@ -113,8 +120,23 @@ class ValidationOut(BaseModel):
     checked_against: CheckedAgainstOut | None
 
 
-def _finding_out(finding: Finding) -> FindingOut:
-    """One finding as the API returns it."""
+def _nearest_waypoint(finding: Finding, positions: list[Position], labels: list[str]) -> str:
+    """The route point nearest the finding, as its frame: the mark the crew should look at.
+
+    A crossing sits on a leg, so "nearest point" can be either end of the leg; that is the point of
+    naming it at all — it narrows five rows to one mark instead of five identical sentences.
+    """
+    index = min(
+        range(len(positions)),
+        key=lambda at: (
+            (positions[at][0] - finding.latitude) ** 2 + (positions[at][1] - finding.longitude) ** 2
+        ),
+    )
+    return labels[index]
+
+
+def _finding_out(finding: Finding, positions: list[Position], labels: list[str]) -> FindingOut:
+    """One finding as the API returns it, with the waypoint it belongs to."""
     return FindingOut(
         level=finding.level,
         code=finding.code,
@@ -122,6 +144,8 @@ def _finding_out(finding: Finding) -> FindingOut:
         latitude=finding.latitude,
         longitude=finding.longitude,
         subject=finding.subject,
+        waypoint=_nearest_waypoint(finding, positions, labels),
+        evidence=finding.evidence,
     )
 
 
@@ -212,9 +236,11 @@ def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> V
     """
     course = _verified_course(session, leg_id, payload.course_id)
     obstacles = _obstacles()
+    positions = _positions(payload.positions)
+    labels = waypoint_labels([str(at) for at in range(len(positions))])
     try:
         validation = check(
-            _positions(payload.positions),
+            positions,
             obstacles=obstacles,
             mask=_land_mask(),
             marks=_marks(course),
@@ -227,8 +253,8 @@ def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> V
         course_id=course.id,
         ok=validation.ok,
         positions=validation.positions,
-        blocking=[_finding_out(finding) for finding in validation.blocking],
-        warnings=[_finding_out(finding) for finding in validation.warnings],
+        blocking=[_finding_out(finding, positions, labels) for finding in validation.blocking],
+        warnings=[_finding_out(finding, positions, labels) for finding in validation.warnings],
         checked_against=(
             None
             if validation.checked_against is None

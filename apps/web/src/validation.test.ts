@@ -21,6 +21,8 @@ function finding(level: "blocking" | "warning", code: string, point = "P"): Vali
     latitude: 37.81,
     longitude: -122.4,
     subject: point,
+    waypoint: "WP02",
+    evidence: "",
   };
 }
 
@@ -36,6 +38,8 @@ const REPORT: ValidationReport = {
       latitude: 37.8267,
       longitude: -122.423,
       subject: "Alcatraz Island",
+      waypoint: "WP02",
+      evidence: "",
     },
   ],
   warnings: [finding("warning", "shoal")],

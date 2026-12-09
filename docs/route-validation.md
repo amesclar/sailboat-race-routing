@@ -29,8 +29,19 @@ Once an answer is in:
 - **The verdict line** counts what was found: `2 blocking findings, 1 warning`. It says
   `No blocking findings` only when the check included land, and `Not checked against land` when it
   did not.
-- **The list** has one row per finding — blocking first, warnings after — with the level, the API's
-  `code`, the `subject` and the `message` word for word. No warning is hidden behind a blocking one.
+- **The list** has one row per finding — blocking first, warnings after. A row starts with the
+  finding's **waypoint** (`WP03`, the route point nearest it), then the level, the API's `code` and the
+  `subject`, then the `message` word for word. No warning is hidden behind a blocking one.
+- **The waypoint is what tells five rows apart** (SCRUM-908). Five land crossings on one shore read as
+  five copies of one sentence otherwise; the API names the nearest route point in `FindingOut.waypoint`,
+  so a row points at a mark the crew can find. A crossing sits on a leg, so the point named is one of
+  the leg's two ends: that is enough to narrow the search.
+- **The evidence is behind `Why`** (SCRUM-908). The row is one sentence (`The route crosses land.`); the
+  grid, cell and citation the check looked at travel in `FindingOut.evidence` and open under the row
+  with the position and the code. The sentence stays short and nothing is lost.
+- **The panel says which marks it read.** A line under the heading reads **Checked on the marks on
+  screen. A mark change needs Check again.** It is standing guidance, not the stale warning from
+  SCRUM-885: the list never reloads itself.
 - **A row selects its marker and centres it.** The chart flies to the finding's own position at zoom
   12 or closer, and its marker is ringed. A click on a marker rings its row instead, so the two stay
   one selection.
@@ -65,7 +76,7 @@ because a check that skipped land must never read like a clean one.
 | File | What it decides |
 | --- | --- |
 | `apps/web/src/validation.ts` | The API's shape, the finding order, `FINDING_STYLE`, `verdictOf`/`verdictLine`, the unchecked sentence, `nearestSegment` and `segmentsByLevel` |
-| `apps/web/src/ValidationPanel.tsx` | The list, the verdict, the error and the retry, the stale line, the line naming why no check can be made |
+| `apps/web/src/ValidationPanel.tsx` | The list, the verdict, the error and the retry, the stale line, the waypoint-first row with its `Why`, the line naming why no check can be made |
 | `apps/web/src/CourseMap.tsx` | The markers and the two painted line layers; the flight to a finding |
 | `apps/web/src/RunPage.tsx` | The request, storing the edited marks before it, the state, and when the answer reads as stale (SCRUM-885) |
 
@@ -73,7 +84,10 @@ because a check that skipped land must never read like a clean one.
 
 `validation.test.ts` proves the order, the two tones, the verdicts, the unchecked sentence and the
 segment mapping (including blocking winning a stretch). `ValidationPanel.test.tsx` proves the list,
-the selection, the unchecked rendering, the failure state and the stale line. `RunPage.test.tsx`
+the waypoint-first row and its `Why`, the on-screen line, the selection, the unchecked rendering, the
+failure state and the stale line. `apps/api/tests/test_validation_api.py` proves that each finding
+names the nearest route point; `test_constraints.py` proves a grid finding's one-sentence message and
+its evidence. `RunPage.test.tsx`
 proves the request names the stored course and the drawn marks, that the panel shows what came back,
 that an edited course keeps its findings and re-checks as a newly stored course, and that a refused
 check keeps them (SCRUM-885).

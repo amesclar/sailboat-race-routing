@@ -167,6 +167,32 @@ def test_the_bundled_chart_data_blocks_a_route_across_a_real_shoreline(
     assert "NOAA ENC" in body["checked_against"]["source"]
 
 
+def test_each_finding_names_the_route_point_nearest_it(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The row starts with the mark it is about, so five rows of one sentence can be told apart.
+
+    This is SCRUM-908's acceptance: every row names a waypoint, and the point named is the one on
+    the route nearest the finding, not simply the first.
+    """
+    monkeypatch.setenv("CONSTRAINTS_PATH", str(OBSTACLES))
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+    positions = [
+        {"latitude": 48.5, "longitude": -122.85},
+        {"latitude": 48.53, "longitude": -122.85},
+        {"latitude": 48.6, "longitude": -122.85},
+    ]
+
+    body = _validation(client, leg["id"], course["id"], positions=positions).json()
+
+    findings = body["blocking"] + body["warnings"]
+    assert findings
+    assert {finding["waypoint"] for finding in findings} <= {"WP01", "WP02", "WP03"}
+    shoal = next(finding for finding in findings if finding["code"] == "crosses_shoal")
+    assert shoal["waypoint"] == "WP02"
+
+
 def test_a_clean_route_keeps_only_its_warnings(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

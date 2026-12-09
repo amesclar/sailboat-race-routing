@@ -19,6 +19,10 @@ export type ValidationFinding = {
   latitude: number;
   longitude: number;
   subject: string;
+  /** The route point nearest the finding, as its frame (`WP03`), so a row names its mark. */
+  waypoint: string;
+  /** What the check looked at, kept behind the row's Why control (SCRUM-908). */
+  evidence: string;
 };
 
 /** What the check ran against. `null` on the report is "nothing was checked", not "clear". */
