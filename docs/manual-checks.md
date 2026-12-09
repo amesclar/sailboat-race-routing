@@ -709,6 +709,17 @@ drag the time slider to its far right end.
 4. **The thumb ends at the right.** The slider's thumb sits at the far right and does not stop short
    of it.
 
+## SCRUM-872 — the print button says what it carries
+
+Plan a leg, then open the schedule drawer.
+
+1. **On the paper chart.** The button reads `Print the plan (map and tables)`.
+2. **On Esri or Google.** The button reads `Print the plan (tables)` and it is **enabled**: the press
+   opens the print dialog and the sheet carries the tables, with one sentence where the picture would
+   be, naming the chart. Nothing of the licensed map is copied.
+3. **The sheet reads the same on both.** The plan, the schedule and the mark list print; the map
+   section either has the picture or the sentence.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

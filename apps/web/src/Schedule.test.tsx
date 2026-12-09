@@ -107,6 +107,34 @@ describe("Schedule", () => {
     expect(within(screen.getByTestId("leg-1")).getByRole("note").textContent).toBe(long);
   });
 
+  it("says what the print will carry: the map too, or the tables alone (SCRUM-872)", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        polar={POLAR}
+        units={DEFAULT_SETTINGS.units}
+        marginPercent="2"
+        onExport={() => undefined}
+        onPrint={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("print-plan")).toHaveTextContent("Print the plan (map and tables)");
+
+    // A chart licensed for display only is not copied onto the sheet, so the button stops promising it.
+    rerender(
+      <Schedule
+        plan={PLAN}
+        polar={POLAR}
+        units={DEFAULT_SETTINGS.units}
+        marginPercent="2"
+        onExport={() => undefined}
+        onPrint={() => undefined}
+        printsMap={false}
+      />,
+    );
+    expect(screen.getByTestId("print-plan")).toHaveTextContent("Print the plan (tables)");
+  });
+
   it("names the waypoints the exports use and the sail per leg", () => {
     render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
