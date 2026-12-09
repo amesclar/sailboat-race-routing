@@ -245,6 +245,36 @@ describe("App", () => {
     expect(written[0]).toContain("Timezone:");
   });
 
+  it("copies the version and the page's details from the footer (SCRUM-680)", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    render(<App />);
+    await openPlanning();
+
+    const button = screen.getByTestId("copy-version");
+    expect(button).toHaveTextContent(`v${APP_VERSION}`);
+    fireEvent.click(button);
+
+    // The label and the live region both acknowledge it, and the block is the built text.
+    await waitFor(() => expect(button).toHaveTextContent("version info copied to clipboard"));
+    expect(screen.getByTestId("copy-version-status")).toHaveTextContent(
+      "version info copied to clipboard",
+    );
+    const lines = written[0].split("\n");
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe(`Sailboat race routing: v${APP_VERSION}`);
+    expect(lines[1]).toBe("Page: the run page");
+    expect(lines[2]).toMatch(/^Timezone: /);
+    expect(lines[3]).toMatch(/^Browser: /);
+  });
+
   it("copies the build from inside the feedback dialog, where the stamp only opens it (SCRUM-817)", async () => {
     const written: string[] = [];
     Object.defineProperty(navigator, "clipboard", {
