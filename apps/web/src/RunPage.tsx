@@ -59,7 +59,7 @@ import { PlanTimeline } from "./PlanTimeline";
 import { ValidationPanel } from "./ValidationPanel";
 import { type ValidationReport, findingsOf } from "./validation";
 import { type CaptureChart, type ChartPicture, printFileName, sailChanges } from "./printing";
-import { boatAt, ribbonAt, timelineOf } from "./timeline";
+import { boatAt, ribbonAt, timelineOf, trackOf } from "./timeline";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -714,9 +714,12 @@ export function RunPage({
   // The plan's own clock, its boat and the few readings behind it. All three are derived from the
   // plan and the drawn course, so a scrub is arithmetic: no request, no second copy of the weather.
   const readings = useMemo(() => (plan === null ? [] : timelineOf(plan, course)), [plan, course]);
+  // The line the chart draws (SCRUM-921): the route the plan solved when it has one, so the boat
+  // walks the water rather than a chord between the marks.
+  const track = useMemo(() => trackOf(course, plan?.legs ?? NO_LEGS), [course, plan]);
   const boat = useMemo(
-    () => (cursor === null ? null : boatAt(course, readings, cursor)),
-    [course, readings, cursor],
+    () => (cursor === null ? null : boatAt(track, readings, cursor)),
+    [track, readings, cursor],
   );
   const ribbon = useMemo(
     () => (cursor === null ? [] : ribbonAt(readings, cursor)),

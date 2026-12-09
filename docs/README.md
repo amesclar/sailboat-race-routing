@@ -38,6 +38,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | Page | What it fixes |
 | --- | --- |
 | [release.md](release.md) | Where the notes live (`docs/release-notes/<X.Y.Z>.md`), the rule that every merge into `develop` moves the patch digit (SCRUM-894), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [release-notes/0.1.17.md](release-notes/0.1.17.md) | The chart draws the line the router solved instead of a chord between the marks, and the time cursor's boat walks it (SCRUM-921). |
 | [release-notes/0.1.16.md](release-notes/0.1.16.md) | A six-mark, 4.79 nm course in recorded San Francisco Bay water, whose second leg crosses Alcatraz and a shoal, so the straight chords and the routed line can be compared in seconds (SCRUM-916). |
 | [release-notes/0.1.15.md](release-notes/0.1.15.md) | The planning modal's bar is pinned above the footer, so the three ticks and **Plan the leg** stay on screen; the body is the only part that scrolls (SCRUM-911). |
 | [release-notes/0.1.14.md](release-notes/0.1.14.md) | The rule copy is at `v0.2.16`: a feedback report's tickets hang off it, the front page states its architecture decisions, and the Rules section names the tag the copy carries (SCRUM-905). |

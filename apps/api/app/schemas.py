@@ -352,6 +352,16 @@ class PlanIn(BaseModel):
         return self
 
 
+class SavedTrackPointOut(BaseModel):
+    """One point of a routed leg's solved line."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+
+
 class PlanLegOut(BaseModel):
     """One leg of a schedule, from the numbers it was sailed on to when it arrives."""
 
@@ -376,6 +386,9 @@ class PlanLegOut(BaseModel):
     started_at: datetime
     arrived_at: datetime
     warnings: list[str] = []
+    # The line the router solved for this leg (SCRUM-921). Empty when the plan walked the marks, so
+    # a reader can tell a routed leg from a chord without asking how the plan was made.
+    points: list[SavedTrackPointOut] = []
 
 
 class PlanOut(BaseModel):
@@ -420,18 +433,8 @@ class SavedPlanSummaryOut(BaseModel):
     warnings: int
 
 
-class SavedTrackPointOut(BaseModel):
-    """One point of a routed leg's solved line."""
-
-    latitude: float
-    longitude: float
-    arrived_at: datetime
-
-
 class SavedPlanLegOut(PlanLegOut):
     """A saved leg: the numbers it froze, and the line a routed leg was sailed along."""
-
-    points: list[SavedTrackPointOut]
 
 
 class SavedPlanDocument(BaseModel):

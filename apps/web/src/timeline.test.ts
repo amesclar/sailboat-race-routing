@@ -7,6 +7,7 @@ import {
   readingAt,
   ribbonAt,
   timelineOf,
+  trackOf,
   trackPoint,
   waveHeightAt,
 } from "./timeline";
@@ -142,6 +143,46 @@ describe("the plan's clock", () => {
     expect(waveHeightAt(REPORT, "2026-11-07T08:00:00Z")).toBe(0.6);
     expect(waveHeightAt(REPORT, "2026-11-07T20:00:00Z")).toBe(1);
     expect(waveHeightAt(null, instantOf(PLAN, 0))).toBeNull();
+  });
+
+  it("walks the line the router solved when the plan carries one (SCRUM-921)", () => {
+    // A routed leg's points bend away from the chord, so a boat on the chord is on the wrong line.
+    const routed = planOf();
+    const bend = {
+      latitude: COURSE[0].latitude + 0.05,
+      longitude: COURSE[0].longitude + 0.02,
+    };
+    routed.legs[0].points = [
+      {
+        latitude: COURSE[0].latitude,
+        longitude: COURSE[0].longitude,
+        arrived_at: "2026-11-07T10:00:00Z",
+      },
+      { ...bend, arrived_at: "2026-11-07T10:20:00Z" },
+      {
+        latitude: COURSE[1].latitude,
+        longitude: COURSE[1].longitude,
+        arrived_at: "2026-11-07T10:45:00Z",
+      },
+    ];
+
+    const track = trackOf(COURSE, routed.legs);
+    expect(track).toHaveLength(3);
+
+    const readings = timelineOf(routed, COURSE);
+    const boat = boatAt(track, readings, 1350)!;
+    const chordMiddle = {
+      latitude: (COURSE[0].latitude + COURSE[1].latitude) / 2,
+      longitude: (COURSE[0].longitude + COURSE[1].longitude) / 2,
+    };
+    // Halfway down the leg the boat is on the solved line, not on the chord between the marks.
+    expect(distanceNm(boat, bend)).toBeLessThan(distanceNm(boat, chordMiddle));
+  });
+
+  it("draws the marks when the plan walked them", () => {
+    expect(trackOf(COURSE, PLAN.legs)).toEqual(
+      COURSE.map(({ latitude, longitude }) => ({ latitude, longitude })),
+    );
   });
 
   it("holds the boat on the drawn line when the plan is longer than the marks", () => {

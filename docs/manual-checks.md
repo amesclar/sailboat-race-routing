@@ -545,6 +545,24 @@ of it: run it once at 1280×800 and once at 1772×1700.
 What the eyes settle is the position of the bar and the scroll. That the bar is outside the scrolling
 body is covered by `apps/web/src/PlanningModal.test.tsx` and `apps/web/src/RunPage.test.tsx`.
 
+## SCRUM-921 — the chart draws the line the router solved
+
+Use `small-rounding-course.gpx` (SCRUM-916): six marks, and its second leg is drawn straight across
+Alcatraz. Start with a boat and a polar, so the leg can be planned.
+
+1. **The chords.** Import the file, leave **Route along the water** unticked and plan. The chart draws
+   one straight line per pair of marks, and the second one runs across the island.
+2. **The routed line.** Tick **Route along the water** and plan again. The chart draws a line that
+   bends round the island. It is not the chord, and it does not cross the land.
+3. **The boat walks it.** Drag the time cursor to the middle of the plan. The boat sits on the routed
+   line, not on the chord, and its arrow follows the segment it is on.
+4. **The print.** Print the plan: the picture carries the same line as the screen.
+5. **Back to the chords.** Untick the box and plan again: the chords come back, and the boat walks
+   them.
+
+What the eyes settle is the line and the boat on it. That the plan carries the points and the walk
+uses them is covered by `apps/api/tests/test_routing_api.py` and `apps/web/src/timeline.test.ts`.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

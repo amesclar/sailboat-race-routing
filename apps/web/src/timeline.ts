@@ -11,7 +11,7 @@
 // the wave field. The conditions fetch keeps that series in the page, so the cursor interpolates it
 // for the minute on the clock and labels it reference-only.
 
-import type { ConditionsReport, Plan } from "./api";
+import type { ConditionsReport, Plan, PlannedLeg } from "./api";
 import { type Position, type Waypoint, distanceNm } from "./waypoints";
 
 /** One leg as the cursor reads it: its numbers, its place on the track and its minutes. */
@@ -62,26 +62,40 @@ function bearingBetween(from: Position, to: Position): number {
 }
 
 /**
+ * The line the chart draws and the boat walks (SCRUM-921).
+ *
+ * A routed plan carries the line the router solved, leg by leg; joined in order it is the track the
+ * crew will sail, so the chart and the boat follow the water rather than a chord between marks. A
+ * plan that walked the marks carries no points, and the track is the marks themselves.
+ */
+export function trackOf(course: readonly Waypoint[], legs: readonly PlannedLeg[]): Position[] {
+  const routed = legs.flatMap((leg) => leg.points ?? []);
+  if (routed.length > 1) {
+    return routed.map(({ latitude, longitude }) => ({ latitude, longitude }));
+  }
+  return course.map(({ latitude, longitude }) => ({ latitude, longitude }));
+}
+
+/**
  * The point `nm` along the drawn track, with the direction the track runs there.
  *
- * A distance past the last mark sits on it: a routed plan's legs are measured along the route it
- * solved, while the chart draws the marks, and clamping keeps the boat on the line rather than
- * inventing water beyond the finish.
+ * A distance past the last point sits on it: a routed plan's legs are measured along the route it
+ * solved, and clamping keeps the boat on the line rather than inventing water beyond the finish.
  */
-export function trackPoint(course: readonly Waypoint[], nm: number): TrackPoint | null {
-  if (course.length === 0) {
+export function trackPoint(track: readonly Position[], nm: number): TrackPoint | null {
+  if (track.length === 0) {
     return null;
   }
-  const first = course[0];
-  if (course.length === 1) {
+  const first = track[0];
+  if (track.length === 1) {
     return { latitude: first.latitude, longitude: first.longitude, headingDeg: 0 };
   }
-  const last = course[course.length - 1];
-  const headingDeg = bearingBetween(course[course.length - 2], last);
+  const last = track[track.length - 1];
+  const headingDeg = bearingBetween(track[track.length - 2], last);
   let remaining = Math.max(nm, 0);
-  for (let index = 1; index < course.length; index += 1) {
-    const from = course[index - 1];
-    const to = course[index];
+  for (let index = 1; index < track.length; index += 1) {
+    const from = track[index - 1];
+    const to = track[index];
     const leg = distanceNm(from, to);
     if (leg === 0) {
       continue;
@@ -113,7 +127,8 @@ function secondsBetween(start: number, at: string): number {
  */
 export function timelineOf(plan: Plan, course: readonly Waypoint[]): Reading[] {
   const firstLeg = plan.legs[0];
-  if (!firstLeg || course.length === 0) {
+  const track = trackOf(course, plan.legs);
+  if (!firstLeg || track.length === 0) {
     return [];
   }
   const start = Date.parse(firstLeg.started_at);
@@ -121,7 +136,7 @@ export function timelineOf(plan: Plan, course: readonly Waypoint[]): Reading[] {
   let sailed = 0;
   let previous = 0;
   for (const leg of plan.legs) {
-    const point = trackPoint(course, sailed);
+    const point = trackPoint(track, sailed);
     if (point === null) {
       break;
     }
@@ -171,7 +186,7 @@ export function readingAt(readings: readonly Reading[], seconds: number): Readin
 
 /** The boat at a second: its place along the drawn track, its heading, and the leg it is on. */
 export function boatAt(
-  course: readonly Waypoint[],
+  track: readonly Position[],
   readings: readonly Reading[],
   seconds: number,
 ): Boat | null {
@@ -181,7 +196,7 @@ export function boatAt(
   }
   const span = reading.to - reading.from;
   const share = span > 0 ? Math.min(Math.max((seconds - reading.from) / span, 0), 1) : 0;
-  const point = trackPoint(course, reading.sailedNm + share * reading.distanceNm);
+  const point = trackPoint(track, reading.sailedNm + share * reading.distanceNm);
   if (point === null) {
     return null;
   }
