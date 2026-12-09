@@ -36,7 +36,7 @@ Asking a fixed list of questions gives three things a free-form summary does not
 | Path | Who reads the documents | When it is used |
 | --- | --- | --- |
 | Chat paste-in | The crew's own AI chat, by hand | Always available. The first path to exist, the fallback for a scan, and the fallback when the API cap is reached |
-| App API call | The planner, one capped call per race | A later increment (SCRUM-611), free-tier budget permitting |
+| App API call | The planner, one call per race | Shipped with SCRUM-611: the PDFs go to `/api/v1/documents/extract` when the server has a key, against the monthly token cap |
 
 Both must emit the same object. Nothing downstream knows which path produced it.
 
@@ -310,8 +310,8 @@ names, order, roundings and quotes, with the positions the crew must place.
   added the verification workspace on the run page that this contract feeds.
 - **SCRUM-619** added the place library, the two coordinate notations, the capture flow on the map
   and the server-side rule that every documented mark is placed or declared unplaceable.
-- **SCRUM-611** adds the capped API path, so a paid call can replace the paste-in step for a crew
-  that has a key.
+- **SCRUM-611** added the capped API path, so a crew whose server holds a key reads the PDFs in the
+  page and the paste-in stays the fallback — for a scan, and for the month the token cap is spent.
 - **SCRUM-601** is unblocked by SCRUM-619: the router needs every mark placed, and a named-only
   document had no other way to get there.
 - **SCRUM-607** uses the first imported race as a validation fixture, once its documents are in hand.

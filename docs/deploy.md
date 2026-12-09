@@ -22,7 +22,8 @@ One container, one port:
   scheme, not gcloud's `gs://`, which the pinned 0.3 line refuses as an unknown replica type
   (SCRUM-773).
 - The service URL is `https://planner-758697028019.us-central1.run.app` — the unlisted URL version 1
-  asked for, with Google's certificate and no hostname to renew.
+  asked for, in `us-central1` (its suffix is `-uc`), with Google's certificate and no hostname to
+  renew.
 - The chart data rides in the image: `apps/api/app/data/chart/` holds one recorded OpenStreetMap
   extract and one NOAA ENC response (SCRUM-658), so the route check has a shoreline and charted
   water without any setting. `CHART_DIR` names another recording, and `/health` reports `chart` as
@@ -438,7 +439,8 @@ whole service (`--max-instances=1`).
 - **A tag-triggered deploy workflow.** It needs Workload Identity Federation in the project (a pool,
   a provider and a service account binding), which the owner creates; until then the build and
   deploy above are run by hand.
-- **A custom hostname.** Cloud Run domain mappings do not list `us-west1`, and version 1 does not
-  need a name: the service URL is the unlisted URL.
+- **A custom hostname.** Version 1 does not need a name: the service URL is the unlisted URL in
+  `us-central1`. A name later is a load balancer in front of the service, which is a decision for a
+  later increment, not a setting here.
 - **A second instance, or any background write.** `--max-instances=1` is the shape, not a setting to
   raise: see ADR 0002 for what would have to change first.
