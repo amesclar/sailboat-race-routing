@@ -86,6 +86,27 @@ describe("Schedule", () => {
     expect(within(second).queryByText(COURSE_WARNING)).not.toBeInTheDocument();
   });
 
+  it("shows a long leg warning in full, so the drawer has every word to wrap (SCRUM-862)", () => {
+    const long =
+      `leg 3 (Finish -> Start): ${Array.from({ length: 12 }, () => "the reading is outside the posted series").join(", ")}`;
+    const plan: Plan = {
+      ...PLAN,
+      legs: [{ ...PLAN.legs[0], warnings: [long] }],
+    };
+    render(
+      <Schedule
+        plan={plan}
+        polar={POLAR}
+        units={DEFAULT_SETTINGS.units}
+        marginPercent="2"
+        onExport={() => undefined}
+      />,
+    );
+
+    // Nothing slices the sentence before the layout sees it: the wrap is the layout's job.
+    expect(within(screen.getByTestId("leg-1")).getByRole("note").textContent).toBe(long);
+  });
+
   it("names the waypoints the exports use and the sail per leg", () => {
     render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
