@@ -23,7 +23,8 @@ import {
 import { MapControls } from "./MapControls";
 import { mapControlState } from "./mapCamera";
 import { MarkModal } from "./MarkModal";
-import { SYMBOL_KEY, markSymbol, type SymbolShape, type SymbolTone } from "./markSymbol";
+import { SHAPE_CLASS, TONE_CLASS } from "./markStyle";
+import { markSymbol } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
@@ -40,21 +41,9 @@ const SAMPLES_SOURCE = "boat-ribbon-samples";
 const BLOCKED_SOURCE = "validation-blocked";
 const WARNING_SOURCE = "validation-warning";
 
-// The three flavours as shapes (SCRUM-819). The shape is a separate element from the marker so a
-// diamond's rotation never fights MapLibre's own transform on the marker element, and the shape and
-// the colour are chosen together: no crew has to read a colour alone.
-const SHAPES: Record<SymbolShape, string> = {
-  circle: "rounded-full",
-  square: "rounded-[0.2rem]",
-  diamond: "rotate-45 rounded-[0.15rem]",
-};
-
-const TONES: Record<SymbolTone, string> = {
-  plain: "border-accent bg-sea text-accent",
-  port: "border-alert-edge bg-alert-bg text-alert-ink",
-  starboard: "border-good bg-sea text-good",
-  comment: "border-warn-edge bg-warn-bg text-warn-ink",
-};
+// The three flavours as shapes (SCRUM-819), with the shape a separate element from the marker so a
+// diamond's rotation never fights MapLibre's own transform on the marker element. The shape and the
+// colour tables live in `markStyle.ts`, beside the key that shows the same three (SCRUM-883).
 
 /** One mark on the chart: its frame, its symbol, and the side letter when it carries one. */
 function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTMLButtonElement {
@@ -66,8 +55,8 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
   const shape = document.createElement("span");
   shape.className = [
     "relative inline-flex h-6 w-6 items-center justify-center border text-[0.6rem] font-bold",
-    SHAPES[symbol.shape],
-    TONES[symbol.tone],
+    SHAPE_CLASS[symbol.shape],
+    TONE_CLASS[symbol.tone],
     selected ? "ring-2 ring-accent" : "",
   ]
     .filter(Boolean)
@@ -855,21 +844,7 @@ export function CourseMap({
               Plan a course to see the wind and current it sampled.
             </p>
           ) : null}
-        {/* The key names the three flavours, so a shape on the water is never a guess (SCRUM-819). */}
-        <div
-          className="flex flex-wrap items-center gap-x-[0.5rem] gap-y-[0.2rem] text-[0.7rem]"
-          data-testid="symbol-key"
-        >
-          {SYMBOL_KEY.map((entry) => (
-            <span key={entry.tone} className="inline-flex items-center gap-[0.25rem]">
-              <span
-                aria-hidden="true"
-                className={`inline-block h-[0.6rem] w-[0.6rem] border ${SHAPES[entry.shape]} ${TONES[entry.tone]}`}
-              />
-              {entry.label}
-            </span>
-          ))}
-        </div>
+        {/* The key lives in the mark's modal from SCRUM-883, where a crew changes what a mark is. */}
       </div>
       <div
         className={

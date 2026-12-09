@@ -168,7 +168,9 @@ the numbered markers on the fitted course. A mark's name is in the modal its mar
 and the marker's shape says what it carries before it is opened (SCRUM-819): a circle is a plain mark,
 a square is a routing constraint in that side's colour with a P or S badge, and an amber diamond is a
 comment. A mark with both reads as constrained — the constraint is what the planner acts on — and the
-comment is still in the modal.
+comment is still in the modal. The chart carries no key of those three shapes (SCRUM-883): the modal
+that opens a mark names them, under the line saying what that mark reads as, because a crew reads the
+key when it is changing one and not before.
 
 The fit asks the chart for a camera move only when the chart can take one (SCRUM-789, SCRUM-814). A
 cold page is still loading its style when the crew imports, and a move asked for then is lost: the
