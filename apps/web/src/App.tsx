@@ -18,6 +18,7 @@ import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
 import { probeFeedback } from "./vendor/feedback/api.ts";
 import { APP_VERSION, buildTitle, unnamedBuild } from "./version";
+import { copyVersionBlock, versionBlock } from "./versionInfo";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
 
 /**
@@ -102,6 +103,9 @@ function FeedbackFiled({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** How long the footer's version button says what it copied (SCRUM-680). */
+const COPIED_NOTICE_MS = 2000;
+
 export default function App() {
   // The page's display choices are read once and kept in the browser, so a reload keeps them.
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -121,6 +125,11 @@ export default function App() {
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
   const [shownStep, setShownStep] = useState(0);
+  // The chart's settled zoom, for the footer's copied report (SCRUM-680); `null` until the map has
+  // settled once, so the block leaves the line out rather than guessing a view.
+  const [mapZoom, setMapZoom] = useState<number | null>(null);
+  // What the copied report's button says for the two seconds after a press.
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const shownAt = stepHour(openedAt, shownStep).toISOString();
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
@@ -227,6 +236,17 @@ export default function App() {
       ? "border-warn-edge text-warn-ink"
       : "border-hairline text-muted hover:border-accent hover:text-accent"
   }`;
+
+  // The footer's version copy (SCRUM-680): the block names the build, the page, the chart's zoom and
+  // the browser, so a report can be read without a screenshot. The button says so while it is up.
+  const copyVersionInfo = () => {
+    void copyVersionBlock(versionBlock(build, { page: "the run page", zoom: mapZoom })).then(
+      (ok) => {
+        setCopied(ok ? "done" : "failed");
+        window.setTimeout(() => setCopied("idle"), COPIED_NOTICE_MS);
+      },
+    );
+  };
 
   return (
     <div className="fixed inset-0 flex flex-col bg-sea print:static print:block print:h-auto print:overflow-visible print:bg-white">
@@ -385,6 +405,7 @@ export default function App() {
         stepLabel={CHART_STEPS[shownStep].label}
         openedHour={stepHour(openedAt, 0).toISOString()}
         onCloseDrawer={() => setDrawerOpen(false)}
+        onCamera={setMapZoom}
       >
         <PolarView units={settings.units} />
       </RunPage>
@@ -410,6 +431,33 @@ export default function App() {
           Showing {shownStep === 0 ? "now" : CHART_STEPS[shownStep].label} — {clock(shownAt)} local, at
           the chart's centre.
         </p>
+        {/* The version the crew copies into a report (SCRUM-680). It sits in the footer with the
+            other page-wide facts, and says what it copied for the two seconds it is up. */}
+        <button
+          type="button"
+          className="ml-auto cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.55rem] py-1 font-mono text-[0.75rem] text-muted hover:border-accent hover:text-accent"
+          title="Copy the version and the details a report needs"
+          data-testid="copy-version"
+          onClick={copyVersionInfo}
+        >
+          {copied === "done"
+            ? "version info copied to clipboard"
+            : copied === "failed"
+              ? "nothing was copied: the clipboard is blocked"
+              : `v${build}`}
+        </button>
+        {/* Announced as well as shown, so a crew that copied the block is told so either way. It
+            exists only while the acknowledgement does, so a quiet page carries no live region. */}
+        {copied === "done" ? (
+          <span
+            role="status"
+            aria-live="polite"
+            className="sr-only"
+            data-testid="copy-version-status"
+          >
+            version info copied to clipboard
+          </span>
+        ) : null}
       </footer>
 
       {feedbackOpen ? (

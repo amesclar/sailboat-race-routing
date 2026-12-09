@@ -328,7 +328,7 @@ export function CourseMap({
    * asks about this point when no course is drawn, so a crew that pans the chart reads the weather
    * where they are looking rather than where the page opened.
    */
-  onCentre?: (latitude: number, longitude: number) => void;
+  onCentre?: (latitude: number, longitude: number, zoom: number) => void;
   /** The route check's findings, blocking first, as `findingsOf` puts them (SCRUM-659). */
   findings?: readonly ValidationFinding[];
   /** The finding whose marker is ringed, or none: the page owns it so the list can move it. */
@@ -554,7 +554,8 @@ export function CourseMap({
     instance.on("moveend", () => {
       trace("moveend", cameraOf(instance));
       const settled = instance.getCenter();
-      centreAt.current?.(settled.lat, settled.lng);
+      // The zoom goes with it (SCRUM-680): a copied report names the view the crew was looking at.
+      centreAt.current?.(settled.lat, settled.lng, instance.getZoom());
     });
 
     instance.on("click", (event) => {

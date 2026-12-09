@@ -53,6 +53,8 @@ live in epic
   naming the main with the headsail or kite it flies with (SCRUM-867).
 - **Deliverables**: a standards-valid GPX 1.1 file, a CSV and a printable plan for the cockpit —
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
+- **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
+  so a report names the code it was written against — **delivered** (SCRUM-680).
 
 ## Architecture, in one screen
 

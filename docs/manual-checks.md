@@ -623,6 +623,25 @@ What the eyes settle is the string on the screen and on the sheet. That the plan
 that the upwind band names the biggest headsail carried is covered by
 `apps/api/tests/test_evaluate.py`.
 
+## SCRUM-680 — the version a report copies
+
+With the chart on screen and no modal open, look at the right end of the footer.
+
+1. **The button.** It reads `v0.1.22-<hash>`, the same build the header's stamp names.
+2. **The copy.** Click it and paste somewhere: five lines, the build first
+   (`Sailboat race routing: v…`), then `Page: the run page`, `Map zoom:`, `Timezone:` and `Browser:`.
+   No blank lines and nothing truncated.
+3. **The acknowledgement.** The button's own label reads "version info copied to clipboard" for about
+   two seconds, and then goes back to the build.
+4. **No map, no zoom line.** A page without the chart omits the `Map zoom:` line rather than writing
+   `unknown`.
+5. **A blocked clipboard.** In a browser that refuses the clipboard, the button says "nothing was
+   copied: the clipboard is blocked" instead of claiming success.
+
+What the eyes settle is the button's words and the block it pastes. That the block is built from one
+formatter is covered by `apps/web/src/versionInfo.test.ts`, and that the footer copies it by
+`apps/web/src/App.test.tsx`.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

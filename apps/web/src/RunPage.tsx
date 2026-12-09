@@ -133,6 +133,7 @@ export function RunPage({
   stepLabel = "Now",
   openedHour,
   onCloseDrawer = () => undefined,
+  onCamera = () => undefined,
   children,
 }: {
   units?: Units;
@@ -153,6 +154,11 @@ export function RunPage({
   /** The hour the page opened on, rounded down: the readout's step line counts from it. */
   openedHour?: string;
   onCloseDrawer?: () => void;
+  /**
+   * The chart's settled zoom, for the footer's copied report (SCRUM-680). The shell owns the
+   * footer, so the page reports the camera rather than reading it from the map itself.
+   */
+  onCamera?: (zoom: number) => void;
   /** Panels the page renders but does not own — the boat's polar view. */
   children?: ReactNode;
 }) {
@@ -961,7 +967,12 @@ export function RunPage({
           ribbon={ribbon}
           captureRef={capture}
           sailChanges={printChanges}
-          onCentre={(latitude, longitude) => setCentre([longitude, latitude])}
+          onCentre={(latitude, longitude, zoom) => {
+            setCentre([longitude, latitude]);
+            // The footer's copied report names the chart's zoom (SCRUM-680); it is reported to the
+            // page rather than read from the map, which owns the camera.
+            onCamera?.(Number(zoom.toFixed(1)));
+          }}
           selected={selectedMark}
           onSelect={setSelectedMark}
           onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
