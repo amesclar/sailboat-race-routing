@@ -17,7 +17,7 @@ import {
   chartPrintable,
 } from "./chartSources";
 import { clock, dateOf, elapsed } from "./format";
-import type { SymbolShape } from "./markSymbol";
+import { sidePlacement, type SymbolShape } from "./markSymbol";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import type { ChartPicture } from "./printing";
 import { type MarkRow, markRows, sailChanges } from "./printing";
@@ -40,15 +40,16 @@ function MarkSymbol({
 }: {
   frame: string;
   shape: SymbolShape;
-  side: string;
+  side: "P" | "S" | "";
 }) {
   return (
     <span
       className={`inline-flex h-5 w-5 items-center justify-center border-2 border-black bg-white text-[0.45rem] font-bold ${SHAPES[shape]}`}
     >
       <span className={shape === "diamond" ? "-rotate-45" : undefined}>
+        {sidePlacement(side) === "left" ? <sup>{side}</sup> : null}
         {frame}
-        {side === "" ? null : <sup>{side}</sup>}
+        {sidePlacement(side) === "right" ? <sup>{side}</sup> : null}
       </span>
     </span>
   );
