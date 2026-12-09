@@ -169,7 +169,7 @@ function ModalHarness() {
 }
 
 async function drawAndPlan() {
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
   return screen.findByTestId("schedule");
 }
@@ -346,15 +346,31 @@ describe("RunPage", () => {
     });
     render(<RunPage planningOpen drawerOpen />);
 
+    // The modal's remaining edit control is the file: a fix to the course arrives as an import.
+    const editedGpx = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
+      '<wpt lat="47.2805" lon="-122.4415"><name>Start</name></wpt>',
+      '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>',
+      '<wpt lat="47.3105" lon="-122.3900"><name>Buoy</name></wpt>',
+      "</gpx>",
+    ].join("");
+
     await drawAndPlan();
     fireEvent.click(screen.getByTestId("check-route"));
     expect(await screen.findByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
 
     // The crew edits the course to fix what the list named: the list stays, marked as old.
-    fireEvent.click(screen.getByRole("button", { name: /add mark/i }));
+    fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+      target: { files: [new File([editedGpx], "edited.gpx", { type: "application/gpx+xml" })] },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Replace them" }));
 
     expect(screen.getByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
-    expect(screen.getByTestId("route-check-stale")).toHaveTextContent(/as they were checked/i);
+    // The import stored the edited marks, so the answer no longer names the course on screen.
+    await waitFor(() =>
+      expect(screen.getByTestId("route-check-stale")).toHaveTextContent(/as they were checked/i),
+    );
     expect(screen.getByTestId("check-route")).not.toBeDisabled();
 
     fireEvent.click(screen.getByTestId("check-route"));
@@ -407,6 +423,54 @@ describe("RunPage", () => {
     expect(notice).toHaveTextContent("Notices to Mariners");
   });
 
+  it("keeps Plan the leg grey until the course, the boat's polar and the start are set (SCRUM-892)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    const planButton = () => screen.getByTestId("plan-leg") as HTMLButtonElement;
+    await screen.findByTestId("plan-leg");
+    expect(planButton().disabled).toBe(true);
+    expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "false");
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/at least two marks/i);
+
+    fireEvent.click(screen.getByTestId("start-course"));
+    await waitFor(() => expect(planButton().disabled).toBe(false));
+    expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "true");
+    expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "true");
+    expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "true");
+
+    // The third tick and the button read the same value, so clearing the start empties both.
+    fireEvent.change(screen.getByLabelText(/start time/i), { target: { value: "" } });
+    expect(planButton().disabled).toBe(true);
+    expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "false");
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
+      /start date and the start time/i,
+    );
+  });
+
+  it("narrows the boat list as the crew types, and Enter picks the first match (SCRUM-892)", async () => {
+    const { fetchMock } = mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
+    fireEvent.change(screen.getByTestId("boat-filter"), { target: { value: "marg" } });
+    expect([...select.options].map((option) => option.text)).toEqual(["Margaret II"]);
+
+    fireEvent.keyDown(screen.getByTestId("boat-filter"), { key: "Enter" });
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => String(input) === "/api/v1/boats/2/polar-sets"),
+      ).toBe(true),
+    );
+    expect(select.value).toBe("2");
+  });
+
   it("tells the shell a plan came back, so it can close the modal and show the schedule", async () => {
     mockApi(ROUTES);
     const onPlanned = vi.fn();
@@ -441,7 +505,7 @@ describe("RunPage", () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("sample-course"));
+    fireEvent.click(await screen.findByTestId("start-course"));
     fireEvent.change(screen.getByLabelText(/sail-change margin/i), { target: { value: "7.5" } });
     fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
 
@@ -516,7 +580,7 @@ describe("RunPage", () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByTestId("sample-course");
+    await screen.findByTestId("start-course");
     expect(screen.queryByTestId("export-pdf")).not.toBeInTheDocument();
 
     await drawAndPlan();
@@ -546,7 +610,7 @@ describe("RunPage", () => {
     );
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("sample-course"));
+    fireEvent.click(await screen.findByTestId("start-course"));
     fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/shorter than a metre/i);
@@ -557,7 +621,7 @@ describe("RunPage", () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("sample-course"));
+    fireEvent.click(await screen.findByTestId("start-course"));
     const twoMarks = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
@@ -571,10 +635,12 @@ describe("RunPage", () => {
       },
     });
 
-    // The file's course is the course on screen: the third mark is gone and the two that remain take
-    // WP01 and WP02. The delete that used to make this point is the map's now (SCRUM-819).
-    await waitFor(() => expect(screen.getByText(/Marks WP01, WP02\./)).toBeInTheDocument());
-    expect(screen.queryByText(/WP03/)).not.toBeInTheDocument();
+    // The chart held the sample's three marks, so the file asked once before it replaced them
+    // (SCRUM-892, note 6). The file's course is the course on screen: two marks, not three.
+    fireEvent.click(await screen.findByRole("button", { name: "Replace them" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart"),
+    );
   });
 
   it("reads the hull in feet and posts metres when the page is set to feet", async () => {
@@ -628,7 +694,7 @@ describe("RunPage", () => {
     });
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("sample-course"));
+    fireEvent.click(await screen.findByTestId("start-course"));
     const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
     expect(screen.queryByTestId("plan-blocked")).toBeNull();
 
@@ -737,7 +803,7 @@ it("fills the form from the fetched series and sends its source with the plan", 
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
 
   await waitFor(() =>
@@ -746,8 +812,7 @@ it("fills the form from the fetched series and sends its source with the plan", 
   expect((screen.getByLabelText(/wind, kn/i) as HTMLInputElement).value).toBe("15.4");
   expect((screen.getByLabelText(/current, kn/i) as HTMLInputElement).value).toBe("0.82");
 
-  const form = screen.getByRole("form", { name: /conditions/i });
-  fireEvent.submit(form);
+  fireEvent.click(screen.getByTestId("plan-leg"));
   const schedule = await screen.findByTestId("schedule");
   expect(within(schedule).getByTestId("illustrative")).toHaveTextContent(/NOAA HRRR/);
 
@@ -769,7 +834,7 @@ it("asks for the model the crew chose, and the plan records the choice", async (
   });
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   const select = await screen.findByLabelText(/forecast model/i);
   await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(3));
 
@@ -781,7 +846,7 @@ it("asks for the model the crew chose, and the plan records the choice", async (
   expect(screen.getByTestId("forecast-model-detail")).toHaveTextContent(/global/);
   expect(screen.getByTestId("forecast-model-detail")).toHaveTextContent(/every 6 h/);
 
-  fireEvent.submit(screen.getByRole("form", { name: /conditions/i }));
+  fireEvent.click(screen.getByTestId("plan-leg"));
   await screen.findByTestId("schedule");
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
   const body = plan?.body as { conditions_source?: { model?: string } };
@@ -796,13 +861,13 @@ it("says a failed fetch beside the button that asked for it, not only at the top
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
 
-  // The form owns the refusal: one alert, inside Conditions, where the crew is looking. The chart's
+  // The Start card owns the refusal: one alert, inside it, where the crew is looking. The chart's
   // own readout carries the same refusal beside its own values (SCRUM-738), so the count is the
-  // form's, not the page's.
-  const form = screen.getByRole("form", { name: /conditions/i });
+  // card's, not the page's.
+  const form = screen.getByTestId("start-card");
   expect(await within(form).findByRole("alert")).toHaveTextContent(/try again in a minute/);
   expect(within(form).getAllByRole("alert")).toHaveLength(1);
 });
@@ -813,7 +878,7 @@ it("drops the fetched provenance when a person types over a number", async () =>
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
   await waitFor(() =>
     expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
@@ -822,7 +887,7 @@ it("drops the fetched provenance when a person types over a number", async () =>
   fireEvent.change(screen.getByLabelText(/wind, kn/i), { target: { value: "9" } });
   expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/hand-entered/);
 
-  fireEvent.submit(screen.getByRole("form", { name: /conditions/i }));
+  fireEvent.click(screen.getByTestId("plan-leg"));
   await screen.findByTestId("schedule");
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
   expect(plan?.body).not.toHaveProperty("conditions_source");
@@ -835,7 +900,7 @@ it("shows the tide and the reference-only waves from the fetched report", async 
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
 
   const panel = await screen.findByTestId("tide-waves");
@@ -852,12 +917,12 @@ it("posts the fetched series so every leg is sampled at its own time", async () 
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
   await waitFor(() =>
     expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
   );
-  fireEvent.submit(screen.getByRole("form", { name: /conditions/i }));
+  fireEvent.click(screen.getByTestId("plan-leg"));
   await screen.findByTestId("schedule");
 
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
@@ -885,7 +950,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("sample-course"));
+  fireEvent.click(await screen.findByTestId("start-course"));
   fireEvent.click(screen.getByTestId("fetch-conditions"));
 
   const panel = await screen.findByTestId("tide-waves");
@@ -898,60 +963,8 @@ it("shows why there are no waves when the grid cell is land", async () => {
   // (gpx.ts) and deleting down to one is the map's modal (SCRUM-819), which jsdom cannot drive. The
   // guard itself is checked in the browser pass (`docs/manual-checks.md`).
 
-  it("plans the confirmed imported course instead of posting a new one", async () => {
-    const { posted } = mockApi((method, url) => {
-      if (url === "/api/v1/legs/5/courses/import") {
-        return {
-          status: 201,
-          body: {
-            course: { id: 21, leg_id: 5, kind: "official", version: 1, marks: [] },
-            marks: [
-              {
-                name: "Start",
-                latitude: 47.28,
-                longitude: -122.44,
-                rounding: "port",
-                source_quote: "SI 7.1.1.2: the start is between the committee boat and the pin.",
-              },
-              {
-                name: "Finish",
-                latitude: 47.31,
-                longitude: -122.51,
-                rounding: "port",
-                source_quote: "SI 7.1.1.5: the finish is between the committee boat and the pin.",
-              },
-            ],
-            unplaced: [],
-            checks: [],
-          },
-        };
-      }
-      if (method === "POST" && url === "/api/v1/courses/21/confirm") {
-        return {
-          status: 201,
-          body: { id: 22, leg_id: 5, kind: "verified", version: 2, marks: [] },
-        };
-      }
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    await screen.findByTestId("sample-course");
-    fireEvent.change(screen.getByLabelText("SI/NOR JSON"), {
-      target: { value: "{}" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Import course" }));
-    await screen.findByText(/SI 7.1.1.2/);
-    fireEvent.click(screen.getByRole("button", { name: "Confirm course" }));
-    await screen.findByTestId("intake-confirmed");
-
-    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
-    await screen.findByTestId("schedule");
-
-    expect(posted.some((call) => call.url === "/api/v1/legs/5/courses")).toBe(false);
-    const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
-    expect((plan?.body as { course_id: number }).course_id).toBe(22);
-  });
+  // The SI/NOR flow that lived in this modal is out of it (SCRUM-892, note 8): the pane and its
+  // tests stay in IntakePanel.test.tsx for the ticket that returns the feature.
 
   it("stores an uploaded GPX as a course and plans with it, rather than storing a copy", async () => {
     const gpx = [
@@ -964,7 +977,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByTestId("sample-course");
+    await screen.findByTestId("start-course");
     fireEvent.change(screen.getByLabelText("Import a GPX course"), {
       target: { files: [new File([gpx], "round-whidbey.gpx", { type: "application/gpx+xml" })] },
     });
@@ -995,23 +1008,44 @@ it("shows why there are no waves when the grid cell is land", async () => {
     mockApi(ROUTES);
     render(<ModalHarness />);
 
-    fireEvent.click(await screen.findByTestId("sample-course"));
-    fireEvent.click(screen.getByRole("button", { name: "Add mark" }));
-    expect(screen.getByText(/Marks WP01, WP02, WP03, WP04\./)).toBeInTheDocument();
+    // A mark is added and removed on the chart now, which jsdom cannot drive, so the edit here is a
+    // file: the modal's own way to change the course (SCRUM-892).
+    const importGpx = (marks: string, name: string) => {
+      const gpx = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
+        marks,
+        "</gpx>",
+      ].join("");
+      fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+        target: { files: [new File([gpx], name, { type: "application/gpx+xml" })] },
+      });
+    };
+    const two =
+      '<wpt lat="47.2805" lon="-122.4415"><name>Start</name></wpt>' +
+      '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>';
+
+    fireEvent.click(await screen.findByTestId("start-course"));
+    importGpx(two, "two-marks.gpx");
+    fireEvent.click(await screen.findByRole("button", { name: "Replace them" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart"),
+    );
 
     // Done leaves with the edit, as the × always has.
     fireEvent.click(screen.getByTestId("done-planning"));
     fireEvent.click(screen.getByRole("button", { name: "open planning" }));
-    expect(screen.getByText(/Marks WP01, WP02, WP03, WP04\./)).toBeInTheDocument();
+    expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
 
     // Cancel puts back what the modal was opened with.
-    fireEvent.click(screen.getByRole("button", { name: "Add mark" }));
-    expect(
-      screen.getByText(/Marks WP01, WP02, WP03, WP04, WP05\./),
-    ).toBeInTheDocument();
+    importGpx(`${two}<wpt lat="47.3111" lon="-122.39"><name>Buoy</name></wpt>`, "three.gpx");
+    fireEvent.click(await screen.findByRole("button", { name: "Replace them" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("chart-course")).toHaveTextContent("3 marks on the chart"),
+    );
     fireEvent.click(screen.getByTestId("cancel-planning"));
     fireEvent.click(screen.getByRole("button", { name: "open planning" }));
-    expect(screen.getByText(/Marks WP01, WP02, WP03, WP04\./)).toBeInTheDocument();
+    expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
   });
 });
 
@@ -1047,7 +1081,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       });
 
     const pick = async () => {
-      await screen.findByTestId("sample-course");
+      await screen.findByTestId("start-course");
       fireEvent.change(screen.getByLabelText("Import a GPX course"), {
         target: { files: [file()] },
       });
@@ -1074,7 +1108,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       );
       expect(storedPosts(posted)).toHaveLength(0);
       // The stored course is the course on screen, all twenty marks of it.
-      expect(screen.getByText(/Marks WP01, WP02/).textContent).toContain("WP20");
+      expect(screen.getByTestId("chart-course")).toHaveTextContent("20 marks on the chart");
     });
 
     it("stores the file once when the crew says to import it again", async () => {
@@ -1146,7 +1180,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       const { fetchMock } = mockApi(ROUTES);
       render(<RunPage planningOpen />);
 
-      fireEvent.click(await screen.findByTestId("sample-course"));
+      fireEvent.click(await screen.findByTestId("start-course"));
       const first = sampleCourse()[0];
       if (first === undefined) {
         throw new Error("the sample course must have a first mark");

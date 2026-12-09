@@ -163,6 +163,7 @@ export function PolarImport({
         <input
           type="file"
           className={INPUT}
+          id="polar-import-file"
           accept=".csv,.xlsx"
           onChange={choose}
           disabled={disabled || busy}

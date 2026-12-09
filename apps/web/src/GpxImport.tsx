@@ -1,9 +1,10 @@
-// The control that puts an organiser's course on screen: choose a file, say whether it replaces the
-// marks or joins them, and read what was taken from it (SCRUM-736).
+// The control that puts an organiser's course on screen: choose a file, and read what was taken
+// from it (SCRUM-736).
 //
 // The file is parsed in the page by `parseCourseGpx`, to the rules in `docs/gpx-import.md`, and it
 // never leaves the browser. A refused file changes nothing: the course is replaced only by one read
-// whole, so the crew's marks are never half-gone.
+// whole, so the crew's marks are never half-gone. Importing replaces the marks on the chart; when
+// some are drawn the page asks once before it does (SCRUM-892, note 6).
 
 import { type ChangeEvent, useState } from "react";
 
@@ -11,20 +12,17 @@ import { describe } from "./api";
 import { MAX_GPX_BYTES, parseCourseGpx } from "./gpx";
 import type { Waypoint } from "./waypoints";
 
-export type ImportMode = "replace" | "append";
-
 export function GpxImport({
   onImport,
   disabled = false,
 }: {
   /**
-   * Handed the marks in file order, what the crew chose to do with the course on screen, and the
-   * file's name, which the page keeps as the stored course's provenance.
+   * Handed the marks in file order and the file's name, which the page keeps as the stored course's
+   * provenance. The page decides what happens to the marks already on the chart.
    */
-  onImport: (waypoints: Waypoint[], mode: ImportMode, fileName: string) => void;
+  onImport: (waypoints: Waypoint[], fileName: string) => void;
   disabled?: boolean;
 }) {
-  const [mode, setMode] = useState<ImportMode>("replace");
   const [read, setRead] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -45,7 +43,7 @@ export function GpxImport({
     }
     try {
       const course = parseCourseGpx(await file.text());
-      onImport(course.waypoints, mode, file.name);
+      onImport(course.waypoints, file.name);
       setFailure(null);
       setRead(
         [course.summary, ...course.warnings.map((warning) => `${warning}.`)].join(" "),
@@ -67,19 +65,6 @@ export function GpxImport({
           disabled={disabled}
           onChange={choose}
         />
-      </label>
-      <label className="flex items-center gap-2 text-sm text-muted">
-        With the marks on screen:
-        <select
-          className="rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.25rem] font-[inherit] text-ink disabled:cursor-default disabled:opacity-50"
-          aria-label="With the marks on screen"
-          value={mode}
-          disabled={disabled}
-          onChange={(event) => setMode(event.target.value as ImportMode)}
-        >
-          <option value="replace">replace them with the file</option>
-          <option value="append">add the file's marks after them</option>
-        </select>
       </label>
       {read === null ? null : (
         <p role="status" className="m-0 max-w-[60ch] text-sm text-muted">

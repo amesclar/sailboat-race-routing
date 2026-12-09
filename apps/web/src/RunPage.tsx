@@ -52,7 +52,7 @@ import type { DepthReport } from "./depth";
 import { DuplicateCourse } from "./DuplicateCourse";
 import { START_CENTRE } from "./mapView";
 import { CourseMap } from "./CourseMap";
-import { GpxImport, type ImportMode } from "./GpxImport";
+import { GpxImport } from "./GpxImport";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { PlanPrint } from "./PlanPrint";
 import { PlanTimeline } from "./PlanTimeline";
@@ -67,14 +67,13 @@ import {
   DEFAULT_OVERLAYS,
   chartPrintable,
 } from "./chartSources";
-import { CoursePanel } from "./CoursePanel";
-import { IntakePanel, type PickedPoint } from "./IntakePanel";
 import { SavedPlans } from "./SavedPlans";
 import { type ExportFormat, Schedule } from "./Schedule";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
   type Units,
   convertLength,
+  formatDistance,
   lengthInMetres,
   lengthLabel,
   lengthValue,
@@ -82,7 +81,6 @@ import {
 import {
   addWaypoint,
   courseDistanceNm,
-  labels,
   moveWaypoint,
   removeWaypoint,
   sameCourse,
@@ -200,13 +198,9 @@ export function RunPage({
   // sight. It is cleared by the next action, so a stale refusal never outlives its attempt.
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // An imported course is unconfirmed until the workspace says otherwise, and only a confirmed one
-  // may be planned; a manual course drawn below is posted as verified, as it always was.
-  const [importedCourseId, setImportedCourseId] = useState<number | null>(null);
   // Whether the next plan solves the legs between the marks instead of walking one fixed track.
   // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
   const [routed, setRouted] = useState(false);
-  const [confirmedCourseId, setConfirmedCourseId] = useState<number | null>(null);
   // The stored course the plan will name, when one was chosen from the leg's list (SCRUM-766).
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   // Bumped whenever a course is stored, so the list in the modal reads itself again.
@@ -233,9 +227,12 @@ export function RunPage({
   } | null>(null);
   // The mark whose popover is open on the chart: one at a time, and no mark is open by default.
   const [selectedMark, setSelectedMark] = useState<number | null>(null);
-  // Which unplaced mark is waiting for a click on the map, and the point that click produced.
-  const [pickingIndex, setPickingIndex] = useState<number | null>(null);
-  const [picked, setPicked] = useState<PickedPoint | null>(null);
+  // The text that narrows the boat list (SCRUM-892, note 7), and the imported file waiting on the
+  // crew's answer before it replaces the marks already on the chart (note 6).
+  const [boatFilter, setBoatFilter] = useState("");
+  const [pendingGpx, setPendingGpx] = useState<{ waypoints: Waypoint[]; fileName: string } | null>(
+    null,
+  );
 
   const [boatForm, setBoatForm] = useState<BoatForm>(() => boatFormIn(units));
 
@@ -356,9 +353,6 @@ export function RunPage({
     // A mark that left the course takes its popover with it; the marks after it keep their labels.
     setSelectedMark((current) => (current !== null && current >= next.length ? null : current));
     setSelectedCourseId(null);
-    if (confirmedCourseId !== null) {
-      setConfirmedCourseId(null);
-    }
   };
 
   /** A stored course is the course on screen: its marks, and the id the next plan will name. */
@@ -375,9 +369,6 @@ export function RunPage({
         })),
     );
     setSelectedCourseId(stored.id);
-    // The screen now holds a stored course, so an SI/NOR draft is no longer the thing being confirmed.
-    setImportedCourseId(null);
-    setConfirmedCourseId(null);
     // A stored course can be an ocean away from the view on screen, and a chart that stays put reads
     // as a course that did not load (SCRUM-861). The same fit an import asks for.
     setFitToken((token) => token + 1);
@@ -402,8 +393,6 @@ export function RunPage({
       });
       setCourse(combined);
       setSelectedCourseId(stored.id);
-      setImportedCourseId(null);
-      setConfirmedCourseId(null);
       setLibraryVersion((version) => version + 1);
     // The whole course, appended marks included: the crew is looking at what just arrived.
     setFitToken((token) => token + 1);
@@ -414,26 +403,37 @@ export function RunPage({
    * leg already holds this course, in which case the crew is asked before anything is stored
    * (SCRUM-788). The file on disk is usually the same file that was imported last time.
    */
-  const importCourse = (imported: Waypoint[], mode: ImportMode, fileName: string) =>
+  const importCourse = (imported: Waypoint[], fileName: string) =>
     act(async () => {
-      const combined = mode === "replace" ? imported : [...course, ...imported];
       if (leg === null) {
-        await storeCourse(combined, fileName);
+        await storeCourse(imported, fileName);
         return;
       }
       const storedCourses = await request<Course[]>(`/api/v1/legs/${leg.id}/courses`);
       const match = storedCourses.find((held) =>
         sameCourse(
-          combined,
+          imported,
           [...held.marks].sort((left, right) => left.position - right.position),
         ),
       );
       if (match) {
-        setDuplicate({ stored: match, combined, fileName });
+        setDuplicate({ stored: match, combined: imported, fileName });
         return;
       }
-      await storeCourse(combined, fileName);
+      await storeCourse(imported, fileName);
     });
+
+  /**
+   * A file replaces the marks on the chart, and asks once when marks are already drawn: the question
+   * arrives at the moment its answer matters (SCRUM-892, note 6).
+   */
+  const offerImport = (imported: Waypoint[], fileName: string) => {
+    if (course.length > 0) {
+      setPendingGpx({ waypoints: imported, fileName });
+      return;
+    }
+    void importCourse(imported, fileName);
+  };
 
   /** The crew said the stored course is the one they meant: use it and store nothing. */
   const acceptDuplicate = () => {
@@ -504,10 +504,9 @@ export function RunPage({
       setConditions(before.conditions);
       setFetched(before.fetched);
       setSelectedCourseId(null);
-      setConfirmedCourseId(null);
-      setImportedCourseId(null);
       // A question never answered goes with the modal it was asked in.
       setDuplicate(null);
+      setPendingGpx(null);
     }
     onClosePlanning();
   };
@@ -609,12 +608,9 @@ export function RunPage({
       if (course.length < 2) {
         throw new Error("A course needs at least two marks before it can be planned.");
       }
-      if (importedCourseId !== null && confirmedCourseId === null) {
-        throw new Error("Confirm the imported SI/NOR course before planning.");
-      }
-      // A confirmed SI/NOR course or one chosen from the leg's list needs no copy: the plan names
-      // it. Anything else is the crew's own marks, stored as a verified course first.
-      let courseId = confirmedCourseId ?? selectedCourseId;
+      // A course chosen from the leg's list needs no copy: the plan names it. Anything else is the
+      // crew's own marks, stored as a verified course first.
+      let courseId = selectedCourseId;
       if (courseId === null) {
         // Marks are sent with their index: the drawn order is the order they are sailed in.
         const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
@@ -699,7 +695,6 @@ export function RunPage({
       })),
     );
     // The course the plan named is the one it is shown against, even if the list has moved on.
-    setConfirmedCourseId(saved.inputs.request.course_id);
     setSelectedCourseId(saved.inputs.request.course_id);
     setFitToken((token) => token + 1);
     setCursor(0);
@@ -753,6 +748,23 @@ export function RunPage({
   }, [printing, pictureReady, printJob]);
 
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
+  // The boats the filter leaves (SCRUM-892, note 7): every boat while the box is empty, then the ones
+  // whose name holds what was typed. Nothing new is asked of the API; the list is already here.
+  const boatQuery = boatFilter.trim().toLowerCase();
+  const shownBoats =
+    boatQuery === ""
+      ? boats
+      : boats.filter((candidate) => candidate.name.toLowerCase().includes(boatQuery));
+  const margin = Number(conditions.marginPercent);
+
+  /** The polar import lives with the polar chart below; the button takes the crew to its file field. */
+  const focusPolarImport = () => {
+    const field = document.getElementById("polar-import-file");
+    if (field instanceof HTMLElement) {
+      field.scrollIntoView?.({ block: "center" });
+      field.focus();
+    }
+  };
   // The glyph legend names where the plan's sampled wind and current came from, and only the
   // fetched report knows that: a typed reading is named as typed.
   const glyphSource = report
@@ -821,31 +833,30 @@ export function RunPage({
   const chartError = chartAnswer?.at === hour ? chartAnswer.error : null;
   const chartReadingNow = chartNow === null ? null : chartReading(chartNow, hour);
 
-  const ready =
-    leg !== null &&
-    boatId !== null &&
-    polarId !== null &&
-    course.length >= 2 &&
-    (importedCourseId === null || confirmedCourseId !== null);
+  // The three ticks of the readiness bar (SCRUM-892, note 19), and one value the ticks and the
+  // button both read, so they cannot disagree.
+  const startSet = conditions.startDate.trim() !== "" && conditions.startTime.trim() !== "";
+  const boatSet = boatId !== null && polarId !== null;
+  const courseSet = course.length >= 2;
+  const ready = leg !== null && courseSet && boatSet && startSet;
   // Why Plan is unavailable, in the words of what is missing (SCRUM-878): the reported symptom
   // was a disabled button with no sentence beside it, so the sentence is part of the fix.
   const planBlocker =
     leg === null
       ? "Save the race before the leg can be planned."
-      : boatId === null
-        ? "Choose the boat the leg is planned for."
-        : polarId === null
-          ? "This boat has no polar set yet. Seed the polar, then plan."
-          : course.length < 2
-            ? "Draw at least two marks before the leg can be planned."
-            : importedCourseId === null || confirmedCourseId !== null
+      : course.length < 2
+        ? "Draw at least two marks before the leg can be planned."
+        : boatId === null
+          ? "Choose the boat the leg is planned for."
+          : polarId === null
+            ? "This boat has no polar set yet. Seed the polar, then plan."
+            : startSet
               ? null
-              : "Confirm the imported SI/NOR course before planning.";
+              : "Set the start date and the start time before the leg can be planned.";
 
-  // The check names a stored course: a confirmed SI/NOR course, the one chosen from the leg's list,
-  // or — after an edit — none, which Check answers by storing the marks first (SCRUM-885). The marks
-  // on screen are the route it is asked about.
-  const checkCourseId = confirmedCourseId ?? selectedCourseId;
+  // The check names the stored course the planner has, or — after an edit — none, which Check
+  // answers by storing the marks first (SCRUM-885). The marks on screen are the route it asks about.
+  const checkCourseId = selectedCourseId;
   // Why Check cannot be pressed, in the words of what is missing. Marks that are drawn but not yet
   // stored are no longer a reason: Check stores them, so a crew can fix a finding and re-check.
   const checkBlocker =
@@ -883,7 +894,7 @@ export function RunPage({
       setChecking(true);
       setCheckFailure(null);
       try {
-        let courseId = confirmedCourseId ?? selectedCourseId;
+        let courseId = selectedCourseId;
         if (courseId === null) {
           // Marks are sent with their index: the drawn order is the order they are sailed in.
           const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
@@ -932,14 +943,6 @@ export function RunPage({
           onSelect={setSelectedMark}
           onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
           onDelete={(index) => changeCourse(removeWaypoint(course, index))}
-          picking={pickingIndex !== null}
-          onPick={(latitude, longitude) => {
-            if (pickingIndex === null) {
-              return;
-            }
-            setPicked({ index: pickingIndex, latitude, longitude });
-            setPickingIndex(null);
-          }}
           onAdd={(latitude, longitude) =>
             changeCourse(
               addWaypoint(course, {
@@ -1028,10 +1031,12 @@ export function RunPage({
           onCancel={cancelPlanning}
           onDone={onClosePlanning}
         >
+          {/* One column, four parts (SCRUM-892): the courses, the boat and its polar, the start, and
+              the bar that says when the leg can be planned. */}
           <p className="m-0 max-w-[70ch] text-sm text-muted">
-            Import the SI/NOR as a GPX course, or click the chart to place the waypoints. A GPX file
-            is read in this browser and is never uploaded; the SI/NOR intake pane arrives once a race
-            exists.
+            Import the course as a GPX file, or click the chart to place marks. The file is read in
+            this browser and is never uploaded. The marks take their course constraint and comments
+            from the file when it has them.
           </p>
 
           <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">
@@ -1054,6 +1059,12 @@ export function RunPage({
           legId={leg.id}
           selectedId={selectedCourseId}
           marksOnScreen={course.length}
+          screenDistance={
+            course.length > 1
+              ? formatDistance(courseDistanceNm(course), units.distance, 1)
+              : undefined
+          }
+          units={units}
           unsaved={selectedCourseId === null && course.length > 0}
           disabled={busy}
           refreshToken={libraryVersion}
@@ -1061,37 +1072,63 @@ export function RunPage({
           onDeleted={forgetCourse}
         />
       )}
-      <CoursePanel
-        course={course}
-        distanceNm={courseDistanceNm(course)}
-        units={units}
-        onChange={changeCourse}
-        disabled={busy}
-      />
-      {/* The water this course is sailed in, when the recorded depth does not cover it (SCRUM-880). */}
-      <DepthNotice report={depthReport} points={course} courseName={raceForm.name} />
+      {/* Under the list: the course on screen and the file, then the one line that says how a mark
+          is added (SCRUM-892, notes 5, 16 and 17). */}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
           disabled={busy}
-          onClick={() => changeCourse(sampleCourse())}
-          data-testid="sample-course"
+          onClick={() => {
+            if (selectedCourseId === null) {
+              // Nothing is selected: the only course to start from is the one that ships.
+              changeCourse(sampleCourse());
+              return;
+            }
+            // The selected course is already on the chart; the press brings the view back to it.
+            setFitToken((token) => token + 1);
+          }}
+          data-testid="start-course"
         >
-          Start from the sample course
+          Start from this course
         </button>
-        <GpxImport
-          disabled={busy}
-          onImport={(imported, mode, fileName) =>
-            void importCourse(imported, mode, fileName)
-          }
-        />
-        <span className="m-0 max-w-[60ch] text-sm text-muted">
-          {course.length > 0
-            ? `Marks ${labels(course.length).join(", ")}.`
-            : "No marks drawn yet."}
-        </span>
+        <GpxImport disabled={busy} onImport={offerImport} />
       </div>
+      <p className="m-0 max-w-[60ch] text-sm text-muted">
+        Click the water to add a mark, or click a mark to edit it.
+      </p>
+
+      {pendingGpx === null ? null : (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-[0.6rem] border border-hairline bg-panel px-4 py-3"
+          role="group"
+          aria-label="Replace the marks on the chart"
+        >
+          <span role="status" className="m-0 text-sm text-muted">
+            Replace the {course.length} mark{course.length === 1 ? "" : "s"} on the chart?
+          </span>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+            onClick={() => {
+              const held = pendingGpx;
+              setPendingGpx(null);
+              if (held !== null) {
+                void importCourse(held.waypoints, held.fileName);
+              }
+            }}
+          >
+            Replace them
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted"
+            onClick={() => setPendingGpx(null)}
+          >
+            Keep them
+          </button>
+        </div>
+      )}
 
       {duplicate === null ? null : (
         <DuplicateCourse
@@ -1106,7 +1143,7 @@ export function RunPage({
         aria-label="Boat"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="m-0 text-xl font-bold">Boat</h2>
+          <h2 className="m-0 text-xl font-bold">Boat and polar</h2>
           {boats.length > 0 ? (
             <button
               type="button"
@@ -1119,28 +1156,117 @@ export function RunPage({
             </button>
           ) : null}
         </div>
-        <p className="m-0 max-w-[60ch] text-sm text-muted">
+        <p className="m-0 max-w-[70ch] text-sm text-muted">
           The hull the polar is estimated from. The J/120 values are the class boat.
         </p>
         {boats.length > 0 ? (
-          <label className="flex max-w-[22rem] flex-col gap-1 text-[0.8rem] text-muted">
-            Boat
-            <select
-              className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-              aria-label="Boat"
-              data-testid="select-boat"
-              value={boatId ?? ""}
-              disabled={busy}
-              onChange={(event) => chooseBoat(Number(event.target.value))}
-            >
-              {boats.map((boat) => (
-                <option key={boat.id} value={boat.id}>
-                  {boat.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex flex-col gap-2">
+            {/* Three ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
+                the crew's own table, then a class search. */}
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
+                Filter the boats
+                <input
+                  className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                  aria-label="Filter the boats"
+                  data-testid="boat-filter"
+                  placeholder="Type part of a name, then Enter"
+                  value={boatFilter}
+                  disabled={busy}
+                  onChange={(event) => setBoatFilter(event.target.value)}
+                  onKeyDown={(event) => {
+                    const first = shownBoats[0];
+                    if (event.key === "Enter" && first !== undefined) {
+                      event.preventDefault();
+                      chooseBoat(first.id);
+                    }
+                  }}
+                />
+              </label>
+              <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
+                {shownBoats.length === 0 ? "No boat matches" : "Boat the leg is planned for"}
+                <select
+                  className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                  aria-label="Boat"
+                  data-testid="select-boat"
+                  value={boatId ?? ""}
+                  disabled={busy}
+                  onChange={(event) => chooseBoat(Number(event.target.value))}
+                >
+                  {shownBoats.map((boat) => (
+                    <option key={boat.id} value={boat.id}>
+                      {boat.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+                disabled={busy}
+                data-testid="import-polar-table"
+                onClick={focusPolarImport}
+              >
+                Import a table
+              </button>
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted disabled:cursor-default disabled:opacity-50"
+                disabled
+                title="The planner ships no class table yet."
+                data-testid="search-polar-class"
+              >
+                Search by class
+              </button>
+            </div>
+            <p className="m-0 max-w-[70ch] text-sm text-muted">
+              Pick a boat above, import your own table, or search a class.
+            </p>
+          </div>
         ) : null}
+        {boats.length > 0 ? (
+          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
+            {polar === null ? (
+              "No polar set for this boat yet."
+            ) : (
+              <>
+                <span
+                  className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent"
+                  data-testid="run-polar"
+                >
+                  {polar.confidence === "measured"
+                    ? "measured polar"
+                    : `${polar.confidence} polar — not verified`}
+                </span>{" "}
+                · {polar.name} · source: {polar.source}
+              </>
+            )}
+          </p>
+        ) : null}
+        <p className="m-0 max-w-[70ch] text-sm text-muted">
+          The polar is the curve the plan reads. A seed or an estimate is a starting point, not a
+          measurement, and its label travels with every speed taken from it.
+        </p>
+        <label className="flex max-w-[14rem] flex-col gap-1 text-[0.8rem] text-muted">
+          Sail-change margin, %
+          <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+            type="number"
+            min={0}
+            max={99}
+            step="0.5"
+            value={conditions.marginPercent}
+            onChange={(event) =>
+              changeConditions({ ...conditions, marginPercent: event.target.value })
+            }
+            data-testid="sail-change-margin"
+          />
+        </label>
+        <p className="m-0 max-w-[70ch] text-sm text-muted">
+          A sail changes only when the candidate beats the one in force by more than this, so two
+          rules a hundredth of a knot apart do not flap on every leg. {Number.isFinite(margin) ? margin : 0}
+          % here is {(Number(conditions.marginPercent) / 100).toFixed(3)} in the request.
+        </p>
         {boats.length === 0 || addingBoat ? (
           <form
             className="flex flex-col gap-3"
@@ -1278,21 +1404,79 @@ export function RunPage({
 
       {leg !== null ? (
         <>
-          <p className="m-0 text-muted">
-            Planning <strong>{leg.name}</strong>
-            {polar ? (
-              <>
-                {" "}
-                with{" "}
-                <span className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent" data-testid="run-polar">
-                  {polar.confidence === "measured"
-                    ? "measured polar"
-                    : `${polar.confidence} polar — not verified`}
-                </span>
-              </>
+          <ConditionsForm
+            value={conditions}
+            onChange={changeConditions}
+            onFetch={() => void fetchConditions()}
+            models={models}
+            model={windModel}
+            onModel={changeModel}
+            error={fetchError}
+            provenance={fetched?.note ?? null}
+            busy={busy}
+            canFetch={course.length > 0}
+          />
+          {report ? <ConditionsPanel report={report} units={units} /> : null}
+          <label className="m-0 flex max-w-[70ch] flex-col gap-1 text-sm text-muted">
+            <span className="flex items-center gap-2 text-ink">
+              <input
+                type="checkbox"
+                checked={routed}
+                disabled={busy}
+                onChange={(event) => setRouted(event.target.checked)}
+                data-testid="route-leg"
+              />{" "}
+              Route along the water
+            </span>
+            <span>
+              Off — the plan follows straight lines between the marks. On — the plan follows the
+              water, so the GPX and the CSV show the line found.
+            </span>
+          </label>
+
+          {/* The readiness bar (SCRUM-892, notes 19 and 20): the three ticks, the plan button at the
+              row's right and grey until they are set, and the depth notice under them. */}
+          <section
+            className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
+            aria-label="Readiness"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ul
+                className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm"
+                aria-label="What the plan needs"
+              >
+                <li data-testid="tick-course" data-set={courseSet}>
+                  <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course
+                </li>
+                <li data-testid="tick-boat" data-set={boatSet}>
+                  <span aria-hidden="true">{boatSet ? "✓" : "○"}</span> Boat and polar
+                </li>
+                <li data-testid="tick-start" data-set={startSet}>
+                  <span aria-hidden="true">{startSet ? "✓" : "○"}</span> Start time
+                </li>
+              </ul>
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+                disabled={busy || !ready}
+                data-testid="plan-leg"
+                onClick={() => void planLeg()}
+              >
+                Plan the leg
+              </button>
+            </div>
+            <p className="m-0 max-w-[70ch] text-sm text-muted">
+              Grey until all three ticks are set.
+            </p>
+            {!busy && !ready && planBlocker !== null ? (
+              <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
+                {planBlocker}
+              </p>
             ) : null}
-            .
-          </p>
+            {/* The water this course is sailed in, when the recorded depth does not cover it
+                (SCRUM-880). */}
+            <DepthNotice report={depthReport} points={course} courseName={raceForm.name} />
+          </section>
 
           <p
             className="m-0 max-w-[70ch] rounded-[0.6rem] border border-hairline bg-panel px-4 py-3 text-[0.8rem] text-muted"
@@ -1301,53 +1485,6 @@ export function RunPage({
           >
             {PLAN_IS_NOT_NAVIGATION}
           </p>
-
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5">
-            <div className="flex min-w-0 flex-col gap-4">
-              <IntakePanel
-                legId={leg.id}
-                picked={picked}
-                onPicked={() => setPicked(null)}
-                onPickRequest={(index) => setPickingIndex(index)}
-                onPlace={changeCourse}
-                onImported={(id) => {
-                  setImportedCourseId(id);
-                  setConfirmedCourseId(null);
-                }}
-                onConfirmed={setConfirmedCourseId}
-                onCleared={() => setConfirmedCourseId(null)}
-                disabled={busy}
-              />
-              <ConditionsForm
-                value={conditions}
-                onChange={changeConditions}
-                onPlan={() => void planLeg()}
-                onFetch={() => void fetchConditions()}
-                models={models}
-                model={windModel}
-                onModel={changeModel}
-                error={fetchError}
-                provenance={fetched?.note ?? null}
-                busy={busy}
-                canPlan={ready}
-                blocked={planBlocker}
-                canFetch={course.length > 0}
-              />
-              {report ? <ConditionsPanel report={report} units={units} /> : null}
-              <label className="m-0 max-w-[60ch] text-sm text-muted">
-                <input
-                  type="checkbox"
-                  checked={routed}
-                  disabled={busy}
-                  onChange={(event) => setRouted(event.target.checked)}
-                  data-testid="route-leg"
-                />{" "}
-                Route the leg between its marks, then plan it again: the GPX and the CSV follow
-                the line found, not a straight chord between the marks.
-              </label>
-            </div>
-
-          </div>
         </>
       ) : null}
     </section>

@@ -239,8 +239,9 @@ shows failing; a machine with no connection can still draw the course with the c
    centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
    panel returns to the hour it opened in.
 3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
-   with its own fetch. Then open **Route planning**, press **Start from the sample course**, press
-   **Done**: the place becomes the start mark, and the coordinates are that mark's.
+   with its own fetch. Then open **Route planning**, press **Start from this course** (nothing stored
+   is selected, so it starts from the shipped sample), press **Done**: the place becomes the start
+   mark, and the coordinates are that mark's.
 4. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
    response for the hour in the title, and compare one row with it: the sample nearest that hour is
    the number shown, in the unit the settings name. The waves read `ref. only` and the tide names
@@ -255,6 +256,30 @@ shows failing; a machine with no connection can still draw the course with the c
    at the bottom left. The timeline needs a plan; if you have none, tick this part once one exists.
 7. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
    titles name SCRUM-709 and SCRUM-842 — no control cites a ticket that is already Done.
+
+## SCRUM-892 — the planning modal's one column
+
+Open **Route planning** with the chart on screen; none of this needs a plan.
+
+1. **The parts.** In order: **Available courses**, **Boat and polar**, **Start**, and the bar with
+   the three ticks. No **Course** panel, no **Add mark**, no SI/NOR pane, and no leg name in the
+   heading.
+2. **The list.** With two or more stored courses the list scrolls inside its own box, and every row
+   reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
+   it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
+   right and asks once.
+3. **The hint.** Under the two buttons, one line: "Click the water to add a mark, or click a mark to
+   edit it." The line under **Available courses** carries the count and the length of the course on
+   the chart.
+4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
+   marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
+   marks up and stores them.
+5. **The boat row.** The filter narrows the boat list as you type, and Enter picks the first match.
+   **Import a table** takes the focus to the polar import's file field. **Search by class** is
+   disabled, and its title says the planner ships no class table yet.
+6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
+   mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
+   grey, and the sentence under the ticks says what is missing.
 
 ## SCRUM-839 — saved plans
 

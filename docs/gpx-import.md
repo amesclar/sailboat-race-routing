@@ -120,11 +120,12 @@ and a "leave to port" that changes no route is decoration.
 
 ## What the import does (SCRUM-736)
 
-**Import a GPX course** sits beside **Start from the sample course**, at the top of the modal and
-before any boat, polar or race exists (SCRUM-767): the course is page state, so a crew imports the
-SI/NOR first and plans it once the race and the polar are there. It takes a `.gpx` file from
-disk, offers **replace them with the file** or **add the file's marks after them**, and then says
-what it read — "Read 20 marks from the route; the file's 3 track points were ignored." — and what
+**Import a GPX course** sits beside **Start from this course**, under **Available courses** in the
+planning modal, and before any boat, polar or race exists (SCRUM-767): the course is page state, so
+a crew imports the SI/NOR first and plans it once the race and the polar are there. It takes a
+`.gpx` file from disk. The file's marks replace the marks on the chart; when some are already
+drawn the modal asks once — "Replace the 4 marks on the chart?" — before it does, so the choice
+arrives at the moment it matters (SCRUM-892). It then says what it read — "Read 20 marks from the route; the file's 3 track points were ignored." — and what
 it had to accept on the way: joined segments, dropped repeats, text cut to a column. `parseCourseGpx`
 does everything above: the precedence, the segment joins, the 3 m collapse, the naming table, the
 limits and every refusal. A refused file changes nothing on the map, and names the line the parser
@@ -134,9 +135,8 @@ stopped on or the point whose position is wrong. A note the file carried is kept
 An import is stored, not only drawn: the file becomes a **Verified course** on the leg with
 `Imported from <file name>` as its provenance, so it appears in the planning modal's **Available
 courses** list and can be chosen again, planned by its id, or deleted (SCRUM-766). Choosing a stored
-course replaces the marks on screen; an SI/NOR draft keeps its own **Confirm course** gate, and an
-upload or a choice clears it. Deleting refuses with the plan's name when a saved run still pins the
-course. An import stays one course edit, so SCRUM-743's undo covers it when that lands.
+course replaces the marks on screen, and the list asks first when the chart holds marks nobody has
+stored. Deleting refuses with the plan's name when a saved run still pins the course. An import stays one course edit, so SCRUM-743's undo covers it when that lands.
 
 The chart follows the import (SCRUM-754): an organiser's course can be an ocean from the view on
 screen — the chart opens at the first mark, or at Centre Start when there is none, and Centre Start

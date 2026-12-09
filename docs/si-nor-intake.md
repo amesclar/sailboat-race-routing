@@ -238,12 +238,16 @@ made-up rounding sides. It is not the official course of any race and must not b
 The importer is fail-closed: an object it cannot validate produces no course at all, rather than a
 partial course the crew might mistake for a complete one.
 
-**On screen.** The run page's SI/NOR pane is the workspace: the prompt and the returned JSON are
-pasted into `IntakePanel`, every imported mark is listed beside the quote that named it with an
-editable name, latitude, longitude and rounding side, and a mark without a position is labelled
-"not placed". **Confirm course** posts the corrected list to `/v1/courses/<id>/confirm` and only
-then enables **Plan the leg**; any edit afterwards clears the confirmation. The pane repeats the
-import's own `checks` rather than validating again — the rules above are enforced by the server.
+**On screen.** The workspace is `IntakePanel`: the prompt and the returned JSON are pasted in,
+every imported mark is listed beside the quote that named it with an editable name, latitude,
+longitude and rounding side, and a mark without a position is labelled "not placed". **Confirm
+course** posts the corrected list to `/v1/courses/<id>/confirm`, and a plan may name the course only
+after that. The pane repeats the import's own `checks` rather than validating again — the rules
+above are enforced by the server.
+
+The pane left the planning modal in SCRUM-892 (the reviewer asked for it, because SI/NOR parsing is
+deferred). Its module and tests stay as they were, so the ticket that returns the feature brings back
+the render without a rewrite.
 
 ### Placing a mark the documents never locate
 

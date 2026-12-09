@@ -1,6 +1,11 @@
-// The conditions the plan is walked with: one wind vector, one current vector, a start, and the
-// sail-change margin. A fetch fills the two vectors and leaves the provenance beside them; typing
-// over a fetched number drops that provenance, because the number is no longer the source's.
+// The start of the plan: the hour the leg begins, the model the forecast is asked for, and the wind
+// and current the request carries. It holds no plan button (SCRUM-892, notes 19 and 20): the button
+// sits in the readiness bar, which reads the whole modal, so one place decides when a leg can be
+// planned.
+//
+// The four wind and current boxes stay until SCRUM-891 removes them with note 9. That change alters
+// the request body and the tests that set those numbers, so it is not a layout change and is not
+// done here.
 
 import type { ForecastModel } from "./api";
 import { type ConditionInputs } from "./conditions";
@@ -8,7 +13,6 @@ import { type ConditionInputs } from "./conditions";
 export function ConditionsForm({
   value,
   onChange,
-  onPlan,
   onFetch,
   models = [],
   model = "",
@@ -16,13 +20,10 @@ export function ConditionsForm({
   error = null,
   provenance = null,
   busy = false,
-  canPlan = true,
-  blocked = null,
   canFetch = false,
 }: {
   value: ConditionInputs;
   onChange: (value: ConditionInputs) => void;
-  onPlan: () => void;
   onFetch?: () => void;
   /** The models the planner may be asked for, in the order it would try them itself (SCRUM-842). */
   models?: ForecastModel[];
@@ -33,30 +34,24 @@ export function ConditionsForm({
   error?: string | null;
   provenance?: string | null;
   busy?: boolean;
-  canPlan?: boolean;
-  /** Why Plan is unavailable, shown beside the disabled button (SCRUM-878). */
-  blocked?: string | null;
   canFetch?: boolean;
 }) {
   const set = (change: Partial<ConditionInputs>) => onChange({ ...value, ...change });
-  const margin = Number(value.marginPercent);
   // What the chosen model covers, so the choice is made on its limits rather than on its name.
   const chosen = models.find((candidate) => candidate.id === model) ?? null;
 
   return (
     <form
       className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
-      aria-label="Conditions"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onPlan();
-      }}
+      aria-label="Start"
+      data-testid="start-card"
+      onSubmit={(event) => event.preventDefault()}
     >
       <div>
-        <h2 className="m-0 text-xl font-bold">Conditions</h2>
-        <p className="m-0 max-w-[60ch] text-sm text-muted">
-          One wind and one current for the whole leg, the way a forecast is read at the start.
-          Fetch them for the first mark, or type them.
+        <h2 className="m-0 text-xl font-bold">Start</h2>
+        <p className="m-0 max-w-[70ch] text-sm text-muted">
+          The hour the leg begins, and the forecast it is read from. The plan keeps the time typed
+          here, and the wind and current it sends are the ones read at that hour.
         </p>
       </div>
 
@@ -77,7 +72,7 @@ export function ConditionsForm({
           ))}
         </select>
       </label>
-      <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="forecast-model-detail">
+      <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="forecast-model-detail">
         {chosen
           ? `${chosen.area}, ${chosen.resolution_km} km, a new run every ${chosen.update_hours} h, ` +
             `forecasting ${chosen.forecast_horizon_hours / 24} days ahead. A window it cannot ` +
@@ -149,25 +144,7 @@ export function ConditionsForm({
             onChange={(event) => set({ startTime: event.target.value })}
           />
         </label>
-        <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-          Sail-change margin, %
-          <input
-            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-            type="number"
-            min={0}
-            max={99}
-            step="0.5"
-            value={value.marginPercent}
-            onChange={(event) => set({ marginPercent: event.target.value })}
-          />
-        </label>
       </div>
-
-      <p className="m-0 max-w-[60ch] text-sm text-muted">
-        A sail changes only when the candidate beats the one in force by more than this, so two rules
-        a hundredth of a knot apart do not flap on every leg. {Number.isFinite(margin) ? margin : 0}
-        % here is {(Number(value.marginPercent) / 100).toFixed(3)} in the request.
-      </p>
 
       <div>
         <button
@@ -179,19 +156,7 @@ export function ConditionsForm({
         >
           Fetch wind and current
         </button>
-        <button
-          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-          type="submit" disabled={busy || !canPlan}>
-          Plan the leg
-        </button>
       </div>
-
-      {/* A disabled button says what is missing, so a stuck panel is readable without a reload. */}
-      {!busy && !canPlan && blocked !== null ? (
-        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
-          {blocked}
-        </p>
-      ) : null}
 
       {error ? (
         <p
@@ -204,11 +169,11 @@ export function ConditionsForm({
       ) : null}
 
       {provenance ? (
-        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="conditions-provenance">
+        <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="conditions-provenance">
           {provenance}
         </p>
       ) : (
-        <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="conditions-provenance">
+        <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="conditions-provenance">
           Illustrative — hand-entered, with no source and no timestamp.
         </p>
       )}

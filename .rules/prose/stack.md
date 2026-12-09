@@ -409,11 +409,12 @@ The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); *
 the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,
 because a schedule belongs to the boat it was made for.
 
-The SI/NOR pane above the course table is the other way a course arrives: the prompt and the JSON a
-chat returned are pasted in, every mark is listed beside the SI/NOR sentence that named it, and a
-mark the document left blank reads "not placed" until the crew types a chart position and a rounding
-side. Nothing is routable before **Confirm course**: an edit afterwards clears the confirmation and
-disables the plan button, and the server refuses an `official` course with 409 regardless. The pane
+The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
+prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
+that named it, and a mark the document left blank reads "not placed" until the crew types a chart
+position and a rounding side. Nothing is routable before **Confirm course**, and the server refuses
+an `official` course with 409 regardless. The pane is not rendered in the planning modal since
+SCRUM-892, which removed it while SI/NOR parsing is deferred; its module and tests stay. The pane
 repeats the checks the import returned; the seamark and chart cross-check is still missing its
 source, as the contract page says.
 

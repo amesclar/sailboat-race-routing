@@ -17,31 +17,20 @@ function pick(file: File): void {
 }
 
 describe("importing a course", () => {
-  it("hands the page the file's marks, in order, replacing what is there", async () => {
+  it("hands the page the file's marks, in order, and the file's name", async () => {
     const onImport = vi.fn();
     render(<GpxImport onImport={onImport} />);
 
     pick(chosen(roundWhidbey));
 
     await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1));
-    const [waypoints, mode] = onImport.mock.calls[0] as [unknown[], string];
-    expect(mode).toBe("replace");
+    // The page decides what happens to the marks on screen (SCRUM-892, note 6); the control hands
+    // over the file's marks and its name, which the stored course keeps as provenance.
+    const [waypoints, fileName] = onImport.mock.calls[0] as [unknown[], string];
+    expect(fileName).toBe("course.gpx");
     expect(waypoints).toHaveLength(20);
     expect(waypoints[0]).toMatchObject({ name: "WP1aba039c-001" });
     expect((await screen.findByRole("status")).textContent).toBe("Read 20 marks from the route.");
-  });
-
-  it("appends when the crew says to add them after the marks on screen", async () => {
-    const onImport = vi.fn();
-    render(<GpxImport onImport={onImport} />);
-
-    fireEvent.change(screen.getByLabelText("With the marks on screen"), {
-      target: { value: "append" },
-    });
-    pick(chosen(roundWhidbey));
-
-    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1));
-    expect((onImport.mock.calls[0] as [unknown[], string])[1]).toBe("append");
   });
 
   it("shows the parser's refusal and imports nothing", async () => {
