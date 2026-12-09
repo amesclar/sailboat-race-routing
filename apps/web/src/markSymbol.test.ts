@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SYMBOL_KEY, markSymbol } from "./markSymbol";
+import { SYMBOL_KEY, markSymbol, sidePlacement } from "./markSymbol";
 import type { Waypoint } from "./waypoints";
 
 const mark: Waypoint = { name: "Peapod Rocks", latitude: 47.3412, longitude: -122.5127 };
@@ -45,6 +45,12 @@ describe("markSymbol", () => {
     ).toMatchObject({ flavour: "constrained", shape: "diamond" });
     // A note that is only whitespace is no comment: the textarea's empties must not change a shape.
     expect(markSymbol({ ...mark, note: "   " })).toMatchObject({ flavour: "plain", shape: "circle" });
+  });
+
+  it("draws the side's letter on the side it names", () => {
+    expect(sidePlacement("P")).toBe("left");
+    expect(sidePlacement("S")).toBe("right");
+    expect(sidePlacement("")).toBe("none");
   });
 
   it("keeps the three shapes distinct in the key", () => {

@@ -585,6 +585,22 @@ What the eyes settle is the shapes at chart size and the order of the modal's fi
 and the key come from one rule, and that the fields are in that order, is covered by
 `apps/web/src/markSymbol.test.ts` and `apps/web/src/MarkModal.test.tsx`.
 
+## SCRUM-848 — the side's letter on the side it names
+
+Import a course whose notes name sides (for example `2026-RTC-NOR-SI-course-day1.gpx`) and look at the
+marks at chart size.
+
+1. **P is on the left.** A mark kept to port carries its **P** at the mark's left edge, not at its
+   bottom right.
+2. **S is on the right.** A mark kept to starboard carries its **S** at the mark's right edge.
+3. **The letters stay upright.** On a diamond the frame turns 45 degrees and the letter does not: it
+   reads level, on the side it names.
+4. **The print agrees.** Print the plan: in the picture, and in the marks table's **Constraint**
+   column, the P or S is the side the mark has.
+
+What the eyes settle is where the letter sits. That the rule behind it is P left and S right is
+covered by `apps/web/src/markSymbol.test.ts`.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

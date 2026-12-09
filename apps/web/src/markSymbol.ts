@@ -61,6 +61,14 @@ export function markSymbol(waypoint: Waypoint): MarkSymbol {
 }
 
 /**
+ * Which side of the symbol a side's letter is drawn on (SCRUM-848): P on the mark's left, S on its
+ * right, so the letter sits on the side the crew must leave. No side draws no letter.
+ */
+export function sidePlacement(side: MarkSymbol["side"]): "left" | "right" | "none" {
+  return side === "P" ? "left" : side === "S" ? "right" : "none";
+}
+
+/**
  * The three flavours as the key beside the chart names them. Ordered plain, constrained, commented
  * so the key reads as the precedence rule: what a mark is, then what it gains.
  */

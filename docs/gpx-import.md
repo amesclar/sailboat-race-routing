@@ -182,7 +182,8 @@ from the route; the file's 3 track points were ignored." — read while the moda
 the numbered markers on the fitted course. A mark's name is in the modal its marker opens (SCRUM-745),
 and the marker's shape says what it carries before it is opened (SCRUM-819): a circle is a plain mark,
 a diamond is a routing constraint in that side's colour with a P or S badge, and an amber square is a
-comment (the shapes were swapped in SCRUM-912). A mark with both reads as constrained — the constraint is what the planner acts on — and the
+comment (the shapes were swapped in SCRUM-912). The letter sits on the side it names: **P** on the
+mark's left, **S** on its right (SCRUM-848). A mark with both reads as constrained — the constraint is what the planner acts on — and the
 comment is still in the modal. The chart carries no key of those three shapes (SCRUM-883): the modal
 that opens a mark names them, under the line saying what that mark reads as, because a crew reads the
 key when it is changing one and not before.

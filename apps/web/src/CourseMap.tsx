@@ -25,7 +25,7 @@ import { MapControls } from "./MapControls";
 import { mapControlState } from "./mapCamera";
 import { MarkModal } from "./MarkModal";
 import { SHAPE_CLASS, TONE_CLASS } from "./markStyle";
-import { markSymbol } from "./markSymbol";
+import { markSymbol, sidePlacement } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
@@ -52,7 +52,7 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
   const element = document.createElement("button");
   element.type = "button";
   element.className =
-    "inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
+    "relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
   const shape = document.createElement("span");
   shape.className = [
     // A thicker band, so the side's colour reads at chart size rather than as a hairline round the
@@ -67,14 +67,16 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
   const text = document.createElement("span");
   text.className = `relative ${symbol.shape === "diamond" ? "-rotate-45" : ""}`;
   text.textContent = frame;
+  shape.append(text);
+  // The letter sits on the side it names, and outside the rotated text so a diamond's turn never
+  // tips it over (SCRUM-848).
   if (symbol.side !== "") {
     const badge = document.createElement("span");
-    badge.className =
-      "absolute -right-[0.35rem] -bottom-[0.35rem] rounded-full bg-sea px-[0.15rem] text-[0.55rem] font-bold leading-none text-ink";
+    const edge = sidePlacement(symbol.side) === "left" ? "-left-[0.4rem]" : "-right-[0.4rem]";
+    badge.className = `absolute top-1/2 -translate-y-1/2 rounded-full bg-sea px-[0.15rem] text-[0.55rem] font-bold leading-none text-ink ${edge}`;
     badge.textContent = symbol.side;
-    text.append(badge);
+    element.append(badge);
   }
-  shape.append(text);
   element.append(shape);
   element.title = `${frame} ${waypoint.name} — ${symbol.meaning}`;
   element.setAttribute("aria-label", element.title);
