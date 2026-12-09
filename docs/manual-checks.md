@@ -471,6 +471,36 @@ The chart fits the course.
    island, because `app/routing.py` ignores rounding sides until SCRUM-759. This step records the
    present behaviour; it is not a failure of this change.
 
+## SCRUM-842 — the crew's choice of forecast model
+
+The choice is on the **Start** card, under **Route planning**. The contract it obeys is
+[weather-sources.md](weather-sources.md), in its section on the crew's choice of model; what follows
+is what the card must show. Start with a course on the chart, so a pick has something to fetch for.
+
+1. **The list.** **Forecast model** reads `Automatic — HRRR, then GFS` first, then one row for each
+   model `GET /v1/forecast-models` returns, each by its own label. Under the select, the automatic
+   sentence: fetched wind comes from the first model that answers, and choosing one asks it alone and
+   records which it was.
+2. **The explanation follows the pick.** Choose a model: the line under the select names that model's
+   area, its grid in kilometres, how often a new run comes and how many days ahead it forecasts. It
+   does not keep the automatic sentence.
+3. **A pick fetches at once.** Change the model with a course on the chart: one `GET /v1/conditions`
+   request carrying `model=<id>` appears, and the line under **Fetch wind and current** ends
+   `…; the crew chose this model rather than the planner's own chain`. With no course there is no
+   request, and the pick waits for the fetch.
+4. **The choice is in the plan.** Plan the leg: the same sentence is in the schedule's warnings, in
+   the exported GPX's description and on the printed sheet, and `conditions_source.model` in the plan
+   JSON names the id. A plan made on the automatic chain carries none of it.
+5. **A refusal names the model.** Set the start date about five days ahead with HRRR chosen and fetch:
+   the error names HRRR and says it cannot serve that window — HRRR forecasts 48 h — and no GFS
+   numbers appear in its place. Choose GFS for the same window: it answers.
+6. **Back to automatic.** Choose `Automatic — HRRR, then GFS` and fetch: the numbers come back and no
+   sentence claims a choice.
+
+What the eyes settle is the list's order and wording, the explanation under it and where the chosen
+model's sentence shows up afterwards. The query, the refusals and the recording are covered by
+`apps/api/tests/test_weather.py` and `apps/web/src/RunPage.test.tsx`.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
