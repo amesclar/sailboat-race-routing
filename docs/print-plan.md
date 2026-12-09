@@ -43,6 +43,11 @@ Esri's basemap terms cover a live display and Google's terms do not allow its ti
 printed outside a live Google map, so those two rows are marked `printable: false` in
 `apps/web/src/chartSources.ts`, with the reason in the service's own terms. `chartPrintable` reads
 that flag; printing on one of them is not attempted, and the copy says why in place of the picture.
+
+The print itself is never blocked by that flag (SCRUM-872): the tables, the marks list and the
+schedule are the page's own work, so the press always opens the dialog and the sheet always prints.
+Only the label and the picture follow the chart: **Print the plan (map and tables)** on a chart the
+licence lets the page copy, **Print the plan (tables)** on one it does not.
 The tables still print: the refusal is about the image, not the plan.
 
 ## What it does not do
