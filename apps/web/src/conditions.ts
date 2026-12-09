@@ -29,6 +29,40 @@ export function startsAt(date: string, time: string): string {
   return new Date(`${date}T${time || "00:00"}`).toISOString();
 }
 
+/** The hours a conditions fetch covers: the plan's own window (SCRUM-858). */
+export const FETCH_HOURS = 6;
+const HOUR_MS = 3_600_000;
+
+/**
+ * The window to ask the weather for, given the time the plan starts (SCRUM-858).
+ *
+ * The API refuses a window that straddles now — one series cannot be half archive and half
+ * forecast — and the form's default start is often already past, which turned Get wind data into
+ * an error a crew could not act on. A straddling window moves to the next whole hour, the first
+ * hour a forecast can cover, and the page says that it moved. A window wholly in the past stays
+ * archived, and a future one is asked for as it is.
+ */
+export function fetchWindow(
+  start: string,
+  now: Date = new Date(),
+): { start: string; end: string; moved: boolean } {
+  const at = new Date(start).getTime();
+  const after = now.getTime();
+  if (at + FETCH_HOURS * HOUR_MS <= after || at > after) {
+    return {
+      start,
+      end: new Date(at + FETCH_HOURS * HOUR_MS).toISOString(),
+      moved: false,
+    };
+  }
+  const next = Math.floor(after / HOUR_MS) * HOUR_MS + HOUR_MS;
+  return {
+    start: new Date(next).toISOString(),
+    end: new Date(next + FETCH_HOURS * HOUR_MS).toISOString(),
+    moved: true,
+  };
+}
+
 export function toConditions(inputs: ConditionInputs): Conditions {
   return {
     wind_from_deg: Number(inputs.windFrom),

@@ -322,6 +322,9 @@ a mark's name belongs to its modal now.
 - Choose a boat whose polar list cannot be read: the error names it, and **Plan the leg** says a polar
   set is needed. Nothing is stuck behind a disabled button (SCRUM-878). A plan call that never
   answers gives up inside a minute and says so rather than leaving the panel waiting for ever.
+- Set the start to the current hour and press **Get wind and current**: the values arrive, and the
+  provenance line says the window starts at the next whole hour (SCRUM-858). A start time that is
+  wholly in the past still asks the archive, with no note.
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
