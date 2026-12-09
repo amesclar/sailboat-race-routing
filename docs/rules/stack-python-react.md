@@ -359,8 +359,9 @@ Three rules shape the code:
   are `forecast`, `archived` and `prediction` — there is no `measured`, because none of these
   sources measures anything, and an archived model hour is a reconstruction, not an observation.
 - **Windows are refused, not approximated.** At most 7 days; the archive starts 2018-01-01; the
-  horizon is 16 days; a window that straddles now is refused because one body cannot carry two
-  modes. Every refusal names the rule it broke.
+  horizon is 16 days. A window that straddles now is answered in two halves — the archive up to the
+  moment, the forecast after it, joined hour by hour — because a plan starts now and refusing it was
+  a refusal a crew could not act on (SCRUM-924). Every other refusal names the rule it broke.
 - **The recording is a source, not a mock.** `CONDITIONS_RECORDINGS` points `RecordedSource` at
   `fixtures/weather`, which answers only the weekend it covers (7–8 November 2026 at 48.53, −122.95)
   and refuses anything else naming what it does cover. It implements the same `Source` protocol as

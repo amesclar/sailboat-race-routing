@@ -36,11 +36,11 @@ const HOUR_MS = 3_600_000;
 /**
  * The window to ask the weather for, given the time the plan starts (SCRUM-858).
  *
- * The API refuses a window that straddles now — one series cannot be half archive and half
- * forecast — and the form's default start is often already past, which turned Get wind data into
- * an error a crew could not act on. A straddling window moves to the next whole hour, the first
- * hour a forecast can cover, and the page says that it moved. A window wholly in the past stays
- * archived, and a future one is asked for as it is.
+ * The form's default start is often already past, which turned Get wind data into an error a crew
+ * could not act on, so a window that straddles now moves to the next whole hour: the hours shown
+ * are then forecast hours rather than a half reconstructed preview. The API answers a straddling
+ * window too, in two halves (SCRUM-924), so no caller meets a refusal. A window wholly in the past
+ * stays archived, and a future one is asked for as it is.
  */
 export function fetchWindow(
   start: string,

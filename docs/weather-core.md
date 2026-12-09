@@ -44,8 +44,8 @@ Everything that is this application's policy rather than a provider's protocol:
   the package's `ValueError` into a `ConditionsError`.
 - **Tide policy.** Friday Harbor above MLLW, with the 25 nm warning when the point is far from it.
 - **The windows.** At most 7 days per request, the 16-day forecast horizon, the 2018-01-01 archive
-  start, and a refusal — never a split — for a window that straddles now. Each refusal names the
-  rule it broke.
+  start, and a window that straddles now answered in two halves: the archive up to the moment, the
+  forecast after it, joined hour by hour (SCRUM-924). Each refusal names the rule it broke.
 - **Provenance.** What each series says about itself: source, mode (`forecast`, `archived`,
   `prediction`), detail, `resolution_km`, retrieval time and the computed age. There is no
   `measured` mode; none of these sources measures anything.

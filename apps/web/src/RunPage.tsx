@@ -573,7 +573,7 @@ export function RunPage({
         throw new Error("Draw the first mark before fetching conditions for it.");
       }
       // The plan keeps the time the crew typed; only the weather window moves when it would
-      // straddle now, which the API refuses (SCRUM-858).
+      // straddle now, which the form moves to the next whole hour (SCRUM-858).
       const starts = startsAt(conditions.startDate, conditions.startTime);
       const window = fetchWindow(starts);
       const query = new URLSearchParams({

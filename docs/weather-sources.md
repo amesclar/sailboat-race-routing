@@ -98,11 +98,11 @@ numbers move with the choice, which is the point of making it.
   same 16 days counted from the request day; HRRR itself stops at 18 h (48 h on its main runs), so
   a long window is served by the model that answers it.
 - A window entirely in the past is `archived`; entirely in the future is `forecast`; a window that
-  **straddles now is refused** rather than split, because one response cannot honestly carry two
-  modes. The planning form asks for a window it can be given: when the plan's start would straddle
-  now — the form's default start often already has — **Get wind and current** asks from the next
-  whole hour instead, and the provenance line says the window moved (SCRUM-858). The plan itself
-  keeps the time the crew typed.
+  **straddles now** is answered in two halves, the archive up to the moment and the forecast after
+  it, joined hour by hour, with a warning naming the hour the series changes (SCRUM-924). A plan
+  starts now, so refusing it refused the window a fresh page always asks for. **Get wind and
+  current** also asks from the next whole hour when the plan's start would straddle now, and the
+  provenance line says the window moved (SCRUM-858). The plan itself keeps the time the crew typed.
 
 ## Waves: displayed, never planned with
 
