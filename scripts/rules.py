@@ -53,7 +53,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-GENERATOR_VERSION = "0.2.0"
+GENERATOR_VERSION = "0.2.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG = Path("rules.json")
@@ -93,9 +93,7 @@ RULE_ID = re.compile(r"<!--\s*rule:\s*([a-z][a-z0-9-]*)\s*-->")
 USAGE = "usage: python scripts/rules.py [sync [REF] | render | check]"
 
 HEADER = """\
-<!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at {upstream} {ref}, stack {stack}, then group and local).
-     Change a rule there, then run: python scripts/rules.py render -->
+<!-- GENERATED FILE. Do not edit by hand: change the .rules/ layers at {upstream} {ref} for {stack}, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
 
@@ -146,6 +144,16 @@ def _substitute(text: str, params: dict[str, str]) -> str:
         return params[name]
 
     return PLACEHOLDER.sub(replace, text)
+
+
+def _substitute_override(text: str, params: dict[str, str]) -> str:
+    """Fill the placeholders an override names, leaving any other brace text as the copy wrote it.
+
+    An override is copy-authored prose, so unlike the vendored core it may legitimately contain braces
+    it did not mean as placeholders - a JSON snippet, a template fragment. A declared parameter is
+    filled; anything else stays exactly as written.
+    """
+    return PLACEHOLDER.sub(lambda match: params.get(match.group(1), match.group(0)), text)
 
 
 def _strip_comments(text: str) -> str:
@@ -336,7 +344,8 @@ def render_layers(root: Path, config: dict, manifest: dict) -> tuple[list[dict],
     for rule, (label, text) in core.items():
         if rule in declared:
             entry = declared[rule]
-            body = entry["text"].strip()
+            marker = f"<!-- overridden: {rule} by {entry['by']} ({entry['approved']}) -->"
+            body = f"{marker}\n{_substitute_override(entry['text'], params).strip()}"
             note = f"overridden, approved at {entry['approved']}"
             source = f"{label}, overridden by {entry['by']} ({entry['approved']})"
         else:
@@ -386,9 +395,9 @@ def render_body(root: Path, config: dict, manifest: dict) -> tuple[str, list[str
     layers, warnings = render_layers(root, config, manifest)
     parts = [HEADER.format(upstream=config["upstream"], ref=config["ref"], stack=config["stack"])]
     for layer in layers:
-        provenance = f"<!-- from {layer['label']}"
+        provenance = f"<!-- {layer['label']}"
         provenance += f"; {layer['note']} -->" if layer["note"] else " -->"
-        parts.append(f"\n{provenance}\n\n{layer['machine']}\n")
+        parts.append(f"\n{provenance}\n{layer['machine']}\n")
     return "".join(parts), warnings
 
 
@@ -408,6 +417,10 @@ def render_human(root: Path, config: dict, manifest: dict) -> tuple[dict[Path, s
         "# Rules, for a person\n\n",
         "One page per rule file. Each page carries the rules as an agent reads them, followed by the\n",
         "explanation kept out of the machine copy, so a rule and its reasoning sit together.\n\n",
+        # This copy's own sentence (SCRUM-903): the upgrade step is written down nowhere else.
+        "The generator is upgraded by copying `generator/rules.py` from the `ai-rules` tag that needs it\n",
+        "over `scripts/rules.py`, then running `sync` for that tag; the tag vendored here is in\n",
+        "`.rules/upstream.json`.\n\n",
         "| Page | Rule file | Rule | Characters |\n",
         "| --- | --- | --- | --- |\n",
     ]

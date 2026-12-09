@@ -1,14 +1,11 @@
-<!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.13, stack python-react, then group and local).
-     Change a rule there, then run: python scripts/rules.py render -->
+<!-- GENERATED FILE. Do not edit by hand: change the .rules/ layers at https://github.com/amesclar/ai-rules v0.2.13 for python-react, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
 
 You must follow every rule below for every task, without waiting to be asked. Every agent tool this
 repository supports reads the same generated body.
 
-<!-- from .rules/core/01-git.md -->
-
+<!-- .rules/core/01-git.md -->
 <!-- rule: git -->
 # Git, tickets and branches
 
@@ -70,8 +67,7 @@ placeholders from `rules.json`; it does not rewrite them.
   not done, say so before starting and ask how to proceed.
 - **Say what you unblocked.** When you finish a ticket, name the tickets it blocked in your summary.
 
-<!-- from .rules/core/02-tests.md -->
-
+<!-- .rules/core/02-tests.md -->
 <!-- rule: tests -->
 # Tests and gates
 
@@ -102,8 +98,7 @@ gates", the profile says which command they are, and a stack is named in one pla
   same command in both places with different flags.
 - **A profile that names no gates cannot satisfy this rule,** and no profile can excuse it.
 
-<!-- from .rules/core/03-docs.md -->
-
+<!-- .rules/core/03-docs.md -->
 <!-- rule: docs -->
 # Documentation
 
@@ -118,8 +113,7 @@ gates", the profile says which command they are, and a stack is named in one pla
   every relative link and image path resolves. The repository's documentation rule names the pages and the
   size limit.
 
-<!-- from .rules/core/04-review.md -->
-
+<!-- .rules/core/04-review.md -->
 <!-- rule: review -->
 # Release review
 
@@ -159,8 +153,8 @@ gates the release; the review produces tickets.
 - **Read the override list.** Once a quarter, read every override in `rules.json`; one nobody can explain
   is a rule to write upstream or drop.
 
-<!-- from .rules/core/05-release.md; overridden, approved at 2026-12-06 -->
-
+<!-- .rules/core/05-release.md; overridden, approved at 2026-12-06 -->
+<!-- overridden: release by Fred Ames (2026-12-06) -->
 <!-- rule: release -->
 # Releases and versions
 
@@ -191,8 +185,7 @@ gates the release; the review produces tickets.
   production changes. A deploy from anywhere else is asked for by name, and the repository's deployment
   rule says where that is allowed.
 
-<!-- from .rules/stack.md -->
-
+<!-- .rules/stack.md -->
 <!-- profile: python-react -->
 <!-- coverage-gates: backend_coverage -->
 # Stack profile: python-react (FastAPI and React, one repository)
@@ -271,8 +264,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - Every colour comes from a token; a new utility class needs no ticket, a new token does.
 - A test never selects by class.
 
-<!-- from .rules/local/agents.md -->
-
+<!-- .rules/local/agents.md -->
 # Agent writes in the tracker
 
 - **An agent marks its own tracker writes.** Every comment, attachment note and description change an
@@ -296,8 +288,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
   tracker, so a repository with one maintainer marks the writes instead. A copy that does run a bot
   account can drop this rule by override.
 
-<!-- from .rules/local/quality-gates.md -->
-
+<!-- .rules/local/quality-gates.md -->
 # Quality gates
 
 - **The required check on `develop` and `master` is `rules check`**, the job in
@@ -341,8 +332,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks
   changes the repository's merge rules, so it waits for the owner's word.
 
-<!-- from .rules/local/release.md -->
-
+<!-- .rules/local/release.md -->
 # Releases here
 
 - **Release notes live in `docs/release-notes/<X.Y.Z>.md`** (owner decision, 2026-12-06), one file per
@@ -360,8 +350,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **Every release's notes end with a `Review:` line** — `clean`, or the follow-up tickets opened before
   the tag — and `./dev release` refuses notes without one.
 
-<!-- from .rules/local/trunk.md -->
-
+<!-- .rules/local/trunk.md -->
 # Trunk
 
 - **Trunk is `develop`; the release branch is `master`.** Every change branches from `develop` and
