@@ -73,6 +73,7 @@ from app.evaluate import (
     choose_sail,
     distance_nm,
     round_to_second,
+    sail_plan,
 )
 from app.exports import waypoint_labels
 from app.land_mask import LandGrid
@@ -791,7 +792,7 @@ def route_course(
         )
         leg_warnings = (
             *result.warnings,
-            f"leg {index} ({from_name} -> {to_name}): the sail '{in_force.sail}' was "
+            f"leg {index} ({from_name} -> {to_name}): the plan '{sail_plan(in_force.sail)}' was "
             f"chosen for the leg's course at {twa:.0f}° TWA in "
             f"{reading.wind_knots:.1f} kn and held for the whole leg, so its factor is "
             "the leg's rather than each heading's",
@@ -801,7 +802,7 @@ def route_course(
                 index=index,
                 from_waypoint=labels[index - 1],
                 to_waypoint=labels[index],
-                sail=in_force.sail,
+                sail=sail_plan(in_force.sail),
                 started_at=cursor,
                 arrived_at=result.arrived_at,
                 distance_nm=result.distance_nm,
@@ -837,7 +838,7 @@ def route_course(
                 current_drift_knots=reading.current_drift_knots,
                 boat_speed_knots=(sum(polar_speeds) / len(polar_speeds) if polar_speeds else 0.0),
                 ground_speed_knots=result.distance_nm / (result.duration_seconds / 3600.0),
-                sail=in_force.sail,
+                sail=sail_plan(in_force.sail),
                 outside_range=outside,
                 started_at=cursor,
                 arrived_at=result.arrived_at,

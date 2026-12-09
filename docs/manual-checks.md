@@ -601,6 +601,28 @@ marks at chart size.
 What the eyes settle is where the letter sits. That the rule behind it is P left and S right is
 covered by `apps/web/src/markSymbol.test.ts`.
 
+## SCRUM-867 — the sail plan a leg flies
+
+Plan a leg with the stock J/120 and a course that runs both upwind and downwind.
+
+1. **Upwind.** A leg inside 52° TWA reads `Main + Genoa 1` in the schedule drawer. No leg reads
+   `Mainsail` alone.
+2. **Downwind.** A leg at 120–180° reads `Main + Spinnaker light`, or the kite that wind speed calls
+   for.
+3. **A boat with fewer sails.** A boat whose inventory holds Mainsail, Genoa 2 and Genoa 3 plans its
+   upwind leg as `Main + Genoa 2`. A boat carrying only a main plans that leg as `Main` and is not
+   refused.
+4. **The same string everywhere.** The CSV's sail column and its start row, both PDF tables (the
+   cockpit sheet's Sail column and the segment sail plan) and the time cursor's Sail reading name the
+   same plan for the same leg.
+5. **The change still earns its place.** A leg whose plan changes carries the PDF's change mark and
+   the schedule's sail reading changes at that mark, not before.
+6. **A table that names a sail the boat lacks** is still refused, and the refusal names the sail.
+
+What the eyes settle is the string on the screen and on the sheet. That the plan is formatted once and
+that the upwind band names the biggest headsail carried is covered by
+`apps/api/tests/test_evaluate.py`.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

@@ -12,9 +12,12 @@ from app.evaluate import (
     Conditions,
     SailRule,
     bearing_deg,
+    default_rules_for,
     distance_nm,
     evaluate,
+    headsail_for,
     rules_for_inventory,
+    sail_plan,
 )
 from app.polars import PolarTable, generic_j120
 from app.weather import CurrentSample, WindSample, conditions_series
@@ -130,7 +133,7 @@ def test_a_sail_within_the_margin_is_kept() -> None:
         SailRule("Kite", 100.0, 180.0, 0.0, 60.0, 1.01),
     )
     plan = evaluate(TWO_LEG_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
-    assert [leg.sail for leg in plan.legs] == ["Steady", "Steady"]
+    assert [leg.sail for leg in plan.legs] == ["Main + Steady", "Main + Steady"]
 
 
 def test_a_sail_that_earns_the_change_is_switched_to() -> None:
@@ -140,7 +143,7 @@ def test_a_sail_that_earns_the_change_is_switched_to() -> None:
         SailRule("Kite", 100.0, 180.0, 0.0, 60.0, 1.05),
     )
     plan = evaluate(TWO_LEG_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
-    assert [leg.sail for leg in plan.legs] == ["Steady", "Kite"]
+    assert [leg.sail for leg in plan.legs] == ["Main + Steady", "Main + Kite"]
 
 
 def test_a_sail_outside_its_own_band_is_replaced() -> None:
@@ -150,7 +153,89 @@ def test_a_sail_outside_its_own_band_is_replaced() -> None:
         SailRule("Kite", 100.0, 180.0, 0.0, 60.0, 1.0001),
     )
     plan = evaluate(TWO_LEG_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
-    assert [leg.sail for leg in plan.legs] == ["Jib", "Kite"]
+    assert [leg.sail for leg in plan.legs] == ["Main + Jib", "Main + Kite"]
+
+
+def test_a_plan_names_the_main_with_the_headsail_it_cannot_fly_without() -> None:
+    """An upwind leg is not the main alone: the crew flies its biggest headsail (SCRUM-867)."""
+    course = (("Start", 48.0, -122.0), ("Upwind mark", 48.05, -122.0))
+    everything = [
+        "Mainsail",
+        "Genoa 1",
+        "Genoa 2",
+        "Genoa 3",
+        "Genoa 4",
+        "Spinnaker light",
+        "Spinnaker medium",
+        "Spinnaker heavy",
+    ]
+    plan = evaluate(
+        course,
+        POLAR,
+        _conditions(wind_from=0.0),
+        default_rules_for(everything),
+        starts_at=START,
+    )
+    assert plan.legs[0].sail == "Main + Genoa 1"
+
+
+def test_a_boat_with_two_headsails_flies_the_bigger_of_them_upwind() -> None:
+    """The largest headsail carried is the one whose band reaches farthest aft (SCRUM-867)."""
+    course = (("Start", 48.0, -122.0), ("Upwind mark", 48.05, -122.0))
+    plan = evaluate(
+        course,
+        POLAR,
+        _conditions(wind_from=0.0),
+        default_rules_for(["Mainsail", "Genoa 2", "Genoa 3"]),
+        starts_at=START,
+    )
+    assert plan.legs[0].sail == "Main + Genoa 2"
+
+
+def test_a_boat_carrying_no_headsail_still_plans_upwind() -> None:
+    """With nothing to fly with it, the plan is the main alone rather than a refusal (SCRUM-867)."""
+    course = (("Start", 48.0, -122.0), ("Upwind mark", 48.05, -122.0))
+    plan = evaluate(
+        course,
+        POLAR,
+        _conditions(wind_from=0.0),
+        default_rules_for(["Mainsail"]),
+        starts_at=START,
+    )
+    assert plan.legs[0].sail == "Main"
+
+
+def test_a_run_names_the_kite_the_boat_carries() -> None:
+    """Downwind the plan is the main with a kite, named as the boat names it (SCRUM-867)."""
+    course = (("Start", 48.0, -122.0), ("Run mark", 47.95, -122.0))
+    plan = evaluate(
+        course,
+        POLAR,
+        _conditions(wind_from=0.0, wind=12.0),
+        default_rules_for(
+            [
+                "Mainsail",
+                "Genoa 1",
+                "Genoa 2",
+                "Genoa 3",
+                "Genoa 4",
+                "Spinnaker light",
+                "Spinnaker medium",
+                "Spinnaker heavy",
+            ]
+        ),
+        starts_at=START,
+    )
+    assert plan.legs[0].sail == "Main + Spinnaker light"
+
+
+def test_the_plan_string_stands_for_the_main_and_what_flies_with_it() -> None:
+    """One formatter, so no reader has to decide how a leg's sail is spelled (SCRUM-867)."""
+    assert sail_plan("Genoa 1") == "Main + Genoa 1"
+    assert sail_plan(" J1 ") == "Main + J1"
+    assert sail_plan("Mainsail") == "Main"
+    assert headsail_for(DEFAULT_RULES) == "Genoa 1"
+    assert headsail_for((DEFAULT_RULES[0],)) is None
 
 
 def test_the_step_size_does_not_change_the_arrival_beyond_one_step() -> None:
