@@ -709,6 +709,16 @@ drag the time slider to its far right end.
 4. **The thumb ends at the right.** The slider's thumb sits at the far right and does not stop short
    of it.
 
+## SCRUM-847 — the mark modal ends with the position
+
+Click a mark on the chart.
+
+1. **The order.** Name, then Course routing constraint, then Comments, then Latitude and Longitude
+   side by side. The position is last, not between the constraint and the comment.
+2. **Nothing moved into hiding.** Both position fields still show the mark's numbers, and Save still
+   writes a changed latitude.
+3. **The symbol key stays at the top**, under the heading.
+
 ## SCRUM-872 — the print button says what it carries
 
 Plan a leg, then open the schedule drawer.
