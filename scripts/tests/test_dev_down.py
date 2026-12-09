@@ -23,11 +23,22 @@ def the_script() -> str:
 def the_case(command: str) -> str:
     """The body of one `case` arm of `dev`, from its word to its closing `;;`."""
     match = re.search(
-        rf"^\t{command}\)(.*?)^\t\t;;",
+        rf"^\t{command}\)(.*?);;",
         the_script(),
         re.MULTILINE | re.DOTALL,
     )
     assert match is not None, f"dev has no {command} case"
+    return match.group(1)
+
+
+def the_function(name: str) -> str:
+    """The body of one shell function in `dev`, from its name to the closing brace."""
+    match = re.search(
+        rf"^{name}\(\) \{{(.*?)^\}}",
+        the_script(),
+        re.MULTILINE | re.DOTALL,
+    )
+    assert match is not None, f"dev has no {name} function"
     return match.group(1)
 
 
@@ -45,3 +56,23 @@ class TheLocalLoop(unittest.TestCase):
     def test_down_still_stops_the_production_shaped_stack(self) -> None:
         """`./dev stack` loads `compose.yaml` alone, so that file set is stopped too."""
         self.assertIn("docker compose down", the_case("down"))
+
+    def test_reset_pulls_before_it_starts(self) -> None:
+        """One command reaches the commit develop holds, then starts both services from it."""
+        reset = the_function("reset")
+        self.assertIn("git pull --ff-only", reset)
+        self.assertIn("$overlay down", reset)
+        self.assertIn("$overlay up", reset)
+
+    def test_reset_names_the_build_it_serves(self) -> None:
+        """The API's own answer is compared with the checkout, so the page cannot pass for current."""
+        reset = the_function("reset")
+        self.assertIn("/health", reset)
+        self.assertIn("-$want", reset)
+
+    def test_reset_refuses_a_tree_with_changes(self) -> None:
+        """A reset must not throw away work: it stops before any git command can move the tree."""
+        reset = the_function("reset")
+        self.assertIn("git status --porcelain", reset)
+        self.assertIn("uncommitted", reset)
+        self.assertLess(reset.index("git status --porcelain"), reset.index("git switch"))
