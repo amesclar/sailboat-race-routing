@@ -46,6 +46,14 @@ describe("MarkModal", () => {
     expect(screen.getByTestId("mark-symbol-meaning").textContent).toBe("keep to port");
   });
 
+  it("names the three mark symbols beside the mark it edits", () => {
+    open();
+
+    const key = screen.getByTestId("symbol-key");
+    expect(key.textContent).toContain("keep to port or starboard");
+    expect(key.textContent).toContain("a comment (a constraint wins)");
+  });
+
   it("writes nothing until Save: Cancel discards every draft", () => {
     const { onSave, onCancel } = open();
 

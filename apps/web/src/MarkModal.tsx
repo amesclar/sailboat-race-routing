@@ -11,6 +11,7 @@
 import { type KeyboardEvent, useState } from "react";
 
 import { markSymbol } from "./markSymbol";
+import { SymbolKey } from "./SymbolKey";
 import type { Waypoint } from "./waypoints";
 
 const SIDES: { value: string; label: string }[] = [
@@ -109,6 +110,9 @@ export function MarkModal({
             {symbol.meaning}
           </p>
         </header>
+
+        {/* The three flavours, shown where one is chosen: this modal is what changes a mark's shape. */}
+        <SymbolKey />
 
         <label className="flex flex-col gap-1 text-muted">
           Name

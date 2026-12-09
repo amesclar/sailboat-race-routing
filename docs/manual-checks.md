@@ -203,16 +203,16 @@ Start on a leg with a race, so courses can be stored, and import
 4. **Read the symbols.** Keep to port or Keep to starboard makes the mark a **square** in that side's
    colour with a **P** or **S** badge; comments and no constraint make it an amber **diamond**;
    everything else is the neutral **circle**. Add a comment to a constrained mark: it stays a square —
-   the constraint wins — and the comment is still in its modal. The key under the Weather glyphs line
-   names all three.
+   the constraint wins — and the comment is still in its modal. Open any mark: its modal names all
+   three, under the line that says what the mark reads as, and the chart's top-left box holds the
+   **Weather glyphs** control alone.
 5. **Round trip a constraint.** Set Keep to port, **Save**, plan the leg, then choose that
    course back from Available courses: Keep to port still shows. That is the path that had been
    silently nulled.
 6. **A file the leg does not hold** (`marks-only-wpt.gpx`) imports with no question and one new row.
 
 Open, and not this page's to report: a click outside the modal is swallowed rather than adding a mark
-(the scrim is over the canvas, which is what closed SCRUM-825), and the symbol key sits under the
-Weather glyphs line, where a long glyph legend can push it down.
+(the scrim is over the canvas, which is what closed SCRUM-825).
 
 ## SCRUM-738 — the chart's conditions
 
