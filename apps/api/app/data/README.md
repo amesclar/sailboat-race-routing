@@ -31,9 +31,12 @@ boxes, queries, licences and cell editions; `CHART_DIR` points a deployment at a
 ## The depth grid in this folder
 
 `depth_1km.bin.z` is the water depth the router tests a boat's draft against (SCRUM-845, SCRUM-880),
-on the same 0.008333° cells as the land grid. It holds two recorded boxes: San Francisco Bay, 30
-columns × 18 rows over `-122.55, 37.75, -122.30, 37.90`, and the San Juan Islands, 78 × 60 over
-`-123.20, 48.35, -122.55, 48.85`. The file is zlib level 9 over a JSON header, a newline, then one
+on the same 0.008333° cells as the land grid. It holds three recorded boxes: San Francisco Bay, 30
+columns × 18 rows over `-122.55, 37.75, -122.30, 37.90` (2026-12-08), the San Juan Islands, 78 × 60
+over `-123.20, 48.35, -122.55, 48.85` (2026-12-08), and Admiralty Inlet and Puget Sound, 66 × 72 over
+`-122.85, 47.85, -122.30, 48.45` (2026-12-09), the water the Round Whidbey course is sailed on
+(SCRUM-914). Each box carries its own day in the header, so a box recorded later is not dated by the
+older ones. The file is zlib level 9 over a JSON header, a newline, then one
 byte per cell: the header names each box (name, west, south, cols, rows, offset into the body), the
 cell size, the source and the day, so a recording added to the asset needs no constant in the code.
 Inside a box the cells run row-major from its north-west corner.
@@ -46,10 +49,12 @@ Inside a box the cells run row-major from its north-west corner.
   from ENC cells US5OAKEF to US5OAKGI — and `depth/noaa-enc-san-juan-islands-depth.geojson.gz`, every
   depth area round Orcas, San Juan and Lopez islands, both read through the same query and fields
   from NOAA's ENC Direct to GIS service (`encdirect/enc_harbour`, layer 227) on 2026-12-08, public
-  domain as U.S. Government works. The San Juan extract is gzipped because it holds 6,951 areas;
+  domain as U.S. Government works. The third is `depth/noaa-enc-admiralty-inlet-depth.geojson.gz`,
+  every depth area in `-122.85, 47.85, -122.30, 48.45` from the same service and fields, fetched
+  2026-12-09: 2,040 areas, 4.3 MB gzipped, ENC cells US5SEA*. The San Juan extract is gzipped because it holds 6,951 areas;
   `scripts/build-depth-mask.py` reads either suffix. The SF Bay file's own `metadata` block carries
   its query box, fields, notice and licence.
-- **Checksum.** `sha256 0836b0ac6dc58a44e48d52e4a901855b702302a1a215d97b3fe40b35d5b5ed6d`, asserted
+- **Checksum.** `sha256 e82fbca176ddb3d8dced8ad2ff624bf37204688f1458213aca5a39f0061b427c`, asserted
   by `tests/test_depth_mask.py` and named in `app/depth_mask.py`. Upgrading the grid is a pull
   request that changes both, and `python3 scripts/build-depth-mask.py` rebuilds it from the recordings
   with the standard library alone (`--check` compares without writing).

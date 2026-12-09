@@ -22,13 +22,15 @@ router = APIRouter(prefix="/v1", tags=["depth"])
 
 
 class BoxOut(BaseModel):
-    """One recorded box, as the two corners a reader can put on a chart."""
+    """One recorded box, as the two corners a reader can put on a chart, and its own day."""
 
     name: str
     west: float
     south: float
     east: float
     north: float
+    # The day this box's recording was fetched (SCRUM-914); the asset's day when it carries none.
+    retrieved_at: date
 
 
 class DepthOut(BaseModel):
@@ -59,6 +61,7 @@ def depth() -> DepthOut:
                 south=box.south,
                 east=box.east,
                 north=box.north,
+                retrieved_at=box.retrieved or mask.retrieved_at.date(),
             )
             for box in mask.boxes
         ],

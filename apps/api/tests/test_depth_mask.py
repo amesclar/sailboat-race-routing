@@ -66,11 +66,15 @@ def test_the_bundled_grid_is_the_recordings_rebuild() -> None:
 
 
 def test_the_grid_holds_the_reference_races_water_and_the_bay() -> None:
-    """Two recordings, one asset: the bay SCRUM-845 recorded and the San Juans SCRUM-880 added."""
+    """Three recordings, one asset: the bay, the San Juans, and the Whidbey water (SCRUM-914)."""
     mask = depth_mask.read()
     assert mask is not None
 
-    assert [box.name for box in mask.boxes] == ["San Francisco Bay", "San Juan Islands"]
+    assert [box.name for box in mask.boxes] == [
+        "San Francisco Bay",
+        "San Juan Islands",
+        "Admiralty Inlet and Puget Sound",
+    ]
     # The central bay, south of Alcatraz, and the strait south of the San Juans.
     assert mask.covers(37.85, -122.45)
     assert mask.covers(48.40, -122.75)
@@ -81,6 +85,14 @@ def test_the_grid_holds_the_reference_races_water_and_the_bay() -> None:
     box = mask.box_at(48.60, -122.90)
     assert box is not None
     assert box.name == "San Juan Islands"
+
+    # The Round Whidbey course is sailed on Admiralty Inlet and Puget Sound (SCRUM-914).
+    whidbey = mask.box_at(48.20, -122.75)
+    assert whidbey is not None
+    assert whidbey.name == "Admiralty Inlet and Puget Sound"
+    assert whidbey.retrieved is not None
+    assert whidbey.retrieved.isoformat() == "2026-12-09"
+    assert (mask.shallow(48.20, -122.75) or 0.0) > 10.0
 
 
 def test_the_grid_has_no_jurisdiction_outside_every_box() -> None:

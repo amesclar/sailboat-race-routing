@@ -35,7 +35,7 @@ import json
 import math
 import zlib
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -54,11 +54,11 @@ DRAFT_FACTOR = 3.0
 
 # The base of the words a warning repeats; a built grid carries its own line, naming its boxes.
 DEPTH_SOURCE = "NOAA ENC Depth_Area (DEPARE), 1 km cells, MLLW"
-# The day both bundled recordings were fetched (UTC). A deployment's own grid carries its own day.
-DEPTH_RETRIEVED_AT = datetime(2026, 12, 8, tzinfo=UTC)
+# The newest day a bundled recording was fetched (UTC). Each box carries its own day beside it.
+DEPTH_RETRIEVED_AT = datetime(2026, 12, 9, tzinfo=UTC)
 # The asset is committed, so its hash is the pin: a copy that changes without this line changing
 # fails `tests/test_depth_mask.py` rather than shipping a grid nobody reviewed.
-DEPTH_SHA256 = "0836b0ac6dc58a44e48d52e4a901855b702302a1a215d97b3fe40b35d5b5ed6d"
+DEPTH_SHA256 = "e82fbca176ddb3d8dced8ad2ff624bf37204688f1458213aca5a39f0061b427c"
 
 
 class DepthGrid(Protocol):
@@ -102,6 +102,9 @@ class DepthBox:
     cols: int
     rows: int
     offset: int
+    # The day this box's recording was fetched (SCRUM-914). A grid built before the field existed
+    # carries none, and the asset's own day stands for it.
+    retrieved: date | None = None
 
     @property
     def east(self) -> float:
@@ -236,6 +239,9 @@ def _unpack(path: str) -> DepthMask | None:
                 cols=int(entry["cols"]),
                 rows=int(entry["rows"]),
                 offset=int(entry["offset"]),
+                retrieved=(
+                    date.fromisoformat(str(entry["retrieved"])) if entry.get("retrieved") else None
+                ),
             )
             for entry in document["boxes"]
         )
