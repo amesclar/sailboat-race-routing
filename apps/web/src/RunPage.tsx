@@ -40,6 +40,7 @@ import {
   DEFAULT_CONDITIONS,
   type ConditionInputs,
   changeMargin,
+  fetchWindow,
   fromReport,
   seriesFromReport,
   startsAt,
@@ -539,13 +540,15 @@ export function RunPage({
       if (first === undefined) {
         throw new Error("Draw the first mark before fetching conditions for it.");
       }
+      // The plan keeps the time the crew typed; only the weather window moves when it would
+      // straddle now, which the API refuses (SCRUM-858).
       const starts = startsAt(conditions.startDate, conditions.startTime);
-      const ends = new Date(new Date(starts).getTime() + 6 * 3600 * 1000).toISOString();
+      const window = fetchWindow(starts);
       const query = new URLSearchParams({
         latitude: String(first.latitude),
         longitude: String(first.longitude),
-        start: starts,
-        end: ends,
+        start: window.start,
+        end: window.end,
       });
       if (model) {
         query.set("model", model);
@@ -555,8 +558,16 @@ export function RunPage({
       );
       const got = fromReport(fetchedReport, starts);
       setConditions({ ...conditions, ...got.inputs });
-      // The choice rides with the provenance, so the plan, its GPX and its sheet name the model.
-      setFetched({ note: got.note, source: model ? { ...got.source, model } : got.source });
+      // The choice rides with the provenance, so the plan, its GPX and its sheet name the model,
+      // and a window that had to move says so where the numbers are shown (SCRUM-858).
+      const moved = window.moved
+        ? ` The window starts ${window.start.slice(11, 16)} UTC, the next whole hour: a start` +
+          " at or before now cannot be met by one archived and one forecast series."
+        : "";
+      setFetched({
+        note: `${got.note}${moved}`,
+        source: model ? { ...got.source, model } : got.source,
+      });
       setReport(fetchedReport);
     }, setFetchError);
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { FETCH_HOURS, fetchWindow } from "./conditions";
+
 import type { ConditionsReport } from "./api";
 import {
   changeMargin,
@@ -117,5 +119,42 @@ describe("fromReport", () => {
     const got = fromReport({ ...REPORT, tide: null, wind: { ...REPORT.wind, resolution_km: null } }, "2026-11-07T10:00:00Z");
     expect(got.note).not.toContain("Tide at");
     expect(got.note).toContain("(archived), retrieved");
+  });
+});
+
+describe("the window a conditions fetch asks for (SCRUM-858)", () => {
+  // The API refuses a window that straddles now, so the page must never send one.
+  const NOW = new Date("2026-12-08T15:00:00Z");
+
+  it("asks for a future window as it is", () => {
+    expect(fetchWindow("2026-12-08T17:00:00.000Z", NOW)).toEqual({
+      start: "2026-12-08T17:00:00.000Z",
+      end: "2026-12-08T23:00:00.000Z",
+      moved: false,
+    });
+  });
+
+  it("asks for a wholly past window as it is, so the archive answers it", () => {
+    expect(fetchWindow("2026-12-08T06:00:00.000Z", NOW)).toEqual({
+      start: "2026-12-08T06:00:00.000Z",
+      end: "2026-12-08T12:00:00.000Z",
+      moved: false,
+    });
+  });
+
+  it("moves a window that straddles now to the next whole hour, and says it moved", () => {
+    expect(fetchWindow("2026-12-08T10:00:00.000Z", NOW)).toEqual({
+      start: "2026-12-08T16:00:00.000Z",
+      end: "2026-12-08T22:00:00.000Z",
+      moved: true,
+    });
+  });
+
+  it("moves a start exactly on the hour, because a forecast must start after now", () => {
+    expect(fetchWindow("2026-12-08T15:00:00.000Z", NOW).start).toBe("2026-12-08T16:00:00.000Z");
+  });
+
+  it("covers six hours, which is the plan's own window", () => {
+    expect(FETCH_HOURS).toBe(6);
   });
 });
