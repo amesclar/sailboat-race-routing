@@ -10,8 +10,8 @@ beside them.
 
 ## What the files actually contain
 
-Seven files: the crew's own export, this planner's own export, two courses built from NOR/SI tables,
-and three written for the shape they exercise. The last column is the rule it forced.
+Eight files: the crew's own export, this planner's own export, two courses built from NOR/SI tables,
+and four written for the shape or the check they exercise. The last column is the rule it forced.
 
 | File | Shape | Points | Per-point elements | Names | What it forces |
 | --- | --- | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ and three written for the shape they exercise. The last column is the rule it fo
 | `plotter-track-multi-segment.gpx` (invented) | one `<trk>`, two `<trkseg>` | 12, one position repeated | `ele`, `time`, `name`, `cmt`, `desc`, `sym` | `Start`, `Bøje 3`, `Finish`, the rest unnamed | segments concatenate; elevation and time have no place in a course; a description on an unnamed track point is a note |
 | `marks-only-wpt.gpx` (invented) | five `<wpt>`, no route or track | 5 | `name`, `cmt`, `desc` | `RC Signal Boat`, `Allen Shoal`, … | a mark list with no order but the document's, and the rounding instructions arrive as comments |
 | `empty-track.gpx` (invented) | `<trk>` with an empty `<trkseg>` | 0 | — | — | a well-formed file with no course in it is refused, not imported as zero marks |
+| `small-rounding-course.gpx` (invented) | one `<rte>` of `rtept` | 6 | `name`, `desc` | `Start`, `Alcatraz West`, … | a course short enough to test a check in seconds: six marks, 4.79 nm, in water the depth grid records, with the second leg drawn straight across Alcatraz and a charted shoal (SCRUM-916) |
 
 The real course is 63.57 nm open between its points; closing it would invent an 8.85 nm leg, so a
 course is never closed. What the files do **not** carry, in any of them, is a comment on every

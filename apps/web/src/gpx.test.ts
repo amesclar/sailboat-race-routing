@@ -1,4 +1,4 @@
-// The GPX import, measured against the seven committed fixtures and the refusals the contract names.
+// The GPX import, measured against the eight committed fixtures and the refusals the contract names.
 //
 // The fixtures are imported verbatim (`?raw`), so a test parses exactly the bytes whose checksums
 // are recorded in apps/web/src/fixtures/gpx/README.md.
@@ -10,6 +10,7 @@ import marksOnly from "./fixtures/gpx/marks-only-wpt.gpx?raw";
 import plannerExport from "./fixtures/gpx/planner-export-sample-course.gpx?raw";
 import plotterTrack from "./fixtures/gpx/plotter-track-multi-segment.gpx?raw";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
+import smallRounding from "./fixtures/gpx/small-rounding-course.gpx?raw";
 
 import { GpxImportError, MAX_GPX_BYTES, MAX_IMPORT_MARKS, parseCourseGpx } from "./gpx";
 import { sampleCourse } from "./waypoints";
@@ -22,6 +23,7 @@ const FIXTURES = {
   "plotter-track-multi-segment.gpx": plotterTrack,
   "marks-only-wpt.gpx": marksOnly,
   "empty-track.gpx": emptyTrack,
+  "small-rounding-course.gpx": smallRounding,
 };
 
 function fixture(name: keyof typeof FIXTURES): string {
@@ -49,6 +51,42 @@ function refusal(text: string): string {
   }
   throw new Error("the import accepted a file that should have been refused");
 }
+
+describe("the short course for the check (SCRUM-916)", () => {
+  it("reads six named marks over 4.79 nm of recorded San Francisco Bay water", () => {
+    const imported = parseCourseGpx(fixture("small-rounding-course.gpx"));
+
+    expect(imported.shape).toBe("route");
+    expect(imported.waypoints).toHaveLength(6);
+    expect(imported.waypoints.map((mark) => mark.name)).toEqual([
+      "Start",
+      "Alcatraz West",
+      "Alcatraz East",
+      "North Bay",
+      "West Mark",
+      "Finish",
+    ]);
+    expect(imported.waypoints[0]?.latitude).toBeCloseTo(37.821, 6);
+    expect(imported.waypoints[0]?.longitude).toBeCloseTo(-122.448, 6);
+    expect(imported.waypoints[5]?.latitude).toBeCloseTo(37.834, 6);
+    expect(imported.waypoints[5]?.longitude).toBeCloseTo(-122.438, 6);
+    expect(imported.summary).toBe("Read 6 marks from the route.");
+    expect(imported.warnings).toEqual([
+      "2 marks took their rounding side from their note; check them on the chart",
+    ]);
+  });
+
+  it("takes the two rounding sides the descriptions state, and keeps the words as notes", () => {
+    const imported = parseCourseGpx(fixture("small-rounding-course.gpx"));
+
+    expect(imported.waypoints[1]?.rounding).toBe("starboard");
+    expect(imported.waypoints[2]?.rounding).toBe("port");
+    expect(imported.waypoints[0]?.rounding).toBeUndefined();
+    expect(imported.waypoints[3]?.rounding).toBeUndefined();
+    expect(imported.waypoints[1]?.note).toBe("leave the island to starboard");
+    expect(imported.waypoints[3]?.note).toBeUndefined();
+  });
+});
 
 describe("the crew's own file", () => {
   it("reads the route in file order, because the names are not in order", () => {

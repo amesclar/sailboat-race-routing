@@ -501,6 +501,34 @@ What the eyes settle is the list's order and wording, the explanation under it a
 model's sentence shows up afterwards. The query, the refusals and the recording are covered by
 `apps/api/tests/test_weather.py` and `apps/web/src/RunPage.test.tsx`.
 
+## SCRUM-916 — the short course, for the check and the route
+
+`small-rounding-course.gpx` from `apps/web/src/fixtures/gpx` is the course to use when the 20-mark
+Round Whidbey course is too slow: six marks, 4.79 nm, all in water the depth grid records, with its
+second leg drawn straight across Alcatraz and across a charted shoal. Import it, then plan it twice.
+
+1. **The import.** Six markers, fitted to the chart, and "Read 6 marks from the route." in the modal.
+   The four marks that carry a description keep it as the mark's comment.
+2. **The straight chords.** Plan with **Route the leg between its marks, then plan it again**
+   unticked. The chart draws one chord per pair of marks and the route check reports **five blocking
+   findings**: four `crosses_shoal` on NOAA ENC `US5OAKFG` depth areas (0–3.6 m and 3.6–5.4 m) and one
+   `crosses_land` on the OpenStreetMap coastline - Alcatraz.
+3. **The routed line.** Tick the box and plan again. The line bends round the island, and the same
+   check reports **one blocking finding**: `crosses_shoal` on the 0–5.4 m area the 1 km depth grid
+   cannot resolve. The plan is five legs and 48 minutes at six knots, 4.83 nm; on 2026-12-09 the router
+   solved it in 0.06 s, which is why this course exists.
+4. **The rounding sides the file states.** `Alcatraz West` says "leave the island to starboard" and
+   `Alcatraz East` says "leave the island to port", and the import reads each as the mark's rounding
+   side (SCRUM-895). With both, the plan is 4.83 nm; with neither it is 4.79 nm, so the sides moved the
+   line. Open **Alcatraz West**, set **Keep to port**, and plan: the line moves to the other side of
+   that mark, and the check reports no wrong-side finding either way — the route is moved to the side
+   the mark states (SCRUM-759).
+5. **The print.** Print the plan: six marks fit one sheet, with nothing clipped.
+
+The plan time in step 3 was measured on the API with a flat six-knot polar and one held wind reading;
+the number a slower machine gives is larger, and any value over ten seconds means the course has
+stopped being short.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
