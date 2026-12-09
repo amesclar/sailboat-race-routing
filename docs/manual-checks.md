@@ -229,6 +229,14 @@ the chart is still blank after a minute, note how long it took and which request
 shows failing; a machine with no connection can still draw the course with the chart picker's
 **No chart** row, which needs no tiles.
 
+0. **The tiles.** While the chart's tiles are still coming, one line sits over the water, near the
+   middle of the screen: `Loading chart tiles…`. It is not a control, it covers neither the readout at
+   the top right nor the **Weather glyphs** box at the top left, and it goes when the chart has drawn.
+   Reload with the network throttled, or with the connection off, so the chart never draws: after
+   about twenty seconds the line changes to say the tiles come from NOAA over the internet and that
+   the chart picker's **No chart** row draws the course without them. Neither sentence is on the
+   printed plan. (SCRUM-890)
+
 1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
    then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
    many hours old the copy is. None of it needs a plan. When the readout cannot read, it shows an

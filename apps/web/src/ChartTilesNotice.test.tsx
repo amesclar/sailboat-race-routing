@@ -1,0 +1,48 @@
+// The line over the water while the paper chart's tiles are on their way (SCRUM-890).
+
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ChartTilesNotice } from "./ChartTilesNotice";
+
+/** The component's own twenty seconds, restated here because the module keeps it private. */
+const TILES_SLOW_AFTER_MS = 20_000;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("the chart tiles notice", () => {
+  it("says the tiles are loading while the chart has not drawn", () => {
+    render(<ChartTilesNotice drawn={false} />);
+
+    expect(screen.getByTestId("chart-tiles-notice")).toHaveTextContent("Loading chart tiles…");
+  });
+
+  it("says what to do when the chart has not drawn after twenty seconds", () => {
+    vi.useFakeTimers();
+    render(<ChartTilesNotice drawn={false} />);
+
+    act(() => {
+      vi.advanceTimersByTime(TILES_SLOW_AFTER_MS);
+    });
+
+    const line = screen.getByTestId("chart-tiles-notice");
+    expect(line).toHaveTextContent(/come from NOAA over the internet/);
+    expect(line).toHaveTextContent(/No chart/);
+  });
+
+  it("goes when the chart reports it has drawn", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<ChartTilesNotice drawn={false} />);
+
+    rerender(<ChartTilesNotice drawn />);
+
+    expect(screen.queryByTestId("chart-tiles-notice")).toBeNull();
+    // A chart that drew in time never reaches its slow sentence.
+    act(() => {
+      vi.advanceTimersByTime(TILES_SLOW_AFTER_MS * 2);
+    });
+    expect(screen.queryByTestId("chart-tiles-notice")).toBeNull();
+  });
+});
