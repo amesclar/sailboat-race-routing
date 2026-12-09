@@ -325,6 +325,10 @@ a mark's name belongs to its modal now.
 - Set the start to the current hour and press **Get wind and current**: the values arrive, and the
   provenance line says the window starts at the next whole hour (SCRUM-858). A start time that is
   wholly in the past still asks the archive, with no note.
+- Print the plan on a chart that may be copied: the sheet under **The chart** carries the picture,
+  the track line, the marks in their shapes and the sail chips, after a pan as well (SCRUM-877).
+  The dialog waits for the picture to decode, and prints without it after a moment and a half if
+  the browser never says it loaded.
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
