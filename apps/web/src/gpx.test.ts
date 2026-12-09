@@ -1,9 +1,10 @@
-// The GPX import, measured against the six committed fixtures and the refusals the contract names.
+// The GPX import, measured against the seven committed fixtures and the refusals the contract names.
 //
 // The fixtures are imported verbatim (`?raw`), so a test parses exactly the bytes whose checksums
 // are recorded in apps/web/src/fixtures/gpx/README.md.
 
 import rtcDay1 from "./fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx?raw";
+import rtcDay2 from "./fixtures/gpx/2026-RTC-NOR-SI-course-day2.gpx?raw";
 import emptyTrack from "./fixtures/gpx/empty-track.gpx?raw";
 import marksOnly from "./fixtures/gpx/marks-only-wpt.gpx?raw";
 import plannerExport from "./fixtures/gpx/planner-export-sample-course.gpx?raw";
@@ -15,6 +16,7 @@ import { sampleCourse } from "./waypoints";
 
 const FIXTURES = {
   "2026-RTC-NOR-SI-course-day1.gpx": rtcDay1,
+  "2026-RTC-NOR-SI-course-day2.gpx": rtcDay2,
   "round-whidbey-2026-navionics-rte.gpx": roundWhidbey,
   "planner-export-sample-course.gpx": plannerExport,
   "plotter-track-multi-segment.gpx": plotterTrack,
@@ -145,16 +147,37 @@ describe("a rounding side the note names", () => {
 
     expect(imported.shape).toBe("route");
     expect(imported.waypoints).toHaveLength(12);
-    expect(imported.waypoints.filter((mark) => mark.rounding === "starboard")).toHaveLength(10);
+    expect(imported.waypoints.filter((mark) => mark.rounding === "starboard")).toHaveLength(9);
     expect(imported.waypoints[0]?.name).toBe("Start - Lydia Shoal");
     expect(imported.waypoints[0]?.rounding).toBeUndefined();
     expect(imported.waypoints[11]?.name).toBe("Finish - Mosquito Pass");
     expect(imported.waypoints[11]?.rounding).toBeUndefined();
-    // The short-course line names its side after the sentence that introduces it.
+    // The short-course line is a longitude to log a time at, not a mark to round: no side, note kept.
     expect(imported.waypoints[8]?.name).toBe("Iceberg Point");
-    expect(imported.waypoints[8]?.rounding).toBe("starboard");
+    expect(imported.waypoints[8]?.rounding).toBeUndefined();
+    expect(imported.waypoints[8]?.note).toContain("122 53.656 W");
+    expect(imported.waypoints[9]?.name).toBe("Long Island");
+    expect(imported.waypoints[9]?.rounding).toBe("starboard");
     expect(imported.warnings).toEqual([
-      "10 marks took their rounding side from their note; check them on the chart",
+      "9 marks took their rounding side from their note; check them on the chart",
+    ]);
+  });
+
+  it("reads the day 2 course, whose finish keeps its side as prose", () => {
+    const imported = parseCourseGpx(fixture("2026-RTC-NOR-SI-course-day2.gpx"));
+
+    expect(imported.shape).toBe("route");
+    expect(imported.waypoints).toHaveLength(14);
+    expect(imported.waypoints.filter((mark) => mark.rounding === "starboard")).toHaveLength(11);
+    expect(imported.waypoints[0]?.name).toBe("Start - Battleship Island");
+    expect(imported.waypoints[0]?.rounding).toBeUndefined();
+    expect(imported.waypoints[6]?.name).toBe("Patos Lighthouse");
+    expect(imported.waypoints[6]?.rounding).toBeUndefined();
+    expect(imported.waypoints[13]?.name).toBe("Finish - Lydia Shoal");
+    expect(imported.waypoints[13]?.rounding).toBeUndefined();
+    expect(imported.waypoints[13]?.note).toContain("starboard side");
+    expect(imported.warnings).toEqual([
+      "11 marks took their rounding side from their note; check them on the chart",
     ]);
   });
 

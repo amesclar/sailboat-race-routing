@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>NOR/SI course, San Juan Islands</name>
-    <desc>Built from a condensed NOR/SI reference table: start off Lydia Shoal, keep each listed landmark to starboard, short-course line at Iceberg Point, finish off Mosquito Pass. Positions are reference or charted points, not race-day buoy or line deployments. The file carries the rounding side as a comment on each mark, because the planner's import reads no constraint from a file: set the rounding side of each mark in its modal on the chart.</desc>
+    <desc>Built from a condensed NOR/SI reference table: start off Lydia Shoal, keep each listed landmark to starboard, short-course line at Iceberg Point, finish off Mosquito Pass. Positions are reference or charted points, not race-day buoy or line deployments. The file names the rounding side in each mark's comment, which the import reads into the mark's constraint.</desc>
   </metadata>
   <rte>
     <name>NOR/SI course</name>
@@ -40,7 +40,7 @@
     </rtept>
     <rtept lat="48.4221" lon="-122.8943">
       <name>Iceberg Point</name>
-      <cmt>Short-course line: leave Iceberg Point to starboard. Log the time to the second when longitude passes 122 53.656 W.</cmt>
+      <cmt>Short-course line: true south along 122 53.656 W. Log the time to the second when longitude exceeds 122 53.656 W.</cmt>
     </rtept>
     <rtept lat="48.4413" lon="-122.9227">
       <name>Long Island</name>

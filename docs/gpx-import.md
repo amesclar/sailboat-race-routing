@@ -10,12 +10,13 @@ beside them.
 
 ## What the files actually contain
 
-Six files: the crew's own export, this planner's own export, one course built from a NOR/SI table,
+Seven files: the crew's own export, this planner's own export, two courses built from NOR/SI tables,
 and three written for the shape they exercise. The last column is the rule it forced.
 
 | File | Shape | Points | Per-point elements | Names | What it forces |
 | --- | --- | --- | --- | --- | --- |
 | `2026-RTC-NOR-SI-course-day1.gpx` (built from a supplied NOR/SI table) | one `<rte>` of `rtept` | 12 | `name`, `cmt` | `Start - Lydia Shoal`, `Blakely Island`, … | a note that names the side to leave a mark on, which the import reads as a constraint (SCRUM-895) |
+| `2026-RTC-NOR-SI-course-day2.gpx` (built from a supplied NOR/SI table) | one `<rte>` of `rtept` | 14 | `name`, `cmt` | `Start - Battleship Island`, `Stuart Island`, … | the same prose side, a short-course line that gives no side, and a finish whose note mentions the committee boat's side without naming one for the mark (SCRUM-898) |
 | `round-whidbey-2026-navionics-rte.gpx` (the crew's own export) | one `<rte>` of `rtept` | 20 | `name` only | `WP1aba039c-001` … `-020`, 14 characters, numeric suffix out of order | the document order is the only order; no elevation and no timestamps; a `<time>` inside `<rte>` is not in GPX 1.1, so a schema check would refuse the crew's own file |
 | `planner-export-sample-course.gpx` (written by this repository's exporter) | `<wpt>` and `<trk>` in one file | 3 + 3 | `name`, `desc` | `WP01` with `<desc>Start</desc>` | both shapes at once: the waypoints are the marks, and the label is not the name |
 | `plotter-track-multi-segment.gpx` (invented) | one `<trk>`, two `<trkseg>` | 12, one position repeated | `ele`, `time`, `name`, `cmt`, `desc`, `sym` | `Start`, `Bøje 3`, `Finish`, the rest unnamed | segments concatenate; elevation and time have no place in a course; a description on an unnamed track point is a note |
