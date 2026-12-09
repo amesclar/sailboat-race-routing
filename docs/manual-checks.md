@@ -642,20 +642,6 @@ What the eyes settle is the button's words and the block it pastes. That the blo
 formatter is covered by `apps/web/src/versionInfo.test.ts`, and that the footer copies it by
 `apps/web/src/App.test.tsx`.
 
-## SCRUM-849 — a mark's hover text matches its modal
-
-Hover a mark on the chart, then click it. Do this for a plain mark, a kept-to-port mark and a
-commented mark.
-
-1. **It sits on its mark.** The box appears just above the mark it names and does not cover another
-   mark. The browser's own grey tooltip is gone.
-2. **The same three facts.** The heading is the frame and the name the modal's name field shows, the
-   second line is the side the modal's constraint select shows, and the third line is the latitude
-   and longitude the modal's two fields show.
-3. **One mark at a time.** Move between two marks close together: each tooltip names the mark under
-   the pointer, not its neighbour.
-4. **The keyboard gets it too.** Tab to a mark: the same box appears while the mark has focus.
-
 ## SCRUM-862 — a leg's warning wraps
 
 Plan a leg whose warning is long: an upwind leg inside the polar's edge, or a start time outside the
