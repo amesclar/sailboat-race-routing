@@ -11,6 +11,8 @@ const BLOCKING = {
   latitude: 37.8267,
   longitude: -122.423,
   subject: "Alcatraz Island",
+  waypoint: "WP02",
+  evidence: "the recorded land grid calls the 1 km cell at this point land",
 };
 
 const WARNING = {
@@ -20,6 +22,8 @@ const WARNING = {
   latitude: 37.821,
   longitude: -122.41,
   subject: "shoal 3.2 m",
+  waypoint: "WP03",
+  evidence: "",
 };
 
 const REPORT: ValidationReport = {
@@ -43,12 +47,33 @@ const UNCHECKED: ValidationReport = {
       latitude: 37.8,
       longitude: -122.4,
       subject: "route",
+      waypoint: "WP01",
+      evidence: "",
     },
   ],
   checked_against: null,
 };
 
 describe("ValidationPanel", () => {
+  it("names the waypoint first and keeps the evidence behind Why (SCRUM-908)", () => {
+    render(
+      <ValidationPanel report={REPORT} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+
+    // The row a reader scans starts with the mark, then the one-sentence message.
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("WP02");
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("the route crosses Alcatraz Island");
+    // The grid it came from is not in the row; it is one click away, with the position and code.
+    expect(screen.getByTestId("finding-0")).not.toHaveTextContent("recorded land grid");
+    const why = screen.getAllByText("Why")[0].closest("details");
+    expect(why).toHaveTextContent("recorded land grid");
+    expect(why).toHaveTextContent("WP02 at 37.82670, -122.42300");
+    // The panel says which marks the check looked at.
+    expect(screen.getByTestId("route-check-on-screen")).toHaveTextContent(
+      /marks on screen.*Check again/i,
+    );
+  });
+
   it("lists blocking before warning, each with its code and message", () => {
     render(
       <ValidationPanel report={REPORT} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,

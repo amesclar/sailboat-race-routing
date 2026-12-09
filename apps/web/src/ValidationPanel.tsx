@@ -63,6 +63,12 @@ export function ValidationPanel({
         </button>
       </div>
 
+      {/* The check reads the marks that were on screen when it ran (SCRUM-908): a crew that moves a
+          mark must press the button again, or the rows describe a course nobody is looking at. */}
+      <p className="m-0 text-[0.7rem] text-muted" data-testid="route-check-on-screen">
+        Checked on the marks on screen. A mark change needs Check again.
+      </p>
+
       {blocked === null ? null : (
         <p className="m-0 text-[0.72rem] text-muted" data-testid="route-check-needed">
           {blocked}
@@ -134,24 +140,44 @@ export function ValidationPanel({
                 const style = FINDING_STYLE[finding.level];
                 return (
                   <li key={`${finding.code}-${index}`}>
-                    <button
-                      type="button"
-                      className={`flex w-full cursor-pointer flex-col items-start gap-[0.1rem] rounded-lg border bg-sea px-2 py-[0.35rem] text-left font-[inherit] text-ink ${
+                    <div
+                      className={`rounded-lg border bg-sea ${
                         index === selected ? "ring-2 ring-accent" : ""
                       } ${finding.level === "blocking" ? "border-alert-edge" : "border-warn-edge"}`}
-                      aria-pressed={index === selected}
-                      onClick={() => onSelect(finding, index)}
-                      data-testid={`finding-${index}`}
                     >
-                      <span className="flex items-center gap-[0.35rem]">
-                        <span className={`border px-[0.3rem] text-[0.62rem] font-bold ${style.marker}`}>
-                          {style.label}
+                      <button
+                        type="button"
+                        className="flex w-full cursor-pointer flex-col items-start gap-[0.1rem] rounded-lg bg-transparent px-2 pt-[0.35rem] pb-[0.2rem] text-left font-[inherit] text-ink"
+                        aria-pressed={index === selected}
+                        onClick={() => onSelect(finding, index)}
+                        data-testid={`finding-${index}`}
+                      >
+                        <span className="flex flex-wrap items-center gap-[0.35rem]">
+                          {/* The waypoint first: five rows of the same sentence are told apart by
+                              the mark they are about (SCRUM-908). */}
+                          <span className="font-bold tabular-nums text-accent">
+                            {finding.waypoint}
+                          </span>
+                          <span className={`border px-[0.3rem] text-[0.62rem] font-bold ${style.marker}`}>
+                            {style.label}
+                          </span>
+                          <code className="text-[0.66rem] text-muted">{finding.code}</code>
+                          <span className="text-[0.66rem] text-muted">{finding.subject}</span>
                         </span>
-                        <code className="text-[0.66rem] text-muted">{finding.code}</code>
-                        <span className="text-[0.66rem] text-muted">{finding.subject}</span>
-                      </span>
-                      <span className="text-[0.72rem]">{finding.message}</span>
-                    </button>
+                        <span className="text-[0.72rem]">{finding.message}</span>
+                      </button>
+                      {/* The evidence is one click away, so the row stays one sentence. */}
+                      <details className="px-2 pb-[0.3rem] text-[0.66rem] text-muted">
+                        <summary className="cursor-pointer">Why</summary>
+                        {finding.evidence === "" ? null : (
+                          <p className="mt-[0.15rem] mb-0">{finding.evidence}.</p>
+                        )}
+                        <p className="m-0">
+                          {finding.waypoint} at {finding.latitude.toFixed(5)},{" "}
+                          {finding.longitude.toFixed(5)}. Code {finding.code}.
+                        </p>
+                      </details>
+                    </div>
                   </li>
                 );
               })}

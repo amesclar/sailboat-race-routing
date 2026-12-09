@@ -438,7 +438,9 @@ def test_a_route_across_the_grid_is_blocked_and_names_the_grid() -> None:
     finding = _only(validation, "crosses_land")
     assert finding.level == "blocking"
     assert finding.subject == "land"
-    assert "invented land for the tests" in finding.message
+    # One sentence in the row; the grid that called the cell land sits behind Why (SCRUM-908).
+    assert finding.message == "The route crosses land."
+    assert "invented land for the tests" in finding.evidence
     assert 48.60 <= finding.latitude <= 48.62
     assert -122.72 <= finding.longitude <= -122.70
 
