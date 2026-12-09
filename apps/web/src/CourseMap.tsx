@@ -20,6 +20,7 @@ import {
   overlayRow,
   rasterSourceFor,
 } from "./chartSources";
+import { ChartTilesNotice } from "./ChartTilesNotice";
 import { MapControls } from "./MapControls";
 import { mapControlState } from "./mapCamera";
 import { MarkModal } from "./MarkModal";
@@ -340,6 +341,9 @@ export function CourseMap({
   const findingMarkers = useRef<maplibregl.Marker[]>([]);
   // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
   const [showGlyphs, setShowGlyphs] = useState(false);
+  // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
+  // says the tiles are coming until this is true.
+  const [tilesDrawn, setTilesDrawn] = useState(false);
   // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
   // template of its own, so the chart asks for one and draws when it arrives.
   const [googleTile, setGoogleTile] = useState<string | null>(null);
@@ -425,6 +429,8 @@ export function CourseMap({
       canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     map.current = instance;
+    // `idle` is the map saying it has no work left, which on a cold load means the tiles are in.
+    instance.once("idle", () => setTilesDrawn(true));
     // `?debug-map=1` names the map and keeps a short log of every fit decision (SCRUM-815).
     trace("mount", {
       centre,
@@ -855,6 +861,9 @@ export function CourseMap({
         ref={container}
         data-testid="course-map"
       />
+      {/* The tiles are the last thing to arrive on a cold load (SCRUM-890). A chart with no tiles to
+          load has nothing to say. */}
+      {chart === "no_chart" ? null : <ChartTilesNotice drawn={tilesDrawn} />}
       <MapControls
         view={view}
         onZoomIn={() => map.current?.zoomIn()}
