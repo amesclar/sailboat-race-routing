@@ -80,7 +80,7 @@ export function Schedule({
       </div>
 
       {course.length > 0 ? (
-        <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] text-warn-ink" aria-label="Course warnings">
+        <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] break-words whitespace-normal text-warn-ink" aria-label="Course warnings">
           {course.map((warning) => (
             <li key={warning} role="note">
               {warning}
@@ -138,7 +138,9 @@ export function Schedule({
               {(leg.warnings ?? []).map((warning) => (
                 <tr key={warning}>
                   <td colSpan={10} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
-                    <p role="note" className="m-0 mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] text-warn-ink">{warning}</p>
+                    {/* A leg's warning is a sentence, not a column: it wraps in its own row rather
+                        than running off the drawer's edge (SCRUM-862). */}
+                    <p role="note" className="m-0 mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] break-words whitespace-normal text-warn-ink">{warning}</p>
                   </td>
                 </tr>
               ))}

@@ -642,6 +642,20 @@ What the eyes settle is the button's words and the block it pastes. That the blo
 formatter is covered by `apps/web/src/versionInfo.test.ts`, and that the footer copies it by
 `apps/web/src/App.test.tsx`.
 
+## SCRUM-862 — a leg's warning wraps
+
+Plan a leg whose warning is long: an upwind leg inside the polar's edge, or a start time outside the
+posted series. Open the schedule drawer and make it narrow.
+
+1. **The whole sentence.** The red note under its leg wraps onto several lines and every word is
+   there. Nothing runs off the drawer's edge and nothing is cut at the last column.
+2. **The row stays with its leg.** The note sits under the leg it names, not at the bottom of the
+   table.
+3. **The course warnings wrap too.** A long course warning above the table wraps the same way.
+
+What the eyes settle is the wrap at a narrow drawer. The text itself is asserted by
+`apps/web/src/Schedule.test.tsx`; the layout is not, because jsdom has none.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
