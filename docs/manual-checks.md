@@ -697,6 +697,18 @@ then press `Check` at the chart's upper left.
    waypoint, its position and the code. The row's own text does not change.
 5. **The chart still agrees.** A click on a row flies to its marker, as before.
 
+## SCRUM-876 — the time cursor stops at the finish
+
+Plan a leg whose duration is not a whole number of minutes (most are not: 76 min 40 s is one), then
+drag the time slider to its far right end.
+
+1. **The clock at the end.** It reads the arrival minute, e.g. 11:16 for an 11:16:40 arrival.
+2. **`+10 min` is off.** The button is greyed out and does nothing at the end. `−10 min` still
+   steps back ten minutes.
+3. **`−10 min` is off at the start.** Unchanged.
+4. **The thumb ends at the right.** The slider's thumb sits at the far right and does not stop short
+   of it.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
