@@ -79,6 +79,14 @@ conflict choice (the import now asks once, when marks are drawn), and the leg la
 The modal's own course edit is a GPX file; a mark is added and changed on the chart. **Search by
 class** is on the row and disabled, because no class table ships yet.
 
+## What SCRUM-911 pins
+
+The bar is no longer the last part of the column: it is pinned between the scrolling body and the
+footer, so the three ticks and **Plan the leg** stay on screen however long the panels grow. The body
+is the only part that scrolls. The depth notice stays in the scroll, directly above the bar, because
+it is about the course on the chart and not about the press. The hint under the course buttons reads
+"Click the water to add a mark." — the mark popover already says how a mark is edited.
+
 ## What this costs, and what to decide
 
 - **Note 9 is not a layout change.** The request body loses four fields and the API's conditions
