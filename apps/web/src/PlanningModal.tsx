@@ -20,6 +20,7 @@ export function PlanningModal({
   onClose,
   onCancel = onClose,
   onDone = onClose,
+  bar = null,
   children,
 }: {
   title: string;
@@ -29,6 +30,12 @@ export function PlanningModal({
   onCancel?: () => void;
   /** The footer's Done: leave, keeping what was entered. */
   onDone?: () => void;
+  /**
+   * The readiness bar (SCRUM-911): the ticks, the plan button and the line that says what is
+   * missing. It sits between the scrolling body and the footer, so the control that finishes the
+   * job is on screen however long the panels grow.
+   */
+  bar?: ReactNode;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLElement | null>(null);
@@ -115,6 +122,20 @@ export function PlanningModal({
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" data-testid="planning-body">
           {children}
         </div>
+
+        {/*
+          The bar (SCRUM-911): outside the scrolling body and above the footer, so the three ticks
+          and Plan the leg stay where the crew can reach them. The body is the only part that
+          scrolls.
+        */}
+        {bar === null ? null : (
+          <div
+            className="flex flex-col gap-2 border-t border-hairline pt-3"
+            data-testid="planning-bar"
+          >
+            {bar}
+          </div>
+        )}
 
         {/*
           The footer (SCRUM-770): the contents are editable, so leaving needs two plain words — one

@@ -321,9 +321,8 @@ Open **Route planning** with the chart on screen; none of this needs a plan.
    reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
    it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
    right and asks once.
-3. **The hint.** Under the two buttons, one line: "Click the water to add a mark, or click a mark to
-   edit it." The line under **Available courses** carries the count and the length of the course on
-   the chart.
+3. **The hint.** Under the two buttons, one line: "Click the water to add a mark." The line under
+   **Available courses** carries the count and the length of the course on the chart.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
@@ -509,11 +508,10 @@ second leg drawn straight across Alcatraz and across a charted shoal. Import it,
 
 1. **The import.** Six markers, fitted to the chart, and "Read 6 marks from the route." in the modal.
    The four marks that carry a description keep it as the mark's comment.
-2. **The straight chords.** Plan with **Route the leg between its marks, then plan it again**
-   unticked. The chart draws one chord per pair of marks and the route check reports **five blocking
+2. **The straight chords.** Plan with **Route along the water** unticked. The chart draws one chord per pair of marks and the route check reports **five blocking
    findings**: four `crosses_shoal` on NOAA ENC `US5OAKFG` depth areas (0–3.6 m and 3.6–5.4 m) and one
    `crosses_land` on the OpenStreetMap coastline - Alcatraz.
-3. **The routed line.** Tick the box and plan again. The line bends round the island, and the same
+3. **The routed line.** Tick **Route along the water** and plan again. The line bends round the island, and the same
    check reports **one blocking finding**: `crosses_shoal` on the 0–5.4 m area the 1 km depth grid
    cannot resolve. The plan is five legs and 48 minutes at six knots, 4.83 nm; on 2026-12-09 the router
    solved it in 0.06 s, which is why this course exists.
@@ -528,6 +526,24 @@ second leg drawn straight across Alcatraz and across a charted shoal. Import it,
 The plan time in step 3 was measured on the API with a flat six-knot polar and one held wind reading;
 the number a slower machine gives is larger, and any value over ten seconds means the course has
 stopped being short.
+## SCRUM-911 — the planning modal's pinned bar
+
+Open **Route planning** with the chart on screen. This is a layout check, so the window size is part
+of it: run it once at 1280×800 and once at 1772×1700.
+
+1. **The bar is on screen.** The three ticks and **Plan the leg** sit in a bar above **Cancel** and
+   **Done**, and they are visible without scrolling, at both window sizes.
+2. **The body scrolls, the bar does not.** Scroll the modal's body to the bottom: the heading, the
+   bar and the footer stay where they are, and only the panels move.
+3. **The depth notice is just above the bar.** With a course outside the recorded depth boxes, the
+   notice is the last thing in the scroll, directly above the bar, and it is not pinned.
+4. **The sentence stays with the button.** With the start time cleared, the line that says what is
+   missing is in the bar under the ticks, not left behind in the scroll.
+5. **The hint.** Under **Start from this course** and **Import a GPX course**, one line: "Click the
+   water to add a mark." It no longer mentions clicking a mark to edit it.
+
+What the eyes settle is the position of the bar and the scroll. That the bar is outside the scrolling
+body is covered by `apps/web/src/PlanningModal.test.tsx` and `apps/web/src/RunPage.test.tsx`.
 
 ## The standing pass, before a release cut
 

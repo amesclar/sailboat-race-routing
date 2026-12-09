@@ -57,6 +57,39 @@ describe("PlanningModal", () => {
     expect(within(body).getByText("Course")).toBeInTheDocument();
   });
 
+  it("pins the bar between the scrolling body and the footer (SCRUM-911)", () => {
+    render(
+      <PlanningModal
+        title="Route planning"
+        onClose={() => undefined}
+        bar={<button type="button">Plan the leg</button>}
+      >
+        <p>Course</p>
+      </PlanningModal>,
+    );
+
+    const body = screen.getByTestId("planning-body");
+    const bar = screen.getByTestId("planning-bar");
+
+    // The bar is not in the scroll, so a long panel cannot push the plan button out of view.
+    expect(within(body).queryByTestId("planning-bar")).toBeNull();
+    expect(within(bar).getByRole("button", { name: "Plan the leg" })).toBeInTheDocument();
+    // It sits above the footer's two ways out, not beside them.
+    expect(bar.compareDocumentPosition(screen.getByTestId("cancel-planning"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("draws no bar when the page gives it none", () => {
+    render(
+      <PlanningModal title="Route planning" onClose={() => undefined}>
+        <p>Course</p>
+      </PlanningModal>,
+    );
+
+    expect(screen.queryByTestId("planning-bar")).toBeNull();
+  });
+
   it("closes when the page gives the footer no handlers of its own", () => {
     const onClose = vi.fn();
     render(
