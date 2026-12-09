@@ -28,10 +28,10 @@ top bar, `/health`, the images and the tag all read it or derive from it.
 and current with their provenance, the fixed-track schedule with GPX, CSV and the printable cockpit
 sheet, the isochrone route saved as a run, and the build stamp with the feedback link.
 
-What `0.1.0` does not carry, because it does not exist yet: the routed course drawn back on the page
-(the route is an API answer, and the page still posts plans rather than routes), chart data for the
-land check, the plotter's own limits, and a deployed instance for the crew — a release ships an image,
-not a host ([deploy.md](deploy.md)). Those arrive in later releases, each with its own notes.
+What `0.1.0` did not carry, because none of it existed at that cut: the routed course drawn back on
+the page, chart data for the land check, the plotter's own limits, and a deployed instance for the
+crew — a release ships an image, not a host ([deploy.md](deploy.md)). Each arrived in a later
+release, and [release-notes/](release-notes/) names the one that carried it.
 
 ## Cutting a release
 
