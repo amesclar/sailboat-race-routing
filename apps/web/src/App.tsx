@@ -26,7 +26,8 @@ import { isPhoneViewport, watchPhoneViewport } from "./viewport";
  */
 const SEARCH_NOT_WIRED = "Place search arrives with SCRUM-737";
 const LAYERS_NOT_WIRED = "One overlay control for wind, current and waves arrives with SCRUM-709";
-const MODEL_NOT_WIRED = "Choosing the forecast model for a plan arrives with SCRUM-842";
+const MODEL_NOT_WIRED =
+  "The chart's one overlay control arrives with SCRUM-709; a plan's model is chosen on the Start card";
 
 /**
  * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
