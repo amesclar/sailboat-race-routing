@@ -25,7 +25,7 @@ import { MapControls } from "./MapControls";
 import { mapControlState } from "./mapCamera";
 import { MarkModal } from "./MarkModal";
 import { SHAPE_CLASS, TONE_CLASS } from "./markStyle";
-import { markSymbol, sidePlacement } from "./markSymbol";
+import { markSymbol, markTooltip, sidePlacement } from "./markSymbol";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
@@ -52,7 +52,7 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
   const element = document.createElement("button");
   element.type = "button";
   element.className =
-    "relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
+    "group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
   const shape = document.createElement("span");
   shape.className = [
     // A thicker band, so the side's colour reads at chart size rather than as a hairline round the
@@ -78,8 +78,25 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
     element.append(badge);
   }
   element.append(shape);
-  element.title = `${frame} ${waypoint.name} — ${symbol.meaning}`;
-  element.setAttribute("aria-label", element.title);
+  // The tooltip is anchored to this mark and reads the same as its modal (SCRUM-849); the native
+  // title was drawn away from the mark and hid it instead of naming it.
+  const tooltip = markTooltip(waypoint, frame);
+  const tip = document.createElement("span");
+  tip.className =
+    "pointer-events-none absolute bottom-[calc(100%+0.3rem)] left-1/2 z-[1] hidden w-max max-w-[13rem] -translate-x-1/2 flex-col gap-[0.1rem] rounded-[0.35rem] border border-hairline bg-panel/95 px-[0.45rem] py-[0.25rem] text-left text-[0.68rem] leading-tight font-normal text-ink shadow-lg group-hover:flex group-focus-visible:flex";
+  const heading = document.createElement("span");
+  heading.className = "font-bold";
+  heading.textContent = tooltip.heading;
+  const sideText = document.createElement("span");
+  sideText.className = "text-muted";
+  sideText.textContent = tooltip.side;
+  const place = document.createElement("span");
+  place.className = "tabular-nums text-muted";
+  place.textContent = tooltip.position;
+  tip.append(heading, sideText, place);
+  element.append(tip);
+  // The accessible name is those three facts, so a screen reader hears what the tooltip shows.
+  element.setAttribute("aria-label", `${tooltip.heading} — ${tooltip.side}, ${tooltip.position}`);
   return element;
 }
 

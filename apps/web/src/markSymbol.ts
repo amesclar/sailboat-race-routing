@@ -61,6 +61,22 @@ export function markSymbol(waypoint: Waypoint): MarkSymbol {
 }
 
 /**
+ * What a mark says on hover and on focus (SCRUM-849): the same three facts its modal shows, in the
+ * modal's own words. The browser's native tooltip sat away from the mark and covered it, and a
+ * reader could not tell which mark it described; this one is anchored to the mark it belongs to.
+ */
+export function markTooltip(
+  waypoint: Waypoint,
+  frame: string,
+): { heading: string; side: string; position: string } {
+  return {
+    heading: `${frame} ${waypoint.name}`,
+    side: markSymbol(waypoint).meaning,
+    position: `${waypoint.latitude}, ${waypoint.longitude}`,
+  };
+}
+
+/**
  * Which side of the symbol a side's letter is drawn on (SCRUM-848): P on the mark's left, S on its
  * right, so the letter sits on the side the crew must leave. No side draws no letter.
  */
