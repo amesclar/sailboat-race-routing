@@ -12,13 +12,15 @@
   who wrote the text, not which tool ran.
 - **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
   make old notes match is the one change that makes the record less honest.
-- **A manual test plan is a ticket.** When a change needs checks only a person's eyes can make, the
-  agent files them as a ticket rather than handing the plan over in a reply: parented to that change's
-  epic, `System` set to the repository the change lands in, left unpointed, with the steps as the
-  description and the markers it wants reported back. `docs/manual-checks.md` holds the checks
-  themselves, so the ticket points at that section rather than restating it. `./dev checks <section>`
-  prints the section under the block every plan starts with — the commands, then the traps to rule
-  out — so the description is copy-paste ready and its setup is never retyped from memory.
+- **A manual test ticket is the iteration's plan.** When an iteration is cut, the agent opens it —
+  labelled `manual-test`, parented to the epic, `System` set to the repository, left unpointed, and
+  linked `Relates` to the previous manual test ticket. Its description opens with the tickets merged
+  since the previous labelled ticket, key and summary, oldest first; then the startup block; then for
+  each ticket its key, summary, the steps copied from `docs/manual-checks.md` at that cut, and one
+  line of acceptance. The copy is a snapshot, and the document stays the live copy: a later change
+  writes a new section and does not rewrite an older one. The tester updates the ticket with pass,
+  fail or question per step and closes it; the agent never closes it, and says so when the previous
+  one is still open at the cut.
 - **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
   keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
 - **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per

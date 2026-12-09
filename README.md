@@ -159,7 +159,7 @@ type:
 | `./dev watch` | the same, syncing saves into the running containers (Compose 2.22+) | no |
 | `./dev verify` | every gate CI runs: rules check, ruff, mypy, pytest, ESLint, tsc, vitest | no |
 | `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
-| `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `docs/release-notes/` | no |
+| `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `docs/release-notes.md` | no |
 
 `./dev web` and the `web-dev` service reinstall the web dependencies with `npm ci` when
 `apps/web/package.json` or `apps/web/package-lock.json` has changed since the last install. The stamp
@@ -185,10 +185,9 @@ read-only at `/repo` so its API does the same: a pull changes the stamp without 
 has no repository, so its stamp is baked from `APP_VERSION` and `APP_BUILD_SHA`, which `./dev stack`
 and the images workflow pass at build time. Testing a feature uses `./dev api` and `./dev web` (or
 `./dev up`/`./dev watch`); only the image is baked and needs a rebuild. A test keeps `VERSION`,
-`apps/api/pyproject.toml` and `apps/web/package.json` in step. Every merge into `develop` moves the
-patch digit in `VERSION` and brings that version's notes in `docs/release-notes/<version>.md`, so the
-number in the top bar changes with every integrated change (SCRUM-894); the hash after it still names
-the exact commit. A release tags the version `develop` carries: it merges into `master` and
+`apps/api/pyproject.toml` and `apps/web/package.json` in step. The last merge of an iteration moves
+`VERSION` and writes that version's section in `docs/release-notes.md` (SCRUM-922), so the number in
+the top bar names the iteration and the hash after it still names the exact commit. A release tags the version `develop` carries: it merges into `master` and
 `./dev release` writes `v<version>-<sha>` from [docs/release.md](docs/release.md), the procedure.
 `0.1.0` was the first release.
 

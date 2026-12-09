@@ -75,51 +75,46 @@ class TheRuleGenerator(unittest.TestCase):
 
 
 class TheReleaseNotesPath(unittest.TestCase):
-    """The rule, `./dev release` and the procedure name one directory (SCRUM-762).
+    """The rule, `./dev release` and the procedure name one document (SCRUM-762, SCRUM-922).
 
     `rules check` watches the rendered rule files and nothing else, so a path that exists in three
-    places can drift in one of them and stay quiet until a release is cut on `master`.
+    places can drift in one of them and stay quiet until a release is cut on `master`. The notes were
+    one file per version in a directory; since SCRUM-922 they are one document with a section per
+    release, so the three places must name the same document.
     """
 
     RULE = Path(".rules/local/release.md")
     DEV = Path("dev")
     PROCEDURE = Path("docs/release.md")
 
-    def _named(self) -> dict[str, str]:
+    def _named(self) -> str:
         rule = (ROOT / self.RULE).read_text(encoding="utf-8")
-        stated = re.search(r"Release notes live in `([\w./-]+)/<X\.Y\.Z>\.md`", rule)
-        self.assertIsNotNone(
-            stated, f"{self.RULE} no longer names the directory notes live in"
-        )
+        stated = re.search(r"Release notes live in `([\w./-]+\.md)`", rule)
+        self.assertIsNotNone(stated, f"{self.RULE} no longer names where the notes live")
         dev = (ROOT / self.DEV).read_text(encoding="utf-8")
-        read = re.search(r'notes="([\w./-]+)/\$version\.md"', dev)
-        self.assertIsNotNone(
-            read, f"{self.DEV} no longer reads $version.md from a directory"
-        )
-        return {"rule": stated.group(1), "dev": read.group(1)}
-
-    def test_the_rule_and_dev_read_the_same_directory(self) -> None:
-        named = self._named()
+        read = re.search(r'notes="([\w./-]+\.md)"', dev)
+        self.assertIsNotNone(read, f"{self.DEV} no longer reads a notes document")
         self.assertEqual(
-            named["rule"],
-            named["dev"],
-            f"{self.RULE} says {named['rule']} and {self.DEV} reads {named['dev']}; "
-            "a release would tag against a directory the rule does not describe",
+            stated.group(1),
+            read.group(1),
+            f"{self.RULE} says {stated.group(1)} and {self.DEV} reads {read.group(1)}; "
+            "a release would tag against a document the rule does not describe",
         )
+        return str(stated.group(1))
 
-    def test_that_directory_exists(self) -> None:
+    def test_that_document_exists(self) -> None:
         named = self._named()
         self.assertTrue(
-            (ROOT / named["rule"]).is_dir(),
-            f"{self.RULE} and {self.DEV} both say {named['rule']}, and it is not in the repository",
+            (ROOT / named).is_file(),
+            f"{self.RULE} and {self.DEV} both say {named}, and it is not in the repository",
         )
 
-    def test_the_procedure_names_the_same_directory(self) -> None:
+    def test_the_procedure_names_the_same_document(self) -> None:
         named = self._named()
         procedure = (ROOT / self.PROCEDURE).read_text(encoding="utf-8")
         self.assertTrue(
-            f"`{named['rule']}/<X.Y.Z>.md`" in procedure,
-            f"{self.PROCEDURE} does not name {named['rule']}, which the rule and {self.DEV} use",
+            f"`{named}`" in procedure,
+            f"{self.PROCEDURE} does not name {named}, which the rule and {self.DEV} use",
         )
 
 

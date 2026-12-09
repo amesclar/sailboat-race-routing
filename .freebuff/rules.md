@@ -289,13 +289,15 @@ in the change that lifts the number to 80, which means a real browser suite for 
   who wrote the text, not which tool ran.
 - **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
   make old notes match is the one change that makes the record less honest.
-- **A manual test plan is a ticket.** When a change needs checks only a person's eyes can make, the
-  agent files them as a ticket rather than handing the plan over in a reply: parented to that change's
-  epic, `System` set to the repository the change lands in, left unpointed, with the steps as the
-  description and the markers it wants reported back. `docs/manual-checks.md` holds the checks
-  themselves, so the ticket points at that section rather than restating it. `./dev checks <section>`
-  prints the section under the block every plan starts with — the commands, then the traps to rule
-  out — so the description is copy-paste ready and its setup is never retyped from memory.
+- **A manual test ticket is the iteration's plan.** When an iteration is cut, the agent opens it —
+  labelled `manual-test`, parented to the epic, `System` set to the repository, left unpointed, and
+  linked `Relates` to the previous manual test ticket. Its description opens with the tickets merged
+  since the previous labelled ticket, key and summary, oldest first; then the startup block; then for
+  each ticket its key, summary, the steps copied from `docs/manual-checks.md` at that cut, and one
+  line of acceptance. The copy is a snapshot, and the document stays the live copy: a later change
+  writes a new section and does not rewrite an older one. The tester updates the ticket with pass,
+  fail or question per step and closes it; the agent never closes it, and says so when the previous
+  one is still open at the cut.
 - **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
   keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
 - **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per
@@ -349,20 +351,21 @@ in the change that lifts the number to 80, which means a real browser suite for 
 <!-- .rules/local/release.md -->
 # Releases here
 
-- **Release notes live in `docs/release-notes/<X.Y.Z>.md`** (owner decision, 2026-12-06), one file per
-  version, named for the contents of `VERSION`, committed in the pull request that sets it. The
-  procedure is `docs/release.md`, and `./dev release` performs its tagging step.
-- **Every merge into `develop` moves the patch digit** (owner decision, 2026-12-09, SCRUM-894). The
-  pull request that lands a change sets `VERSION` one patch step above the `develop` it branched from,
-  keeps `apps/api/pyproject.toml` and `apps/web/package.json` in step, and writes that version's notes
-  in the same pull request. The number in the top bar then names the merge a person is looking at,
-  without reading the hash beside it.
-- **`0.1.0` was the first release,** cut on 2026-12-06 when the first map was available to a user.
-  `0.0.0` was handed to nobody.
-- **A release tags the version `develop` carries,** so its notes already exist: the release pull
-  request adds the release date and the `Review:` line to them, and bumps nothing.
-- **Every release's notes end with a `Review:` line** — `clean`, or the follow-up tickets opened before
-  the tag — and `./dev release` refuses notes without one.
+- **Release notes live in `docs/release-notes.md`** (owner decision, 2026-12-09, SCRUM-922): one
+  document, one `## <X.Y.Z>` section per release, newest first, named for `VERSION` and written in the
+  pull request that sets it. `docs/release.md` is the procedure; `./dev release` tags the section.
+- **An iteration is the release unit** (owner decision, 2026-12-09, SCRUM-922, replacing the per-merge
+  bump of SCRUM-894). The iteration's last merge sets `VERSION`, keeps both manifests in step, and
+  writes that version's section. Merges before it bump nothing, so the top bar names the iteration
+  and the hash beside it names the build.
+- **`0.1.0` was the first release,** cut on 2026-12-06. `0.0.0` was handed to nobody. `0.1.1` to
+  `0.1.22` moved the patch digit per merge; `0.2.0` is the first per-iteration release.
+- **A release tags the version `develop` carries:** its release pull request adds the date and the
+  `Review:` line to that section, and bumps nothing.
+- **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
+  before the tag — and `./dev release` refuses a section without one.
+- **A manual test ticket per iteration** (SCRUM-922), labelled `manual-test` and linked `Relates` to
+  the previous one; `.rules/local/agents.md` gives its shape.
 
 <!-- .rules/local/trunk.md -->
 # Trunk

@@ -147,7 +147,7 @@ verify() {
 # and creates v<version>-<short sha> with the notes as its message.
 release() {
 	version=$(cat VERSION)
-	notes="docs/release-notes/$version.md"
+	notes="docs/release-notes.md"
 	sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 	tag="v$version-$sha"
 	ok=1
@@ -162,23 +162,32 @@ release() {
 		ok=0
 	fi
 	if [ "$version" = "0.0.0" ]; then
-		echo "dev release: VERSION is 0.0.0; bump it in a pull request into develop, with the notes" >&2
+		echo "dev release: VERSION is 0.0.0; bump it in the iteration's last pull request, with its notes" >&2
 		ok=0
 	fi
-	if [ ! -s "$notes" ]; then
-		echo "dev release: $notes is missing or empty; a release whose notes are missing is not a release" >&2
+	# The section for this version (SCRUM-922): from its heading to the next one, or the end of the
+	# document. It is the tag's message, so it is written once and read twice.
+	section=$(mktemp)
+	awk -v heading="## $version" '$0==heading{found=1;next} found&&/^## /{exit} found' \
+		"$notes" > "$section" 2>/dev/null
+	if [ ! -s "$notes" ] || [ ! -s "$section" ]; then
+		echo "dev release: $notes has no '## $version' section; a release whose notes are missing is not a release" >&2
 		ok=0
-	elif ! grep -q '^Review: ' "$notes"; then
-		echo "dev release: $notes has no 'Review: <date> — clean' line, or the follow-up tickets" >&2
+	elif ! grep -q '^Review: ' "$section"; then
+		echo "dev release: the $version section of $notes has no 'Review: <date> — clean' line, or the follow-up tickets" >&2
 		ok=0
 	fi
 	if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
 		echo "dev release: $tag already exists; a tag names one commit and is never moved" >&2
 		ok=0
 	fi
-	[ "$ok" = 1 ] || exit 1
+	if [ "$ok" != 1 ]; then
+		rm -f "$section"
+		exit 1
+	fi
 
-	git tag -a "$tag" -F "$notes" --cleanup=verbatim
+	git tag -a "$tag" -F "$section" --cleanup=verbatim
+	rm -f "$section"
 	printf '\ntagged %s\n' "$tag"
 	printf 'push it with: git push origin %s\n' "$tag"
 	printf 'this build reports %s-%s at /health and in the top bar.\n' "$version" "$sha"
