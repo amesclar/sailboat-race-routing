@@ -7,6 +7,7 @@ import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
 import { PRESET_UNITS } from "./settings";
+import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
 import { sampleCourse } from "./waypoints";
 
@@ -233,6 +234,7 @@ describe("RunPage", () => {
   it("prints the plan with its tables, and drops the copy when the dialog closes", async () => {
     const print = vi.fn();
     vi.stubGlobal("print", print);
+    const before = document.title;
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
@@ -240,6 +242,9 @@ describe("RunPage", () => {
     fireEvent.click(screen.getByTestId("print-plan"));
 
     expect(print).toHaveBeenCalledTimes(1);
+    // A saved PDF is named after the page's title, so the title is the course and the day while the
+    // dialog is up (SCRUM-869).
+    expect(document.title).toBe(printFileName("Day one", new Date()));
     const view = await screen.findByTestId("print-plan-view");
     expect(within(view).getByTestId("print-marks")).toHaveTextContent("Peapod Rocks");
     expect(within(view).getByTestId("print-sail-changes")).toHaveTextContent("Genoa 2");
@@ -250,6 +255,8 @@ describe("RunPage", () => {
       window.dispatchEvent(new Event("afterprint"));
     });
     expect(screen.queryByTestId("print-plan-view")).toBeNull();
+    // And the page's own title comes back with it.
+    expect(document.title).toBe(before);
   });
 
   it("prints again on a second press, even when the close arrives inside print() (SCRUM-875)", async () => {

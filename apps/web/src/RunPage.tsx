@@ -58,7 +58,7 @@ import { PlanPrint } from "./PlanPrint";
 import { PlanTimeline } from "./PlanTimeline";
 import { ValidationPanel } from "./ValidationPanel";
 import { type ValidationReport, findingsOf } from "./validation";
-import { type CaptureChart, type ChartPicture, sailChanges } from "./printing";
+import { type CaptureChart, type ChartPicture, printFileName, sailChanges } from "./printing";
 import { boatAt, ribbonAt, timelineOf } from "./timeline";
 import {
   type ChartBaseId,
@@ -187,6 +187,8 @@ export function RunPage({
   // The printed plan (SCRUM-830): the chart's capture is asked for at the moment of printing, and
   // the print view exists only while the browser's print dialog is up.
   const capture = useRef<CaptureChart | null>(null);
+  // The page's title before a print, put back when the dialog closes (SCRUM-869).
+  const titleBeforePrint = useRef<string | null>(null);
   const [picture, setPicture] = useState<ChartPicture | null>(null);
   const [printing, setPrinting] = useState(false);
   // Each press is its own print job (SCRUM-875). A browser whose print() blocks until the dialog
@@ -729,6 +731,12 @@ export function RunPage({
    */
   const printPlan = () => {
     const shot = chartPrintable(chart).printable ? (capture.current?.() ?? null) : null;
+    // A saved PDF takes the page's title as its name, so for as long as the dialog is up the title
+    // is the course and the day (SCRUM-869).
+    if (titleBeforePrint.current === null) {
+      titleBeforePrint.current = document.title;
+    }
+    document.title = printFileName(leg?.name ?? raceForm.name);
     setPicture(shot);
     // No picture is nothing to wait for; the copy says why the chart is missing.
     setPictureReady(shot === null);
@@ -749,6 +757,10 @@ export function RunPage({
     const done = () => {
       setPrinting(false);
       setPrintJob(0);
+      if (titleBeforePrint.current !== null) {
+        document.title = titleBeforePrint.current;
+        titleBeforePrint.current = null;
+      }
     };
     window.addEventListener("afterprint", done);
     window.print();

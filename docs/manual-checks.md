@@ -146,6 +146,9 @@ browser's print preview:
    print. Switch back to **NOAA** and the picture returns.
 6. **The screen afterwards.** Close the dialog: the page is where it was, and a second print still
    works.
+7. **The file name.** Save the preview as a PDF: the name the browser offers is the leg and the day
+   of printing — `Day one 2026-12-09` — not the build's title. Cancel the dialog and look at the tab:
+   its own title is back. (SCRUM-869)
 
 Only the browser can judge the capture, the overlay positions and the page breaks. The copy's
 numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web/src/printing.test.ts`.
