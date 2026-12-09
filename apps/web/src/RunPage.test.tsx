@@ -271,6 +271,42 @@ describe("RunPage", () => {
     expect(print).toHaveBeenCalledTimes(2);
   });
 
+  it("moves the chart to a course chosen from the leg's list (SCRUM-861)", async () => {
+    // The fit shows only on the canvas, so the page's own trace says it was asked for.
+    window.history.replaceState(null, "", "/?debug-map=1");
+    try {
+      mockApi((method, url) => {
+        if (method === "GET" && url === "/api/v1/legs/5/courses") {
+          return {
+            body: [
+              {
+                id: 21,
+                leg_id: 5,
+                kind: "verified",
+                marks: [
+                  { id: 1, name: "Start", latitude: 48.5, longitude: -122.9, position: 0 },
+                  { id: 2, name: "Finish", latitude: 48.6, longitude: -122.8, position: 1 },
+                ],
+              },
+            ],
+          };
+        }
+        return ROUTES(method, url, null);
+      });
+      render(<RunPage planningOpen drawerOpen />);
+
+      fireEvent.click(await screen.findByTestId("select-21"));
+
+      await waitFor(() => {
+        const trace = (window as unknown as { __mapTrace?: { event: string }[] }).__mapTrace ?? [];
+        expect(trace.some((entry) => entry.event === "fit:request")).toBe(true);
+      });
+    } finally {
+      window.history.replaceState(null, "", "/");
+      delete (window as unknown as { __mapTrace?: unknown }).__mapTrace;
+    }
+  });
+
   it("checks the route on screen and lists what the API found", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
