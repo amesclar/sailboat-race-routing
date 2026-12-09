@@ -1,7 +1,7 @@
 {
   "url": "https://github.com/amesclar/ai-rules",
-  "ref": "v0.2.10",
-  "version": "0.2.10",
+  "ref": "v0.2.13",
+  "version": "0.2.13",
   "generator": "0.2.0",
   "core": [
     "01-git.md",
@@ -12,11 +12,11 @@
   ],
   "profile": "profiles/python-react.md",
   "files": {
-    ".rules/core/01-git.md": "3c1aa4f57a1fef54ce59c75ae51ad8786c0fca2f11a697e22003fcc5d7bcb016",
-    ".rules/core/02-tests.md": "7cd04306ff19673ef7abba9d33c81ee2a676da73e3625d44741a6fe2c06ae2a2",
-    ".rules/core/03-docs.md": "69080e1028e9e3485196d426998b6e6040067e40ff6e3121639544a2855ad688",
-    ".rules/core/04-review.md": "ecb67e4bbd31f4e620a19d641c4e9d4269ae765c96a7951683357f04528ba9da",
-    ".rules/core/05-release.md": "30e18f3e622a7e282a0e98e2259202a5322ea43ccc71fb3f2b12e99de9a14d1a"
+    ".rules/core/01-git.md": "d0341e360543f50e257737ac37d3b07e44b736d896a8f35eeb24bd1fc2c7891f",
+    ".rules/core/02-tests.md": "7477b8fe668d9d970a73ef232dbd57ed669354328eb99aa6b96661b79ddf7aec",
+    ".rules/core/03-docs.md": "cc7f6adafaf4fae8d27db4618013732ae56aef85f9d690ca632d49e692179527",
+    ".rules/core/04-review.md": "49923cf78aa2beef1307b615a1626b944377b8168438a710da1c61d3fd88ff08",
+    ".rules/core/05-release.md": "b7da9c5a073da517bc126ec40664402c4b85d0b9818540a0edf20d84de8941fa"
   },
   "overridable": [
     "docs",
