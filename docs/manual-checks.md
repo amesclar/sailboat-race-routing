@@ -765,6 +765,20 @@ Start the dev stack and leave it running.
 4. **A stranger on the port still stops the start.** With `./dev web` on the host, `./dev up` still
    refuses 5173 and names the holder; only this repository's own container is stopped by the down.
 
+## SCRUM-906 — one button checks and plans
+
+Open the page on a cold load, then open Route planning with a saved race.
+
+1. **The cold page shows no numbers.** No `Conditions at` readout and no Route check panel: the
+   chart, the legend and the empty-state sentence, nothing that claims to read conditions.
+2. **The button is absent, not grey.** With no course, no boat or no start time there is no
+   `Plan the route` button; one line names what is missing, and it changes as you set each input.
+3. **One press does both.** With a course that crosses land, press `Plan the route`: the check runs
+   first and the findings appear. No schedule and no plan draw. The button is not a separate
+   `Check` any more.
+4. **A clean course plans.** Replace it with a course the check passes and press once: the
+   schedule appears, and `Plan the route` is the only button that started it.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

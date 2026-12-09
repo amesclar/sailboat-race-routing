@@ -431,11 +431,10 @@ describe("App", () => {
     render(<App />);
     await screen.findByRole("group", { name: /weather layer/i });
 
-    // The map, its wind and current controls, and nothing over them — but the conditions it is
-    // showing, which need no plan (SCRUM-738).
-    expect(
-      within(await screen.findByTestId("chart-readout")).getByTestId("readout-wind"),
-    ).toHaveTextContent(/kn from \d{3}°/);
+    // The map, its wind and current controls, and nothing over them: no readout and no route check
+    // before a course is set (SCRUM-906), not the conditions a chart centre used to invent.
+    expect(screen.queryByTestId("chart-readout")).toBeNull();
+    expect(screen.queryByTestId("route-check")).toBeNull();
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
     expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
     expect(screen.getByRole("button", { name: "Wind" })).toBeInTheDocument();

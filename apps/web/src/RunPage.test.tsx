@@ -118,6 +118,9 @@ const VALIDATION = {
   },
 };
 
+/** The same check for a route it passes: the plan runs the check first, so most tests need this. */
+const CLEAN = { ...VALIDATION, ok: true, blocking: [] };
+
 type Reply = { status?: number; body?: unknown };
 type Handler = (method: string, url: string, body: unknown) => Reply;
 
@@ -147,7 +150,7 @@ const ROUTES: Handler = (method, url) => {
     return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
   }
   if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: PLAN };
-  if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: VALIDATION };
+  if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: CLEAN };
   // The chart's readout asks on mount, before any plan exists (SCRUM-738).
   if (url.startsWith("/api/v1/conditions")) return { body: RECORDED_CONDITIONS };
   return { status: 404, body: { detail: `no route for ${method} ${url}` } };
@@ -171,9 +174,14 @@ function ModalHarness() {
   );
 }
 
-async function drawAndPlan() {
+/** Draw the three-mark course, then press the one button that checks the route and plans it. */
+async function drawAndPress() {
   fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+  fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
+}
+
+async function drawAndPlan() {
+  await drawAndPress();
   return screen.findByTestId("schedule");
 }
 
@@ -189,7 +197,7 @@ describe("RunPage", () => {
     expect(first).not.toHaveProperty("route");
 
     fireEvent.click(screen.getByTestId("route-leg"));
-    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
     await screen.findByTestId("schedule");
 
     const plans = posted.filter((call) => call.url === "/api/v1/legs/5/plans");
@@ -317,14 +325,17 @@ describe("RunPage", () => {
     }
   });
 
-  it("checks the route on screen and lists what the API found", async () => {
-    const { posted } = mockApi(ROUTES);
+  it("checks the route before it plans, and stops on what the check found (SCRUM-906)", async () => {
+    const { posted } = mockApi((method, url, body) =>
+      method === "POST" && url === "/api/v1/legs/5/validation"
+        ? { body: VALIDATION }
+        : ROUTES(method, url, body),
+    );
     render(<RunPage planningOpen drawerOpen />);
 
-    await drawAndPlan();
-    fireEvent.click(screen.getByTestId("check-route"));
+    await drawAndPress();
 
-    const panel = screen.getByTestId("route-check");
+    const panel = await screen.findByTestId("route-check");
     expect(await within(panel).findByTestId("finding-0")).toHaveTextContent(
       "the route crosses Alcatraz Island",
     );
@@ -339,6 +350,9 @@ describe("RunPage", () => {
     expect(body.positions.map((position) => position.latitude)).toEqual(
       sampleCourse().map((mark) => mark.latitude),
     );
+    // A route the check refuses is not planned: the findings are the answer for this press.
+    expect(posted.filter((call) => call.url === "/api/v1/legs/5/plans")).toHaveLength(0);
+    expect(screen.queryByTestId("schedule")).toBeNull();
   });
 
   it("keeps the findings after a mark is added, and re-checks the edited course (SCRUM-885)", async () => {
@@ -366,8 +380,7 @@ describe("RunPage", () => {
       "</gpx>",
     ].join("");
 
-    await drawAndPlan();
-    fireEvent.click(screen.getByTestId("check-route"));
+    await drawAndPress();
     expect(await screen.findByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
 
     // The crew edits the course to fix what the list named: the list stays, marked as old.
@@ -412,8 +425,7 @@ describe("RunPage", () => {
     });
     render(<RunPage planningOpen drawerOpen />);
 
-    await drawAndPlan();
-    fireEvent.click(screen.getByTestId("check-route"));
+    await drawAndPress();
     expect(await screen.findByTestId("finding-0")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("check-route"));
@@ -433,28 +445,33 @@ describe("RunPage", () => {
     expect(notice).toHaveTextContent("Notices to Mariners");
   });
 
-  it("keeps Plan the leg grey until the course, the boat's polar and the start are set (SCRUM-892)", async () => {
+  it("shows Plan the route only when the course, the boat's polar and the start are set (SCRUM-892, SCRUM-906)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    const planButton = () => screen.getByTestId("plan-leg") as HTMLButtonElement;
-    await screen.findByTestId("plan-leg");
-    // The bar is pinned outside the scrolling body (SCRUM-911), so Plan the leg cannot scroll away.
-    expect(within(screen.getByTestId("planning-body")).queryByTestId("plan-leg")).toBeNull();
-    expect(within(screen.getByTestId("planning-bar")).getByTestId("plan-leg")).toBeInTheDocument();
-    expect(planButton().disabled).toBe(true);
+    const planButton = () => screen.queryByTestId("plan-leg");
+    await screen.findByTestId("tick-course");
+    // Nothing reads conditions or a check before a course is set (SCRUM-906).
+    expect(screen.queryByTestId("chart-readout")).toBeNull();
+    expect(screen.queryByTestId("route-check")).toBeNull();
+    // Absent, not grey: the line below says which of the three is missing (SCRUM-906).
+    expect(planButton()).toBeNull();
     expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/at least two marks/i);
 
     fireEvent.click(screen.getByTestId("start-course"));
-    await waitFor(() => expect(planButton().disabled).toBe(false));
+    await waitFor(() => expect(planButton()).not.toBeNull());
+    // The bar is pinned outside the scrolling body (SCRUM-911), so Plan the route cannot scroll away.
+    expect(within(screen.getByTestId("planning-body")).queryByTestId("plan-leg")).toBeNull();
+    expect(within(screen.getByTestId("planning-bar")).getByTestId("plan-leg")).toBeInTheDocument();
+    expect((planButton() as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "true");
     expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "true");
     expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "true");
 
-    // The third tick and the button read the same value, so clearing the start empties both.
+    // The third tick and the button read the same value, so clearing the start removes both.
     fireEvent.change(screen.getByLabelText(/start time/i), { target: { value: "" } });
-    expect(planButton().disabled).toBe(true);
+    expect(planButton()).toBeNull();
     expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
       /start date and the start time/i,
@@ -520,7 +537,7 @@ describe("RunPage", () => {
 
     fireEvent.click(await screen.findByTestId("start-course"));
     fireEvent.change(screen.getByLabelText(/sail-change margin/i), { target: { value: "7.5" } });
-    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
 
     const schedule = await screen.findByTestId("schedule");
     const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
@@ -624,7 +641,7 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("start-course"));
-    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/shorter than a metre/i);
     expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
@@ -718,8 +735,8 @@ describe("RunPage", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("the polar store is down"),
     );
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/polar set/i);
-    const plan = screen.getByRole("button", { name: /plan the leg/i }) as HTMLButtonElement;
-    expect(plan.disabled).toBe(true);
+    // The button is absent, not grey and silently inert (SCRUM-906).
+    expect(screen.queryByRole("button", { name: /plan the route/i })).toBeNull();
   });
 
   it("adds a boat from the list, selects it and closes the form", async () => {
@@ -1007,7 +1024,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
     expect(stored.source_quote).toBe("Imported from round-whidbey.gpx");
     expect(stored.marks.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
 
-    fireEvent.click(screen.getByRole("button", { name: /plan the leg/i }));
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
     await screen.findByTestId("schedule");
 
     const plan = posted.filter((call) => call.url === "/api/v1/legs/5/plans").at(-1)?.body as {
@@ -1171,10 +1188,12 @@ it("shows why there are no waves when the grid cell is land", async () => {
     it("shows wind, current, waves and tide before any leg is planned", async () => {
       mockApi(ROUTES);
       // The recorded weekend's 10:00 report, read under the hour the time bar names.
-      render(<RunPage shownAt="2026-11-07T10:00:00.000Z" />);
+      render(<RunPage planningOpen drawerOpen shownAt="2026-11-07T10:00:00.000Z" />);
 
+      // A course is what the readout reads: without one the page shows no conditions (SCRUM-906).
+      fireEvent.click(await screen.findByTestId("start-course"));
       const readout = await screen.findByTestId("chart-readout");
-      expect(within(readout).getByTestId("readout-place")).toHaveTextContent(/chart centre/i);
+      expect(within(readout).getByTestId("readout-place")).toHaveTextContent(/start mark/i);
       expect(await within(readout).findByTestId("readout-wind")).toHaveTextContent(
         "15.4 kn from 212°",
       );
@@ -1196,8 +1215,9 @@ it("shows why there are no waves when the grid cell is land", async () => {
 
     it("asks for the hour the shell's time bar names, over a six-hour window", async () => {
       const { fetchMock } = mockApi(ROUTES);
-      render(<RunPage shownAt="2026-11-08T12:00:00.000Z" />);
+      render(<RunPage planningOpen drawerOpen shownAt="2026-11-08T12:00:00.000Z" />);
 
+      fireEvent.click(await screen.findByTestId("start-course"));
       const readout = await screen.findByTestId("chart-readout");
       expect(await within(readout).findByTestId("readout-wind")).toBeInTheDocument();
       const asked = fetchMock.mock.calls
@@ -1232,29 +1252,32 @@ it("shows why there are no waves when the grid cell is land", async () => {
     });
 
     it("says why the conditions could not be read, and asks again on Try again", async () => {
-      let attempts = 0;
+      let recovered = false;
       const { fetchMock } = mockApi((method, url) => {
         if (url.startsWith("/api/v1/conditions")) {
-          attempts += 1;
-          return attempts === 1
-            ? { status: 503, body: { detail: "Open-Meteo is out of quota for today." } }
-            : { body: RECORDED_CONDITIONS };
+          return recovered
+            ? { body: RECORDED_CONDITIONS }
+            : { status: 503, body: { detail: "Open-Meteo is out of quota for today." } };
         }
         return ROUTES(method, url, null);
       });
-      render(<RunPage shownAt="2026-11-07T10:00:00.000Z" />);
+      render(<RunPage planningOpen drawerOpen shownAt="2026-11-07T10:00:00.000Z" />);
 
+      fireEvent.click(await screen.findByTestId("start-course"));
       const readout = await screen.findByTestId("chart-readout");
       expect(await within(readout).findByRole("alert")).toHaveTextContent(/out of quota/i);
       expect(within(readout).queryByTestId("readout-wind")).toBeNull();
 
+      const asked = () =>
+        fetchMock.mock.calls
+          .map(([input]) => String(input))
+          .filter((url) => url.startsWith("/api/v1/conditions"));
+      const before = asked().length;
+      recovered = true;
       fireEvent.click(within(readout).getByTestId("readout-retry"));
       expect(await within(readout).findByTestId("readout-wind")).toHaveTextContent(
         "15.4 kn from 212°",
       );
-      const asked = fetchMock.mock.calls
-        .map(([input]) => String(input))
-        .filter((url) => url.startsWith("/api/v1/conditions"));
-      expect(asked).toHaveLength(2);
+      expect(asked()).toHaveLength(before + 1);
     });
   });

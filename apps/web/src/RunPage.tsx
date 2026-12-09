@@ -659,6 +659,29 @@ export function RunPage({
         // The same body carries the choice, so the exports leaving this page are the plan above.
         ...(routed ? { route: true } : {}),
       };
+      // The check is the first step of the one press (SCRUM-906, decision in SCRUM-913): a route the
+      // check refuses is not planned, and the findings stay on screen beside the marks they name.
+      const positions = course.map((mark) => ({
+        latitude: mark.latitude,
+        longitude: mark.longitude,
+      }));
+      setChecking(true);
+      setCheckFailure(null);
+      let checkedNow: ValidationReport;
+      try {
+        checkedNow = await postJson<ValidationReport>(
+          `/api/v1/legs/${leg.id}/validation`,
+          { course_id: courseId, positions },
+        );
+      } finally {
+        setChecking(false);
+      }
+      setChecked({ courseId, report: checkedNow });
+      setSelectedFinding(null);
+      setFocusPoint(null);
+      if (checkedNow.blocking.length > 0) {
+        return;
+      }
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
       setCursor(0);
@@ -1011,8 +1034,9 @@ export function RunPage({
         What the chart is showing, at the hour the time bar names (SCRUM-738): the readout is there
         before a plan exists and stays there after one, because it answers a different question.
       */}
-      <ChartReadout
-        reading={chartReadingNow}
+      {courseSet ? (
+        <ChartReadout
+          reading={chartReadingNow}
         at={hour}
         start={openedHour ?? openedAt}
         step={stepLabel}
@@ -1021,31 +1045,34 @@ export function RunPage({
         place={placeName}
         waveNote={waveNotice(chartNow)}
         error={chartError}
-        units={units}
-        onRetry={() => setChartTry((attempt) => attempt + 1)}
-      />
+          units={units}
+          onRetry={() => setChartTry((attempt) => attempt + 1)}
+        />
+      ) : null}
 
       {/*
         The route check's findings, beside the chart they mark (SCRUM-659). The list selects a
         finding and centres it; the list and the markers read one order, `findingsOf`.
       */}
-      <ValidationPanel
-        report={validation}
-        error={validationError}
-        busy={checking}
-        blocked={checkBlocker}
-        stale={checkStale}
-        selected={selectedFinding}
-        onCheck={checkRoute}
-        onSelect={(finding, index) => {
-          setSelectedFinding(index);
-          setFocusPoint({
-            latitude: finding.latitude,
-            longitude: finding.longitude,
-            token: Date.now(),
-          });
-        }}
-      />
+      {validation === null && validationError === null && !checking ? null : (
+        <ValidationPanel
+          report={validation}
+          error={validationError}
+          busy={checking}
+          blocked={checkBlocker}
+          stale={checkStale}
+          selected={selectedFinding}
+          onCheck={() => void checkRoute()}
+          onSelect={(finding, index) => {
+            setSelectedFinding(index);
+            setFocusPoint({
+              latitude: finding.latitude,
+              longitude: finding.longitude,
+              token: Date.now(),
+            });
+          }}
+        />
+      )}
 
       {/*
         The plan's clock sits on the chart, where the boat it moves is (SCRUM-843). It is only there
@@ -1090,19 +1117,22 @@ export function RunPage({
                       <span aria-hidden="true">{startSet ? "✓" : "○"}</span> Start time
                     </li>
                   </ul>
-                  <button
-                    type="button"
-                    className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
-                    disabled={busy || !ready}
-                    data-testid="plan-leg"
-                    onClick={() => void planLeg()}
-                  >
-                    Plan the leg
-                  </button>
+                  {/* One press plans the route (SCRUM-906, decision in SCRUM-913): the check runs
+                      first and a refused route stops before the plan. The button is absent, not
+                      grey, until the three inputs are set, and the line below says which is
+                      missing. */}
+                  {ready ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+                      disabled={busy}
+                      data-testid="plan-leg"
+                      onClick={() => void planLeg()}
+                    >
+                      Plan the route
+                    </button>
+                  ) : null}
                 </div>
-                <p className="m-0 max-w-[70ch] text-sm text-muted">
-                  Grey until all three ticks are set.
-                </p>
                 {!busy && !ready && planBlocker !== null ? (
                   <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
                     {planBlocker}
@@ -1572,7 +1602,7 @@ export function RunPage({
           />
         ) : (
           <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-            No plan yet. Plan the leg from Route planning: the schedule, its warnings and the GPX,
+            No plan yet. Plan the route from Route planning: the schedule, its warnings and the GPX,
             CSV and PDF exports appear here, and nothing is saved until then.
           </p>
         )}
