@@ -276,7 +276,14 @@ case "${1:-}" in
 	stack) stamp; exec docker compose up -d --build --wait ;;
 	release) release ;;
 	deploy) deploy ;;
-	down) exec docker compose down ;;
+	down)
+		# The dev overlay's web is `web-dev`, a name only `compose.dev.yaml` defines. A down that
+		# loaded `compose.yaml` alone did not know it, left the container running and holding 5173, and
+		# the next `./dev up` stopped at the port guard (SCRUM-900). Both file sets go, so the
+		# production-shaped stack goes with it.
+		$overlay down --remove-orphans
+		exec docker compose down --remove-orphans
+		;;
 	"" | -h | --help | help) usage ;;
 	*)
 		echo "dev: unknown command '$1'" >&2
