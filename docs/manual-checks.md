@@ -150,8 +150,10 @@ browser check.
 
 ## SCRUM-823 — the suggestion notice
 
-With a plan on screen the run page shows the sentence in `apps/web/src/navigationNotice.ts`
-(`data-testid="plan-notice"`): "Planned routes are suggestions, not navigation instructions…". Export
+With a plan on screen the run page shows the sentence below **Plan the leg** and under the three
+ticks, in a `role="note"` box (`data-testid="plan-notice"`), worded in
+`apps/web/src/navigationNotice.ts`: "Planned routes are suggestions, not navigation instructions…".
+It is below the plan's button, not over the chart. Export
 the same plan and the GPX description carries the shorter line, with no paragraph and no line
 breaks. Both wordings and why they differ are [navigation-notice.md](navigation-notice.md).
 
@@ -233,7 +235,9 @@ Start on a leg with a race, so courses can be stored, and import
    - **Delete**: asks inside the dialog; **Keep WPnn** leaves the mark, **Yes, delete** removes it and
      the focus lands on the mark before it;
    - **Move**, then a click on the water: that mark is now there;
-   - **delete down to one mark**: Plan the leg goes disabled, and no plan is posted.
+   - **delete down to one mark**: **Plan the leg** goes disabled, and no plan is posted. (That button
+     is on the run page, in the panel with the three ticks — course, boat and polar, start time —
+     under the chart. SCRUM-852)
 4. **Read the symbols.** Keep to port or Keep to starboard makes the mark a **square** in that side's
    colour with a **P** or **S** badge; comments and no constraint make it an amber **diamond**;
    everything else is the neutral **circle**. Add a comment to a constrained mark: it stays a square —
@@ -415,7 +419,8 @@ colours, verdicts, the unchecked sentence and the segment mapping are covered by
 ## SCRUM-817 — the copyable version
 
 Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`. After filing, the
-copy bar is gone with the form, and the ≥ and ≤ buttons still step the dial size.
+copy bar is gone with the form, and the panel shows the answer that replaced it. (The dial-size
+stepper this check used to name is not in this app: SCRUM-852 removed the clause.)
 
 ## SCRUM-812 — the chart's lower left
 
