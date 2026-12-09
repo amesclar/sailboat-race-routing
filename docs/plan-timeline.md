@@ -4,6 +4,11 @@ A time cursor over the plan the page is showing (SCRUM-843): one slider from the
 the boat on the chart at the minute it names, and the readings that minute was sailed with. It is
 `apps/web/src/PlanTimeline.tsx` on screen and `apps/web/src/timeline.ts` for every number in it.
 
+The slider steps on whole minutes, so its last stop is the plan's duration rounded **down** to a
+minute: a 4600 s plan ends at 4560 s, which reads 11:16 on a plan that arrives at 11:16:40
+(SCRUM-876). `+10 min` is disabled at that stop, because it is the finish the slider can reach; a
+page that names the exact duration shows the same stop rather than a thumb past the end.
+
 The slide is the demo beat the request asks for — "move time forward and back to show updated boat
 position and wind/current/wave data" — and it is deliberately arithmetic. Nothing in either file
 calls `fetch`: the plan already carries the wind and current it sampled, and the conditions the page
