@@ -97,7 +97,7 @@
     A sail changes only when the candidate beats the one in force by more than this.</text>
 
   <!-- Start -->
-  <rect x="64" y="594" width="772" height="96" rx="10" fill="#ffffff" stroke="#c9c2b2"/>
+  <rect x="64" y="594" width="772" height="104" rx="10" fill="#ffffff" stroke="#c9c2b2"/>
   <text x="80" y="618" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold"
     fill="#12262f">Start</text>
   <text x="80" y="640" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">
@@ -110,31 +110,31 @@
   <rect x="220" y="646" width="100" height="26" rx="5" fill="#ffffff" stroke="#9fb3b3"/>
   <text x="232" y="663" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">
     10:00</text>
-  <text x="80" y="690" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">
+  <text x="80" y="684" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">
     Wind, current and waves are read at the start and at each point along the route — automatic model,
     HRRR then GFS.</text>
 
   <!-- The bar: the ticks and the plan button on one line -->
-  <line x1="40" y1="702" x2="860" y2="702" stroke="#c9c2b2"/>
-  <rect x="40" y="702" width="820" height="118" fill="#efe9db"/>
-  <rect x="64" y="733" width="13" height="13" rx="3" fill="#0f6b5c"/>
-  <path d="M67 739 l3 3 l4 -5" stroke="#ffffff" stroke-width="2" fill="none"/>
-  <text x="86" y="743" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">
+  <line x1="40" y1="706" x2="860" y2="706" stroke="#c9c2b2"/>
+  <rect x="40" y="706" width="820" height="114" fill="#efe9db"/>
+  <rect x="64" y="737" width="13" height="13" rx="3" fill="#0f6b5c"/>
+  <path d="M67 743 l3 3 l4 -5" stroke="#ffffff" stroke-width="2" fill="none"/>
+  <text x="86" y="747" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">
     Course chosen · 20 marks</text>
-  <rect x="248" y="733" width="13" height="13" rx="3" fill="#0f6b5c"/>
-  <path d="M251 739 l3 3 l4 -5" stroke="#ffffff" stroke-width="2" fill="none"/>
-  <text x="270" y="743" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">
+  <rect x="248" y="737" width="13" height="13" rx="3" fill="#0f6b5c"/>
+  <path d="M251 743 l3 3 l4 -5" stroke="#ffffff" stroke-width="2" fill="none"/>
+  <text x="270" y="747" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">
     Boat and polar</text>
-  <rect x="392" y="733" width="13" height="13" rx="3" fill="#ffffff" stroke="#9fb3b3" stroke-width="2"/>
-  <text x="414" y="743" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">
+  <rect x="392" y="737" width="13" height="13" rx="3" fill="#ffffff" stroke="#9fb3b3" stroke-width="2"/>
+  <text x="414" y="747" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">
     Start time</text>
 
-  <rect x="664" y="721" width="156" height="36" rx="6" fill="#b9c3c2"/>
-  <text x="742" y="744" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12"
+  <rect x="664" y="725" width="156" height="36" rx="6" fill="#b9c3c2"/>
+  <text x="742" y="748" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12"
     font-weight="bold" fill="#f2f5f4">Plan the leg</text>
-  <text x="820" y="776" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9"
+  <text x="820" y="780" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9"
     fill="#4b6470">Grey until all three ticks are set.</text>
 
-  <text x="64" y="796" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#8a5a00">
+  <text x="64" y="802" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#8a5a00">
     ⚠ Water depth is not checked here: the recorded depth covers San Francisco Bay and San Juan Islands only.</text>
 </svg>
