@@ -1,7 +1,8 @@
 # The route planning modal: two reviews answered (SCRUM-856, SCRUM-882)
 
-**Status:** proposal. Both tickets ask for suggestions and a mockup; the code change is a separate
-ticket. Nothing here describes behaviour that exists unless it says so.
+**Status:** built in SCRUM-892, except where it says otherwise. Two parts wait: note 9's removals
+(the four wind and current boxes, which change the request body) are SCRUM-891, and the class table
+behind **Search by class** is SCRUM-889.
 
 **What was read:** the four screenshots attached to SCRUM-856 (08 December 2026) — the course list,
 the boat, the conditions and the polar — the annotated screenshot read on 09 December 2026 — the
@@ -61,6 +62,22 @@ One column, four parts, in the order the notes put them:
 The wireframe is [the mockup](route-planner-mockup.svg). The earlier wireframe, which the marked-up
 screenshot was taken on, is at commit `9f31a36` in this file's history. The proposal is committed
 with this change, so the page and the picture that answers SCRUM-882 stay together.
+
+## What SCRUM-892 built
+
+The modal is one column. **Available courses** first: a scrolling list whose whole row selects and
+whose rows carry their marks and length, **Start from this course** and **Import a GPX course**
+under it, and one line about clicking the water. Then **Boat and polar**: the boat field with its
+filter and **Import a table** and **Search by class** on one row, the polar's label and source as a
+strip, the line about the curve, and the sail-change margin. Then **Start**: the date, the time and
+the model line, and — until SCRUM-891 — the four wind and current boxes. Then the bar: the three
+ticks, **Plan the leg** at the row's right and grey until they are set, and the depth notice under
+them.
+
+Gone: the **Course** panel and its **Add mark**, the SI/NOR pane, the import's always-visible
+conflict choice (the import now asks once, when marks are drawn), and the leg label in the heading.
+The modal's own course edit is a GPX file; a mark is added and changed on the chart. **Search by
+class** is on the row and disabled, because no class table ships yet.
 
 ## What this costs, and what to decide
 

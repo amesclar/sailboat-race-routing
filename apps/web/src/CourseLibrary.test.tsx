@@ -82,7 +82,8 @@ describe("the stored-course list", () => {
     mockApi(LISTED);
     show({ selectedId: 11 });
 
-    expect(await screen.findByText(/Official course · 2 marks · v1/)).toBeInTheDocument();
+    // A row names its kind, its marks, its length and its version (SCRUM-892, notes 3 and 17).
+    expect(await screen.findByText(/Official course · 2 marks · .* nm · v1/)).toBeInTheDocument();
     expect(screen.getByText("SI 7.1")).toBeInTheDocument();
     expect(screen.getByTestId("course-11")).toHaveTextContent("in use");
     expect(screen.getByTestId("select-11")).toBeDisabled();
