@@ -16,7 +16,7 @@ differently from the plan on screen.
 | --- | --- | --- |
 | Wind direction and speed | The leg's own `wind_from_deg` and `tws_knots` | Holds for that leg; changes at the mark |
 | Current set and drift | The leg's own `current_set_deg` and `current_drift_knots` | Holds for that leg; changes at the mark |
-| Sail | The leg's own `sail` | Changes at the mark |
+| Sail | The leg's own `sail`, a plan such as `Main + Genoa 1` (SCRUM-867) | Changes at the mark |
 | Speed over ground | The leg's own `ground_speed_knots` | Holds for that leg |
 | Wave height | The fetched conditions report's `waves.samples` | Interpolated between the samples, held at either end |
 

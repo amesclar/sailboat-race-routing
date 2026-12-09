@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
@@ -138,10 +138,15 @@ class SailRule:
         return self.twa_min <= twa_deg <= self.twa_max and self.tws_min <= tws_knots <= self.tws_max
 
 
+# The name the inventory gives the main; a leg's plan reads 'Main + Genoa 1' from it (SCRUM-867).
+MAIN_SAIL = "Mainsail"
+
 # A starting crossover table for the J/120's inventory. It is not fitted to anything: the factors
 # are the order sails usually beat each other in — a light kite carries the biggest gain on a run,
 # a heavy one the smallest. Every name here is a sail the class carries, because a plan must never
-# recommend a sail the boat does not have (SCRUM-632): the 0–52° band is the mainsail, and the "this
+# recommend a sail the boat does not have (SCRUM-632). The 0–52° band names the main in this table
+# because the table is about the class; `default_rules_for` relabels it to the largest headsail the
+# boat actually carries, since a crew flies a headsail with the main upwind (SCRUM-867). The "this
 # leg needs a tack" warning comes from the evaluator's upwind-edge check, not from a sail's name.
 DEFAULT_RULES: tuple[SailRule, ...] = (
     SailRule("Mainsail", 0.0, 52.0, 0.0, 60.0, 0.98),
@@ -253,6 +258,58 @@ def rules_for_inventory(
             f"its inventory is {', '.join(inventory)}"
         )
     return tuple(kept)
+
+
+def sail_plan(sail: str) -> str:
+    """The plan a sail's name stands for: `Main + Genoa 1`, or the main alone (SCRUM-867).
+
+    The main is up on every leg, so the schedule displays it rather than repeating it as a rule.
+    One string, written once here, so the screen, the CSV, the GPX and both PDF tables cannot
+    disagree about what a leg flies.
+    """
+    name = sail.strip()
+    if name.casefold() == MAIN_SAIL.casefold() or name.casefold() == "main":
+        return "Main"
+    return f"Main + {name}"
+
+
+def headsail_for(rules: Sequence[SailRule]) -> str | None:
+    """The largest headsail in a table: the one whose band starts farthest aft (SCRUM-867).
+
+    Standard numbering makes sail 1 the biggest, and the table already orders the headsails by the
+    angle their band starts at, so "largest" needs no new data. A kite is not a headsail: a run's
+    plan names it as `Main + Spinnaker light` from its own band, and it must never be carried
+    upwind. Bands that reach 180° are the kites and mark where the headsails stop, so the largest
+    headsail is the one whose band starts latest below that line — the smallest headsail's, if the
+    boat carries just one.
+    """
+    kites = [rule.twa_min for rule in rules if rule.twa_max >= 180.0]
+    upwind_limit = min(kites) if kites else math.inf
+    heads = [
+        rule
+        for rule in rules
+        if rule.sail.strip().casefold() != MAIN_SAIL.casefold() and rule.twa_min < upwind_limit
+    ]
+    return max(heads, key=lambda rule: rule.twa_min).sail if heads else None
+
+
+def default_rules_for(sails: Sequence[str]) -> tuple[SailRule, ...]:
+    """The class table down to a boat's own sails, each leg naming the main with what it flies.
+
+    The class table's 0–52° band names the main alone because it is a table about the class. A boat
+    the crew named its sails for gets the band relabelled to the largest headsail it carries, so an
+    upwind leg reads `Main + Genoa 1`; a boat carrying no headsail keeps the main alone there.
+    """
+    kept = rules_for_inventory(DEFAULT_RULES, sails)
+    headsail = headsail_for(kept)
+    if headsail is None:
+        return kept
+    return tuple(
+        replace(rule, sail=headsail)
+        if rule.sail.strip().casefold() == MAIN_SAIL.casefold()
+        else rule
+        for rule in kept
+    )
 
 
 def bearing_deg(start: LatLon, end: LatLon) -> float:
@@ -388,7 +445,7 @@ def evaluate(
                 current_drift_knots=round(leg_conditions.current_drift_knots, 2),
                 boat_speed_knots=round(boat_speed, 3),
                 ground_speed_knots=round(ground_speed, 3),
-                sail=in_force.sail,
+                sail=sail_plan(in_force.sail),
                 outside_range=outside,
                 started_at=cursor,
                 arrived_at=arrived,

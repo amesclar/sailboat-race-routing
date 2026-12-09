@@ -42,7 +42,10 @@ disc.
 `route_course` walks the marks in order, one leg per pair, each solved by the same expansion from the
 arrival of the leg before it. Each leg gets one sail from the editable crossover table, chosen for the
 leg's own bearing and the reading at its start, with the evaluator's change penalty between legs, and
-the polar is scaled by that sail's factor for the whole leg. That factor is the one approximation
+the polar is scaled by that sail's factor for the whole leg. The leg displays that choice as a plan —
+`Main + Genoa 1` upwind, `Main + Spinnaker light` on a run (SCRUM-867) — because the main is up on
+every leg and a crew flies a headsail or a kite with it; the table's 0–52° band names the largest
+headsail the boat carries rather than the main alone. That factor is the one approximation
 here — the sail is held along the leg rather than re-chosen at each heading — and the leg says so in
 its warnings rather than hiding it. The legs carry the `WP01..WPn` labels of the plan's GPX and CSV,
 so the map, the plotter file and the cockpit sheet name a mark the same way. The boat's own inventory

@@ -23,7 +23,14 @@ from app import depth_mask, land_mask
 from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
-from app.evaluate import DEFAULT_RULES, Conditions, Plan, SailRule, evaluate, rules_for_inventory
+from app.evaluate import (
+    Conditions,
+    Plan,
+    SailRule,
+    default_rules_for,
+    evaluate,
+    rules_for_inventory,
+)
 from app.exports import csv_document, format_time, gpx_document
 from app.gpxcheck import check_gpx
 from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
@@ -1139,10 +1146,10 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
         conditions = _conditions_for(payload.conditions, posted)
         # A table the caller wrote down must fit this boat exactly; the class default is filtered
         # down to what is on board, so a boat carrying three of the eight sails can still plan.
-        rules = rules_for_inventory(
-            DEFAULT_RULES if supplied is None else supplied,
-            [sail.name for sail in boat.sails],
-            require_all=supplied is not None,
+        rules = (
+            rules_for_inventory(supplied, [sail.name for sail in boat.sails], require_all=True)
+            if supplied is not None
+            else default_rules_for([sail.name for sail in boat.sails])
         )
         note = _conditions_note(payload.conditions_source, posted is not None)
         if payload.route:

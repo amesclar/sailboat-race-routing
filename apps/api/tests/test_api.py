@@ -777,7 +777,7 @@ def test_a_custom_crossover_table_is_used(client: TestClient) -> None:
         }
     ]
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
-    assert [leg_plan["sail"] for leg_plan in plan["legs"]] == ["Spinnaker heavy"]
+    assert [leg_plan["sail"] for leg_plan in plan["legs"]] == ["Main + Spinnaker heavy"]
 
 
 def test_planning_unknown_things_is_a_404(client: TestClient) -> None:

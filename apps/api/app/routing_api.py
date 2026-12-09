@@ -35,7 +35,7 @@ from app.api import (
     _polars_for,
 )
 from app.config import get_settings
-from app.evaluate import DEFAULT_RULES, Conditions, rules_for_inventory
+from app.evaluate import Conditions, default_rules_for
 from app.exports import format_time
 from app.models import Run, snapshot
 from app.polars import PolarTable
@@ -212,7 +212,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     try:
         # The class table is filtered down to the sails this boat carries, so no leg is given a
         # sail it does not have: a schedule naming a genoa the locker lacks is worse than a refusal.
-        rules = rules_for_inventory(DEFAULT_RULES, [sail.name for sail in boat.sails])
+        rules = default_rules_for([sail.name for sail in boat.sails])
         result = route_course(
             marks,
             table,

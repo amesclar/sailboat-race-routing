@@ -252,6 +252,7 @@ export type PlannedLeg = {
   current_drift_knots: number;
   boat_speed_knots: number;
   ground_speed_knots: number;
+  /** The plan this leg flies, such as `Main + Genoa 1`, written by the server (SCRUM-867). */
   sail: string;
   outside_range: boolean;
   started_at: string;

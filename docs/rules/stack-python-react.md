@@ -183,8 +183,9 @@ Three promises, not details:
   warnings. No gridded wind or current product is built yet.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
-to mark — one leg per mark pair, each from the arrival of the leg before it, with one sail per leg
-from the crossover table and its change penalty — and stores the answer as a run whose `pins` carry
+to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan per leg
+from the crossover table and its change penalty, the main named with the headsail or kite it flies
+with (SCRUM-867) — and stores the answer as a run whose `pins` carry
 the grid, the path, the sail of each leg and every warning. The legs carry the plan's `WP01..WPn`
 labels, so a mark is named the same way on the map and in the files. The router does not check
 legality —
