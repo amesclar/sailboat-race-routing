@@ -7,6 +7,8 @@
 // the picture and are drawn over the image here. A chart whose terms stop at display (Esri, Google)
 // is refused by name rather than captured — the print is a copy, not a display.
 
+import { useEffect } from "react";
+
 import type { Plan, PolarSet } from "./api";
 import {
   type ChartBaseId,
@@ -94,6 +96,7 @@ export function PlanPrint({
   units,
   conditionsNote = null,
   marginPercent,
+  onPictureReady,
 }: {
   /** The leg's name, as the page names it above the schedule. */
   legName: string;
@@ -110,6 +113,12 @@ export function PlanPrint({
   units: Units;
   conditionsNote?: string | null;
   marginPercent: string;
+  /**
+   * Called when the picture can be printed: its load, its error, or a fallback that assumes a
+   * browser that never reports either (SCRUM-877). The page holds the print dialog until then —
+   * the sheet was taken before the image decoded, and the chart came out blank.
+   */
+  onPictureReady?: () => void;
 }) {
   const start = instantOf(plan, 0);
   const changes = sailChanges(readings);
@@ -118,6 +127,16 @@ export function PlanPrint({
   // captured at all, and the reason takes its place.
   const drawn = licence.printable ? picture : null;
   const rows = markRows(course);
+
+  // A load event that never arrives must not hold the dialog for ever: after a moment and a half,
+  // the copy prints with whatever it has, which is the state the page printed in before.
+  useEffect(() => {
+    if (drawn === null || onPictureReady === undefined) {
+      return;
+    }
+    const timer = setTimeout(onPictureReady, 1500);
+    return () => clearTimeout(timer);
+  }, [drawn, onPictureReady]);
 
   return (
     <section className="hidden bg-white text-black print:block" data-testid="print-plan-view">
@@ -154,6 +173,8 @@ export function PlanPrint({
               <img
                 className="block h-auto w-full"
                 src={drawn.image}
+                onLoad={onPictureReady}
+                onError={onPictureReady}
                 alt={`The planned track on the chart, from ${course[0]?.name ?? "the start"} to ${
                   course[course.length - 1]?.name ?? "the finish"
                 }`}

@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Plan, PolarSet } from "./api";
 import { clock, elapsed } from "./format";
@@ -102,12 +102,14 @@ function show({
   course = COURSE,
   readings = READINGS,
   plan = PLAN,
+  onPictureReady,
 }: {
   picture?: ChartPicture | null;
   chart?: "paper_chart" | "esri_satellite";
   course?: Waypoint[];
   readings?: typeof READINGS;
   plan?: Plan;
+  onPictureReady?: () => void;
 } = {}) {
   return render(
     <PlanPrint
@@ -123,6 +125,7 @@ function show({
       units={DEFAULT_SETTINGS.units}
       conditionsNote={null}
       marginPercent="2"
+      onPictureReady={onPictureReady}
     />,
   );
 }
@@ -141,6 +144,16 @@ describe("PlanPrint", () => {
     expect(screen.getByTestId("print-notice")).toHaveTextContent(
       /Planned routes are suggestions, not navigation instructions/,
     );
+  });
+
+  it("tells the page when the picture is ready to print, not before (SCRUM-877)", () => {
+    const ready = vi.fn();
+    show({ onPictureReady: ready });
+    expect(ready).not.toHaveBeenCalled();
+
+    fireEvent.load(screen.getByAltText(/the planned track on the chart/i));
+
+    expect(ready).toHaveBeenCalledTimes(1);
   });
 
   it("draws the chart, its marks, the sail change and the base's credit", () => {

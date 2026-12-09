@@ -183,6 +183,9 @@ export function RunPage({
   const capture = useRef<CaptureChart | null>(null);
   const [picture, setPicture] = useState<ChartPicture | null>(null);
   const [printing, setPrinting] = useState(false);
+  // Whether the print copy's chart image has finished decoding (SCRUM-877): the dialog is held
+  // until it has, because a sheet taken before then carries no chart.
+  const [pictureReady, setPictureReady] = useState(false);
   const [plannedWith, setPlannedWith] = useState<PlanRequest | null>(null);
   // The saved plan on screen, when the schedule came from one (SCRUM-839). Its exports render the
   // numbers it froze; a freshly planned schedule has no id and exports by re-posting its request.
@@ -714,21 +717,25 @@ export function RunPage({
    * dialog do the rest. A chart licensed for display only is not captured, and the print says why.
    */
   const printPlan = () => {
-    setPicture(chartPrintable(chart).printable ? (capture.current?.() ?? null) : null);
+    const shot = chartPrintable(chart).printable ? (capture.current?.() ?? null) : null;
+    setPicture(shot);
+    // No picture is nothing to wait for; the copy says why the chart is missing.
+    setPictureReady(shot === null);
     setPrinting(true);
   };
+  const markPictureReady = useCallback(() => setPictureReady(true), []);
 
   // The view must be in the document before the dialog opens, so it is printed from the effect that
   // follows the render. `afterprint` is the browser saying the dialog has closed: the copy goes then.
   useEffect(() => {
-    if (!printing) {
+    if (!printing || !pictureReady) {
       return;
     }
     window.print();
     const done = () => setPrinting(false);
     window.addEventListener("afterprint", done);
     return () => window.removeEventListener("afterprint", done);
-  }, [printing]);
+  }, [printing, pictureReady]);
 
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
   // The glyph legend names where the plan's sampled wind and current came from, and only the
@@ -1378,6 +1385,7 @@ export function RunPage({
           units={units}
           conditionsNote={fetched?.note ?? null}
           marginPercent={conditions.marginPercent}
+          onPictureReady={markPictureReady}
         />
       ) : null}
     </>
