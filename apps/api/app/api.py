@@ -66,7 +66,7 @@ from app.polars import (
     parse_grid,
     parse_workbook,
 )
-from app.routing import HeldField, SeriesField, route_plan
+from app.routing import HeldField, SeriesField, route_plan, shortest_step_seconds
 from app.schemas import (
     BoatIn,
     BoatOut,
@@ -1155,6 +1155,9 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
         if payload.route:
             # The routed plan is the same `Plan` the fixed track is: the exports that take a
             # plan take this one unchanged, with the line the router found in each leg's points.
+            # The walk's 5 s step is finer than the router's grid, and a step that short cannot
+            # leave a cell, so the route gets the shortest step its grid can record (SCRUM-925).
+            step = max(payload.step_seconds, shortest_step_seconds(table))
             plan = route_plan(
                 marks,
                 table,
@@ -1163,7 +1166,7 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
                 else SeriesField(conditions),
                 rules,
                 starts_at=payload.starts_at,
-                step_seconds=payload.step_seconds,
+                step_seconds=step,
                 change_margin=payload.change_margin,
                 # The grid that ships with the image, so a plan goes round a headland; unreadable,
                 # the route says land was not checked instead of claiming clear water.
