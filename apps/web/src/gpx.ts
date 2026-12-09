@@ -1,13 +1,15 @@
 // The GPX course import (SCRUM-736): turn an organiser's file into the course the page draws.
 //
-// The rules here are `docs/gpx-import.md`, which the SCRUM-747 spike wrote against five files —
-// the crew's own Navionics export, this planner's own export, and three files written for the
-// shapes nothing real covered. This module implements that decision and adds none of its own.
+// The rules here are `docs/gpx-import.md`, which the SCRUM-747 spike wrote against six files —
+// the crew's own Navionics export, this planner's own export, a course built from a NOR/SI table,
+// and three files written for the shapes nothing real covered. This module implements that decision
+// and adds none of its own.
 //
 // It parses in the page: no file leaves the browser. And it is deliberately lenient — the crew's
 // own export is not valid GPX 1.1 (it puts a `<time>` inside `<rte>`, carrying epoch seconds) and
 // every routing app reads it, so the file is never checked against the schema.
 
+import type { Rounding } from "./api";
 import { type Waypoint, distanceNm, labels } from "./waypoints";
 
 /** 2 MiB: a 20-point route is 2.5 kB and a dense track log is hundreds of kB. */
@@ -35,6 +37,14 @@ const MAX_NOTE = 200;
 
 /** Our own export writes the label in `<name>` and the readable mark name in `<desc>`. */
 const LABEL = /^WP\d+$/;
+
+/**
+ * How a note names the side to leave a mark on (SCRUM-895): a phrase, because a note is prose.
+ *
+ * "Keep to starboard", "leave Kellett Ledge to port" and "starboard rounding" all read; "starboard
+ * side is shallow" does not, because nothing says to leave the mark that way.
+ */
+const SIDE_PHRASE = /\bto\s+(port|starboard)\b|\b(port|starboard)\s+rounding\b/gi;
 
 /** Which container the positions came from. */
 export type GpxShape = "route" | "waypoints" | "track";
@@ -120,6 +130,23 @@ function naming(
   const named = truncated(rawName, MAX_NAME);
   const noted = truncated(rawNote, MAX_NOTE);
   return { name: named.value, note: noted.value, cutName: named.cut, cutNote: noted.cut };
+}
+
+/**
+ * The side a mark's note names, when it names one (SCRUM-895).
+ *
+ * The note stays the mark's comment; this only reads it. A note that names both sides is ambiguous,
+ * so it sets none and the caller reports which mark it was rather than guessing.
+ */
+export function roundingFromNote(note: string): Rounding | "both" | undefined {
+  const sides = new Set<string>();
+  for (const match of note.matchAll(SIDE_PHRASE)) {
+    sides.add((match[1] ?? match[2] ?? "").toLowerCase());
+  }
+  if (sides.size === 0) {
+    return undefined;
+  }
+  return sides.size > 1 ? "both" : sides.has("port") ? "port" : "starboard";
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -232,6 +259,8 @@ export function parseCourseGpx(text: string): ImportedCourse {
   const frames = labels(kept.length);
   let cutNames = 0;
   let cutNotes = 0;
+  let tookSide = 0;
+  const ambiguous: string[] = [];
   const imported = kept.map((entry, index) => {
     const named = naming(entry.point, shape, frames[index]);
     if (named.cutName) {
@@ -240,11 +269,20 @@ export function parseCourseGpx(text: string): ImportedCourse {
     if (named.cutNote) {
       cutNotes += 1;
     }
+    // The rounding side the file's own words name, if it names one: the constraint a crew would
+    // otherwise set again, mark by mark, on the chart.
+    const side = named.note === "" ? undefined : roundingFromNote(named.note);
+    if (side === "both") {
+      ambiguous.push(frames[index]);
+    } else if (side !== undefined) {
+      tookSide += 1;
+    }
     return {
       name: named.name,
       latitude: entry.latitude,
       longitude: entry.longitude,
       ...(named.note === "" ? {} : { note: named.note }),
+      ...(side === "port" || side === "starboard" ? { rounding: side } : {}),
     };
   });
   if (cutNames > 0) {
@@ -252,6 +290,19 @@ export function parseCourseGpx(text: string): ImportedCourse {
   }
   if (cutNotes > 0) {
     warnings.push(`${plural(cutNotes, "note was", "notes were")} cut to ${MAX_NOTE} characters`);
+  }
+  if (tookSide > 0) {
+    warnings.push(
+      tookSide === 1
+        ? "1 mark took its rounding side from its note; check it on the chart"
+        : `${tookSide} marks took their rounding side from their note; check them on the chart`,
+    );
+  }
+  if (ambiguous.length > 0) {
+    warnings.push(
+      `${plural(ambiguous.length, "mark names", "marks name")} both port and starboard, so no ` +
+        `rounding side was set: ${ambiguous.join(", ")}`,
+    );
   }
 
   const ignored: string[] = [];

@@ -375,6 +375,31 @@ a mark's name belongs to its modal now.
   says the grid could not be read.
 - A plan on the uncovered course still runs, and its warnings still say depth was not checked.
 
+## SCRUM-895 — a course that carries its rounding sides
+
+Run `./dev up`, open `http://localhost:5173/`, open **Route planning**, then **Import a GPX course**
+→ `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx`, with **replace them with the file**.
+The chart fits the course.
+
+1. **The count.** The line under the control reads `Read 12 marks from the route. 10 marks took their
+   rounding side from their note; check them on the chart.` and the numbered markers run `WP01` to
+   `WP12`.
+2. **The shapes.** Ten marks are squares with an **S** badge — `WP02` Blakely Island through `WP11`
+   San Juan Island — and `WP01` (Start - Lydia Shoal) and `WP12` (Finish - Mosquito Pass) are neutral
+   circles. A square with a badge is a constraint, not a comment.
+3. **The modal.** Open `WP09` (Iceberg Point): it reads as keep to starboard, and its **Comments**
+   still hold the short-course-line sentence. The note was kept, not consumed.
+4. **Both sides.** Copy the file and put `<cmt>leave it to port or to starboard</cmt>` on one mark,
+   then import the copy: that mark is a circle, and the line names it — `1 mark names both port and
+   starboard, so no rounding side was set: WPnn`.
+5. **A note with no side.** Import `marks-only-wpt.gpx`: `WP01` is a **P** square, `WP03` an **S**
+   square, and the marks whose notes say nothing else are circles or amber diamonds.
+6. **A stored round trip.** Plan the leg, then choose the imported course back from **Available
+   courses**: the squares and their badges are still there.
+7. **What the route does, expected.** Plan the leg: the route does not yet bend round a constrained
+   island, because `app/routing.py` ignores rounding sides until SCRUM-759. This step records the
+   present behaviour; it is not a failure of this change.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
