@@ -1052,6 +1052,45 @@ export function RunPage({
           onClose={onClosePlanning}
           onCancel={cancelPlanning}
           onDone={onClosePlanning}
+          bar={
+            leg === null ? null : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <ul
+                    className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm"
+                    aria-label="What the plan needs"
+                  >
+                    <li data-testid="tick-course" data-set={courseSet}>
+                      <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course
+                    </li>
+                    <li data-testid="tick-boat" data-set={boatSet}>
+                      <span aria-hidden="true">{boatSet ? "✓" : "○"}</span> Boat and polar
+                    </li>
+                    <li data-testid="tick-start" data-set={startSet}>
+                      <span aria-hidden="true">{startSet ? "✓" : "○"}</span> Start time
+                    </li>
+                  </ul>
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+                    disabled={busy || !ready}
+                    data-testid="plan-leg"
+                    onClick={() => void planLeg()}
+                  >
+                    Plan the leg
+                  </button>
+                </div>
+                <p className="m-0 max-w-[70ch] text-sm text-muted">
+                  Grey until all three ticks are set.
+                </p>
+                {!busy && !ready && planBlocker !== null ? (
+                  <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
+                    {planBlocker}
+                  </p>
+                ) : null}
+              </>
+            )
+          }
         >
           {/* One column, four parts (SCRUM-892): the courses, the boat and its polar, the start, and
               the bar that says when the leg can be planned. */}
@@ -1117,7 +1156,7 @@ export function RunPage({
         <GpxImport disabled={busy} onImport={offerImport} />
       </div>
       <p className="m-0 max-w-[60ch] text-sm text-muted">
-        Click the water to add a mark, or click a mark to edit it.
+        Click the water to add a mark.
       </p>
 
       {pendingGpx === null ? null : (
@@ -1456,49 +1495,9 @@ export function RunPage({
             </span>
           </label>
 
-          {/* The readiness bar (SCRUM-892, notes 19 and 20): the three ticks, the plan button at the
-              row's right and grey until they are set, and the depth notice under them. */}
-          <section
-            className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
-            aria-label="Readiness"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <ul
-                className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm"
-                aria-label="What the plan needs"
-              >
-                <li data-testid="tick-course" data-set={courseSet}>
-                  <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course
-                </li>
-                <li data-testid="tick-boat" data-set={boatSet}>
-                  <span aria-hidden="true">{boatSet ? "✓" : "○"}</span> Boat and polar
-                </li>
-                <li data-testid="tick-start" data-set={startSet}>
-                  <span aria-hidden="true">{startSet ? "✓" : "○"}</span> Start time
-                </li>
-              </ul>
-              <button
-                type="button"
-                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
-                disabled={busy || !ready}
-                data-testid="plan-leg"
-                onClick={() => void planLeg()}
-              >
-                Plan the leg
-              </button>
-            </div>
-            <p className="m-0 max-w-[70ch] text-sm text-muted">
-              Grey until all three ticks are set.
-            </p>
-            {!busy && !ready && planBlocker !== null ? (
-              <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
-                {planBlocker}
-              </p>
-            ) : null}
-            {/* The water this course is sailed in, when the recorded depth does not cover it
-                (SCRUM-880). */}
-            <DepthNotice report={depthReport} points={course} courseName={raceForm.name} />
-          </section>
+          {/* The water this course is sailed in, when the recorded depth does not cover it
+              (SCRUM-880). It stays in the scroll, directly above the pinned bar (SCRUM-911). */}
+          <DepthNotice report={depthReport} points={course} courseName={raceForm.name} />
 
           <p
             className="m-0 max-w-[70ch] rounded-[0.6rem] border border-hairline bg-panel px-4 py-3 text-[0.8rem] text-muted"

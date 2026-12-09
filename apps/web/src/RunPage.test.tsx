@@ -436,6 +436,9 @@ describe("RunPage", () => {
 
     const planButton = () => screen.getByTestId("plan-leg") as HTMLButtonElement;
     await screen.findByTestId("plan-leg");
+    // The bar is pinned outside the scrolling body (SCRUM-911), so Plan the leg cannot scroll away.
+    expect(within(screen.getByTestId("planning-body")).queryByTestId("plan-leg")).toBeNull();
+    expect(within(screen.getByTestId("planning-bar")).getByTestId("plan-leg")).toBeInTheDocument();
     expect(planButton().disabled).toBe(true);
     expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/at least two marks/i);
