@@ -510,7 +510,10 @@ too, because a pruned install keeps the stamp a complete one wrote, and the same
 with the guard claiming the tree was current (SCRUM-831). `./dev up` also checks 5173 and 8000 before
 it starts and names the process holding either port: a host `./dev web` left running answers on the
 container's port from its own tree, so the page that loads is not the one the container built, and
-compose's `port is already allocated` is the only sign of it (SCRUM-831). The API creates the folder its
+compose's `port is already allocated` is the only sign of it (SCRUM-831). `./dev down` stops both
+file sets, because the dev overlay's web is `web-dev`: a down that loaded `compose.yaml` alone left
+that container running, held the network and the port, and the next `./dev up` stopped at the guard
+(SCRUM-900). The API creates the folder its
 SQLite URL names (`./data/app.db`): SQLite creates the file and not the directory, so a fresh
 checkout runs `./dev api` without a folder made by hand. Only the stack loop bakes the source into
 an image, which is why it is the slow one. Every compose stack mounts the checkout read-only at

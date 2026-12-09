@@ -1,0 +1,47 @@
+"""`./dev down` stops the stack `./dev up` started (SCRUM-900).
+
+The dev overlay names its web service `web-dev`, and only `compose.dev.yaml` defines it. A down that
+loaded `compose.yaml` alone did not know the name: it stopped the API, could not remove the network
+the running container held, and the next `./dev up` refused 5173 with the Docker engine named as if it
+were a stranger. These checks are static because the alternative is running Docker in a unit test.
+"""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DEV = ROOT / "dev"
+
+
+def the_script() -> str:
+    return DEV.read_text(encoding="utf-8")
+
+
+def the_case(command: str) -> str:
+    """The body of one `case` arm of `dev`, from its word to its closing `;;`."""
+    match = re.search(
+        rf"^\t{command}\)(.*?)^\t\t;;",
+        the_script(),
+        re.MULTILINE | re.DOTALL,
+    )
+    assert match is not None, f"dev has no {command} case"
+    return match.group(1)
+
+
+class TheLocalLoop(unittest.TestCase):
+    def test_up_loads_the_dev_overlay(self) -> None:
+        self.assertIn("compose.dev.yaml", the_script())
+        self.assertIn("$overlay up", the_case("up"))
+
+    def test_down_stops_the_services_up_started(self) -> None:
+        """The same file set as `up`, so the `web-dev` container is stopped with the rest."""
+        down = the_case("down")
+        self.assertIn("$overlay down", down)
+        self.assertIn("--remove-orphans", down)
+
+    def test_down_still_stops_the_production_shaped_stack(self) -> None:
+        """`./dev stack` loads `compose.yaml` alone, so that file set is stopped too."""
+        self.assertIn("docker compose down", the_case("down"))

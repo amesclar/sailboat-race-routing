@@ -753,6 +753,18 @@ Import a course the leg already holds, then delete that stored course from **Ava
 3. **A different course's question stays.** Import a duplicate of another stored course and delete a
    third one: the question about the first is still there.
 
+## SCRUM-900 — `./dev down` stops the dev stack
+
+Start the dev stack and leave it running.
+
+1. **Stop it.** `./dev down`: both containers go, `api` and `web-dev`, and the network with them. The
+   output names `web-dev` among the removed containers.
+2. **Start it again.** `./dev up` starts both without the `port 5173 already in use` guard, because
+   nothing holds 5173 any more.
+3. **The production-shaped stack still stops.** After `./dev stack`, `./dev down` stops that too.
+4. **A stranger on the port still stops the start.** With `./dev web` on the host, `./dev up` still
+   refuses 5173 and names the holder; only this repository's own container is stopped by the down.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
