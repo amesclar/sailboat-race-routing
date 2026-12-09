@@ -38,6 +38,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | Page | What it fixes |
 | --- | --- |
 | [release.md](release.md) | Where the notes live (`docs/release-notes/<X.Y.Z>.md`), the rule that every merge into `develop` moves the patch digit (SCRUM-894), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [release-notes/0.1.7.md](release-notes/0.1.7.md) | No page names a region the service does not run in: ADR 0002's URL suffix and its custom-hostname clause name `us-central1`, and the reason there is no hostname is that version 1 does not need one (SCRUM-685). |
 | [release-notes/0.1.6.md](release-notes/0.1.6.md) | Every manual test plan opens with one copy-paste start block — the commands, then the traps to rule out — printed ahead of the steps by `./dev checks` (SCRUM-899). |
 | [release-notes/0.1.5.md](release-notes/0.1.5.md) | No disabled control names a Done ticket: the model selector's title names the overlay control it waits on (SCRUM-740). |
 | [release-notes/0.1.4.md](release-notes/0.1.4.md) | A stated rounding side steers the isochrone route: a constrained mark is passed on the side the course asks for, the marks without a side are named, and the route check agrees (SCRUM-759). Under the rule that every merge moves the patch digit (SCRUM-894), with the notes of the four merges before it. |
