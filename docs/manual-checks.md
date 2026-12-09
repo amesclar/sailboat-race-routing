@@ -329,6 +329,8 @@ a mark's name belongs to its modal now.
   the track line, the marks in their shapes and the sail chips, after a pan as well (SCRUM-877).
   The dialog waits for the picture to decode, and prints without it after a moment and a half if
   the browser never says it loaded.
+- Print the plan, close the dialog, then print again: the second press opens the dialog too, and
+  the copy still comes off the page after the close (SCRUM-875).
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent

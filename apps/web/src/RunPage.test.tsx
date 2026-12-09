@@ -252,6 +252,25 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("print-plan-view")).toBeNull();
   });
 
+  it("prints again on a second press, even when the close arrives inside print() (SCRUM-875)", async () => {
+    // Chrome's print() blocks until the dialog closes and can fire afterprint before it returns.
+    const print = vi.fn(() => {
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    vi.stubGlobal("print", print);
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("print-plan"));
+    // The event landed before the listener could have been added after print(): the copy still left.
+    expect(screen.queryByTestId("print-plan-view")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("print-plan"));
+
+    expect(print).toHaveBeenCalledTimes(2);
+  });
+
   it("checks the route on screen and lists what the API found", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
