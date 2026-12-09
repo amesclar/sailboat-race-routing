@@ -8,9 +8,8 @@ The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the S
 Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
 held in San Juan County over 7–8 November 2026.
 
-**Status: a working slice, not a release.** `VERSION` is still `0.0.0`, because nothing has been
-handed to a crew to review yet; `docs/release.md` says what the first release, `0.1.0`, is waiting
-for. The application already runs end to end on one screen. The API holds the domain model — boats
+**Status: a working slice, not a release.** `VERSION` names the integrated build and moves with every
+merge into `develop`; `docs/release.md` says how a version is tagged on `master`. The application already runs end to end on one screen. The API holds the domain model — boats
 and their sails, polar sets, events with legs, courses, places and the runs pinned to the values
 they were planned from — and it plans a leg from a track and wind and current typed in or fetched
 by the page, which stamps the source, mode, resolution and retrieval time onto the schedule and into
@@ -182,11 +181,12 @@ read-only at `/repo` so its API does the same: a pull changes the stamp without 
 has no repository, so its stamp is baked from `APP_VERSION` and `APP_BUILD_SHA`, which `./dev stack`
 and the images workflow pass at build time. Testing a feature uses `./dev api` and `./dev web` (or
 `./dev up`/`./dev watch`); only the image is baked and needs a rebuild. A test keeps `VERSION`,
-`apps/api/pyproject.toml` and `apps/web/package.json` in step. Bump the patch digit in `VERSION` when a build is handed to
-someone to review; every other build is already distinguished by its hash. A release sets `VERSION`
-with its notes in `docs/release-notes/<version>.md`, merges into `master` and is tagged
-`v<version>-<sha>` by `./dev release`: [docs/release.md](docs/release.md) is the procedure, and `0.1.0`
-is the first release.
+`apps/api/pyproject.toml` and `apps/web/package.json` in step. Every merge into `develop` moves the
+patch digit in `VERSION` and brings that version's notes in `docs/release-notes/<version>.md`, so the
+number in the top bar changes with every integrated change (SCRUM-894); the hash after it still names
+the exact commit. A release tags the version `develop` carries: it merges into `master` and
+`./dev release` writes `v<version>-<sha>` from [docs/release.md](docs/release.md), the procedure.
+`0.1.0` was the first release.
 
 The top bar carries the build stamp beside its title (SCRUM-772), and the stamp is the way into
 feedback (SCRUM-657): where the deployment can file, clicking `v<stamp>` opens the copied dialog and
