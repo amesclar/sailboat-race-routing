@@ -6,6 +6,10 @@
 One page per rule file. Each page carries the rules as an agent reads them, followed by the
 explanation kept out of the machine copy, so a rule and its reasoning sit together.
 
+The generator is upgraded by copying `generator/rules.py` from the `ai-rules` tag that needs it
+over `scripts/rules.py`, then running `sync` for that tag; the tag vendored here is in
+`.rules/upstream.json`.
+
 | Page | Rule file | Rule | Characters |
 | --- | --- | --- | --- |
 | [core-git.md](core-git.md) | `.rules/core/01-git.md` | git | 5082 |
