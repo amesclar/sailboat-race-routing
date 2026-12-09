@@ -55,7 +55,9 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
     "inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
   const shape = document.createElement("span");
   shape.className = [
-    "relative inline-flex h-6 w-6 items-center justify-center border text-[0.6rem] font-bold",
+    // A thicker band, so the side's colour reads at chart size rather than as a hairline round the
+    // frame (SCRUM-912).
+    "relative inline-flex h-6 w-6 items-center justify-center border-2 text-[0.6rem] font-bold",
     SHAPE_CLASS[symbol.shape],
     TONE_CLASS[symbol.tone],
     selected ? "ring-2 ring-accent" : "",
@@ -68,7 +70,7 @@ function markElement(waypoint: Waypoint, frame: string, selected: boolean): HTML
   if (symbol.side !== "") {
     const badge = document.createElement("span");
     badge.className =
-      "absolute -right-[0.3rem] -bottom-[0.3rem] rounded-full bg-sea px-[0.1rem] text-[0.45rem] text-ink";
+      "absolute -right-[0.35rem] -bottom-[0.35rem] rounded-full bg-sea px-[0.15rem] text-[0.55rem] font-bold leading-none text-ink";
     badge.textContent = symbol.side;
     text.append(badge);
   }

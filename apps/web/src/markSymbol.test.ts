@@ -16,25 +16,25 @@ describe("markSymbol", () => {
     });
   });
 
-  it("gives a constrained mark a square in the side's own colour, with the side on it", () => {
+  it("gives a constrained mark a diamond in the side's own colour, with the side on it", () => {
     expect(markSymbol({ ...mark, rounding: "port" })).toMatchObject({
       flavour: "constrained",
-      shape: "square",
+      shape: "diamond",
       tone: "port",
       side: "P",
     });
     expect(markSymbol({ ...mark, rounding: "starboard" })).toMatchObject({
       flavour: "constrained",
-      shape: "square",
+      shape: "diamond",
       tone: "starboard",
       side: "S",
     });
   });
 
-  it("gives a commented mark a diamond", () => {
+  it("gives a commented mark a square", () => {
     expect(markSymbol({ ...mark, note: "tide rips here" })).toMatchObject({
       flavour: "commented",
-      shape: "diamond",
+      shape: "square",
       tone: "comment",
     });
   });
@@ -42,12 +42,12 @@ describe("markSymbol", () => {
   it("lets the constraint win when a mark has both, and still counts an empty note as none", () => {
     expect(
       markSymbol({ ...mark, rounding: "port", note: "tide rips here" }),
-    ).toMatchObject({ flavour: "constrained", shape: "square" });
+    ).toMatchObject({ flavour: "constrained", shape: "diamond" });
     // A note that is only whitespace is no comment: the textarea's empties must not change a shape.
     expect(markSymbol({ ...mark, note: "   " })).toMatchObject({ flavour: "plain", shape: "circle" });
   });
 
   it("keeps the three shapes distinct in the key", () => {
-    expect(SYMBOL_KEY.map((entry) => entry.shape)).toEqual(["circle", "square", "diamond"]);
+    expect(SYMBOL_KEY.map((entry) => entry.shape)).toEqual(["circle", "diamond", "square"]);
   });
 });

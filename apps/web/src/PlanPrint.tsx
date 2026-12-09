@@ -44,7 +44,7 @@ function MarkSymbol({
 }) {
   return (
     <span
-      className={`inline-flex h-5 w-5 items-center justify-center border border-black bg-white text-[0.4rem] font-bold ${SHAPES[shape]}`}
+      className={`inline-flex h-5 w-5 items-center justify-center border-2 border-black bg-white text-[0.45rem] font-bold ${SHAPES[shape]}`}
     >
       <span className={shape === "diamond" ? "-rotate-45" : undefined}>
         {frame}

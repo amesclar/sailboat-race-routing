@@ -46,6 +46,25 @@ describe("MarkModal", () => {
     expect(screen.getByTestId("mark-symbol-meaning").textContent).toBe("keep to port");
   });
 
+  it("leads with the name and the constraint, and defaults to rounding either side", () => {
+    open({ rounding: undefined });
+
+    const name = screen.getByLabelText("Name of WP02");
+    const constraint = screen.getByLabelText("Course routing constraint for WP02");
+    const latitude = screen.getByLabelText("Latitude of WP02");
+    const comments = screen.getByLabelText("Comments for WP02");
+    // The order a crew reads the fields in, before it learns each one's position on the page.
+    expect(name.compareDocumentPosition(constraint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      constraint.compareDocumentPosition(latitude) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(latitude.compareDocumentPosition(comments) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const select = constraint as HTMLSelectElement;
+    expect(select.value).toBe("none");
+    expect(select.selectedOptions[0].textContent).toBe("Rounding (either side)");
+  });
+
   it("names the three mark symbols beside the mark it edits", () => {
     open();
 

@@ -36,7 +36,7 @@ export function markSymbol(waypoint: Waypoint): MarkSymbol {
   if (side !== null) {
     return {
       flavour: "constrained",
-      shape: "square",
+      shape: "diamond",
       tone: side,
       side: side === "port" ? "P" : "S",
       meaning: `keep to ${side}`,
@@ -45,7 +45,7 @@ export function markSymbol(waypoint: Waypoint): MarkSymbol {
   if ((waypoint.note ?? "").trim() !== "") {
     return {
       flavour: "commented",
-      shape: "diamond",
+      shape: "square",
       tone: "comment",
       side: "",
       meaning: "has a comment",
@@ -66,6 +66,6 @@ export function markSymbol(waypoint: Waypoint): MarkSymbol {
  */
 export const SYMBOL_KEY: readonly { shape: SymbolShape; tone: SymbolTone; label: string }[] = [
   { shape: "circle", tone: "plain", label: "no constraint" },
-  { shape: "square", tone: "port", label: "keep to port or starboard" },
-  { shape: "diamond", tone: "comment", label: "a comment (a constraint wins)" },
+  { shape: "diamond", tone: "port", label: "keep to port or starboard" },
+  { shape: "square", tone: "comment", label: "a comment (a constraint wins)" },
 ];

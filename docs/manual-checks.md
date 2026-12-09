@@ -166,7 +166,7 @@ browser's print preview:
    not-for-navigation sentence; then the chart picture, the sail-change list, the marks table and the
    schedule's tables. No app header, footer, drawer, buttons or timeline bar.
 2. **The picture.** The chart is the one on screen, with the track line, each mark's frame inside its
-   shape (circle, square with P or S, diamond for a comment), a chip naming each sail change, and the
+   shape (circle, diamond with P or S, square for a comment), a chip naming each sail change, and the
    wind/current glyphs when **Weather glyphs** is on. The figure's caption carries the base's credit
    and "Not for navigation".
 3. **The marks land on the water they mark.** The overlays are projected at capture time: pan or zoom
@@ -238,9 +238,9 @@ Start on a leg with a race, so courses can be stored, and import
    - **delete down to one mark**: **Plan the leg** goes disabled, and no plan is posted. (That button
      is on the run page, in the panel with the three ticks — course, boat and polar, start time —
      under the chart. SCRUM-852)
-4. **Read the symbols.** Keep to port or Keep to starboard makes the mark a **square** in that side's
-   colour with a **P** or **S** badge; comments and no constraint make it an amber **diamond**;
-   everything else is the neutral **circle**. Add a comment to a constrained mark: it stays a square —
+4. **Read the symbols.** Keep to port or Keep to starboard makes the mark a **diamond** in that side's
+   colour with a **P** or **S** badge; a comment alone makes it an amber **square**;
+   everything else is the neutral **circle**. Add a comment to a constrained mark: it stays a diamond —
    the constraint wins — and the comment is still in its modal. Open any mark: its modal names all
    three, under the line that says what the mark reads as, and the chart's top-left box holds the
    **Weather glyphs** control alone.
@@ -451,23 +451,23 @@ The chart fits the course.
 1. **The count.** The line under the control reads `Read 12 marks from the route. 9 marks took their
    rounding side from their note; check them on the chart.` and the numbered markers run `WP01` to
    `WP12`.
-2. **The shapes.** Nine marks are squares with an **S** badge — `WP02` to `WP08`, then `WP10` and
+2. **The shapes.** Nine marks are diamonds with an **S** badge — `WP02` to `WP08`, then `WP10` and
    `WP11` — while `WP01` (Start - Lydia Shoal), `WP09` (Iceberg Point) and `WP12` (Finish - Mosquito
-   Pass) are neutral circles. A square with a badge is a constraint, not a comment.
+   Pass) are neutral circles. A diamond with a badge is a constraint, not a comment.
 3. **The modal.** Open `WP02` (Blakely Island): it reads as keep to starboard and its **Comments**
    hold the same sentence. Open `WP09` (Iceberg Point): a circle, and its comment holds the
    short-course line and its longitude, which is a time to log rather than a side to round. A note
    was kept, not consumed.
 4. **The day 2 course.** Import `2026-RTC-NOR-SI-course-day2.gpx`: `Read 14 marks from the route. 11
    marks took their rounding side from their note`, `WP01` (Start - Battleship Island), `WP07` (Patos
-   Lighthouse) and `WP14` (Finish - Lydia Shoal) are circles, and the other eleven are **S** squares.
+   Lighthouse) and `WP14` (Finish - Lydia Shoal) are circles, and the other eleven are **S** diamonds.
 5. **Both sides.** Copy the file and put `<cmt>leave it to port or to starboard</cmt>` on one mark,
    then import the copy: that mark is a circle, and the line names it — `1 mark names both port and
    starboard, so no rounding side was set: WPnn`.
-6. **A note with no side.** Import `marks-only-wpt.gpx`: `WP01` is a **P** square, `WP03` an **S**
-   square, and the marks whose notes say nothing else are circles or amber diamonds.
+6. **A note with no side.** Import `marks-only-wpt.gpx`: `WP01` is a **P** diamond, `WP03` an **S**
+   diamond, and the marks whose notes say nothing else are circles or amber squares.
 7. **A stored round trip.** Plan the leg, then choose the imported course back from **Available
-   courses**: the squares and their badges are still there.
+   courses**: the diamonds and their badges are still there.
 8. **What the route does, expected.** Plan the leg: the route does not yet bend round a constrained
    island, because `app/routing.py` ignores rounding sides until SCRUM-759. This step records the
    present behaviour; it is not a failure of this change.
@@ -564,6 +564,26 @@ Alcatraz. Start with a boat and a polar, so the leg can be planned.
 
 What the eyes settle is the line and the boat on it. That the plan carries the points and the walk
 uses them is covered by `apps/api/tests/test_routing_api.py` and `apps/web/src/timeline.test.ts`.
+
+## SCRUM-912 — the mark's shape and the modal's order
+
+Open a course with a few marks on the chart, at chart size.
+
+1. **The shapes are swapped.** Keep to port or Keep to starboard is now a **diamond** in that side's
+   colour with a **P** or **S** badge; a comment alone is an amber **square**; neither is the neutral
+   **circle**. The key in the mark's modal names the same three.
+2. **The band reads.** The colour band round each shape is visibly thicker than before, and the P or S
+   badge is readable without zooming in.
+3. **The modal's order.** Open a mark: **Name**, then **Course routing constraint**, then **Latitude**
+   and **Longitude**, then **Comments**.
+4. **The default.** A mark with no side opens with the constraint set to **Rounding (either side)**, and
+   saving it that way leaves it unconstrained.
+5. **The print.** Print the plan: the picture's shapes and the marks table show the same swap, and the
+   P or S is still readable on paper.
+
+What the eyes settle is the shapes at chart size and the order of the modal's fields. That the symbol
+and the key come from one rule, and that the fields are in that order, is covered by
+`apps/web/src/markSymbol.test.ts` and `apps/web/src/MarkModal.test.tsx`.
 
 ## The standing pass, before a release cut
 
