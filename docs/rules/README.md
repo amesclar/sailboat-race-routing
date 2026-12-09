@@ -16,5 +16,5 @@ explanation kept out of the machine copy, so a rule and its reasoning sit togeth
 | [stack-python-react.md](stack-python-react.md) | `.rules/stack.md` | stack | 50880 |
 | [local-agents.md](local-agents.md) | `.rules/local/agents.md` | agents | 1799 |
 | [local-quality-gates.md](local-quality-gates.md) | `.rules/local/quality-gates.md` | quality-gates | 3881 |
-| [local-release.md](local-release.md) | `.rules/local/release.md` | release | 897 |
+| [local-release.md](local-release.md) | `.rules/local/release.md` | release | 1379 |
 | [local-trunk.md](local-trunk.md) | `.rules/local/trunk.md` | trunk | 1121 |
