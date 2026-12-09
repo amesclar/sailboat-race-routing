@@ -331,6 +331,9 @@ a mark's name belongs to its modal now.
   the browser never says it loaded.
 - Print the plan, close the dialog, then print again: the second press opens the dialog too, and
   the copy still comes off the page after the close (SCRUM-875).
+- Refresh, open route planning, choose a course from the leg's list: the chart moves to that course
+  rather than staying at the default view (SCRUM-861). Choosing a second stored course moves it
+  again.
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent

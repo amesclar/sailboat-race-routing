@@ -377,6 +377,9 @@ export function RunPage({
     // The screen now holds a stored course, so an SI/NOR draft is no longer the thing being confirmed.
     setImportedCourseId(null);
     setConfirmedCourseId(null);
+    // A stored course can be an ocean away from the view on screen, and a chart that stays put reads
+    // as a course that did not load (SCRUM-861). The same fit an import asks for.
+    setFitToken((token) => token + 1);
   };
 
   /** Store the marks as the leg's course and make them the course on screen. */
