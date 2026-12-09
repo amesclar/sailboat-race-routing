@@ -697,6 +697,18 @@ then press `Check` at the chart's upper left.
    waypoint, its position and the code. The row's own text does not change.
 5. **The chart still agrees.** A click on a row flies to its marker, as before.
 
+## SCRUM-907 — the water is never blank without a sentence
+
+Open the page on the paper chart, then turn the connection off and reload.
+
+1. **The line stays.** `Loading chart tiles…` stays over the water while the chart has not drawn. It
+   does not vanish on the first failed request.
+2. **It turns into the answer.** After about twenty seconds, or as soon as a tile request fails, it
+   says the tiles come from NOAA over the internet and to choose **No chart** in the chart picker.
+3. **With a course open**, the sentence says **No chart** draws the course without tiles.
+4. **With no course open**, it says **No chart** has nothing to draw until a course is open.
+5. **Online, it still goes** when the tiles arrive, and choosing **No chart** shows no line at all.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

@@ -32,6 +32,23 @@ describe("the chart tiles notice", () => {
     expect(line).toHaveTextContent(/No chart/);
   });
 
+  it("keeps the sentence when a tile request failed, even though the map reports idle (SCRUM-907)", () => {
+    render(<ChartTilesNotice drawn failed hasCourse />);
+
+    const line = screen.getByTestId("chart-tiles-notice");
+    expect(line).toHaveTextContent(/come from NOAA over the internet/);
+    expect(line).toHaveTextContent(/Choose No chart/);
+    expect(line).toHaveTextContent(/draw the course without them/);
+  });
+
+  it("says No chart has nothing to draw yet when no course is open (SCRUM-907)", () => {
+    render(<ChartTilesNotice drawn failed hasCourse={false} />);
+
+    const line = screen.getByTestId("chart-tiles-notice");
+    expect(line).toHaveTextContent(/No chart/);
+    expect(line).toHaveTextContent(/nothing to draw until a course is open/);
+  });
+
   it("goes when the chart reports it has drawn", () => {
     vi.useFakeTimers();
     const { rerender } = render(<ChartTilesNotice drawn={false} />);
