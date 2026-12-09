@@ -213,10 +213,11 @@ export function RunPage({
   const [libraryVersion, setLibraryVersion] = useState(0);
   // The route check's last answer, why it failed, and which finding the list has selected
   // (SCRUM-659). The chart owns the markers; this page owns what they mean.
-  // The answer carries the course it names: a report for another course, or for no course any
-  // more, is not shown at all — a finding about marks that have left the screen is not news.
+  // The answer carries the course it named: a report for marks that have changed since is still
+  // shown, under a line saying it is for the marks as they were checked (SCRUM-885). A crew fixes a
+  // finding and re-checks, so the list they are working from must not go out from under them.
   const [checked, setChecked] = useState<{ courseId: number; report: ValidationReport } | null>(null);
-  const [checkFailure, setCheckFailure] = useState<{ courseId: number; message: string } | null>(null);
+  const [checkFailure, setCheckFailure] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [selectedFinding, setSelectedFinding] = useState<number | null>(null);
   const [focusPoint, setFocusPoint] = useState<{
@@ -841,51 +842,75 @@ export function RunPage({
               ? null
               : "Confirm the imported SI/NOR course before planning.";
 
-  // The check names a stored course: a confirmed SI/NOR course, or the one chosen from the leg's
-  // list and stored on the next plan. The marks on screen are the route it is asked about.
+  // The check names a stored course: a confirmed SI/NOR course, the one chosen from the leg's list,
+  // or — after an edit — none, which Check answers by storing the marks first (SCRUM-885). The marks
+  // on screen are the route it is asked about.
   const checkCourseId = confirmedCourseId ?? selectedCourseId;
-  const checkable = leg !== null && checkCourseId !== null && course.length >= 2;
-  const validation =
-    checked !== null && checkCourseId !== null && checked.courseId === checkCourseId
-      ? checked.report
-      : null;
-  const validationError =
-    checkFailure !== null && checkCourseId !== null && checkFailure.courseId === checkCourseId
-      ? checkFailure.message
-      : null;
+  // Why Check cannot be pressed, in the words of what is missing. Marks that are drawn but not yet
+  // stored are no longer a reason: Check stores them, so a crew can fix a finding and re-check.
+  const checkBlocker =
+    leg === null
+      ? "Save the race before the route can be checked."
+      : course.length < 2
+        ? "Draw at least two marks before the route can be checked."
+        : null;
+  const validation = checked === null ? null : checked.report;
+  // The answer is for another course than the one on screen: the marks moved after the check.
+  const checkStale = checked !== null && checked.courseId !== checkCourseId;
+  const validationError = checkFailure;
   const findings = useMemo(
     () => (validation === null ? NO_FINDINGS : findingsOf(validation)),
     [validation],
   );
 
   /**
-   * Ask the API about the route on screen. Nothing is posted when there is no course to name: the
-   * server refuses an unconfirmed one with 409, and a check nobody can make is not a result.
+   * Ask the API about the route on screen. A check names a stored course, so marks edited since the
+   * last one are stored first, with the POST planning makes (SCRUM-885): a crew that fixes a finding
+   * presses Check again instead of planning the leg or picking a stored course to get there.
+   *
+   * The last answer stays on screen while the request is out, and a refusal keeps it: a failed
+   * check must not throw away the list the crew is working from.
    */
-  const checkRoute = () => {
-    if (leg === null || checkCourseId === null || course.length < 2) {
-      return;
-    }
-    const positions = course.map((mark) => ({
-      latitude: mark.latitude,
-      longitude: mark.longitude,
-    }));
-    const courseId = checkCourseId;
-    setChecking(true);
-    setChecked(null);
-    setCheckFailure(null);
-    setSelectedFinding(null);
-    setFocusPoint(null);
-    postJson<ValidationReport>(`/api/v1/legs/${leg.id}/validation`, {
-      course_id: courseId,
-      positions,
-    })
-      .then((report) => setChecked({ courseId, report }))
-      .catch((reason: unknown) =>
-        setCheckFailure({ courseId, message: describe(reason) }),
-      )
-      .finally(() => setChecking(false));
-  };
+  const checkRoute = () =>
+    act(async () => {
+      if (leg === null || course.length < 2) {
+        return;
+      }
+      const positions = course.map((mark) => ({
+        latitude: mark.latitude,
+        longitude: mark.longitude,
+      }));
+      setChecking(true);
+      setCheckFailure(null);
+      try {
+        let courseId = confirmedCourseId ?? selectedCourseId;
+        if (courseId === null) {
+          // Marks are sent with their index: the drawn order is the order they are sailed in.
+          const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
+            kind: "verified",
+            marks: toMarks(course).map((mark, position) => ({
+              ...mark,
+              position,
+            })),
+          });
+          courseId = saved.id;
+          setSelectedCourseId(saved.id);
+          setLibraryVersion((version) => version + 1);
+        }
+        const report = await postJson<ValidationReport>(
+          `/api/v1/legs/${leg.id}/validation`,
+          { course_id: courseId, positions },
+        );
+        setChecked({ courseId, report });
+        // A new answer is a new list: nothing in the old one stays selected.
+        setSelectedFinding(null);
+        setFocusPoint(null);
+      } catch (reason) {
+        setCheckFailure(describe(reason));
+      } finally {
+        setChecking(false);
+      }
+    });
 
   return (
     <>
@@ -963,7 +988,8 @@ export function RunPage({
         report={validation}
         error={validationError}
         busy={checking}
-        canCheck={checkable}
+        blocked={checkBlocker}
+        stale={checkStale}
         selected={selectedFinding}
         onCheck={checkRoute}
         onSelect={(finding, index) => {
