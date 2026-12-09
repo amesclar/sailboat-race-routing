@@ -19,19 +19,22 @@ export function ValidationPanel({
   report,
   error = null,
   busy = false,
-  canCheck,
+  blocked = null,
+  stale = false,
   selected = null,
   onCheck,
   onSelect,
 }: {
-  /** The last answer, or none before the first check and after a course change. */
+  /** The last answer, or none before the first check. */
   report: ValidationReport | null;
   /** Why the check could not be made, in the API's own words. */
   error?: string | null;
   /** True while the request is out. */
   busy?: boolean;
-  /** Whether there is a stored course on screen for the check to name. */
-  canCheck: boolean;
+  /** Why Check cannot be pressed, in the page's words; null when it can. */
+  blocked?: string | null;
+  /** True when the report describes marks that have changed since it was made (SCRUM-885). */
+  stale?: boolean;
   /** The finding whose marker is selected, as an index into the panel's own order. */
   selected?: number | null;
   onCheck: () => void;
@@ -52,7 +55,7 @@ export function ValidationPanel({
         <button
           type="button"
           className="cursor-pointer rounded-[0.35rem] border border-accent bg-transparent px-[0.5rem] py-[0.1rem] font-[inherit] text-[0.7rem] text-accent disabled:cursor-default disabled:opacity-50"
-          disabled={!canCheck || busy}
+          disabled={blocked !== null || busy}
           onClick={onCheck}
           data-testid="check-route"
         >
@@ -60,9 +63,9 @@ export function ValidationPanel({
         </button>
       </div>
 
-      {canCheck ? null : (
+      {blocked === null ? null : (
         <p className="m-0 text-[0.72rem] text-muted" data-testid="route-check-needed">
-          Plan a leg, or choose a stored course, before the route can be checked.
+          {blocked}
         </p>
       )}
 
@@ -96,6 +99,14 @@ export function ValidationPanel({
           >
             {verdictLine(report)}
           </p>
+
+          {/* A crew fixing a finding needs the list it came from, and needs to know it is old. */}
+          {stale ? (
+            <p className="m-0 text-[0.7rem] text-warn-ink" data-testid="route-check-stale">
+              These findings describe the marks as they were checked. Press Check again to check the
+              marks on screen.
+            </p>
+          ) : null}
 
           {note === null ? null : (
             <p className="m-0 text-[0.7rem] text-warn-ink" data-testid="route-check-not-checked">

@@ -277,9 +277,10 @@ Plan the sample course, then with the schedule open in the drawer:
 
 ## SCRUM-659 — the route check on the chart
 
-Plan a leg (the sample course is enough) and find `Route check` at the chart's upper left, under the
-weather glyphs toggle. Its `Check` button is the only thing that asks the API; the API needs a
-stored, confirmed course, so the button is disabled while the page holds neither.
+Plan a leg (the sample course is enough) and find `Route check` at the chart's upper left. Its
+`Check` button is the only thing that asks the API. Marks drawn but not stored are stored by the
+check itself (SCRUM-885), so the button is disabled only while the page has no race or fewer than two
+marks, and the panel says which of the two it needs.
 
 1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
    stored course and the drawn marks; the panel counts what came back, and a marker appears at each
@@ -292,14 +293,17 @@ stored, confirmed course, so the button is disabled while the page holds neither
    ringed instead — one selection, two controls.
 4. **Away and back.** Pan a mile away, then press the same row again: the chart returns. Pressing it
    twice in a row is two flights, not one.
-5. **Edit a mark.** Drag or edit one: the report, its markers and the painted line go, and `Check`
-   is disabled until the course is stored again (plan the leg, or choose a stored course).
+5. **Edit a mark.** Drag or edit one: the report stays, the panel says *These findings describe the
+   marks as they were checked*, and `Check` is still enabled. Press `Check again`: the network tab
+   shows one `POST /api/v1/legs/<leg>/courses` and then one `POST /api/v1/legs/<leg>/validation` for
+   the new course id, the new answer replaces the list, and the stale line goes (SCRUM-885).
 6. **The unchecked case.** Stop the stack, start the API with `CHART_DIR=/nonexistent` and
    `LAND_MASK_PATH=/nonexistent`, and check again: the verdict reads `Not checked against land`, the
    API's `land and shoal boundaries were not checked…` sentence sits under it, and nothing on the
    panel says the route is clear. `/health` names the chart as missing while that API runs.
 7. **A refused check.** Stop the API and press `Check again`: the panel shows the API's failure
-   sentence. Start it again and press: the findings come back.
+   sentence and the findings you already had stay, so the list being worked from is not lost. Start
+   it again and press: a new answer replaces the list.
 8. **The print.** Print the plan: the panel is not on the sheet (it is `print:hidden`).
 
 Only the markers' positions, the painted stretches and the flight are browser facts here; the order,

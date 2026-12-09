@@ -51,7 +51,7 @@ const UNCHECKED: ValidationReport = {
 describe("ValidationPanel", () => {
   it("lists blocking before warning, each with its code and message", () => {
     render(
-      <ValidationPanel report={REPORT} canCheck onCheck={() => undefined} onSelect={() => undefined} />,
+      <ValidationPanel report={REPORT} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
     );
 
     const panel = screen.getByTestId("route-check");
@@ -69,7 +69,7 @@ describe("ValidationPanel", () => {
   it("selects a finding and hands the page its position", () => {
     const onSelect = vi.fn();
     render(
-      <ValidationPanel report={REPORT} canCheck onCheck={() => undefined} onSelect={onSelect} />,
+      <ValidationPanel report={REPORT} blocked={null} onCheck={() => undefined} onSelect={onSelect} />,
     );
 
     fireEvent.click(screen.getByTestId("finding-1"));
@@ -81,7 +81,7 @@ describe("ValidationPanel", () => {
     render(
       <ValidationPanel
         report={REPORT}
-        canCheck
+        blocked={null}
         selected={0}
         onCheck={() => undefined}
         onSelect={() => undefined}
@@ -93,7 +93,7 @@ describe("ValidationPanel", () => {
 
   it("says land was not checked, in the API's words, instead of a clean list", () => {
     render(
-      <ValidationPanel report={UNCHECKED} canCheck onCheck={() => undefined} onSelect={() => undefined} />,
+      <ValidationPanel report={UNCHECKED} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
     );
 
     expect(screen.getByTestId("route-check-verdict")).toHaveTextContent("Not checked against land");
@@ -112,7 +112,7 @@ describe("ValidationPanel", () => {
       <ValidationPanel
         report={null}
         error="legs: no leg with that id"
-        canCheck
+        blocked={null}
         onCheck={onCheck}
         onSelect={() => undefined}
       />,
@@ -123,17 +123,39 @@ describe("ValidationPanel", () => {
     expect(onCheck).toHaveBeenCalledTimes(1);
   });
 
-  it("waits for a course that is stored before it offers a check", () => {
+  it("says why no check can be made, and disables the button", () => {
     render(
-      <ValidationPanel report={null} canCheck={false} onCheck={() => undefined} onSelect={() => undefined} />,
+      <ValidationPanel
+        report={null}
+        blocked="Draw at least two marks before the route can be checked."
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
     );
-    expect(screen.getByTestId("route-check-needed")).toHaveTextContent(/stored course/i);
+    expect(screen.getByTestId("route-check-needed")).toHaveTextContent(/at least two marks/i);
     expect(screen.getByTestId("check-route")).toBeDisabled();
+  });
+
+  it("keeps the findings and says they are for the marks as they were checked (SCRUM-885)", () => {
+    render(
+      <ValidationPanel
+        report={REPORT}
+        blocked={null}
+        stale
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("the route crosses Alcatraz Island");
+    expect(screen.getByTestId("route-check-stale")).toHaveTextContent(/as they were checked/i);
+    expect(screen.getByTestId("check-route")).not.toBeDisabled();
+    expect(screen.getByTestId("check-route")).toHaveTextContent("Check again");
   });
 
   it("says it is checking while the request is out", () => {
     render(
-      <ValidationPanel report={null} busy canCheck onCheck={() => undefined} onSelect={() => undefined} />,
+      <ValidationPanel report={null} busy blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
     );
     expect(screen.getByTestId("route-check-busy")).toHaveTextContent("Checking the route…");
     expect(screen.getByTestId("check-route")).toBeDisabled();

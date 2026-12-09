@@ -331,6 +331,71 @@ describe("RunPage", () => {
     );
   });
 
+  it("keeps the findings after a mark is added, and re-checks the edited course (SCRUM-885)", async () => {
+    let stored = 0;
+    const { posted } = mockApi((method, url, body) => {
+      if (method === "POST" && url === "/api/v1/legs/5/courses") {
+        stored += 1;
+        return { status: 201, body: { id: 10 + stored, leg_id: 5, kind: "verified", marks: [] } };
+      }
+      if (method === "POST" && url === "/api/v1/legs/5/validation") {
+        const id = (body as { course_id: number }).course_id;
+        return { body: { ...VALIDATION, course_id: id } };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("check-route"));
+    expect(await screen.findByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
+
+    // The crew edits the course to fix what the list named: the list stays, marked as old.
+    fireEvent.click(screen.getByRole("button", { name: /add mark/i }));
+
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
+    expect(screen.getByTestId("route-check-stale")).toHaveTextContent(/as they were checked/i);
+    expect(screen.getByTestId("check-route")).not.toBeDisabled();
+
+    fireEvent.click(screen.getByTestId("check-route"));
+
+    await waitFor(() =>
+      expect(posted.filter((call) => call.url === "/api/v1/legs/5/validation")).toHaveLength(2),
+    );
+    // The check stored the edited marks first, then named the course it stored.
+    expect(
+      posted
+        .filter((call) => call.url === "/api/v1/legs/5/validation")
+        .map((call) => (call.body as { course_id: number }).course_id),
+    ).toEqual([11, 12]);
+    expect(posted.filter((call) => call.url === "/api/v1/legs/5/courses")).toHaveLength(2);
+    await waitFor(() => expect(screen.queryByTestId("route-check-stale")).toBeNull());
+  });
+
+  it("keeps the findings when a check is refused (SCRUM-885)", async () => {
+    let checks = 0;
+    mockApi((method, url, body) => {
+      if (method === "POST" && url === "/api/v1/legs/5/validation") {
+        checks += 1;
+        if (checks > 1) {
+          return { status: 500, body: { detail: "legs: no leg with that id" } };
+        }
+        return { body: VALIDATION };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByTestId("check-route"));
+    expect(await screen.findByTestId("finding-0")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("check-route"));
+
+    expect(await screen.findByTestId("route-check-error")).toHaveTextContent(/no leg with that id/);
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
+  });
+
   it("says a planned route is a suggestion, not a navigation instruction", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);

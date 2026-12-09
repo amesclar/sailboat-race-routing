@@ -7,12 +7,22 @@ says the same thing the list does.
 
 ## What the crew sees
 
-The panel sits at the chart's upper left, under the weather glyphs toggle: `Route check` with one
-button (`Check`, then `Check again`). The check is a deliberate press, not a background request,
-because the API needs a **stored, confirmed course** to name and refuses an unconfirmed one with 409.
-The page names `confirmedCourseId ?? selectedCourseId` and sends the marks that are drawn, in drawn
-order. A course edit clears the id, so the findings, the markers and the button go with it until the
-course is stored again.
+The panel sits at the chart's upper left. From SCRUM-883 the symbol key is no longer under the
+weather glyphs toggle — it is in the mark's modal — so the toggle is the whole of that box. The panel
+holds `Route check` with one button (`Check`, then `Check again`). The check is a deliberate press,
+not a background request, because the API needs a **stored, confirmed course** to name and refuses an
+unconfirmed one with 409. The page names `confirmedCourseId ?? selectedCourseId` and sends the marks
+that are drawn, in drawn order.
+
+A crew fixes a finding by editing the marks, so an edit does not take the list away (SCRUM-885). The
+page stores the edited marks with the same `POST /v1/legs/<leg>/courses` that planning makes, then asks
+the API to validate that new course: one course POST, then one validation POST. `Check` stays enabled
+while two or more marks are drawn and the race exists, and the panel says which of those two is
+missing when it is not.
+
+The last answer stays on screen after an edit, under a line saying **these findings describe the marks
+as they were checked**. A new answer replaces the list and clears the line; a refused check keeps the
+list and shows the API's sentence.
 
 Once an answer is in:
 
@@ -48,16 +58,18 @@ because a check that skipped land must never read like a clean one.
 | File | What it decides |
 | --- | --- |
 | `apps/web/src/validation.ts` | The API's shape, the finding order, `FINDING_STYLE`, `verdictOf`/`verdictLine`, the unchecked sentence, `nearestSegment` and `segmentsByLevel` |
-| `apps/web/src/ValidationPanel.tsx` | The list, the verdict, the error and the retry, the "needs a stored course" state |
+| `apps/web/src/ValidationPanel.tsx` | The list, the verdict, the error and the retry, the stale line, the line naming why no check can be made |
 | `apps/web/src/CourseMap.tsx` | The markers and the two painted line layers; the flight to a finding |
-| `apps/web/src/RunPage.tsx` | The request, the state, and clearing both when the course changes |
+| `apps/web/src/RunPage.tsx` | The request, storing the edited marks before it, the state, and when the answer reads as stale (SCRUM-885) |
 
 ## Tests
 
 `validation.test.ts` proves the order, the two tones, the verdicts, the unchecked sentence and the
 segment mapping (including blocking winning a stretch). `ValidationPanel.test.tsx` proves the list,
-the selection, the unchecked rendering and the failure state. `RunPage.test.tsx` proves the request
-names the stored course and the drawn marks, and that the panel shows what came back.
+the selection, the unchecked rendering, the failure state and the stale line. `RunPage.test.tsx`
+proves the request names the stored course and the drawn marks, that the panel shows what came back,
+that an edited course keeps its findings and re-checks as a newly stored course, and that a refused
+check keeps them (SCRUM-885).
 
 The canvas is not instantiated under vitest, so whether a marker lands on the water, the line reads
 red over a blocked leg and the flight arrives are browser facts: see the SCRUM-659 section of
