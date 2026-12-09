@@ -220,7 +220,8 @@ describe("RunPage", () => {
 
     await drawAndPlan();
     const slider = (await screen.findByTestId("time-cursor")) as HTMLInputElement;
-    expect(slider.max).toBe(String(PLAN.duration_seconds));
+    // The slider's last whole minute: a 4600 s plan ends its track at 4560 s (SCRUM-876).
+    expect(slider.max).toBe("4560");
 
     const calls = fetchMock.mock.calls.length;
     fireEvent.change(slider, { target: { value: "2700" } });

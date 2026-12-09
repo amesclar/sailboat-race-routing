@@ -34,14 +34,19 @@ export function PlanTimeline({
   units: Units;
 }) {
   const duration = Math.max(0, Math.round(plan.duration_seconds));
-  const reading = readingAt(readings, seconds);
-  const instant = instantOf(plan, seconds);
+  // A slider steps on whole minutes, so it cannot land on a duration that is not one: 4600 s
+  // reaches 4560 s, and a comparison against 4600 never came true at the end of the track, which
+  // left +10 min enabled at the finish (SCRUM-876). The cursor's end is the last whole minute it can
+  // reach, and the clock there still reads the arrival minute.
+  const last = Math.floor(duration / 60) * 60;
+  const at = Math.min(seconds, last);
+  const reading = readingAt(readings, at);
+  const instant = instantOf(plan, at);
   if (reading === null || instant === null) {
     return null;
   }
   const wave = waveHeightAt(report, instant);
-  const at = Math.min(seconds, duration);
-  const step = (delta: number) => onChange(Math.min(duration, Math.max(0, at + delta)));
+  const step = (delta: number) => onChange(Math.min(last, Math.max(0, at + delta)));
 
   return (
     <section
@@ -56,7 +61,7 @@ export function PlanTimeline({
             className="min-w-0 flex-1 accent-accent"
             type="range"
             min={0}
-            max={duration}
+            max={last}
             step={60}
             value={at}
             aria-label="Plan time"
@@ -86,7 +91,7 @@ export function PlanTimeline({
         <button
           type="button"
           className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.45rem] py-[0.1rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-40"
-          disabled={at >= duration}
+          disabled={at >= last}
           aria-label="Ten minutes later"
           data-testid="cursor-forward"
           onClick={() => step(STEP_SECONDS)}
