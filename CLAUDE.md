@@ -1,4 +1,4 @@
-<!-- GENERATED FILE. Do not edit by hand: change the .rules/ layers at https://github.com/amesclar/ai-rules v0.2.13 for python-react, then run: python scripts/rules.py render -->
+<!-- GENERATED FILE. Do not edit by hand: change the .rules/ layers at https://github.com/amesclar/ai-rules v0.2.16 for python-react, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
 
@@ -32,6 +32,12 @@ placeholders from `rules.json`; it does not rewrite them.
   single-repository work.
 - **The umbrella stays open until every child is Done.** List each child and its estimate on an unpointed
   epic, and close it only after a read of its children shows all of them Done.
+- **A feedback report is a ticket, and its tickets hang off it.** Every ticket triage opens from a
+  report names that report as its parent, or carries a `Relates` link when the report is not the
+  umbrella, and cites it in the description.
+- **A report closes when its work has a home.** When other tickets carry the work, move the report to
+  Done once those tickets exist and are linked, naming them in the closing comment — not when the work
+  lands.
 - **The ticket appears in the branch, the commit and the pull request.** The project key is `SCRUM`.
 - **Branch naming:** `feature/SCRUM-123-<description>` or `fix/SCRUM-123-<description>`,
   from an up-to-date `develop`.
@@ -108,10 +114,18 @@ gates", the profile says which command they are, and a stack is named in one pla
   written in the project's requirements file, naming the ticket that did it. The repository's documentation
   rule fixes the section titles: a new capability joins the matching group rather than adding one.
 - **Never complete a change of scope or of a technical dependency without its documentation.**
-- **The front page stays a front page.** The README says what the project is, shows it, maps its
-  architecture and links to the detail; longer material lives in `docs/`, whose index lists every page, and
-  every relative link and image path resolves. The repository's documentation rule names the pages and the
-  size limit.
+- **The front page stays a front page.** The README says what the project is, shows it, states its
+  architecture decisions and links to the detail; longer material lives in `docs/`, whose index lists
+  every page, and every relative link and image path resolves. The repository's documentation rule names
+  the pages and the size limit.
+- **Architecture is decisions, not files.** Five to eight bullets the tree cannot give — runtime and
+  deployment shape, storage, the load-bearing boundaries and their invariants, external limits, the
+  assumption with its error budget, exposure — each ending in the page that owns the detail. A layout map
+  stays at the top level, one line per entry and role rather than inventory; a per-file inventory lives
+  in `docs/` or the directory's own README, never on the front page.
+- **A documentation test checks paths and links, not front-page coverage.** It may assert that a
+  documented path exists and that every page in `docs/` is indexed; it may not require every module to be
+  named in the README, which spends the size limit on file names.
 
 <!-- .rules/core/04-review.md -->
 <!-- rule: review -->

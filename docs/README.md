@@ -38,6 +38,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | Page | What it fixes |
 | --- | --- |
 | [release.md](release.md) | Where the notes live (`docs/release-notes/<X.Y.Z>.md`), the rule that every merge into `develop` moves the patch digit (SCRUM-894), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [release-notes/0.1.14.md](release-notes/0.1.14.md) | The rule copy is at `v0.2.16`: a feedback report's tickets hang off it, the front page states its architecture decisions, and the Rules section names the tag the copy carries (SCRUM-905). |
 | [release-notes/0.1.13.md](release-notes/0.1.13.md) | The rules tool is generator 0.2.1, so the copy can take `v0.2.14` and above; the pinned ref stays at `v0.2.13` for this merge (SCRUM-903). |
 | [release-notes/0.1.12.md](release-notes/0.1.12.md) | The crew's choice of forecast model gets the manual check SCRUM-842 shipped without: the list, the explanation, the refusal that names the model, and where the choice reads afterwards (SCRUM-902). |
 | [release-notes/0.1.11.md](release-notes/0.1.11.md) | The rule copy is at `v0.2.13` instead of `v0.2.10`, and every rendered copy is refetched; `v0.2.14` and above wait for generator `0.2.1` (SCRUM-850). |

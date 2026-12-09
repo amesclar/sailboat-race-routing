@@ -12,9 +12,9 @@ over `scripts/rules.py`, then running `sync` for that tag; the tag vendored here
 
 | Page | Rule file | Rule | Characters |
 | --- | --- | --- | --- |
-| [core-git.md](core-git.md) | `.rules/core/01-git.md` | git | 5082 |
+| [core-git.md](core-git.md) | `.rules/core/01-git.md` | git | 5537 |
 | [core-tests.md](core-tests.md) | `.rules/core/02-tests.md` | tests | 2237 |
-| [core-docs.md](core-docs.md) | `.rules/core/03-docs.md` | docs | 1035 |
+| [core-docs.md](core-docs.md) | `.rules/core/03-docs.md` | docs | 1796 |
 | [core-review.md](core-review.md) | `.rules/core/04-review.md` | review | 2487 |
 | [core-release.md](core-release.md) | `.rules/core/05-release.md` | release | 2559 |
 | [stack-python-react.md](stack-python-react.md) | `.rules/stack.md` | stack | 55190 |
