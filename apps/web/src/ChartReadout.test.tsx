@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ChartReadout } from "./ChartReadout";
-import { chartReading, waveNotice } from "./chartConditions";
+import { chartReading, stepLine, waveNotice } from "./chartConditions";
+import { clock, weekdayDate } from "./format";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import { PRESET_UNITS } from "./settings";
 
@@ -19,6 +20,8 @@ describe("ChartReadout", () => {
       <ChartReadout
         reading={READING}
         at={AT}
+        start={AT}
+        step="Now"
         latitude={48.53}
         longitude={-122.95}
         place="Chart centre"
@@ -53,6 +56,8 @@ describe("ChartReadout", () => {
       <ChartReadout
         reading={READING}
         at={AT}
+        start={AT}
+        step="Now"
         latitude={48.53}
         longitude={-122.95}
         place="Chart centre"
@@ -76,6 +81,8 @@ describe("ChartReadout", () => {
       <ChartReadout
         reading={partial}
         at={AT}
+        start={AT}
+        step="Now"
         latitude={48.53}
         longitude={-122.95}
         place="Chart centre"
@@ -95,6 +102,8 @@ describe("ChartReadout", () => {
       <ChartReadout
         reading={null}
         at={AT}
+        start={AT}
+        step="Now"
         latitude={48.53}
         longitude={-122.95}
         place="Chart centre"
@@ -114,6 +123,8 @@ describe("ChartReadout", () => {
       <ChartReadout
         reading={null}
         at={AT}
+        start={AT}
+        step="Now"
         latitude={48.53}
         longitude={-122.95}
         place="Chart centre"
@@ -123,5 +134,68 @@ describe("ChartReadout", () => {
 
     expect(screen.getByTestId("readout-busy")).toHaveTextContent(/reading the conditions/i);
     expect(screen.queryByTestId("readout-error")).toBeNull();
+  });
+
+  // SCRUM-893: the panel says which step its hour comes from, and the hour it counts from.
+  it("says the step it shows and the hour it counts from, at Now", () => {
+    render(
+      <ChartReadout
+        reading={null}
+        at={AT}
+        start={AT}
+        step="Now"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        units={UNITS}
+      />,
+    );
+
+    expect(screen.getByTestId("readout-step")).toHaveTextContent(`Start ${clock(AT)} · now`);
+  });
+
+  it("names a later step on the same day without a date", () => {
+    // Built on the reader's own clock, so the two hours are two apart on whatever zone runs this.
+    const start = new Date(2026, 10, 7, 8, 0, 0).toISOString();
+    const at = new Date(2026, 10, 7, 10, 0, 0).toISOString();
+    render(
+      <ChartReadout
+        reading={null}
+        at={at}
+        start={start}
+        step="+2h"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        units={UNITS}
+      />,
+    );
+
+    expect(screen.getByTestId("readout-step")).toHaveTextContent(`Start ${clock(start)} · +2h`);
+    expect(screen.getByTestId("readout-step")).not.toHaveTextContent(/\d{4}/);
+  });
+
+  it("names the day when the shown hour falls on a later day", () => {
+    // An evening start and the furthest step: ten hours on is the next morning, in every zone.
+    const start = new Date(2026, 10, 7, 21, 0, 0).toISOString();
+    const later = new Date(new Date(start).getTime() + 10 * 3_600_000).toISOString();
+    const line = stepLine(later, start, "+10h");
+    render(
+      <ChartReadout
+        reading={null}
+        at={later}
+        start={start}
+        step="+10h"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        units={UNITS}
+      />,
+    );
+
+    expect(screen.getByTestId("readout-step")).toHaveTextContent(
+      `${weekdayDate(later)} · start ${clock(start)} · +10h`,
+    );
+    expect(line).toBe(`${weekdayDate(later)} · start ${clock(start)} · +10h`);
   });
 });

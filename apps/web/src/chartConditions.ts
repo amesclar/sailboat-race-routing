@@ -4,6 +4,7 @@
 // the numbers on the chart can be traced to a source a crew can look up.
 
 import type { ConditionsReport, Provenance } from "./api";
+import { clock, weekdayDate } from "./format";
 
 /** The time bar's steps, in hours from the hour the page opened. */
 export const CHART_STEPS = [
@@ -31,6 +32,29 @@ export function stepHour(base: Date, step: number): Date {
   start.setMinutes(0, 0, 0);
   const offset = CHART_STEPS[step]?.hours ?? 0;
   return new Date(start.getTime() + offset * HOUR_MS);
+}
+
+/** The day an hour falls on, in the reader's zone, as a value two hours can be compared by. */
+function dayKey(iso: string): string {
+  const at = new Date(iso);
+  return `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+}
+
+/**
+ * The line under the readout's title: which step was pressed and the hour it counts from
+ * (SCRUM-893). The start hour is the hour the page opened on, rounded down, so the line stays true
+ * while the page is left open and never says "now" twice.
+ *
+ * A shown hour on a later day starts with that day: `Tue 10 Dec · start 21:00 · +10h`. The date is
+ * under the title too, but a reader can miss it, and this is the line that explains the hour.
+ */
+export function stepLine(at: string, openedOn: string, step: string): string {
+  const start = `Start ${clock(openedOn)}`;
+  const pressed = step === CHART_STEPS[0].label ? "now" : step;
+  if (dayKey(at) === dayKey(openedOn)) {
+    return `${start} · ${pressed}`;
+  }
+  return `${weekdayDate(at)} · start ${clock(openedOn)} · ${pressed}`;
 }
 
 /** The start and end the API takes for a shown hour. */

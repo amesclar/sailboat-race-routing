@@ -8,6 +8,7 @@ import {
   coordinateLabel,
   directionLabel,
   provenanceLine,
+  stepLine,
 } from "./chartConditions";
 import { clock, dateOf } from "./format";
 import { type Units, formatDepth, formatSpeed } from "./units";
@@ -49,6 +50,8 @@ function Row({
 export function ChartReadout({
   reading,
   at,
+  start,
+  step,
   latitude,
   longitude,
   place,
@@ -61,6 +64,10 @@ export function ChartReadout({
   reading: ChartReading | null;
   /** The hour the time bar names, as an ISO timestamp. */
   at: string;
+  /** The hour the page opened on, rounded down: the step line counts from it (SCRUM-893). */
+  start: string;
+  /** The footer's pressed step, as its button reads it: `Now`, `+2h`. */
+  step: string;
   latitude: number;
   longitude: number;
   /** What the point is: the start mark when a course is drawn, the chart's centre otherwise. */
@@ -80,6 +87,10 @@ export function ChartReadout({
     >
       <div>
         <h2 className="m-0 text-sm font-bold">Conditions at {clock(at)}</h2>
+        {/* Which step the hour comes from, and the hour it counts from (SCRUM-893). */}
+        <p className="m-0 text-[0.68rem] text-muted" data-testid="readout-step">
+          {stepLine(at, start, step)}
+        </p>
         <p className="m-0 text-[0.68rem] text-muted" data-testid="readout-place">
           {place} · {coordinateLabel(latitude, longitude)} · {dateOf(at)}
         </p>

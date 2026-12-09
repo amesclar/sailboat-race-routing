@@ -243,9 +243,14 @@ shows failing; a machine with no connection can still draw the course with the c
    alert and **Try again** instead of the four rows: write down the sentence it shows.
 2. **The hour.** The title names the clock rounded down to the whole hour plus the step, not the time
    in the app bar: at 21:23, `Now` reads `Conditions at 21:00` and `+2h` reads `Conditions at 23:00`.
+   Under the title, one line says which step that hour comes from and the hour it counts from: at
+   `Now`, `Start 21:00 · now`; at `+2h`, `Start 21:00 · +2h`. Press every step in turn: each line
+   names the pressed button, and the start hour stays 21:00 — it is the hour the page opened on, not
+   the clock. On an evening start, `+10h` falls on the next day: read the day and date in front,
+   `Tue 10 Dec · start 21:00 · +10h`, and check the title's hour is the same hour the footer names.
    Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local, at the chart's
    centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
-   panel returns to the hour it opened in.
+   panel returns to the hour it opened in. (SCRUM-893)
 3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
    with its own fetch. Then open **Route planning**, press **Start from this course** (nothing stored
    is selected, so it starts from the shipped sample), press **Done**: the place becomes the start

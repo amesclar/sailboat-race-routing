@@ -12,6 +12,34 @@ export function dateOf(iso: string): string {
   return new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/**
+ * A day as a person says it: `Tue 10 Dec`, in the reader's zone.
+ *
+ * The words are the app's own rather than the browser locale's, because a line that said `Tue,
+ * Dec 10` in one browser and `Tue 10 Dec` in another would be a different line for the same hour
+ * (SCRUM-893).
+ */
+export function weekdayDate(iso: string): string {
+  const at = new Date(iso);
+  return `${WEEKDAYS[at.getDay()]} ${at.getDate()} ${MONTHS[at.getMonth()]}`;
+}
+
 /** Duration as a person reads it: `1 h 59 min`, or `42 min` under the hour. */
 export function elapsed(seconds: number): string {
   const total = Math.round(seconds / 60);
