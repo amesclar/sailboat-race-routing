@@ -33,8 +33,6 @@ ASSET = ROOT / "apps/api/app/data/depth_1km.bin.z"
 # The same cell the land grid uses (180° / 21,600 rows), so a depth cell and a land cell cover the
 # same water. The box is the recording's own, snapped outward to whole cells.
 CELL_DEG = 180.0 / 21_600
-# The day the recordings were fetched: one day for both, so the asset names one.
-RETRIEVED = "2026-12-08"
 # What every warning repeats, and the boxes it names after it.
 SOURCE = "NOAA ENC Depth_Area (DEPARE), 1 km cells, MLLW"
 
@@ -50,7 +48,7 @@ BIG_CELLS = 4
 
 @dataclass(frozen=True)
 class Recording:
-    """One recorded water: its file, the box it is built over, and the name a warning uses."""
+    """One recorded water: its file, the box it is built over, the name a warning uses, its day."""
 
     name: str
     file: str
@@ -58,6 +56,7 @@ class Recording:
     south: float
     cols: int
     rows: int
+    retrieved: str
 
 
 RECORDINGS = (
@@ -68,6 +67,7 @@ RECORDINGS = (
         south=37.75,
         cols=30,
         rows=18,
+        retrieved="2026-12-08",
     ),
     Recording(
         name="San Juan Islands",
@@ -76,6 +76,18 @@ RECORDINGS = (
         south=48.35,
         cols=78,
         rows=60,
+        retrieved="2026-12-08",
+    ),
+    # The water the Round Whidbey course is sailed on (SCRUM-914): Admiralty Inlet and Puget Sound,
+    # 66 x 72 cells over `-122.85, 47.85, -122.30, 48.45`.
+    Recording(
+        name="Admiralty Inlet and Puget Sound",
+        file="noaa-enc-admiralty-inlet-depth.geojson.gz",
+        west=-122.85,
+        south=47.85,
+        cols=66,
+        rows=72,
+        retrieved="2026-12-09",
     ),
 )
 
@@ -208,6 +220,7 @@ def build() -> bytes:
                 "cols": recording.cols,
                 "rows": recording.rows,
                 "offset": offset,
+                "retrieved": recording.retrieved,
             }
         )
         cells = cells_of(recording)
@@ -217,7 +230,9 @@ def build() -> bytes:
     header = {
         "boxes": boxes,
         "cell_deg": CELL_DEG,
-        "retrieved": RETRIEVED,
+        # The newest day any box was fetched: a reader that wants one day for the asset gets that
+        # one, and each box carries its own beside it.
+        "retrieved": max(recording.retrieved for recording in RECORDINGS),
         "source": f"{SOURCE}: {', '.join(recording.name for recording in RECORDINGS)}",
     }
     line = json.dumps(header, sort_keys=True, separators=(",", ":")).encode()

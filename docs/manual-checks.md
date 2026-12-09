@@ -435,7 +435,9 @@ a mark's name belongs to its modal now.
 - **How to get a recording** opens the three steps; **Copy the request** puts a sentence naming the
   race and the course's four bounds on the clipboard and says "Request copied." The page needs
   HTTPS or `localhost` for the clipboard, as any browser copy does.
-- `GET /v1/depth` with the bundled asset: `available: true`, two boxes, `retrieved_at 2026-12-08`.
+- `GET /v1/depth` with the bundled asset: `available: true`, three boxes, `retrieved_at 2026-12-09`,
+  and each box naming its own day (San Francisco Bay and the San Juan Islands 2026-12-08, Admiralty
+  Inlet and Puget Sound 2026-12-09).
   With `DEPTH_MASK_PATH` pointing at a missing file, `available: false` and no boxes, and the page
   says the grid could not be read.
 - A plan on the uncovered course still runs, and its warnings still say depth was not checked.

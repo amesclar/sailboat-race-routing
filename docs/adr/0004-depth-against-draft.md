@@ -84,7 +84,9 @@ water is still unrecorded a way out that is not "ask someone who reads the code"
   averaged into its neighbours; a band says "at least this deep", not how deep; and the datum is chart
   datum, so a rising tide can make a refused cell passable and a falling one the reverse. Tide-adjusted
   depth is out of scope, and the warnings say so by naming the source and the threshold.
-- Two boxes are recorded: San Francisco Bay and the San Juan Islands. Any other water plans as it
+- Three boxes are recorded: San Francisco Bay, the San Juan Islands, and Admiralty Inlet and Puget
+  Sound, the water the Round Whidbey course is sailed on (SCRUM-914). Each box carries its own day.
+  Any other water plans as it
   did, with the "not checked outside the grid" warning, and the page now shows the notice with the
   steps to ask for a recording (SCRUM-880) — a recording is a build and a pull request, not a code
   change.

@@ -97,7 +97,8 @@ does, rather than claiming clear water.
 Every admitted step is sampled against a **second** 1 km grid, on the same cells as the land grid,
 that holds the shallowest depth the recorded NOAA ENC depth areas give for a cell
 (`app/depth_mask.py`, `app/data/depth_1km.bin.z`, pinned by `DEPTH_SHA256`). The asset holds every
-recorded box — San Francisco Bay and the San Juan Islands — and a position is answered by the box
+recorded box — San Francisco Bay, the San Juan Islands, and Admiralty Inlet and Puget Sound — and a
+position is answered by the box
 that holds it. The mask holds
 depths and the boat supplies the rule: a cell is refused when its depth is below `draft_m × 3`
 (`DRAFT_FACTOR`), so one mask serves every boat and a draft change rebuilds nothing. The refusal
