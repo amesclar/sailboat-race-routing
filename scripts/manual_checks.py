@@ -3,10 +3,11 @@
 A manual tester copies a section of `docs/manual-checks.md` into the ticket they test from, then types
 a ``✅`` or a ``❌`` after every inspection criterion and deletes the one that did not happen. This
 script does the typing: it prints the section with both markers already after each criterion, so the
-tester only removes the wrong one.
+tester only removes the wrong one, and it opens the print with the start block every plan carries
+(SCRUM-899) — the commands to run and the traps to rule out — as written, with no markers.
 
     python scripts/manual_checks.py --list             # the section headings
-    python scripts/manual_checks.py SCRUM-830          # one section, markers prefilled
+    python scripts/manual_checks.py SCRUM-830          # one section, start block first, markers prefilled
     python scripts/manual_checks.py SCRUM-830 SCRUM-738
 
 A section is found by a case-insensitive substring of its `##` heading, and a substring that names
@@ -25,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs" / "manual-checks.md"
 MARKER = " ✅ / ❌"
+PREAMBLE = "Every test plan starts here"
 USAGE = "usage: python scripts/manual_checks.py [--list | SECTION ...]"
 
 HEADING = re.compile(r"^## (?P<title>\S.*)$")
@@ -134,14 +136,23 @@ def checklist(body: list[str]) -> list[str]:
     return out
 
 
-def render(section: Section) -> str:
-    """Return one section as the text a ticket takes: the heading, then the marked-up body."""
-    body = checklist(section.body)
+def _trim(body: list[str]) -> list[str]:
+    """Return the body without the blank lines it starts and ends with."""
     while body and not body[0].strip():
         body.pop(0)
     while body and not body[-1].strip():
         body.pop()
-    return "\n".join(["## " + section.title, "", *body])
+    return body
+
+
+def render(section: Section) -> str:
+    """Return one section as the text a ticket takes: the heading, then the marked-up body."""
+    return "\n".join(["## " + section.title, "", *_trim(checklist(section.body))])
+
+
+def render_plain(section: Section) -> str:
+    """Return one section as written: the heading, then the body, with no result markers."""
+    return "\n".join(["## " + section.title, "", *_trim(list(section.body))])
 
 
 def _titles(found: list[Section]) -> str:
@@ -165,7 +176,12 @@ def main(argv: list[str] | None = None, page: Path = PAGE) -> int:
     except LookupError as error:
         print(str(error), file=sys.stderr)
         return 2
-    print("\n\n".join(render(section) for section in picked))
+    blocks = [render(section) for section in picked]
+    # Every plan opens with the start block, as written: it is setup, not a criterion (SCRUM-899).
+    start = next((section for section in found if section.title.startswith(PREAMBLE)), None)
+    if start is not None and start not in picked:
+        blocks.insert(0, render_plain(start))
+    print("\n\n".join(blocks))
     return 0
 
 
