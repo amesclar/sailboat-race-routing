@@ -164,12 +164,14 @@ is `apps/web/node_modules/.install-stamp`, so a checkout installed before a depe
 itself instead of failing on the first CSS import with a message about a missing plugin (SCRUM-711).
 A tree that carries the stamp but has lost `@tailwindcss/postcss` is reinstalled as well, because a
 pruned install (`npm ci --omit=dev`) keeps the stamp a complete one wrote (SCRUM-831). `./dev up`
-checks 5173 and 8000 before it starts and names the process holding either port: a host `./dev web`
-left running answers on the container's port from its own tree, and the page that loads is that one
-(SCRUM-831).
+checks 5173 and 8000 before it starts and names what holds either port: a host `./dev web` left
+running answers on the container's port from its own tree, and the page that loads is that one
+(SCRUM-831). When the holder is this checkout's own container, it names the service and the container
+and says `./dev down` frees the port (SCRUM-897).
 
-`./dev logs` follows the development containers and `./dev down` stops what the repository
-started. Only `./dev stack` bakes the source into an image. The overlay it leaves out,
+`./dev logs` follows the development containers and `./dev down` stops every stack this repository
+started — the development `api` and `web-dev`, and the production-shaped `web` — because it loads both
+compose files. Only `./dev stack` bakes the source into an image. The overlay it leaves out,
 `compose.dev.yaml`, is loaded by name (`docker compose -f compose.yaml -f compose.dev.yaml`) rather
 than as `compose.override.yaml`, so a plain `docker compose up` and the CI smoke test still run what
 a release runs.

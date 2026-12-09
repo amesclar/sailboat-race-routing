@@ -29,11 +29,12 @@ was built from, while `./dev up` starts a new `api` and `web-dev` beside it. The
 current and behaves old, because the badge is read from `/health` (`apps/web/src/App.tsx`), and the
 local API answers that from the mounted checkout on every call (`apps/api/app/version.py`) — so the
 stamp names the repository, not the bundle the browser is running. `docker compose ps` names the
-container on each port; `./dev down` stops the production shape, and
-`docker compose -f compose.yaml -f compose.dev.yaml down` stops both.
+container on each port, and `./dev down` stops both stacks: it loads `compose.yaml` and
+`compose.dev.yaml`, so `web-dev` goes with the production-shaped `web` (SCRUM-897).
 
-`./dev up` checks 5173 and 8000 before it starts and names the process holding either one, so a host
-`./dev web` left running cannot quietly be the server you are looking at (SCRUM-831). A server that
+`./dev up` checks 5173 and 8000 before it starts and names what holds either one, so a host
+`./dev web` left running cannot quietly be the server you are looking at (SCRUM-831). A container
+from this checkout is named by its service, and `./dev down` frees the port (SCRUM-897). A server that
 started before `npm ci` keeps serving from the tree it resolved at start: restart it, or the install
 never reaches the page.
 
