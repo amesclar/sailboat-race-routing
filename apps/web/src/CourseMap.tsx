@@ -365,6 +365,9 @@ export function CourseMap({
   // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
   // says the tiles are coming until this is true.
   const [tilesDrawn, setTilesDrawn] = useState(false);
+  // A tile request that failed is not the same as tiles that arrived: MapLibre settles and reports
+  // idle either way, so the failure is what keeps the sentence on screen (SCRUM-907).
+  const [tilesFailed, setTilesFailed] = useState(false);
   // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
   // template of its own, so the chart asks for one and draws when it arrives.
   const [googleTile, setGoogleTile] = useState<string | null>(null);
@@ -455,7 +458,9 @@ export function CourseMap({
       canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     map.current = instance;
-    // `idle` is the map saying it has no work left, which on a cold load means the tiles are in.
+    // `idle` is the map saying it has no work left, which on a cold load means the tiles are in —
+    // unless a request failed first, in which case the water is blank and the notice stays.
+    instance.on("error", () => setTilesFailed(true));
     instance.once("idle", () => setTilesDrawn(true));
     // `?debug-map=1` names the map and keeps a short log of every fit decision (SCRUM-815).
     trace("mount", {
@@ -890,7 +895,9 @@ export function CourseMap({
       />
       {/* The tiles are the last thing to arrive on a cold load (SCRUM-890). A chart with no tiles to
           load has nothing to say. */}
-      {chart === "no_chart" ? null : <ChartTilesNotice drawn={tilesDrawn} />}
+      {chart === "no_chart" ? null : (
+        <ChartTilesNotice drawn={tilesDrawn} failed={tilesFailed} hasCourse={course.length > 0} />
+      )}
       <MapControls
         view={view}
         onZoomIn={() => map.current?.zoomIn()}

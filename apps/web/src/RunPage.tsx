@@ -1568,6 +1568,7 @@ export function RunPage({
             exporting={busy}
             onExport={(format) => void exportPlan(format)}
             onPrint={printPlan}
+            printsMap={chartPrintable(chart).printable}
           />
         ) : (
           <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">

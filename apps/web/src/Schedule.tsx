@@ -38,6 +38,7 @@ export function Schedule({
   onExport,
   exporting = false,
   onPrint,
+  printsMap = true,
 }: {
   plan: Plan;
   polar: PolarSet | null;
@@ -52,6 +53,11 @@ export function Schedule({
    * already is the copy, and in a test that only reads the table.
    */
   onPrint?: () => void;
+  /**
+   * Whether the printed sheet carries the chart's picture (SCRUM-872). A chart a licence lets the page
+   * display but not copy prints the tables alone, and the button says so instead of promising a map.
+   */
+  printsMap?: boolean;
 }) {
   const course = courseWarnings(plan);
 
@@ -177,7 +183,7 @@ export function Schedule({
             data-testid="print-plan"
             onClick={onPrint}
           >
-            Print the plan (map and tables)
+            {printsMap ? "Print the plan (map and tables)" : "Print the plan (tables)"}
           </button>
         ) : null}
       </div>

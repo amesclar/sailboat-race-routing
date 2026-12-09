@@ -719,6 +719,29 @@ Click a mark on the chart.
    writes a changed latitude.
 3. **The symbol key stays at the top**, under the heading.
 
+## SCRUM-907 — the water is never blank without a sentence
+
+Open the page on the paper chart, then turn the connection off and reload.
+
+1. **The line stays.** `Loading chart tiles…` stays over the water while the chart has not drawn. It
+   does not vanish on the first failed request.
+2. **It turns into the answer.** After about twenty seconds, or as soon as a tile request fails, it
+   says the tiles come from NOAA over the internet and to choose **No chart** in the chart picker.
+3. **With a course open**, the sentence says **No chart** draws the course without tiles.
+4. **With no course open**, it says **No chart** has nothing to draw until a course is open.
+5. **Online, it still goes** when the tiles arrive, and choosing **No chart** shows no line at all.
+
+## SCRUM-872 — the print button says what it carries
+
+Plan a leg, then open the schedule drawer.
+
+1. **On the paper chart.** The button reads `Print the plan (map and tables)`.
+2. **On Esri or Google.** The button reads `Print the plan (tables)` and it is **enabled**: the press
+   opens the print dialog and the sheet carries the tables, with one sentence where the picture would
+   be, naming the chart. Nothing of the licensed map is copied.
+3. **The sheet reads the same on both.** The plan, the schedule and the mark list print; the map
+   section either has the picture or the sentence.
+
 ## SCRUM-846 — the "already stored" question goes with the course
 
 Import a course the leg already holds, then delete that stored course from **Available courses**.
