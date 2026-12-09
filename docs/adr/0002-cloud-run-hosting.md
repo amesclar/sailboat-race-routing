@@ -20,8 +20,9 @@ SQLite file; nginx exists to give the browser one origin, and the fixtures servi
 no network. Meanwhile wind-map — the other project in the same account — runs on Cloud Run, and has
 no VM, no hostname and no certificate to copy.
 
-A Cloud Run service URL is `https://<service>-<hash>-uw.a.run.app`: unlisted, HTTPS, with a
-certificate Google issues and renews. It is exactly the access model ADR 0001 chose, without the
+A Cloud Run service URL is `https://<service>-<hash>-<region>.a.run.app` — `-uc` in `us-central1`,
+which is the region this decision names: unlisted, HTTPS, with a certificate Google issues and
+renews. It is exactly the access model ADR 0001 chose, without the
 registration step.
 
 ## Decision
@@ -58,7 +59,9 @@ registration step.
 - **A second writer is needed** — another instance, a background job, or a queue. SQLite with this
   shape cannot do it: Cloud SQL, or the `e2-micro` with a volume, is then the answer.
 - **The free tier stops covering the traffic.** vCPU-seconds run out long before requests do.
-- **A custom hostname becomes a requirement.** Cloud Run domain mappings do not list `us-west1`; the
-  answer would be a different region or a global load balancer in front.
+- **A custom hostname becomes a requirement.** Version 1 has none on purpose
+  ([deploy.md](../deploy.md)); the answer would be a load balancer in front of the service, or a
+  region whose domain mapping suits, and it is a decision this ADR has not taken. (Corrected
+  2026-12-09, SCRUM-685: this clause named `us-west1`, a region the service never ran in.)
 - **A solve outgrows the 900 s request timeout.** The route then becomes a job, not a request, and
   the shape here changes with it.
