@@ -126,9 +126,9 @@ way. A note that names both sides is ambiguous, so it sets none and the warning 
 note is never removed or rewritten: it stays the mark's comment as well.
 
 The constraint is stored, so the mark is a square with a P or S badge and a course saved from the
-chart keeps it. It does not yet change the route: `app/routing.py` ignores rounding sides, and
-[SCRUM-759](https://nehes.atlassian.net/browse/SCRUM-759) is where "leave to port" starts to steer,
-because a constraint that changes no route is decoration.
+chart keeps it. It also steers the route from
+[SCRUM-759](https://nehes.atlassian.net/browse/SCRUM-759): the plan passes a stated mark on that side
+rather than through it ([router.md](router.md)), so a "leave to port" in the file changes the line.
 
 ## What the import does (SCRUM-736)
 

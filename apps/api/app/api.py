@@ -1164,6 +1164,10 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
                 # The recorded depth grid with this boat's draft applied; a boat with no draft on
                 # file gets no grid, and the route says depth was not checked (SCRUM-845).
                 depth=depth_mask.load(get_settings().depth_mask_file, draft_m=boat.draft_m),
+                # The sides the course states, mark by mark: a mark the SI names a side for is
+                # rounded, not crossed, so the plan's line is one the route check can pass
+                # (SCRUM-759).
+                rounding=tuple(mark.rounding for mark in course.marks),
                 course_kind=course.kind,
                 conditions_note=note,
             )

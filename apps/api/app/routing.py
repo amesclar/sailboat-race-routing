@@ -17,7 +17,12 @@ What it deliberately does not do:
     dropped with it. What bounds the work is the horizon and the two caps, and each one is refused
     with its own limit named rather than by searching until it gives up.
   - **No sails.** The polar is read at its face value; a schedule with a sail per leg is SCRUM-644.
-  - **No restricted areas, no rounding sides, and land only as coarse as the grid.** A route here
+  - **Rounding sides, one mark at a time (SCRUM-759).** A confirmed mark whose rounding side the
+    course states is rounded rather than crossed: the leg before it and the leg after it end at a
+    point `ROUNDING_GAP_NM` off the mark, on the side that leaves the mark on the side asked for, so
+    both segments pass it that way. The route says which marks steered it, and a mark with no side
+    is not constrained — it is neither guessed nor silently reported as passed.
+  - **No restricted areas, and land only as coarse as the grid.** A route here
     is a geometric answer, and with a land grid handed over (the endpoints hand the bundled GLOBE
     1 km one) every step is sampled against it: a candidate that enters a cell it calls land is
     dropped before it joins the frontier, so the line goes round a headland rather than across it,
@@ -94,6 +99,12 @@ DEFAULT_MAX_EVALUATIONS = 3_000_000
 # the distance still to go: a boat that reaches the place later is behind there and has no better
 # water ahead, so it cannot win.
 DEFAULT_CELL_NM = 0.1
+
+# How far off a mark the route passes when the course says which side to leave it on: 0.02 NM,
+# about 37 m. The route check counts a pass inside 0.05 NM as rounding it, and a track through the
+# mark itself is neither side, so the line bends just far enough that the check agrees with the
+# route instead of finding it illegal (SCRUM-759).
+ROUNDING_GAP_NM = 0.02
 
 # The horizon a plan may look ahead. A leg is hours at a few knots; a search that promises a week is
 # a different question at a different cost, so `step_seconds × max_steps` is refused at the input
@@ -212,6 +223,22 @@ class Route:
     candidates: int
     refused: int
     warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Rounding:
+    """One mark the course gives a side for, and the point the route rounds it at.
+
+    The point is `ROUNDING_GAP_NM` from the mark, on the side that leaves the mark on the side the
+    course asks for, so the leg before it and the leg after it both pass it that way. It travels
+    with the answer so a saved run pins which marks steered it: a changed side is a different run
+    (SCRUM-759).
+    """
+
+    name: str
+    side: str
+    latitude: float
+    longitude: float
 
 
 @dataclass(frozen=True)
@@ -658,6 +685,9 @@ class RoutedCourse:
     candidates: int
     refused: int
     warnings: tuple[str, ...]
+    # The marks the course gave a side for, with the point each was rounded at: the run's pins carry
+    # them, so a saved answer says which instructions steered it (SCRUM-759).
+    roundings: tuple[Rounding, ...]
     # The same legs as the plan a fixed track returns, with each leg's solved line in its
     # points, so the plan's GPX, CSV and PDF take a routed schedule without a second shape.
     plan: Plan
@@ -679,6 +709,7 @@ def route_course(
     change_margin: float = CHANGE_MARGIN,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
+    rounding: Sequence[str | None] = (),
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> RoutedCourse:
@@ -694,6 +725,14 @@ def route_course(
 
     `land` and `depth` are handed to every leg unchanged, so one grid of each checks the whole
     course and the schedule cannot be part checked against one source and part against another.
+
+    `rounding` is the side the course gives for each mark, in the marks' order, or `None` where it
+    gives none. A mark between two others with `port` or `starboard` is not crossed: both legs that
+    meet it end `ROUNDING_GAP_NM` away, on that side, so the trace passes it the way the course asks
+    and the route check agrees. A mark with no side is not constrained and nothing is assumed about
+    it; when some marks are constrained and others are not, the route says which it could not check.
+    The first and last marks are not rounded — a route begins and ends on them — and a side stated
+    for either is reported rather than sailed (SCRUM-759).
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -701,6 +740,14 @@ def route_course(
         raise ValueError("the crossover table is empty; a leg cannot be given a sail")
     if not math.isfinite(change_margin) or not 0 <= change_margin < 1:
         raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
+    sides = tuple(rounding)
+    if sides and len(sides) != len(marks):
+        raise ValueError(
+            f"rounding has {len(sides)} entries for {len(marks)} marks; a side belongs to one mark"
+        )
+    sides = sides or (None,) * len(marks)
+    # The points the legs are solved between: each mark, or the point it is rounded at.
+    points, roundings = _rounding_points(marks, sides)
 
     labels = waypoint_labels([name for name, _, _ in marks])
     legs: list[RoutedLeg] = []
@@ -727,8 +774,8 @@ def route_course(
         derived = max(DEFAULT_MAX_STEPS, int(3.0 * expected_seconds / step_seconds) + 60)
         horizon = derived if max_steps == DEFAULT_MAX_STEPS else max_steps
         result = route(
-            previous,
-            following,
+            points[index - 1],
+            points[index],
             polar,
             field,
             starts_at=cursor,
@@ -824,6 +871,7 @@ def route_course(
         f"grid at {heading_step_deg:g}° heading steps; a finer grid is a different, more "
         "expensive answer"
     )
+    warnings.extend(_rounding_warnings(marks, sides, roundings))
     if conditions_note:
         warnings.append(conditions_note)
 
@@ -846,6 +894,7 @@ def route_course(
         candidates=sum(leg.candidates for leg in legs),
         refused=sum(leg.refused for leg in legs),
         warnings=tuple(warnings),
+        roundings=roundings,
         plan=plan,
     )
 
@@ -861,6 +910,7 @@ def route_plan(
     change_margin: float = CHANGE_MARGIN,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
+    rounding: Sequence[str | None] = (),
     course_kind: str = "verified",
     conditions_note: str | None = None,
 ) -> Plan:
@@ -880,6 +930,7 @@ def route_plan(
         change_margin=change_margin,
         land=land,
         depth=depth,
+        rounding=rounding,
         course_kind=course_kind,
         conditions_note=conditions_note,
     ).plan
@@ -905,6 +956,107 @@ def _first_land(
         if land.is_land(latitude, longitude):
             return latitude, longitude
     return None
+
+
+def _rounding_points(
+    marks: Sequence[tuple[str, float, float]], sides: Sequence[str | None]
+) -> tuple[tuple[tuple[str, float, float], ...], tuple[Rounding, ...]]:
+    """The point each leg is solved between, and the marks whose side moved it.
+
+    A mark the course gives a side for is passed on that side rather than through: the point is
+    `ROUNDING_GAP_NM` off the mark, square to the direction the boat travels as it goes by — the
+    bisector of the two legs that meet there — so both segments pass it the same way and the route
+    check's own cross product agrees. The first and last marks stay where they are: a route begins
+    and ends on them, and a side stated for either is reported rather than sailed.
+    """
+    points = list(marks)
+    roundings: list[Rounding] = []
+    for index in range(1, len(marks) - 1):
+        side = sides[index]
+        if side not in ("port", "starboard"):
+            continue
+        name = marks[index][0]
+        gate = _gate(marks[index - 1], marks[index], marks[index + 1], side)
+        points[index] = (name, gate[0], gate[1])
+        roundings.append(Rounding(name=name, side=side, latitude=gate[0], longitude=gate[1]))
+    return tuple(points), tuple(roundings)
+
+
+def _gate(
+    before: tuple[str, float, float],
+    mark: tuple[str, float, float],
+    after: tuple[str, float, float],
+    side: str,
+) -> LatLon:
+    """The point a mark is rounded at: `ROUNDING_GAP_NM` off it, on the side the boat passes it.
+
+    The direction the boat travels as it goes by is the bisector of the two legs that meet at the
+    mark; the point is placed square to it. For `port` the mark is left on the boat's left, so the
+    point sits to its right, and `starboard` is the other way. A course that runs dead straight
+    through the mark has no bisector, so the leg it arrives on is the direction.
+    """
+    east, north = _direction(before, mark)
+    out_east, out_north = _direction(mark, after)
+    course_east, course_north = east + out_east, north + out_north
+    length = math.hypot(course_east, course_north)
+    if length < 1e-6:
+        course_east, course_north = east, north
+    else:
+        course_east, course_north = course_east / length, course_north / length
+    # Square to the direction travelled, to the right of it: (north, -east).
+    right_east, right_north = course_north, -course_east
+    sign = 1.0 if side == "port" else -1.0
+    gap_east = sign * ROUNDING_GAP_NM * right_east
+    gap_north = sign * ROUNDING_GAP_NM * right_north
+    latitude = mark[1] + gap_north / 60.0
+    longitude = mark[2] + gap_east / (60.0 * math.cos(math.radians(mark[1])))
+    return latitude, longitude
+
+
+def _direction(
+    start: tuple[str, float, float], end: tuple[str, float, float]
+) -> tuple[float, float]:
+    """The unit vector a leg travels, in east and north, or zero when it does not move."""
+    north = end[1] - start[1]
+    east = (end[2] - start[2]) * math.cos(math.radians(start[1]))
+    length = math.hypot(east, north)
+    if length == 0:
+        return (0.0, 0.0)
+    return (east / length, north / length)
+
+
+def _rounding_warnings(
+    marks: Sequence[tuple[str, float, float]],
+    sides: Sequence[str | None],
+    roundings: tuple[Rounding, ...],
+) -> list[str]:
+    """What the route says about the marks whose side it was and was not given."""
+    messages = [
+        f"the rounding side on '{marks[index][0]}' is not sailed: a route begins and ends on the "
+        "mark it is planned from, so that mark's side is the route check's finding, not this "
+        "route's"
+        for index in (0, len(marks) - 1)
+        if index < len(marks) and sides[index] in ("port", "starboard")
+    ]
+    for rounding in roundings:
+        messages.append(
+            f"{rounding.name} must be left to {rounding.side}: the route rounds it "
+            f"{ROUNDING_GAP_NM:g} NM off the mark on that side, so the line passes it rather than "
+            "through it"
+        )
+    if roundings:
+        unstated = [
+            name
+            for (name, _, _), side in zip(marks, sides, strict=True)
+            if side not in ("port", "starboard")
+        ]
+        if unstated:
+            pronoun = "it" if len(unstated) == 1 else "them"
+            messages.append(
+                f"no rounding side is recorded for {', '.join(unstated)}, so the route was not "
+                f"checked against {pronoun}"
+            )
+    return messages
 
 
 @dataclass(frozen=True)

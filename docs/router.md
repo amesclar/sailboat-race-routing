@@ -129,12 +129,50 @@ what is missing.
 A boat with no draft on file gets no depth grid, and the route says water depth was not checked rather
 than picking a number. A grid that cannot be read says the same; `/health` names it as `missing`.
 
+## Rounding sides (SCRUM-759)
+
+A confirmed course records a side for most of its marks — "leave the green mark to port" — and the
+router no longer crosses a mark whose side is stated. The leg that ends there and the leg that starts
+there end at a point `ROUNDING_GAP_NM` (0.02 NM, about 37 m) off the mark, square to the direction the
+boat travels as it goes by, which is the bisector of the two legs that meet there; a course that runs
+dead straight through the mark has no bisector, so the leg it arrives on is the direction. The point
+sits on the side that leaves the mark on the side asked for — for `port` the mark is on the boat's
+left, so the line passes to its right — and both segments pass it the same way.
+
+The point is chosen so that the check agrees. `_rounding_findings` counts a mark as rounded when the
+route comes within `ROUNDING_RADIUS_NM` (0.05 NM) of it, and reads the side from the cross product of
+the segment that passes nearest: a track through the mark itself is neither side and is reported as
+`wrong_rounding_side` ("straight through it"). At 0.02 NM on the stated side, the check finds a pass,
+not a crossing. The gap is a constant rather than a setting for the reason the land grid is one: it is
+the check's radius that fixes it, and the two numbers must not drift apart.
+
+Three things follow, and a reader should not be surprised by any of them.
+
+- **A mark with no side is not constrained.** `null` and `none` leave the mark where it was and assume
+  nothing; when at least one mark is constrained, the route names the rest in the check's own words —
+  "no rounding side is recorded for …, so the route was not checked against them". A course with no
+  side at all says nothing, because nothing was claimed.
+- **The first and last marks are not rounded.** A route begins and ends on them, so a side stated for
+  either cannot be sailed: the route reports it in its warnings and leaves that finding to the check,
+  which is also why the start and finish lines stay with SCRUM-605.
+- **The line bends at the point, not the mark.** A leg's `points` therefore start and end a few tens of
+  metres from the marks they join, and the distance and duration carry that difference. The warning
+  says so per constrained mark: "… must be left to port: the route rounds it 0.02 NM off the mark on
+  that side, so the line passes it rather than through it".
+
+The marks that steered a route travel with the answer: `pins.route.roundings` names each one, its side
+and the point it was rounded at, so a saved run says which instructions it obeyed and a changed side is
+visibly a different run. Both the routed plan (`PlanIn.route`) and `POST /v1/legs/<leg>/routes` hand
+the course's sides to `route_course`, so the screen, the exports and the saved run cannot disagree about
+them.
+
 ## What is not here
 
 A shoal the boat cannot float on is now refused here, but only where the depth recording reaches
-(SCRUM-845); restricted areas, rounding sides and the start and finish lines are SCRUM-605's
-validation route, run on the route this one returns: a route that is fast and a route that is allowed are
-different questions. The routed schedule reaches the plan's GPX and CSV exports and the run page
+(SCRUM-845), and a stated rounding side steers the line (SCRUM-759). Restricted areas and the start
+and finish lines are SCRUM-605's validation route, run on the route this one returns: a route that is
+fast and a route that is allowed remain different questions, and the check is still what says whether
+the answer is legal. The routed schedule reaches the plan's GPX and CSV exports and the run page
 (SCRUM-665): `PlanIn.route` makes `/plans`, `/plans/gpx`, `/plans.csv` and `/plans.pdf` solve the legs
 rather than walk the marks, so the screen and the exports are one `Plan` built from one body — the
 solved line in each leg's `points`, the GPX drawing that line, and the `WP01..WPn` labels unchanged.
