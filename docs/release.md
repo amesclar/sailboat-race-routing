@@ -6,9 +6,9 @@ top bar, `/health`, the images and the tag all read it or derive from it.
 
 ## Notes and tags
 
-- **`docs/release-notes/<X.Y.Z>.md`** is where a release's notes live: one file per version, named for the
-  contents of `VERSION`, committed in the pull request that sets it. A release whose notes are missing
-  is not a release, and `./dev release` refuses to tag one.
+- **`docs/release-notes.md`** is where a release's notes live: one document, one `## <X.Y.Z>` section
+  per release, newest first, named for the contents of `VERSION` and written in the pull request that
+  sets it. A release whose section is missing is not a release, and `./dev release` refuses to tag one.
 - **The tag is `v<X.Y.Z>-<short sha>`** — `v0.1.0-2b0da1f`. The commit is part of the name because the
   stamp in the top bar and at `/health` is `<version>-<sha>`: the tag and the build's own identity are
   then the same string, and two builds of one version cannot share a tag. It is created on `master`
@@ -16,10 +16,11 @@ top bar, `/health`, the images and the tag all read it or derive from it.
 - **Every release's notes end with a `Review:` line** — `Review: 2026-12-06 — clean`, or `— follow-ups
   SCRUM-123` with every follow-up ticket opened before the tag. A minor release gets the deep review
   (`.rules/core/04-review.md`); the line is what makes that visible to whoever reads the notes.
-- **Every merge into `develop` moves the patch digit** (SCRUM-894). The pull request sets `VERSION`,
-  `apps/api/pyproject.toml` and `apps/web/package.json` one patch step above the `develop` it branched
-  from, and writes that version's notes, so the number in the top bar changes with every integrated
-  change and a screenshot names its merge without a hash. `0.0.0` was handed to nobody.
+- **An iteration is the release unit** (SCRUM-922, replacing the per-merge bump of SCRUM-894). The
+  last merge of an iteration sets `VERSION`, keeps `apps/api/pyproject.toml` and
+  `apps/web/package.json` in step, and writes that version's section. Merges before it bump nothing,
+  so the number in the top bar names the iteration a crew tests, and the hash beside it names the
+  exact build. `0.0.0` was handed to nobody.
 
 ## The first release: 0.1.0
 
@@ -31,18 +32,18 @@ sheet, the isochrone route saved as a run, and the build stamp with the feedback
 What `0.1.0` did not carry, because none of it existed at that cut: the routed course drawn back on
 the page, chart data for the land check, the plotter's own limits, and a deployed instance for the
 crew — a release ships an image, not a host ([deploy.md](deploy.md)). Each arrived in a later
-release, and [release-notes/](release-notes/) names the one that carried it.
+release, and [release-notes.md](release-notes.md) names the one that carried it.
 
 ## Cutting a release
 
 1. **A ticket** for the release, naming the `develop` slice it takes, because every change has one.
 2. **The `Review:` line in one pull request into `develop`**: the version and its notes arrived with
-   the merge that set them, so the pull request adds the release date and the `Review:` line to
-   `docs/release-notes/<X.Y.Z>.md`, with `./dev verify` green. Nothing bumps here.
+   the merge that set them, so the pull request adds the release date and the `Review:` line to that
+   version's section of `docs/release-notes.md`, with `./dev verify` green. Nothing bumps here.
 3. **The release merge**: merge `develop` into `master`. Nothing else lands on `master`.
 4. **The tag, on `master`, with a clean tree**: `./dev release`. It refuses a tree that is not on
    `master`, a tree with uncommitted changes (the tag's hash would stop being the build's stamp), a
-   `VERSION` still at `0.0.0`, a missing notes file, a notes file with no `Review:` line, and a tag
+   `VERSION` still at `0.0.0`, a missing section, a section with no `Review:` line, and a tag
    that already exists. Otherwise it creates `v<X.Y.Z>-<sha>` with the notes as the message, and
    prints the tag and the stamp the build will report.
 5. **Push the tag**: `git push origin v<X.Y.Z>-<sha>`. The repository has no registry, so the tag is
@@ -82,6 +83,6 @@ Review: YYYY-MM-DD — clean
 
 A section with nothing to say is dropped rather than left empty; the `Review:` line never is.
 
-**The notes are written when the version is set, not when it is tagged.** A merge's notes open with the
-build they belong to and say what the merge changed; the release pull request adds the `Released` line
-when it is cut.
+**The notes are written when the iteration's version is set, not when it is tagged.** A section opens
+with the build it belongs to and says what the iteration carries; the release pull request adds the
+`Released` line when it is cut.

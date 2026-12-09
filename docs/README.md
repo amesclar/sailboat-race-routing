@@ -37,25 +37,8 @@ tracker, which is the plan of record; this directory keeps only what the code is
 
 | Page | What it fixes |
 | --- | --- |
-| [release.md](release.md) | Where the notes live (`docs/release-notes/<X.Y.Z>.md`), the rule that every merge into `develop` moves the patch digit (SCRUM-894), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
-| [release-notes/0.1.17.md](release-notes/0.1.17.md) | The chart draws the line the router solved instead of a chord between the marks, and the time cursor's boat walks it (SCRUM-921). |
-| [release-notes/0.1.16.md](release-notes/0.1.16.md) | A six-mark, 4.79 nm course in recorded San Francisco Bay water, whose second leg crosses Alcatraz and a shoal, so the straight chords and the routed line can be compared in seconds (SCRUM-916). |
-| [release-notes/0.1.15.md](release-notes/0.1.15.md) | The planning modal's bar is pinned above the footer, so the three ticks and **Plan the leg** stay on screen; the body is the only part that scrolls (SCRUM-911). |
-| [release-notes/0.1.14.md](release-notes/0.1.14.md) | The rule copy is at `v0.2.16`: a feedback report's tickets hang off it, the front page states its architecture decisions, and the Rules section names the tag the copy carries (SCRUM-905). |
-| [release-notes/0.1.13.md](release-notes/0.1.13.md) | The rules tool is generator 0.2.1, so the copy can take `v0.2.14` and above; the pinned ref stays at `v0.2.13` for this merge (SCRUM-903). |
-| [release-notes/0.1.12.md](release-notes/0.1.12.md) | The crew's choice of forecast model gets the manual check SCRUM-842 shipped without: the list, the explanation, the refusal that names the model, and where the choice reads afterwards (SCRUM-902). |
-| [release-notes/0.1.11.md](release-notes/0.1.11.md) | The rule copy is at `v0.2.13` instead of `v0.2.10`, and every rendered copy is refetched; `v0.2.14` and above wait for generator `0.2.1` (SCRUM-850). |
-| [release-notes/0.1.10.md](release-notes/0.1.10.md) | Three manual checks name what the page has: the dial-size clause is gone, and the suggestion notice and **Plan the leg** have their places (SCRUM-852). |
-| [release-notes/0.1.9.md](release-notes/0.1.9.md) | `docs/release.md` puts its `0.1.0` paragraph in the past tense and stops saying the page posts plans rather than routes (SCRUM-689). |
-| [release-notes/0.1.8.md](release-notes/0.1.8.md) | The SI/NOR intake page says the capped API path shipped, because it did: the page reads the PDFs at `/api/v1/documents/extract` and the paste-in is the fallback (SCRUM-686). |
-| [release-notes/0.1.7.md](release-notes/0.1.7.md) | No page names a region the service does not run in: ADR 0002's URL suffix and its custom-hostname clause name `us-central1`, and the reason there is no hostname is that version 1 does not need one (SCRUM-685). |
-| [release-notes/0.1.6.md](release-notes/0.1.6.md) | Every manual test plan opens with one copy-paste start block — the commands, then the traps to rule out — printed ahead of the steps by `./dev checks` (SCRUM-899). |
-| [release-notes/0.1.5.md](release-notes/0.1.5.md) | No disabled control names a Done ticket: the model selector's title names the overlay control it waits on (SCRUM-740). |
-| [release-notes/0.1.4.md](release-notes/0.1.4.md) | A stated rounding side steers the isochrone route: a constrained mark is passed on the side the course asks for, the marks without a side are named, and the route check agrees (SCRUM-759). Under the rule that every merge moves the patch digit (SCRUM-894), with the notes of the four merges before it. |
-| [release-notes/0.1.3.md](release-notes/0.1.3.md) | The day 2 Round the County course joins the import fixtures at 14 marks and 11 keep-to-starboard, and the day 1 short-course mark stops claiming a side its table never gave (SCRUM-898). |
-| [release-notes/0.1.2.md](release-notes/0.1.2.md) | A GPX note that names a rounding side now sets it, so an imported course arrives with its "keep to starboard" marks constrained; the Round the County day 1 course joins the import fixtures (SCRUM-895). |
-| [release-notes/0.1.1.md](release-notes/0.1.1.md) | The version policy: every merge into `develop` moves the patch digit and brings its notes, so this merge is `0.1.1`, and a release tags the version `develop` carries (SCRUM-894). |
-| [release-notes/0.1.0.md](release-notes/0.1.0.md) | First release: chart shell, route planning modal and results drawer, fixed-track evaluator and isochrone router, nautical chart layers, weather glyphs, SI/NOR intake, validation, units preference, place library, polar import, build stamp — and the `VERSION` bump from `0.0.0` to `0.1.0` (SCRUM-715). |
+| [release.md](release.md) | Where the notes live (`docs/release-notes.md`, one section per release), the rule that the last merge of an iteration moves the version and writes that section (SCRUM-922), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [release-notes.md](release-notes.md) | The release notes, newest first: one section per release from `0.1.0` to the current iteration, each saying what a crew can do that it could not before. |
 
 ## Decisions of record
 
