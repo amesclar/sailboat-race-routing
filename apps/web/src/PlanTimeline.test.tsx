@@ -92,7 +92,8 @@ describe("PlanTimeline", () => {
 
     const slider = screen.getByTestId("time-cursor") as HTMLInputElement;
     expect(slider.min).toBe("0");
-    expect(slider.max).toBe("4600");
+    // The plan runs 4600 s; the slider lands on whole minutes, so its last stop is 4560 s.
+    expect(slider.max).toBe("4560");
     expect(slider.value).toBe("0");
     expect(screen.getByTestId("cursor-clock")).toHaveTextContent(
       clock("2026-11-07T10:00:00Z"),
@@ -134,13 +135,23 @@ describe("PlanTimeline", () => {
     expect(onChange).toHaveBeenCalledWith(600);
   });
 
-  it("stops the forward step at the finish", () => {
-    const onChange = show(4600);
+  it("stops the forward step at the finish, for a duration that is not whole minutes (SCRUM-876)", () => {
+    const onChange = show(4560);
 
+    // 4560 s is the last minute the slider can reach on a 4600 s plan, and the clock reads the
+    // arrival minute there, so it is the finish: forward is off, back steps ten minutes.
+    expect(screen.getByTestId("cursor-clock")).toHaveTextContent(clock("2026-11-07T11:16:00Z"));
     expect(screen.getByTestId("cursor-forward")).toBeDisabled();
     fireEvent.click(screen.getByTestId("cursor-back"));
 
-    expect(onChange).toHaveBeenCalledWith(4000);
+    expect(onChange).toHaveBeenCalledWith(3960);
+  });
+
+  it("treats a page that names the exact duration as the finish too", () => {
+    show(4600);
+
+    expect((screen.getByTestId("time-cursor") as HTMLInputElement).value).toBe("4560");
+    expect(screen.getByTestId("cursor-forward")).toBeDisabled();
   });
 
   it("shows the fetched wave series, walked to the cursor's minute", () => {

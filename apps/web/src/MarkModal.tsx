@@ -132,7 +132,8 @@ export function MarkModal({
 
         {/* The two fields a crew changes most sit straight under the name (SCRUM-912): the
             constraint decides the mark's shape and the router's leg, so it comes before the
-            position, which is usually only read. */}
+            comment. The position closes the form (SCRUM-847): it is read far more often than it is
+            typed, so it does not push the two editable fields apart. */}
         <label className="flex flex-col gap-1 text-muted">
           Course routing constraint
           <select
@@ -147,6 +148,17 @@ export function MarkModal({
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="flex flex-col gap-1 text-muted">
+          Comments (yours alone, not read by the planner)
+          <textarea
+            aria-label={`Comments for ${frame}`}
+            rows={3}
+            className="resize-y rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-ink"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
         </label>
 
         <div className="flex gap-2">
@@ -173,17 +185,6 @@ export function MarkModal({
             />
           </label>
         </div>
-
-        <label className="flex flex-col gap-1 text-muted">
-          Comments (yours alone, not read by the planner)
-          <textarea
-            aria-label={`Comments for ${frame}`}
-            rows={3}
-            className="resize-y rounded-[0.35rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-ink"
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </label>
 
         {problem === null ? null : (
           <p
