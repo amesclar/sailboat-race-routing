@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { constraintLabel, markRows, sailChanges } from "./printing";
+import { constraintLabel, markRows, printFileName, sailChanges } from "./printing";
 import { timelineOf } from "./timeline";
 import { sampleCourse, type Waypoint } from "./waypoints";
 
 const COURSE = sampleCourse();
+
+describe("the name a printed plan is saved under", () => {
+  it("is the course and the day it was printed", () => {
+    expect(printFileName("Round the County", new Date(2026, 11, 9))).toBe(
+      "Round the County 2026-12-09",
+    );
+  });
+
+  it("keeps a readable name when the course has none or has a file's own characters", () => {
+    expect(printFileName("  ", new Date(2026, 0, 5))).toBe("plan 2026-01-05");
+    expect(printFileName("SI/NOR: day one", new Date(2026, 0, 5))).toBe(
+      "SI-NOR- day one 2026-01-05",
+    );
+  });
+});
 
 const PLAN = {
   course_kind: "verified",

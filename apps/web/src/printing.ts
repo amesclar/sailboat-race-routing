@@ -38,6 +38,23 @@ export type ChartPicture = {
   sails: PictureSail[];
 };
 
+/**
+ * The name a printed plan is saved under: the course as the plan names it, then the day it was
+ * printed (SCRUM-869). A browser names a saved PDF after the page's title, so this is the title for
+ * as long as the print dialog is up.
+ *
+ * The words are kept as typed, because a person reads this name in a folder; only the characters a
+ * file system refuses become a dash. A course with no name prints as `plan` rather than as a date
+ * alone.
+ */
+export function printFileName(course: string, at: Date = new Date()): string {
+  const name = course.trim().replace(/[\\/:*?"<>|]+/g, "-") || "plan";
+  const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(
+    at.getDate(),
+  ).padStart(2, "0")}`;
+  return `${name} ${day}`;
+}
+
 /** A chart that can hand the page its picture, or nothing when it has not drawn yet. */
 export type CaptureChart = () => ChartPicture | null;
 
