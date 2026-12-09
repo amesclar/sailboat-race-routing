@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Invented for SCRUM-916">
+  <metadata>
+    <name>Invented short course, San Francisco Bay</name>
+    <desc>NOT a real recording and not a real race. Written for SCRUM-916 so that a route check and a land or shoal finding can be tested in seconds, instead of on the 63.6 nm Round Whidbey course. Six marks, all in water the depth grid records, with the second leg drawn straight across Alcatraz and across a charted shoal, so the straight chords and the routed line can be compared in one sitting. The file states no rounding side, because a GPX states none: set it on a mark in the chart's mark modal.</desc>
+  </metadata>
+  <rte>
+    <name>Small rounding course</name>
+    <rtept lat="37.821000" lon="-122.448000">
+      <name>Start</name>
+      <desc>start line, west end</desc>
+    </rtept>
+    <rtept lat="37.827000" lon="-122.440000">
+      <name>Alcatraz West</name>
+      <desc>leave the island to starboard</desc>
+    </rtept>
+    <rtept lat="37.827000" lon="-122.405000">
+      <name>Alcatraz East</name>
+      <desc>leave the island to port</desc>
+    </rtept>
+    <rtept lat="37.840000" lon="-122.405000">
+      <name>North Bay</name>
+    </rtept>
+    <rtept lat="37.840000" lon="-122.430000">
+      <name>West Mark</name>
+    </rtept>
+    <rtept lat="37.834000" lon="-122.438000">
+      <name>Finish</name>
+      <desc>finish line, east end</desc>
+    </rtept>
+  </rte>
+</gpx>

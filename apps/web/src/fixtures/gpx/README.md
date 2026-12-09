@@ -15,10 +15,11 @@ competitors. The decision they support is [docs/gpx-import.md](../../../../../do
 | `plotter-track-multi-segment.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A `<trk>` with two `<trkseg>`s, elevation and timestamps on every point, a comment, a non-ASCII name, and one position written twice. |
 | `marks-only-wpt.gpx` | **Invented** for SCRUM-747, modelled on the shape a NOR mark list takes when only the marks are exported. Not a recording of any race. | Waypoints and nothing else, with the rounding instructions in `<cmt>` and one in `<desc>`. |
 | `empty-track.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A well-formed GPX with no course in it, which is what a device writes when the log never started. |
+| `small-rounding-course.gpx` | **Invented** for SCRUM-916. Not a recording of any race. | Six marks over 4.79 nm in San Francisco Bay water the depth grid records, with the second leg drawn straight across Alcatraz and a charted shoal, so the straight chords and the routed line can be compared in one sitting. The file states no rounding side, because a GPX states none. |
 
 The crew's own file and this repository's own output are real. The two Round the County courses are
 built from tables the owner supplied, so they are neither exports nor an organiser's published
-document. The three invented files exist because a second real track log was not available; they carry "NOT a
+document. The four invented files exist because a second real track log was not available; they carry "NOT a
 real recording" in their own descriptions so a reader of the file cannot mistake one. No licence
 beyond that is claimed for any of them.
 
@@ -33,6 +34,7 @@ beyond that is claimed for any of them.
 | `plotter-track-multi-segment.gpx` | `ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95` |
 | `marks-only-wpt.gpx` | `46145aced0caebeebb35ffc4c2d8af184e2070ef81ca1139c101b59130c3093c` |
 | `empty-track.gpx` | `da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb` |
+| `small-rounding-course.gpx` | `2fdc0af9b580a0a63020f1ee18d659b52315e7d58f52b6b1620f0b31fbe32bb2` |
 
 Check them from the repository root with:
 
@@ -45,6 +47,7 @@ c931da164a2f3689bc5a4216093ea88a0701a07bff0da4587c280102294141d8  planner-export
 ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95  plotter-track-multi-segment.gpx
 46145aced0caebeebb35ffc4c2d8af184e2070ef81ca1139c101b59130c3093c  marks-only-wpt.gpx
 da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb  empty-track.gpx
+2fdc0af9b580a0a63020f1ee18d659b52315e7d58f52b6b1620f0b31fbe32bb2  small-rounding-course.gpx
 SUMS
 ```
 
@@ -62,3 +65,4 @@ waypoints, then track; consecutive points within 3 m collapsed).
 | `plotter-track-multi-segment.gpx` | `<trk>`, 2 segments | 12 | 11 | 2 |
 | `marks-only-wpt.gpx` | `<wpt>` | 5 | 5 | 3 |
 | `empty-track.gpx` | none | 0 | 0 | 0 |
+| `small-rounding-course.gpx` | `<rte>` | 6 | 6 | 4 |
