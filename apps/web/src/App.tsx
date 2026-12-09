@@ -380,6 +380,9 @@ export default function App() {
         onPlanned={showResults}
         drawerOpen={drawerOpen}
         shownAt={shownAt}
+        // The readout says which step its hour comes from, and the hour it counts from (SCRUM-893).
+        stepLabel={CHART_STEPS[shownStep].label}
+        openedHour={stepHour(openedAt, 0).toISOString()}
         onCloseDrawer={() => setDrawerOpen(false)}
       >
         <PolarView units={settings.units} />

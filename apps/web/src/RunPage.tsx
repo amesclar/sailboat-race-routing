@@ -128,6 +128,10 @@ export function RunPage({
   overlays = DEFAULT_OVERLAYS,
   // The hour the shell's time bar names (SCRUM-738). A bare render reads the hour it opened in.
   shownAt,
+  // Which step the shell pressed and the hour it counts from, so the readout can say both
+  // (SCRUM-893). A bare render pressed Now on the hour it opened in.
+  stepLabel = "Now",
+  openedHour,
   onCloseDrawer = () => undefined,
   children,
 }: {
@@ -144,6 +148,10 @@ export function RunPage({
   overlays?: readonly ChartOverlayId[];
   /** The hour the time bar shows, as an ISO timestamp; the readout's place and window follow it. */
   shownAt?: string;
+  /** The footer's pressed step, as its button reads it: `Now`, `+2h`. */
+  stepLabel?: string;
+  /** The hour the page opened on, rounded down: the readout's step line counts from it. */
+  openedHour?: string;
   onCloseDrawer?: () => void;
   /** Panels the page renders but does not own — the boat's polar view. */
   children?: ReactNode;
@@ -974,6 +982,8 @@ export function RunPage({
       <ChartReadout
         reading={chartReadingNow}
         at={hour}
+        start={openedHour ?? openedAt}
+        step={stepLabel}
         latitude={placeLatitude}
         longitude={placeLongitude}
         place={placeName}
