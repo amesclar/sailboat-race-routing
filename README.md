@@ -65,7 +65,7 @@ live in epic
   self-intersection, the antimeridian and a spatial index belong with the chart adapters
   ([docs/router.md](docs/router.md)).
 - The official course, the crew-verified course and the optimised route are separate objects, and
-  the optimised one never overwrites the other two.
+  the optimised one never overwrites the other two ([docs/router.md](docs/router.md)).
 - Free and public met-ocean data only, and the code that parses it is pinned rather than copied:
   `weather-core` lives in [wind-map](https://github.com/amesclar/wind-map) and this planner consumes a
   tag in `apps/api/pyproject.toml` and `uv.lock`; the package owns transport and parsing, the planner
@@ -74,7 +74,8 @@ live in epic
 - No accounts: an unlisted URL, per-address rate limits and a daily run cap
   (`PLAN_REQUESTS_PER_MINUTE`, `PLAN_RUNS_PER_DAY`, `PLAN_MAX_MARKS`, each refusal naming its
   setting). The chart tile route has its own per-address minute
-  (`CHART_TILE_REQUESTS_PER_MINUTE`), so a map settling cannot spend the planning budget.
+  (`CHART_TILE_REQUESTS_PER_MINUTE`), so a map settling cannot spend the planning budget
+  ([docs/deploy.md](docs/deploy.md)).
 
 Where the conditions come from, and what they cannot see, is on
 [`docs/weather-sources.md`](docs/weather-sources.md); [`docs/backup.md`](docs/backup.md) is the
@@ -236,7 +237,7 @@ required status on `develop` and `master`.
 ## Rules
 
 This repository follows the shared rules at [amesclar/ai-rules](https://github.com/amesclar/ai-rules),
-pinned at v0.2.4 and vendored under `.rules/`. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+pinned at v0.2.16 and vendored under `.rules/`. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
 `.kiro/steering/00-project-rules.md` and `.freebuff/rules.md` are generated: change `.rules/` and run
 `python3 scripts/rules.py render`, never edit the generated files by hand.
 
