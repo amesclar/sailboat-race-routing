@@ -44,7 +44,10 @@ function MarkSymbol({
 }) {
   return (
     <span
-      className={`inline-flex h-5 w-5 items-center justify-center border-2 border-black bg-white text-[0.45rem] font-bold ${SHAPES[shape]}`}
+      className={`inline-flex h-5 w-5 items-center justify-center border-2 border-black bg-white text-[0.45rem] font-bold ring-2 ring-white ${SHAPES[shape]}`}
+      data-testid={`print-mark-${frame}`}
+      data-shape={shape}
+      data-side={side === "" ? "none" : side}
     >
       <span className={shape === "diamond" ? "-rotate-45" : undefined}>
         {sidePlacement(side) === "left" ? <sup>{side}</sup> : null}
@@ -182,12 +185,19 @@ export function PlanPrint({
               />
               {drawn.glyphs.map((glyph, index) => (
                 <span
-                  className="absolute -translate-x-1/2 -translate-y-1/2 [&>svg]:h-6 [&>svg]:w-6"
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
                   key={`glyph-${index}`}
                   style={{ left: `${glyph.x * 100}%`, top: `${glyph.y * 100}%` }}
-                  // The glyph is the chart's own SVG: the same drawing wherever it appears.
-                  dangerouslySetInnerHTML={{ __html: glyph.svg }}
-                />
+                >
+                  {/* Every glyph is sampled at a mark, so the glyph is lifted off the mark's own
+                      spot: its current chevrons and wind barb used to sit on the symbol and read as
+                      part of it (SCRUM-909). */}
+                  <span
+                    className="relative top-[-0.8rem] left-[0.8rem] block [&>svg]:h-6 [&>svg]:w-6"
+                    // The glyph is the chart's own SVG: the same drawing wherever it appears.
+                    dangerouslySetInnerHTML={{ __html: glyph.svg }}
+                  />
+                </span>
               ))}
               {drawn.sails.map((sail, index) => (
                 <span

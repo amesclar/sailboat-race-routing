@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { Plan, PolarSet } from "./api";
 import { clock, elapsed } from "./format";
 import type { ChartPicture } from "./printing";
+import { markSymbol } from "./markSymbol";
 import { PlanPrint } from "./PlanPrint";
 import { DEFAULT_SETTINGS } from "./settings";
 import { instantOf, timelineOf } from "./timeline";
-import { type Waypoint } from "./waypoints";
+import { labels, type Waypoint } from "./waypoints";
 
 const COURSE: Waypoint[] = [
   { name: "Start", latitude: 47.28, longitude: -122.44, rounding: "port" },
@@ -77,15 +78,29 @@ const POLAR: PolarSet = {
 
 const READINGS = timelineOf(PLAN, COURSE);
 
+// The chart hands the print each mark's symbol, so the fixture asks the same function the chart
+// asks: a change to one shape cannot leave this test behind (SCRUM-909).
+const POINTS = [
+  { x: 0.1, y: 0.2 },
+  { x: 0.5, y: 0.4 },
+  { x: 0.9, y: 0.8 },
+];
+
 const PICTURE: ChartPicture = {
   image: "data:image/png;base64,AAAA",
   width: 800,
   height: 600,
-  marks: [
-    { x: 0.1, y: 0.2, frame: "WP01", name: "Start", shape: "square", tone: "port", side: "P" },
-    { x: 0.5, y: 0.4, frame: "WP02", name: "Peapod Rocks", shape: "diamond", tone: "comment", side: "" },
-    { x: 0.9, y: 0.8, frame: "WP03", name: "Finish", shape: "circle", tone: "plain", side: "" },
-  ],
+  marks: COURSE.map((waypoint, index) => {
+    const symbol = markSymbol(waypoint);
+    return {
+      ...POINTS[index],
+      frame: labels(COURSE.length)[index],
+      name: waypoint.name,
+      shape: symbol.shape,
+      tone: symbol.tone,
+      side: symbol.side,
+    };
+  }),
   glyphs: [
     {
       x: 0.4,
@@ -171,6 +186,20 @@ describe("PlanPrint", () => {
     expect(container.querySelectorAll("svg")).toHaveLength(1);
     expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/© NOAA Office of Coast Survey/);
     expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/Not for navigation/);
+  });
+
+  it("draws each mark in the shape and side its own symbol gives it (SCRUM-909)", () => {
+    show();
+
+    const picture = screen.getByTestId("print-picture");
+    // Start is kept to port: a diamond with P. Peapod Rocks carries a note: a square.
+    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-shape", "diamond");
+    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-side", "P");
+    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-shape", "square");
+    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-side", "none");
+    // Finish is plain: a circle, no letter.
+    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-shape", "circle");
+    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-side", "none");
   });
 
   it("lists the sail change once, with the leg it starts", () => {

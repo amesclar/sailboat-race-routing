@@ -670,6 +670,18 @@ posted series. Open the schedule drawer and make it narrow.
 What the eyes settle is the wrap at a narrow drawer. The text itself is asserted by
 `apps/web/src/Schedule.test.tsx`; the layout is not, because jsdom has none.
 
+## SCRUM-909 — the printed plan draws the chart's own symbols
+
+Plan a course with four marks: one plain, one kept to port, one kept to starboard and one with a
+comment. Print the plan (`Print` in the export row) and put the paper beside the screen.
+
+1. **The same shapes.** The plain mark is a circle on both, a kept-to mark is a diamond with P or S on
+   both, and the commented mark is a square on both. No chevron stands where a mark should be.
+2. **The weather glyph is off the mark.** Each wind barb and current chevron sits up and to the right
+   of its mark, not on top of it, so the mark's outline and letter are readable.
+3. **A mark reads over the chart.** Where a glyph or a chart line runs behind a mark, a thin white
+   ring keeps the mark's black outline clean.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
