@@ -709,6 +709,17 @@ drag the time slider to its far right end.
 4. **The thumb ends at the right.** The slider's thumb sits at the far right and does not stop short
    of it.
 
+## SCRUM-846 — the "already stored" question goes with the course
+
+Import a course the leg already holds, then delete that stored course from **Available courses**.
+
+1. **The question goes.** `This course is already stored` disappears with the course it named. No
+   stale `Delete it` or `Use the stored course` buttons stay on screen.
+2. **The same file imports.** Upload the same `.gpx` again: it is stored without a question, because
+   nothing with those marks is stored any more.
+3. **A different course's question stays.** Import a duplicate of another stored course and delete a
+   third one: the question about the first is still there.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

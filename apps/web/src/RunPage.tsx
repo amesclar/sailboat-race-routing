@@ -478,6 +478,12 @@ export function RunPage({
     if (stored.id === selectedCourseId) {
       setSelectedCourseId(null);
     }
+    // A question about a course that has just been deleted has no answer that means anything: the
+    // "already stored" message used to stay up after the course went, over a file that now imports
+    // cleanly (SCRUM-846).
+    setDuplicate((asked) =>
+      asked !== null && asked.stored.id === stored.id ? null : asked,
+    );
   };
 
   /** A typed number is no longer the fetched one, so the provenance goes with the edit. */
