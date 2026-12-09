@@ -302,7 +302,9 @@ shows failing; a machine with no connection can still draw the course with the c
    **Weather glyphs** box at the top left, the attribution at the bottom right, or the plan timeline
    at the bottom left. The timeline needs a plan; if you have none, tick this part once one exists.
 7. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
-   titles name SCRUM-709 and SCRUM-842 — no control cites a ticket that is already Done.
+   titles name SCRUM-709 or the place search's SCRUM-737, and no control cites a ticket that is
+   already Done: the model selector waits on the overlay control, and the plan's model is chosen on
+   the **Start** card instead. (SCRUM-740)
 
 ## SCRUM-892 — the planning modal's one column
 
