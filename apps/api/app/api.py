@@ -67,7 +67,7 @@ from app.polars import (
     parse_grid,
     parse_workbook,
 )
-from app.routing import HeldField, SeriesField, route_plan, shortest_step_seconds
+from app.routing import HeldField, PlaceField, SeriesField, route_plan, shortest_step_seconds
 from app.schemas import (
     BoatIn,
     BoatOut,
@@ -132,6 +132,7 @@ from app.weather import (
     ConditionsSeries,
     ConditionsService,
     CurrentSample,
+    PlaceCurrent,
     Provenance,
     WindSample,
     conditions_series,
@@ -1201,18 +1202,32 @@ def _plan_window(
 
 
 def _sampled_conditions(
-    payload: PlanIn, marks: list[tuple[str, float, float]], service: ConditionsService | None
-) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn]:
+    payload: PlanIn,
+    marks: list[tuple[str, float, float]],
+    service: ConditionsService | None,
+    draft_m: float | None = None,
+) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn, PlaceCurrent | None]:
     """Read the wind and current the plan walks, when the request carried none (SCRUM-891).
 
     The window is sized from the course and asked at the first mark, which is where the boat is when
-    the clock starts. A source that cannot answer raises here, and the route turns it into the 422
-    or the 503 the conditions route gives for the same sentence.
+    the clock starts. Every mark travels with the request as a place the current must answer at, so
+    one plan fetches the stations near all of them and each leg reads its own pass (SCRUM-958). A
+    source that cannot answer raises here, and the route turns it into the 422 or the 503 the
+    conditions route gives for the same sentence.
     """
     if service is None:
         raise ConditionsError("this API has no weather source, so it cannot read the plan's wind")
     start, end = _plan_window(payload.starts_at, marks)
-    report = service.report(marks[0][1], marks[0][2], start, end, "auto", model=payload.model)
+    report = service.report(
+        marks[0][1],
+        marks[0][2],
+        start,
+        end,
+        "auto",
+        model=payload.model,
+        points=[(mark[1], mark[2]) for mark in marks],
+        draft_m=draft_m,
+    )
     series = conditions_series(
         [
             WindSample(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
@@ -1240,7 +1255,7 @@ def _sampled_conditions(
         detail=f"{provenance.detail}; current from {', '.join(report.current.stations)}",
         model=payload.model,
     )
-    return series, reading, source
+    return series, reading, source, report.current.places
 
 
 def _conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) -> str | None:
@@ -1319,12 +1334,17 @@ def _plan_for(
     conditions: Conditions | ConditionsSeries
     reading: ConditionsIn
     source: ConditionsSourceIn | None
+    # The current as a field, when this plan fetched its own conditions (SCRUM-958).
+    places: PlaceCurrent | None = None
     per_leg: bool
     try:
         if payload.conditions is None and posted is None:
             # No wind travelled with the request (SCRUM-891): the API reads the series itself, so
             # the screen, the GPX, the CSV and the sheet all walk the hours one source answered.
-            conditions, reading, source = _sampled_conditions(payload, marks, service)
+            # The current comes back as a field too, so each mark reads its own pass (SCRUM-958).
+            conditions, reading, source, places = _sampled_conditions(
+                payload, marks, service, boat.draft_m
+            )
             per_leg = True
         else:
             if payload.conditions is None:
@@ -1353,6 +1373,8 @@ def _plan_for(
                 table,
                 HeldField(conditions)
                 if isinstance(conditions, Conditions)
+                else PlaceField(conditions, places)
+                if places is not None
                 else SeriesField(conditions),
                 rules,
                 starts_at=payload.starts_at,

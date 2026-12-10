@@ -112,9 +112,12 @@ Three promises, not details:
   frontier a wavefront instead of a filled disc; a 48 h horizon, the step horizon and the candidate
   budget are refused with their limit named, and a 20 NM leg solves in the measured seconds the
   tests hold.
-- **The field is held over the course.** `HeldField` is one reading everywhere; `SeriesField` samples
-  a fetched forecast in time but not in place, and both say which they are, in `field` and in the
-  warnings. No gridded wind or current product is built yet.
+- **The field is held over the course, except the current.** `HeldField` is one reading everywhere;
+  `SeriesField` samples a fetched forecast in time but not in place; `PlaceField` samples the current
+  by place as well, blending the CO-OPS prediction stations within 20 nm of each point at the bin
+  nearest the boat's draft (SCRUM-958), and holds the wind, because no gridded wind product is
+  built. Each says which it is, in `field` and in the warnings, and a point no station reaches is
+  named rather than given a vector from somewhere else.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
 to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan per leg

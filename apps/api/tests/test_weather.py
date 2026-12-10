@@ -210,7 +210,7 @@ def test_the_current_parser_is_an_adapter_over_the_shared_one(
     monkeypatch.setattr(weather, "core_parse_currents", shared)
     payload: object = {"current_predictions": {"cp": []}}
     samples = weather.parse_currents(payload, CURRENT_STATIONS[0])
-    assert calls == [(payload, "PUG1703")]
+    assert calls == [(payload, CURRENT_STATIONS[0].id)]
     assert samples == (CurrentSample(at=core.time, set_deg=10.0, drift_knots=1.5),)
 
 
@@ -574,11 +574,91 @@ def test_no_current_station_in_range_is_refused() -> None:
         ConditionsService(source, clock=lambda: AFTER).report(40.0, -40.0, START, END)
 
 
+def _nearest_station(latitude: float, longitude: float) -> weather.Station:
+    """The station this point is planned from, which is the one a skip has to name."""
+    return min(CURRENT_STATIONS, key=lambda station: weather._nearest(station, latitude, longitude))
+
+
 def test_a_station_that_does_not_answer_is_skipped_with_a_warning() -> None:
-    source = FakeSource(current_errors=(CURRENT_STATIONS[0].id,))
+    nearest = _nearest_station(48.46101, -122.95203)
+    source = FakeSource(current_errors=(nearest.id,))
     report = ConditionsService(source, clock=lambda: AFTER).report(48.46101, -122.95203, START, END)
     assert len(report.current.stations) == 1
     assert any("was skipped" in warning for warning in report.warnings)
+
+
+def test_the_current_field_answers_by_place_and_none_outside_the_stations() -> None:
+    """SCRUM-958: a point reads the stations near it, not one blend for the whole course."""
+    sample = CurrentSample(at=START, set_deg=90.0, drift_knots=2.0)
+    wasp = weather.Station("PUG1721", "Wasp Passage narrows", 48.59247, -122.98957, 17)
+    deception = weather.Station("PUG1701", "Deception Pass", 48.40619, -122.64312, 34)
+    field = weather.PlaceCurrent(places=((wasp, (sample,)), (deception, (sample,))), radius_nm=20.0)
+
+    at_wasp = field.at(48.59247, -122.98957, START)
+    assert at_wasp is not None
+    assert at_wasp.set_deg == pytest.approx(90.0)
+    assert at_wasp.drift_knots == pytest.approx(2.0)
+    assert [station.name for _, station, _ in field.near(48.59247, -122.98957)] == [
+        "Wasp Passage narrows",
+        "Deception Pass",
+    ]
+    # Halfway between the two, both answer; 13 nm apart, so each still holds some weight.
+    between = field.at(48.49933, -122.816345, START)
+    assert between is not None and between.set_deg == pytest.approx(90.0, abs=1.0)
+    assert field.at(40.0, -40.0, START) is None
+    assert "blended as vectors" in field.describe()
+
+
+def test_the_nearer_station_outweighs_the_farther_one() -> None:
+    """Distance is the weight: a station at the point is not one of two equal votes."""
+    north = CurrentSample(at=START, set_deg=0.0, drift_knots=2.0)
+    east = CurrentSample(at=START, set_deg=90.0, drift_knots=2.0)
+    near = weather.Station("NEAR", "near", 48.50, -122.95, 1)
+    far = weather.Station("FAR", "far", 48.60, -122.95, 1)
+    field = weather.PlaceCurrent(places=((near, (north,)), (far, (east,))), radius_nm=20.0)
+
+    blend = field.at(48.50, -122.95, START)
+    assert blend is not None
+    assert blend.set_deg < 10.0
+    assert blend.drift_knots == pytest.approx(2.0, abs=0.05)
+
+
+def test_a_plan_reads_each_station_at_the_bin_nearest_its_draft() -> None:
+    """The bin is the water the keel is in, chosen per station from the recorded depths."""
+
+    class Recording(FakeSource):
+        def __init__(self) -> None:
+            super().__init__()
+            self.bins: dict[str, int] = {}
+
+        def current(self, station: weather.Station, start: date, end: date) -> object:
+            self.bins[station.id] = station.bin
+            return super().current(station, start, end)
+
+    source = Recording()
+    report = ConditionsService(source, clock=lambda: AFTER).report(
+        48.40619,
+        -122.64312,
+        START,
+        END,
+        points=[(48.40619, -122.64312), (48.59247, -122.98957)],
+        draft_m=1.4,
+    )
+
+    assert source.bins == {"PUG1701": 34, "PUG1721": 17}
+    assert len(report.current.stations) == 2
+    assert report.current.places is not None
+    assert report.current.places.at(48.59247, -122.98957, START) is not None
+
+
+def test_a_report_point_no_station_reaches_is_refused() -> None:
+    """A course may be near a station while the reported point is not: it says which point."""
+    with pytest.raises(
+        ConditionsError, match=r"no current-prediction station within .*40\.0, -40\.0"
+    ):
+        ConditionsService(FakeSource(), clock=lambda: AFTER).report(
+            40.0, -40.0, START, END, points=[(48.40619, -122.64312)]
+        )
 
 
 def test_no_current_station_answering_is_refused() -> None:
@@ -669,8 +749,8 @@ def test_the_live_source_builds_the_queries_the_services_document() -> None:
     coops_url, current = calls[2]
     assert coops_url == weather.COOPS
     assert current["product"] == "currents_predictions"
-    assert current["station"] == "PUG1703"
-    assert current["bin"] == 17
+    assert current["station"] == CURRENT_STATIONS[0].id
+    assert current["bin"] == CURRENT_STATIONS[0].bin
     assert current["begin_date"] == "20261107"
     assert calls[3][1]["datum"] == "MLLW"
     assert calls[3][1]["station"] == "9449880"

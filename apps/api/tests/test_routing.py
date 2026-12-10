@@ -15,11 +15,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.constraints import RoundMark, check
-from app.evaluate import DEFAULT_RULES, Conditions
+from app.evaluate import DEFAULT_RULES, Conditions, ConditionsAt
 from app.polars import PolarTable
 from app.routing import (
     ROUNDING_GAP_NM,
     HeldField,
+    PlaceField,
     Route,
     SeriesField,
     route,
@@ -235,6 +236,72 @@ def test_a_series_field_samples_time_but_not_place() -> None:
     result = route(START, FINISH, FLAT, field, starts_at=START_AT)
     assert "forecast series" in result.field
     assert result.points[0].wind_from_deg == 0.0
+
+
+class FakePlaces:
+    """A current by place, as answers per position, so the field's own logic is what is tested."""
+
+    def __init__(self, answers: dict[tuple[float, float], CurrentSample]) -> None:
+        self.answers = answers
+        self.asked: list[tuple[float, float]] = []
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> CurrentSample | None:
+        self.asked.append((latitude, longitude))
+        return self.answers.get((round(latitude, 3), round(longitude, 3)))
+
+    def describe(self) -> str:
+        return "current: the CO-OPS prediction stations within 20 nm of each point"
+
+
+def _place_series() -> ConditionsAt:
+    """A steadier series than the calm one, so a replaced current is visible in the reading."""
+    return conditions_series(
+        [
+            WindSample(at=START_AT, from_deg=0.0, knots=10.0),
+            WindSample(at=START_AT + timedelta(hours=2), from_deg=0.0, knots=10.0),
+        ],
+        [
+            CurrentSample(at=START_AT, set_deg=90.0, drift_knots=0.5),
+            CurrentSample(at=START_AT + timedelta(hours=2), set_deg=90.0, drift_knots=0.5),
+        ],
+    )
+
+
+def test_a_place_field_reads_the_current_of_the_pass_it_is_in() -> None:
+    """SCRUM-958: Deception Pass and Wasp Passage are two stations, so two vectors."""
+    places = FakePlaces(
+        {(START[1], START[2]): CurrentSample(at=START_AT, set_deg=270.0, drift_knots=2.0)}
+    )
+    field = PlaceField(_place_series(), places)
+
+    at_start = field.at(START[1], START[2], START_AT)
+    assert (at_start.current_set_deg, at_start.current_drift_knots) == (270.0, 2.0)
+    assert at_start.wind_knots == 10.0
+    assert "the CO-OPS prediction stations within 20 nm" in field.describe()
+    assert "no station was within range" not in field.describe()
+
+
+def test_a_point_no_station_reaches_holds_the_series_and_says_so() -> None:
+    """The fallback is named, not silent: a held vector must not look like a sampled one."""
+    field = PlaceField(_place_series(), FakePlaces({}))
+    assert field.at(48.0, -122.0, START_AT).current_drift_knots == 0.5
+    assert "no station was within range at 1 point(s)" in field.describe()
+
+    result = route(START, FINISH, FLAT, field, starts_at=START_AT)
+    assert "no station was within range" in result.field
+
+
+def test_a_route_carries_the_place_fields_sentence() -> None:
+    """What a reader is told about the field is the field's own sentence, in the warnings."""
+    places = FakePlaces(
+        {(START[1], START[2]): CurrentSample(at=START_AT, set_deg=270.0, drift_knots=2.0)}
+    )
+    field = PlaceField(_place_series(), places)
+    result = route(START, FINISH, FLAT, field, starts_at=START_AT)
+
+    assert result.field == field.describe()
+    assert result.warnings[0] == field.describe()
+    assert places.asked  # the search read the water it was in, not one vector for the leg
 
 
 def test_an_unverified_course_and_a_conditions_note_both_travel_with_the_route() -> None:

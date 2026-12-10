@@ -40,7 +40,9 @@ makes a saved run reproducible.
 **The field is held over the course.** `HeldField` is one reading everywhere, `SeriesField` samples
 the forecast in time but not in place, because no gridded wind or current product is built yet.
 Both say so through `describe`, and the route carries that sentence in its warnings rather than
-letting a one-point forecast look like a modelled field.
+letting a one-point forecast look like a modelled field. `PlaceField` samples the current in place
+as well (SCRUM-958): the CO-OPS prediction stations are near enough to a course to give each pass
+its own water, so a step reads the station that covers it and the wind stays a series.
 
 **`route_course` is the leg-by-leg schedule** (SCRUM-644): the confirmed marks in order, each leg
 solved by `route` from the arrival of the leg before it, so the second leg is searched in the water
@@ -56,7 +58,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
@@ -201,6 +203,74 @@ class SeriesField:
             "conditions: a forecast series sampled at each step and held over the whole course; "
             "the position is not sampled, because no gridded field is built yet"
         )
+
+
+class CurrentReading(Protocol):
+    """One current at a place and moment, as the field reads it: the set, and the drift.
+
+    Read-only properties, because the sample that answers is a frozen dataclass: a protocol with
+    writable attributes would refuse it and the field would have to copy every reading.
+    """
+
+    @property
+    def set_deg(self) -> float: ...
+
+    @property
+    def drift_knots(self) -> float: ...
+
+
+class CurrentPlaces(Protocol):
+    """The stations near a point, answering the current there and then (SCRUM-958)."""
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> CurrentReading | None:
+        """The blended current at a place and moment, or `None` when no station reaches it."""
+        ...
+
+    def describe(self) -> str:
+        """What the blend covers, in the words the route's warnings carry."""
+        ...
+
+
+@dataclass(frozen=True)
+class PlaceField:
+    """A forecast series in time, and the current sampled by place as well as by hour.
+
+    The wind stays one point's series, because no gridded wind field is built. The current does
+    not: the prediction stations cover the passes a course sails, so each step reads the water it
+    is in rather than a vector blended at the start (SCRUM-958). Where no station reaches a point
+    the series' own current is held there, and the route says how many points that happened at
+    rather than letting a held vector look like a sampled one.
+    """
+
+    series: ConditionsAt
+    places: CurrentPlaces
+    missed: list[str] = field(default_factory=list)
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> Conditions:
+        """The series at a moment, with its current replaced by the blend at this place."""
+        reading = self.series.at(moment)
+        current = self.places.at(latitude, longitude, moment)
+        if current is None:
+            self.missed.append(f"{latitude:.3f}, {longitude:.3f}")
+            return reading
+        return replace(
+            reading,
+            current_set_deg=current.set_deg,
+            current_drift_knots=current.drift_knots,
+        )
+
+    def describe(self) -> str:
+        """Name the half that is modelled and the half that is blended by place."""
+        sentence = (
+            f"conditions: {self.places.describe()}; the wind is one forecast series sampled at "
+            "each step and held over the whole course, because no gridded wind field is built"
+        )
+        if self.missed:
+            sentence += (
+                f"; no station was within range at {len(self.missed)} point(s), and the series' "
+                "current was held there"
+            )
+        return sentence
 
 
 @dataclass(frozen=True)
