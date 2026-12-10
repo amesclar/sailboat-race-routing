@@ -1148,9 +1148,11 @@ it("shows why there are no waves when the grid cell is land", async () => {
       await pick();
       await screen.findByLabelText("This course is already stored");
 
+      // The list is redrawn when the stored courses arrive, so the row is waited for rather than
+      // read: a `getByRole` here found no Delete button about one run in three (SCRUM-929).
       const library = screen.getByLabelText("Available courses");
-      fireEvent.click(within(library).getByRole("button", { name: "Delete" }));
-      fireEvent.click(screen.getByRole("button", { name: "Delete it" }));
+      fireEvent.click(await within(library).findByRole("button", { name: "Delete" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Delete it" }));
 
       // The course the question named is gone, so the question goes with it: importing the same
       // file now stores it instead of asking about a course nobody holds.
