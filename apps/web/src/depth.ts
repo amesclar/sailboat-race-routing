@@ -82,16 +82,47 @@ export function courseBounds(
 }
 
 /**
- * The request a crew copies from the notice: the course, where it is, and the source a recording is
- * made from. Plain words on purpose — it is pasted into a message, not read as a form.
+ * One recording job the service runs for a course's box (SCRUM-917): the stage it has reached, and
+ * the day and source when it is done.
  */
-export function depthRequestText(courseName: string, points: readonly DepthPoint[]): string {
-  const bounds = courseBounds(points);
-  const name = courseName.trim() === "" ? "this course" : courseName.trim();
-  const where =
-    bounds === null
-      ? ""
-      : ` It lies between west ${bounds.west.toFixed(4)}, south ${bounds.south.toFixed(4)},` +
-        ` east ${bounds.east.toFixed(4)} and north ${bounds.north.toFixed(4)}.`;
-  return `Please record water depth for ${name}.${where} The source is NOAA ENC Depth_Area (DEPARE).`;
+export type DepthRecording = {
+  id: string;
+  state: "queued" | "fetching" | "gridding" | "done" | "failed";
+  name: string;
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  day: string | null;
+  source: string | null;
+  reason: string | null;
+};
+
+/** The box a recording covers, in the words the notice shows above the time it takes. */
+export function boundsText(bounds: {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}): string {
+  return (
+    `Box: west ${bounds.west.toFixed(4)}, south ${bounds.south.toFixed(4)},` +
+    ` east ${bounds.east.toFixed(4)}, north ${bounds.north.toFixed(4)}.`
+  );
+}
+
+/** What the job is doing, in words a crew waiting for it can act on. */
+export function stageText(state: DepthRecording["state"]): string {
+  switch (state) {
+    case "queued":
+      return "queued";
+    case "fetching":
+      return "asking NOAA for this box's depth areas";
+    case "gridding":
+      return "building the 1 km grid";
+    case "done":
+      return "done";
+    case "failed":
+      return "stopped";
+  }
 }

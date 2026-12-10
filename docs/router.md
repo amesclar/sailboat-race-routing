@@ -125,10 +125,16 @@ chart.
 **A crew is told when their water is not recorded.** `GET /v1/depth` (`app/depth_api.py`) answers with
 every box, its source and its day; the planning modal compares the marks on screen with those boxes
 (`apps/web/src/depth.ts`) and shows a notice when a mark lies outside all of them, or when the grid
-could not be read. The notice names the recorded water, and its button gives the steps to have a
-recording made and copies a request that names the race and the course's bounds. That is the route
-from a plan with no depth check to a box that has one, without a crew reading this page to find out
-what is missing.
+could not be read. The notice names the recorded water, shows the box it will record and how long
+that takes, and its button **Record water depth for this course** starts the recording (SCRUM-917):
+`POST /v1/depth/recordings` answers 202 with a job, `GET /v1/depth/recordings/{id}` names its stage
+(`queued`, `fetching`, `gridding`, `done`, `failed`), and a finished job adds its box to the grid. The
+server fetches NOAA ENC `DEPARE` for the padded box, writes the recording and grids it with
+`app/depth_grid.py` — the code `scripts/build-depth-mask.py` calls — and the loader merges the box
+with the committed asset, whose pin and boxes stay as they are. `DEPTH_OVERLAY_DIR` names where the
+overlay lives; unset, the service takes no recording and says so in one sentence. A box already
+recorded, or already running, answers the existing job. One box is recorded at a time, the box is
+capped at 4 degrees square, and a failed fetch is retried once and then reported in one sentence.
 
 A boat with no draft on file gets no depth grid, and the route says water depth was not checked rather
 than picking a number. A grid that cannot be read says the same; `/health` names it as `missing`.

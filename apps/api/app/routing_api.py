@@ -230,7 +230,11 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             land=land_mask.load(get_settings().land_mask_file),
             # The recorded depth grid with this boat's draft applied; no draft on file means the
             # route says depth was not checked rather than guessing one (SCRUM-845).
-            depth=depth_mask.load(get_settings().depth_mask_file, draft_m=boat.draft_m),
+            depth=depth_mask.load_all(
+                get_settings().depth_mask_file,
+                get_settings().depth_overlay_dir,
+                draft_m=boat.draft_m,
+            ),
             # The sides the course states, mark by mark: a mark the SI names a side for is rounded,
             # not crossed, so the line is one the route check can pass (SCRUM-759).
             rounding=tuple(mark.rounding for mark in course.marks),

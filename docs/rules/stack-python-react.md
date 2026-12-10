@@ -205,8 +205,10 @@ the draft and the source; outside the box the mask has no jurisdiction and the r
 samples it could not check. A boat with no draft gets no grid, and a grid that cannot be read makes
 the route say water depth was not checked rather than refusing to plan; `/health` reports
 `data_sources.depth`, and `DEPTH_MASK_PATH` names another recording. `GET /v1/depth` names the boxes,
-and the planning modal shows a notice with the steps to ask for a recording when a mark of the course
-lies outside all of them (SCRUM-880). The datum is chart datum and
+and the planning modal shows a notice when a mark of the course lies outside all of them (SCRUM-880).
+That notice's button records the course's box on the server (SCRUM-917): `POST /v1/depth/recordings`
+and `GET /v1/depth/recordings/{id}` follow the job, and `DEPTH_OVERLAY_DIR` names the directory the
+box is kept in - unset, the service takes no recording and says so in one sentence. The datum is chart datum and
 not the tide, and one cell is about a kilometre, which is what the warnings and
 `docs/adr/0004-depth-against-draft.md` say it does not catch.
 

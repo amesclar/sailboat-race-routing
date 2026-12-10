@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   type DepthPoint,
   type DepthReport,
+  boundsText,
   boxNames,
   courseBounds,
   depthCoverage,
-  depthRequestText,
+  stageText,
 } from "./depth";
 
 const BAY = { name: "San Francisco Bay", west: -122.55, south: 37.75, east: -122.3, north: 37.9 };
@@ -85,14 +86,16 @@ describe("the notice's words", () => {
     expect(courseBounds([])).toBeNull();
   });
 
-  it("copies a request that names the race, its bounds and the source", () => {
-    const text = depthRequestText("Round the County 2026", ROUND_THE_COUNTY);
+  it("names the box a recording covers, in the words the notice shows", () => {
+    expect(
+      boundsText({ west: -122.95, south: 48.55, east: -122.7, north: 48.7 }),
+    ).toBe("Box: west -122.9500, south 48.5500, east -122.7000, north 48.7000.");
+  });
 
-    expect(text).toContain("Please record water depth for Round the County 2026.");
-    expect(text).toContain("west -122.9500, south 48.5500, east -122.7000 and north 48.7000");
-    expect(text).toContain("NOAA ENC Depth_Area (DEPARE)");
-    expect(depthRequestText("  ", [])).toBe(
-      "Please record water depth for this course. The source is NOAA ENC Depth_Area (DEPARE).",
-    );
+  it("names each stage of a recording", () => {
+    expect(stageText("queued")).toBe("queued");
+    expect(stageText("fetching")).toBe("asking NOAA for this box's depth areas");
+    expect(stageText("gridding")).toBe("building the 1 km grid");
+    expect(stageText("done")).toBe("done");
   });
 });

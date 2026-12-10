@@ -23,6 +23,7 @@ from app.chart_api import router as chart_router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
 from app.depth_api import router as depth_router
+from app.depth_recording import DepthRecorder
 from app.extract import ExtractionService
 from app.extract_api import router as extraction_router
 from app.limits import PlanLimiter, TileLimiter, WorkLimiter
@@ -111,6 +112,9 @@ def create_app(
     application.state.extraction = extraction or ExtractionService(
         application.state.session_factory, config
     )
+    # Where a box recorded from the page is kept (SCRUM-917). A deployment that names no directory
+    # takes no recording and says so; the jobs live in this process, and the boxes on its disk.
+    application.state.depth_recorder = DepthRecorder(config.depth_overlay_dir)
     # The service bounds itself (SCRUM-606): one address's minute, the UTC day's runs and the
     # largest course it will plan. The counts are rows, so a restart is not a fresh day.
     application.state.limiter = PlanLimiter(
@@ -154,8 +158,13 @@ def create_app(
             # than taking the service out of rotation.
             "chart": "ready" if chart_data.available(config.chart_directory) else "missing",
             # The depth grid the router tests a draft against (SCRUM-845), bundled like the others:
-            # unreadable, routes plan and say depth was not checked.
-            "depth": "ready" if depth_mask.available(config.depth_mask_file) else "missing",
+            # unreadable, routes plan and say depth was not checked. The boxes recorded from the
+            # page are read beside it (SCRUM-917), so `/health` names the grid a plan will use.
+            "depth": (
+                "ready"
+                if depth_mask.available_all(config.depth_mask_file, config.depth_overlay_dir)
+                else "missing"
+            ),
             "extraction": "configured" if config.extraction_configured else "not configured",
         }
         missing: list[str] = []

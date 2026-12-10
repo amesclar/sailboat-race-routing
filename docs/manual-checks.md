@@ -905,6 +905,32 @@ the hours you pick have data.
    horizon) and press **Plan the route**: the panel shows the API's sentence naming the window, not a
    plan with a guessed wind. ✅ / ❌
 
+## SCRUM-917 — a course outside every box records its own water depth
+
+Start the stack with `./dev up`. The API container names `DEPTH_OVERLAY_DIR=/data/depth-overlay`, on
+its data volume, so a recording outlives a container restart. Draw or import a course in water no
+recorded box holds, such as one mark near 56.0 N, 3.0 E.
+
+1. **The notice offers the action.** The depth notice names the recorded water, shows the box it will
+   record (`Box: west …, south …, east …, north …`), the line "About 1 to 3 minutes. You can close
+   this page; the recording continues." and the button **Record water depth for this course**. ✅ / ❌
+2. **The press names its stage.** Press it: within a second the line starts with `Recording:` and
+   names the stage — asking NOAA for the box's depth areas, then building the 1 km grid. ✅ / ❌
+3. **The notice is replaced.** After about one to two minutes the notice reads "Water depth is now
+   checked for this course (NOAA ENC DEPARE, <day>)." The same sentence names the deployment limit
+   below it. ✅ / ❌
+4. **The box is live.** `GET /v1/depth` lists the new box with its day, and the same course planned
+   again no longer warns that depth was not checked. ✅ / ❌
+5. **A second press builds nothing.** Press again on the same course, or reload and press: the
+   already recorded box answers at once, and no second grid is built. ✅ / ❌
+6. **A deployment with no store says so.** With `DEPTH_OVERLAY_DIR` unset, the press answers one
+   sentence naming the setting and writes no file. ✅ / ❌
+
+Measured on 2026-12-10 from the laptop, over a course box at Round Whidbey's water padded by 0.05°:
+2,649 depth areas fetched in 88.6 s (three answers of the service's 1,000-area pages) and the grid
+built in 8.6 s over 78 × 84 = 6,552 cells. The page's promise is 1 to 3 minutes; a job that runs
+longer names its stage instead of counting down.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

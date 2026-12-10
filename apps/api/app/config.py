@@ -87,6 +87,11 @@ class Settings:
     # bundled beside the app is used; an unreadable grid makes every route say depth was not
     # checked rather than refusing to plan.
     depth_mask_path: str | None = None
+    # The directory a box recorded from the page is kept in (SCRUM-917). Unset, the service takes
+    # no recording and says so in one sentence: a deployment with no disk does not silently write
+    # somewhere nobody named. A volume lasts until the file is deleted; a container's writable layer
+    # lasts for that instance's life. See `app/depth_recording.py`.
+    depth_overlay_dir: str | None = None
     # The directory of recorded chart extracts the route check reads (SCRUM-658): one adapter per
     # source, the OSM shoreline and the NOAA ENC depth and restricted areas. Unset, the copies
     # bundled beside the app are used; a deployment with its own recording names it here.
@@ -165,6 +170,7 @@ def get_settings() -> Settings:
         constraints_path=os.environ.get("CONSTRAINTS_PATH") or None,
         land_mask_path=os.environ.get("LAND_MASK_PATH") or None,
         depth_mask_path=os.environ.get("DEPTH_MASK_PATH") or None,
+        depth_overlay_dir=os.environ.get("DEPTH_OVERLAY_DIR") or None,
         chart_dir=os.environ.get("CHART_DIR") or None,
         plan_requests_per_minute=_int_setting(
             "PLAN_REQUESTS_PER_MINUTE", DEFAULT_PLAN_REQUESTS_PER_MINUTE

@@ -28,6 +28,10 @@ services:
       # The database lives on the named volume. The image's default would put it inside the
       # container's writable layer, where a rebuild would lose it.
       DATABASE_URL: sqlite:////data/app.db
+      # A box recorded from the page is kept here, on the same volume, so it outlives a container
+      # restart (SCRUM-917). Unset, the service takes no recording and says so in one sentence; a
+      # Cloud Run deployment names its own place, and `app/depth_recording.py` records why.
+      DEPTH_OVERLAY_DIR: /data/depth-overlay
       # The stack is offline: conditions come from the committed recording, not the internet.
       CONDITIONS_RECORDINGS: /fixtures/weather
       # The tracker settings, when the checkout has them (SCRUM-778): the root .env is gitignored and

@@ -34,6 +34,7 @@ from __future__ import annotations
 import json
 import math
 import zlib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import lru_cache
@@ -264,6 +265,117 @@ def available(path: str | Path = DEPTH_PATH) -> bool:
     return _unpack(str(path)) is not None
 
 
+def merge(masks: Iterable[DepthMask]) -> DepthMask | None:
+    """One grid from several: every box in turn, with the cells joined and the offsets renumbered.
+
+    A box already held by an earlier grid at the same corner is skipped, so a course box that was
+    later committed to the asset does not appear twice and does not shadow its own cells.
+    """
+    boxes: list[DepthBox] = []
+    cells = bytearray()
+    source = DEPTH_SOURCE
+    retrieved = DEPTH_RETRIEVED_AT
+    for mask in masks:
+        source = mask.source
+        retrieved = max(retrieved, mask.retrieved_at)
+        for box in mask.boxes:
+            if any(
+                abs(box.west - held.west) < CELL_DEG / 2
+                and abs(box.south - held.south) < CELL_DEG / 2
+                for held in boxes
+            ):
+                continue
+            boxes.append(
+                DepthBox(
+                    name=box.name,
+                    west=box.west,
+                    south=box.south,
+                    cols=box.cols,
+                    rows=box.rows,
+                    offset=len(cells),
+                    retrieved=box.retrieved,
+                )
+            )
+            cells.extend(mask.cells[box.offset : box.offset + box.cols * box.rows])
+    if not boxes:
+        return None
+    names = ", ".join(box.name for box in boxes)
+    return DepthMask(
+        cells=bytes(cells),
+        boxes=tuple(boxes),
+        source=f"{DEPTH_SOURCE}: {names}" if DEPTH_SOURCE in source else source,
+        retrieved_at=retrieved,
+    )
+
+
+def read_overlay(directory: str | Path) -> tuple[DepthMask, ...]:
+    """Every recorded course box in `directory`, one file each (SCRUM-917).
+
+    The directory is named by `DEPTH_OVERLAY_DIR`. A file that cannot be read is left out rather
+    than taking the committed grid with it: a bad overlay must not cost a crew the checked water.
+    """
+    return _overlay(_overlay_signature(str(directory)))
+
+
+def _overlay_signature(directory: str) -> tuple[str, tuple[str, ...]]:
+    """What the overlay holds now: its files and their sizes, so a new box is a new cache entry."""
+    try:
+        entries = sorted(
+            f"{path.name}:{path.stat().st_size}" for path in Path(directory).glob("*.bin.z")
+        )
+    except OSError:
+        entries = []
+    return directory, tuple(entries)
+
+
+@lru_cache(maxsize=4)
+def _overlay(signature: tuple[str, tuple[str, ...]]) -> tuple[DepthMask, ...]:
+    """The overlay grids for one signature, unpacked once."""
+    directory = Path(signature[0])
+    masks: list[DepthMask] = []
+    for entry in signature[1]:
+        mask = _unpack(str(directory / entry.rsplit(":", 1)[0]))
+        if mask is not None:
+            masks.append(mask)
+    return tuple(masks)
+
+
+def read_all(path: str | Path = DEPTH_PATH, overlay: str | Path | None = None) -> DepthMask | None:
+    """The committed grid and every recorded course box, as one grid (SCRUM-917).
+
+    `overlay` is `DEPTH_OVERLAY_DIR`, or `None` for a deployment that keeps no recording. The
+    committed asset wins a corner both hold, so its cells and its pin stay what a test checks.
+    """
+    masks: list[DepthMask] = []
+    main = read(path)
+    if main is not None:
+        masks.append(main)
+    if overlay:
+        masks.extend(read_overlay(overlay))
+    if not masks:
+        return None
+    return masks[0] if len(masks) == 1 else merge(masks)
+
+
+def load_all(
+    path: str | Path = DEPTH_PATH,
+    overlay: str | Path | None = None,
+    *,
+    draft_m: float | None = None,
+) -> DepthLimit | None:
+    """The committed grid and the recorded boxes, with one boat's draft applied (SCRUM-917)."""
+    if draft_m is None or not math.isfinite(draft_m) or draft_m <= 0:
+        return None
+    mask = read_all(path, overlay)
+    return None if mask is None else DepthLimit(mask=mask, draft_m=draft_m)
+
+
+def available_all(path: str | Path = DEPTH_PATH, overlay: str | Path | None = None) -> bool:
+    """Whether any grid can be read, committed or recorded, for `/health`."""
+    return read_all(path, overlay) is not None
+
+
 def clear_cache() -> None:
-    """Drop the grids `read` remembers. The tests use it; a process never needs to."""
+    """Drop the grids `read` and `read_overlay` remember. The tests and a new box use it."""
     _unpack.cache_clear()
+    _overlay.cache_clear()

@@ -1,32 +1,94 @@
-// The notice a crew sees when the recorded depth does not cover their course (SCRUM-880).
+// The notice a crew sees when the recorded depth does not cover their course (SCRUM-880, SCRUM-917).
 //
 // It is shown in the planning modal, beside the course it is about, and only when there is
-// something to say: a covered course gets no box. The button opens the steps to have a recording
-// made, with the request itself ready to copy, because "no data" without a way to get data is a
-// dead end.
+// something to say: a covered course gets no box. Its button records that water on the server, then
+// follows the job's stage, because a crew should know whether to wait. When the job is done the
+// notice is replaced by one sentence naming the source and the day.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { type DepthPoint, type DepthReport, boxNames, depthCoverage, depthRequestText } from "./depth";
+import { postJson, request } from "./api";
+import {
+  type DepthPoint,
+  type DepthRecording,
+  type DepthReport,
+  boundsText,
+  boxNames,
+  courseBounds,
+  depthCoverage,
+  stageText,
+} from "./depth";
 
 const BUTTON =
   "cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.7rem] py-[0.25rem] font-[inherit] text-[0.75rem] text-accent";
+
+// What the page promises before the job starts. The grid is a minute and a half for a box this
+// size and the fetch is measured in the ticket; a job that runs longer names its stage instead of
+// counting down, so a crew is never told a time the service cannot keep.
+const TIME_LINE = "About 1 to 3 minutes. You can close this page; the recording continues.";
 
 export function DepthNotice({
   report,
   points,
   courseName,
+  onRecorded,
 }: {
   /** What the API said about the recorded water, or `null` before it answered. */
   report: DepthReport | null;
   /** The marks on screen: the course the notice is about. */
   points: readonly DepthPoint[];
-  /** The race's name, which the copied request names. */
+  /** The race's name, which the recorded box is named after. */
   courseName: string;
+  /** Asked once when a recording is done, so the page reads the grid again. */
+  onRecorded?: () => void;
 }) {
-  const [steps, setSteps] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [job, setJob] = useState<DepthRecording | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const told = useRef(false);
   const coverage = depthCoverage(report, points);
+  const bounds = courseBounds(points);
+
+  // The status line follows the job until it is done or failed. One request a second is the same
+  // order as the press itself, and it stops as soon as there is nothing left to ask.
+  useEffect(() => {
+    if (job === null || job.state === "done" || job.state === "failed") {
+      return;
+    }
+    const timer = setTimeout(() => {
+      request<DepthRecording>(`/api/v1/depth/recordings/${job.id}`).then(setJob, (reason: Error) =>
+        setProblem(reason.message),
+      );
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [job]);
+
+  // The page re-reads the grid once, so the notice can go and a later plan tests the new box.
+  useEffect(() => {
+    if (job?.state === "done" && !told.current) {
+      told.current = true;
+      onRecorded?.();
+    }
+  }, [job, onRecorded]);
+
+  if (job?.state === "done") {
+    return (
+      <section
+        className="flex flex-col gap-1 rounded-xl border border-hairline bg-panel px-4 py-3 text-[0.8rem]"
+        role="status"
+        aria-label="Water depth"
+        data-testid="depth-recorded"
+      >
+        <p className="m-0 font-bold text-good" data-testid="depth-headline">
+          Water depth is now checked for this course (NOAA ENC DEPARE, {job.day ?? "today"}).
+        </p>
+        <p className="m-0 max-w-[70ch] text-muted">
+          The recording lasts until this deployment is replaced. A recording that must outlive it is
+          committed and rebuilt into the grid.
+        </p>
+      </section>
+    );
+  }
 
   if (coverage === null || coverage === "checked" || report === null) {
     return null;
@@ -43,15 +105,22 @@ export function DepthNotice({
       ? "No recorded depth grid was found, so a plan cannot test the boat's draft against the water."
       : `The recorded depth covers ${boxNames(report)} only.`;
 
-  const copy = () => {
-    const request = depthRequestText(courseName, points);
-    if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
+  const record = () => {
+    if (bounds === null) {
       return;
     }
-    void navigator.clipboard.writeText(request).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+    setStarting(true);
+    setProblem(null);
+    postJson<DepthRecording>("/api/v1/depth/recordings", {
+      ...bounds,
+      name: courseName,
+    }).then((started) => {
+      setJob(started);
+      setStarting(false);
+    }, (reason: Error) => {
+      setProblem(reason.message);
+      setStarting(false);
+    });
   };
 
   return (
@@ -65,42 +134,47 @@ export function DepthNotice({
         {headline}
       </p>
       <p className="m-0 max-w-[70ch] text-muted">{detail}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={BUTTON}
-          aria-expanded={steps}
-          onClick={() => setSteps((open) => !open)}
-          data-testid="depth-help"
-        >
-          How to get a recording
-        </button>
-      </div>
 
-      {steps ? (
-        <div className="flex flex-col gap-2" data-testid="depth-steps">
-          <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-muted">
-            <li>Send the request below, with the race and the water it is sailed on.</li>
-            <li>
-              The maintainer records the NOAA ENC depth areas for that water and rebuilds the grid
-              with <code>scripts/build-depth-mask.py</code>.
-            </li>
-            <li>
-              Until the water is recorded, the plan says depth was not checked, and this notice
-              stays.
-            </li>
-          </ol>
+      {coverage === "unavailable" ? null : (
+        <div className="flex flex-col gap-1">
+          {bounds === null ? null : (
+            <p className="m-0 text-[0.75rem] text-muted" data-testid="depth-bounds">
+              {boundsText(bounds)}
+            </p>
+          )}
+          <p className="m-0 text-[0.75rem] text-muted" data-testid="depth-time">
+            {TIME_LINE}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={BUTTON} onClick={copy} data-testid="depth-copy">
-              Copy the request
+            <button
+              type="button"
+              className={BUTTON}
+              onClick={record}
+              disabled={starting || (job !== null && job.state !== "failed")}
+              data-testid="depth-record"
+            >
+              Record water depth for this course
             </button>
-            {copied ? (
-              <span className="text-good" role="status" data-testid="depth-copied">
-                Request copied.
-              </span>
-            ) : null}
           </div>
         </div>
+      )}
+
+      {job !== null && job.state !== "failed" ? (
+        <p className="m-0 text-muted" role="status" data-testid="depth-stage">
+          Recording: {stageText(job.state)}.
+        </p>
+      ) : null}
+
+      {problem !== null ? (
+        <p className="m-0 text-warn-ink" role="status" data-testid="depth-failure">
+          {problem}
+        </p>
+      ) : null}
+
+      {job?.state === "failed" ? (
+        <p className="m-0 text-warn-ink" role="status" data-testid="depth-failure">
+          {job.reason ?? "The recording stopped without a reason the server named."}
+        </p>
       ) : null}
     </section>
   );
