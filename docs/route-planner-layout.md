@@ -55,8 +55,8 @@ One column, four parts, in the order the notes put them:
    field plus a detached toolbar.
 3. **Start** — start date, start time, and one line saying wind, current and waves are read at the
    start and at each point along the route. No wind or current boxes, and no plan button.
-4. **The bar** — the three readiness ticks, **Plan the leg** at the row's right and grey until the
-   three are set, and the depth notice under them.
+4. **The bar** — the three readiness ticks, **Plan the route** at the row's right and absent until
+   the three are set (SCRUM-937), and the depth notice under them.
 
 The wireframe is [the mockup](route-planner-mockup.svg). The earlier wireframe, which the marked-up
 screenshot was taken on, is at commit `9f31a36` in this file's history. The proposal is committed
@@ -107,6 +107,15 @@ footer, so the three ticks and **Plan the leg** stay on screen however long the 
 is the only part that scrolls. The depth notice stays in the scroll, directly above the bar, because
 it is about the course on the chart and not about the press. The hint under the course buttons reads
 "Click the water to add a mark." — the mark popover already says how a mark is edited.
+
+## What SCRUM-937 changes
+
+**Plan the route** is the one control, and it is absent rather than grey until the modal holds a
+course of two marks or more, a boat with a polar set and a start time (owner decision on SCRUM-913).
+Each missing piece is named in the bar, in the words of the panel it is chosen in. The press runs the
+route check first: a blocking finding stops the plan with the drawer closed, selects the mark's row
+in the Route check and flies the chart to the mark it names. The drawer's **Check the route** stays
+as the re-check of a plan that already exists; it is not a second way to plan.
 
 ## What this costs, and what to decide
 
