@@ -92,6 +92,18 @@ class ConditionsError(ValueError):
     """A request the sources cannot answer honestly: the message is what the user is shown."""
 
 
+class RecordingMiss(ConditionsError):
+    """A recorded source was asked for hours or a place its recordings do not hold (SCRUM-910).
+
+    It carries the days the recordings cover, so a caller that asked two models raises one short
+    sentence instead of repeating the whole index once per model.
+    """
+
+    def __init__(self, message: str, days: str) -> None:
+        super().__init__(message)
+        self.days = days
+
+
 @dataclass(frozen=True)
 class Model:
     """A wind model as this application names it: what it covers, and how often it is refreshed.
@@ -383,6 +395,11 @@ class RecordedSource:
             f"it covers {self._covered()}"
         )
 
+    def days_covered(self) -> str:
+        """The days this recording holds, once each: what a refusal outside them names."""
+        spans = sorted({f"{record.get('start')}–{record.get('end')}" for record in self._index()})
+        return ", ".join(spans) if spans else "nothing"
+
     def _covered(self) -> str:
         spans = sorted(
             {
@@ -411,9 +428,10 @@ class RecordedSource:
                 continue
             path = self.directory / _text(record.get("file"), "file")
             return json.loads(path.read_text())
-        raise ConditionsError(
+        raise RecordingMiss(
             f"the offline recording has no wind for {model} at {latitude}, {longitude} over "
-            f"{start}–{end}; it covers {self._covered()}"
+            f"{start}–{end}; it covers {self.days_covered()}",
+            self.days_covered(),
         )
 
     def current(self, station: Station, start: date, end: date) -> object:
@@ -1033,6 +1051,7 @@ class ConditionsService:
         if choice is not None:
             return self._chosen(choice, latitude, longitude, start, end, mode, now, warnings)
         refused: list[str] = []
+        errors: list[ConditionsError] = []
         for model in WIND_MODELS:
             try:
                 payload = self.source.wind(
@@ -1040,11 +1059,20 @@ class ConditionsService:
                 )
                 samples = parse_wind(payload)
             except ConditionsError as error:
+                errors.append(error)
                 refused.append(f"{model.label}: {error}")
                 continue
             if refused:
                 warnings.append(f"wind fell back to {model.label} because {'; '.join(refused)}")
             return Wind(provenance=_provenance(model, mode, now, warnings), samples=samples)
+        # Every model missed the same recording, so the answer is the coverage, once, rather than
+        # each model repeating the whole index (SCRUM-910).
+        first = errors[0] if errors and isinstance(errors[0], RecordingMiss) else None
+        if first is not None and all(isinstance(error, RecordingMiss) for error in errors):
+            raise ConditionsError(
+                f"the offline recording covers {first.days} only, and has no wind for "
+                f"{latitude:g}, {longitude:g} over {start:%Y-%m-%d %H:%M}–{end:%Y-%m-%d %H:%M} UTC"
+            )
         raise ConditionsError("no wind source answered: " + "; ".join(refused))
 
     def _wind_split(
