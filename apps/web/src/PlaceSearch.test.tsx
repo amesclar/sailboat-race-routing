@@ -1,98 +1,122 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import type { Place } from "./api";
 import { PlaceSearch } from "./PlaceSearch";
-import { PLACE_SEARCH_DEBOUNCE_MS } from "./places";
+import { PLACE_SEARCH_DEBOUNCE_MS, type PlaceLookup } from "./places";
 
-const PEAPOD: Place = {
-  id: 4,
-  venue: "Southern Sound Series",
-  name: "Peapod Rocks",
-  code: "WP03",
-  latitude: 48.44,
-  longitude: -122.66,
-  kind: "buoy",
-  status: "confirmed",
-  method: "capture",
-  zoom: 14,
-  precision_m: 3,
-  needs_review: false,
-  captured_by: "Fred",
-  captured_at: "2026-12-01T10:00:00Z",
-  aliases: ["Peapod"],
-  coordinate_decimal: "48.4400, -122.6600",
-  coordinate_minutes: "48°26.400' N, 122°39.600' W",
+const PORTLAND: PlaceLookup = {
+  name: "Portland",
+  region: "Oregon",
+  country: "United States",
+  latitude: 45.5202471,
+  longitude: -122.674194,
 };
 
+const PORTLAND_VICTORIA: PlaceLookup = {
+  name: "Portland",
+  region: "Victoria",
+  country: "Australia",
+  latitude: -38.3475,
+  longitude: 141.6042,
+};
+
+/** A fetch stand-in that answers every lookup with these places. */
 function answer(body: unknown, status = 200) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }));
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: status < 400,
+    status,
+    json: async () => body,
+  });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
 describe("the place search", () => {
-  it("asks the library once the typing pauses, and offers what matches", async () => {
-    const fetchMock = answer([PEAPOD]);
+  it("looks the place up once the typing pauses, and offers what it found", async () => {
+    const fetchMock = answer([PORTLAND, PORTLAND_VICTORIA]);
     render(<PlaceSearch onPick={() => {}} />);
     const field = screen.getByLabelText("Location search");
     expect(field).toBeEnabled();
-    fireEvent.change(field, { target: { value: "Peapod" } });
-    await waitFor(() => expect(screen.getByRole("option")).toBeTruthy(), {
+    fireEvent.change(field, { target: { value: "Portland" } });
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2), {
       timeout: PLACE_SEARCH_DEBOUNCE_MS + 1_000,
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/v1/places?q=Peapod",
+      "/api/v1/place-lookup?q=Portland",
       expect.objectContaining({ signal: expect.anything() }),
     );
-    expect(screen.getByRole("option").textContent).toContain("Peapod Rocks · WP03");
-    expect(screen.getByRole("option").textContent).toContain("±3 m, from a zoom 14 capture");
+    // The list says what tells two places of the same name apart, and names the source's licence.
+    expect(screen.getAllByRole("option")[0].textContent).toBe("Portland · Oregon, United States");
+    expect(screen.getAllByRole("option")[1].textContent).toBe("Portland · Victoria, Australia");
+    expect(screen.getByText(/OpenStreetMap/)).toHaveTextContent("ODbL");
   });
 
   it("says when nothing matches", async () => {
     answer([]);
     render(<PlaceSearch onPick={() => {}} />);
     fireEvent.change(screen.getByLabelText("Location search"), { target: { value: "Nowhere" } });
+    await waitFor(() => expect(screen.getByText(/No place matches “Nowhere”/)).toBeTruthy());
+  });
+
+  it("says the lookup failed rather than sitting on Looking", async () => {
+    answer({ detail: "the place lookup could not be reached" }, 502);
+    render(<PlaceSearch onPick={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Location search"), { target: { value: "Portland" } });
     await waitFor(() =>
-      expect(screen.getByText(/No saved place matches “Nowhere”/)).toBeTruthy(),
+      expect(screen.getByText(/The lookup failed: the lookup answered 502/)).toBeTruthy(),
+    );
+    expect(screen.queryByRole("listbox")).toBeTruthy();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+
+  it("says the lookup failed when the request itself fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("the network is away")));
+    render(<PlaceSearch onPick={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Location search"), { target: { value: "Portland" } });
+    await waitFor(() =>
+      expect(screen.getByText(/The lookup failed: the network is away/)).toBeTruthy(),
     );
   });
 
-  it("says when the request failed", async () => {
-    answer({ detail: "database is away" }, 503);
-    render(<PlaceSearch onPick={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Location search"), { target: { value: "Peapod" } });
-    await waitFor(() => expect(screen.getByText(/The search failed: the search answered 503/)).toBeTruthy());
-  });
-
-  it("picks the active result with Enter and the arrow keys", async () => {
-    answer([PEAPOD, { ...PEAPOD, id: 5, name: "Peapod Reef", code: "WP04" }]);
+  it("picks the active result with Enter and the arrow keys, and closes the list", async () => {
+    answer([PORTLAND, PORTLAND_VICTORIA]);
     const onPick = vi.fn();
     render(<PlaceSearch onPick={onPick} />);
     const field = screen.getByLabelText("Location search");
-    fireEvent.change(field, { target: { value: "Peapod" } });
+    fireEvent.change(field, { target: { value: "Portland" } });
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
     fireEvent.keyDown(field, { key: "ArrowDown" });
     fireEvent.keyDown(field, { key: "Enter" });
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: "Peapod Reef" }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ region: "Victoria" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("picks a result with a click", async () => {
+    answer([PORTLAND]);
+    const onPick = vi.fn();
+    render(<PlaceSearch onPick={onPick} />);
+    fireEvent.change(screen.getByLabelText("Location search"), { target: { value: "Portland" } });
+    await waitFor(() => expect(screen.getByRole("option")).toBeTruthy());
+    fireEvent.click(screen.getByRole("option"));
+    expect(onPick).toHaveBeenCalledWith(PORTLAND);
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("closes the list on Escape and keeps the words", async () => {
-    answer([PEAPOD]);
+    answer([PORTLAND]);
     render(<PlaceSearch onPick={() => {}} />);
     const field = screen.getByLabelText("Location search");
-    fireEvent.change(field, { target: { value: "Peapod" } });
+    fireEvent.change(field, { target: { value: "Portland" } });
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy());
     act(() => {
       fireEvent.keyDown(field, { key: "Escape" });
     });
     expect(screen.queryByRole("listbox")).toBeNull();
-    expect((field as HTMLInputElement).value).toBe("Peapod");
+    expect((field as HTMLInputElement).value).toBe("Portland");
   });
 
   it("asks nothing for a single letter", async () => {
-    const fetchMock = answer([PEAPOD]);
+    const fetchMock = answer([PORTLAND]);
     render(<PlaceSearch onPick={() => {}} />);
     fireEvent.change(screen.getByLabelText("Location search"), { target: { value: "P" } });
     await new Promise((resolve) => setTimeout(resolve, PLACE_SEARCH_DEBOUNCE_MS + 50));

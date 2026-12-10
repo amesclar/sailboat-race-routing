@@ -28,8 +28,9 @@ ORC for a crew that holds a certificate.
   for a certified table, and says PHRF has no certified source (SCRUM-941).
 - **Find at ORC** beside **Import a table** opens Sailor Services and names the hull and the boat to
   search (SCRUM-935).
-- The top bar's place search asks the saved library as the crew types, and a pick flies the chart to
-  the place (SCRUM-737).
+- The top bar's place search looks any place up by name as the crew types, and a pick flies the
+  chart to the place. Nothing is saved: the field asks OpenStreetMap's Nominatim through the API, and
+  the results read their region and country (SCRUM-954, from SCRUM-737).
 - **Locate me** asks the browser for one fix; a refusal says why in a notice that stays dismissed
   (SCRUM-739).
 - The top bar names **Feedback** in words (SCRUM-863).

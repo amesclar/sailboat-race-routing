@@ -1,22 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import type { Place } from "./api";
 import {
   PLACE_SEARCH_DEBOUNCE_MS,
   PLACE_SEARCH_MIN_CHARS,
-  placeLine,
-  placeSearchPrecision,
-  placeSearchUrl,
+  type PlaceLookup,
+  placeLookupLine,
+  placeLookupUrl,
 } from "./places";
 
 /**
- * The top bar's place search (SCRUM-737): it asks the saved library as the crew types, and a
- * picked place is what the page flies the chart to. It searches nothing on the open internet —
- * the results are the places a person captured, with the precision each capture earned.
+ * The top bar's place search (SCRUM-737, reworked by SCRUM-954): it looks any place up by name as
+ * the crew types, through the API's Nominatim route, and a picked place is what the page flies the
+ * chart to. Nothing is saved and no library is searched: the app keeps no notion of a saved place
+ * in the bar. A failure says the lookup failed rather than sitting on `Looking…`.
  */
-export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
+export function PlaceSearch({ onPick }: { onPick: (place: PlaceLookup) => void }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Place[]>([]);
+  const [results, setResults] = useState<PlaceLookup[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
@@ -33,12 +33,12 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
     }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void fetch(placeSearchUrl(words), { signal: controller.signal })
+      void fetch(placeLookupUrl(words), { signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) {
-            throw new Error(`the search answered ${response.status}`);
+            throw new Error(`the lookup answered ${response.status}`);
           }
-          return (await response.json()) as Place[];
+          return (await response.json()) as PlaceLookup[];
         })
         .then((places) => {
           if (controller.signal.aborted) {
@@ -54,7 +54,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
           }
           setResults([]);
           setStatus("error");
-          setMessage(reason instanceof Error ? reason.message : "The search failed.");
+          setMessage(reason instanceof Error ? reason.message : "the lookup failed");
         });
     }, PLACE_SEARCH_DEBOUNCE_MS);
     return () => {
@@ -64,7 +64,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
   }, [query]);
 
   // A pick leaves the crew's own words in the field and closes the list; typing again asks again.
-  const choose = (place: Place) => {
+  const choose = (place: PlaceLookup) => {
     onPick(place);
     setOpen(false);
   };
@@ -89,9 +89,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={
-          open && results.length > 0 ? `${listId}-${results[active]?.id}` : undefined
-        }
+        aria-activedescendant={open && results.length > 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
         value={query}
         onChange={(event) => {
@@ -135,20 +133,20 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
       {open && (
         <div className="absolute left-0 top-[calc(100%+0.3rem)] z-20 w-80 rounded-[0.4rem] border border-hairline bg-panel p-[0.3rem] shadow-lg">
           <p className="px-[0.4rem] py-[0.2rem] text-[0.7rem] text-muted" aria-live="polite">
-            {status === "loading" && "Reading the saved places…"}
-            {status === "error" && `The search failed: ${message}`}
+            {status === "loading" && "Looking the place up…"}
+            {status === "error" && `The lookup failed: ${message}.`}
             {status === "ready" &&
               (results.length === 0
-                ? `No saved place matches “${query.trim()}”.`
-                : `The saved places that match “${query.trim()}”.`)}
+                ? `No place matches “${query.trim()}”.`
+                : `Places that match “${query.trim()}”.`)}
           </p>
-          <ul id={listId} role="listbox" aria-label="Saved places" className="flex flex-col">
+          <ul id={listId} role="listbox" aria-label="Places" className="flex flex-col">
             {results.map((place, index) => (
-              <li key={place.id} role="none">
+              <li key={`${place.name}-${place.latitude}-${place.longitude}`} role="none">
                 <button
                   type="button"
                   role="option"
-                  id={`${listId}-${place.id}`}
+                  id={`${listId}-${index}`}
                   aria-selected={index === active}
                   className={`flex w-full flex-col items-start gap-[0.1rem] rounded-[0.3rem] px-[0.4rem] py-[0.25rem] text-left text-[0.8rem] ${
                     index === active ? "bg-sea text-ink" : "text-ink hover:bg-sea"
@@ -156,12 +154,16 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
                   onMouseEnter={() => setActive(index)}
                   onClick={() => choose(place)}
                 >
-                  <span className="font-bold">{placeLine(place)}</span>
-                  <span className="text-[0.7rem] text-muted">{placeSearchPrecision(place)}</span>
+                  <span className="font-bold">{placeLookupLine(place)}</span>
                 </button>
               </li>
             ))}
           </ul>
+          {status === "ready" && results.length > 0 ? (
+            <p className="px-[0.4rem] py-[0.2rem] text-[0.65rem] text-muted">
+              Place names from OpenStreetMap, under the ODbL.
+            </p>
+          ) : null}
         </div>
       )}
     </div>

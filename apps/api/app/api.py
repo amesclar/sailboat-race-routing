@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
-from app import depth_mask, land_mask
+from app import depth_mask, geocode, land_mask
 from app.boat_types import copy_into, stored_type
 from app.class_polars import class_table_of, points_of
 from app.config import get_settings
@@ -93,6 +93,7 @@ from app.schemas import (
     ForecastModelOut,
     ImportedMarkOut,
     PlaceIn,
+    PlaceLookupOut,
     PlaceOut,
     PlacePatch,
     PlanIn,
@@ -813,6 +814,38 @@ def search_places(
             or any(needle in alias.casefold() for alias in row.aliases)
         ]
     return [_place_out(row) for row in rows]
+
+
+@router.get(
+    "/place-lookup",
+    response_model=list[PlaceLookupOut],
+    responses={
+        502: {"description": "The lookup service failed or answered something that is not a place"}
+    },
+)
+def lookup_places(
+    q: Annotated[str, Query(min_length=2, max_length=80)],
+) -> list[PlaceLookupOut]:
+    """A place name looked up on OpenStreetMap's Nominatim (SCRUM-954).
+
+    The bar's field asks this, not the saved places: the owner's point was that the app has no
+    notion of a saved place. Nothing is stored, and a failure is a named 502, so the field can say
+    the lookup failed instead of a list that reads as no such place.
+    """
+    try:
+        found = geocode.lookup(q)
+    except geocode.LookupFailed as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from error
+    return [
+        PlaceLookupOut(
+            name=place.name,
+            region=place.region,
+            country=place.country,
+            latitude=place.latitude,
+            longitude=place.longitude,
+        )
+        for place in found
+    ]
 
 
 @router.patch("/places/{place_id}", response_model=PlaceOut)

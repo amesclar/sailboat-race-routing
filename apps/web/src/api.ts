@@ -110,6 +110,17 @@ export type PlaceKind =
   | "other";
 
 /**
+ * A place the lookup found, and nothing more: no id, because nothing is stored (SCRUM-954).
+ */
+export type PlaceLookup = {
+  name: string;
+  region: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+};
+
+/**
  * A named chart position the crew captured, with the provenance that says how exact it is.
  *
  * `coordinate_decimal` and `coordinate_minutes` are both rendered by the server from the one

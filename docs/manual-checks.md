@@ -1188,6 +1188,24 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-954 — the place search looks a place up and moves the chart
+
+**Start:** the run page on 5173, the API up, and the API's host able to reach
+`nominatim.openstreetmap.org`. Any course, or none.
+
+1. **Any place is found.** Type `Portland` in **Search a place**: the list names two places, each
+   `Portland · <region>, <country>`, and the licence line under them names OpenStreetMap and
+   ODbL. ✅ / ❌
+2. **No library words are left.** The list never says `saved place`, never shows a code, a venue or a
+   precision such as `±3 m`, and typing words that match nothing says `No place matches “…”`. ✅ / ❌
+3. **The keyboard works.** ArrowDown and ArrowUp move the highlight, Enter picks it, Escape closes
+   the list and leaves the words in the field. ✅ / ❌
+4. **A pick moves the chart.** The chart centres on the place and a pill names it with its region and
+   country; picking a second place replaces the pill. The page does not reload. ✅ / ❌
+5. **A failure is said.** Stop the API (or block the host's internet) and type: the list says
+   `The lookup failed: …` rather than sitting on `Looking the place up…` for ever. ✅ / ❌
+6. **One letter asks nothing.** With the network panel open, type `P` alone: no request goes out. ✅ / ❌
+
 ## SCRUM-948 — feedback is the mark, not the word
 
 **Start:** the run page on 5173, any course. A build that can file a report is not needed: the
