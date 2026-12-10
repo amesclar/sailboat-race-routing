@@ -725,6 +725,19 @@ export function RunPage({
       setSelectedFinding(null);
       setFocusPoint(null);
       if (checkedNow.blocking.length > 0) {
+        // A refused route offers the way to fix it (SCRUM-937): the first blocking finding — the
+        // order the panel shows — is selected, its mark is picked, and the chart flies there, so the
+        // crew lands on the row and the water it names instead of hunting for them.
+        const first = checkedNow.blocking[0];
+        if (first !== undefined) {
+          setSelectedFinding(0);
+          setSelectedMark(markIndexIn(first.waypoint, course.length));
+          setFocusPoint({
+            latitude: first.latitude,
+            longitude: first.longitude,
+            token: Date.now(),
+          });
+        }
         return;
       }
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
@@ -952,20 +965,25 @@ export function RunPage({
   const boatSet = boatId !== null && polarId !== null;
   const courseSet = course.length >= 2;
   const ready = leg !== null && courseSet && boatSet && startSet;
-  // Why Plan is unavailable, in the words of what is missing (SCRUM-878): the reported symptom
-  // was a disabled button with no sentence beside it, so the sentence is part of the fix.
-  const planBlocker =
-    leg === null
-      ? "Save the race before the leg can be planned."
-      : course.length < 2
-        ? "Draw at least two marks before the leg can be planned."
-        : boatId === null
-          ? "Choose the boat the leg is planned for."
-          : polarId === null
-            ? "This boat has no polar set yet. Seed the polar, then plan."
-            : startSet
-              ? null
-              : "Set the start date and the start time before the leg can be planned.";
+  // Every piece the plan needs and has not got, each in the words of the control it is chosen with
+  // (SCRUM-878, SCRUM-937): the control is absent while this list is not empty, so these sentences
+  // are the whole answer to "where is Plan the route".
+  const planMissing: string[] = [];
+  if (leg === null) {
+    planMissing.push("Save the race before the leg can be planned.");
+  } else {
+    if (!courseSet) {
+      planMissing.push("Draw at least two marks in Available courses before the leg can be planned.");
+    }
+    if (boatId === null) {
+      planMissing.push("Choose the boat in Boat and polar before the leg can be planned.");
+    } else if (polarId === null) {
+      planMissing.push("This boat has no polar set yet. Seed the polar in Boat and polar, then plan.");
+    }
+    if (!startSet) {
+      planMissing.push("Set the start date and the start time in Start before the leg can be planned.");
+    }
+  }
 
   // The check names the stored course the planner has, or — after an edit — none, which Check
   // answers by storing the marks first (SCRUM-885). The marks on screen are the route it asks about.
@@ -1194,23 +1212,30 @@ export function RunPage({
                     </li>
                   </ul>
                   {/* One press plans the route (SCRUM-906, decision in SCRUM-913): the check runs
-                      first and a refused route stops before the plan. The button is grey, not
-                      absent, until the three inputs are set (SCRUM-928), and the line below says
-                      which is missing. */}
-                  <button
-                    type="button"
-                    className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
-                    disabled={busy || !ready}
-                    data-testid="plan-leg"
-                    onClick={() => void planLeg()}
-                  >
-                    Plan the route
-                  </button>
+                      first and a refused route stops before the plan. The one control is absent,
+                      not grey, until the three inputs are set (SCRUM-937), and the list below names
+                      each missing piece and the panel it is chosen in. */}
+                  {ready ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+                      disabled={busy}
+                      data-testid="plan-leg"
+                      onClick={() => void planLeg()}
+                    >
+                      Plan the route
+                    </button>
+                  ) : null}
                 </div>
-                {!busy && !ready && planBlocker !== null ? (
-                  <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
-                    {planBlocker}
-                  </p>
+                {!busy && planMissing.length > 0 ? (
+                  <ul
+                    className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-muted"
+                    data-testid="plan-blocked"
+                  >
+                    {planMissing.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
                 ) : null}
               </>
             )
