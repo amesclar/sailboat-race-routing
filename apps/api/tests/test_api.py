@@ -6,7 +6,7 @@ import base64
 import io
 import re
 from collections.abc import Iterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
@@ -17,14 +17,17 @@ import xmlschema
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 from pypdf import PdfReader
+from weather_core.providers.open_meteo import QuotaExceededError
 
+from app.api import _plan_window, _sampled_conditions
 from app.config import Settings
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
-from app.weather import ConditionsService, RecordedSource
+from app.schemas import PlanIn
+from app.weather import ConditionsError, ConditionsService, Mode, RecordedSource
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 
@@ -1630,3 +1633,124 @@ def test_a_plan_series_must_name_its_source(weather_client: TestClient) -> None:
     response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 422, response.text
     assert "must travel with conditions_source" in response.text
+
+
+def test_a_plan_without_conditions_reads_the_series_itself(weather_client: TestClient) -> None:
+    """SCRUM-891: a start is enough; the API reads the wind and current the plan walks."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body.pop("conditions")
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["distance_nm"] > 0
+    assert any("conditions: NOAA HRRR" in warning for warning in plan["warnings"])
+    assert any("sampled from the series" in warning for warning in plan["warnings"])
+
+    saved = weather_client.post(
+        f"/v1/legs/{leg['id']}/plans/saved", json={"name": "Sampled", "request": body}
+    )
+    assert saved.status_code == 201, saved.text
+    inputs = saved.json()["inputs"]
+    assert inputs["conditions_source"]["source"].startswith("NOAA HRRR")
+    assert inputs["conditions"]["wind_knots"] > 0
+
+
+def test_a_plan_without_conditions_names_the_window_it_could_not_reach(
+    weather_client: TestClient,
+) -> None:
+    """A source that holds no weather for the date refuses in its own words, not a guess."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body.pop("conditions")
+    body["starts_at"] = "2026-12-09T16:00:00+00:00"
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422
+    assert "the offline recording covers" in response.json()["detail"]
+
+
+def test_the_plan_window_is_sized_from_the_course() -> None:
+    """The hours a plan asks for reach its last mark, and never run past a day."""
+    short = _plan_window(datetime(2026, 11, 7, 16, tzinfo=UTC), [("A", 48.5, -122.9)])
+    assert short[1] - short[0] == timedelta(hours=3)
+
+    far = _plan_window(
+        datetime(2026, 11, 7, 16, tzinfo=UTC),
+        [("A", 48.0, -122.9), ("B", 49.5, -122.9)],
+    )
+    assert far[1] - far[0] == timedelta(hours=24)
+
+
+def test_a_plan_without_conditions_and_without_a_source_is_refused() -> None:
+    """An API with no weather source says so, rather than inventing a wind."""
+    with pytest.raises(ConditionsError, match="no weather source"):
+        _sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
+
+
+class _SpentQuota(RecordedSource):
+    """The recording, asked once too often: the upstream says when it opens again."""
+
+    def wind(
+        self, model: str, latitude: float, longitude: float, start: date, end: date, mode: Mode
+    ) -> object:
+        raise QuotaExceededError("hip", reset_at=datetime(2026, 12, 10, 6, tzinfo=UTC))
+
+
+@pytest.fixture()
+def spent_client() -> Iterator[TestClient]:
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=ConditionsService(_SpentQuota(FIXTURES)),
+    )
+    with TestClient(application) as client:
+        yield client
+    application.state.session_factory.kw["bind"].dispose()
+
+
+def test_a_plan_whose_fetch_is_over_quota_is_refused_with_the_reset(
+    spent_client: TestClient,
+) -> None:
+    """A spent upstream quota is a named 503, not a plan without wind."""
+    boat = _boat(spent_client)
+    leg = _event(spent_client)["legs"][0]
+    course = _course(spent_client, leg["id"])
+    polars = _seeded(spent_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body.pop("conditions")
+
+    response = spent_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 503
+    assert "request limit reached" in response.json()["detail"]
+    assert "resets at" in response.json()["detail"]
+
+
+def test_a_series_without_the_reading_at_the_start_is_refused(weather_client: TestClient) -> None:
+    """The two posted forms stay consistent: a series is a series of readings, not a set alone."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body.pop("conditions")
+    body["conditions_series"] = {
+        "wind": [{"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 12.0}],
+        "current": [{"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.4}],
+    }
+    body["conditions_source"] = {
+        "source": "NOAA HRRR (3 km) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+    }
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422
+    assert "needs the reading at the start" in response.json()["detail"]
