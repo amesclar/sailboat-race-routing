@@ -985,6 +985,18 @@ are not drawn.
 3. **Nothing is lost.** Press **×**, then **Show panels**: the schedule, its warnings and the saved
    plans are as they were, and the plan still draws on the chart. ✅ / ❌
 
+## SCRUM-679 — the settings dialog closes from inside it
+
+1. **Done closes it.** Open the gear, choose Imperial, press **Done**: the dialog goes and the boat
+   form reads feet. ✅ / ❌
+2. **The × closes it.** Open the gear again and press the **×** in its upper-right corner: the dialog
+   goes, and the units are still Imperial. ✅ / ❌
+3. **The old ways still work.** Open it and press Escape; open it and click the page behind it. Both
+   close it. ✅ / ❌
+4. **Keyboard alone is enough.** Tab to **Done** and to the **×**: each shows a focus ring, and Enter
+   closes the dialog. A screen reader names the **×** as `Close settings` and the other control as
+   `Done`. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

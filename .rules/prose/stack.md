@@ -383,7 +383,8 @@ different course from the table above it. The course is drawn mark by mark on th
 course rather than mutating one — the audit trail is the version history.
 
 The top bar's settings gear opens one dialog of display choices, kept in `localStorage` rather
-than on the server. Its one setting is the units group (`settings.ts`, SCRUM-708): lengths, speeds,
+than on the server. It closes from inside itself too: **Done** at its foot and **×** in its corner,
+beside Escape and a click on the backdrop (SCRUM-679). Its one setting is the units group (`settings.ts`, SCRUM-708): lengths, speeds,
 distances and depths are read in one system, so a crew that reads a hull in feet reads the numbers
 beside it in the units that go with it. The nautical preset — metres, knots, nautical miles — is
 the default and is today's rendering exactly; metric reads metres, km/h and kilometres; imperial

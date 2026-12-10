@@ -49,10 +49,19 @@ export function SettingsDialog({
         aria-label="Settings"
         onClick={(event) => event.stopPropagation()}
       >
-        <div>
+        {/* The dialog closes from inside itself (SCRUM-679): the × in its corner and **Done** at its
+            foot do what Escape and the backdrop do, so a crew that changed the units needs no trick
+            to get back to the run page. */}
+        <div className="flex items-center gap-3">
           <h2 className="m-0 text-xl font-bold">Settings</h2>
-          <button type="button" className="border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline" onClick={onClose}>
-            Close
+          <button
+            type="button"
+            className="ml-auto inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label="Close settings"
+            data-testid="settings-close"
+            onClick={onClose}
+          >
+            ×
           </button>
         </div>
         <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
@@ -78,6 +87,16 @@ export function SettingsDialog({
             In force: lengths {length}, speeds {speed}, distances {distance}, depths {depth}.
           </p>
         </fieldset>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-[0.9rem] text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            data-testid="settings-done"
+            onClick={onClose}
+          >
+            Done
+          </button>
+        </div>
       </section>
     </div>
   );

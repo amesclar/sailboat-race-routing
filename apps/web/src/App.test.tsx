@@ -386,6 +386,26 @@ describe("App", () => {
     expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
   });
 
+  it("closes the settings dialog from inside it, and keeps the units", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // Done closes it, and the choice survives: the boat form reads feet (SCRUM-679).
+    fireEvent.click(screen.getByTestId("open-settings"));
+    fireEvent.click(screen.getByRole("radio", { name: /^imperial/i }));
+    fireEvent.click(screen.getByTestId("settings-done"));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+
+    // The × does the same, and both name themselves for a screen reader.
+    fireEvent.click(screen.getByTestId("open-settings"));
+    expect(screen.getByTestId("settings-done")).toHaveTextContent("Done");
+    expect(screen.getByTestId("settings-close")).toHaveAccessibleName("Close settings");
+    fireEvent.click(screen.getByTestId("settings-close"));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+  });
+
   it("puts the stamp, the inert weather controls and the panels toggle in the top bar", async () => {
     render(<App />);
     await openPlanning();
