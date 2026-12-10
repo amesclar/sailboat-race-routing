@@ -101,6 +101,21 @@ DEFAULT_MAX_EVALUATIONS = 3_000_000
 # water ahead, so it cannot win.
 DEFAULT_CELL_NM = 0.1
 
+
+def shortest_step_seconds(polar: PolarTable, cell_nm: float = DEFAULT_CELL_NM) -> float:
+    """The shortest step that can leave a grid cell, in whole seconds.
+
+    An arrival in the cell it started in is discarded as already reached, so a step shorter than
+    the distance the boat covers in it cannot move the frontier at all and the search spends its
+    whole horizon in one cell (SCRUM-925). The fastest cell of the polar is the one that answers,
+    because a slower heading is the caller's choice and not a reason to refuse.
+    """
+    fastest = max(speed for row in polar.speeds for speed in row)
+    if fastest <= 0:
+        raise ValueError("a polar with no speed above 0 kn cannot plan a step")
+    return math.ceil(cell_nm / fastest * 3600.0)
+
+
 # How far off a mark the route passes when the course says which side to leave it on: 0.02 NM,
 # about 37 m. The route check counts a pass inside 0.05 NM as rounding it, and a track through the
 # mark itself is neither side, so the line bends just far enough that the check agrees with the
@@ -314,6 +329,15 @@ def route(
         raise ValueError(f"cell {cell_nm!r} must be a positive number of nautical miles")
     if max_steps < 1:
         raise ValueError(f"max steps {max_steps} must be at least 1")
+    shortest = shortest_step_seconds(polar, cell_nm)
+    if step_seconds < shortest:
+        raise ValueError(
+            f"a step of {step_seconds:g} s moves at most "
+            f"{step_seconds * max(speed for row in polar.speeds for speed in row) / 3600:.3f} NM "
+            f"at this polar's fastest speed, less than the {cell_nm:g} NM grid, so every arrival "
+            f"falls in the cell before it and the frontier cannot advance; the shortest step this "
+            f"grid can record is {shortest} s"
+        )
     if step_seconds * max_steps > MAX_HORIZON_SECONDS:
         raise ValueError(
             f"a horizon of {max_steps} steps of {step_seconds:g} s is "

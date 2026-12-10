@@ -25,6 +25,7 @@ from app.routing import (
     route,
     route_course,
     route_plan,
+    shortest_step_seconds,
 )
 from app.weather import CurrentSample, WindSample, conditions_series
 
@@ -113,6 +114,19 @@ class Headland:
         return (
             self.west_nm <= easting <= self.east_nm and self.south_nm <= northing <= self.north_nm
         )
+
+
+def test_a_polar_with_no_speed_cannot_be_stepped() -> None:
+    """A boat that makes no speed at all has no step the grid could record (SCRUM-925)."""
+    still = PolarTable.from_points((twa, tws, 0.0) for twa in (45.0, 180.0) for tws in (5.0, 20.0))
+    with pytest.raises(ValueError, match="no speed above 0 kn"):
+        shortest_step_seconds(still)
+
+
+def test_a_step_that_cannot_leave_a_cell_is_refused_by_name() -> None:
+    """A 5 s step in a 0.1 NM grid stays in its cell, so the frontier never moves (SCRUM-925)."""
+    with pytest.raises(ValueError, match="the frontier cannot advance"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, step_seconds=5.0)
 
 
 def test_a_calm_uniform_field_follows_the_direct_line() -> None:

@@ -470,6 +470,19 @@ def test_a_search_that_hits_its_limit_is_a_422_naming_the_limit(client: TestClie
     assert "48 h" in over_budget.text
 
 
+def test_a_routed_plan_steps_far_enough_to_leave_a_grid_cell(client: TestClient) -> None:
+    """The walk's 5 s default cannot move the router's grid, so the route gets a longer step.
+
+    Without it every arrival falls in the cell before it and the frontier never moves (SCRUM-925).
+    """
+    leg_id, boat, polars, course = _setup(client)
+    body = _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"], route=True)
+    body.pop("step_seconds", None)
+    response = client.post(f"/v1/legs/{leg_id}/plans", json=body)
+    assert response.status_code == 200, response.text
+    assert len(response.json()["legs"][0]["points"]) > 2
+
+
 def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     """The page draws the route, so the plan hands it the points (SCRUM-921)."""
     leg_id, boat, polars, course = _setup(client)

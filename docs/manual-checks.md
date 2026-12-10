@@ -799,6 +799,15 @@ Open the page on a cold load, then open Route planning with a saved race.
    wholly in the future shows the forecast, and the form still moves a straddling start to the next
    whole hour and says it moved.
 
+## SCRUM-925 — a routed plan steps far enough to move
+
+1. **A routed plan answers.** Plan a verified course with **Plan the route**. It no longer says
+   `the frontier did not reach ... in 2700 steps of 5 s`: the route takes the shortest step its
+   0.1 NM grid can record, so the frontier moves.
+2. **A step that cannot move is refused by name.** A route posted with `step_seconds: 5` on a polar
+   whose fastest speed covers less than 0.1 NM in that step is a 422 that says the step is shorter
+   than the grid and names the shortest step the grid can record.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
