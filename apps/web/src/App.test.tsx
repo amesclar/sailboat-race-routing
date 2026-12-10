@@ -424,14 +424,24 @@ describe("App", () => {
     const drawer = screen.getByTestId("drawer");
     expect(drawer).toHaveAttribute("inert");
 
-    // Panels opens the results and closes the planning modal: one surface over the chart.
+    // Show panels opens the results and closes the planning modal: one surface over the chart.
+    // The button names the state it is in, so the way back is visible (SCRUM-873).
+    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Show panels");
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     expect(drawer).not.toHaveAttribute("inert");
     expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Hide panels");
+    // The drawer's × hides it and says the plan is kept rather than sounding destructive (SCRUM-873).
+    expect(screen.getByTestId("close-drawer")).toHaveAttribute(
+      "title",
+      "Hides the schedule; the plan is kept",
+    );
+    expect(screen.getByTestId("close-drawer")).toHaveAccessibleName("Hide the schedule");
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
 
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     expect(drawer).toHaveAttribute("inert");
+    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Show panels");
 
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     fireEvent.click(screen.getByTestId("close-drawer"));

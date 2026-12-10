@@ -388,16 +388,19 @@ export default function App() {
           >
             Route planning
           </button>
+          {/* The button names the state it opens or closes (SCRUM-873), so a crew that hid the
+              schedule can see the way back rather than guessing that the plan went with it. */}
           <button
             type="button"
             className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
-            aria-label="Panels"
+            aria-label={drawerOpen ? "Hide panels" : "Show panels"}
+            title="The plan, the schedule and the saved plans stay"
             aria-expanded={drawerOpen}
             aria-controls="route-panels"
             data-testid="toggle-drawer"
             onClick={toggleResults}
           >
-            Panels
+            {drawerOpen ? "Hide panels" : "Show panels"}
           </button>
           <button
             type="button"

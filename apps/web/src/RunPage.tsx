@@ -1606,10 +1606,12 @@ export function RunPage({
       >
         <div className="flex items-center gap-3">
           <h2 className="m-0 text-base font-bold">Schedule</h2>
+          {/* It hides the drawer; it discards nothing, and it says so (SCRUM-873). */}
           <button
             type="button"
             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-            aria-label="Close schedule"
+            aria-label="Hide the schedule"
+            title="Hides the schedule; the plan is kept"
             data-testid="close-drawer"
             onClick={onCloseDrawer}
           >

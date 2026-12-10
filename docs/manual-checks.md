@@ -976,6 +976,15 @@ are not drawn.
 3. **The key is the legend.** Plan a course with **Weather glyphs** on: the legend under the toggle
    names the units and the source, and it goes with the glyphs. ✅ / ❌
 
+## SCRUM-873 — the drawer's controls say the plan is kept
+
+1. **The bar names the state.** With the drawer closed, the top bar's button reads **Show panels**;
+   press it and it reads **Hide panels**, and a screen reader reads the same words. ✅ / ❌
+2. **The × says what it does.** Hover the drawer's **×**: its title says it hides the schedule and the
+   plan is kept, and its accessible name is `Hide the schedule`. ✅ / ❌
+3. **Nothing is lost.** Press **×**, then **Show panels**: the schedule, its warnings and the saved
+   plans are as they were, and the plan still draws on the chart. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
