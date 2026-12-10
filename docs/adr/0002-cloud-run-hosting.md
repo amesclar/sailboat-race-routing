@@ -1,8 +1,9 @@
 # ADR 0002 — Hosting moves to Cloud Run
 
 - **Status:** accepted, 2026-12-06
-- **Deciders:** the owner, on [SCRUM-606](https://nehes.atlassian.net/browse/SCRUM-606); the reasoning
-  behind the change is recorded in [SCRUM-666](https://nehes.atlassian.net/browse/SCRUM-666)
+- **Deciders:** the owner, on [SCRUM-606](https://nehes.atlassian.net/browse/SCRUM-606); the exchange
+  behind the change is recorded in [SCRUM-666](https://nehes.atlassian.net/browse/SCRUM-666) and, in
+  its own words, in the appendix at the end of this page
 - **Supersedes:** the **Hosting** row of [ADR 0001](0001-v1-decisions.md) — "e2-micro with Caddy and
   Docker Compose" — and the owner answer of 2026-12-05 on SCRUM-606 that put the deployment in
   wind-map's project
@@ -65,3 +66,51 @@ registration step.
   2026-12-09, SCRUM-685: this clause named `us-west1`, a region the service never ran in.)
 - **A solve outgrows the 900 s request timeout.** The route then becomes a job, not a request, and
   the shape here changes with it.
+
+## Appendix: the exchange of 2026-12-06 (SCRUM-666)
+
+Kept because the reasoning is not in the code, and because the answer it overturned is still quoted
+in SCRUM-606's history.
+
+**Question (owner).** "can we use cloudrun for this app as well - I created a new project
+route-planner-516903"
+
+**Answer.** Yes, and it fits SCRUM-606's acceptance better than the VM did: a Cloud Run service URL
+is an unlisted HTTPS URL with a certificate Google issues and renews, so the hostname, A record,
+static IP and Caddy that SCRUM-606 was blocked on disappear. What does not carry over is the compose
+shape:
+
+- two images (nginx serving the bundle, uvicorn behind it) become one container listening on `$PORT`;
+- the browser's `/api` prefix has to be served by the API itself;
+- SQLite on a named volume becomes SQLite in the container's memory filesystem, replicated to GCS by
+  Litestream and restored on cold start;
+- the build args (version, commit, feedback address) need Cloud Build, not `gcloud run deploy --source`.
+
+**Constraints named at the time.** `--max-instances=1`, because there is one SQLite writer;
+instance-based billing, because Litestream needs a CPU between requests and request-based billing
+throttles it to nothing, so the replica silently stops; a request timeout above the slowest route
+solve, because the 300 s default is not enough; and 512 MiB of memory or more for PDF rendering and
+the isochrone router.
+
+**Cost.** The Cloud Run free tier is per billing account and aggregated across projects: 180,000
+vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month. A new project does not add a second
+allowance, so if `route-planner-516903` shares wind-map's billing account the two services share one
+free tier. There is no external IPv4 charge, unlike the VM's ~$3.65 a month, but routing is CPU-bound,
+so vCPU-seconds are the number to watch.
+
+**Region.** Cloud Run domain mappings do not list `us-west1`. `us-central1` is the tier-1 default and
+keeps a custom domain possible later; version 1 does not need one, because the run.app URL is the
+unlisted URL.
+
+**Decision (owner, same thread).** Switch SCRUM-606 from the free `e2-micro` VM to Cloud Run in
+`route-planner-516903`.
+
+**What it supersedes.** SCRUM-606's owner answer of 2026-12-05, "the same GCP project as wind-map";
+the **Hosting** row of [ADR 0001](0001-v1-decisions.md), "e2-micro with Caddy and Docker Compose";
+and the open question "the crew hostname and its TLS certificate".
+
+**What it does not decide.** Which billing account `route-planner-516903` sits on, and therefore
+whether the free tier is shared; whether the deploy is a GitHub Actions workflow or a hand-run Cloud
+Build (the change shipped the latter, and the former needs Workload Identity Federation in the
+project); and the per-address rate limit and daily run cap, which left SCRUM-606 when it was
+rewritten.
