@@ -530,6 +530,15 @@ name — `J/120 - Margaret II` (`boats.ts`) — and the class boat leads the lis
 its name; the form seeds the class hull, and a boat stored before the column existed reads as the
 class boat, because `app/upgrade.py` adds the column with that default when the API starts.
 
+Beside **Import a table** sits **Find at ORC** (SCRUM-935): a link to ORC Sailor Services, opened in
+a new tab, with the line under it naming the hull and the boat to search — `search J/120 and
+Margaret II` — and saying to bring back the boat's own certificate or its Speed Guide and import it
+with the confirmation the panel already asks for. It is a link, and the app fetches nothing from
+ORC: the service grants a crew their own certificate and sells the Speed Guide, and its terms do
+not let this repository keep or serve either. The service has no documented query string that
+preloads a boat, so the link lands on its front door and the line does the naming (`boats.ts`,
+`orcSearchNote`).
+
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
 that named it, and a mark the document left blank reads "not placed" until the crew types a chart

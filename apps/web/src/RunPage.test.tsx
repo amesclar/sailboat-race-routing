@@ -518,6 +518,30 @@ describe("RunPage", () => {
     expect(select.value).toBe("2");
   });
 
+  it("sends the crew to ORC with the chosen boat named, not to a dead Search by class", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.change(await screen.findByTestId("select-boat"), { target: { value: "2" } });
+    const link = await screen.findByTestId("find-at-orc");
+    // A link, in a new tab, to the service that grants the crew their own certificate.
+    expect(link.tagName).toBe("A");
+    expect(link).toHaveAttribute("href", "https://sas.orc.org/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveTextContent("Find at ORC");
+    await waitFor(() =>
+      expect(screen.getByTestId("orc-note")).toHaveTextContent("search J/120 and Margaret II"),
+    );
+    // Nothing in that row is inert: the class button that did nothing is gone.
+    expect(screen.queryByTestId("search-polar-class")).toBeNull();
+  });
+
   it("tells the shell a plan came back, so it can close the modal and show the schedule", async () => {
     mockApi(ROUTES);
     const onPlanned = vi.fn();
