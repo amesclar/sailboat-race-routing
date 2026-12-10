@@ -16,6 +16,7 @@ from sqlalchemy import select
 from app.config import Settings
 from app.main import create_app
 from app.models import CourseIntake
+from tests.support import upload_generic_polar
 
 FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "intake" / "winter-vashon-2026.json"
 
@@ -118,9 +119,7 @@ def _import(
 
 
 def _seeded_polar(client: TestClient, boat_id: int) -> int:
-    response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
-    assert response.status_code == 201, response.text
-    return int(response.json()["id"])
+    return int(upload_generic_polar(client, boat_id)["id"])
 
 
 def _plan(client: TestClient, leg_id: int, course_id: int) -> httpx.Response:

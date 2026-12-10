@@ -30,19 +30,20 @@ def test_a_fresh_store_lists_one_generic_boat(client: TestClient) -> None:
     assert [(boat["type"], boat["name"]) for boat in boats] == [
         (hull.type, GENERIC_NAME) for hull in GENERIC_BOATS
     ]
-    # The boat starts with the one table this build ships, so a plan can be made at once.
+    # No polar ships (SCRUM-960): the crew uploads the boat's own table.
     for boat in boats:
-        sets = client.get(f"/v1/boats/{boat['id']}/polar-sets").json()
-        assert len(sets) == 1
+        assert client.get(f"/v1/boats/{boat['id']}/polar-sets").json() == []
 
 
-def test_the_generic_boat_carries_the_generic_table(client: TestClient) -> None:
-    """No class baseline ships (SCRUM-943): the one table is the generic J/120 estimate."""
+def test_the_generic_boat_carries_no_table(client: TestClient) -> None:
+    """No polar ships (SCRUM-960): the generic boat is dimensions only."""
     boats = client.get("/v1/boats").json()
 
     assert [boat["type"] for boat in boats] == ["J/120"]
-    sets = client.get(f"/v1/boats/{boats[0]['id']}/polar-sets").json()
-    assert (sets[0]["name"], sets[0]["confidence"]) == ("J/120 generic", "generic")
+    assert client.get(f"/v1/boats/{boats[0]['id']}/polar-sets").json() == []
+    # The seed route is gone with the table it used to store.
+    response = client.post(f"/v1/boats/{boats[0]['id']}/polar-sets/seed")
+    assert response.status_code in (404, 405)
 
 
 def test_the_seed_adds_nothing_to_a_store_that_holds_the_hull(

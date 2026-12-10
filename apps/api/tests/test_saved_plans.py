@@ -20,6 +20,7 @@ from app.exports import CSV_COLUMNS, GPX_NAMESPACE
 from app.main import create_app
 from app.models import SavedPlan
 from app.stored import plan_document, plan_from_document, sheet_source
+from tests.support import upload_generic_polar
 
 
 @pytest.fixture
@@ -61,7 +62,7 @@ def _rig(client: TestClient) -> dict[str, Any]:
             ],
         },
     ).json()
-    polars = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed").json()
+    polars = upload_generic_polar(client, boat["id"])
     return {"boat": boat, "event": event, "leg": leg, "course": course, "polars": polars}
 
 

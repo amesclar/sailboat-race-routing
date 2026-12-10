@@ -127,22 +127,21 @@ notes column still imports. Between points it interpolates bilinearly; past the 
 nearest value and returns `outside_range: true` rather than extrapolating, because a line that keeps
 going is how a planner promises twelve knots in thirty of wind.
 
-Two tables are seeded. The **generic J/120** comes from WindRegatta's class page, imported
-2026-12-05, sampled at its angular rows over 4–20 kt and 52–150°; its 24 kt column is left out on
-purpose — every value in it jumps by about two knots over the 20 kt column and its run angle steps
-back ten degrees, so it reads like a different run or an extrapolation. It carries `generic` as its
-confidence and the ORC rating 1.1772 beside it, and it is never presented as a certificate. The
-**parametric estimate** borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the
-first version multiplied hull speed by a hand-picked fraction per angle and came out 30–40% slow
-against the class polar, so it was replaced rather than shipped slow. It is labelled `estimated`
-wherever it appears.
+No table ships any more (SCRUM-960). The **generic J/120** that the estimate borrows comes from
+WindRegatta's class page, imported 2026-12-05, sampled at its angular rows over 4–20 kt and 52–150°;
+its 24 kt column is left out on purpose — every value in it jumps by about two knots over the 20 kt
+column and its run angle steps back ten degrees, so it reads like a different run or an
+extrapolation. It is never presented as a certificate: a table only exists where the crew uploaded
+one, and it carries the confidence and the source the upload gave it. The **parametric estimate**
+borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the first version multiplied
+hull speed by a hand-picked fraction per angle and came out 30–40% slow against the class polar, so it
+was replaced rather than shipped slow. It is labelled `estimated` wherever it appears.
 
 **No class baseline ships** (SCRUM-943). The owner's decision is that polar data enters this planner
-only by upload: the crew finds the file. `class_polars.py`, its two tables and its tests are gone, so
-a hull with no table is offered the upload form, and the seed route answers the J/120's generic table
-or a table the crew stored for that type, and refuses any other hull with a sentence naming the
-upload. A boat with no polar set plans nothing: the panel says `This boat has no polar set yet: upload
-its ORC or PHRF table to plan with it.` and the form is open under it.
+only by upload: the crew finds the file. `class_polars.py`, its two tables and its tests are gone, and
+so is the seed route and the generic table it stored (SCRUM-960), so every boat starts with no polar
+set and is offered the upload form. A boat with no polar set plans nothing: the panel says `This boat
+has no polar set yet: upload its ORC or PHRF table to plan with it.` and the form is open under it.
 
 A hull this build does not compile can be added by the crew (`app/boat_types.py`, SCRUM-951):
 `POST /v1/boat-types` takes the type's name, its measurements and one table, read by the same parser
@@ -560,8 +559,8 @@ prints the gaps as one live region — `Route planning had insufficient data in 
 series) under it. The line clears with the course, because the panel goes with it.
 
 The boat is chosen from the saved boats, and a fresh store starts with one generic boat,
-`J/120 - Generic`, seeded with the generic J/120 table (`app/seed.py`, SCRUM-947, narrowed by
-SCRUM-943), with the J/120 first (`boats.ts`);
+`J/120 - Generic`, with its dimensions and no polar table (`app/seed.py`, SCRUM-947, narrowed by
+SCRUM-943 and SCRUM-960), with the J/120 first (`boats.ts`);
 **Add boat** opens the form beside the list, and choosing another boat starts a fresh polar set and
 a fresh plan, because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
 panel, one per set with its name, its confidence and its source (`PolarView.tsx`, SCRUM-674); a row
@@ -622,7 +621,7 @@ presented as document-supplied.
 
 Two labels are not decoration. Every number derived from hand-entered wind and current carries
 "illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
-the schedule, because a seed or an estimate is not a measurement. When conditions were fetched, the
+the schedule, because an estimate is not a measurement. When conditions were fetched, the
 banner names the source and the schedule says the wind and current were sampled at each leg's
 start; the tide-and-waves panel beside the form shows what was fetched but not planned with, and a
 fetch that fails says why under the buttons that asked for it rather than only in the banner at the

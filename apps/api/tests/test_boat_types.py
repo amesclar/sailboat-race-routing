@@ -156,25 +156,25 @@ def test_an_edit_refuses_an_unknown_type_a_clash_and_a_bad_table(client: TestCli
     assert listed["Express 37"]["source"] == "express37.csv"
 
 
-def test_a_boat_whose_type_was_added_later_seeds_it_too(client: TestClient) -> None:
+def test_a_boat_whose_type_was_added_later_is_not_given_its_table(client: TestClient) -> None:
+    """Nothing ships and the seed route is gone (SCRUM-960): the crew uploads the boat's table."""
     boat = client.post("/v1/boats", json={"name": "Early", "type": "Express 37"}).json()
     assert _polars(client, boat["id"]) == []
 
     _add_type(client)
+
+    assert _polars(client, boat["id"]) == []
     response = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed")
-
-    assert response.status_code == 201, response.text
-    assert response.json()["name"] == "Express 37 default polar"
+    assert response.status_code in (404, 405)
 
 
-def test_the_refusal_names_the_way_to_add_a_type(client: TestClient) -> None:
-    boat = client.post("/v1/boats", json={"name": "Melges", "type": "Melges 24"}).json()
+def test_a_new_boat_of_a_stored_type_starts_with_its_copy(client: TestClient) -> None:
+    """The type carries its uploaded table, and a boat of it copies that table (SCRUM-951)."""
+    _add_type(client)
 
-    response = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed")
+    boat = client.post("/v1/boats", json={"name": "Late", "type": "Express 37"}).json()
 
-    assert response.status_code == 409
-    detail = response.json()["detail"]
-    assert "upload its ORC or PHRF table" in detail
+    assert [row["name"] for row in _polars(client, boat["id"])] == ["Express 37 default polar"]
 
 
 def test_a_type_with_no_file_is_refused_before_anything_is_stored(client: TestClient) -> None:

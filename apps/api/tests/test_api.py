@@ -28,6 +28,7 @@ from app.models import SAIL_DEFAULTS
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
 from app.schemas import PlanIn
 from app.weather import ConditionsError, ConditionsService, Mode, RecordedSource
+from tests.support import upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 
@@ -462,9 +463,8 @@ def test_an_unknown_run_is_a_404(client: TestClient) -> None:
 
 
 def _seed_polar(client: TestClient, boat_id: int) -> dict[str, Any]:
-    response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
-    assert response.status_code == 201, response.text
-    return dict(response.json())
+    """A table the crew uploaded: no polar ships any more (SCRUM-960)."""
+    return upload_generic_polar(client, boat_id)
 
 
 def _seed_csv() -> str:
@@ -476,7 +476,7 @@ def _seed_csv() -> str:
     return "\n".join(lines)
 
 
-def test_the_seed_polar_is_labelled_generic_and_omits_the_24_kt_column(
+def test_a_boats_polar_is_labelled_and_omits_the_24_kt_column(
     client: TestClient,
 ) -> None:
     boat = _boat(client)
@@ -691,9 +691,7 @@ def _plan_body(course_id: int, boat_id: int, polar_set_id: int) -> dict[str, Any
 
 
 def _seeded(client: TestClient, boat_id: int) -> dict[str, Any]:
-    response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
-    assert response.status_code == 201, response.text
-    return dict(response.json())
+    return upload_generic_polar(client, boat_id)
 
 
 def test_a_leg_is_planned_from_a_course_polar_and_two_vectors(client: TestClient) -> None:

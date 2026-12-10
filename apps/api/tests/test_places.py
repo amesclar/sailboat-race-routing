@@ -23,6 +23,7 @@ from app.places import (
     short_code,
     unique_code,
 )
+from tests.support import upload_generic_polar
 
 FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "intake" / "winter-vashon-2026.json"
 VENUE = "Southern Sound Series"
@@ -483,7 +484,7 @@ def test_a_placed_mark_records_the_library_place_and_whether_this_race_moved_it(
         assert library.latitude == pytest.approx(47.4), "the library keeps its own position"
 
     boat = client.post("/v1/boats", json={"name": "Margaret II"}).json()
-    polar = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed").json()
+    polar = upload_generic_polar(client, boat["id"])
     run = client.post(
         "/v1/runs",
         json={

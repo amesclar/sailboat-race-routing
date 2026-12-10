@@ -1342,6 +1342,25 @@ none.
 There is no edit or delete button for a stored type on the page yet, and the type's table is not
 shown beside the boat's copy; both wait for a later ticket.
 
+## SCRUM-960 — no polar ships
+
+**Start:** a fresh store (`./dev up` on a new file), the run page on 5173, **Route planning** open,
+and a table file to hand (the three-row CSV in the SCRUM-951 section works).
+
+1. **The boat starts with no table.** `J/120 - Generic` is in the boat list, and **Polar sets** is
+   empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.`
+   ✅ / ❌
+2. **No seed button.** There is no **Seed the J/120 polar** button on the page, and the panel does not
+   draw a curve. ✅ / ❌
+3. **The route is refused by name.** With a course and a start set, **Plan the route** is absent or
+   the plan answers with the sentence naming the missing polar, not a plan on invented numbers.
+   ✅ / ❌
+4. **The upload is the way in.** Import the file: the row appears with its confidence and source, the
+   curve draws, and the plan runs. ✅ / ❌
+5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
+   script written against the old build fails loudly rather than storing a table nobody brought.
+   ✅ / ❌
+
 ## SCRUM-955 — the modal's three cards
 
 **Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course

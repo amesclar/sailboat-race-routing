@@ -61,12 +61,9 @@ from app.pdf import PlanSource, pdf_document
 from app.places import needs_review, normalise_aliases, precision_m, short_code, unique_code
 from app.polars import (
     ESTIMATE_SOURCE,
-    GENERIC_CONFIDENCE,
-    GENERIC_J120_SOURCE,
     PolarImportError,
     PolarTable,
     estimate,
-    generic_j120,
     parse_grid,
     parse_workbook,
 )
@@ -451,41 +448,6 @@ def _store_polars(
 def list_polar_sets(boat_id: int, session: SessionDep) -> list[PolarSet]:
     """Every performance table this boat has, oldest first."""
     return list(_boat(session, boat_id).polar_sets)
-
-
-@router.post(
-    "/boats/{boat_id}/polar-sets/seed",
-    response_model=PolarSetOut,
-    status_code=status.HTTP_201_CREATED,
-)
-def seed_polar_set(boat_id: int, session: SessionDep) -> PolarSet:
-    """Attach the J/120 seed, or the table a crew uploaded for this hull (SCRUM-943).
-
-    No class baseline ships any more: polar data enters the planner by upload, so a hull this build
-    holds no table for is refused with a sentence naming the upload, rather than handed another
-    class's numbers. A plan built on the wrong hull looks plausible, which is worse than a refusal.
-    """
-    boat = _boat(session, boat_id)
-    if " ".join((boat.type or "").split()).casefold() == "j/120":
-        return _store_polars(
-            session,
-            boat,
-            "J/120 generic",
-            GENERIC_J120_SOURCE,
-            GENERIC_CONFIDENCE,
-            generic_j120(),
-        )
-    stored = stored_type(session, boat.type)
-    if stored is not None:
-        polars = copy_into(boat, stored)
-        boat.polar_sets.append(polars)
-        session.flush()
-        return polars
-    raise HTTPException(
-        status.HTTP_409_CONFLICT,
-        f"no polar table ships for {boat.type or 'this boat'}: upload its ORC or PHRF table, "
-        "or estimate one from the boat's dimensions",
-    )
 
 
 @router.post(

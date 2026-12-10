@@ -80,27 +80,22 @@ describe("PolarView", () => {
     expect(badge).not.toHaveTextContent(/not verified/i);
   });
 
-  it("offers the seed when the boat has no polar and shows it after seeding", async () => {
-    let seeded = false;
-    mockApi((method, url) => {
+  it("offers the upload, and no seed, when the boat has no polar", async () => {
+    mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: seeded ? [GENERIC] : [] };
-      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/seed") {
-        seeded = true;
-        return { status: 201, body: GENERIC };
-      }
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
       return { status: 404 };
     });
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    fireEvent.click(await screen.findByTestId("seed-polar"));
-
-    expect(await screen.findByTestId("polar-confidence")).toHaveTextContent(/not verified/i);
-    expect(screen.queryByTestId("seed-polar")).not.toBeInTheDocument();
+    // Nothing ships (SCRUM-960): the only way in is the upload form.
+    expect(await screen.findByTestId("polar-missing")).toBeInTheDocument();
+    expect(screen.queryByTestId("seed-polar")).toBeNull();
+    expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
   });
 
-  it("creates the boat when the deployment has none, then offers the seed", async () => {
+  it("creates the boat when the deployment has none, then offers the upload", async () => {
     let created = false;
     mockApi((method, url) => {
       if (method === "POST" && url === "/api/v1/boats") {
@@ -116,7 +111,7 @@ describe("PolarView", () => {
 
     fireEvent.click(await screen.findByTestId("create-boat"));
 
-    expect(await screen.findByTestId("seed-polar")).toBeInTheDocument();
+    expect(await screen.findByTestId("polar-missing")).toBeInTheDocument();
   });
 
   it("reports a predicted speed with its label and the out-of-range warning", async () => {
@@ -274,20 +269,6 @@ describe("PolarView", () => {
     expect(screen.queryByTestId("polar-chart")).not.toBeInTheDocument();
   });
 
-  it("surfaces a failure while seeding", async () => {
-    mockApi((method, url) => {
-      if (url === "/api/v1/boats") return { body: [BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
-      if (method === "POST" && url.endsWith("/polar-sets/seed")) return { status: 400 };
-      return { status: 404 };
-    });
-
-    render(<PolarView units={DEFAULT_SETTINGS.units} />);
-
-    fireEvent.click(await screen.findByTestId("seed-polar"));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(/POST .* answered 400/i);
-  });
 });
 
 describe("a boat with no polar (SCRUM-943)", () => {
