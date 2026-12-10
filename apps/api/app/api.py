@@ -21,7 +21,6 @@ from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import depth_mask, geocode, land_mask
 from app.boat_types import copy_into, stored_type
-from app.class_polars import class_table_of, points_of
 from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
@@ -304,7 +303,7 @@ def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
     """Create a boat; its inventory starts from the default sails.
 
     A boat of a type a crew added starts with its copy of that type's default table (SCRUM-951),
-    so it can be planned with at once. The three compiled hulls keep their own seed button.
+    so it can be planned with at once. Only the J/120 has a seed: every other table is uploaded.
     """
     boat = BoatProfile.create(
         payload.name,
@@ -460,24 +459,13 @@ def list_polar_sets(boat_id: int, session: SessionDep) -> list[PolarSet]:
     status_code=status.HTTP_201_CREATED,
 )
 def seed_polar_set(boat_id: int, session: SessionDep) -> PolarSet:
-    """Attach the boat's own class baseline, or the J/120 seed for the class boat.
+    """Attach the J/120 seed, or the table a crew uploaded for this hull (SCRUM-943).
 
-    A hull with a table this build ships gets that table, labelled `estimated` with its provenance
-    (SCRUM-938, SCRUM-939). The class boat keeps the generic J/120 seed as it always had. Any other
-    hull is refused with a sentence rather than given another class's numbers: a plan built on the
-    wrong hull looks plausible, which is worse than a refusal that names the two real choices.
+    No class baseline ships any more: polar data enters the planner by upload, so a hull this build
+    holds no table for is refused with a sentence naming the upload, rather than handed another
+    class's numbers. A plan built on the wrong hull looks plausible, which is worse than a refusal.
     """
     boat = _boat(session, boat_id)
-    table = class_table_of(boat.type)
-    if table is not None:
-        return _store_polars(
-            session,
-            boat,
-            table.name,
-            table.source,
-            "estimated",
-            points_of(table),
-        )
     if " ".join((boat.type or "").split()).casefold() == "j/120":
         return _store_polars(
             session,
@@ -495,8 +483,8 @@ def seed_polar_set(boat_id: int, session: SessionDep) -> PolarSet:
         return polars
     raise HTTPException(
         status.HTTP_409_CONFLICT,
-        f"no class table ships for {boat.type or 'this boat'}: add a type with its table, "
-        "import a table, or estimate one from the boat's dimensions",
+        f"no polar table ships for {boat.type or 'this boat'}: upload its ORC or PHRF table, "
+        "or estimate one from the boat's dimensions",
     )
 
 

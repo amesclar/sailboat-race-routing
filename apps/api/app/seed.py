@@ -1,9 +1,9 @@
-"""The generic boats a store starts with (SCRUM-947).
+"""The generic boat a store starts with (SCRUM-947, narrowed by SCRUM-943).
 
-A fresh planner had an empty boat list and one button, so the first screen offered no boat to
-plan with. Three generic boats now ship as data, one per hull this build holds a table for, each
-beside the class table it starts from. A hull the store already holds is left alone, and no boat
-a crew saved is touched: the seed adds only what is missing.
+A fresh planner had an empty boat list and one button, so the first screen offered no boat to plan
+with. One generic J/120 ships as data: polar data enters by upload, so the two class baselines that
+used to seed the Olson 25 and the San Juan 24 are gone with `class_polars.py`, and no other hull is
+invented. A hull the store already holds is left alone, and no boat a crew saved is touched.
 """
 
 from __future__ import annotations
@@ -13,14 +13,13 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.class_polars import class_table_of, points_of
 from app.models import BoatProfile, PolarPoint, PolarSet
 from app.polars import GENERIC_CONFIDENCE, GENERIC_J120_SOURCE, generic_j120
 
 # The name every seeded boat carries, so the list reads `Olson 25 - Generic`.
 GENERIC_NAME = "Generic"
 
-# The J/120's seed is the generic class polar; the two hulls with a baseline use theirs.
+# The one table a store starts with: the generic J/120 polar, labelled generic.
 J120_SEED_NAME = "J/120 generic"
 
 
@@ -34,18 +33,11 @@ class GenericBoat:
     draft_m: float
 
 
-GENERIC_BOATS: tuple[GenericBoat, ...] = (
-    GenericBoat("J/120", 12.09, 3.65, 2.13),
-    GenericBoat("San Juan 24", 7.32, 2.13, 1.22),
-    GenericBoat("Olson 25", 7.62, 2.51, 1.37),
-)
+GENERIC_BOATS: tuple[GenericBoat, ...] = (GenericBoat("J/120", 12.09, 3.65, 2.13),)
 
 
-def _seed_table(boat_type: str) -> tuple[str, str, str, list[tuple[float, float, float]]]:
-    """The table a hull starts from: its class baseline, or the J/120 seed for the class boat."""
-    table = class_table_of(boat_type)
-    if table is not None:
-        return table.name, table.source, "estimated", points_of(table)
+def _seed_table() -> tuple[str, str, str, list[tuple[float, float, float]]]:
+    """The one table a boat can start from: the generic J/120 seed, labelled an estimate."""
     return J120_SEED_NAME, GENERIC_J120_SOURCE, GENERIC_CONFIDENCE, generic_j120()
 
 
@@ -68,7 +60,7 @@ def seed_generic_boats(session: Session) -> list[str]:
             beam_m=hull.beam_m,
             draft_m=hull.draft_m,
         )
-        name, source, confidence, cells = _seed_table(hull.type)
+        name, source, confidence, cells = _seed_table()
         boat.polar_sets.append(
             PolarSet(
                 name=name,

@@ -44,6 +44,8 @@ ORC for a crew that holds a certificate.
   choice clears, with its marks left on the chart as the crew's own course (SCRUM-949).
 - **Route planning** opens at the top of its content, with the focus on its heading, on every visit
   (SCRUM-950).
+- Polar data is upload-only: the class baselines and the class search are gone, and the **i** says
+  where to find ORC data and that PHRF has no official source (SCRUM-943).
 - The route check is a pre-flight: it names the legs the depth recording does not cover and says
   `Route planning had insufficient data in … along the course.` A gap never blocks a plan
   (SCRUM-944).

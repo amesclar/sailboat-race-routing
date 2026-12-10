@@ -33,15 +33,14 @@ type Reading = {
 };
 
 /**
- * What the **i** beside the heading says (SCRUM-942). One place, because three sentences and a
- * link are the whole answer a crew gets about where a saved table came from, and a second copy in
- * the panel's body would drift from this one.
+ * What the **i** beside the heading says (SCRUM-942, reworded by SCRUM-943). The owner's words, in
+ * one place: polar data arrives by upload, ORC is where a boat's own table is found, and PHRF has
+ * no official source. A second copy in the panel's body would drift from this one.
  */
 export const POLAR_SOURCE_NOTE = {
-  estimate:
-    "Saved polar data are estimated values. The class baselines come from published figures on the internet, not from a measurement of this boat.",
-  orc: "If the race needs this boat's own ORC data, consult ORC Sailor Services and import its certificate or Speed Guide.",
-  phrf: "PHRF has no certified source for polar data, so a PHRF boat's table stays an estimate.",
+  upload:
+    "If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data can be found",
+  phrf: "No official PHRF polar data is known at this time.",
 };
 
 /** How a confidence level reads next to a number. Only one of them is a measurement. */
@@ -236,14 +235,13 @@ export function PolarView({
           className="flex flex-col gap-1 rounded-lg border border-hairline bg-sea px-3 py-2 text-sm text-muted"
           data-testid="polar-source-note"
         >
-          <p className="m-0">{POLAR_SOURCE_NOTE.estimate}</p>
           <p className="m-0">
-            {POLAR_SOURCE_NOTE.orc}{" "}
+            {POLAR_SOURCE_NOTE.upload}{" "}
             <a href={ORC_SEARCH_URL} target="_blank" rel="noreferrer" className="text-accent">
               ORC Sailor Services
             </a>
+            . {POLAR_SOURCE_NOTE.phrf}
           </p>
-          <p className="m-0">{POLAR_SOURCE_NOTE.phrf}</p>
         </div>
       ) : null}
 
@@ -266,6 +264,14 @@ export function PolarView({
         >
           Create the J/120 boat
         </button>
+      ) : null}
+
+      {/* A boat with no table: the panel says what is missing and the form below is the way to fix
+          it, because a plan needs a polar and none ships for this hull (SCRUM-943). */}
+      {boats.length > 0 && sets.length === 0 ? (
+        <p className="m-0 text-sm text-warn-ink" data-testid="polar-missing" role="status">
+          This boat has no polar set yet: upload its ORC or PHRF table to plan with it.
+        </p>
       ) : null}
 
       {boats.length > 0 && sets.length === 0 ? (
