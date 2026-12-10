@@ -226,10 +226,11 @@ retrieval day and every cell with its edition and compilation scale, and the ans
 `checked_against.source` repeats them, so a finding can name the chart it came from. `CHART_DIR`
 points at another recording, and `/health` names `chart` `ready` or `missing`. A recording that is
 there and cannot be parsed is a 503 naming the file — never an empty set, because an empty set reads
-as clear water. A feature with a hole or a second part is not recorded, and one that appears anyway
-is refused by name: the check tests one ring per polygon, so the venue recording keeps single-ring
-areas. `app/data/chart/README.md` carries the boxes, the queries, the cell editions and what was
-left out.
+as clear water. A feature keeps its holes and its second parts (SCRUM-956): the first ring is the
+area, every other ring is water cut out of it, and a `MultiPolygon` becomes one obstacle per part,
+named `part 1`, `part 2`. A ring too short to enclose an area, one that crosses itself, or a hole
+that reaches outside its own ring is refused by name. `app/data/chart/README.md` carries the boxes,
+the queries, the cell editions and what was left out.
 
 **The operator's file stays, beside the chart data.** `CONSTRAINTS_PATH` names one JSON document —
 `{"source", "retrieved_at", "obstacles": [{"name", "kind", "ring"}]}`, each point

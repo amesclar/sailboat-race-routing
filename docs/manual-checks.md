@@ -1411,6 +1411,22 @@ are on the chart; open **Route planning** on a desktop window.
 - `./dev verify`, and the stack smoke test (POST a boat through `/v1`, read it back through nginx).
   ✅ / ❌
 
+## SCRUM-956 — a hole is water
+
+**Start:** a terminal in the repository, and the API's tests to hand. The geometry is unit-tested, so
+this round checks what a browser cannot show.
+
+1. **A hole is kept.** `read_noaa` of a feature whose `coordinates` hold a second ring returns one
+   obstacle with one hole, and the hole's first corner is the ring's first corner in latitude first.
+   ✅ / ❌
+2. **A route through the hole is clear.** With a shoal that has a hole, a route drawn wholly inside
+   the hole has no finding, and one that leaves the hole for the ring is blocked where it leaves.
+   ✅ / ❌
+3. **A second part is its own area.** A `MultiPolygon` becomes one obstacle per part, named
+   `part 1`, `part 2`, so a finding says which part the route crossed. ✅ / ❌
+4. **A broken ring is refused, not read.** A ring with two corners, a hole outside its own ring, and
+   a hole that crosses itself each answer with a refusal naming the ring. ✅ / ❌
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

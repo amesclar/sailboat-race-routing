@@ -26,9 +26,12 @@ nautical miles east and north of a chosen centre on a Mercator whose scale is fi
 one. Distortion grows with the square of the distance from the centre, so a segment is projected
 around its own midpoint and a point-in-polygon test around the point. Polygon
 edge cases are refused by name when the polygon is built — a ring that crosses the antimeridian or
-crosses itself cannot be tested, and saying so is better than testing it wrongly. A hole is not
-representable in the operator's file and is refused by the chart adapters, which record only
-single-ring areas (SCRUM-658).
+crosses itself cannot be tested, and saying so is better than testing it wrongly.
+
+**A hole is water.** A depth area with an island cut out of it, or a restricted area drawn as a
+hatch over the whole bay, carries inner rings (SCRUM-956): a position inside a hole is outside the
+obstacle, and a segment that starts in one is clear until it crosses that hole's edge. A hole that
+is not wholly inside its own ring, or that crosses itself, is refused by name like any other ring.
 
 **Every obstacle carries its bounding box.** A segment that cannot meet an obstacle's box is not
 tested against its ring, which is what makes a coastline of thousands of edges affordable.
@@ -93,6 +96,9 @@ class Obstacle:
     name: str
     kind: str
     ring: tuple[Position, ...]
+    # Water inside the ring: an island cut out of a depth area, a gap in a hatched restricted area.
+    # A position inside one is outside the obstacle (SCRUM-956).
+    holes: tuple[tuple[Position, ...], ...] = ()
     # Filled in `__post_init__`: every corner's extent, so a segment nowhere near the polygon is
     # skipped before its edges are looked at. Declared here so it is part of the object.
     bbox: tuple[float, float, float, float] = field(init=False, repr=False)
@@ -112,7 +118,21 @@ class Obstacle:
             )
         for latitude, longitude in self.ring:
             _check_position(latitude, longitude, where=f"obstacle {self.name!r}")
-        _refuse_bad_ring(self.name, self.ring)
+        _refuse_bad_ring(f"obstacle {self.name!r}", self.ring)
+        for index, hole in enumerate(self.holes, start=1):
+            where = f"obstacle {self.name!r} hole {index}"
+            if len(hole) < 3:
+                raise ConstraintRefusal(
+                    f"{where} needs at least three points to enclose an area, not {len(hole)}"
+                )
+            for latitude, longitude in hole:
+                _check_position(latitude, longitude, where=where)
+            _refuse_bad_ring(where, hole)
+            if any(not _point_in_ring(corner, self.ring) for corner in hole):
+                raise ConstraintRefusal(
+                    f"{where} reaches outside the obstacle's own ring, so the polygon it cuts is "
+                    "not enclosed"
+                )
         latitudes = [corner[0] for corner in self.ring]
         longitudes = [corner[1] for corner in self.ring]
         object.__setattr__(
@@ -287,7 +307,7 @@ def _boxes_overlap(
     )
 
 
-def _refuse_bad_ring(name: str, ring: tuple[Position, ...]) -> None:
+def _refuse_bad_ring(where: str, ring: tuple[Position, ...]) -> None:
     """Refuse a ring the check cannot test: one spanning the antimeridian or crossing itself.
 
     Both are reported by name rather than tested anyway: a ring that wraps the date line has an
@@ -296,7 +316,7 @@ def _refuse_bad_ring(name: str, ring: tuple[Position, ...]) -> None:
     longitudes = [corner[1] for corner in ring]
     if max(longitudes) - min(longitudes) > 180.0:
         raise ConstraintRefusal(
-            f"obstacle {name!r} spans the antimeridian, which this check cannot test; split it "
+            f"{where} spans the antimeridian, which this check cannot test; split it "
             "into one polygon per side of the date line"
         )
     corners = [_project(ring[0], corner) for corner in ring]
@@ -328,7 +348,7 @@ def _refuse_bad_ring(name: str, ring: tuple[Position, ...]) -> None:
                 continue
             if _segments_cross(first, following, second, third):
                 raise ConstraintRefusal(
-                    f"obstacle {name!r} crosses itself, so which side is inside cannot be decided; "
+                    f"{where} crosses itself, so which side is inside cannot be decided; "
                     "split it into simple polygons"
                 )
 
@@ -396,19 +416,38 @@ def _segment_point(
     )
 
 
+def _in_a_hole(point: Position, holes: tuple[tuple[Position, ...], ...]) -> bool:
+    """Whether a position is inside one of an obstacle's holes, which is water, not obstacle."""
+    return any(_point_in_ring(point, hole) for hole in holes)
+
+
 def _segment_hits_ring(
-    start: Position, end: Position, ring: tuple[Position, ...]
+    start: Position,
+    end: Position,
+    ring: tuple[Position, ...],
+    holes: tuple[tuple[Position, ...], ...] = (),
 ) -> Position | None:
     """Where a route segment enters a polygon, or `None` when it stays outside it.
 
     A segment that starts inside counts as entering at its own first point: a route that begins on
-    land has already crossed the shoreline, and that is worth reporting rather than hiding.
+    land has already crossed the shoreline, and that is worth reporting rather than hiding. A hole
+    is water (SCRUM-956): a segment that starts in one stays clear while it is inside it, and the
+    hit is where it leaves the hole for the shallow area around it.
     """
     if _point_in_ring(start, ring):
-        return start
+        if not _in_a_hole(start, holes):
+            return start
+        for hole in holes:
+            if not _point_in_ring(start, hole):
+                continue
+            for index, corner in enumerate(hole):
+                crossing = _segment_point(start, end, corner, hole[(index + 1) % len(hole)])
+                if crossing is not None:
+                    return crossing
+        return None
     for index, corner in enumerate(ring):
         crossing = _segment_point(start, end, corner, ring[(index + 1) % len(ring)])
-        if crossing is not None:
+        if crossing is not None and not _in_a_hole(crossing, holes):
             return crossing
     return None
 
@@ -546,7 +585,7 @@ def _obstacle_findings(positions: list[Position], obstacles: ObstacleSet) -> lis
                 # A segment outside the polygon's own extent cannot enter it, and a coastline's
                 # thousands of edges are the reason this is asked before any of them is.
                 continue
-            crossing = _segment_hits_ring(start, end, obstacle.ring)
+            crossing = _segment_hits_ring(start, end, obstacle.ring, obstacle.holes)
             if crossing is None:
                 continue
             findings.append(

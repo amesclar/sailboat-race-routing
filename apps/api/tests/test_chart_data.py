@@ -301,7 +301,7 @@ def test_a_cell_with_no_edition_is_still_named() -> None:
         (_collection([{}]), "needs properties and a geometry"),
         (
             _collection([{"properties": {}, "geometry": {"type": "LineString"}}]),
-            "is LineString, and only a Polygon is tested",
+            "is LineString, and only a Polygon or a MultiPolygon is tested",
         ),
         (
             _collection([{"properties": {}, "geometry": {"type": "Polygon"}}]),
@@ -318,12 +318,70 @@ def test_a_recording_that_cannot_be_used_is_refused(
         read_noaa(path)
 
 
-def test_a_polygon_with_a_hole_is_refused_by_name(tmp_path: Path) -> None:
-    """A hole cannot be tested, so a recorded one is refused instead of read as solid."""
+# A small square inside the feature's own square: the island a depth area is drawn around.
+HOLE = [
+    [-122.427, 37.823],
+    [-122.423, 37.823],
+    [-122.423, 37.827],
+    [-122.427, 37.827],
+    [-122.427, 37.823],
+]
+
+
+def test_a_polygon_keeps_its_hole_as_water(tmp_path: Path) -> None:
+    """A hole is kept, and a position in it is outside the shoal (SCRUM-956)."""
+    feature = _feature()
+    feature["geometry"]["coordinates"].append(HOLE)
+    obstacle = read_noaa(_noaa(tmp_path / "holed.geojson", _collection([feature]))).obstacles[0]
+
+    assert len(obstacle.ring) == 5
+    assert len(obstacle.holes) == 1
+    assert len(obstacle.holes[0]) == 5
+    assert obstacle.holes[0][0] == (37.823, -122.427)
+
+
+def test_a_multi_polygon_is_one_obstacle_per_part(tmp_path: Path) -> None:
+    """A second part is a second area, named as a part so a finding says which one (SCRUM-956)."""
+    first = _feature()["geometry"]["coordinates"]
+    far = [[-122.41, 37.82], [-122.40, 37.82], [-122.40, 37.83], [-122.41, 37.83]]
+    second = [[*far, far[0]]]
+    feature = _feature()
+    feature["geometry"] = {"type": "MultiPolygon", "coordinates": [first, second]}
+
+    obstacles = read_noaa(_noaa(tmp_path / "parts.geojson", _collection([feature]))).obstacles
+
+    assert [obstacle.name for obstacle in obstacles] == [
+        "NOAA ENC US5TESTA depth area 0-1.8 m part 1",
+        "NOAA ENC US5TESTA depth area 0-1.8 m part 2",
+    ]
+    assert [obstacle.kind for obstacle in obstacles] == ["shoal", "shoal"]
+
+
+def test_a_malformed_ring_is_refused_by_name(tmp_path: Path) -> None:
+    """A ring too short to enclose an area is a refusal naming the ring, not a solid area."""
     feature = _feature()
     feature["geometry"]["coordinates"].append([[-122.425, 37.825], [-122.424, 37.825]])
-    with pytest.raises(ConstraintRefusal, match="a polygon with 2 rings"):
-        read_noaa(_noaa(tmp_path / "holed.geojson", _collection([feature])))
+
+    with pytest.raises(ConstraintRefusal, match="ring 2 needs at least four corners"):
+        read_noaa(_noaa(tmp_path / "short.geojson", _collection([feature])))
+
+
+def test_a_multi_polygon_with_no_part_is_refused_by_name(tmp_path: Path) -> None:
+    """A `MultiPolygon` naming no part has no area to test, and the refusal says so."""
+    feature = _feature()
+    feature["geometry"] = {"type": "MultiPolygon", "coordinates": []}
+
+    with pytest.raises(ConstraintRefusal, match="has no polygon part"):
+        read_noaa(_noaa(tmp_path / "empty.geojson", _collection([feature])))
+
+
+def test_a_corner_that_is_not_a_pair_is_refused_by_name(tmp_path: Path) -> None:
+    """A coordinate that is not two numbers is refused where it is, not turned into a number."""
+    feature = _feature()
+    feature["geometry"]["coordinates"][0][0] = [-122.43, "37.82"]
+
+    with pytest.raises(ConstraintRefusal, match="corner that is not a \[longitude, latitude\]"):
+        read_noaa(_noaa(tmp_path / "word.geojson", _collection([feature])))
 
 
 def test_a_file_that_is_not_json_or_not_an_object_is_refused(tmp_path: Path) -> None:

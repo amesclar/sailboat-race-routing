@@ -16,10 +16,10 @@ plan touches the network, and the answer names the day the copy was taken. A sou
 but unusable is a `ConstraintRefusal` naming the file and the field at fault — never an empty set,
 because an empty set reads as clear water.
 
-**What the check cannot test is left out, by name.** The recorded NOAA extract keeps single-ring
-polygons: a feature with a hole (islands inside a depth area, hatching inside a restricted area) is
-not recorded at all, and one that appears anyway is refused by name rather than tested as if the
-hole were solid. `app/data/chart/README.md` lists what was left out and why.
+**A hole is kept, and so is a second part** (SCRUM-956). A depth area with islands cut out of it
+carries those rings as holes, and a `MultiPolygon` becomes one obstacle per part, so the check reads
+the water the chart drew rather than skipping 18 % of the depth areas. A malformed ring is still
+refused by name. `app/data/chart/README.md` lists what is left out and why.
 """
 
 from __future__ import annotations
@@ -253,35 +253,87 @@ def _noaa_obstacle(feature: object, *, cells: dict[str, Any], where: str) -> lis
     geometry = feature.get("geometry")
     if not isinstance(properties, dict) or not isinstance(geometry, dict):
         raise ConstraintRefusal(f"{where} needs properties and a geometry")
-    if geometry.get("type") != "Polygon":
-        raise ConstraintRefusal(f"{where} is {geometry.get('type')}, and only a Polygon is tested")
-    rings = geometry.get("coordinates")
-    if not isinstance(rings, list) or not rings or not isinstance(rings[0], list):
-        raise ConstraintRefusal(f"{where} has no polygon ring")
-    if len(rings) != 1:
-        raise ConstraintRefusal(
-            f"{where} is a polygon with {len(rings)} rings; a hole or a second part cannot be "
-            "tested, so record it without one"
-        )
+    parts = _noaa_parts(geometry, where=where)
     code = properties.get("OBJL")
     cell = str(properties.get("DSNM") or "").split(".")[0]
     if cell not in cells:
         raise ConstraintRefusal(
             f"{where} names cell {cell!r}, which the metadata does not describe"
         )
-    ring: tuple[Position, ...] = tuple((float(corner[1]), float(corner[0])) for corner in rings[0])
     if code == _DEPARE:
         shallow = float(properties.get("DRVAL1") or 0.0)
         if shallow >= SHALLOW_DEPTH_M:
             return []
         deep = float(properties.get("DRVAL2") or 0.0)
-        name = f"NOAA ENC {cell} depth area {shallow:g}-{deep:g} m"
-        return [Obstacle(name=name, kind="shoal", ring=ring)]
-    if code == _RESARE:
+        base, kind = f"NOAA ENC {cell} depth area {shallow:g}-{deep:g} m", "shoal"
+    elif code == _RESARE:
         charted = properties.get("INFORM") or properties.get("OBJNAM")
-        name = f"NOAA ENC {cell} restricted area: {str(charted or 'unnamed')}"
-        return [Obstacle(name=name, kind="restricted", ring=ring)]
-    return []
+        base, kind = f"NOAA ENC {cell} restricted area: {str(charted or 'unnamed')}", "restricted"
+    else:
+        return []
+    return [
+        Obstacle(
+            name=base if len(parts) == 1 else f"{base} part {index}",
+            kind=kind,
+            ring=ring,
+            holes=holes,
+        )
+        for index, (ring, holes) in enumerate(parts, start=1)
+    ]
+
+
+def _noaa_parts(
+    geometry: dict[str, Any], *, where: str
+) -> list[tuple[tuple[Position, ...], tuple[tuple[Position, ...], ...]]]:
+    """A feature's geometry as one outer ring and its holes per part (SCRUM-956).
+
+    `Polygon` gives one part, its first ring the area and the rest holes; `MultiPolygon` gives one
+    part per polygon. Anything else is refused by name, as is a ring too short to enclose an area.
+    """
+    kind = geometry.get("type")
+    coordinates = geometry.get("coordinates")
+    if kind == "Polygon":
+        return [_noaa_part(coordinates, where=where)]
+    if kind == "MultiPolygon":
+        if not isinstance(coordinates, list) or not coordinates:
+            raise ConstraintRefusal(f"{where} has no polygon part")
+        return [
+            _noaa_part(part, where=f"{where} part {index}")
+            for index, part in enumerate(coordinates, start=1)
+        ]
+    raise ConstraintRefusal(f"{where} is {kind}, and only a Polygon or a MultiPolygon is tested")
+
+
+def _noaa_part(
+    coordinates: object, *, where: str
+) -> tuple[tuple[Position, ...], tuple[tuple[Position, ...], ...]]:
+    """One polygon's rings: the area first, then the holes cut out of it."""
+    if not isinstance(coordinates, list) or not coordinates or not isinstance(coordinates[0], list):
+        raise ConstraintRefusal(f"{where} has no polygon ring")
+    rings = tuple(
+        _noaa_ring(ring, where=f"{where} ring {index}")
+        for index, ring in enumerate(coordinates, start=1)
+    )
+    return rings[0], rings[1:]
+
+
+def _noaa_ring(ring: object, *, where: str) -> tuple[Position, ...]:
+    """One ring as positions, refusing a corner that is not a `[longitude, latitude]` pair."""
+    if not isinstance(ring, list) or len(ring) < 4:
+        raise ConstraintRefusal(
+            f"{where} needs at least four corners to enclose an area, not "
+            f"{len(ring) if isinstance(ring, list) else 'one list'}"
+        )
+    corners: list[Position] = []
+    for corner in ring:
+        pair = corner[:2] if isinstance(corner, list) else []
+        numbers = all(isinstance(item, int | float) and not isinstance(item, bool) for item in pair)
+        if len(pair) < 2 or not numbers:
+            raise ConstraintRefusal(
+                f"{where} has a corner that is not a [longitude, latitude] pair"
+            )
+        corners.append((float(pair[1]), float(pair[0])))
+    return tuple(corners)
 
 
 def _noaa_source(cells: dict[str, Any]) -> str:

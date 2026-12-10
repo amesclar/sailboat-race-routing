@@ -22,6 +22,9 @@ certificate.
   gone, with their seed route and their button. A boat starts with the upload form open and the
   sentence that says its table is missing, so every number a plan reads is a table the crew brought.
   `J/120 - Generic` is still created on a fresh store, with its dimensions and no table (SCRUM-947).
+- **A chart feature keeps its holes and its second parts** (SCRUM-956). A depth area with islands
+  cut out of it is no longer skipped: the hole is water the check may use, a `MultiPolygon` becomes
+  one obstacle per part, and a malformed ring is still refused by name.
 - **Add a type** stores a hull the app does not ship, with the table its boats start from. A boat of
   that type is saved with a copy of the table, and editing the type later leaves saved boats alone
   (SCRUM-951).
