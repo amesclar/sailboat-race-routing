@@ -840,6 +840,24 @@ Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's 
 2. **A stack on the live sources still names its refusal.** With no recordings set, an hour no model
    can serve gives `no wind source answered:` and the reason from each model.
 
+## SCRUM-927 — a mark the check names can be moved on the chart
+
+Start with a course whose check reports a blocking finding, and press Check so the list and the red
+leg are on screen.
+
+1. **The zoom picks the mark.** Click the finding's row. The chart flies to it, the row is marked,
+   and the mark the row names is ringed. ✅ / ❌
+2. **A drag moves that mark.** Drag the ringed mark a short distance. It stays where you let go, the
+   line follows it, and the check is not run again on its own. ✅ / ❌
+3. **The bar says the course changed.** The check panel still shows the old list, under a line that
+   says it is for the marks as they were checked. ✅ / ❌
+4. **A right click opens the modal.** Right click the mark: the mark modal opens for that mark, with
+   its name, position, rounding side and comments. Left click only rings the mark. ✅ / ❌
+5. **The keyboard path.** With a mark clicked, press an arrow key four times: the mark steps a few
+   hundred feet and keeps the focus. Press Escape: the ring goes. ✅ / ❌
+6. **A save closes it.** Change the rounding side in the modal and save. The marker's shape and side
+   letter change, the modal closes, and the focus goes back to the mark. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

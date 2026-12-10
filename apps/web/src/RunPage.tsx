@@ -81,6 +81,7 @@ import {
 import {
   addWaypoint,
   courseDistanceNm,
+  markIndexIn,
   moveWaypoint,
   removeWaypoint,
   sameCourse,
@@ -241,8 +242,11 @@ export function RunPage({
     combined: Waypoint[];
     fileName: string;
   } | null>(null);
-  // The mark whose popover is open on the chart: one at a time, and no mark is open by default.
+  // The mark the crew picked on the chart: it is ringed, a drag or an arrow key moves it, and a
+  // right click opens its modal (SCRUM-927). One at a time, and none on a fresh page.
   const [selectedMark, setSelectedMark] = useState<number | null>(null);
+  // The mark whose modal is open: the right click's mark, or none.
+  const [editingMark, setEditingMark] = useState<number | null>(null);
   // The text that narrows the boat list (SCRUM-892, note 7), and the imported file waiting on the
   // crew's answer before it replaces the marks already on the chart (note 6).
   const [boatFilter, setBoatFilter] = useState("");
@@ -366,8 +370,11 @@ export function RunPage({
   /** Any edit after a confirmation makes the confirmed course no longer what is on screen. */
   const changeCourse = (next: Waypoint[]) => {
     setCourse(next);
-    // A mark that left the course takes its popover with it; the marks after it keep their labels.
-    setSelectedMark((current) => (current !== null && current >= next.length ? null : current));
+    // A mark that left the course takes its modal with it; the marks after it keep their labels.
+    const keeps = (current: number | null) =>
+      current !== null && current < next.length ? current : null;
+    setSelectedMark(keeps);
+    setEditingMark(keeps);
     setSelectedCourseId(null);
   };
 
@@ -1004,6 +1011,8 @@ export function RunPage({
           }}
           selected={selectedMark}
           onSelect={setSelectedMark}
+          editing={editingMark}
+          onEditMark={setEditingMark}
           onEdit={(index, change) => changeCourse(moveWaypoint(course, index, change))}
           onDelete={(index) => changeCourse(removeWaypoint(course, index))}
           onAdd={(latitude, longitude) =>
@@ -1065,6 +1074,9 @@ export function RunPage({
           onCheck={() => void checkRoute()}
           onSelect={(finding, index) => {
             setSelectedFinding(index);
+            // The zoom also picks the mark the finding names, so the next drag or arrow key acts on
+            // it instead of the crew hunting for it under the marker (SCRUM-927).
+            setSelectedMark(markIndexIn(finding.waypoint, course.length));
             setFocusPoint({
               latitude: finding.latitude,
               longitude: finding.longitude,
