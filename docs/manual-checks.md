@@ -818,6 +818,16 @@ Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's 
    check names land on the leg between West mark and East mark, no schedule is drawn, and the routed
    plan (when it runs) goes round the island.
 
+## SCRUM-928 — the planning modal against the mockup
+
+1. **The button is grey, not absent.** With no course, no boat with a polar, or no start time,
+   `Plan the route` is on the bar and grey, and the line beside it names what is missing. It turns
+   live when all three are set. This replaces the SCRUM-906 step above, which said it was absent.
+2. **The bar names its ticks.** `Course chosen · 20 marks`, `Boat and polar`, `Start time`, each tick
+   filled as its input is set.
+3. **The start card names the model.** `Wind, current and waves are read at the start and at each
+   point along the route — automatic model, HRRR then GFS.`
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

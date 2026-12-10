@@ -1108,7 +1108,10 @@ export function RunPage({
                     aria-label="What the plan needs"
                   >
                     <li data-testid="tick-course" data-set={courseSet}>
-                      <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course
+                      <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course chosen
+                      {course.length > 0
+                        ? ` · ${course.length} mark${course.length === 1 ? "" : "s"}`
+                        : ""}
                     </li>
                     <li data-testid="tick-boat" data-set={boatSet}>
                       <span aria-hidden="true">{boatSet ? "✓" : "○"}</span> Boat and polar
@@ -1118,20 +1121,18 @@ export function RunPage({
                     </li>
                   </ul>
                   {/* One press plans the route (SCRUM-906, decision in SCRUM-913): the check runs
-                      first and a refused route stops before the plan. The button is absent, not
-                      grey, until the three inputs are set, and the line below says which is
-                      missing. */}
-                  {ready ? (
-                    <button
-                      type="button"
-                      className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
-                      disabled={busy}
-                      data-testid="plan-leg"
-                      onClick={() => void planLeg()}
-                    >
-                      Plan the route
-                    </button>
-                  ) : null}
+                      first and a refused route stops before the plan. The button is grey, not
+                      absent, until the three inputs are set (SCRUM-928), and the line below says
+                      which is missing. */}
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+                    disabled={busy || !ready}
+                    data-testid="plan-leg"
+                    onClick={() => void planLeg()}
+                  >
+                    Plan the route
+                  </button>
                 </div>
                 {!busy && !ready && planBlocker !== null ? (
                   <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="plan-blocked">
