@@ -22,9 +22,10 @@ certificate.
   gone, with their seed route and their button. A boat starts with the upload form open and the
   sentence that says its table is missing, so every number a plan reads is a table the crew brought.
   `J/120 - Generic` is still created on a fresh store, with its dimensions and no table (SCRUM-947).
-- **Three new chart recordings** (SCRUM-957): Deception and Wasp Passages, Cattle Pass and
-  Admiralty Inlet now carry their depth areas and restricted areas, so the check fences the water
-  the reference races sail instead of reading it as clear. `scripts/record-chart.py` makes a new one
+- **A chart recording for the raced water** (SCRUM-957, SCRUM-961): Deception and Wasp Passages now
+  carry their depth areas and restricted areas, so the check fences the water the reference race
+  sails instead of reading it as clear. Cattle Pass and Admiralty Inlet are boxes the recorder knows
+  and no recording ships for them until a course sails there. `scripts/record-chart.py` makes one
   from the NOAA ENC service, and each file names its box, its cells and the day.
 - **A chart feature keeps its holes and its second parts** (SCRUM-956). A depth area with islands
   cut out of it is no longer skipped: the hole is water the check may use, a `MultiPolygon` becomes

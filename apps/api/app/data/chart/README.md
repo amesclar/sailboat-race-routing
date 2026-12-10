@@ -1,6 +1,6 @@
 # Chart data: what the route check reads
 
-Five recordings live here, and `app/chart_data.py` turns them into the polygons the check tests.
+Three recordings live here, and `app/chart_data.py` turns them into the polygons the check tests.
 They ship with the image, so a deployment has a shoreline and charted shoals without configuring
 anything; `CHART_DIR` points at another directory of recordings.
 
@@ -9,17 +9,18 @@ anything; `CHART_DIR` points at another directory of recordings.
 | `osm-sf-alcatraz.osm` | the OpenStreetMap API, one bounding box around Alcatraz Island | ODbL 1.0, © OpenStreetMap contributors | 2026-12-08 |
 | `noaa-enc-sf-bay.geojson` | NOAA ENC Direct to GIS, `encdirect/enc_harbour`, layers `Depth_Area` and `Restricted_Area` | public domain (17 U.S.C. 105) | 2026-12-08 |
 | `noaa-enc-deception-wasp.geojson` | the same service, `-122.72,48.38,-122.58,48.46` | public domain (17 U.S.C. 105) | 2026-12-10 |
-| `noaa-enc-cattle-pass.geojson` | the same service, `-123.00,48.44,-122.90,48.52` | public domain (17 U.S.C. 105) | 2026-12-10 |
-| `noaa-enc-admiralty-inlet.geojson` | the same service, `-122.85,48.02,-122.65,48.18` | public domain (17 U.S.C. 105) | 2026-12-10 |
 
-Each of the three new files names its box, its cells and the day in its own `metadata`, so a finding
-can say which chart it read. What each holds, as recorded:
+**Only the raced water is recorded** (SCRUM-961). The recorder knows Cattle Pass
+(`-123.00,48.44,-122.90,48.52`) and Admiralty Inlet (`-122.85,48.02,-122.65,48.18`) as boxes, and
+`scripts/record-chart.py cattle-pass` makes one, but nothing ships for them until a confirmed course
+sails there: a recording nothing routes over is megabytes the repository does not need.
+
+Each recording names its box, its cells and the day in its own `metadata`, so a finding can say which
+chart it read. What the recorded box holds:
 
 | file | cells | features | with a hole | bytes |
 | --- | --- | --- | --- | --- |
 | `noaa-enc-deception-wasp.geojson` | `US5SEAQH`, `US5SEAQI`, `US5SEARH`, `US5WA1FO`, `US5WA1GO`, `US5WA31M` | 155 | 15 | 510,419 |
-| `noaa-enc-cattle-pass.geojson` | `US5WA1FL`, `US5WA1GL`, `US5WA42M` | 271 | 56 | 1,629,609 |
-| `noaa-enc-admiralty-inlet.geojson` | `US5SEALF`, `US5SEALG`, `US5SEALH`, `US5SEAMF`, `US5SEAMG`, `US5SEAMH`, `US5SEANF`, `US5SEANG`, `US5SEANH` | 196 | 13 | 1,341,399 |
 
 ## How a recording is made
 
@@ -53,7 +54,7 @@ The NOAA box is `-122.48,37.82,-122.42,37.86`, queried as:
             geometryType=esriGeometryEnvelope, inSR=4326, outSR=4326, f=geojson
 ```
 
-The three recordings of 2026-12-10 use the same two queries, one result page at a time.
+The recording of 2026-12-10 uses the same two queries, one result page at a time.
 
 The copied cells, from the ENC product catalog of 2026-12-08, travel in the file's `metadata`:
 
@@ -84,4 +85,4 @@ area, or one that is not wholly inside its own ring, is refused by name.
 
 - **Point seamarks.** A rock charted as a point has no area to test, and a made-up radius would be
   a hazard the chart never stated.
-- **Anything outside the two boxes.** This is one venue, not a chart pack.
+- **Anything outside the recorded boxes.** This is one venue, not a chart pack.

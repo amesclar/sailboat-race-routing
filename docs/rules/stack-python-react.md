@@ -313,8 +313,8 @@ as clear water. A feature keeps its holes and its second parts (SCRUM-956): the 
 area, every other ring is water cut out of it, and a `MultiPolygon` becomes one obstacle per part,
 named `part 1`, `part 2`. A ring too short to enclose an area, one that crosses itself, or a hole
 that reaches outside its own ring is refused by name. Five recordings ship (SCRUM-957): the San
-Francisco one, and three for the raced water of Deception and Wasp Passages, Cattle Pass and
-Admiralty Inlet, recorded 2026-12-10 with `app/chart_recording.py` (`scripts/record-chart.py`), which
+Francisco one, and one for the raced water of Deception and Wasp Passages, recorded 2026-12-10 with
+`app/chart_recording.py` (`scripts/record-chart.py`), which
 pages the two layers, names each cell from the ENC product catalogue and writes one compact line. The
 whole set loads in under a second, and a chart with a family of rings pays for a sweep over its edges
 rather than every pair of them. `app/data/chart/README.md` carries the boxes, the queries, the cell
