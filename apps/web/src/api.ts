@@ -7,6 +7,8 @@ export type Confidence = "measured" | "generic" | "estimated";
 export type Boat = {
   id: number;
   name: string;
+  /** The hull, as the API stores it: `J/120` for the class boat (SCRUM-676). */
+  type?: string;
 };
 
 export type PolarPoint = {

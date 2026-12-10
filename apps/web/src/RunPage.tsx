@@ -24,7 +24,7 @@ import {
   postJson,
   request,
 } from "./api";
-import { classFirst } from "./boats";
+import { boatLabel, classFirst } from "./boats";
 import { ChartReadout } from "./ChartReadout";
 import {
   chartReading,
@@ -93,10 +93,16 @@ function roundingOf(value: string | null): Rounding | undefined {
   return value === "port" || value === "starboard" || value === "none" ? value : undefined;
 }
 
-type BoatForm = { name: string; loa: string; beam: string; draft: string };
+type BoatForm = { type: string; name: string; loa: string; beam: string; draft: string };
 type RaceForm = { name: string; date: string; leg: string };
 
-const DEFAULT_BOAT: BoatForm = { name: "J/120", loa: "12.09", beam: "3.65", draft: "2.13" };
+const DEFAULT_BOAT: BoatForm = {
+  type: "J/120",
+  name: "J/120",
+  loa: "12.09",
+  beam: "3.65",
+  draft: "2.13",
+};
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
 const NO_LEGS: PlannedLeg[] = [];
@@ -107,6 +113,7 @@ const NO_FINDINGS = [] as const;
 function boatFormIn(units: Units): BoatForm {
   const field = (metres: string) => lengthValue(Number(metres), units.length).toFixed(2);
   return {
+    type: DEFAULT_BOAT.type,
     name: DEFAULT_BOAT.name,
     loa: field(DEFAULT_BOAT.loa),
     beam: field(DEFAULT_BOAT.beam),
@@ -333,6 +340,8 @@ export function RunPage({
   const createBoat = () =>
     act(async () => {
       const created = await postJson<Boat>("/api/v1/boats", {
+        // The hull is typed, so two J/120s can be told apart from a different class (SCRUM-676).
+        type: boatForm.type.trim() || DEFAULT_BOAT.type,
         name: boatForm.name.trim() || DEFAULT_BOAT.name,
         loa_m: lengthInMetres(Number(boatForm.loa), units.length),
         beam_m: lengthInMetres(Number(boatForm.beam), units.length),
@@ -1338,7 +1347,7 @@ export function RunPage({
                 >
                   {shownBoats.map((boat) => (
                     <option key={boat.id} value={boat.id}>
-                      {boat.name}
+                      {boatLabel(boat)}
                     </option>
                   ))}
                 </select>
@@ -1420,6 +1429,20 @@ export function RunPage({
             }}
           >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
+            {/* The hull, seeded with the class boat: the planner ships one class today, so the
+                select has one option until a second one is added (SCRUM-676). */}
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Class
+              <select
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                aria-label="Boat class"
+                data-testid="boat-type"
+                value={boatForm.type}
+                onChange={(event) => setBoatForm({ ...boatForm, type: event.target.value })}
+              >
+                <option value="J/120">J/120</option>
+              </select>
+            </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Name
               <input
