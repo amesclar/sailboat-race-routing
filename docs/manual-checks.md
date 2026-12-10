@@ -1036,6 +1036,21 @@ Open **Route planning** on a boat that holds two polar sets.
 5. **A failure is said.** Stop the API and type: the list says the search failed rather than sitting
    on `Reading the saved places…` for ever. ✅ / ❌
 
+## SCRUM-739 — the chart opens where the crew is
+
+1. **A fresh browser is asked once.** With no stored course and no stored choice, the page asks for
+   a position on load; **Allow** centres the chart there, and **Locate me** at the lower left asks
+   again later. ✅ / ❌
+2. **A refusal says so.** Reload and choose **Block**: a notice names the refusal and says the chart
+   opens on Puget Sound. **Got it** closes it, and a reload does not ask again. ✅ / ❌
+3. **A course wins.** Import a course, reload: the chart fits the course and no prompt appears,
+   because there is nothing to ask. ✅ / ❌
+4. **Slow is said, not hung.** In the browser's site settings, block after a long delay or throttle
+   the network: after eight seconds the notice says the browser did not answer in time, and the
+   chart is usable throughout. ✅ / ❌
+5. **The map moved, not only the pill.** The centre really moves: pan away, press **Locate me**, and
+   the chart returns to the crew's position. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
