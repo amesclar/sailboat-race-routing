@@ -1091,6 +1091,20 @@ Open **Route planning** on a boat that holds two polar sets.
 4. **The import still confirms.** A certificate downloaded from ORC, imported with **Import a table**,
    asks for the grid, the confidence and the source before it is used. ✅ / ❌
 
+## SCRUM-938 — the Olson 25 class baseline
+
+1. **A boat of that class seeds its own table.** Add a boat with **Class** `Olson 25`, then use the
+   panel's class seed: the set reads `Olson 25 class baseline`, its confidence reads estimated, and
+   its source says it is not a measurement. ✅ / ❌
+2. **The numbers are the class sheet.** At 90° and 12 kt the speed reads 6.92 kn; at 180° and 6 kt
+   it reads 2.75 kn. ✅ / ❌
+3. **The class boat is unchanged.** A `J/120` boat still seeds `J/120 generic` with the generic
+   confidence. ✅ / ❌
+4. **Another hull is refused, not guessed.** A `San Juan 24` boat (before SCRUM-939) gets a refusal
+   naming the hull and offering an import or an estimate; no J/120 numbers are attached. ✅ / ❌
+5. **No key, no network.** Seeding works with the network off, and the panel names no service.
+   ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

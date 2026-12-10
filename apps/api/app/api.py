@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import depth_mask, land_mask
+from app.class_polars import class_table_of, points_of
 from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
@@ -359,14 +360,37 @@ def list_polar_sets(boat_id: int, session: SessionDep) -> list[PolarSet]:
     status_code=status.HTTP_201_CREATED,
 )
 def seed_polar_set(boat_id: int, session: SessionDep) -> PolarSet:
-    """Attach the generic J/120 class polar, labelled `generic`, for a boat with no certificate."""
-    return _store_polars(
-        session,
-        _boat(session, boat_id),
-        "J/120 generic",
-        GENERIC_J120_SOURCE,
-        GENERIC_CONFIDENCE,
-        generic_j120(),
+    """Attach the boat's own class baseline, or the J/120 seed for the class boat.
+
+    A hull with a table this build ships gets that table, labelled `estimated` with its provenance
+    (SCRUM-938, SCRUM-939). The class boat keeps the generic J/120 seed as it always had. Any other
+    hull is refused with a sentence rather than given another class's numbers: a plan built on the
+    wrong hull looks plausible, which is worse than a refusal that names the two real choices.
+    """
+    boat = _boat(session, boat_id)
+    table = class_table_of(boat.type)
+    if table is not None:
+        return _store_polars(
+            session,
+            boat,
+            table.name,
+            table.source,
+            "estimated",
+            points_of(table),
+        )
+    if " ".join((boat.type or "").split()).casefold() == "j/120":
+        return _store_polars(
+            session,
+            boat,
+            "J/120 generic",
+            GENERIC_J120_SOURCE,
+            GENERIC_CONFIDENCE,
+            generic_j120(),
+        )
+    raise HTTPException(
+        status.HTTP_409_CONFLICT,
+        f"no class table ships for {boat.type or 'this boat'}: import a table, or estimate one "
+        "from the boat's dimensions",
     )
 
 

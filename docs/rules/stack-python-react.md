@@ -137,6 +137,15 @@ first version multiplied hull speed by a hand-picked fraction per angle and came
 against the class polar, so it was replaced rather than shipped slow. It is labelled `estimated`
 wherever it appears.
 
+A third kind ships as data: **class baselines** for hulls with no certificate (`app/class_polars.py`,
+SCRUM-938 and SCRUM-939), each a 12 × 7 grid from 40° to 180° and 6 to 20 kt, with its own
+provenance row. They are the owner's synthesised tables, modelled from published hull, rig and
+handicap figures — not measurements and not ORC certificates — so the seeded set is stored as
+`estimated` and its source says so in the panel. Seeding follows the boat: a hull with a table gets
+that table, the class boat keeps the J/120 generic, and any other hull is refused with a sentence
+rather than given another class's numbers. Nothing here reaches the network, so no key or licence
+stands between a crew and a class baseline.
+
 ## The fixed-track evaluator
 
 `app/evaluate.py` turns a given track into a schedule: a wind and current series in (or one vector
