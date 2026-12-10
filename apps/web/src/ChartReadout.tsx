@@ -13,6 +13,7 @@ import {
   stepLine,
 } from "./chartConditions";
 import { clock, dateOf } from "./format";
+import { missingDataLine, retryBusyLine, retryHelp, retryLabel } from "./missingData";
 import { type Units, formatDepth, formatSpeed } from "./units";
 
 /**
@@ -133,6 +134,7 @@ export function ChartReadout({
   units,
   bearings = "degrees",
   onRetry,
+  retrying = false,
 }: {
   /** The four values for the hour shown, or none while the fetch is out or refused. */
   reading: ChartReading | null;
@@ -154,6 +156,8 @@ export function ChartReadout({
   /** How a direction reads: degrees, a compass point, or a barb (SCRUM-874). */
   bearings?: Bearings;
   onRetry?: () => void;
+  /** Whether the page's retry for this hour is still out: the area says so while it runs (SCRUM-952). */
+  retrying?: boolean;
 }) {
   return (
     <section
@@ -181,14 +185,24 @@ export function ChartReadout({
           >
             {error}
           </p>
+          {retrying ? (
+            <p className="m-0 text-[0.68rem] text-muted" role="status" data-testid="readout-retrying">
+              {retryBusyLine("wind")}
+            </p>
+          ) : (
+            <p className="m-0 max-w-[60ch] text-[0.68rem] text-muted" data-testid="readout-help">
+              {retryHelp("wind")}
+            </p>
+          )}
           {onRetry === undefined ? null : (
             <button
               type="button"
               className="cursor-pointer rounded-[0.35rem] border border-accent bg-transparent px-[0.45rem] py-[0.1rem] font-[inherit] text-[0.7rem] text-accent"
               onClick={onRetry}
+              disabled={retrying}
               data-testid="readout-retry"
             >
-              Try again
+              {retryLabel("wind")}
             </button>
           )}
         </div>
@@ -196,8 +210,8 @@ export function ChartReadout({
 
       {reading === null ? (
         error === null ? (
-          <p className="m-0 text-[0.72rem] text-muted" data-testid="readout-busy">
-            Reading the conditions for this hour…
+          <p className="m-0 text-[0.72rem] text-muted" role="status" data-testid="readout-busy">
+            {missingDataLine("wind")}
           </p>
         ) : null
       ) : (

@@ -443,6 +443,14 @@ open internet: place-name geocoding is not in it. The model selector renders dis
 SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
 
+**A missing value says what it is waiting for** (SCRUM-952). The readout and the depth notice read
+their copy from `missingData.ts`: `Required data not currently available. Retrieving data should
+take approximately …`, with the measured median where the repository holds one (the depth box
+measured 97 s, so two minutes) and a minute where it does not. The control names the source it asks
+again for — **Retry the wind** — and, while it runs, one live region says what it is doing and the
+wait. A refusal keeps the API's own sentence and adds the next step, so a reader is never left with
+a reason that reads like a ticket number.
+
 **The chart can open on the crew** (SCRUM-739). `geolocation.ts` asks the browser for a fix once,
 when the page opens with no course, and `CrewLocation.tsx` puts **Locate me** at the chart's lower
 left for a later press; a course still sets the first view, and the ask has an eight-second

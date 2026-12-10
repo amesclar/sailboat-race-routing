@@ -1188,6 +1188,27 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-952 — a missing value says what it is fetching and how long it takes
+
+**Start:** the run page on 5173 with a course on the chart, started on the recorded stack
+(`./dev up`) so a start outside the recorded days is refused.
+
+1. **The readout says what is missing.** Set the start to an hour the recording cannot answer, then
+   read the conditions panel: it says `Required data not currently available. Retrieving data should
+   take approximately a minute.`, not an empty row. ✅ / ❌
+2. **The control names its source.** The button under the sentence reads **Retry the wind**, not
+   **Try again**. A screen reader reads the same words. ✅ / ❌
+3. **The wait is said while it runs.** Press it: the panel says `Retrying the wind. Retrieving data
+   should take approximately a minute.`, and the button cannot be pressed twice. ✅ / ❌
+4. **A refusal names the next step.** With the hour still outside the recording, the panel keeps the
+   API's sentence and adds that the wind is asked again for this hour, and to move the hour or the
+   place if it keeps failing. ✅ / ❌
+5. **Depth says its own wait.** Draw a course outside the recorded depth box (one mark near 56.0 N,
+   3.0 E): the depth notice says `Required data not currently available. Retrieving data should take
+   approximately 2 minutes.`, then that the page can be closed while it records. ✅ / ❌
+6. **One live region, read once.** With a screen reader on the readout, the missing sentence is read
+   once when it appears, not again on every render. ✅ / ❌
+
 ## SCRUM-950 — the planner opens at its top
 
 **Start:** the run page on 5173, with a saved race and a window shorter than the modal's content,

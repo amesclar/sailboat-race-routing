@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { postJson, request } from "./api";
+import { missingDataLine } from "./missingData";
 import {
   type DepthPoint,
   type DepthRecording,
@@ -22,10 +23,11 @@ import {
 const BUTTON =
   "cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.7rem] py-[0.25rem] font-[inherit] text-[0.75rem] text-accent";
 
-// What the page promises before the job starts. The grid is a minute and a half for a box this
-// size and the fetch is measured in the ticket; a job that runs longer names its stage instead of
-// counting down, so a crew is never told a time the service cannot keep.
-const TIME_LINE = "About 1 to 3 minutes. You can close this page; the recording continues.";
+// What the page promises before the job starts (SCRUM-952): the missing-data sentence with the
+// measured wait, then the one thing a crew wants to know — that leaving the page is safe. A job
+// that runs longer names its stage instead of counting down, so the promise is never kept by a
+// clock the service cannot see.
+const CLOSE_LINE = "You can close this page; the recording continues.";
 
 export function DepthNotice({
   report,
@@ -133,7 +135,10 @@ export function DepthNotice({
       <p className="m-0 font-bold text-warn-ink" data-testid="depth-headline">
         {headline}
       </p>
-      <p className="m-0 max-w-[70ch] text-muted">{detail}</p>
+                <p className="m-0 max-w-[70ch] text-muted">{detail}</p>
+          <p className="m-0 max-w-[70ch] text-muted" data-testid="depth-missing">
+            {missingDataLine("depth")}
+          </p>
 
       {coverage === "unavailable" ? null : (
         <div className="flex flex-col gap-1">
@@ -143,7 +148,7 @@ export function DepthNotice({
             </p>
           )}
           <p className="m-0 text-[0.75rem] text-muted" data-testid="depth-time">
-            {TIME_LINE}
+            {CLOSE_LINE}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
