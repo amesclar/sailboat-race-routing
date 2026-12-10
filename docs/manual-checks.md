@@ -1001,8 +1001,8 @@ are not drawn.
 
 Open **Route planning** on a boat that holds two polar sets.
 
-1. **Every set is a row.** The polar panel lists both, each with its name, its confidence and its
-   source. The set the plan reads is marked as chosen. ✅ / ❌
+1. **Every set is a row.** **Polar sets**, inside **Boat and polar**, lists both, each with its name,
+   its confidence and its source. The set the plan reads is marked as chosen. ✅ / ❌
 2. **A row selects it.** Click the other row: the badge and the source line under the list change to
    that set, and the chart draws its curve. ✅ / ❌
 3. **Add polar opens the form.** The import form is closed when the boat has a set. Press **Add
@@ -1139,15 +1139,25 @@ browser fact only a person sees.
 
 ## SCRUM-941 — the polar's source, behind the i
 
-1. **The glyph is beside the boat section's heading.** Open **Route planning** and look at
-   **Boat polar**: a small round **i** sits at the right of the heading, and the panel reads as it
-   did before — no note is open on arrival. ✅ / ❌
+1. **The glyph is beside the polar sets' heading.** Open **Route planning** and look at **Boat and
+   polar**, then at **Polar sets** inside it: a small round **i** sits at the right of that heading,
+   and no note is open on arrival. ✅ / ❌
 2. **A press opens the note.** It names three things: saved polar data are estimates, the class
    baselines came from published figures on the internet, and PHRF has no certified source. ✅ / ❌
 3. **The ORC line links out.** `ORC Sailor Services` opens `https://sas.orc.org/` in a new tab, and
    the app sends nothing to ORC. ✅ / ❌
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
+
+## SCRUM-955 — the modal's three cards
+
+1. **Three cards and one bar.** Open **Route planning**: **Available courses**, **Boat and polar** and
+   **Start** are three cards in that order, and the bar with the three ticks sits under them. There is
+   no introduction line above the courses and no second polar card. ✅ / ❌
+2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, the curve
+   and the speed form sit inside **Boat and polar**, under the sail-change margin. ✅ / ❌
+3. **One row of three ways.** The boat field (with its filter), **Import a table** and **Find at ORC**
+   stand on one row. ✅ / ❌
 
 ## The standing pass, before a release cut
 

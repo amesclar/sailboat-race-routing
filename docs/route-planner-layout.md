@@ -117,6 +117,22 @@ route check first: a blocking finding stops the plan with the drawer closed, sel
 in the Route check and flies the chart to the mark it names. The drawer's **Check the route** stays
 as the re-check of a plan that already exists; it is not a second way to plan.
 
+## What SCRUM-955 restored
+
+The owner read the modal on 2026-12-10 and asked for the mockup's layout again, with the app's own
+colours (SCRUM-942, SCRUM-955). The screen follows the mockup's three cards and one bar:
+
+- The introduction line above the courses is gone. The privacy sentence it carried — a GPX file is
+  read in this browser and is never uploaded — is now the line under the course buttons, beside
+  "Click the water to add a mark."
+- **Boat and polar** is one card. The boat field (its filter and its list) sits in one block, with
+  **Import a table** and **Find at ORC** beside it. The polar sets, **Add polar**, the **i**, the curve
+  and the speed form are inside the card, under the sail-change margin. There is no second card.
+- The margin's sentence sits beside the box rather than under it.
+- The colours and the type stay as the app has them; the light palette of the wireframe is not built.
+- The bar keeps SCRUM-937's one **Plan the route**, absent until the three are set, rather than the
+  mockup's grey **Plan the leg**.
+
 ## What this costs, and what to decide
 
 - **Note 9 is not a layout change.** The request body loses four fields and the API's conditions

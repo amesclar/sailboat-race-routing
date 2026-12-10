@@ -1241,14 +1241,8 @@ export function RunPage({
             )
           }
         >
-          {/* One column, four parts (SCRUM-892): the courses, the boat and its polar, the start, and
-              the bar that says when the leg can be planned. */}
-          <p className="m-0 max-w-[70ch] text-sm text-muted">
-            Import the course as a GPX file, or click the chart to place marks. The file is read in
-            this browser and is never uploaded. The marks take their course constraint and comments
-            from the file when it has them.
-          </p>
-
+          {/* One column, three cards and the bar (SCRUM-892, SCRUM-955): the courses, the boat and
+              its polar, the start, then the bar that says when the leg can be planned. */}
           <section className="flex flex-col gap-[0.9rem]" aria-label="Run page">
       {error ? (
         <p className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink" role="alert">
@@ -1304,8 +1298,8 @@ export function RunPage({
         </button>
         <GpxImport disabled={busy} onImport={offerImport} />
       </div>
-      <p className="m-0 max-w-[60ch] text-sm text-muted">
-        Click the water to add a mark.
+      <p className="m-0 max-w-[70ch] text-sm text-muted">
+        Click the water to add a mark. A GPX file is read in this browser and is never uploaded.
       </p>
 
       {pendingGpx === null ? null : (
@@ -1372,10 +1366,11 @@ export function RunPage({
         {boats.length > 0 ? (
           <div className="flex flex-col gap-2">
             {/* Three ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
-                the crew's own table, then a class search. */}
+                the crew's own table, then ORC. The filter and the list share one field, so the row
+                reads as three ways rather than four (SCRUM-955). */}
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
-                Filter the boats
+              <div className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
+                Boat
                 <input
                   className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                   aria-label="Filter the boats"
@@ -1392,9 +1387,6 @@ export function RunPage({
                     }
                   }}
                 />
-              </label>
-              <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
-                {shownBoats.length === 0 ? "No boat matches" : "Boat the leg is planned for"}
                 <select
                   className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                   aria-label="Boat"
@@ -1409,7 +1401,8 @@ export function RunPage({
                     </option>
                   ))}
                 </select>
-              </label>
+                {shownBoats.length === 0 ? <span>No boat matches</span> : null}
+              </div>
               <button
                 type="button"
                 className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
@@ -1458,30 +1451,28 @@ export function RunPage({
             )}
           </p>
         ) : null}
-        <p className="m-0 max-w-[70ch] text-sm text-muted">
-          The polar is the curve the plan reads. A seed or an estimate is a starting point, not a
-          measurement, and its label travels with every speed taken from it.
-        </p>
-        <label className="flex max-w-[14rem] flex-col gap-1 text-[0.8rem] text-muted">
-          Sail-change margin, %
-          <input
-            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-            type="number"
-            min={0}
-            max={99}
-            step="0.5"
-            value={conditions.marginPercent}
-            onChange={(event) =>
-              changeConditions({ ...conditions, marginPercent: event.target.value })
-            }
-            data-testid="sail-change-margin"
-          />
-        </label>
-        <p className="m-0 max-w-[70ch] text-sm text-muted">
-          A sail changes only when the candidate beats the one in force by more than this, so two
-          rules a hundredth of a knot apart do not flap on every leg. {Number.isFinite(margin) ? margin : 0}
-          % here is {(Number(conditions.marginPercent) / 100).toFixed(3)} in the request.
-        </p>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex max-w-[14rem] flex-col gap-1 text-[0.8rem] text-muted">
+            Sail-change margin, %
+            <input
+              className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+              type="number"
+              min={0}
+              max={99}
+              step="0.5"
+              value={conditions.marginPercent}
+              onChange={(event) =>
+                changeConditions({ ...conditions, marginPercent: event.target.value })
+              }
+              data-testid="sail-change-margin"
+            />
+          </label>
+          <p className="m-0 max-w-[60ch] text-sm text-muted">
+            A sail changes only when the candidate beats the one in force by more than this, so two
+            rules a hundredth of a knot apart do not flap on every leg. {Number.isFinite(margin) ? margin : 0}
+            % here is {(Number(conditions.marginPercent) / 100).toFixed(3)} in the request.
+          </p>
+        </div>
         {boats.length === 0 || addingBoat ? (
           <form
             className="flex flex-col gap-3"
@@ -1568,6 +1559,7 @@ export function RunPage({
           </div>
           </form>
         ) : null}
+        {children}
       </section>
 
       {boats.length > 0 && polars.length === 0 ? (
@@ -1682,8 +1674,6 @@ export function RunPage({
         </>
       ) : null}
     </section>
-
-          {children}
         </PlanningModal>
       ) : null}
 
