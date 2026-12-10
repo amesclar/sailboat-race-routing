@@ -1124,10 +1124,18 @@ browser fact only a person sees.
    it reads 2.75 kn. ✅ / ❌
 3. **The class boat is unchanged.** A `J/120` boat still seeds `J/120 generic` with the generic
    confidence. ✅ / ❌
-4. **Another hull is refused, not guessed.** A `San Juan 24` boat (before SCRUM-939) gets a refusal
-   naming the hull and offering an import or an estimate; no J/120 numbers are attached. ✅ / ❌
+4. **Another hull is refused, not guessed.** A `Melges 24` boat gets a refusal naming the hull and
+   offering an import or an estimate; no other class's numbers are attached. ✅ / ❌
 5. **No key, no network.** Seeding works with the network off, and the panel names no service.
    ✅ / ❌
+
+## SCRUM-939 — the San Juan 24 class baseline
+
+1. **It seeds its own table.** A boat with **Class** `San Juan 24` seeds `San Juan 24 class baseline`,
+   with the estimated confidence and a source that says it is not a measurement. ✅ / ❌
+2. **The numbers are the class sheet.** At 180° and 6 kt the speed reads 2.50 kn; at 90° and 12 kt
+   it reads 6.30 kn. ✅ / ❌
+3. **No key, no network.** It seeds with the network off, and the panel names no service. ✅ / ❌
 
 ## The standing pass, before a release cut
 
