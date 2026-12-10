@@ -47,6 +47,13 @@ list of `warnings`:
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
 - **waves** — the model's own answer, with a warning when the series is an all-zero land cell.
 
+**The current is the station's, not a model's** (SCRUM-959). NOAA's SSCOFS covers this water at
+100–500 m and four runs a day, and was measured against these stations on 2026-12-10: at Deception
+Pass it read 0.72 kn where the station predicted 1.94 kn, one hour of its surface layer costs
+10.6 MB to read, and interpolating the mesh per candidate is 1.8 ms against a 30 s solve. It stays
+a second opinion rather than the router's field; the numbers are in
+[the spike note](../notes/spike-sscofs-current.md).
+
 Each series carries `source`, `mode`, `detail`, `resolution_km` and `retrieved_at`; the API computes
 `age_hours` when the response is built. The modes are deliberately narrow:
 
