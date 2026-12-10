@@ -1188,6 +1188,18 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-948 — feedback is the mark, not the word
+
+**Start:** the run page on 5173, any course. A build that can file a report is not needed: the
+control opens either pane.
+
+1. **The bar carries a mark.** The top bar's right-hand row shows a message square with lines beside
+   the gear, and no **Feedback** word. It sits in a square button the same size as the gear. ✅ / ❌
+2. **The name stays.** Hover it: the tooltip says `Send feedback: the report carries this build`.
+   With a screen reader the button reads **Feedback**, not the shape. ✅ / ❌
+3. **A press opens the pane.** Click it, or Tab to it and press Enter: the feedback pane opens. ✅ / ❌
+4. **Close returns the focus.** Close the pane (or press Escape): the focus is back on the mark. ✅ / ❌
+
 ## SCRUM-952 — a missing value says what it is fetching and how long it takes
 
 **Start:** the run page on 5173 with a course on the chart, started on the recorded stack

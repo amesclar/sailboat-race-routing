@@ -431,7 +431,10 @@ reach a surface nobody can see, and each has its own close control. The two are 
 Wind/Currents pair. `weatherLayer.ts` holds the three layers, the choice kept in `localStorage` under
 `sailboat-race-routing.weather-overlay`, and the words that say what the chart draws already — one
 line, read from `aria-describedby` and shown as a tooltip, naming no ticket key. The control is the
-page's only weather-layer switch.
+page's only weather-layer switch. The way into feedback is wind-map's mark — a message square with
+lines, one inline SVG beside the gear, so the bar needs no image file or icon font (SCRUM-948). The
+button's name is `Feedback` and its title says the report carries this build; the glyph is
+`aria-hidden`, so a screen reader reads the name and never the shape.
 
 **The place search is live; the model selector is still a placeholder.** The search
 (`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/places` as the crew types — 250 ms
