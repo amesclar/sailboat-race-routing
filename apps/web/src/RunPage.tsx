@@ -25,7 +25,7 @@ import {
   request,
 } from "./api";
 import type { Bearings } from "./bearings";
-import { boatLabel, classFirst } from "./boats";
+import { ORC_SEARCH_URL, boatLabel, classFirst, orcSearchNote } from "./boats";
 import { ChartReadout } from "./ChartReadout";
 import {
   chartReading,
@@ -878,6 +878,8 @@ export function RunPage({
   };
   // The glyph legend names where the plan's sampled wind and current came from, and only the
   // fetched report knows that: a typed reading is named as typed.
+  // The boat the polar strip is about, so the ORC link and its line can name it (SCRUM-935).
+  const polarBoat = boats.find((candidate) => candidate.id === boatId) ?? null;
   const glyphSource = report
     ? `${report.wind.source}; current from ${report.current.stations.join(", ")}`
     : "the conditions entered in the form";
@@ -1392,18 +1394,23 @@ export function RunPage({
               >
                 Import a table
               </button>
-              <button
-                type="button"
-                className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted disabled:cursor-default disabled:opacity-50"
-                disabled
-                title="The planner ships no class table yet."
-                data-testid="search-polar-class"
+              {/* The way to a boat's own certificate, where the source publishes one (SCRUM-935).
+                  It is a link, not a button that does nothing: ORC grants a crew their certificate
+                  and sells a Speed Guide, and neither may be fetched and kept by this app. */}
+              <a
+                className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent no-underline"
+                href={ORC_SEARCH_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="find-at-orc"
               >
-                Search by class
-              </button>
+                Find at ORC
+              </a>
             </div>
-            <p className="m-0 max-w-[70ch] text-sm text-muted">
-              Pick a boat above, import your own table, or search a class.
+            <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="orc-note">
+              {polarBoat === null
+                ? "Pick a boat above, or import your own table."
+                : orcSearchNote(polarBoat)}
             </p>
           </div>
         ) : null}

@@ -18,6 +18,25 @@ export function boatLabel(boat: Boat): string {
   return `${boatType(boat)} - ${boat.name}`;
 }
 
+/**
+ * Where ORC Sailor Services is searched for a boat's own certificate (SCRUM-935), and what to
+ * type. The service asks for a free sign-in first and has no documented query string that preloads
+ * a boat, so the link lands on its front door and the line beneath says exactly what to search —
+ * inventing parameters would give a link that quietly does nothing.
+ */
+export const ORC_SEARCH_URL = "https://sas.orc.org/";
+
+/** The two words a crew types on the search form: the hull, then the boat's name. */
+export function orcSearchTerms(boat: Boat): [string, string] {
+  return [boatType(boat), boat.name];
+}
+
+/** The line beside the link: what to search, what to bring back, and where it goes afterwards. */
+export function orcSearchNote(boat: Boat): string {
+  const [hull, name] = orcSearchTerms(boat);
+  return `Sign in, open Search for certificates, and search ${hull} and ${name}. Bring back the boat's own certificate, or its Speed Guide, and import it with Import a table.`;
+}
+
 /** The boats in the order the page lists them, without changing the array it was given. */
 export function classFirst(boats: Boat[]): Boat[] {
   const rank = (boat: Boat) => (boatType(boat) === CLASS_BOAT ? 0 : 1);

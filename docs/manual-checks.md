@@ -1079,6 +1079,18 @@ Open **Route planning** on a boat that holds two polar sets.
 6. **The values do not move.** The plan, the schedule and the exports carry the same numbers in all
    three modes; only the words and the drawing change. ✅ / ❌
 
+## SCRUM-935 — Find at ORC
+
+1. **The row has a working link.** Beside **Import a table** there is **Find at ORC**, and nothing
+   in that row is disabled. A press opens ORC Sailor Services in a new tab; this page stays put. ✅ / ❌
+2. **The line names the boat.** With `J/120 - Margaret II` chosen, the line under the row says to
+   search `J/120` and `Margaret II`, to bring back the certificate or the Speed Guide, and to import
+   it with **Import a table**. With no boat chosen the line asks for one. ✅ / ❌
+3. **Nothing is fetched.** The browser's network panel shows no request to ORC from this app, and no
+   ORC table appears anywhere it was not imported by hand. ✅ / ❌
+4. **The import still confirms.** A certificate downloaded from ORC, imported with **Import a table**,
+   asks for the grid, the confidence and the source before it is used. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
