@@ -9,18 +9,19 @@ The tag a release makes is named from the section that matches `VERSION`.
 Built from `develop` as `0.2.1-<sha>`. Not released yet: the release that tags it adds the date and the
 `Review:` line.
 
-This is the build for the manual test round after 0.2.0. It carries the saved-polar work: two class
-baselines that seed from the boat's hull, the note that says where a table came from, and a link to
-ORC for a crew that holds a certificate.
+This is the build for the manual test round after 0.2.0. It carries the saved-polar work: tables the
+crew uploads, the note that says where a table came from, and a link to ORC for a crew that holds a
+certificate.
 
 ## Features
 
 - A boat reads as its hull and then its name — `J/120 - Margaret II` (SCRUM-676).
 - A boat's polar sets are rows, one per set, each naming its confidence and its source; **Add polar**
   opens the import and **Cancel** closes it (SCRUM-674).
-- Two class baselines ship as data: the Olson 25 and the San Juan 24. A boat whose Class matches one
-  seeds that table, and another hull is refused with a sentence rather than given numbers that are
-  not its own (SCRUM-938, SCRUM-939).
+- **No polar ships** (SCRUM-943, SCRUM-960): the two class baselines and the generic J/120 table are
+  gone, with their seed route and their button. A boat starts with the upload form open and the
+  sentence that says its table is missing, so every number a plan reads is a table the crew brought.
+  `J/120 - Generic` is still created on a fresh store, with its dimensions and no table (SCRUM-947).
 - **Add a type** stores a hull the app does not ship, with the table its boats start from. A boat of
   that type is saved with a copy of the table, and editing the type later leaves saved boats alone
   (SCRUM-951).

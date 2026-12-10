@@ -160,15 +160,6 @@ export function PolarView({
       await loadBoats();
     });
 
-  const seed = () =>
-    act(async () => {
-      if (boatId === null) {
-        return;
-      }
-      await request<PolarSet>(`/api/v1/boats/${boatId}/polar-sets/seed`, { method: "POST" });
-      await loadSets(boatId);
-    });
-
   const measure = (event: FormEvent) => {
     event.preventDefault();
     void act(async () => {
@@ -272,18 +263,6 @@ export function PolarView({
         <p className="m-0 text-sm text-warn-ink" data-testid="polar-missing" role="status">
           This boat has no polar set yet: upload its ORC or PHRF table to plan with it.
         </p>
-      ) : null}
-
-      {boats.length > 0 && sets.length === 0 ? (
-        <button
-          type="button"
-          className={ACCENT_BUTTON}
-          onClick={seed}
-          disabled={busy}
-          data-testid="seed-polar"
-        >
-          Seed the J/120 polar
-        </button>
       ) : null}
 
       {/* Every set the boat holds, one row each (SCRUM-674): the name, what to think of it and
