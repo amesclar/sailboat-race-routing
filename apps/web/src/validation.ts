@@ -80,6 +80,28 @@ export function findingsOf(report: ValidationReport): ValidationFinding[] {
   return [...report.blocking, ...report.warnings];
 }
 
+/** The finding code the pre-flight uses for a leg a source does not cover (SCRUM-944). */
+export const GAP_CODE = "depth_gap";
+
+/** The warnings that say a source had no data along the course: the pre-flight's gaps. */
+export function gapFindings(report: ValidationReport): ValidationFinding[] {
+  return report.warnings.filter((finding) => finding.code === GAP_CODE);
+}
+
+/**
+ * The one sentence the pre-flight shows: which places the course had no data in.
+ *
+ * It names the marks rather than counting the legs, because a crew fixes a gap by moving a
+ * waypoint. `null` when there is no gap, so the page prints nothing rather than "no gaps".
+ */
+export function gapsLine(report: ValidationReport): string | null {
+  const places = [...new Set(gapFindings(report).map((finding) => finding.waypoint))];
+  if (places.length === 0) {
+    return null;
+  }
+  return `Route planning had insufficient data in ${places.join(", ")} along the course.`;
+}
+
 /** The API's own sentence when the check did not include land, or `null` when it did. */
 export function uncheckedNote(report: ValidationReport): string | null {
   if (report.checked_against !== null) {

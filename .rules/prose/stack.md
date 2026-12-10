@@ -472,6 +472,15 @@ that was not checked. The order, colours, verdicts and segment mapping are pure 
 (`validation.ts`); the markers, the painted line and the flight are the browser's check
 (`docs/manual-checks.md`).
 
+**The check is also a pre-flight over the data the plan will read** (SCRUM-944). `app/gaps.py` walks
+every leg at a quarter mile and asks the depth recording whether it covers the point; the first
+uncovered point of a leg becomes a `depth_gap` warning at that place, so the marker sits on the hole
+and the row names the leg. A gap is never blocking: the owner's rule is that the planner says where
+it has no data and plans through it, and the crew decides whether to move a waypoint. The panel
+prints the gaps as one live region — `Route planning had insufficient data in WP03 along the course.`
+— and names the sources the page itself knows are missing for the tested hour (wind and current
+series) under it. The line clears with the course, because the panel goes with it.
+
 The boat is chosen from the saved boats, and a fresh store starts with one generic boat per hull
 this build holds a table for — `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`,
 each seeded with that hull's table (`app/seed.py`, SCRUM-947) — with the J/120 first (`boats.ts`);

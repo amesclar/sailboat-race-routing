@@ -6,6 +6,8 @@ import {
   type ValidationFinding,
   type ValidationReport,
   findingsOf,
+  gapFindings,
+  gapsLine,
   nearestSegment,
   segmentsByLevel,
   uncheckedNote,
@@ -158,5 +160,38 @@ describe("the line the findings colour", () => {
       blocking: [],
       warning: [],
     });
+  });
+});
+
+describe("the pre-flight's gaps (SCRUM-944)", () => {
+  const GAP = {
+    level: "warning" as const,
+    code: "depth_gap",
+    message: "The depth recording has no data along leg 1",
+    latitude: 48.3,
+    longitude: -123.5,
+    subject: "depth",
+    waypoint: "WP01",
+    evidence: "",
+  };
+
+  const report = (warnings: (typeof GAP)[]): ValidationReport => ({
+    course_id: 1,
+    ok: true,
+    positions: 3,
+    blocking: [],
+    warnings,
+    checked_against: { source: "a recording", retrieved_at: "2026-12-10T00:00:00Z" },
+  });
+
+  it("names one place per gap, once, in the sentence the owner asked for", () => {
+    expect(gapsLine(report([GAP, { ...GAP, waypoint: "WP03" }, { ...GAP, waypoint: "WP01" }]))).toBe(
+      "Route planning had insufficient data in WP01, WP03 along the course.",
+    );
+  });
+
+  it("says nothing when no gap was found", () => {
+    expect(gapFindings(report([]))).toEqual([]);
+    expect(gapsLine(report([]))).toBeNull();
   });
 });

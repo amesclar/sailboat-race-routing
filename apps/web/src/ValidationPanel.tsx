@@ -10,6 +10,7 @@ import {
   type ValidationFinding,
   type ValidationReport,
   findingsOf,
+  gapsLine,
   uncheckedNote,
   verdictLine,
   verdictOf,
@@ -22,6 +23,7 @@ export function ValidationPanel({
   blocked = null,
   stale = false,
   selected = null,
+  missing = [],
   onCheck,
   onSelect,
 }: {
@@ -37,12 +39,19 @@ export function ValidationPanel({
   stale?: boolean;
   /** The finding whose marker is selected, as an index into the panel's own order. */
   selected?: number | null;
+  /**
+   * Sources the page itself knows have no data for the tested hour, in words: wind, current, wave.
+   * The check holds no series, so these come from what the page already fetched (SCRUM-944).
+   */
+  missing?: string[];
   onCheck: () => void;
   onSelect: (finding: ValidationFinding, index: number) => void;
 }) {
   const findings = report === null ? [] : findingsOf(report);
   const note = report === null ? null : uncheckedNote(report);
   const verdict = report === null ? null : verdictOf(report);
+  const gaps = report === null ? null : gapsLine(report);
+  const missingLine = missing.length === 0 ? null : `No data for: ${missing.join(", ")}.`;
 
   return (
     <section
@@ -105,6 +114,22 @@ export function ValidationPanel({
           >
             {verdictLine(report)}
           </p>
+
+          {/*
+            One live region for the pre-flight's gaps (SCRUM-944): the places the course had no data
+            in, then any source the page itself knows is missing. A gap never stops the plan, so this
+            is read as a warning and the route below is still offered.
+          */}
+          {gaps === null && missingLine === null ? null : (
+            <p
+              className="m-0 rounded-lg border border-warn-edge bg-warn-bg px-2 py-1 text-[0.72rem] text-warn-ink"
+              role="status"
+              data-testid="route-check-gaps"
+            >
+              {gaps === null ? null : <span>{gaps}</span>}
+              {missingLine === null ? null : <span> {missingLine}</span>}
+            </p>
+          )}
 
           {/* A crew fixing a finding needs the list it came from, and needs to know it is old. */}
           {stale ? (
