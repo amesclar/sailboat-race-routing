@@ -174,20 +174,30 @@ browser's print preview:
    not-for-navigation sentence; then the chart picture, the sail-change list, the marks table and the
    schedule's tables. No app header, footer, drawer, buttons or timeline bar.
 2. **The picture.** The chart is the one on screen, with the track line, each mark's frame inside its
-   shape (circle, diamond with P or S, square for a comment), a chip naming each sail change, and the
-   wind/current glyphs when **Weather glyphs** is on. The figure's caption carries the base's credit
-   and "Not for navigation".
-3. **The marks land on the water they mark.** The overlays are projected at capture time: pan or zoom
-   before printing and they follow; if they do not, the projection, not the map, is wrong.
-4. **Page breaks.** The picture keeps a page to itself and the tables follow; the marks table starts a
+   shape (circle, diamond with P or S, square for a comment). The figure's caption carries the base's
+   credit and "Not for navigation".
+3. **A sail chip.** A chip is drawn beside the point where the plan changes sail, and it names the
+   sail and the mark: `Jib at WP04`. To make one, pick a start a few hours ahead on a day whose wind
+   shifts, plan a course of four marks or more, and print. The chip sits on the track, just off the
+   line, at the mark the schedule's sail column changes at. No chip means the plan kept one sail.
+4. **The marks land on the water they mark.** Pan and zoom until WP02 sits on a feature you can name
+   — the tip of a point, the edge of a shoal. Print. In the picture WP02 sits on the same feature, at
+   the same distance from the page's edge. If it is not, the projection is wrong and the map is not:
+   open the page with `?debug-map=1` and the console logs the camera on either side of every move.
+5. **Page breaks.** The picture keeps a page to itself and the tables follow; the marks table starts a
    fresh page. Import the 20-mark `round-whidbey` course, plan it and print: all 20 marks are listed
    and nothing is clipped at the paper's edge.
-5. **A chart that may not be printed.** Choose **Esri Satellite** (or Google where enabled) and print
+6. **The wind and current glyphs.** The checkbox is at the chart's top left, labelled
+   **Weather glyphs**; turn it on and a key appears under it. The chart draws a wind and a current
+   glyph at each sampled point of the plan. Print, and the same glyphs are in the picture, plus the
+   key's sentence in the caption. Turn the box off and print again: the picture has none.
+
+7. **A chart that may not be printed.** Choose **Esri Satellite** (or Google where enabled) and print
    again: there is no picture, the copy says in the service's own terms why, and the tables still
    print. Switch back to **NOAA** and the picture returns.
-6. **The screen afterwards.** Close the dialog: the page is where it was, and a second print still
+8. **The screen afterwards.** Close the dialog: the page is where it was, and a second print still
    works.
-7. **The file name.** Save the preview as a PDF: the name the browser offers is the leg and the day
+9. **The file name.** Save the preview as a PDF: the name the browser offers is the leg and the day
    of printing — `Day one 2026-12-09` — not the build's title. Cancel the dialog and look at the tab:
    its own title is back. (SCRUM-869)
 
@@ -406,17 +416,19 @@ marks, and the panel says which of the two it needs.
    ringed instead — one selection, two controls.
 4. **Away and back.** Pan a mile away, then press the same row again: the chart returns. Pressing it
    twice in a row is two flights, not one.
-5. **Edit a mark.** Drag or edit one: the report stays, the panel says *These findings describe the
-   marks as they were checked*, and `Check` is still enabled. Press `Check again`: the network tab
+5. **Edit a mark, after a check.** Press `Check` first and read the list; this step starts there.
+   Then drag or edit a mark: the report stays, the panel says *These findings describe the marks as
+   they were checked*, and `Check` is still enabled. Press `Check again`: the network tab
    shows one `POST /api/v1/legs/<leg>/courses` and then one `POST /api/v1/legs/<leg>/validation` for
    the new course id, the new answer replaces the list, and the stale line goes (SCRUM-885).
 6. **The unchecked case.** Stop the stack, start the API with `CHART_DIR=/nonexistent` and
    `LAND_MASK_PATH=/nonexistent`, and check again: the verdict reads `Not checked against land`, the
    API's `land and shoal boundaries were not checked…` sentence sits under it, and nothing on the
    panel says the route is clear. `/health` names the chart as missing while that API runs.
-7. **A refused check.** Stop the API and press `Check again`: the panel shows the API's failure
-   sentence and the findings you already had stay, so the list being worked from is not lost. Start
-   it again and press: a new answer replaces the list.
+7. **A refused check.** Press `Check` first, so the list is on screen. Stop the API with
+   `./dev down` (or stop the host API). Press `Check again`: the panel shows the API's failure
+   sentence, and the findings you already had stay, so the list being worked from is not lost. Start
+   the API again (`./dev up`) and press `Check again`: a new answer replaces the list.
 8. **The print.** Print the plan: the panel is not on the sheet (it is `print:hidden`).
 
 Only the markers' positions, the painted stretches and the flight are browser facts here; the order,
