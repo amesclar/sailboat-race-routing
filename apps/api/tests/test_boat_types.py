@@ -174,8 +174,7 @@ def test_the_refusal_names_the_way_to_add_a_type(client: TestClient) -> None:
 
     assert response.status_code == 409
     detail = response.json()["detail"]
-    assert "add a type with its table" in detail
-    assert "import a table" in detail
+    assert "upload its ORC or PHRF table" in detail
 
 
 def test_a_type_with_no_file_is_refused_before_anything_is_stored(client: TestClient) -> None:

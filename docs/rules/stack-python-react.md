@@ -137,14 +137,12 @@ first version multiplied hull speed by a hand-picked fraction per angle and came
 against the class polar, so it was replaced rather than shipped slow. It is labelled `estimated`
 wherever it appears.
 
-A third kind ships as data: **class baselines** for hulls with no certificate (`app/class_polars.py`,
-SCRUM-938 and SCRUM-939), each a 12 × 7 grid from 40° to 180° and 6 to 20 kt, with its own
-provenance row. They are the owner's synthesised tables, modelled from published hull, rig and
-handicap figures — not measurements and not ORC certificates — so the seeded set is stored as
-`estimated` and its source says so in the panel. Seeding follows the boat: a hull with a table gets
-that table, the class boat keeps the J/120 generic, and any other hull is refused with a sentence
-rather than given another class's numbers. Nothing here reaches the network, so no key or licence
-stands between a crew and a class baseline.
+**No class baseline ships** (SCRUM-943). The owner's decision is that polar data enters this planner
+only by upload: the crew finds the file. `class_polars.py`, its two tables and its tests are gone, so
+a hull with no table is offered the upload form, and the seed route answers the J/120's generic table
+or a table the crew stored for that type, and refuses any other hull with a sentence naming the
+upload. A boat with no polar set plans nothing: the panel says `This boat has no polar set yet: upload
+its ORC or PHRF table to plan with it.` and the form is open under it.
 
 A hull this build does not compile can be added by the crew (`app/boat_types.py`, SCRUM-951):
 `POST /v1/boat-types` takes the type's name, its measurements and one table, read by the same parser
@@ -561,9 +559,9 @@ prints the gaps as one live region — `Route planning had insufficient data in 
 — and names the sources the page itself knows are missing for the tested hour (wind and current
 series) under it. The line clears with the course, because the panel goes with it.
 
-The boat is chosen from the saved boats, and a fresh store starts with one generic boat per hull
-this build holds a table for — `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`,
-each seeded with that hull's table (`app/seed.py`, SCRUM-947) — with the J/120 first (`boats.ts`);
+The boat is chosen from the saved boats, and a fresh store starts with one generic boat,
+`J/120 - Generic`, seeded with the generic J/120 table (`app/seed.py`, SCRUM-947, narrowed by
+SCRUM-943), with the J/120 first (`boats.ts`);
 **Add boat** opens the form beside the list, and choosing another boat starts a fresh polar set and
 a fresh plan, because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
 panel, one per set with its name, its confidence and its source (`PolarView.tsx`, SCRUM-674); a row
@@ -586,10 +584,11 @@ not let this repository keep or serve either. The service has no documented quer
 preloads a boat, so the link lands on its front door and the line does the naming (`boats.ts`,
 `orcSearchNote`).
 
-A small **i** beside the panel's heading opens the same answer in three sentences (SCRUM-941): saved
-polar data are estimates and the class baselines came from published figures on the internet, an ORC
-boat's own table comes from ORC Sailor Services, and PHRF has no certified source for polar data at
-all. It is a button with `aria-expanded`, so the note is read as a note, and it fetches nothing.
+A small **i** beside the panel's heading opens the owner's answer (SCRUM-941, reworded by
+SCRUM-943): *If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data
+can be found* [ORC Sailor Services](https://sas.orc.org/)*. No official PHRF polar data is known at
+this time.* It is a button with `aria-expanded`, so the note is read as a note, and it fetches
+nothing.
 
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence

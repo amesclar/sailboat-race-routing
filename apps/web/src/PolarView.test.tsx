@@ -251,9 +251,9 @@ describe("PolarView", () => {
 
     expect(info).toHaveAttribute("aria-expanded", "true");
     const note = screen.getByTestId("polar-source-note");
-    expect(note).toHaveTextContent(/estimated values/i);
-    expect(note).toHaveTextContent(/not from a measurement of this boat/i);
-    expect(note).toHaveTextContent(/PHRF has no certified source for polar data/i);
+    // The owner's words (SCRUM-943): upload only, ORC for the boat's own table, no PHRF source.
+    expect(note).toHaveTextContent(/If your boat is not listed, please locate ORC or PHRF polar data and upload it/i);
+    expect(note).toHaveTextContent(/No official PHRF polar data is known at this time/i);
     expect(screen.getByRole("link", { name: /ORC Sailor Services/i })).toHaveAttribute(
       "href",
       "https://sas.orc.org/",
@@ -287,5 +287,23 @@ describe("PolarView", () => {
     fireEvent.click(await screen.findByTestId("seed-polar"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/POST .* answered 400/i);
+  });
+});
+
+describe("a boat with no polar (SCRUM-943)", () => {
+  it("says what is missing and leaves the upload form open", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-missing")).toHaveTextContent(
+      /This boat has no polar set yet: upload its ORC or PHRF table to plan with it\./,
+    );
+    // The form is the way out, so it is on screen beside the sentence.
+    expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
   });
 });

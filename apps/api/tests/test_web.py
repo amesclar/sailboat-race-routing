@@ -49,8 +49,8 @@ def test_the_api_answers_under_the_prefix_the_page_asks_for(tmp_path: Path) -> N
     """The bundle calls `/api/v1/boats`; the same routers answer there, as nginx does in Compose."""
     response = client_for(bundle(tmp_path)).get("/api/v1/boats")
     assert response.status_code == 200
-    # The prefix reaches the same store, which starts with the generic boats (SCRUM-947).
-    assert [boat["name"] for boat in response.json()] == ["Generic", "Generic", "Generic"]
+    # The prefix reaches the same store, which starts with the one generic boat (SCRUM-943).
+    assert [boat["name"] for boat in response.json()] == ["Generic"]
 
 
 def test_the_api_still_answers_at_its_own_path(tmp_path: Path) -> None:

@@ -1,9 +1,9 @@
 """Hulls a crew adds, and the polar table their boats start from (SCRUM-951).
 
-The three hulls this build holds a compiled table for are `class_polars.py`; every other hull used
-to be refused. A crew can now add one: a name, its measurements and one uploaded table, read by the
-same parser an import uses. A boat of that type copies the table when it is saved, so the type stays
-a template — a later edit to it changes the next boat, never one already planned with.
+Polar data enters this planner by upload (SCRUM-943), so a hull's table arrives with the type: a
+crew adds a name, its measurements and one uploaded table, read by the same parser an import uses.
+A boat of that type copies the table when it is saved, so the type stays a template — a later edit
+to it changes the next boat, never one already planned with.
 """
 
 from __future__ import annotations

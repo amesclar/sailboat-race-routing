@@ -1188,6 +1188,25 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-943 — polar data is upload-only
+
+**Start:** a fresh stack (`./dev up`) so the boats are the seeded ones, then the run page on 5173 and
+the boat card's **Polar sets** area.
+
+1. **One generic boat.** The boat list holds `J/120 - Generic` and no `San Juan 24 - Generic` or
+   `Olson 25 - Generic`. ✅ / ❌
+2. **A new boat has no polar.** **Add boat** for a hull nobody stored: the boat is saved, and above
+   the open upload form the panel says `This boat has no polar set yet: upload its ORC or PHRF table
+   to plan with it.` ✅ / ❌
+3. **A boat with no polar plans nothing.** Choose that boat and press **Plan the route**: the plan is
+   refused or absent, naming the missing polar, not planned on another hull's numbers. ✅ / ❌
+4. **The i gives the owner's words.** Press **i** beside **Polar sets**: it reads `If your boat is not
+   listed, please locate ORC or PHRF polar data and upload it. ORC data can be found ORC Sailor
+   Services. No official PHRF polar data is known at this time.` and the link opens
+   `https://sas.orc.org/`. ✅ / ❌
+5. **No class table is offered.** Nothing on the page offers an Olson 25 or San Juan 24 table to
+   download, search or seed. ✅ / ❌
+
 ## SCRUM-944 — the pre-flight names the data gaps along the course
 
 **Start:** the run page on 5173 with a confirmed course and a boat, on the recorded stack. For step
