@@ -1,6 +1,8 @@
 # ADR 0001 — The version 1 decisions
 
-- **Status:** accepted, 2026-12-05
+- **Status:** accepted, 2026-12-05; corrected 2026-12-09
+  ([SCRUM-684](https://nehes.atlassian.net/browse/SCRUM-684)) — the geometry is planar, not Shapely,
+  and two items listed as open are settled
 - **Deciders:** the owner, on epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597)
 - **Supersedes:** nothing. This is the first record of the calls.
 - **Scope:** the stack and the planning semantics of version 1.
@@ -25,7 +27,7 @@ documents for the reasoning.
 
 | Question | chatgpt v0 | claude v0 | gemini v0 | Decision for v1 | Reopen when |
 | --- | --- | --- | --- | --- | --- |
-| Data store | PostgreSQL/PostGIS | SQLite plus files | SQLite/SpatiaLite | **SQLite through SQLAlchemy, geometry in Shapely; no spatial SQL in the v1 path** | concurrent writers or real spatial queries arrive |
+| Data store | PostgreSQL/PostGIS | SQLite plus files | SQLite/SpatiaLite | **SQLite through SQLAlchemy, planar geometry in `app/constraints.py`; no Shapely and no spatial SQL in the v1 path** | concurrent writers or real spatial queries arrive |
 | Map engine | MapLibre | MapLibre | Leaflet | **MapLibre GL JS** | vector chart layers become the limiting factor |
 | First router | isochrone optimizer | fixed-track evaluator first | isochrone solver | **Fixed-track evaluator first, the optimizer as its own increment** | the evaluator is trusted on a real race |
 | Document extraction | AI-assisted structured extraction | question list plus JSON contract, chat path first | classic PDF/HTML parsing | **JSON contract with fail-closed validation; chat/paste path first, API path second, parser third** | measured accuracy on the test races |
@@ -75,9 +77,10 @@ and the fixtures say so explicitly.
   TypeScript, MapLibre GL JS, one Compose stack. It deliberately ships **no database** — SQLite
   arrives with SCRUM-600, when there is a `Event → Leg → Run` to persist. The `api-data` volume is
   declared now so the composition is complete and the data has somewhere to land.
-- "No spatial SQL in the v1 path" means geometry lives in Shapely objects and is serialised, not
-  stored in a spatial column. Adding PostGIS or SpatiaLite is the reopen condition, not a refactor
-  to attempt early.
+- "No spatial SQL in the v1 path" means geometry is plain planar maths over coordinate pairs,
+  serialised into the polygon file the constraint check reads, not stored in a spatial column. There
+  is no Shapely either: the module documents the flat plane it assumes, as the README says. Adding
+  PostGIS or SpatiaLite is the reopen condition, not a refactor to attempt early (SCRUM-684).
 
 ## Still open, and not decided here
 
@@ -90,5 +93,9 @@ The register does not settle these, and this ADR does not invent them:
   side until it is known.
 - ~~The crew hostname and its TLS certificate~~ — settled by [ADR 0002](0002-cloud-run-hosting.md):
   the Cloud Run service URL is the unlisted URL, and its certificate is Google's.
-- Which free-tier model the capped extraction path uses, and its monthly cap — SCRUM-611.
-- The current stations along the course — SCRUM-614.
+- ~~Which free-tier model the capped extraction path uses, and its monthly cap~~ — settled by
+  [SCRUM-611](https://nehes.atlassian.net/browse/SCRUM-611), which built the paid path and recorded
+  its cap in [`docs/si-nor-intake.md`](../si-nor-intake.md).
+- ~~The current stations along the course~~ — settled by
+  [SCRUM-614](https://nehes.atlassian.net/browse/SCRUM-614), whose answer
+  [`docs/weather-sources.md`](../weather-sources.md) names.
