@@ -186,3 +186,61 @@ describe("ValidationPanel", () => {
     expect(screen.getByTestId("check-route")).toBeDisabled();
   });
 });
+
+describe("the panel's pre-flight gaps (SCRUM-944)", () => {
+  const GAP = {
+    level: "warning" as const,
+    code: "depth_gap",
+    message: "The depth recording has no data along leg 2; the route was checked through it anyway.",
+    latitude: 48.44,
+    longitude: -122.99,
+    subject: "depth",
+    waypoint: "WP03",
+    evidence: "the recorded grid covers no cell at this point",
+  };
+
+  it("says one sentence naming the places, in a live region", () => {
+    render(
+      <ValidationPanel
+        report={{ ...REPORT, blocking: [], ok: true, warnings: [WARNING, GAP] }}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+
+    const line = screen.getByTestId("route-check-gaps");
+    expect(line).toHaveAttribute("role", "status");
+    expect(line.textContent).toBe(
+      "Route planning had insufficient data in WP03 along the course.",
+    );
+    // The gap is still a row in the list, so the chart marker and the sentence agree.
+    expect(screen.getAllByTestId(/^finding-/)[1].textContent).toContain("depth_gap");
+  });
+
+  it("names the sources the page knows are missing", () => {
+    render(
+      <ValidationPanel
+        report={{ ...REPORT, warnings: [GAP] }}
+        missing={["wind and current series"]}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("route-check-gaps").textContent).toBe(
+      "Route planning had insufficient data in WP03 along the course. No data for: wind and current series.",
+    );
+  });
+
+  it("prints no gap line when there is no gap", () => {
+    render(
+      <ValidationPanel
+        report={{ ...REPORT, warnings: [] }}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByTestId("route-check-gaps")).toBeNull();
+  });
+});

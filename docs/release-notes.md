@@ -44,6 +44,9 @@ ORC for a crew that holds a certificate.
   choice clears, with its marks left on the chart as the crew's own course (SCRUM-949).
 - **Route planning** opens at the top of its content, with the focus on its heading, on every visit
   (SCRUM-950).
+- The route check is a pre-flight: it names the legs the depth recording does not cover and says
+  `Route planning had insufficient data in … along the course.` A gap never blocks a plan
+  (SCRUM-944).
 - The top bar's **Feedback** word is now the mark wind-map uses, on the same control; the name and
   the title still say what a press does (SCRUM-948).
 - A missing wind, current or depth reading says the data is not available and how long the fetch

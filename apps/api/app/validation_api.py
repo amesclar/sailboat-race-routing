@@ -29,7 +29,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app import chart_data, land_mask
+from app import chart_data, depth_mask, land_mask
 from app.api import SessionDep, _course_for, _leg
 from app.config import get_settings
 from app.constraints import (
@@ -43,6 +43,7 @@ from app.constraints import (
     load_obstacle_set,
 )
 from app.exports import route_gpx_document, waypoint_labels
+from app.gaps import DepthCoverage
 from app.gpxcheck import check_gpx
 from app.land_mask import LandGrid
 from app.models import Course
@@ -202,6 +203,17 @@ def _land_mask() -> LandGrid | None:
     return land_mask.load(get_settings().land_mask_file)
 
 
+def _depth() -> DepthCoverage | None:
+    """The depth recording the router reads, or `None` when it cannot be used.
+
+    The pre-flight walks the course against it (SCRUM-944), so a leg over water the recording does
+    not cover is named. No draft is applied here: this asks only whether there is data, not whether
+    the boat fits, which is the plan's own warning.
+    """
+    settings = get_settings()
+    return depth_mask.read_all(settings.depth_mask_file, settings.depth_overlay_dir)
+
+
 def _marks(course: Course) -> tuple[RoundMark, ...]:
     """The confirmed course's marks, in order, with the rounding sides the documents gave."""
     return tuple(
@@ -243,6 +255,7 @@ def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> V
             positions,
             obstacles=obstacles,
             mask=_land_mask(),
+            depth=_depth(),
             marks=_marks(course),
             start_line=_line(payload.start_line),
             finish_line=_line(payload.finish_line),

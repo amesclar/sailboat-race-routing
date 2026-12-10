@@ -424,3 +424,36 @@ def test_the_route_export_refuses_an_unconfirmed_course(client: TestClient) -> N
     )
 
     assert response.status_code == 409, response.text
+
+
+class _Uncovered:
+    """A depth recording with no cells at all: the hole the pre-flight must name (SCRUM-944)."""
+
+    source = "a depth recording with no cells for the tests"
+
+    def covers(self, latitude: float, longitude: float) -> bool:
+        return False
+
+
+def test_the_preflight_names_a_leg_the_depth_recording_does_not_cover(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A gap is a warning with a place, and the route is still answered as planned."""
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+    monkeypatch.setattr("app.validation_api._depth", lambda: _Uncovered())
+
+    response = _validation(client, leg["id"], course["id"])
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    gaps = [finding for finding in body["warnings"] if finding["code"] == "depth_gap"]
+    assert len(gaps) == 1
+    gap = gaps[0]
+    assert gap["level"] == "warning"
+    assert gap["subject"] == "depth"
+    assert "leg 1" in gap["message"]
+    assert gap["waypoint"] in {"WP01", "WP02"}
+    # A gap never blocks: it is never in the blocking list, and the route is answered as usual.
+    assert "depth_gap" not in [finding["code"] for finding in body["blocking"]]
+    assert body["positions"] == 2

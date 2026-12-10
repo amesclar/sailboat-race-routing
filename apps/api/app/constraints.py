@@ -48,6 +48,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
+from app.gaps import GAP_CODE, DepthCoverage, find_gaps
 from app.land_mask import LandGrid
 
 # The three kinds of polygon the check understands. `restricted` is an area the course documents
@@ -711,6 +712,7 @@ def check(
     *,
     obstacles: ObstacleSet | None,
     mask: LandGrid | None = None,
+    depth: DepthCoverage | None = None,
     marks: tuple[RoundMark, ...] = (),
     start_line: Line | None = None,
     finish_line: Line | None = None,
@@ -719,7 +721,9 @@ def check(
 
     `obstacles=None` is the honest "there is no polygon file" case and `mask=None` the honest "the
     grid did not load" one: each says in a warning what was not looked at, and they are separate
-    because they are different sources with different limits.
+    because they are different sources with different limits. `depth` adds the pre-flight's gaps
+    (SCRUM-944): the legs the depth recording does not cover are named as warnings, and the route
+    is still reported as it is, because a gap never blocks a plan.
     """
     if len(positions) < 2:
         raise ConstraintRefusal(
@@ -732,6 +736,8 @@ def check(
         findings.extend(_obstacle_findings(positions, obstacles))
     if mask is not None:
         findings.extend(_mask_findings(positions, mask))
+    if depth is not None:
+        findings.extend(_gap_findings(positions, depth))
     if obstacles is None and mask is None:
         findings.append(
             Finding(
@@ -831,6 +837,26 @@ def _mask_findings(positions: list[Position], mask: LandGrid) -> list[Finding]:
             )
         )
     return findings
+
+
+def _gap_findings(positions: list[Position], depth: DepthCoverage) -> list[Finding]:
+    """The pre-flight's gaps: one warning per leg the depth recording does not cover (SCRUM-944).
+
+    A gap is a warning by the owner's decision: the plan is offered, and the crew decides whether to
+    move a waypoint. The point is the first uncovered sample, so the marker sits where the hole is.
+    """
+    return [
+        Finding(
+            level="warning",
+            code=GAP_CODE,
+            message=gap.message,
+            latitude=gap.latitude,
+            longitude=gap.longitude,
+            subject=gap.source,
+            evidence=gap.evidence,
+        )
+        for gap in find_gaps(positions, depth=depth)
+    ]
 
 
 def _shoal_findings(positions: list[Position]) -> list[Finding]:

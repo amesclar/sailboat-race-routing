@@ -1213,10 +1213,13 @@ export function RunPage({
         The route check's findings, beside the chart they mark (SCRUM-659). The list selects a
         finding and centres it; the list and the markers read one order, `findingsOf`.
       */}
-      {validation === null && validationError === null && !checking ? null : (
+      {course.length === 0 || (validation === null && validationError === null && !checking) ? null : (
         <ValidationPanel
           report={validation}
           error={validationError}
+          // The check holds no wind or current series (SCRUM-944); the page does, so it names the
+          // ones it could not read for this hour rather than letting the plan read as complete.
+          missing={chartError === null ? [] : ["wind and current series"]}
           busy={checking}
           blocked={checkBlocker}
           stale={checkStale}

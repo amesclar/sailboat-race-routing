@@ -1188,6 +1188,26 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-944 — the pre-flight names the data gaps along the course
+
+**Start:** the run page on 5173 with a confirmed course and a boat, on the recorded stack. For step
+4, a course whose marks leave the recorded depth boxes: drag one mark well south of the recorded
+water, near 47.0 N, 122.5 W.
+
+1. **A covered course says nothing.** With a course inside the recorded depth boxes, press
+   **Check**: no gap line appears, and the panel reads as it did before. ✅ / ❌
+2. **A gap is named, at its place.** With a mark outside the recording, the panel shows one amber
+   line: `Route planning had insufficient data in <waypoint> along the course.`, and the same row
+   appears in the list with the code `depth_gap`. ✅ / ❌
+3. **The chart shows it.** The stretch of the drawn line the gap belongs to is amber, and the row's
+   marker sits where the data stops, not at a waypoint. ✅ / ❌
+4. **The plan is still offered.** **Plan the route** still runs and returns a schedule; nothing about
+   the gap blocks it. ✅ / ❌
+5. **A missing series is named.** With the wind or current series for the hour refused, the same
+   line adds `No data for: wind and current series.` ✅ / ❌
+6. **One live region, and it clears.** With a screen reader the sentence is read once when the check
+   returns; delete the course and the line goes with the panel. ✅ / ❌
+
 ## SCRUM-954 — the place search looks a place up and moves the chart
 
 **Start:** the run page on 5173, the API up, and the API's host able to reach
