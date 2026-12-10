@@ -119,6 +119,10 @@ class Obstacle:
         for latitude, longitude in self.ring:
             _check_position(latitude, longitude, where=f"obstacle {self.name!r}")
         _refuse_bad_ring(f"obstacle {self.name!r}", self.ring)
+        latitudes = [corner[0] for corner in self.ring]
+        longitudes = [corner[1] for corner in self.ring]
+        bbox = (min(latitudes), min(longitudes), max(latitudes), max(longitudes))
+        object.__setattr__(self, "bbox", bbox)
         for index, hole in enumerate(self.holes, start=1):
             where = f"obstacle {self.name!r} hole {index}"
             if len(hole) < 3:
@@ -128,18 +132,21 @@ class Obstacle:
             for latitude, longitude in hole:
                 _check_position(latitude, longitude, where=where)
             _refuse_bad_ring(where, hole)
-            if any(not _point_in_ring(corner, self.ring) for corner in hole):
+            # The hole's extent has to sit inside the ring's, and its first corner inside the
+            # ring itself. Testing every corner would be a corner count times a coastline.
+            latitudes = [corner[0] for corner in hole]
+            longitudes = [corner[1] for corner in hole]
+            inside_extent = (
+                min(latitudes) >= bbox[0]
+                and min(longitudes) >= bbox[1]
+                and max(latitudes) <= bbox[2]
+                and max(longitudes) <= bbox[3]
+            )
+            if not inside_extent or not _point_in_ring(hole[0], self.ring):
                 raise ConstraintRefusal(
                     f"{where} reaches outside the obstacle's own ring, so the polygon it cuts is "
                     "not enclosed"
                 )
-        latitudes = [corner[0] for corner in self.ring]
-        longitudes = [corner[1] for corner in self.ring]
-        object.__setattr__(
-            self,
-            "bbox",
-            (min(latitudes), min(longitudes), max(latitudes), max(longitudes)),
-        )
 
 
 @dataclass(frozen=True)
@@ -320,33 +327,37 @@ def _refuse_bad_ring(where: str, ring: tuple[Position, ...]) -> None:
             "into one polygon per side of the date line"
         )
     corners = [_project(ring[0], corner) for corner in ring]
-    for index in range(len(corners)):
+    total = len(corners)
+    # The edges sorted by their west end, so a pair is tested only where their longitudes meet. A
+    # chart ring runs to thousands of corners, and testing every pair of them is tens of millions
+    # of comparisons: this sweep is what keeps a coastline loadable.
+    edges: list[tuple[float, float, float, Position, Position, int]] = []
+    for index in range(total):
         first = corners[index]
-        following = corners[(index + 1) % len(corners)]
+        following = corners[(index + 1) % total]
         if first == following:
             continue
-        extent = (
-            min(first[0], following[0]),
-            min(first[1], following[1]),
-            max(first[0], following[0]),
-            max(first[1], following[1]),
+        edges.append(
+            (
+                min(first[0], following[0]),
+                max(first[0], following[0]),
+                max(first[1], following[1]),
+                first,
+                following,
+                index,
+            )
         )
-        for other in range(index + 2, len(corners)):
-            if index == 0 and other == len(corners) - 1:
+    edges.sort(key=lambda edge: edge[0])
+    for position, edge in enumerate(edges):
+        for other in edges[position + 1 :]:
+            if other[0] > edge[1]:
+                break
+            adjacent = (edge[5] + 1) % total == other[5] or (other[5] + 1) % total == edge[5]
+            if adjacent:
                 continue
-            second = corners[other]
-            third = corners[(other + 1) % len(corners)]
-            if not _boxes_overlap(
-                extent,
-                (
-                    min(second[0], third[0]),
-                    min(second[1], third[1]),
-                    max(second[0], third[0]),
-                    max(second[1], third[1]),
-                ),
-            ):
+            if min(edge[3][1], edge[4][1]) > other[2] or min(other[3][1], other[4][1]) > edge[2]:
                 continue
-            if _segments_cross(first, following, second, third):
+            if _segments_cross(edge[3], edge[4], other[3], other[4]):
                 raise ConstraintRefusal(
                     f"{where} crosses itself, so which side is inside cannot be decided; "
                     "split it into simple polygons"
