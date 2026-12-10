@@ -77,7 +77,12 @@ function saved(id: number, name = `Plan ${id}`): SavedPlan {
     },
     inputs: {
       starts_at: "2026-11-07T10:00:00Z",
-      conditions: REQUEST.conditions,
+      conditions: {
+        wind_from_deg: 90,
+        wind_knots: 12,
+        current_set_deg: 0,
+        current_drift_knots: 0.5,
+      },
       conditions_source: null,
       change_margin: 0.02,
       step_seconds: 5,

@@ -225,11 +225,14 @@ export type PlanRequest = {
   boat_id: number;
   polar_set_id: number;
   starts_at: string;
-  conditions: Conditions;
+  /** The model the plan's wind is read from; absent, the API asks HRRR and then GFS. */
+  model?: string;
   change_margin: number;
-  /** Present only when the two vectors were sampled from a fetched series. */
+  /** Accepted for a caller that posts its own weather; the page no longer sends it (SCRUM-891). */
+  conditions?: Conditions;
+  /** Present only when the caller chose the weather and its provenance. */
   conditions_source?: ConditionsSource;
-  /** Present only when the plan samples that series at each leg, not one reading. */
+  /** Present only when the plan samples a posted series at each leg, not one reading. */
   conditions_series?: ConditionsSeries;
   /** Present only when the leg is solved between its marks rather than walked on a fixed track. */
   route?: boolean;
