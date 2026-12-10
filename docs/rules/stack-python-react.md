@@ -416,9 +416,14 @@ Wind/Currents pair. `weatherLayer.ts` holds the three layers, the choice kept in
 line, read from `aria-describedby` and shown as a tooltip, naming no ticket key. The control is the
 page's only weather-layer switch.
 
-**The search and the model selector are still placeholders.** Each renders disabled and names the
-ticket that wires it — SCRUM-737 for the place search, SCRUM-842 for the model — rather than a ticket
-that is already done. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
+**The place search is live; the model selector is still a placeholder.** The search
+(`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/places` as the crew types — 250 ms
+after the last keystroke, and only from two letters — and each result reads its name, its handle, its
+venue and the precision its capture earned. Arrow keys move, Enter picks, Escape closes the list and
+leaves the words in the field. A pick flies the chart to the place and drops a pill naming it, which
+outranks the check list's own focus (SCRUM-737). It searches the saved library and nothing on the
+open internet: place-name geocoding is not in it. The model selector renders disabled and names
+SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
 The legend under the glyphs is the chart's own key (SCRUM-697), drawn only while the glyphs are. A phone gets one notice instead of the planner: a viewport under 768 px
 (`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or

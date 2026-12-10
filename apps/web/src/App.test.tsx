@@ -416,7 +416,11 @@ describe("App", () => {
     expect(stamp).toHaveTextContent(APP_VERSION);
     // Beside the title, not at the far end of the bar (SCRUM-772).
     expect(heading.nextElementSibling).toContainElement(stamp);
-    expect(within(bar).getByLabelText(/location search/i)).toBeDisabled();
+    // The place search works over the saved library (SCRUM-737), and its title names no ticket
+    // that is done: a control that does something carries no "not wired" note.
+    const search = within(bar).getByLabelText(/location search/i);
+    expect(search).toBeEnabled();
+    expect(search.getAttribute("title") ?? "").not.toMatch(/SCRUM-\d+/);
     expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
     // One overlay control, not a Wind/Currents pair (SCRUM-709): every layer is in its list, and
     // the line a screen reader reads says what the chart draws already (SCRUM-740).

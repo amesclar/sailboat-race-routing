@@ -281,6 +281,22 @@ function drawOverlays(instance: maplibregl.Map, overlays: readonly ChartOverlayI
   }
 }
 
+/** A searched place on the water: its name over the precision its capture earned. */
+function placeMarkerElement(label: string, detail: string): HTMLDivElement {
+  const element = document.createElement("div");
+  element.dataset.testid = "place-marker";
+  element.className =
+    "flex flex-col items-center gap-[0.1rem] rounded-[0.35rem] border border-hairline bg-panel/95 px-[0.45rem] py-[0.25rem] text-center text-[0.68rem] leading-tight text-ink shadow-lg";
+  const name = document.createElement("span");
+  name.className = "font-bold";
+  name.textContent = label;
+  const line = document.createElement("span");
+  line.className = "tabular-nums text-[0.62rem] text-muted";
+  line.textContent = detail;
+  element.append(name, line);
+  return element;
+}
+
 export function CourseMap({
   course,
   onAdd,
@@ -358,8 +374,18 @@ export function CourseMap({
   selectedFinding?: number | null;
   /** A click on a finding's marker, so the list can follow it. */
   onSelectFinding?: (index: number) => void;
-  /** A point the page wants the chart to fly to, with a token so the same point can be asked twice. */
-  focus?: { latitude: number; longitude: number; token: number } | null;
+  /**
+   * A point the page wants the chart to fly to, with a token so the same point can be asked twice.
+   * A saved place carries its name and precision, and the chart rings it so the crew sees what the
+   * search found rather than only a moved view (SCRUM-737).
+   */
+  focus?: {
+    latitude: number;
+    longitude: number;
+    token: number;
+    label?: string;
+    detail?: string;
+  } | null;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -367,6 +393,8 @@ export function CourseMap({
   const glyphMarkers = useRef<maplibregl.Marker[]>([]);
   const sailMarkers = useRef<maplibregl.Marker[]>([]);
   const findingMarkers = useRef<maplibregl.Marker[]>([]);
+  // The saved place the top bar's search picked, if any: one pill, replaced on each pick.
+  const placeMarker = useRef<maplibregl.Marker | null>(null);
   // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
   const [showGlyphs, setShowGlyphs] = useState(false);
   // On by default: a sail change is a decision the plan made, and the chart is where the water is.
@@ -876,10 +904,14 @@ export function CourseMap({
     }
   }, [course, track, findings]);
 
-  // A row in the check's list flies the chart to its finding. The token is what makes a second
-  // click on the same row a fresh reason to move, as the import's fit token does (SCRUM-754).
+  // A row in the check's list flies the chart to its finding, and the top bar's search flies it to
+  // a saved place. The token is what makes a second click on the same row a fresh reason to move,
+  // as the import's fit token does (SCRUM-754). A place that carries a name is marked as well, so
+  // the crew sees the place and its precision, not only a moved view (SCRUM-737).
   useEffect(() => {
     const instance = map.current;
+    placeMarker.current?.remove();
+    placeMarker.current = null;
     if (!instance || focus === null) {
       return;
     }
@@ -887,6 +919,13 @@ export function CourseMap({
       center: [focus.longitude, focus.latitude],
       zoom: Math.max(instance.getZoom(), 12),
     });
+    if (focus.label) {
+      placeMarker.current = new maplibregl.Marker({
+        element: placeMarkerElement(focus.label, focus.detail ?? ""),
+      })
+        .setLngLat([focus.longitude, focus.latitude])
+        .addTo(instance);
+    }
   }, [focus]);
 
   // An import can put the whole course an ocean away from the view on screen, which reads as a

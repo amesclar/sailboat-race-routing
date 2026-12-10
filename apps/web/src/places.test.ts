@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { Place } from "./api";
-import { PLACE_KINDS, matchesName, precisionLabel } from "./places";
+import {
+  PLACE_KINDS,
+  matchesName,
+  placeLine,
+  placeSearchPrecision,
+  placeSearchUrl,
+  precisionLabel,
+} from "./places";
 
 function place(overrides: Partial<Place> = {}): Place {
   return {
@@ -48,5 +55,26 @@ describe("places", () => {
     expect(PLACE_KINDS).toContain("buoy");
     expect(PLACE_KINDS).toContain("gate centre");
     expect(new Set(PLACE_KINDS).size).toBe(PLACE_KINDS.length);
+  });
+
+  it("encodes the search words into the API's query", () => {
+    expect(placeSearchUrl(" Allen Shoal ")).toBe("/api/v1/places?q=Allen%20Shoal");
+    expect(placeSearchUrl("a/b & c")).toBe("/api/v1/places?q=a%2Fb%20%26%20c");
+  });
+
+  it("names a result by its name, its handle and its venue", () => {
+    expect(placeLine(place())).toBe("Allen Shoal · ALLENSHO · Southern Sound Series");
+  });
+
+  it("says how exact a result is, and where the position came from", () => {
+    expect(placeSearchPrecision(place({ method: "capture", zoom: 14, precision_m: 3 }))).toBe(
+      "±3 m, from a zoom 14 capture",
+    );
+    expect(placeSearchPrecision(place({ method: "document", needs_review: true }))).toBe(
+      "±7 m, from the document · needs a second look",
+    );
+    expect(placeSearchPrecision(place({ zoom: null, precision_m: null }))).toBe(
+      "precision unknown, from a zoom ? capture",
+    );
   });
 });

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { CHART_STEPS, stepHour } from "./chartConditions";
 import { clock } from "./format";
 import { PolarView } from "./PolarView";
+import { PlaceSearch } from "./PlaceSearch";
+import { placeSearchPrecision } from "./places";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
 import {
@@ -30,9 +32,8 @@ import { isPhoneViewport, watchPhoneViewport } from "./viewport";
 
 /**
  * Said, not hidden: a control that does nothing names the ticket that will make it do something.
- * The forecast steps are wired (SCRUM-738); these three are still somebody else's work.
+ * The forecast steps are wired (SCRUM-738); this one is still somebody else's work.
  */
-const SEARCH_NOT_WIRED = "Place search arrives with SCRUM-737";
 const MODEL_NOT_WIRED =
   "The bar's weather layer is the one switch for the chart; a plan's model is chosen on the Start card";
 
@@ -140,6 +141,15 @@ export default function App() {
   const [mapZoom, setMapZoom] = useState<number | null>(null);
   // What the copied report's button says for the two seconds after a press.
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
+  // The saved place the top bar's search picked: the chart flies to it and names it (SCRUM-737).
+  // The token is a count, so picking the same place twice is a fresh reason to move.
+  const [placeFocus, setPlaceFocus] = useState<{
+    latitude: number;
+    longitude: number;
+    label: string;
+    detail: string;
+    token: number;
+  } | null>(null);
   const shownAt = stepHour(openedAt, shownStep).toISOString();
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
@@ -288,13 +298,18 @@ export default function App() {
             <VersionBadge appName="Sailboat race routing" version={build} className={stampClass} />
           </span>
         )}
-        <input
-          type="search"
-          className="w-48 rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.3rem] font-[inherit] text-[0.85rem] text-ink"
-          aria-label="Location search"
-          placeholder="Search a place"
-          title={SEARCH_NOT_WIRED}
-          disabled
+        {/* The saved places, asked as the crew types (SCRUM-737). A picked place is what the
+            chart flies to; the field searches the library, not the open internet. */}
+        <PlaceSearch
+          onPick={(place) =>
+            setPlaceFocus((previous) => ({
+              latitude: place.latitude,
+              longitude: place.longitude,
+              label: place.name,
+              detail: placeSearchPrecision(place),
+              token: (previous?.token ?? 0) + 1,
+            }))
+          }
         />
         {/* One overlay control, in the place wind-map gives its layers (SCRUM-709). The active
             layer is the select's value, and the line under it says what the chart draws already and
@@ -430,6 +445,7 @@ export default function App() {
         openedHour={stepHour(openedAt, 0).toISOString()}
         onCloseDrawer={() => setDrawerOpen(false)}
         onCamera={setMapZoom}
+        placeFocus={placeFocus}
       >
         <PolarView units={settings.units} />
       </RunPage>
