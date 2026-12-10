@@ -1446,6 +1446,24 @@ the plan can be made.
 5. **No test needs the network.** `uv run pytest -q tests/test_record_chart.py` passes with the
    network off. ✅ / ❌
 
+## SCRUM-958 — the current of each pass
+
+**Start:** `./dev up --live` with the network on, a boat whose draft is on file, and a course whose
+marks lie near Wasp Passage and near Deception Pass.
+
+1. **The field names its stations.** Plan the route: the plan's field line reads `current: the
+   CO-OPS prediction stations within 20 nm of each point…`, and the source line names the stations
+   near the course, not one station standing for all of it. ✅ / ❌
+2. **Two passes, two currents.** The current at a mark near Wasp Passage and the current at a mark
+   near Deception Pass are different vectors at the same hour, and each is the set its own station
+   publishes. The schedule's per-leg readings show it. ✅ / ❌
+3. **A gap is named.** Plan a course well outside every station's 20 nm: the field line says no
+   station was within range at N point(s) and that the series' current was held there, rather than
+   showing a held vector as a sampled one. ✅ / ❌
+4. **The conditions readout still answers.** The chart readout on a point in the San Juans shows a
+   current with its stations named and its age, at the station's shallowest published bin, because
+   the readout carries no boat. ✅ / ❌
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

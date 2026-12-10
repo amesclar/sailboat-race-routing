@@ -28,6 +28,15 @@ The finer answer is in `chart/`: the recorded OpenStreetMap shoreline and the NO
 restricted areas that `app/chart_data.py` reads (SCRUM-658). That folder's own README carries their
 boxes, queries, licences and cell editions; `CHART_DIR` points a deployment at another recording.
 
+## The current stations in this folder
+
+`currents/stations.json` is the recorded CO-OPS current-prediction station table the router blends
+by place (SCRUM-958): eight stations round the San Juan Islands, each with its name, its position
+and every depth bin it publishes, in metres below the surface. Read from the CO-OPS metadata API
+(`/mdapi/prod/webapi/stations/<id>.json` and `/<id>/bins.json`) on 2026-12-10; public domain as
+U.S. Government works. A station's bin is chosen per plan from the boat's draft — the published
+depth nearest it — so the table carries every bin rather than one chosen number.
+
 ## The depth grid in this folder
 
 `depth_1km.bin.z` is the water depth the router tests a boat's draft against (SCRUM-845, SCRUM-880),

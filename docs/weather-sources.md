@@ -39,9 +39,11 @@ list of `warnings`:
 
 - **wind** — HRRR if it answers, GFS otherwise, and the switch is a warning, not a silent fallback.
   Hourly, in knots, with the direction the wind blows *from*.
-- **current** — the two nearest CO-OPS stations within 20 nm, blended as vectors. `Velocity_Major`
-  is signed: positive along the flood direction, negative along the ebb, so set and drift come out
-  as a real vector rather than a speed with a guessed direction.
+- **current** — the CO-OPS stations within 20 nm of the point, nearest two, blended as vectors and
+  read at the depth bin nearest the boat's draft. `Velocity_Major` is signed: positive along the
+  flood direction, negative along the ebb, so set and drift come out as a real vector rather than a
+  speed with a guessed direction. A plan blends the stations near **each mark** rather than at its
+  first one (SCRUM-958), so Wasp Passage and Deception Pass are sampled from their own stations.
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
 - **waves** — the model's own answer, with a warning when the series is an all-zero land cell.
 
@@ -210,9 +212,11 @@ returns its UTC-day total as `upstream_spend_today` (CO-OPS reports no cost, so 
 live in `app/weather.py`. The current parser is no longer one of them: the package owns the
 `currents_predictions` walk, its refusals and the signed `Velocity_Major` reading (SCRUM-716's tag),
 and the planner keeps only an adapter that maps the package's samples to its own and turns the
-package's `ValueError` into a `ConditionsError`. Which five stations exist, their depth bins, the
-20 nm radius and the two-station blend stay here, because they are planner policy rather than
-provider protocol. The tide reader has no shared home because the package owns the tide *series*,
+package's `ValueError` into a `ConditionsError`. Which stations exist and where, their published
+depth bins, the 20 nm radius, the two-station cap, the bin each draft reads and the blend by place
+all stay here, because they are planner policy rather than provider protocol. The station table is
+recorded data — `app/data/currents/stations.json`, read from the CO-OPS metadata API on
+2026-12-10 — so an offline stack and a test blend the same stations. The tide reader has no shared home because the package owns the tide *series*,
 window, datum and extremes (SCRUM-696), not the datagetter response.
 
 ## The model change of 2026-11-03, and what it did not change (SCRUM-688)

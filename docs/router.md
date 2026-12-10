@@ -193,8 +193,12 @@ walks that line. A plan that walks the marks carries no points, and the chart dr
 `route_plan` is the same schedule in the evaluator's shape. The router's horizon follows the leg
 (three times it at the sail's own speed) because a 12 NM beat is hours, and a fixed 600 steps would
 refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one. A gridded wind
-and current field is not built: `HeldField` is one reading held over the course and `SeriesField`
-samples a series in time but not in place, and both say which they are in the route's warnings.
+field is not built: `HeldField` is one reading held over the course and `SeriesField` samples a
+series in time but not in place, and both say which they are in the route's warnings. `PlaceField`
+is the third (SCRUM-958): the wind is still one series, but the current is sampled by place too,
+blended from the CO-OPS prediction stations within 20 nm of each step at the bin nearest the
+boat's draft, and a step no station reaches holds the series' current and is counted in the
+route's field sentence.
 
 Not verified: no route has been compared with a sailed track — that replay is SCRUM-607 — and the
 tests exercise a flat polar and synthetic current bands rather than the class polar over a real

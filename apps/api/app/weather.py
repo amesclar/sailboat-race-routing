@@ -15,9 +15,11 @@ Three decisions are worth stating here, because they are the honest answer rathe
     somebody stood on the committee boat with an anemometer.
   - **Current and tide are predictions, not observations.** NOAA CO-OPS publishes harmonic
     predictions for the passes (Turn Point, Haro Strait, San Juan Channel, Wasp Passage, South Haro
-    Strait); they are labelled `prediction` and the set is the station's published mean flood or
-    ebb direction, not an instantaneous one. The two nearest stations are blended as vectors,
-    because two currents are not two numbers.
+    Strait, Deception Pass and Cattle Point); they are labelled `prediction` and the set is the
+    station's published mean flood or ebb direction, not an instantaneous one. The stations within
+    20 nm of each point are blended as vectors, because two currents are not two numbers, and the
+    blend is read by place as well as by hour (SCRUM-958): a plan samples Wasp Passage from Wasp
+    Passage's station and Deception Pass from Deception Pass's, not one vector for the course.
   - **A date outside what a source can answer is refused by name.** Beyond the forecast horizon, or
     before the archive begins, the answer is a sentence naming the window, never a nearest guess.
 
@@ -52,6 +54,7 @@ from weather_core.providers.tides import MLLW_DATUM
 from weather_core.transport.http import close_client
 from weather_core.vectors.blend import heading_and_speed, heading_components
 
+from app import currents
 from app.evaluate import Conditions as PlanConditions
 from app.evaluate import distance_nm
 from app.weather_cache import WeatherCache
@@ -68,9 +71,11 @@ ARCHIVE_START = date(2018, 1, 1)
 # rather than a query the API should spend a hundred station calls on.
 MAX_WINDOW_DAYS = 7
 
-# Current is blended from the two nearest prediction stations inside this radius; tide comes from
-# the nearest tide station, with a warning when it is far enough away that the height is a guide.
-NEAREST_STATIONS = 2
+# Current is blended from the prediction stations inside this radius, nearest first, up to a cap
+# that keeps one plan to a handful of station requests while still giving each pass its own water;
+# tide comes from the nearest tide station, with a warning when it is far enough away that the
+# height is a guide.
+MAX_STATIONS = 2
 STATION_RADIUS_NM = 20.0
 TIDE_RADIUS_NM = 25.0
 
@@ -152,6 +157,16 @@ WIND_MODELS: tuple[Model, ...] = (HRRR, GFS)
 WAVE_MODEL = Model("ncep_gfswave025", "NOAA GFS Wave (0.25°) via Open-Meteo", 25.0)
 
 
+class Positioned(Protocol):
+    """Something at a latitude and longitude, which is all a distance needs."""
+
+    @property
+    def latitude(self) -> float: ...
+
+    @property
+    def longitude(self) -> float: ...
+
+
 @dataclass(frozen=True)
 class Station:
     """A CO-OPS prediction station: where it is, and the depth bin its predictions are given at."""
@@ -163,15 +178,20 @@ class Station:
     bin: int
 
 
-# Harmonic current-prediction stations, from the CO-OPS metadata API (currentpredictions) on
-# 2026-12-05, one per pass the reference race uses. The bin is the shallowest published one, which
-# is the water a keel is in.
-CURRENT_STATIONS: tuple[Station, ...] = (
-    Station("PUG1703", "San Juan Channel, south entrance", 48.46101, -122.95203, 17),
-    Station("PUG1718", "Haro Strait, west of Kellett Bluff", 48.58872, -123.22583, 36),
-    Station("PUG1717", "Turn Point, Boundary Pass", 48.69121, -123.24501, 35),
-    Station("PUG1721", "Wasp Passage narrows", 48.59247, -122.98957, 17),
-    Station("PUG1724", "South Haro Strait, Lime Kiln", 48.49797, -123.15990, 31),
+# Harmonic current-prediction stations, from the recorded CO-OPS table in
+# `data/currents/stations.json` (read 2026-12-10), one per pass a race in this water uses: Deception
+# Pass, Wasp Passage, Cattle Point twice, San Juan Channel, Turn Point, Haro Strait and Lime Kiln.
+# The bin here is the shallowest published one; a plan asks each station at the bin nearest the
+# boat's own draft instead (SCRUM-958), which `place_current` does.
+CURRENT_STATIONS: tuple[Station, ...] = tuple(
+    Station(
+        station.id,
+        station.name,
+        station.latitude,
+        station.longitude,
+        station.bin_for(None).number,
+    )
+    for station in currents.load().stations
 )
 
 # Friday Harbor is the only tide station inside the San Juans; a distant station is warned about
@@ -242,11 +262,66 @@ class Wind:
 
 @dataclass(frozen=True)
 class Current:
-    """A current series, blended across stations, with the stations named."""
+    """A current series, blended across stations, with the stations named.
+
+    `places` is the same stations kept as a field, so a plan can ask for the current at each point
+    it sails rather than at the one the series was fetched for (SCRUM-958).
+    """
 
     provenance: Provenance
     samples: tuple[CurrentSample, ...]
     stations: tuple[str, ...]
+    places: PlaceCurrent | None = None
+
+
+@dataclass(frozen=True)
+class PlaceCurrent:
+    """The stations a course can reach, and the current they give at any place and moment.
+
+    SCRUM-958. `samples` on a `Current` is one point's series; this is the field behind it: each
+    station the course comes near, its own series, and a blend weighted by distance for whichever
+    point is asked. A point no station reaches answers `None`, so the caller can say so rather than
+    hold a vector from somewhere else.
+    """
+
+    places: tuple[tuple[Station, tuple[CurrentSample, ...]], ...]
+    radius_nm: float
+
+    def near(
+        self, latitude: float, longitude: float
+    ) -> tuple[tuple[float, Station, tuple[CurrentSample, ...]], ...]:
+        """The stations within the radius of this place, nearest first, each with its distance."""
+        ranked = sorted(
+            (
+                (_nearest(station, latitude, longitude), station, samples)
+                for station, samples in self.places
+            ),
+            key=lambda pair: pair[0],
+        )
+        return tuple(pair for pair in ranked if pair[0] <= self.radius_nm)
+
+    def at(self, latitude: float, longitude: float, moment: datetime) -> CurrentSample | None:
+        """The distance-weighted blend of the nearest stations, or `None` outside them all."""
+        near = self.near(latitude, longitude)
+        if not near:
+            return None
+        east = north = weight_total = 0.0
+        for distance, _, samples in near:
+            sample = _current_at(samples, moment)
+            weight = 1.0 / max(distance, 0.1)
+            sample_east, sample_north = _vector(sample)
+            east += sample_east * weight
+            north += sample_north * weight
+            weight_total += weight
+        return _from_vector(east / weight_total, north / weight_total, moment)
+
+    def describe(self) -> str:
+        """What the blend covers, in the words a plan carries about its current."""
+        return (
+            f"current: the CO-OPS prediction stations within {self.radius_nm:g} nm of each point, "
+            "blended as vectors at the hour the boat is there, each at the bin nearest the boat's "
+            "draft"
+        )
 
 
 @dataclass(frozen=True)
@@ -883,8 +958,12 @@ def _from_vector(east: float, north: float, at: datetime) -> CurrentSample:
     return CurrentSample(at=at, set_deg=round(heading, 2), drift_knots=round(speed, 2))
 
 
-def _nearest(station: Station, latitude: float, longitude: float) -> float:
-    """How far a station is from the point being planned, in nautical miles."""
+def _nearest(station: Positioned, latitude: float, longitude: float) -> float:
+    """How far a station is from the point being planned, in nautical miles.
+
+    Taken as a `Positioned` rather than a `Station`, because the recorded table's stations and the
+    ones a request carries are different types with the same two coordinates.
+    """
     return distance_nm((latitude, longitude), (station.latitude, station.longitude))
 
 
@@ -980,12 +1059,18 @@ class ConditionsService:
         mode: ModeChoice = "auto",
         *,
         model: str | None = None,
+        points: Sequence[tuple[float, float]] | None = None,
+        draft_m: float | None = None,
     ) -> Conditions:
         """Wind, current and tide for a point and a window, each with its provenance.
 
         `model` is a wind model the crew chose (SCRUM-842). Left out, the planner asks HRRR and
         then GFS; given, only that model is asked, and a refusal names it instead of answering
         with a forecast nobody picked.
+
+        `points` are the places the current must answer at — a course's marks — so one plan fetches
+        the stations near all of them once (SCRUM-958); left out, the answer is sampled at the
+        point being reported. `draft_m` picks the depth bin each station is read at.
         """
         now = self.clock()
         if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
@@ -1021,7 +1106,16 @@ class ConditionsService:
             if straddles
             else self._wind(latitude, longitude, start, end, chosen, now, warnings, pick)
         )
-        current = self._current(latitude, longitude, start, end, now, warnings)
+        current = self._current(
+            latitude,
+            longitude,
+            start,
+            end,
+            now,
+            warnings,
+            points=points or ((latitude, longitude),),
+            draft_m=draft_m,
+        )
         tide = self._tide(latitude, longitude, start, end, now, warnings)
         waves = self._waves(latitude, longitude, start, end, chosen, now, warnings)
         return Conditions(
@@ -1140,6 +1234,53 @@ class ConditionsService:
             provenance=_provenance(model, mode, now, warnings, chosen=True), samples=samples
         )
 
+    def place_current(
+        self,
+        points: Sequence[tuple[float, float]],
+        start: datetime,
+        end: datetime,
+        *,
+        draft_m: float | None = None,
+        warnings: list[str] | None = None,
+    ) -> PlaceCurrent:
+        """The stations a course can reach, each read at the bin nearest the boat's draft.
+
+        SCRUM-958. A station is fetched once per plan, not once per point, so a course is answered
+        from the same handful of series however many marks and steps it has. A station that does
+        not answer is named in the warnings and the others still answer.
+        """
+        notes = warnings if warnings is not None else []
+        table = currents.load()
+        reach: dict[str, float] = {}
+        for latitude, longitude in points:
+            for station in table.stations:
+                distance = _nearest(station, latitude, longitude)
+                if distance <= STATION_RADIUS_NM:
+                    reach[station.id] = min(reach.get(station.id, distance), distance)
+        if not reach:
+            where = ", ".join(f"{latitude:g}, {longitude:g}" for latitude, longitude in points)
+            raise ConditionsError(
+                f"no current-prediction station within {STATION_RADIUS_NM:g} nm of {where}"
+            )
+        places: list[tuple[Station, tuple[CurrentSample, ...]]] = []
+        for station_id, _ in sorted(reach.items(), key=lambda pair: pair[1])[:MAX_STATIONS]:
+            station = table.station(station_id)
+            asked = Station(
+                station.id,
+                station.name,
+                station.latitude,
+                station.longitude,
+                station.bin_for(draft_m).number,
+            )
+            try:
+                payload = self.source.current(asked, start.date(), end.date())
+                places.append((asked, parse_currents(payload, asked)))
+            except ConditionsError as error:
+                notes.append(f"current station {station.name} was skipped: {error}")
+        if not places:
+            raise ConditionsError("no current station answered for this window")
+        return PlaceCurrent(places=tuple(places), radius_nm=STATION_RADIUS_NM)
+
     def _current(
         self,
         latitude: float,
@@ -1148,49 +1289,38 @@ class ConditionsService:
         end: datetime,
         now: datetime,
         warnings: list[str],
+        *,
+        points: Sequence[tuple[float, float]],
+        draft_m: float | None = None,
     ) -> Current:
-        """The two nearest prediction stations, blended as vectors at each hour."""
-        ranked = sorted(
-            ((_nearest(station, latitude, longitude), station) for station in CURRENT_STATIONS),
-            key=lambda pair: pair[0],
-        )
-        chosen = [pair for pair in ranked if pair[0] <= STATION_RADIUS_NM][:NEAREST_STATIONS]
-        if not chosen:
-            raise ConditionsError(
-                f"no current-prediction station within {STATION_RADIUS_NM:g} nm of "
-                f"{latitude}, {longitude}"
-            )
-        if len(chosen) == 1:
-            warnings.append(
-                f"current comes from one station ({chosen[0][1].name}) because no second "
-                f"prediction station is within {STATION_RADIUS_NM:g} nm"
-            )
-        series: list[tuple[float, Station, tuple[CurrentSample, ...]]] = []
-        for distance, station in chosen:
-            try:
-                payload = self.source.current(station, start.date(), end.date())
-                series.append((distance, station, parse_currents(payload, station)))
-            except ConditionsError as error:
-                warnings.append(f"current station {station.name} was skipped: {error}")
-        if not series:
-            raise ConditionsError("no current station answered for this window")
+        """The stations near the course, blended at the point being read (SCRUM-958).
+
+        The series is one point's hourly current, as before; what changed is that it comes from a
+        field sampled here rather than a course-wide average, so a plan reads each pass from the
+        station that covers it.
+        """
+        places = self.place_current(points, start, end, draft_m=draft_m, warnings=warnings)
         blended: list[CurrentSample] = []
         for at in _hours(start, end):
-            east = north = weight_total = 0.0
-            for distance, _, samples in series:
-                sample = _current_at(samples, at)
-                weight = 1.0 / max(distance, 0.1)
-                sample_east, sample_north = _vector(sample)
-                east += sample_east * weight
-                north += sample_north * weight
-                weight_total += weight
-            blended.append(_from_vector(east / weight_total, north / weight_total, at))
+            sample = places.at(latitude, longitude, at)
+            if sample is None:
+                raise ConditionsError(
+                    f"no current-prediction station within {STATION_RADIUS_NM:g} nm of "
+                    f"{latitude}, {longitude}"
+                )
+            blended.append(sample)
+        near = places.near(latitude, longitude)
+        if len(near) == 1:
+            warnings.append(
+                f"current comes from one station ({near[0][1].name}) because no second "
+                f"prediction station is within {STATION_RADIUS_NM:g} nm"
+            )
         detail = (
             "harmonic current predictions from NOAA CO-OPS, not measurements; each station's set "
-            "is its published mean flood or ebb direction, and the two nearest are blended as "
-            "vectors"
+            "is its published mean flood or ebb direction, and the stations within "
+            f"{STATION_RADIUS_NM:g} nm of a point are blended as vectors"
         )
-        names = ", ".join(station.name for _, station, _ in series)
+        names = ", ".join(station.name for station, _ in places.places)
         return Current(
             provenance=Provenance(
                 source=names,
@@ -1200,7 +1330,8 @@ class ConditionsService:
                 retrieved_at=now,
             ),
             samples=tuple(blended),
-            stations=tuple(station.name for _, station, _ in series),
+            stations=tuple(station.name for station, _ in places.places),
+            places=places,
         )
 
     def _waves(
