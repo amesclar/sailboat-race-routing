@@ -65,6 +65,7 @@ import {
   DEFAULT_OVERLAYS,
   chartPrintable,
 } from "./chartSources";
+import { CrewLocation } from "./CrewLocation";
 import { SavedPlans } from "./SavedPlans";
 import { type ExportFormat, Schedule } from "./Schedule";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -1076,6 +1077,18 @@ export function RunPage({
           selectedFinding={selectedFinding}
           onSelectFinding={setSelectedFinding}
           focus={placeFocus ?? focusPoint}
+        />
+        {/* The crew's own position, when the browser will say (SCRUM-739): a course still sets the
+            first view, so the ask happens only on a page that opened with no course. */}
+        <CrewLocation
+          askOnLoad={course.length === 0}
+          onLocate={(fix) =>
+            setFocusPoint((previous) => ({
+              latitude: fix.latitude,
+              longitude: fix.longitude,
+              token: (previous?.token ?? 0) + 1,
+            }))
+          }
         />
       </div>
 

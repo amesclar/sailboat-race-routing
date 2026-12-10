@@ -345,6 +345,14 @@ outranks the check list's own focus (SCRUM-737). It searches the saved library a
 open internet: place-name geocoding is not in it. The model selector renders disabled and names
 SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
+
+**The chart can open on the crew** (SCRUM-739). `geolocation.ts` asks the browser for a fix once,
+when the page opens with no course, and `CrewLocation.tsx` puts **Locate me** at the chart's lower
+left for a later press; a course still sets the first view, and the ask has an eight-second
+deadline. A refusal, a missing position or a timeout earns a notice that names the reason and says
+the chart opens on Puget Sound; **Got it** dismisses it and
+`sailboat-race-routing.crew-location-dismissed` keeps the prompt from coming back. A browser with
+no geolocation API is not asked, and no position is stored or sent.
 The legend under the glyphs is the chart's own key (SCRUM-697), drawn only while the glyphs are. A phone gets one notice instead of the planner: a viewport under 768 px
 (`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or
 laptop", and no phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
