@@ -68,7 +68,7 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  /** The subject wraps onto up to three lines as it is typed (SCRUM-813); its 50-character cap stays. */
+  /** The subject wraps onto up to three lines as it is typed (SCRUM-813); the field enforces the subject's 100-character cap (SCRUM-866). */
   useEffect(() => {
     const field = subjectField.current;
     if (!field) return;
