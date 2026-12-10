@@ -1,6 +1,6 @@
 # Chart data: what the route check reads
 
-Two recordings live here, and `app/chart_data.py` turns them into the polygons the check tests.
+Five recordings live here, and `app/chart_data.py` turns them into the polygons the check tests.
 They ship with the image, so a deployment has a shoreline and charted shoals without configuring
 anything; `CHART_DIR` points at another directory of recordings.
 
@@ -8,6 +8,35 @@ anything; `CHART_DIR` points at another directory of recordings.
 | --- | --- | --- | --- |
 | `osm-sf-alcatraz.osm` | the OpenStreetMap API, one bounding box around Alcatraz Island | ODbL 1.0, © OpenStreetMap contributors | 2026-12-08 |
 | `noaa-enc-sf-bay.geojson` | NOAA ENC Direct to GIS, `encdirect/enc_harbour`, layers `Depth_Area` and `Restricted_Area` | public domain (17 U.S.C. 105) | 2026-12-08 |
+| `noaa-enc-deception-wasp.geojson` | the same service, `-122.72,48.38,-122.58,48.46` | public domain (17 U.S.C. 105) | 2026-12-10 |
+| `noaa-enc-cattle-pass.geojson` | the same service, `-123.00,48.44,-122.90,48.52` | public domain (17 U.S.C. 105) | 2026-12-10 |
+| `noaa-enc-admiralty-inlet.geojson` | the same service, `-122.85,48.02,-122.65,48.18` | public domain (17 U.S.C. 105) | 2026-12-10 |
+
+Each of the three new files names its box, its cells and the day in its own `metadata`, so a finding
+can say which chart it read. What each holds, as recorded:
+
+| file | cells | features | with a hole | bytes |
+| --- | --- | --- | --- | --- |
+| `noaa-enc-deception-wasp.geojson` | `US5SEAQH`, `US5SEAQI`, `US5SEARH`, `US5WA1FO`, `US5WA1GO`, `US5WA31M` | 155 | 15 | 510,419 |
+| `noaa-enc-cattle-pass.geojson` | `US5WA1FL`, `US5WA1GL`, `US5WA42M` | 271 | 56 | 1,629,609 |
+| `noaa-enc-admiralty-inlet.geojson` | `US5SEALF`, `US5SEALG`, `US5SEALH`, `US5SEAMF`, `US5SEAMG`, `US5SEAMH`, `US5SEANF`, `US5SEANG`, `US5SEANH` | 196 | 13 | 1,341,399 |
+
+## How a recording is made
+
+`app/chart_recording.py` is the recorder and `scripts/record-chart.py` runs it:
+
+```text
+uv run python scripts/record-chart.py              # every box
+uv run python scripts/record-chart.py cattle-pass  # one box
+uv run python scripts/record-chart.py --list       # the boxes and their extents
+```
+
+It asks layer 227 for `DRVAL1 < 5` and layer 197 for every restricted area, pages the answers a
+thousand features at a time, names each cell from the ENC product catalogue
+(`https://charts.noaa.gov/ENCs/ENCProdCat.xml`) and writes one compact line. A cell the catalogue
+does not row — `US5WA42M` was one — is kept with its edition and update as `?`, because the copy
+quotes the cell and saying `?` is honest where inventing an edition would not be. Nothing in the
+test suite touches the network: the recorder's tests answer with fixtures.
 
 ## The venue
 
@@ -19,11 +48,12 @@ Central San Francisco Bay, around Alcatraz Island and Treasure Island. The OpenS
 The NOAA box is `-122.48,37.82,-122.42,37.86`, queried as:
 
 ```text
-227/query   (Depth_Area)      where=DRVAL1 < 5
-197/query   (Restricted_Area) where=1=1
-            outFields=OBJL,DRVAL1,DRVAL2,DSNM,CATREA,OBJNAM,INFORM
+227/query   (Depth_Area)      where=DRVAL1 < 5   outFields=OBJL,DRVAL1,DRVAL2,DSNM
+197/query   (Restricted_Area) where=1=1          outFields=OBJL,DSNM,OBJNAM,INFORM
             geometryType=esriGeometryEnvelope, inSR=4326, outSR=4326, f=geojson
 ```
+
+The three recordings of 2026-12-10 use the same two queries, one result page at a time.
 
 The copied cells, from the ENC product catalog of 2026-12-08, travel in the file's `metadata`:
 

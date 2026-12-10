@@ -1427,6 +1427,25 @@ this round checks what a browser cannot show.
 4. **A broken ring is refused, not read.** A ring with two corners, a hole outside its own ring, and
    a hole that crosses itself each answer with a refusal naming the ring. ✅ / ❌
 
+## SCRUM-957 — a chart recording for the raced water
+
+**Start:** a terminal in `apps/api`, network on for the recording step only, and the stack running so
+the plan can be made.
+
+1. **The boxes are named.** `uv run python scripts/record-chart.py --list` prints
+   `deception-wasp`, `cattle-pass` and `admiralty-inlet` with their extents, and an unknown name
+   answers which boxes exist and exits 2. ✅ / ❌
+2. **The three files load.** `uv run python -c "from app import chart_data; print(len(chart_data.load().obstacles))"`
+   prints 700 in under a second, and the source line names every cell of every recording. ✅ / ❌
+3. **Deception Pass is fenced.** Plan a leg through Deception Pass: the check reports the charted
+   shoal or land it crosses, with the cell and the day in the warning, rather than clear water.
+   ✅ / ❌
+4. **A recording is made and written.** `uv run python scripts/record-chart.py cattle-pass` writes
+   `app/data/chart/noaa-enc-cattle-pass.geojson` and prints its size; `git diff --stat` shows one
+   file. ✅ / ❌
+5. **No test needs the network.** `uv run pytest -q tests/test_record_chart.py` passes with the
+   network off. ✅ / ❌
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
