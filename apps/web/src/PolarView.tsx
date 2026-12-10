@@ -71,6 +71,10 @@ export function PolarView({ units }: { units: Units }) {
   const [reading, setReading] = useState<Reading | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Whether the import form is on screen (SCRUM-674). `null` follows the boat: a boat with no set
+  // opens with the form, one that has a set starts with it closed, and Add polar or Cancel says
+  // which way from then on.
+  const [formOpen, setFormOpen] = useState<boolean | null>(null);
 
   const loadSets = useCallback(async (id: number, select?: number) => {
     const loaded = await request<PolarSet[]>(`/api/v1/boats/${id}/polar-sets`);
@@ -157,13 +161,16 @@ export function PolarView({ units }: { units: Units }) {
   const imported = useCallback(
     async (set: PolarSet) => {
       if (boatId !== null) {
+        // The set just imported becomes the one the panel reads, and the form gets out of the way.
         await loadSets(boatId, set.id);
+        setFormOpen(false);
       }
     },
     [boatId, loadSets],
   );
 
   const polar = sets.find((candidate) => candidate.id === setId) ?? null;
+  const showForm = formOpen ?? sets.length === 0;
 
   return (
     <section className={PANEL} aria-label="Boat polar">
@@ -206,33 +213,71 @@ export function PolarView({ units }: { units: Units }) {
         </button>
       ) : null}
 
-      {boats.length > 0 ? (
-        <PolarImport
-          boatId={boatId}
-          disabled={busy}
-          onImported={imported}
-          onError={(message) => setError(message)}
-        />
+      {/* Every set the boat holds, one row each (SCRUM-674): the name, what to think of it and
+          where it came from, with a click choosing the one the chart and the plan read. */}
+      {sets.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Polar sets" data-testid="polar-sets">
+          {sets.map((candidate) => {
+            const chosen = candidate.id === setId;
+            return (
+              <li key={candidate.id}>
+                <button
+                  type="button"
+                  className={`flex w-full cursor-pointer flex-col items-start gap-[0.15rem] rounded-[0.5rem] border px-3 py-2 text-left font-[inherit] ${
+                    chosen
+                      ? "border-accent bg-chart"
+                      : "border-hairline bg-transparent hover:border-accent"
+                  }`}
+                  aria-pressed={chosen}
+                  data-testid={`polar-set-${candidate.id}`}
+                  onClick={() => {
+                    setSetId(candidate.id);
+                    setReading(null);
+                  }}
+                >
+                  <span className="text-sm font-bold text-ink">{candidate.name}</span>
+                  <span className="text-xs text-muted">
+                    {CONFIDENCE_NOTE[candidate.confidence]} · source: {candidate.source}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
 
-      {sets.length > 1 ? (
-        <label className={LABEL}>
-          Polar set
-          <select
-            className={INPUT}
-            value={setId ?? ""}
-            onChange={(event) => {
-              setSetId(Number(event.target.value));
-              setReading(null);
-            }}
-          >
-            {sets.map((candidate) => (
-              <option key={candidate.id} value={candidate.id}>
-                {candidate.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      {boats.length > 0 && showForm ? (
+        <>
+          <PolarImport
+            boatId={boatId}
+            disabled={busy}
+            onImported={imported}
+            onError={(message) => setError(message)}
+          />
+          {/* A boat with no set opens with the form, so Cancel has nothing to hide it to. */}
+          {sets.length > 0 ? (
+            <button
+              type="button"
+              className="cursor-pointer self-start rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted hover:border-accent hover:text-accent"
+              data-testid="cancel-polar"
+              onClick={() => setFormOpen(false)}
+            >
+              Cancel
+            </button>
+          ) : null}
+        </>
+      ) : null}
+
+      {boats.length > 0 && !showForm ? (
+        <button
+          type="button"
+          className={ACCENT_BUTTON}
+          disabled={busy}
+          data-testid="show-polar-form"
+          onClick={() => setFormOpen(true)}
+        >
+          Add polar
+        </button>
       ) : null}
 
       {polar ? (

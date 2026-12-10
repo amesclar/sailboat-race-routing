@@ -424,7 +424,10 @@ that was not checked. The order, colours, verdicts and segment mapping are pure 
 
 The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); **Add boat** opens
 the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,
-because a schedule belongs to the boat it was made for.
+because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
+panel, one per set with its name, its confidence and its source (`PolarView.tsx`, SCRUM-674); a row
+selects the set the chart and the plan read, **Add polar** opens the import form and **Cancel**
+closes it, and a boat with no set starts with the form open.
 
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence

@@ -997,6 +997,21 @@ are not drawn.
    closes the dialog. A screen reader names the **×** as `Close settings` and the other control as
    `Done`. ✅ / ❌
 
+## SCRUM-674 — the boat's polar sets are a list
+
+Open **Route planning** on a boat that holds two polar sets.
+
+1. **Every set is a row.** The polar panel lists both, each with its name, its confidence and its
+   source. The set the plan reads is marked as chosen. ✅ / ❌
+2. **A row selects it.** Click the other row: the badge and the source line under the list change to
+   that set, and the chart draws its curve. ✅ / ❌
+3. **Add polar opens the form.** The import form is closed when the boat has a set. Press **Add
+   polar**: the form appears. Press **Cancel**: it goes, and the list is unchanged. ✅ / ❌
+4. **A boat with no set opens the form.** Choose a boat with no polar: the form is open and there is
+   no **Add polar** button. ✅ / ❌
+5. **An import lands selected.** Import a CSV from **Import a table** (the button beside the boat):
+   the form opens if it was closed, the new set is added as a row, and it is the chosen one. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

@@ -833,13 +833,21 @@ export function RunPage({
       : boats.filter((candidate) => candidate.name.toLowerCase().includes(boatQuery));
   const margin = Number(conditions.marginPercent);
 
-  /** The polar import lives with the polar chart below; the button takes the crew to its file field. */
+  /**
+   * The polar import lives with the polar chart below; the button takes the crew to its file field.
+   * The form is closed once the boat has a set (SCRUM-674), so the button opens it first and then
+   * waits a tick for the field to be on the page before it takes the focus.
+   */
   const focusPolarImport = () => {
-    const field = document.getElementById("polar-import-file");
-    if (field instanceof HTMLElement) {
-      field.scrollIntoView?.({ block: "center" });
-      field.focus();
-    }
+    const opener = document.querySelector<HTMLElement>('[data-testid="show-polar-form"]');
+    opener?.click();
+    window.setTimeout(() => {
+      const field = document.getElementById("polar-import-file");
+      if (field instanceof HTMLElement) {
+        field.scrollIntoView?.({ block: "center" });
+        field.focus();
+      }
+    }, 0);
   };
   // The glyph legend names where the plan's sampled wind and current came from, and only the
   // fetched report knows that: a typed reading is named as typed.

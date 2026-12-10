@@ -160,10 +160,77 @@ describe("PolarView", () => {
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByTestId("polar-confidence")).toHaveTextContent(/not verified/i);
-    fireEvent.change(screen.getByLabelText(/polar set/i), { target: { value: "9" } });
+    fireEvent.click(screen.getByTestId("polar-set-9"));
 
     expect(screen.getByTestId("polar-confidence")).toHaveTextContent(/^measured$/);
     expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/boat certificate/i);
+  });
+
+  it("lists every set as a row, and Add polar opens the form until Cancel", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC, MEASURED] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    // A boat with sets shows them, one row each, and starts with the import form closed.
+    const rows = await screen.findByTestId("polar-sets");
+    expect(rows).toHaveTextContent("J/120 generic");
+    expect(rows).toHaveTextContent("ORC certificate");
+    expect(rows).toHaveTextContent("source: boat certificate, 2026");
+    expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+
+    fireEvent.click(screen.getByTestId("show-polar-form"));
+    expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("cancel-polar"));
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+    expect(screen.getByTestId("show-polar-form")).toBeInTheDocument();
+  });
+
+  it("opens the import form when the boat has no set", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByLabelText(/polar file/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("show-polar-form")).toBeNull();
+  });
+
+  it("adds an imported set to the list and selects it", async () => {
+    let imported = false;
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") {
+        return { body: imported ? [GENERIC, MEASURED] : [GENERIC] };
+      }
+      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/import") {
+        imported = true;
+        return { status: 201, body: MEASURED };
+      }
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    fireEvent.click(await screen.findByTestId("show-polar-form"));
+    const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "j120.csv", { type: "text/csv" });
+    fireEvent.change(screen.getByLabelText(/polar file/i), { target: { files: [file] } });
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+
+    // The row arrives selected, beside the one it was imported next to, and the form closes.
+    expect(await screen.findByTestId("polar-set-9")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("polar-confidence")).toHaveTextContent(/^measured$/);
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
   });
 
   it("shows an error instead of an empty chart when the API fails", async () => {
