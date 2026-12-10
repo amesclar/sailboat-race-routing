@@ -583,6 +583,25 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("search-polar-class")).toBeNull();
   });
 
+  it("offers the three hulls, and a hull seeds its own dimensions (SCRUM-947)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "J/120",
+      "San Juan 24",
+      "Olson 25",
+    ]);
+
+    fireEvent.change(select, { target: { value: "Olson 25" } });
+
+    expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
+    expect(screen.getByLabelText(/^Beam/)).toHaveValue(2.51);
+    expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
+  });
+
   it("draws the polar sets inside the boat card, and no introduction above the courses (SCRUM-955)", async () => {
     mockApi(ROUTES);
     render(

@@ -177,7 +177,8 @@ def test_a_boat_is_read_changed_and_deleted(client: TestClient) -> None:
     boat = _boat(client)
 
     assert client.get(f"/v1/boats/{boat['id']}").json()["name"] == "Margaret II"
-    assert [item["id"] for item in client.get("/v1/boats").json()] == [boat["id"]]
+    rows = client.get("/v1/boats").json()
+    assert boat["id"] in [item["id"] for item in rows]
 
     changed = client.patch(f"/v1/boats/{boat['id']}", json={"name": "Margaret II again"})
     assert changed.status_code == 200

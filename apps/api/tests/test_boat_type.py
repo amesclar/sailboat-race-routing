@@ -53,7 +53,8 @@ def test_a_boat_keeps_the_type_it_was_saved_with(client: TestClient) -> None:
     created = client.post("/v1/boats", json={"name": "Ariel", "type": "J/105"}).json()
 
     assert created["type"] == "J/105"
-    assert client.get("/v1/boats").json()[0]["type"] == "J/105"
+    listed = next(item for item in client.get("/v1/boats").json() if item["id"] == created["id"])
+    assert listed["type"] == "J/105"
 
     edited = client.patch(f"/v1/boats/{created['id']}", json={"type": "J/109"})
     assert edited.status_code == 200

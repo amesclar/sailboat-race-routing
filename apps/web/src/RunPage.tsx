@@ -98,12 +98,24 @@ function roundingOf(value: string | null): Rounding | undefined {
 type BoatForm = { type: string; name: string; loa: string; beam: string; draft: string };
 type RaceForm = { name: string; date: string; leg: string };
 
+/**
+ * The hulls the form offers, each with the dimensions its class boat starts from (SCRUM-947).
+ * The API seeds one generic boat for each of these, so the form's list and the store's boats
+ * name the same three hulls.
+ */
+const CLASS_BOAT = { type: "J/120", loa: "12.09", beam: "3.65", draft: "2.13" } as const;
+const BOAT_CLASSES = [
+  CLASS_BOAT,
+  { type: "San Juan 24", loa: "7.32", beam: "2.13", draft: "1.22" },
+  { type: "Olson 25", loa: "7.62", beam: "2.51", draft: "1.37" },
+] as const;
+
 const DEFAULT_BOAT: BoatForm = {
-  type: "J/120",
-  name: "J/120",
-  loa: "12.09",
-  beam: "3.65",
-  draft: "2.13",
+  type: CLASS_BOAT.type,
+  name: CLASS_BOAT.type,
+  loa: CLASS_BOAT.loa,
+  beam: CLASS_BOAT.beam,
+  draft: CLASS_BOAT.draft,
 };
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
@@ -1492,9 +1504,30 @@ export function RunPage({
                 aria-label="Boat class"
                 data-testid="boat-type"
                 value={boatForm.type}
-                onChange={(event) => setBoatForm({ ...boatForm, type: event.target.value })}
+                onChange={(event) => {
+                  const hull = BOAT_CLASSES.find(
+                    (candidate) => candidate.type === event.target.value,
+                  );
+                  if (hull === undefined) {
+                    return;
+                  }
+                  // The hull's own dimensions replace the last class's, in the page's units.
+                  const field = (metres: string) =>
+                    lengthValue(Number(metres), units.length).toFixed(2);
+                  setBoatForm({
+                    ...boatForm,
+                    type: hull.type,
+                    loa: field(hull.loa),
+                    beam: field(hull.beam),
+                    draft: field(hull.draft),
+                  });
+                }}
               >
-                <option value="J/120">J/120</option>
+                {BOAT_CLASSES.map((hull) => (
+                  <option key={hull.type} value={hull.type}>
+                    {hull.type}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">

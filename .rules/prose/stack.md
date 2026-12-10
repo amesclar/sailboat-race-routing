@@ -449,15 +449,18 @@ that was not checked. The order, colours, verdicts and segment mapping are pure 
 (`validation.ts`); the markers, the painted line and the flight are the browser's check
 (`docs/manual-checks.md`).
 
-The boat is chosen from the saved boats, the class `J/120` first (`boats.ts`); **Add boat** opens
-the form beside the list, and choosing another boat starts a fresh polar set and a fresh plan,
-because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
+The boat is chosen from the saved boats, and a fresh store starts with one generic boat per hull
+this build holds a table for — `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`,
+each seeded with that hull's table (`app/seed.py`, SCRUM-947) — with the J/120 first (`boats.ts`);
+**Add boat** opens the form beside the list, and choosing another boat starts a fresh polar set and
+a fresh plan, because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
 panel, one per set with its name, its confidence and its source (`PolarView.tsx`, SCRUM-674); a row
 selects the set the chart and the plan read, **Add polar** opens the import form and **Cancel**
 closes it, and a boat with no set starts with the form open. A boat reads as its hull and then its
 name — `J/120 - Margaret II` (`boats.ts`) — and the class boat leads the list by its hull, not by
-its name; the form seeds the class hull, and a boat stored before the column existed reads as the
-class boat, because `app/upgrade.py` adds the column with that default when the API starts.
+its name; the form's Class list offers the same three hulls and seeds the chosen one's dimensions,
+and a boat stored before the column existed reads as the class boat, because `app/upgrade.py` adds
+the column with that default when the API starts.
 
 Beside **Import a table** sits **Find at ORC** (SCRUM-935): a link to ORC Sailor Services, opened in
 a new tab, with the line under it naming the hull and the boat to search — `search J/120 and
