@@ -5,9 +5,11 @@
 // the same three layers are one picker, because a crew looks at one weather layer at a time on the
 // chart. The choice is kept in the browser, so a reload shows the overlay that was showing.
 //
-// The layers are not drawn yet: SCRUM-693 brings the series and SCRUM-697 its glyphs. A control that
-// changes nothing says so, in words a screen reader reads as well as a hover title, and this file is
-// the one place those words live.
+// The chart already draws a plan's wind barbs and current chevrons together in one glyph, and the
+// waves are only read, so this picker changes nothing on the chart yet. A control that changes
+// nothing says so, in words a screen reader reads as well as a hover title, and this file is the one
+// place those words live. No sentence here names a ticket key: a key reads as a promise about work
+// that may already have landed (SCRUM-740).
 
 export type WeatherLayerId = "wind" | "current" | "waves";
 
@@ -15,7 +17,7 @@ export type WeatherLayer = {
   id: WeatherLayerId;
   /** The picker's text. */
   label: string;
-  /** Said under the picker until the layer is drawn: what is missing, and which ticket brings it. */
+  /** Said under the picker: what the chart draws already, and that this picker does not change it. */
   notWired: string;
 };
 
@@ -23,20 +25,19 @@ export const WEATHER_LAYERS: readonly WeatherLayer[] = [
   {
     id: "wind",
     label: "Wind",
-    notWired:
-      "The chart does not draw wind yet: SCRUM-693 brings the series and SCRUM-697 its barbs.",
+    notWired: "Wind is drawn as barbs on the plan's legs, and this picker does not change it yet.",
   },
   {
     id: "current",
     label: "Current",
     notWired:
-      "The chart does not draw current yet: SCRUM-693 brings the series and SCRUM-697 its chevrons.",
+      "Current is drawn as chevrons on the plan's legs, and this picker does not change it yet.",
   },
   {
     id: "waves",
     label: "Waves",
     notWired:
-      "The chart does not draw waves yet: SCRUM-693 brings the series and SCRUM-697 its arrows.",
+      "Waves are read in the readout and not drawn on the chart, and this picker does not change that.",
   },
 ];
 

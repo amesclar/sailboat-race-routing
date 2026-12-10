@@ -297,8 +297,9 @@ export default function App() {
           disabled
         />
         {/* One overlay control, in the place wind-map gives its layers (SCRUM-709). The active
-            layer is the select's value, and the line under it says what is not wired yet: a
-            screen reader reads that line from `aria-describedby`, not only a hover title. */}
+            layer is the select's value, and the line under it says what the chart draws already and
+            that this picker does not change it: a screen reader reads that line from
+            `aria-describedby`, not only a hover title. */}
         <div className="flex items-center gap-[0.4rem]" role="group" aria-label="Weather layer">
           <label className="flex items-center gap-[0.4rem] text-[0.75rem] text-muted">
             Overlay

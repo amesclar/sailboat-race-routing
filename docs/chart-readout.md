@@ -45,7 +45,8 @@ plausible invention this page refuses elsewhere.
   is the authority once one exists; the readout is the weather at a place and an hour, before and
   independent of any leg.
 - **Not the layer control.** The bar's **Overlay** picker (SCRUM-709) is the page's one weather-layer
-  switch, and it is kept in the browser; the readout feeds it nothing and restyles nothing.
+  switch; it keeps the choice in the browser and does not change what the chart draws yet, so the
+  readout feeds it nothing and restyles nothing.
 - **Not a fetch per scrub.** The panel refetches when the hour, the place or **Try again** changes,
   and on nothing else. Panning refetches because the place changed; a plan's time cursor does not
   move the readout, because the plan's own clock is SCRUM-843's.

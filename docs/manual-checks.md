@@ -962,6 +962,20 @@ Plan a course whose legs change sail (a plan that starts on one headsail and cha
 5. **A hover and a screen reader say the same.** Hover a chip: it names the sail, the minutes from the
    start and the mark. A screen reader reads the same sentence for the chip. ✅ / ❌
 
+## SCRUM-740 — the chart's reasons name open work, not done tickets
+
+This section replaces step 4 of the SCRUM-709 list: the picker's sentence no longer says the layers
+are not drawn.
+
+1. **The picker's sentence is true.** Hover **Overlay** on Wind: it says wind is drawn as barbs on the
+   plan's legs and that the picker does not change it yet. Choose Current and Waves: each names what
+   the chart does with that layer. ✅ / ❌
+2. **No reason names a done ticket.** Hover the picker, the model selector and the location search:
+   none of the three says SCRUM-693 or SCRUM-697. The search names SCRUM-737, which is still open.
+   A screen reader reads the picker's line with the control, not only on hover. ✅ / ❌
+3. **The key is the legend.** Plan a course with **Weather glyphs** on: the legend under the toggle
+   names the units and the source, and it goes with the glyphs. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

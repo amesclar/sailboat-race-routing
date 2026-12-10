@@ -52,11 +52,13 @@ describe("the bar's weather layer", () => {
     }
   });
 
-  it("names what each layer waits for, and its tickets", () => {
+  it("says what the chart draws, in words with no ticket key in them", () => {
     expect(WEATHER_LAYERS.map((layer) => layer.label)).toEqual(["Wind", "Current", "Waves"]);
     for (const layer of WEATHER_LAYERS) {
-      expect(layer.notWired).toContain("SCRUM-693");
-      expect(layer.notWired).toContain("SCRUM-697");
+      // The picker changes nothing yet, so it says so and says what is drawn instead (SCRUM-740).
+      expect(layer.notWired).toContain("this picker does not change");
+      // A key in the words goes stale the moment the work lands, so none is there (SCRUM-740).
+      expect(layer.notWired).not.toMatch(/SCRUM-\d+/);
     }
   });
 
