@@ -398,8 +398,18 @@ describe("App", () => {
     expect(heading.nextElementSibling).toContainElement(stamp);
     expect(within(bar).getByLabelText(/location search/i)).toBeDisabled();
     expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
-    expect(within(bar).getByRole("button", { name: "Wind" })).toBeDisabled();
-    expect(within(bar).getByRole("button", { name: "Currents" })).toBeDisabled();
+    // One overlay control, not a Wind/Currents pair (SCRUM-709): every layer is in its list, and
+    // the line a screen reader reads says the chart does not draw them yet.
+    const layer = within(bar).getByLabelText(/weather overlay/i) as HTMLSelectElement;
+    expect(layer.value).toBe("wind");
+    expect([...layer.options].map((option) => option.textContent)).toEqual([
+      "Wind",
+      "Current",
+      "Waves",
+    ]);
+    expect(within(bar).getByTestId("weather-overlay-note").textContent).toContain("SCRUM-693");
+    expect(within(bar).queryByRole("button", { name: "Wind" })).toBeNull();
+    expect(within(bar).queryByRole("button", { name: "Currents" })).toBeNull();
     expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
     expect(within(bar).getByTestId("open-planning")).toHaveAttribute("aria-expanded", "true");
     // The key waits for SCRUM-697's glyphs, so the shell carries none.
@@ -437,10 +447,25 @@ describe("App", () => {
     expect(screen.queryByTestId("route-check")).toBeNull();
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
     expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
-    expect(screen.getByRole("button", { name: "Wind" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Currents" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/weather overlay/i)).toHaveValue("wind");
     expect(screen.getByTestId("open-planning")).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the weather overlay chosen in the bar across a reload", async () => {
+    const first = render(<App />);
+    await screen.findByRole("group", { name: /weather layer/i });
+
+    fireEvent.change(screen.getByTestId("weather-overlay"), { target: { value: "current" } });
+    expect(window.localStorage.getItem("sailboat-race-routing.weather-overlay")).toBe("current");
+    expect(screen.getByTestId("weather-overlay-note").textContent).toContain(
+      "does not draw current yet",
+    );
+
+    first.unmount();
+    render(<App />);
+
+    expect((screen.getByTestId("weather-overlay") as HTMLSelectElement).value).toBe("current");
   });
 
   it("opens route planning from the top bar, and Escape puts the focus back on it", async () => {
