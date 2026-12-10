@@ -51,8 +51,9 @@ live in epic
 - **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**; excluding
   land and restricted areas is not (SCRUM-605 holds the check, not yet the steering).
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
-  place — **delivered**, with the change margin as an input and printed on the sheet, and each leg
-  naming the main with the headsail or kite it flies with (SCRUM-867).
+  place — **delivered**, with the change margin as an input and printed on the sheet, each leg
+  naming the main with the headsail or kite it flies with (SCRUM-867), and each change marked on the
+  chart at its point and minute, with a tick box beside **Weather glyphs** (SCRUM-840).
 - **Deliverables**: a standards-valid GPX 1.1 file, a CSV and a printable plan for the cockpit —
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,

@@ -145,6 +145,20 @@ tables themselves: the wind colour stops and `legendTicks`, and `CURRENT_TIERS` 
 counts and SVG are pure functions under test; the markers themselves are a MapLibre layer that jsdom
 cannot instantiate, so the drawn chart is a browser check.
 
+## Sail changes on the chart (SCRUM-840)
+
+The chart draws one chip where the plan changes sail, at the point the schedule puts the change and
+with the minute it happens, measured from the plan's start. **Sail changes** is a tick box beside
+**Weather glyphs**, on by default and offered only while the plan names a change, so a crowded chart
+can be cleared and an empty course carries no control. The chip is the print's chip (SCRUM-830): the
+same white box, dark edge and `▾` prefix with the sail's own name, at a size a screen can read; the
+sheet's copy is smaller because paper is. `sailMarkers.ts` holds the words and the element, and the
+print keeps its own smaller class, so the two cannot disagree about the sail's name or the prefix.
+
+The chips come from `sailChanges(readings)`, the same derivation the print uses, so a change on the
+screen and a change on the sheet are one fact. The markers are a MapLibre layer that jsdom cannot
+instantiate: the words and the element are under test, and the drawn chart is a browser check.
+
 ## Offline: the recording
 
 `CONDITIONS_RECORDINGS` points at `fixtures/weather`. The recording answers only the windows it

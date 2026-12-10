@@ -222,6 +222,21 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
   });
 
+  it("offers the sail-change toggle only while the plan names a change", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    // No plan, no change, no box: a toggle that would draw nothing is not offered (SCRUM-840).
+    expect(screen.queryByTestId("toggle-sail-changes")).toBeNull();
+
+    await drawAndPlan();
+
+    const toggle = screen.getByTestId("toggle-sail-changes") as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+  });
+
   it("scrubs the plan's own clock without asking the API again", async () => {
     const { fetchMock } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);

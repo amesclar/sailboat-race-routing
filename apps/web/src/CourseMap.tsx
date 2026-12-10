@@ -30,6 +30,7 @@ import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
 import { WeatherLegend } from "./WeatherLegend";
+import { sailElement } from "./sailMarkers";
 import { glyphElement, glyphSvg, planGlyphs } from "./weatherGlyphs";
 import type { CaptureChart, SailChange } from "./printing";
 import { type Boat, trackOf } from "./timeline";
@@ -364,9 +365,13 @@ export function CourseMap({
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
   const glyphMarkers = useRef<maplibregl.Marker[]>([]);
+  const sailMarkers = useRef<maplibregl.Marker[]>([]);
   const findingMarkers = useRef<maplibregl.Marker[]>([]);
   // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
   const [showGlyphs, setShowGlyphs] = useState(false);
+  // On by default: a sail change is a decision the plan made, and the chart is where the water is.
+  // The toggle is offered only while there is a change to show (SCRUM-840).
+  const [showSails, setShowSails] = useState(true);
   // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
   // says the tiles are coming until this is true.
   const [tilesDrawn, setTilesDrawn] = useState(false);
@@ -622,6 +627,7 @@ export function CourseMap({
       map.current = null;
       markers.current = [];
       glyphMarkers.current = [];
+      sailMarkers.current = [];
       findingMarkers.current = [];
       boatMarker.current?.marker.remove();
       boatMarker.current = null;
@@ -794,6 +800,24 @@ export function CourseMap({
     );
   }, [glyphs, showGlyphs]);
 
+  // The sail changes are DOM markers too (SCRUM-840): rebuilt with the plan, removed with it, and
+  // hidden by their own toggle. They vanish when no plan names one, so no empty box is left.
+  useEffect(() => {
+    const instance = map.current;
+    for (const marker of sailMarkers.current) {
+      marker.remove();
+    }
+    sailMarkers.current = [];
+    if (!instance || !showSails) {
+      return;
+    }
+    sailMarkers.current = sailChanges.map((change) =>
+      new maplibregl.Marker({ element: sailElement(change), anchor: "center" })
+        .setLngLat([change.longitude, change.latitude])
+        .addTo(instance),
+    );
+  }, [sailChanges, showSails]);
+
   // The boat is a marker like a mark, so a chart change does not drop it and only the cursor moves it.
   // The arrow turns to the track's own bearing, which is what makes a corner at a mark visible.
   useEffect(() => {
@@ -918,6 +942,17 @@ export function CourseMap({
           />
           Weather glyphs
         </label>
+        {sailChanges.length > 0 ? (
+          <label className="flex items-center gap-[0.45rem]">
+            <input
+              type="checkbox"
+              checked={showSails}
+              onChange={(event) => setShowSails(event.target.checked)}
+              data-testid="toggle-sail-changes"
+            />
+            Sail changes
+          </label>
+        ) : null}
         {showGlyphs ?
           glyphs.length > 0 ? (
             <WeatherLegend source={glyphSource} />
