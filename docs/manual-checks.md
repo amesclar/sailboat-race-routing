@@ -887,6 +887,24 @@ leg are on screen.
 4. **The offline stack still refuses honestly.** Without `--live`, the same start is refused, and the
    sentence names the days the recording holds. ✅ / ❌
 
+## SCRUM-891 — the start card reads the weather, it does not type it
+
+Open the planning modal with a course on the chart, and start the stack with `./dev up --live` so
+the hours you pick have data.
+
+1. **No number boxes.** The Start card holds the forecast model, the date, the time and two lines of
+   copy. There is no wind field, no current field and no **Fetch wind and current** button. ✅ / ❌
+2. **The line says what the hour holds.** Change the start time by an hour: within a moment the
+   line under the model names the source, the hour, the wind and the current, without a press. ✅ / ❌
+3. **The plan has no hand-entered wind.** Press **Plan the route**, open the network tab, and read
+   the POST to `/plans`: it carries `starts_at`, `change_margin` and the model when one is chosen, and
+   no `conditions`, `conditions_source` or `conditions_series`. ✅ / ❌
+4. **Every leg uses its own hour.** The schedule's rows name different wind as the boat sails on, and
+   the plan's warning says each leg is sampled from the series at its own start time. ✅ / ❌
+5. **A refusal names the window.** Set a start the source cannot answer (a date outside the forecast
+   horizon) and press **Plan the route**: the panel shows the API's sentence naming the window, not a
+   plan with a guessed wind. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

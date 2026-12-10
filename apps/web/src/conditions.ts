@@ -1,13 +1,9 @@
 // The conditions form's state and the two conversions into the API's shape. Separate from the
 // component so the margin's percent-to-fraction step is proved by a test rather than by reading.
 
-import type { Conditions, ConditionsReport, ConditionsSeries, ConditionsSource } from "./api";
+import type { ConditionsReport, ConditionsSource } from "./api";
 
 export type ConditionInputs = {
-  windFrom: string;
-  windKnots: string;
-  currentSet: string;
-  currentDrift: string;
   startDate: string;
   startTime: string;
   /** Percent, as a person says it: 2. */
@@ -15,10 +11,6 @@ export type ConditionInputs = {
 };
 
 export const DEFAULT_CONDITIONS: ConditionInputs = {
-  windFrom: "210",
-  windKnots: "12",
-  currentSet: "015",
-  currentDrift: "0.6",
   startDate: new Date().toISOString().slice(0, 10),
   startTime: "10:00",
   marginPercent: "2",
@@ -63,15 +55,6 @@ export function fetchWindow(
   };
 }
 
-export function toConditions(inputs: ConditionInputs): Conditions {
-  return {
-    wind_from_deg: Number(inputs.windFrom),
-    wind_knots: Number(inputs.windKnots),
-    current_set_deg: Number(inputs.currentSet),
-    current_drift_knots: Number(inputs.currentDrift),
-  };
-}
-
 /** The margin travels as a fraction; the field says percent, so the division happens once, here. */
 export function changeMargin(inputs: ConditionInputs): number {
   return Number(inputs.marginPercent) / 100;
@@ -88,31 +71,15 @@ function nearest<T extends { at: string }>(samples: T[], at: string): T {
 }
 
 /**
- * Turn a conditions report into the two vectors the form shows, plus what the plan must carry.
+ * What the page says about the weather it read for the start (SCRUM-891).
  *
- * The form displays the hour the plan begins in. The plan itself walks the whole series, sampling
- * wind and current at each leg's start, so this reading is a preview rather than the plan's input.
+ * The page shows this line and no numbers: the plan asks the API for the series itself, so the
+ * reading is a preview of the hour the boat leaves in, not an input to the plan.
  */
-/** The hours the plan walks: the report's own samples, in the shape the plan body takes. */
-export function seriesFromReport(report: ConditionsReport): ConditionsSeries {
-  return {
-    wind: report.wind.samples.map((sample) => ({
-      at: sample.at,
-      from_deg: sample.from_deg,
-      knots: sample.knots,
-    })),
-    current: report.current.samples.map((sample) => ({
-      at: sample.at,
-      set_deg: sample.set_deg,
-      drift_knots: sample.drift_knots,
-    })),
-  };
-}
-
-export function fromReport(
+export function noteOf(
   report: ConditionsReport,
   at: string,
-): { inputs: Partial<ConditionInputs>; source: ConditionsSource; note: string } {
+): { source: ConditionsSource; note: string } {
   const wind = nearest(report.wind.samples, at);
   const current = nearest(report.current.samples, at);
   const tide = report.tide?.samples.length
@@ -120,12 +87,6 @@ export function fromReport(
     : "";
   const resolution = report.wind.resolution_km ? `, ${report.wind.resolution_km} km` : "";
   return {
-    inputs: {
-      windFrom: String(Math.round(wind.from_deg)),
-      windKnots: wind.knots.toFixed(1),
-      currentSet: String(Math.round(current.set_deg)),
-      currentDrift: current.drift_knots.toFixed(2),
-    },
     source: {
       source: report.wind.source,
       mode: report.wind.mode,

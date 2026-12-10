@@ -3,29 +3,13 @@ import { describe, expect, it } from "vitest";
 import { FETCH_HOURS, fetchWindow } from "./conditions";
 
 import type { ConditionsReport } from "./api";
-import {
-  changeMargin,
-  DEFAULT_CONDITIONS,
-  fromReport,
-  seriesFromReport,
-  startsAt,
-  toConditions,
-} from "./conditions";
+import { changeMargin, DEFAULT_CONDITIONS, noteOf, startsAt } from "./conditions";
 
 describe("conditions", () => {
   it("turns the percent a person types into the fraction the API takes", () => {
     expect(changeMargin({ ...DEFAULT_CONDITIONS, marginPercent: "2" })).toBe(0.02);
     expect(changeMargin({ ...DEFAULT_CONDITIONS, marginPercent: "7.5" })).toBe(0.075);
     expect(changeMargin({ ...DEFAULT_CONDITIONS, marginPercent: "0" })).toBe(0);
-  });
-
-  it("sends the four vectors as numbers, not strings", () => {
-    expect(toConditions({ ...DEFAULT_CONDITIONS, windFrom: "210", currentDrift: "0.6" })).toEqual({
-      wind_from_deg: 210,
-      wind_knots: 12,
-      current_set_deg: 15,
-      current_drift_knots: 0.6,
-    });
   });
 
   it("reads the start as a timestamp with an offset, from the browser's zone", () => {
@@ -86,19 +70,13 @@ const REPORT: ConditionsReport = {
   warnings: [],
 };
 
-describe("fromReport", () => {
-  it("takes the hour the plan starts in, not the first row", () => {
-    const got = fromReport(REPORT, "2026-11-07T10:55:00Z");
-    expect(got.inputs).toEqual({
-      windFrom: "212",
-      windKnots: "15.4",
-      currentSet: "20",
-      currentDrift: "0.82",
-    });
+describe("noteOf", () => {
+  it("reads the hour the plan starts in, not the first row", () => {
+    expect(noteOf(REPORT, "2026-11-07T10:55:00Z").note).toContain("wind 15.4 kn from 212°");
   });
 
-  it("carries the source, the mode, the age and the resolution the sheet must print", () => {
-    const got = fromReport(REPORT, "2026-11-07T10:00:00Z");
+  it("carries the source, the mode, the age and the resolution the line must print", () => {
+    const got = noteOf(REPORT, "2026-11-07T10:00:00Z");
     expect(got.source.source).toBe("NOAA HRRR (3 km) via Open-Meteo");
     expect(got.source.mode).toBe("archived");
     expect(got.source.retrieved_at).toBe("2026-12-05T21:30:00Z");
@@ -109,14 +87,11 @@ describe("fromReport", () => {
     expect(got.note).toContain("Tide at Friday Harbor: 1.23 m");
   });
 
-  it("posts the report's own hours as the series the plan walks", () => {
-    const series = seriesFromReport(REPORT);
-    expect(series.wind).toEqual(REPORT.wind.samples);
-    expect(series.current).toEqual(REPORT.current.samples);
-  });
-
   it("says so when there is no tide or no model resolution", () => {
-    const got = fromReport({ ...REPORT, tide: null, wind: { ...REPORT.wind, resolution_km: null } }, "2026-11-07T10:00:00Z");
+    const got = noteOf(
+      { ...REPORT, tide: null, wind: { ...REPORT.wind, resolution_km: null } },
+      "2026-11-07T10:00:00Z",
+    );
     expect(got.note).not.toContain("Tide at");
     expect(got.note).toContain("(archived), retrieved");
   });

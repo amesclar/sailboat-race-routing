@@ -553,7 +553,7 @@ describe("RunPage", () => {
 
     await drawAndPlan();
 
-    expect(screen.getByTestId("illustrative")).toHaveTextContent(/hand-entered conditions/i);
+    expect(screen.getByTestId("illustrative")).toBeInTheDocument();
     expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/generic seed . not verified/i);
   });
 
@@ -829,29 +829,32 @@ const CONDITIONS = {
   warnings: ["waves are shown for reference only: the plan does not use them"],
 };
 
-it("fills the form from the fetched series and sends its source with the plan", async () => {
+it("reads the start hour by itself and posts a start, not a wind (SCRUM-891)", async () => {
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
   );
   render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByTestId("fetch-conditions"));
+  // No control takes a wind or current number, and no button asks for one.
+  expect(screen.queryByTestId("fetch-conditions")).toBeNull();
+  expect(screen.queryByLabelText(/wind, kn/i)).toBeNull();
+  expect(screen.queryByLabelText(/current, kn/i)).toBeNull();
 
+  // The card still says what that hour holds, without being asked.
   await waitFor(() =>
     expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
   );
-  expect((screen.getByLabelText(/wind, kn/i) as HTMLInputElement).value).toBe("15.4");
-  expect((screen.getByLabelText(/current, kn/i) as HTMLInputElement).value).toBe("0.82");
 
   fireEvent.click(screen.getByTestId("plan-leg"));
-  const schedule = await screen.findByTestId("schedule");
-  expect(within(schedule).getByTestId("illustrative")).toHaveTextContent(/NOAA HRRR/);
+  await screen.findByTestId("schedule");
 
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
-  const body = plan?.body as { conditions_source?: { source: string; mode: string } };
-  expect(body.conditions_source?.source).toBe("NOAA HRRR (3 km) via Open-Meteo");
-  expect(body.conditions_source?.mode).toBe("archived");
+  const body = plan?.body as Record<string, unknown>;
+  expect(body.starts_at).toBeTruthy();
+  expect(body).not.toHaveProperty("conditions");
+  expect(body).not.toHaveProperty("conditions_source");
+  expect(body).not.toHaveProperty("conditions_series");
 });
 
 it("asks for the model the crew chose, and the plan records the choice", async () => {
@@ -881,11 +884,11 @@ it("asks for the model the crew chose, and the plan records the choice", async (
   fireEvent.click(screen.getByTestId("plan-leg"));
   await screen.findByTestId("schedule");
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
-  const body = plan?.body as { conditions_source?: { model?: string } };
-  expect(body.conditions_source?.model).toBe("ncep_gfs_seamless");
+  const body = plan?.body as { model?: string };
+  expect(body.model).toBe("ncep_gfs_seamless");
 });
 
-it("says a failed fetch beside the button that asked for it, not only at the top of the modal", async () => {
+it("says a failed reading inside the start card, not only at the top of the modal", async () => {
   mockApi((method, url) =>
     url.startsWith("/api/v1/conditions")
       ? { status: 502, body: { detail: "Open-Meteo answered 502; try again in a minute." } }
@@ -894,7 +897,6 @@ it("says a failed fetch beside the button that asked for it, not only at the top
   render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByTestId("fetch-conditions"));
 
   // The Start card owns the refusal: one alert, inside it, where the crew is looking. The chart's
   // own readout carries the same refusal beside its own values (SCRUM-738), so the count is the
@@ -904,28 +906,6 @@ it("says a failed fetch beside the button that asked for it, not only at the top
   expect(within(form).getAllByRole("alert")).toHaveLength(1);
 });
 
-it("drops the fetched provenance when a person types over a number", async () => {
-  const { posted } = mockApi((method, url) =>
-    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
-  );
-  render(<RunPage planningOpen drawerOpen />);
-
-  fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByTestId("fetch-conditions"));
-  await waitFor(() =>
-    expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
-  );
-
-  fireEvent.change(screen.getByLabelText(/wind, kn/i), { target: { value: "9" } });
-  expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/hand-entered/);
-
-  fireEvent.click(screen.getByTestId("plan-leg"));
-  await screen.findByTestId("schedule");
-  const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
-  expect(plan?.body).not.toHaveProperty("conditions_source");
-  expect(plan?.body).not.toHaveProperty("conditions_series");
-});
-
 it("shows the tide and the reference-only waves from the fetched report", async () => {
   mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
@@ -933,7 +913,6 @@ it("shows the tide and the reference-only waves from the fetched report", async 
   render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByTestId("fetch-conditions"));
 
   const panel = await screen.findByTestId("tide-waves");
   expect(within(panel).getByTestId("tide")).toHaveTextContent(/friday harbor/i);
@@ -943,14 +922,13 @@ it("shows the tide and the reference-only waves from the fetched report", async 
   expect(within(panel).getByTestId("waves")).toHaveTextContent(/does not use them/i);
 });
 
-it("posts the fetched series so every leg is sampled at its own time", async () => {
+it("leaves the series to the API, and sends the price of every hour with the start", async () => {
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
   );
   render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByTestId("fetch-conditions"));
   await waitFor(() =>
     expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
   );
@@ -958,14 +936,10 @@ it("posts the fetched series so every leg is sampled at its own time", async () 
   await screen.findByTestId("schedule");
 
   const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
-  const series = (
-    plan?.body as { conditions_series?: { wind: { at: string }[]; current: { at: string }[] } }
-  ).conditions_series;
-  expect(series?.wind.map((sample) => sample.at)).toEqual([
-    "2026-11-07T10:00:00Z",
-    "2026-11-07T12:00:00Z",
-  ]);
-  expect(series?.current).toHaveLength(2);
+  const body = plan?.body as Record<string, unknown>;
+  expect(body).toHaveProperty("starts_at");
+  expect(body).not.toHaveProperty("conditions_series");
+  expect(body).not.toHaveProperty("conditions_source");
 });
 
 it("shows why there are no waves when the grid cell is land", async () => {
@@ -983,7 +957,6 @@ it("shows why there are no waves when the grid cell is land", async () => {
   render(<RunPage planningOpen drawerOpen />);
 
   fireEvent.click(await screen.findByTestId("start-course"));
-  fireEvent.click(screen.getByTestId("fetch-conditions"));
 
   const panel = await screen.findByTestId("tide-waves");
   expect(within(panel).getByTestId("tide")).toHaveTextContent(/no tide series/i);

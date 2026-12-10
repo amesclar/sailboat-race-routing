@@ -1,8 +1,7 @@
 # The route planning modal: two reviews answered (SCRUM-856, SCRUM-882)
 
-**Status:** built in SCRUM-892, except where it says otherwise. Two parts wait: note 9's removals
-(the four wind and current boxes, which change the request body) are SCRUM-891, and the class table
-behind **Search by class** is SCRUM-889.
+**Status:** built in SCRUM-892, and note 9's removals are built in SCRUM-891. One part waits: the
+class table behind **Search by class** is SCRUM-889.
 
 **What was read:** the four screenshots attached to SCRUM-856 (08 December 2026) — the course list,
 the boat, the conditions and the polar — the annotated screenshot read on 09 December 2026 — the
@@ -78,6 +77,19 @@ Gone: the **Course** panel and its **Add mark**, the SI/NOR pane, the import's a
 conflict choice (the import now asks once, when marks are drawn), and the leg label in the heading.
 The modal's own course edit is a GPX file; a mark is added and changed on the chart. **Search by
 class** is on the row and disabled, because no class table ships yet.
+
+## What SCRUM-891 built
+
+The **Start** card holds the forecast model, the start date, the start time, the line that names what
+the plan reads, and the line that says what the start hour holds. It holds no wind or current number
+and no fetch button: the API reads the series itself, at the start and along the route, so the
+screen and the files walk the hours one source answered (owner's answer, 9 December 2026: no
+override, in any form). The page still asks the conditions endpoint for one reading, to show the
+start hour, the tide and the waves; that reading is a preview, not an input.
+
+The plan body carries `starts_at`, `model` when one was chosen, `change_margin` and `route`. It no
+longer carries `conditions`, `conditions_source` or `conditions_series`. `change_margin` stays
+because the sail-change margin stays a control in the boat card (owner, 10 December 2026).
 
 ## What SCRUM-911 pins
 

@@ -41,10 +41,8 @@ import {
   type ConditionInputs,
   changeMargin,
   fetchWindow,
-  fromReport,
-  seriesFromReport,
+  noteOf,
   startsAt,
-  toConditions,
 } from "./conditions";
 import { CourseLibrary } from "./CourseLibrary";
 import { DepthNotice } from "./DepthNotice";
@@ -493,18 +491,7 @@ export function RunPage({
     );
   };
 
-  /** A typed number is no longer the fetched one, so the provenance goes with the edit. */
-  const changeConditions = (next: ConditionInputs) => {
-    setConditions(next);
-    const edited =
-      next.windFrom !== conditions.windFrom ||
-      next.windKnots !== conditions.windKnots ||
-      next.currentSet !== conditions.currentSet ||
-      next.currentDrift !== conditions.currentDrift;
-    if (edited) {
-      setFetched(null);
-    }
-  };
+  const changeConditions = (next: ConditionInputs) => setConditions(next);
 
   // What the modal was opened with, so Cancel can put the marks and conditions back (SCRUM-770).
   // The refs are filled in by effects, not while rendering: an edit must not overwrite the snapshot.
@@ -573,50 +560,75 @@ export function RunPage({
     };
   }, []);
 
-  const fetchConditions = (model: string = windModel) =>
-    act(async () => {
-      const first = course[0];
-      if (first === undefined) {
-        throw new Error("Draw the first mark before fetching conditions for it.");
-      }
-      // The plan keeps the time the crew typed; only the weather window moves when it would
-      // straddle now, which the form moves to the next whole hour (SCRUM-858).
-      const starts = startsAt(conditions.startDate, conditions.startTime);
-      const window = fetchWindow(starts);
-      const query = new URLSearchParams({
-        latitude: String(first.latitude),
-        longitude: String(first.longitude),
-        start: window.start,
-        end: window.end,
-      });
-      if (model) {
-        query.set("model", model);
-      }
-      const fetchedReport = await request<ConditionsReport>(
-        `/api/v1/conditions?${query.toString()}`,
-      );
-      const got = fromReport(fetchedReport, starts);
-      setConditions({ ...conditions, ...got.inputs });
-      // The choice rides with the provenance, so the plan, its GPX and its sheet name the model,
-      // and a window that had to move says so where the numbers are shown (SCRUM-858).
-      const moved = window.moved
-        ? ` The window starts ${window.start.slice(11, 16)} UTC, the next whole hour: a start` +
-          " at or before now cannot be met by one archived and one forecast series."
-        : "";
-      setFetched({
-        note: `${got.note}${moved}`,
-        source: model ? { ...got.source, model } : got.source,
-      });
-      setReport(fetchedReport);
-    }, setFetchError);
+  /**
+   * A model the crew picks changes what the card reads at once (SCRUM-842).
+   *
+   * The reading itself runs in the effect below, so the choice has one path, not two.
+   */
+  const changeModel = (model: string) => setWindModel(model);
 
-  /** A model the crew picks is asked for at once, so the numbers are that model's (SCRUM-842). */
-  const changeModel = (model: string) => {
-    setWindModel(model);
-    if (course[0] !== undefined) {
-      void fetchConditions(model);
+  // The start card says what the hour holds without being asked (SCRUM-891): the four boxes and
+  // their button are gone, so a course, a start or a model change reads the hour again. The reading
+  // is not a plan input — the API reads the series itself — and it does not set the page busy: a
+  // crew may press Plan while it is in flight.
+  useEffect(() => {
+    const first = course[0];
+    if (leg === null || first === undefined) {
+      return;
     }
-  };
+    let live = true;
+    // The plan keeps the time the crew typed; only the weather window moves when it would straddle
+    // now, which the form moves to the next whole hour (SCRUM-858).
+    const starts = startsAt(conditions.startDate, conditions.startTime);
+    const window = fetchWindow(starts);
+    const query = new URLSearchParams({
+      latitude: String(first.latitude),
+      longitude: String(first.longitude),
+      start: window.start,
+      end: window.end,
+    });
+    if (windModel) {
+      query.set("model", windModel);
+    }
+    void (async () => {
+      try {
+        const fetchedReport = await request<ConditionsReport>(
+          `/api/v1/conditions?${query.toString()}`,
+        );
+        if (!live) {
+          return;
+        }
+        // The page says what that hour holds; the plan asks the API for the series itself.
+        const got = noteOf(fetchedReport, starts);
+        const moved = window.moved
+          ? ` The window starts ${window.start.slice(11, 16)} UTC, the next whole hour: a start` +
+            " at or before now cannot be met by one archived and one forecast series."
+          : "";
+        setFetched({
+          note: `${got.note}${moved}`,
+          source: windModel ? { ...got.source, model: windModel } : got.source,
+        });
+        setReport(fetchedReport);
+        setFetchError(null);
+      } catch (reason) {
+        if (live) {
+          setFetchError(describe(reason));
+        }
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // The start, the first mark and the model are the whole input of a reading.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    leg,
+    course[0]?.latitude,
+    course[0]?.longitude,
+    conditions.startDate,
+    conditions.startTime,
+    windModel,
+  ]);
 
   const createRace = () =>
     act(async () => {
@@ -658,11 +670,10 @@ export function RunPage({
         boat_id: boatId,
         polar_set_id: polarId,
         starts_at: startsAt(conditions.startDate, conditions.startTime),
-        conditions: toConditions(conditions),
         change_margin: changeMargin(conditions),
-        ...(fetched ? { conditions_source: fetched.source } : {}),
-        // The series travels with every export: the screen and the files walk the same hours.
-        ...(fetched && report ? { conditions_series: seriesFromReport(report) } : {}),
+        // The start and the model are all the weather input (SCRUM-891): the API reads the series
+        // at the start and along the route, so the screen and the files walk the same hours.
+        ...(windModel ? { model: windModel } : {}),
         // The same body carries the choice, so the exports leaving this page are the plan above.
         ...(routed ? { route: true } : {}),
       };
@@ -1531,14 +1542,12 @@ export function RunPage({
           <ConditionsForm
             value={conditions}
             onChange={changeConditions}
-            onFetch={() => void fetchConditions()}
             models={models}
             model={windModel}
             onModel={changeModel}
             error={fetchError}
             provenance={fetched?.note ?? null}
             busy={busy}
-            canFetch={course.length > 0}
           />
           {report ? <ConditionsPanel report={report} units={units} /> : null}
           <label className="m-0 flex max-w-[70ch] flex-col gap-1 text-sm text-muted">
