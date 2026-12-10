@@ -548,6 +548,11 @@ not let this repository keep or serve either. The service has no documented quer
 preloads a boat, so the link lands on its front door and the line does the naming (`boats.ts`,
 `orcSearchNote`).
 
+A small **i** beside the panel's heading opens the same answer in three sentences (SCRUM-941): saved
+polar data are estimates and the class baselines came from published figures on the internet, an ORC
+boat's own table comes from ORC Sailor Services, and PHRF has no certified source for polar data at
+all. It is a button with `aria-expanded`, so the note is read as a note, and it fetches nothing.
+
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
 that named it, and a mark the document left blank reads "not placed" until the crew types a chart

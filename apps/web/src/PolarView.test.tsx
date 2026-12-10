@@ -233,6 +233,36 @@ describe("PolarView", () => {
     expect(screen.queryByLabelText(/polar file/i)).toBeNull();
   });
 
+  it("says where a saved polar comes from, behind the i beside the heading", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    await screen.findByTestId("polar-chart");
+    const info = screen.getByTestId("polar-info");
+    expect(info).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("polar-source-note")).toBeNull();
+
+    fireEvent.click(info);
+
+    expect(info).toHaveAttribute("aria-expanded", "true");
+    const note = screen.getByTestId("polar-source-note");
+    expect(note).toHaveTextContent(/estimated values/i);
+    expect(note).toHaveTextContent(/not from a measurement of this boat/i);
+    expect(note).toHaveTextContent(/PHRF has no certified source for polar data/i);
+    expect(screen.getByRole("link", { name: /ORC Sailor Services/i })).toHaveAttribute(
+      "href",
+      "https://sas.orc.org/",
+    );
+
+    fireEvent.click(info);
+    expect(screen.queryByTestId("polar-source-note")).toBeNull();
+  });
+
   it("shows an error instead of an empty chart when the API fails", async () => {
     mockApi(() => ({ status: 500 }));
 
