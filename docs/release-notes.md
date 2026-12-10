@@ -4,6 +4,36 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.2
+
+Built from `develop` as `0.2.2-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.1. It carries the current of each pass, the
+measurement that decided against a gridded one, and a chart folder with one recorded venue.
+
+## Features
+
+- **The current of each pass** (SCRUM-958). A plan blends the CO-OPS prediction stations within 20 nm
+  of each mark, each read at the depth bin nearest the boat's draft, so Deception Pass and Wasp
+  Passage are two vectors rather than one held over the course. Where no station reaches a point the
+  route holds the series' current and says how many points that happened at.
+- **The chart ships the raced water only** (SCRUM-961). The Deception and Wasp recording stays, and
+  the Cattle Pass and Admiralty Inlet boxes stay in the recorder for the course that needs them, so
+  the chart folder is 984 KB instead of 4.5 MB.
+
+## Docs
+
+- **The gridded current was measured, not assumed** (SCRUM-959). A page records the SSCOFS surface
+  current against the station at Deception Pass and Wasp Passage, its 10.6 MB an hour read, and the
+  1.8 ms an interpolation costs against a 30 s solve — the reasons the stations stay the router's
+  current. `notes/spike-sscofs-current.md`.
+
+## Rules
+
+- The field bullet names `PlaceField` beside `HeldField` and `SeriesField`, and the chart bullet
+  names one recorded race box (SCRUM-958, SCRUM-961).
+
 ## 0.2.1
 
 Built from `develop` as `0.2.1-<sha>`. Not released yet: the release that tags it adds the date and the
