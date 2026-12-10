@@ -1188,6 +1188,26 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-949 — the chosen course row clears on a second press
+
+**Start:** **Route planning** open on a leg that holds at least two stored courses, with the list on
+screen. Import `small-clean-course.gpx` twice with a mark moved between the imports if the leg holds
+none.
+
+1. **The row carries a checkbox.** Each row has a small square at its left. The chosen row's square
+   shows a tick and the row reads `in use`; no other row is ticked. ✅ / ❌
+2. **A second press clears the choice.** Press the ticked row: the tick and `in use` go, no row is
+   ticked, and no question appears. ✅ / ❌
+3. **The marks stay.** The chart keeps the course, the header still names its marks and length, and
+   the bar still offers **Plan the route** — the marks are the crew's own course now, not a stored
+   one. ✅ / ❌
+4. **A cleared row can be chosen again.** Press the row again: it is ticked and `in use` comes back.
+   ✅ / ❌
+5. **One row at a time.** With one row ticked, press another: the first loses its tick and the new
+   row gains it. Two rows are never ticked together. ✅ / ❌
+6. **A plan made after a clear stores the marks.** With the choice cleared, press **Plan the route**:
+   the plan is posted against a newly stored course, and the list shows it. ✅ / ❌
+
 ## SCRUM-951 — a type of your own, with its default polar
 
 **Start:** **Route planning** open on the seeded store, with a table file to hand —

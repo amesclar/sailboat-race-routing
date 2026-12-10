@@ -57,6 +57,7 @@ const LISTED: Handler = (method, url) => {
 
 function show(props: Partial<Parameters<typeof CourseLibrary>[0]> = {}) {
   const onSelect = vi.fn();
+  const onClear = vi.fn();
   const onDeleted = vi.fn();
   render(
     <CourseLibrary
@@ -65,11 +66,12 @@ function show(props: Partial<Parameters<typeof CourseLibrary>[0]> = {}) {
       marksOnScreen={0}
       unsaved={false}
       onSelect={onSelect}
+      onClear={onClear}
       onDeleted={onDeleted}
       {...props}
     />,
   );
-  return { onSelect, onDeleted };
+  return { onSelect, onClear, onDeleted };
 }
 
 afterEach(() => {
@@ -86,7 +88,26 @@ describe("the stored-course list", () => {
     expect(await screen.findByText(/Official course · 2 marks · .* nm · v1/)).toBeInTheDocument();
     expect(screen.getByText("SI 7.1")).toBeInTheDocument();
     expect(screen.getByTestId("course-11")).toHaveTextContent("in use");
-    expect(screen.getByTestId("select-11")).toBeDisabled();
+    // The row carries a checkbox, ticked on the course in use, and it is still pressable (SCRUM-949).
+    expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("select-11")).toBeEnabled();
+    expect(screen.getByTestId("select-12")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("clears the chosen row, moves the choice, and ticks one row at a time (SCRUM-949)", async () => {
+    mockApi(LISTED);
+    const { onSelect, onClear } = show({ selectedId: 11 });
+
+    fireEvent.click(await screen.findByTestId("select-11"));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // A cleared row is a choice again, and picking another row does not ask: the marks it would
+    // replace were the cleared course's own.
+    fireEvent.click(screen.getByTestId("select-12"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect((onSelect.mock.calls[0] as [Course])[0].id).toBe(12);
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 
   it("says so when the leg holds no course", async () => {

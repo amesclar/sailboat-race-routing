@@ -612,6 +612,37 @@ describe("RunPage", () => {
     expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
   });
 
+  it("clears the chosen course row and leaves its marks on the chart (SCRUM-949)", async () => {
+    const stored = {
+      id: 11,
+      leg_id: 5,
+      kind: "verified",
+      version: 1,
+      source_quote: null,
+      created_at: "2026-12-07T10:00:00Z",
+      marks: [
+        { id: 110, name: "Start", latitude: 47.28, longitude: -122.44, position: 0, rounding: null },
+        { id: 111, name: "Finish", latitude: 47.31, longitude: -122.51, position: 1, rounding: null },
+      ],
+    };
+    mockApi((method, url, body) =>
+      method === "GET" && url === "/api/v1/legs/5/courses"
+        ? { body: [stored] }
+        : ROUTES(method, url, body),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("select-11"));
+    await waitFor(() => expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart"));
+    expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "true");
+
+    // The second press clears the choice, and the marks stay as the crew's own course.
+    fireEvent.click(screen.getByTestId("select-11"));
+    await waitFor(() => expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "false"));
+    expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
+    expect(screen.getByTestId("course-11")).not.toHaveTextContent("in use");
+  });
+
   it("offers a stored hull in the Class list, and Add a type opens its form (SCRUM-951)", async () => {
     mockApi((method, url, body) =>
       url === "/api/v1/boat-types" ? { body: [STORED_TYPE] } : ROUTES(method, url, body),

@@ -33,6 +33,7 @@ export function CourseLibrary({
   disabled = false,
   refreshToken = 0,
   onSelect,
+  onClear,
   onDeleted,
 }: {
   legId: number;
@@ -50,6 +51,8 @@ export function CourseLibrary({
   /** Bumped by the page after it stores a course, so the list reads itself again. */
   refreshToken?: number;
   onSelect: (course: Course) => void;
+  /** Pressing the chosen row again: the marks stay, and become the crew's own course (SCRUM-949). */
+  onClear: () => void;
   onDeleted: (course: Course) => void;
 }) {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -82,6 +85,12 @@ export function CourseLibrary({
   }, [legId, refreshToken]);
 
   const choose = (course: Course) => {
+    if (course.id === selectedId) {
+      // The chosen row is a checkbox, not a dead end: pressing it clears the choice and leaves the
+      // marks on the chart (SCRUM-949).
+      onClear();
+      return;
+    }
     if (unsaved && marksOnScreen > 0) {
       setReplacing(course);
       return;
@@ -113,8 +122,8 @@ export function CourseLibrary({
         {/* The count and the length of the course on the chart, where the notes put them: the
             header, not a hint under the buttons (SCRUM-892, notes 4 and 17). */}
         <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="chart-course">
-          {"Every course stored for this leg. Click a row to plan it, or delete the ones you no " +
-            "longer need."}
+          {"Every course stored for this leg. Click a row to plan it, press it again to clear " +
+            "the choice, or delete the ones you no longer need."}
           {marksOnScreen === 0
             ? ""
             : ` ${marksOnScreen} mark${marksOnScreen === 1 ? "" : "s"} on the chart` +
@@ -156,12 +165,23 @@ export function CourseLibrary({
               >
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 border-0 bg-transparent p-0 text-left font-[inherit] text-sm text-ink disabled:cursor-default"
-                  aria-pressed={selected}
-                  disabled={disabled || selected}
+                  className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 border-0 bg-transparent p-0 text-left font-[inherit] text-sm text-ink disabled:cursor-default disabled:opacity-50"
+                  role="checkbox"
+                  aria-checked={selected}
+                  disabled={disabled}
                   data-testid={`select-${course.id}`}
                   onClick={() => choose(course)}
                 >
+                  {/* The checkbox the row carries: filled with a tick on the course in use, so
+                      the choice reads at a glance and a second press is an obvious way back. */}
+                  <span
+                    className={`mt-[0.15rem] flex h-4 w-4 shrink-0 items-center justify-center rounded-[0.2rem] border text-[0.7rem] ${
+                      selected ? "border-accent text-accent" : "border-hairline text-transparent"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
                   <span className="min-w-0 flex-1" data-testid={`course-${course.id}`}>
                     {label(course, units)}
                     {course.source_quote ? (
@@ -173,11 +193,6 @@ export function CourseLibrary({
                       </span>
                     ) : null}
                   </span>
-                  {selected ? (
-                    <span className="text-accent" aria-hidden="true">
-                      ✓
-                    </span>
-                  ) : null}
                 </button>
                 {replacing?.id === course.id ? (
                   <>
