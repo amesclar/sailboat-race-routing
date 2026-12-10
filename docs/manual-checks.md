@@ -1022,6 +1022,20 @@ Open **Route planning** on a boat that holds two polar sets.
    change, the page still lists the boats it had, each reading `J/120 - <name>`, and nothing says a
    column is missing. ✅ / ❌
 
+## SCRUM-737 — the top bar's place search
+
+1. **The field works.** **Search a place** in the top bar takes typing, and its hover title names no
+   ticket. Two letters or more ask the library; a single letter asks nothing. ✅ / ❌
+2. **A result says what it is.** Typing a saved place's name lists it with its code, its venue and
+   its precision — `±3 m, from a zoom 14 capture`, or `precision unknown`, or `needs a second look`.
+   Typing words that match nothing says `No saved place matches …`. ✅ / ❌
+3. **The keyboard works.** ArrowDown and ArrowUp move the highlight, Enter picks it, Escape closes
+   the list and leaves the words in the field. ✅ / ❌
+4. **A pick flies the chart.** The chart centres on the place and a pill names it with its precision;
+   picking a second place replaces the pill. The page does not reload. ✅ / ❌
+5. **A failure is said.** Stop the API and type: the list says the search failed rather than sitting
+   on `Reading the saved places…` for ever. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

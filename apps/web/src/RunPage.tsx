@@ -140,6 +140,7 @@ export function RunPage({
   openedHour,
   onCloseDrawer = () => undefined,
   onCamera = () => undefined,
+  placeFocus = null,
   children,
 }: {
   units?: Units;
@@ -165,6 +166,17 @@ export function RunPage({
    * footer, so the page reports the camera rather than reading it from the map itself.
    */
   onCamera?: (zoom: number) => void;
+  /**
+   * The saved place the top bar's search picked (SCRUM-737): the chart flies to it and rings it. A
+   * place pick outranks the check's focus, because the crew asked for it a moment ago.
+   */
+  placeFocus?: {
+    latitude: number;
+    longitude: number;
+    label: string;
+    detail: string;
+    token: number;
+  } | null;
   /** Panels the page renders but does not own — the boat's polar view. */
   children?: ReactNode;
 }) {
@@ -1063,7 +1075,7 @@ export function RunPage({
           findings={findings}
           selectedFinding={selectedFinding}
           onSelectFinding={setSelectedFinding}
-          focus={focusPoint}
+          focus={placeFocus ?? focusPoint}
         />
       </div>
 
