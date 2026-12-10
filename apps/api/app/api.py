@@ -11,7 +11,7 @@ from __future__ import annotations
 import base64
 import binascii
 from collections.abc import Iterable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -28,6 +28,7 @@ from app.evaluate import (
     Plan,
     SailRule,
     default_rules_for,
+    distance_nm,
     evaluate,
     rules_for_inventory,
 )
@@ -1072,6 +1073,75 @@ class _Planning(NamedTuple):
     leg: Leg
     course: Course
     polars: PolarSet
+    # The reading at the gun and its provenance, whether the caller posted them or the API sampled
+    # them (SCRUM-891): the sheet and a saved plan name the numbers the schedule used.
+    conditions: ConditionsIn
+    source: ConditionsSourceIn | None
+    per_leg: bool
+
+
+# A plan's series must reach the last mark. At two knots a sixty-mile course is thirty hours, so the
+# window runs from the start to the end of the course at that floor, never shorter than three hours
+# and never longer than the day a forecast is worth asking for. A source that cannot answer the
+# window refuses it in its own words, and that refusal is the plan's.
+PLAN_MIN_KNOTS = 2.0
+PLAN_MIN_HOURS = 3.0
+PLAN_MAX_HOURS = 24.0
+
+
+def _plan_window(
+    starts_at: datetime, marks: list[tuple[str, float, float]]
+) -> tuple[datetime, datetime]:
+    """The hours a plan's own fetch covers, sized from the course it walks (SCRUM-891)."""
+    distance = sum(
+        distance_nm((left[1], left[2]), (right[1], right[2]))
+        for left, right in zip(marks, marks[1:], strict=False)
+    )
+    hours = min(PLAN_MAX_HOURS, max(PLAN_MIN_HOURS, distance / PLAN_MIN_KNOTS + 1.0))
+    return starts_at, starts_at + timedelta(hours=hours)
+
+
+def _sampled_conditions(
+    payload: PlanIn, marks: list[tuple[str, float, float]], service: ConditionsService | None
+) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn]:
+    """Read the wind and current the plan walks, when the request carried none (SCRUM-891).
+
+    The window is sized from the course and asked at the first mark, which is where the boat is when
+    the clock starts. A source that cannot answer raises here, and the route turns it into the 422
+    or the 503 the conditions route gives for the same sentence.
+    """
+    if service is None:
+        raise ConditionsError("this API has no weather source, so it cannot read the plan's wind")
+    start, end = _plan_window(payload.starts_at, marks)
+    report = service.report(marks[0][1], marks[0][2], start, end, "auto", model=payload.model)
+    series = conditions_series(
+        [
+            WindSample(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
+            for sample in report.wind.samples
+        ],
+        [
+            CurrentSample(at=sample.at, set_deg=sample.set_deg, drift_knots=sample.drift_knots)
+            for sample in report.current.samples
+        ],
+    )
+    wind = report.wind.samples[0]
+    current = report.current.samples[0]
+    reading = ConditionsIn(
+        wind_from_deg=wind.from_deg,
+        wind_knots=wind.knots,
+        current_set_deg=current.set_deg,
+        current_drift_knots=current.drift_knots,
+    )
+    provenance = report.wind.provenance
+    source = ConditionsSourceIn(
+        source=provenance.source,
+        mode=provenance.mode,
+        retrieved_at=provenance.retrieved_at,
+        resolution_km=provenance.resolution_km,
+        detail=f"{provenance.detail}; current from {', '.join(report.current.stations)}",
+        model=payload.model,
+    )
+    return series, reading, source
 
 
 def _conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) -> str | None:
@@ -1109,7 +1179,13 @@ def _conditions_for(
     )
 
 
-def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimiter) -> _Planning:
+def _plan_for(
+    session: Session,
+    leg_id: int,
+    payload: PlanIn,
+    limiter: PlanLimiter,
+    service: ConditionsService | None = None,
+) -> _Planning:
     """Check ownership, filter the crossover table, evaluate — the one path all three routes use.
 
     The JSON plan, the GPX, the CSV and the PDF call this, so a 404, a 409, a refused sail or a
@@ -1141,9 +1217,24 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
     )
     marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
     posted = payload.conditions_series
+    conditions: Conditions | ConditionsSeries
+    reading: ConditionsIn
+    source: ConditionsSourceIn | None
+    per_leg: bool
     try:
-        # A posted series is walked leg by leg; without one the plan holds the start reading.
-        conditions = _conditions_for(payload.conditions, posted)
+        if payload.conditions is None and posted is None:
+            # No wind travelled with the request (SCRUM-891): the API reads the series itself, so
+            # the screen, the GPX, the CSV and the sheet all walk the hours one source answered.
+            conditions, reading, source = _sampled_conditions(payload, marks, service)
+            per_leg = True
+        else:
+            if payload.conditions is None:
+                raise ValueError("a conditions series needs the reading at the start with it")
+            # A posted series is walked leg by leg; without one the plan holds the start reading.
+            conditions = _conditions_for(payload.conditions, posted)
+            reading = payload.conditions
+            source = payload.conditions_source
+            per_leg = posted is not None
         # A table the caller wrote down must fit this boat exactly; the class default is filtered
         # down to what is on board, so a boat carrying three of the eight sails can still plan.
         rules = (
@@ -1151,7 +1242,7 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
             if supplied is not None
             else default_rules_for([sail.name for sail in boat.sails])
         )
-        note = _conditions_note(payload.conditions_source, posted is not None)
+        note = _conditions_note(source, per_leg)
         if payload.route:
             # The routed plan is the same `Plan` the fixed track is: the exports that take a
             # plan take this one unchanged, with the line the router found in each leg's points.
@@ -1193,9 +1284,26 @@ def _plan_for(session: Session, leg_id: int, payload: PlanIn, limiter: PlanLimit
                 course_kind=course.kind,
                 conditions_note=note,
             )
+    except QuotaExceededError as error:
+        # A spent upstream quota is a named 503, as the conditions route gives it.
+        reset = f"; it resets at {error.reset_at.isoformat()}" if error.reset_at else ""
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            f"Open-Meteo request limit reached{reset}",
+        ) from error
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    return _Planning(plan=plan, marks=marks, boat=boat, leg=leg, course=course, polars=polars)
+    return _Planning(
+        plan=plan,
+        marks=marks,
+        boat=boat,
+        leg=leg,
+        course=course,
+        polars=polars,
+        conditions=reading,
+        source=source,
+        per_leg=per_leg,
+    )
 
 
 @router.post("/legs/{leg_id}/plans", response_model=PlanOut)
@@ -1213,7 +1321,9 @@ def plan_leg(leg_id: int, payload: PlanIn, request: Request, session: SessionDep
     every route creating work (SCRUM-667), so this route admits nothing itself: a limit checked in
     each route is a limit the next route forgets.
     """
-    return _plan_for(session, leg_id, payload, request.app.state.limiter).plan
+    return _plan_for(
+        session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
+    ).plan
 
 
 @router.post(
@@ -1231,7 +1341,13 @@ def save_plan(
     course, the start, the conditions and their source, and the request itself; the plan document
     is the schedule, per-leg track points included. Nothing here re-reads those objects later.
     """
-    planning = _plan_for(session, leg_id, payload.request, request.app.state.limiter)
+    planning = _plan_for(
+        session,
+        leg_id,
+        payload.request,
+        request.app.state.limiter,
+        request.app.state.conditions,
+    )
     posted = payload.request
     saved = SavedPlan(
         leg=planning.leg,
@@ -1240,11 +1356,9 @@ def save_plan(
         inputs={
             "pins": snapshot(boat=planning.boat, polars=planning.polars, course=planning.course),
             "starts_at": posted.starts_at.isoformat(),
-            "conditions": posted.conditions.model_dump(mode="json"),
+            "conditions": planning.conditions.model_dump(mode="json"),
             "conditions_source": (
-                None
-                if posted.conditions_source is None
-                else posted.conditions_source.model_dump(mode="json")
+                None if planning.source is None else planning.source.model_dump(mode="json")
             ),
             "change_margin": posted.change_margin,
             "step_seconds": posted.step_seconds,
@@ -1361,7 +1475,9 @@ def export_plan_gpx(
     A plan has no id to export: the body that produces the schedule produces the file, and both go
     through `_plan_for`, so the two cannot describe different courses.
     """
-    planning = _plan_for(session, leg_id, payload, request.app.state.limiter)
+    planning = _plan_for(
+        session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
+    )
     try:
         document = gpx_document(
             planning.plan,
@@ -1393,7 +1509,9 @@ def export_plan_pdf(
     The margin printed is the one this request carried, not the default: a crew has to be able to
     tell whether a sail change was suppressed by the threshold they chose.
     """
-    planning = _plan_for(session, leg_id, payload, request.app.state.limiter)
+    planning = _plan_for(
+        session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
+    )
     source = PlanSource(
         boat_name=planning.boat.name,
         boat_dimensions=_dimensions(planning.boat),
@@ -1403,34 +1521,24 @@ def export_plan_pdf(
         polar_name=planning.polars.name,
         polar_source=planning.polars.source,
         polar_confidence=planning.polars.confidence,
-        wind_from_deg=payload.conditions.wind_from_deg,
-        wind_knots=payload.conditions.wind_knots,
-        current_set_deg=payload.conditions.current_set_deg,
-        current_drift_knots=payload.conditions.current_drift_knots,
+        wind_from_deg=planning.conditions.wind_from_deg,
+        wind_knots=planning.conditions.wind_knots,
+        current_set_deg=planning.conditions.current_set_deg,
+        current_drift_knots=planning.conditions.current_drift_knots,
         time_zone=planning.leg.event.time_zone,
         change_margin=payload.change_margin,
         generated_at=datetime.now(UTC),
         rounding=tuple(mark.rounding for mark in planning.course.marks),
-        conditions_source=(
-            payload.conditions_source.source if payload.conditions_source is not None else None
-        ),
-        conditions_mode=(
-            payload.conditions_source.mode if payload.conditions_source is not None else None
-        ),
-        conditions_detail=(
-            payload.conditions_source.detail if payload.conditions_source is not None else None
-        ),
+        conditions_source=(planning.source.source if planning.source is not None else None),
+        conditions_mode=(planning.source.mode if planning.source is not None else None),
+        conditions_detail=(planning.source.detail if planning.source is not None else None),
         conditions_retrieved_at=(
-            payload.conditions_source.retrieved_at
-            if payload.conditions_source is not None
-            else None
+            planning.source.retrieved_at if planning.source is not None else None
         ),
         conditions_resolution_km=(
-            payload.conditions_source.resolution_km
-            if payload.conditions_source is not None
-            else None
+            planning.source.resolution_km if planning.source is not None else None
         ),
-        conditions_per_leg=payload.conditions_series is not None,
+        conditions_per_leg=planning.per_leg,
     )
     return Response(
         content=pdf_document(planning.plan, planning.marks, source),
@@ -1444,7 +1552,9 @@ def export_plan_csv(
     leg_id: int, payload: PlanIn, request: Request, session: SessionDep
 ) -> Response:
     """The same schedule as a CSV the cockpit can read, from the same evaluation as the JSON."""
-    planning = _plan_for(session, leg_id, payload, request.app.state.limiter)
+    planning = _plan_for(
+        session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
+    )
     return Response(
         content=csv_document(planning.plan, planning.marks),
         media_type="text/csv; charset=utf-8",

@@ -324,17 +324,21 @@ class SailRuleIn(BaseModel):
 class PlanIn(BaseModel):
     """A leg to plan from a posted course, one polar and the conditions it is walked with.
 
-    `conditions` is the vector at the start; `conditions_series`, when sent, is the fetched wind and
-    current the plan samples at each leg's start instead of holding that one reading. `crossover`
-    is optional: left out, the evaluator's starting table is used and the plan says so through the
-    sails it names. `starts_at` must carry a timezone — every time in the plan follows from it.
+    `conditions` is the vector at the start, when the caller has one; left out, the API reads the
+    series itself at the start and along the route (SCRUM-891), asking `model` when it is named and
+    its own chain otherwise. `conditions_series`, when sent, is the fetched wind and current the
+    plan samples at each leg's start instead of holding that one reading. `crossover` is optional:
+    left out, the evaluator's starting table is used and the plan says so through the sails it
+    names. `starts_at` must carry a timezone — every time in the plan follows from it.
     """
 
     course_id: int
     boat_id: int
     polar_set_id: int
     starts_at: datetime
-    conditions: ConditionsIn
+    conditions: ConditionsIn | None = None
+    # The wind model to ask. Left out, the planner asks HRRR and then GFS, as the readout does.
+    model: str | None = None
     conditions_source: ConditionsSourceIn | None = None
     conditions_series: ConditionsSeriesIn | None = None
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
