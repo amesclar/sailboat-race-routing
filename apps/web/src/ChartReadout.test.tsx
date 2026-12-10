@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { bearingText, spokenBearing } from "./bearings";
 import { ChartReadout } from "./ChartReadout";
 import { chartReading, stepLine, waveNotice } from "./chartConditions";
 import { clock, weekdayDate } from "./format";
@@ -197,5 +198,78 @@ describe("ChartReadout", () => {
       `${weekdayDate(later)} · start ${clock(start)} · +10h`,
     );
     expect(line).toBe(`${weekdayDate(later)} · start ${clock(start)} · +10h`);
+  });
+
+  it("draws the wind and the current beside their numbers", () => {
+    if (READING === null) {
+      throw new Error("the recorded report must read");
+    }
+    render(
+      <ChartReadout
+        reading={READING}
+        at={AT}
+        start={AT}
+        step="Now"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        units={UNITS}
+      />,
+    );
+    expect(screen.getByTestId("readout-wind-barb")).toBeInTheDocument();
+    expect(screen.getByTestId("readout-current-chevron")).toBeInTheDocument();
+  });
+
+  it("reads directions as compass points when the setting asks for them", () => {
+    if (READING === null) {
+      throw new Error("the recorded report must read");
+    }
+    render(
+      <ChartReadout
+        reading={READING}
+        at={AT}
+        start={AT}
+        step="Now"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        units={UNITS}
+        bearings="cardinal"
+      />,
+    );
+    expect(screen.getByTestId("readout-wind")).toHaveTextContent(
+      `15.4 kn from ${bearingText(READING.wind.fromDeg, "cardinal")}`,
+    );
+    expect(screen.getByTestId("readout-current")).toHaveTextContent(
+      `0.82 kn setting ${bearingText(READING.current.setDeg, "cardinal")}`,
+    );
+    expect(screen.getByTestId("readout-wind")).not.toHaveTextContent(/\d{3}°/);
+  });
+
+  it("keeps the barb as the reading and the words for a screen reader", () => {
+    if (READING === null) {
+      throw new Error("the recorded report must read");
+    }
+    render(
+      <ChartReadout
+        reading={READING}
+        at={AT}
+        start={AT}
+        step="Now"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        units={UNITS}
+        bearings="barbs"
+      />,
+    );
+    // The number stays, the direction becomes the glyph, and the words are still there to read out.
+    expect(screen.getByTestId("readout-wind")).toHaveTextContent("15.4 kn from");
+    expect(screen.getByTestId("readout-wind")).toHaveTextContent(
+      spokenBearing(READING.wind.fromDeg, "barbs"),
+    );
+    // The label carries the glyph; the value keeps the speed and the spoken direction, and the
+    // screen reader reads the same words the degrees setting would have shown.
+    expect(screen.getByTestId("readout-wind-barb")).toBeInTheDocument();
   });
 });

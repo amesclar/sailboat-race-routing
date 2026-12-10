@@ -491,6 +491,7 @@ export default function App() {
 
       <RunPage
         units={settings.units}
+        bearings={settings.bearings}
         chart={chart}
         overlays={overlays}
         planningOpen={planningOpen}

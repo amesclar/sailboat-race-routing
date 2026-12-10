@@ -1065,6 +1065,20 @@ Open **Route planning** on a boat that holds two polar sets.
 5. **The stamp still works.** The version badge beside the title keeps its own jobs: open the dialog
    where filing works, copy the version report where it does not. ✅ / ❌
 
+## SCRUM-874 — the readout's glyphs and the bearings setting
+
+1. **The glyphs are there.** With no plan, the conditions readout shows a wind barb beside **Wind**
+   and a chevron beside **Current**. The barb turns to the side the wind comes from; the chevron
+   points where the water sets. ✅ / ❌
+2. **Degrees by default.** Wind reads `15.4 kn from 212°` and current `0.82 kn setting 020°`. ✅ / ❌
+3. **Cardinal.** Settings → **Bearings** → Cardinal: the same rows read a compass point (`SSW`) and
+   carry no padded degrees. ✅ / ❌
+4. **Barbs.** Settings → **Bearings** → Barbs: the direction becomes the glyph, the speed stays, and
+   a screen reader still reads the degrees and the compass point. ✅ / ❌
+5. **The setting survives a reload,** and a page stored before this change opens in degrees. ✅ / ❌
+6. **The values do not move.** The plan, the schedule and the exports carry the same numbers in all
+   three modes; only the words and the drawing change. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
