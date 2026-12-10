@@ -694,6 +694,12 @@ disagree about the build. Where
 build and **Send feedback**, and the report travels with the page URL, the timezone, the browser and
 the viewport as `extra` breadcrumbs, the ones the copy does not gather itself. Where the endpoint is
 unconfigured the stamp stays the copyable badge, because a form that cannot send is worse than none.
+
+The top bar also carries a named **Feedback** link at its right end (SCRUM-863): a crew looking for
+the way to report something reads a word, not a build number. Where the endpoint can file, the link
+opens the same dialog; where it cannot, it opens a panel that says filing is unavailable here and
+offers the copyable block, with no form to send. Closing returns the focus to whichever control
+opened it.
 Where it can file, the same copy is offered once more inside the overlay, under the panel
 (SCRUM-817): the header stamp is behind the scrim by then, and the crew should not have to close the
 report they are writing to copy the build they are reporting on.

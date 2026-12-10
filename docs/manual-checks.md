@@ -1051,6 +1051,20 @@ Open **Route planning** on a boat that holds two polar sets.
 5. **The map moved, not only the pill.** The centre really moves: pan away, press **Locate me**, and
    the chart returns to the crew's position. ✅ / ❌
 
+## SCRUM-863 — the Feedback link in the top bar
+
+1. **The bar names it.** The top bar carries a **Feedback** button at its right end, beside Show
+   panels and the gear, on every screen where the bar shows. ✅ / ❌
+2. **Where a report can be filed,** the button opens the feedback form, and sending works as it did
+   from the version stamp. ✅ / ❌
+3. **Where it cannot be filed** (a local build without tracker credentials), the button opens a
+   panel that says this build cannot file a report and offers the copyable version block. There is
+   no Send button to press. ✅ / ❌
+4. **Closing is clean.** Close and Escape both close the panel, and the focus comes back to the
+   button that opened it. ✅ / ❌
+5. **The stamp still works.** The version badge beside the title keeps its own jobs: open the dialog
+   where filing works, copy the version report where it does not. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
