@@ -560,6 +560,9 @@ export function RunPage({
     void act(() => storeCourse(combined, fileName));
   };
 
+  /** Pressing the chosen row clears the choice; its marks stay on the chart as page state. */
+  const clearStoredCourse = () => setSelectedCourseId(null);
+
   /** Deleting the course the planner was using leaves its marks on screen as an unsaved course. */
   const forgetCourse = (stored: Course) => {
     if (stored.id === selectedCourseId) {
@@ -1328,6 +1331,7 @@ export function RunPage({
           disabled={busy}
           refreshToken={libraryVersion}
           onSelect={showStoredCourse}
+          onClear={clearStoredCourse}
           onDeleted={forgetCourse}
         />
       )}
