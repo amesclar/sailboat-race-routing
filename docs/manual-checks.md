@@ -1188,6 +1188,22 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-950 — the planner opens at its top
+
+**Start:** the run page on 5173, with a saved race and a window shorter than the modal's content,
+so **Route planning** scrolls inside itself.
+
+1. **The first visit starts at the top.** Open **Route planning**: the heading sits at the top of
+   the modal, and the first card — **Available courses** — starts directly under it. ✅ / ❌
+2. **The focus is on the heading.** Without pressing Tab, the focus ring is on the modal's title, not
+   on a control part way down. A screen reader reads the title first. ✅ / ❌
+3. **A second visit still starts at the top.** Scroll the modal to the boat card, close it, then open
+   it again: it opens at the top, not where the last scroll left it. ✅ / ❌
+4. **Closing returns the focus.** Close with **Done**: the focus goes back to the control that opened
+   the modal. ✅ / ❌
+5. **The keyboard still stays inside.** Tab from the last control comes back to the first, and
+   Escape closes the modal. ✅ / ❌
+
 ## SCRUM-949 — the chosen course row clears on a second press
 
 **Start:** **Route planning** open on a leg that holds at least two stored courses, with the list on

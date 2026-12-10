@@ -39,12 +39,21 @@ export function PlanningModal({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLElement | null>(null);
+  // The heading, which takes the focus when the modal opens (SCRUM-950).
+  const heading = useRef<HTMLHeadingElement | null>(null);
   // The control that opened the modal, so closing puts the focus back where it came from.
   const opener = useRef<Element | null>(null);
 
   useEffect(() => {
     opener.current = document.activeElement;
-    dialog.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    // A second visit used to land part way down the body, where the last scroll left it, so the
+    // first card's heading and its first row were above the visible scroll (SCRUM-950). The body
+    // opens at its top, and the heading rather than a control deep inside it takes the focus.
+    const body = dialog.current?.querySelector<HTMLElement>('[data-testid="planning-body"]');
+    if (body !== null && body !== undefined) {
+      body.scrollTop = 0;
+    }
+    heading.current?.focus();
 
     const onKey = (event: KeyboardEvent) => {
       // Escape belongs to the topmost dialog: the settings gear opens over this one, and closing
@@ -105,7 +114,14 @@ export function PlanningModal({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-3">
-          <h2 className="m-0 text-xl font-bold">{title}</h2>
+          <h2
+            className="m-0 text-xl font-bold outline-none"
+            tabIndex={-1}
+            ref={heading}
+            data-testid="planning-heading"
+          >
+            {title}
+          </h2>
           <a className="ml-auto text-[0.78rem] text-accent" href="/health">
             API health
           </a>
