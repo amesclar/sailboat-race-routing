@@ -399,7 +399,7 @@ describe("App", () => {
     expect(within(bar).getByLabelText(/location search/i)).toBeDisabled();
     expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
     // One overlay control, not a Wind/Currents pair (SCRUM-709): every layer is in its list, and
-    // the line a screen reader reads says the chart does not draw them yet.
+    // the line a screen reader reads says what the chart draws already (SCRUM-740).
     const layer = within(bar).getByLabelText(/weather overlay/i) as HTMLSelectElement;
     expect(layer.value).toBe("wind");
     expect([...layer.options].map((option) => option.textContent)).toEqual([
@@ -407,12 +407,13 @@ describe("App", () => {
       "Current",
       "Waves",
     ]);
-    expect(within(bar).getByTestId("weather-overlay-note").textContent).toContain("SCRUM-693");
+    // The reason names no ticket: a Done ticket's key reads as a promise that already landed.
+    expect(within(bar).getByTestId("weather-overlay-note").textContent).not.toMatch(/SCRUM-\d+/);
     expect(within(bar).queryByRole("button", { name: "Wind" })).toBeNull();
     expect(within(bar).queryByRole("button", { name: "Currents" })).toBeNull();
     expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
     expect(within(bar).getByTestId("open-planning")).toHaveAttribute("aria-expanded", "true");
-    // The key waits for SCRUM-697's glyphs, so the shell carries none.
+    // The legend is the chart's key and rides with the glyphs, so the bar carries no key region.
     expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
   });
 
@@ -459,7 +460,7 @@ describe("App", () => {
     fireEvent.change(screen.getByTestId("weather-overlay"), { target: { value: "current" } });
     expect(window.localStorage.getItem("sailboat-race-routing.weather-overlay")).toBe("current");
     expect(screen.getByTestId("weather-overlay-note").textContent).toContain(
-      "does not draw current yet",
+      "this picker does not change it yet",
     );
 
     first.unmount();

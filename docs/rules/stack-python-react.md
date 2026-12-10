@@ -410,16 +410,15 @@ reach a surface nobody can see, and each has its own close control. The two are 
 
 **The top bar mirrors wind-map's** (SCRUM-709): the weather layers are one overlay control, not a
 Wind/Currents pair. `weatherLayer.ts` holds the three layers, the choice kept in `localStorage` under
-`sailboat-race-routing.weather-overlay`, and the words that say a layer is not drawn yet — one line,
-read from `aria-describedby` and shown as a tooltip, naming SCRUM-693 for the series and SCRUM-697
-for its glyphs. The control is the page's only weather-layer switch.
+`sailboat-race-routing.weather-overlay`, and the words that say what the chart draws already — one
+line, read from `aria-describedby` and shown as a tooltip, naming no ticket key. The control is the
+page's only weather-layer switch.
 
 **The search and the model selector are still placeholders.** Each renders disabled and names the
 ticket that wires it — SCRUM-737 for the place search, SCRUM-842 for the model — rather than a ticket
 that is already done. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
-The glyphs a map key would describe are SCRUM-697, so the shell carries no key at all rather than
-inventing a scale. A phone gets one notice instead of the planner: a viewport under 768 px
+The legend under the glyphs is the chart's own key (SCRUM-697), drawn only while the glyphs are. A phone gets one notice instead of the planner: a viewport under 768 px
 (`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or
 laptop", and no phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
 setup and the drawer the results, so the drawer is no longer temporary — what it carries is the
@@ -648,8 +647,7 @@ it came from: each group names its `repo` and `tag`, and each row gives the file
 with a new tag and a bump pull request that refreshes the hash; patching the copy is the failure this
 replaces, and hash drift is what makes it visible. Adding the next vendored module is a row in the lock
 rather than a change to the script, and a set from a second repository is its own group: the
-`chart-render` group names `amesclar/wind-map` at its tag, and SCRUM-697 fills it when the four pure
-modules move into `packages/chart-render` (SCRUM-700).
+`chart-render` group names `amesclar/wind-map` at its tag, and SCRUM-697 filled it when the four pure modules moved into `packages/chart-render` (SCRUM-700).
 
 The half that needs no network is a test. `python3 -m unittest discover -s scripts/tests` fails when a
 copy is not its pin, when a copy is missing, when the tag no longer hashes to the pin and when the lock
