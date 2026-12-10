@@ -3,7 +3,7 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from app.class_polars import CLASS_TABLES, OLSON_25, class_table_of, points_of
+from app.class_polars import CLASS_TABLES, OLSON_25, SAN_JUAN_24, class_table_of, points_of
 from app.config import Settings
 from app.main import create_app
 
@@ -60,23 +60,44 @@ def test_the_class_boat_keeps_the_generic_seed(client: TestClient) -> None:
     assert response.json()["confidence"] == "generic"
 
 
-def test_another_hull_is_refused_rather_than_given_this_one_numbers(client: TestClient) -> None:
+def test_the_san_juan_24_seeds_its_own_table(client: TestClient) -> None:
     boat_id = _boat(client, "San Juan 24")
+
+    response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
+
+    assert response.status_code == 201, response.text
+    polar = response.json()
+    assert polar["name"] == "San Juan 24 class baseline"
+    assert polar["confidence"] == "estimated"
+    assert "Not a measurement" in polar["source"]
+    cell = next(
+        point for point in polar["points"] if point["twa_deg"] == 180 and point["tws_knots"] == 6
+    )
+    assert cell["speed_knots"] == 2.50
+
+
+def test_another_hull_is_refused_rather_than_given_these_numbers(client: TestClient) -> None:
+    boat_id = _boat(client, "Melges 24")
 
     response = client.post(f"/v1/boats/{boat_id}/polar-sets/seed")
 
     assert response.status_code == 409
     detail = response.json()["detail"]
-    assert "San Juan 24" in detail
+    assert "Melges 24" in detail
     assert "import a table" in detail
 
 
 def test_the_lookup_survives_an_empty_type_and_the_points_read_in_order() -> None:
     assert class_table_of(None) is None
     assert class_table_of("") is None
-    assert class_table_of("Melges 24") is None
+    assert class_table_of("Melges 32") is None
 
     points = points_of(OLSON_25)
     assert points[0] == (OLSON_25.twa[0], OLSON_25.tws[0], OLSON_25.speeds[0][0])
     assert points[-1] == (OLSON_25.twa[-1], OLSON_25.tws[-1], OLSON_25.speeds[-1][-1])
-    assert len(CLASS_TABLES) == 1
+    assert len(CLASS_TABLES) == 2
+    assert points_of(SAN_JUAN_24)[-1] == (
+        SAN_JUAN_24.twa[-1],
+        SAN_JUAN_24.tws[-1],
+        SAN_JUAN_24.speeds[-1][-1],
+    )

@@ -69,9 +69,37 @@ OLSON_25 = ClassTable(
     ),
 )
 
+SAN_JUAN_24_SOURCE = (
+    "Synthesised baseline for the San Juan 24, from published class dimensions, sail plan and PHRF "
+    "range (owner, 2026-12-10). Not a measurement and not an ORC or ORR certificate: an estimate "
+    "for planning, kept as data with no external service behind it."
+)
+
+SAN_JUAN_24 = ClassTable(
+    name="San Juan 24 class baseline",
+    source=SAN_JUAN_24_SOURCE,
+    twa=TWA,
+    tws=TWS,
+    speeds=(
+        (3.74, 4.76, 5.46, 5.68, 5.78, 5.80, 5.74),
+        (4.08, 5.06, 5.66, 5.88, 5.96, 6.00, 5.95),
+        (4.38, 5.32, 5.84, 6.04, 6.14, 6.18, 6.16),
+        (4.58, 5.48, 5.96, 6.16, 6.26, 6.32, 6.34),
+        (4.70, 5.58, 6.04, 6.25, 6.38, 6.48, 6.58),
+        (4.65, 5.55, 6.05, 6.30, 6.46, 6.62, 6.82),
+        (4.42, 5.38, 5.95, 6.28, 6.50, 6.74, 7.08),
+        (4.15, 5.15, 5.78, 6.16, 6.45, 6.75, 7.18),
+        (3.68, 4.70, 5.42, 5.88, 6.22, 6.58, 7.05),
+        (3.12, 4.10, 4.90, 5.45, 5.85, 6.20, 6.72),
+        (2.68, 3.55, 4.35, 4.95, 5.42, 5.80, 6.28),
+        (2.50, 3.30, 4.05, 4.65, 5.15, 5.55, 6.02),
+    ),
+)
+
 # The tables this build ships, keyed by the hull as a boat stores it, folded for matching.
 CLASS_TABLES: dict[str, ClassTable] = {
     "olson 25": OLSON_25,
+    "san juan 24": SAN_JUAN_24,
 }
 
 
