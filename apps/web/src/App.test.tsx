@@ -103,12 +103,30 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
   });
 
-  it("keeps the stamp copyable where the endpoint cannot file, with no form to open", async () => {
+  it("names the way in the bar, and says so where the endpoint cannot file", async () => {
     render(<App />);
     await openPlanning();
 
-    expect(screen.queryByRole("button", { name: /send feedback/i })).toBeNull();
+    // The stamp keeps its other job (SCRUM-650), and the bar carries a word for the way in
+    // (SCRUM-863): the reporter who filed against 0.1.0 had no visible control at all.
     expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION);
+    const link = within(screen.getByRole("banner")).getByRole("button", { name: /^feedback$/i });
+    expect(link).toHaveAttribute("aria-haspopup", "dialog");
+    expect(link).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(link);
+    const panel = screen.getByTestId("feedback-unavailable");
+    expect(panel).toHaveTextContent(/cannot file a report/i);
+    expect(screen.getByText(/copy for chat or a ticket/i)).toBeInTheDocument();
+    expect(within(panel).queryByRole("form")).toBeNull();
+
+    // Closing returns the focus to the control that opened it, and Escape closes it too.
+    fireEvent.click(within(panel).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
+    expect(link).toHaveFocus();
+    fireEvent.click(link);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
   });
 
   it("opens the copied dialog from the build stamp and files a report against the mocked endpoint", async () => {

@@ -110,6 +110,39 @@ function FeedbackFiled({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Where the build cannot file a report, the top bar's Feedback link still opens, and says what it
+ * can do instead of offering a form that cannot send (SCRUM-863). This is the reporter's own
+ * case: a local build with no tracker credentials had no visible way in at all.
+ */
+function FeedbackUnavailable({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="feedback-unavailable-title"
+      data-testid="feedback-unavailable"
+    >
+      <h2 id="feedback-unavailable-title">Feedback</h2>
+      <p>This build cannot file a report: the feedback endpoint is not configured here.</p>
+      <p>Copy the block below into chat or a ticket.</p>
+      <div>
+        <button type="button" autoFocus onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** How long the footer's version button says what it copied (SCRUM-680). */
 const COPIED_NOTICE_MS = 2000;
 
@@ -204,11 +237,17 @@ export default function App() {
   // effect runs after the children's, because the planning modal focuses its first control on every
   // render it sees; focusing in the click handler would lose to it.
   const stamp = useRef<HTMLButtonElement | null>(null);
+  // The top bar's own Feedback link (SCRUM-863), for the crew that never thinks to press a version
+  // stamp. Closing the pane returns the focus to whichever control opened it.
+  const feedbackLink = useRef<HTMLButtonElement | null>(null);
+  const [feedbackFrom, setFeedbackFrom] = useState<"stamp" | "link">("link");
   const feedbackWasOpen = useRef(false);
   useEffect(() => {
-    if (feedbackWasOpen.current && !feedbackOpen) stamp.current?.focus();
+    if (feedbackWasOpen.current && !feedbackOpen) {
+      (feedbackFrom === "stamp" ? stamp.current : feedbackLink.current)?.focus();
+    }
     feedbackWasOpen.current = feedbackOpen;
-  }, [feedbackOpen]);
+  }, [feedbackOpen, feedbackFrom]);
 
   const choose = (next: Settings) => {
     setSettings(next);
@@ -288,6 +327,7 @@ export default function App() {
             data-testid="feedback-trigger"
             onClick={() => {
               setFeedbackFiled(false);
+              setFeedbackFrom("stamp");
               setFeedbackOpen(true);
             }}
           >
@@ -417,6 +457,24 @@ export default function App() {
           >
             {drawerOpen ? "Hide panels" : "Show panels"}
           </button>
+          {/* A named way in (SCRUM-863): the stamp beside the title opens the same pane, but a crew
+              reading the bar for a way to report something needs a word, not a build number. */}
+          <button
+            type="button"
+            ref={feedbackLink}
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+            aria-haspopup="dialog"
+            aria-expanded={feedbackOpen}
+            title="Send feedback: the report carries this build"
+            data-testid="feedback-link"
+            onClick={() => {
+              setFeedbackFiled(false);
+              setFeedbackFrom("link");
+              setFeedbackOpen(true);
+            }}
+          >
+            Feedback
+          </button>
           <button
             type="button"
             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
@@ -504,7 +562,7 @@ export default function App() {
         <div className={FEEDBACK_PANE}>
           {feedbackFiled ? (
             <FeedbackFiled onClose={() => setFeedbackOpen(false)} />
-          ) : (
+          ) : feedbackEnabled ? (
             <FeedbackDialog
               open
               onClose={() => setFeedbackOpen(false)}
@@ -520,6 +578,8 @@ export default function App() {
                 viewport: `${window.innerWidth}x${window.innerHeight}`,
               }}
             />
+          ) : (
+            <FeedbackUnavailable onClose={() => setFeedbackOpen(false)} />
           )}
           {/* The report and the facts that name the build, one glance apart (SCRUM-817): where
               feedback can file, the header stamp is behind the scrim and only opens this. It goes
