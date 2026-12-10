@@ -34,7 +34,7 @@ import json
 import math
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal, Protocol
@@ -870,27 +870,33 @@ def _nearest(station: Station, latitude: float, longitude: float) -> float:
     return distance_nm((latitude, longitude), (station.latitude, station.longitude))
 
 
+def _joined(before: Sequence[WindSample], after: Sequence[WindSample]) -> tuple[WindSample, ...]:
+    """Two wind series as one: an hour appears once, and the series after the moment wins it."""
+    hours: dict[datetime, WindSample] = {sample.at: sample for sample in before}
+    hours.update({sample.at: sample for sample in after})
+    return tuple(hours[at] for at in sorted(hours))
+
+
 def _mode_for(start: datetime, end: datetime, now: datetime) -> Mode:
-    """Which archive a window belongs to, refusing a window that straddles this moment."""
+    """Which archive a window belongs to, for a window on one side of this moment.
+
+    `report` splits a window that spans the moment before it asks this (SCRUM-924), so the answer
+    here is the forecast for the part of a window that runs on from now.
+    """
     if end <= now:
         if start.date() < ARCHIVE_START:
             raise ConditionsError(
                 f"{start.date()} is before {ARCHIVE_START}, where the free archives begin"
             )
         return "archived"
-    if start > now:
-        horizon = now + timedelta(days=FORECAST_HORIZON_DAYS)
-        if end > horizon:
-            raise ConditionsError(
-                f"the window ends {end:%Y-%m-%d %H:%M} UTC, past the {FORECAST_HORIZON_DAYS}-day "
-                f"forecast horizon ({horizon:%Y-%m-%d %H:%M} UTC); it is refused rather than "
-                "approximated"
-            )
-        return "forecast"
-    raise ConditionsError(
-        "the window spans this moment: ask for a past window (archived) or a future one "
-        "(forecast), because one series cannot be both"
-    )
+    horizon = now + timedelta(days=FORECAST_HORIZON_DAYS)
+    if end > horizon:
+        raise ConditionsError(
+            f"the window ends {end:%Y-%m-%d %H:%M} UTC, past the {FORECAST_HORIZON_DAYS}-day "
+            f"forecast horizon ({horizon:%Y-%m-%d %H:%M} UTC); it is refused rather than "
+            "approximated"
+        )
+    return "forecast"
 
 
 def _hours(start: datetime, end: datetime) -> list[datetime]:
@@ -972,14 +978,31 @@ class ConditionsService:
             raise ConditionsError("the window must end after it starts")
         if end - start > timedelta(days=MAX_WINDOW_DAYS):
             raise ConditionsError(f"one request covers at most {MAX_WINDOW_DAYS} days")
-        chosen = mode if mode != "auto" else _mode_for(start, end, now)
-        if chosen == "archived" and end > now:
-            raise ConditionsError("an archived request cannot end in the future")
-        if chosen == "forecast" and start <= now:
-            raise ConditionsError("a forecast request cannot start in the past")
+        # A plan starts now, and a window that runs on from now lies in two series: the hours up
+        # to the moment come from the archive and the rest from the forecast. Asking one series for
+        # both refused the window a fresh page always asks for (SCRUM-924).
+        straddles = mode == "auto" and start <= now < end
+        chosen: Mode = "forecast"
+        if not straddles:
+            chosen = mode if mode != "auto" else _mode_for(start, end, now)
+            if chosen == "archived" and end > now:
+                raise ConditionsError("an archived request cannot end in the future")
+            if chosen == "forecast" and start <= now:
+                raise ConditionsError("a forecast request cannot start in the past")
 
         warnings: list[str] = []
-        wind = self._wind(latitude, longitude, start, end, chosen, now, warnings, wind_model(model))
+        if straddles:
+            warnings.append(
+                f"the window spans this moment ({now:%Y-%m-%d %H:%M} UTC): its wind before that "
+                "hour is the archive's reconstruction and its wind after it is the forecast, so "
+                "the two halves come from different runs of the model"
+            )
+        pick = wind_model(model)
+        wind = (
+            self._wind_split(latitude, longitude, start, end, now, warnings, pick)
+            if straddles
+            else self._wind(latitude, longitude, start, end, chosen, now, warnings, pick)
+        )
         current = self._current(latitude, longitude, start, end, now, warnings)
         tide = self._tide(latitude, longitude, start, end, now, warnings)
         waves = self._waves(latitude, longitude, start, end, chosen, now, warnings)
@@ -1023,6 +1046,38 @@ class ConditionsService:
                 warnings.append(f"wind fell back to {model.label} because {'; '.join(refused)}")
             return Wind(provenance=_provenance(model, mode, now, warnings), samples=samples)
         raise ConditionsError("no wind source answered: " + "; ".join(refused))
+
+    def _wind_split(
+        self,
+        latitude: float,
+        longitude: float,
+        start: datetime,
+        end: datetime,
+        now: datetime,
+        warnings: list[str],
+        choice: Model | None,
+    ) -> Wind:
+        """The archive up to this moment and the forecast from it, joined into one series.
+
+        Each half keeps the model chain and the fallback warning it earned on its own; the join
+        names both sources when they differ, so a reader can see the series changing at the moment.
+        """
+        before = self._wind(latitude, longitude, start, now, "archived", now, warnings, choice)
+        after = self._wind(latitude, longitude, now, end, "forecast", now, warnings, choice)
+        source = before.provenance.source
+        if source != after.provenance.source:
+            source = f"{source} then {after.provenance.source}"
+        return Wind(
+            provenance=replace(
+                after.provenance,
+                source=source,
+                detail=(
+                    f"{after.provenance.detail}; its hours before {now:%H:%M} UTC are the "
+                    "archive's reconstruction"
+                ),
+            ),
+            samples=_joined(before.samples, after.samples),
+        )
 
     def _chosen(
         self,

@@ -789,6 +789,16 @@ Open the page on a cold load, then open Route planning with a saved race.
 3. **A stale page cannot pass.** If the API serves another commit, the command ends non-zero and
    says which one it found.
 
+## SCRUM-924 — a window that spans now is answered
+
+1. **A cold page has conditions.** Load the page with no course and open Route planning. Set a
+   start time a little before now and press **Get wind and current**. The panel answers with wind,
+   current and tide instead of `the window spans this moment`. Its warnings name the hour where the
+   archive stops and the forecast starts.
+2. **One series still answers alone.** A start wholly in the past shows `(archived)`; a start
+   wholly in the future shows the forecast, and the form still moves a straddling start to the next
+   whole hour and says it moved.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

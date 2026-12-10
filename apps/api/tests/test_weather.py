@@ -406,9 +406,33 @@ def test_an_unknown_model_is_refused_naming_the_ones_that_exist() -> None:
     assert GFS.id in str(refused.value)
 
 
-def test_a_window_that_spans_now_is_refused_rather_than_split() -> None:
-    with pytest.raises(ConditionsError, match="spans this moment"):
-        _service(now=datetime(2026, 11, 7, 12, tzinfo=UTC)).report(48.53, -122.95, START, END)
+class ArchiveWithoutHrrr(FakeSource):
+    """HRRR keeps no archive, so the half before the moment is GFS's and the half after is not."""
+
+    def wind(
+        self, model: str, latitude: float, longitude: float, start: date, end: date, mode: str
+    ) -> object:
+        if model == HRRR.id and mode == "archived":
+            raise ConditionsError(f"{model} has no output for that date")
+        return super().wind(model, latitude, longitude, start, end, mode)
+
+
+def test_a_split_window_names_both_models_when_its_halves_differ() -> None:
+    clock = datetime(2026, 11, 7, 12, tzinfo=UTC)
+    service = ConditionsService(ArchiveWithoutHrrr(), clock=lambda: clock)
+    report = service.report(48.53, -122.95, START, END)
+    assert " then " in report.wind.provenance.source
+    assert any("fell back to" in warning for warning in report.warnings)
+
+
+def test_a_window_that_spans_now_takes_the_archive_then_the_forecast() -> None:
+    """A plan starts now: the hours before it are archived and the rest are forecast (SCRUM-924)."""
+    clock = datetime(2026, 11, 7, 12, tzinfo=UTC)
+    report = _service(now=clock).report(48.53, -122.95, START, END)
+    assert any(sample.at < clock for sample in report.wind.samples)
+    assert any(sample.at > clock for sample in report.wind.samples)
+    assert any("spans this moment" in warning for warning in report.warnings)
+    assert "archive" in report.wind.provenance.detail
 
 
 def test_a_future_window_past_the_horizon_is_refused_with_the_horizon_named() -> None:
