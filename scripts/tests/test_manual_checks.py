@@ -132,7 +132,9 @@ class TheStartBlock(unittest.TestCase):
     def test_the_real_page_opens_a_plan_with_it(self) -> None:
         text = self.printed(PAGE, ["SCRUM-830"])
         self.assertTrue(text.startswith("## Every test plan starts here"))
-        self.assertIn("git switch develop && git pull --ff-only", text)
+        # One command does what the two lines did, and proves the page serves the checkout (SCRUM-931).
+        self.assertIn("./dev reset", text)
+        self.assertNotIn("git switch develop && git pull --ff-only", text)
         self.assertIn("http://localhost:5173", text)
 
 

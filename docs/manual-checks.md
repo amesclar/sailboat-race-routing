@@ -31,21 +31,24 @@ it whole, then paste the steps under it. It carries no `✅ / ❌`, because it i
 A fail here is a test setup problem: fix it, then start again.
 
 ```sh
-git switch develop && git pull --ff-only
-./dev up
+./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
 ```
 
 Then open <http://localhost:5173/> and wait for the chart to paint.
+
+A refusal here is a setup problem, not a finding: reset stops on a tree with uncommitted changes and
+names the files, and it rebuilds the images, so the first run is slower than the rest.
 
 **What to look for before you trust what the page shows**
 
 - **5173, not 8080.** 5173 is Vite over the checkout, so a pull reaches it. 8080 is nginx over a
   bundle baked into the image: it stays old until `./dev stack` rebuilds it.
-- **A restarted dev server.** `web-dev` keeps the Vite process it started with, so a pull does not
-  reach the browser until it is restarted with
-  `docker compose -f compose.yaml -f compose.dev.yaml restart web-dev`.
-- **A build stamp that is no proof.** The line under the title comes from `/health`, which reads the
-  mounted checkout live. It names the repository, not the modules the browser runs.
+- **The same two lines.** Reset prints `checkout:` and `served:` side by side: the commit the checkout
+  holds and the commit the running API answers with. They must agree, and the footer shows that hash.
+  The one case it cannot see is a host `./dev web` still holding 5173; reset names the port holder.
+- **A build stamp that is no proof.** The footer comes from `/health`, which reads the mounted checkout
+  live. It names the repository, not the modules the browser runs. The `checkout:` and `served:` lines
+  compare that answer with `HEAD`, which is why they, not the stamp alone, are the proof.
 - **The module Vite serves.** `curl -fsS http://localhost:5173/src/CourseMap.tsx | grep -c MapControls`
   must not print `0`.
 
