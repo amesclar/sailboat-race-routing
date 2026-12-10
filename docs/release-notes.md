@@ -43,6 +43,8 @@ ORC for a crew that holds a certificate.
   choice clears, with its marks left on the chart as the crew's own course (SCRUM-949).
 - **Route planning** opens at the top of its content, with the focus on its heading, on every visit
   (SCRUM-950).
+- A missing wind, current or depth reading says the data is not available and how long the fetch
+  takes, and its control names the source: **Retry the wind**, not **Try again** (SCRUM-952).
 - A fresh store starts with three generic boats, `J/120 - Generic`, `San Juan 24 - Generic` and
   `Olson 25 - Generic`, each with its hull's table; the boat form's **Class** list offers all three
   hulls (SCRUM-947).

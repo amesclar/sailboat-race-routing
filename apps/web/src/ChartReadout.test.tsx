@@ -97,26 +97,36 @@ describe("ChartReadout", () => {
     expect(screen.getByTestId("readout-wind")).toHaveTextContent("15.4 kn");
   });
 
-  it("says why the fetch failed, and offers the same hour again", () => {
+  it("names the source it asks again for, and says what the retry is doing (SCRUM-952)", () => {
     const retry = vi.fn();
-    render(
-      <ChartReadout
-        reading={null}
-        at={AT}
-        start={AT}
-        step="Now"
-        latitude={48.53}
-        longitude={-122.95}
-        place="Chart centre"
-        error="Open-Meteo answered 502; try again in a minute."
-        units={UNITS}
-        onRetry={retry}
-      />,
-    );
+    const props = {
+      reading: null,
+      at: AT,
+      start: AT,
+      step: "Now",
+      latitude: 48.53,
+      longitude: -122.95,
+      place: "Chart centre",
+      error: "Open-Meteo answered 502; try again in a minute.",
+      units: UNITS,
+      onRetry: retry,
+    };
+    const { rerender } = render(<ChartReadout {...props} />);
 
     expect(screen.getByTestId("readout-error")).toHaveTextContent(/try again in a minute/);
+    // The control names the source it asks again for.
+    expect(screen.getByTestId("readout-retry")).toHaveTextContent("Retry the wind");
+    expect(screen.getByTestId("readout-help")).toHaveTextContent(/move the hour or the place/);
+
     fireEvent.click(screen.getByTestId("readout-retry"));
     expect(retry).toHaveBeenCalledTimes(1);
+
+    // While it runs, the area says what it is doing and how long it should take.
+    rerender(<ChartReadout {...props} retrying />);
+    expect(screen.getByTestId("readout-retrying")).toHaveTextContent(
+      "Retrying the wind. Retrieving data should take approximately a minute.",
+    );
+    expect(screen.getByTestId("readout-retry")).toBeDisabled();
   });
 
   it("says it is reading while the first answer is out", () => {
@@ -133,7 +143,11 @@ describe("ChartReadout", () => {
       />,
     );
 
-    expect(screen.getByTestId("readout-busy")).toHaveTextContent(/reading the conditions/i);
+    expect(screen.getByTestId("readout-busy")).toHaveTextContent(
+      "Required data not currently available. Retrieving data should take approximately a minute.",
+    );
+    // One live region says it, once: the busy line is the only status in this state.
+    expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.queryByTestId("readout-error")).toBeNull();
   });
 

@@ -130,8 +130,12 @@ describe("the depth notice", () => {
     expect(screen.getByTestId("depth-bounds").textContent).toBe(
       "Box: west 3.0000, south 56.0000, east 3.1000, north 56.1000.",
     );
+    // The missing value says what is being fetched and the measured wait (SCRUM-952).
+    expect(screen.getByTestId("depth-missing").textContent).toBe(
+      "Required data not currently available. Retrieving data should take approximately 2 minutes.",
+    );
     expect(screen.getByTestId("depth-time").textContent).toBe(
-      "About 1 to 3 minutes. You can close this page; the recording continues.",
+      "You can close this page; the recording continues.",
     );
 
     fireEvent.click(screen.getByTestId("depth-record"));

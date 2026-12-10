@@ -54,6 +54,7 @@ import { DuplicateCourse } from "./DuplicateCourse";
 import { START_CENTRE } from "./mapView";
 import { CourseMap } from "./CourseMap";
 import { GpxImport } from "./GpxImport";
+import { missingDataLine } from "./missingData";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { PlanPrint } from "./PlanPrint";
 import { PlanTimeline } from "./PlanTimeline";
@@ -966,8 +967,10 @@ export function RunPage({
     | { at: string; report: null; error: string }
     | null
   >(null);
-  // Bumped by Try again: the same hour and place are asked for once more.
+  // Bumped by the retry: the same hour and place are asked for once more.
   const [chartTry, setChartTry] = useState(0);
+  // Whether that retry is still out, so the readout can say what it is doing (SCRUM-952).
+  const [chartTrying, setChartTrying] = useState(false);
   // A drawn course is where the plan starts, so its first mark wins over the centre; the primitives
   // are what the effect depends on, not the mark object the editor rebuilds on every edit.
   const startMark = course[0] ?? null;
@@ -989,13 +992,18 @@ export function RunPage({
         if (!live) {
           return;
         }
+        setChartTrying(false);
         const answer = readableReport(body);
         setChartAnswer(
           answer === null
             ? {
                 at: hour,
                 report: null,
-                error: "The conditions API answered without wind or current series.",
+                // A missing series is said in the words the retry uses, so the reason and the
+                // control agree about what is being fetched (SCRUM-952).
+                error:
+                  `${missingDataLine("wind")} No wind or current series came back for ` +
+                  "this hour and place; press Retry the wind.",
               }
             : { at: hour, report: answer, error: null },
         );
@@ -1003,6 +1011,7 @@ export function RunPage({
       .catch((reason: unknown) => {
         // A refusal is named where the values would be: a failed fetch is not an empty sky.
         if (live) {
+          setChartTrying(false);
           setChartAnswer({ at: hour, report: null, error: describe(reason) });
         }
       });
@@ -1192,7 +1201,11 @@ export function RunPage({
         error={chartError}
           units={units}
           bearings={bearings}
-          onRetry={() => setChartTry((attempt) => attempt + 1)}
+          retrying={chartTrying}
+          onRetry={() => {
+            setChartTrying(true);
+            setChartTry((attempt) => attempt + 1);
+          }}
         />
       ) : null}
 
