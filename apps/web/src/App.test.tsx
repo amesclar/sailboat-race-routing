@@ -116,6 +116,14 @@ describe("App", () => {
     const link = within(screen.getByRole("banner")).getByRole("button", { name: /^feedback$/i });
     expect(link).toHaveAttribute("aria-haspopup", "dialog");
     expect(link).toHaveAttribute("aria-expanded", "false");
+    // The control is wind-map's mark, not a word (SCRUM-948). The name and the title still tell a
+    // reader what a press does, and the glyph stays out of the name.
+    expect(link).toHaveAttribute("aria-label", "Feedback");
+    expect(link).toHaveAttribute("title", "Send feedback: the report carries this build");
+    expect(link.textContent).toBe("");
+    const mark = link.querySelector("svg");
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveAttribute("aria-hidden", "true");
 
     fireEvent.click(link);
     const panel = screen.getByTestId("feedback-unavailable");
@@ -130,6 +138,13 @@ describe("App", () => {
     fireEvent.click(link);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
+
+    // The focused mark takes the press, and the close returns the focus to it.
+    link.focus();
+    expect(link).toHaveFocus();
+    fireEvent.click(link);
+    fireEvent.click(within(screen.getByTestId("feedback-unavailable")).getByRole("button", { name: /^close$/i }));
+    expect(link).toHaveFocus();
   });
 
   it("opens the copied dialog from the build stamp and files a report against the mocked endpoint", async () => {

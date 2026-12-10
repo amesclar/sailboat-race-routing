@@ -61,6 +61,26 @@ const FEEDBACK_PANE = [
 const FEEDBACK_COPY =
   "absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-[0.4rem] border border-hairline bg-panel px-3 py-2 text-[0.75rem] text-muted";
 
+/**
+ * The feedback mark, the one wind-map's bar carries (SCRUM-948): a message square with lines. Plain
+ * inline SVG, like the gear, so the bar needs no image file or icon font. The words leave the bar;
+ * the button's name and title still say what it does.
+ */
+function FeedbackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M7 11h10 M7 15h6 M7 7h8"
+      />
+    </svg>
+  );
+}
+
 /** The gear: a plain inline icon, so the top bar needs no image file or icon font. */
 function GearIcon() {
   return (
@@ -458,11 +478,14 @@ export default function App() {
             {drawerOpen ? "Hide panels" : "Show panels"}
           </button>
           {/* A named way in (SCRUM-863): the stamp beside the title opens the same pane, but a crew
-              reading the bar for a way to report something needs a word, not a build number. */}
+              reading the bar for a way to report something needs a control of its own. It carries
+              wind-map's mark, not the word, so the bar keeps one row (SCRUM-948); the name and the
+              title still say what it does. */}
           <button
             type="button"
             ref={feedbackLink}
-            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+            aria-label="Feedback"
             aria-haspopup="dialog"
             aria-expanded={feedbackOpen}
             title="Send feedback: the report carries this build"
@@ -473,7 +496,7 @@ export default function App() {
               setFeedbackOpen(true);
             }}
           >
-            Feedback
+            <FeedbackIcon />
           </button>
           <button
             type="button"
