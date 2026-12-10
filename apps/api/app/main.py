@@ -29,6 +29,7 @@ from app.extract_api import router as extraction_router
 from app.limits import PlanLimiter, TileLimiter, WorkLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
+from app.seed import seed_generic_boats
 from app.upgrade import add_missing_columns
 from app.validation_api import router as validation_router
 from app.weather import (
@@ -92,6 +93,11 @@ def create_app(
     # a volume that outlives a deploy keeps its boats (SCRUM-676).
     add_missing_columns(engine)
     application.state.session_factory = build_session_factory(engine)
+    # The hulls this build holds a table for start as generic boats, so a fresh store offers a
+    # boat to plan with (SCRUM-947). A hull the store already has is left alone.
+    with application.state.session_factory() as session:
+        seed_generic_boats(session)
+        session.commit()
     # A recording makes the stack offline and reproducible; without one the service fetches live.
     cache_path = (
         Path(config.conditions_cache_path)

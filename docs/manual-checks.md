@@ -1014,10 +1014,11 @@ Open **Route planning** on a boat that holds two polar sets.
 
 ## SCRUM-676 — the boat reads as `<type> - <name>`
 
-1. **The list names the hull.** The boat list reads `J/120 - <name>` for the class boat, and the
-   class boat is first. ✅ / ❌
-2. **The form has a class.** **Add boat** offers a **Class** select seeded with `J/120`; saving a boat
-   named Margaret II puts `J/120 - Margaret II` in the list and selects it. ✅ / ❌
+1. **The list names the hull.** The boat list leads with `J/120 - Generic`, and every row reads its
+   hull and then its name. ✅ / ❌
+2. **The form has a class.** **Add boat** offers a **Class** list of `J/120`, `San Juan 24` and
+   `Olson 25`. Choosing `San Juan 24` seeds that hull's dimensions (7.32 m LOA); saving a boat named
+   Margaret II puts `San Juan 24 - Margaret II` in the list and selects it. ✅ / ❌
 3. **An older database keeps its boats.** On a stack whose volume holds a database from before this
    change, the page still lists the boats it had, each reading `J/120 - <name>`, and nothing says a
    column is missing. ✅ / ❌
@@ -1117,9 +1118,9 @@ Steps 1 to 3 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's 
 browser fact only a person sees.
 ## SCRUM-938 — the Olson 25 class baseline
 
-1. **A boat of that class seeds its own table.** Add a boat with **Class** `Olson 25`, then use the
-   panel's class seed: the set reads `Olson 25 class baseline`, its confidence reads estimated, and
-   its source says it is not a measurement. ✅ / ❌
+1. **A boat of that class seeds its own table.** `Olson 25 - Generic` is in the list on a fresh
+   store, with `Olson 25 class baseline`; a boat added with **Class** `Olson 25` gets the same table,
+   its confidence reads estimated, and its source says it is not a measurement. ✅ / ❌
 2. **The numbers are the class sheet.** At 90° and 12 kt the speed reads 6.92 kn; at 180° and 6 kt
    it reads 2.75 kn. ✅ / ❌
 3. **The class boat is unchanged.** A `J/120` boat still seeds `J/120 generic` with the generic

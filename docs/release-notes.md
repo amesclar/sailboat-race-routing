@@ -36,6 +36,9 @@ ORC for a crew that holds a certificate.
   boat and the start are set (SCRUM-937).
 - The modal reads as the mockup again: three cards and one bar, the polar sets inside **Boat and
   polar**, and no introduction above the courses (SCRUM-955).
+- A fresh store starts with three generic boats, `J/120 - Generic`, `San Juan 24 - Generic` and
+  `Olson 25 - Generic`, each with its hull's table; the boat form's **Class** list offers all three
+  hulls (SCRUM-947).
 
 ## Fixes
 
