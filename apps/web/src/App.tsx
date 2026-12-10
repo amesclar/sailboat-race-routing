@@ -506,7 +506,7 @@ export default function App() {
         onCamera={setMapZoom}
         placeFocus={placeFocus}
       >
-        <PolarView units={settings.units} />
+        <PolarView units={settings.units} insideCard />
       </RunPage>
 
       <footer className="fixed right-0 bottom-0 left-0 z-[4] flex flex-wrap items-center gap-3 border-t border-hairline bg-chart-fixed px-[0.9rem] py-[0.4rem] print:hidden" aria-label="Forecast time">

@@ -34,6 +34,8 @@ ORC for a crew that holds a certificate.
   group that sets how a direction reads (SCRUM-874).
 - One **Plan the route** control starts the check and the plan, and it is absent until the course, the
   boat and the start are set (SCRUM-937).
+- The modal reads as the mockup again: three cards and one bar, the polar sets inside **Boat and
+  polar**, and no introduction above the courses (SCRUM-955).
 
 ## Fixes
 

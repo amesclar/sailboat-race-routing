@@ -583,6 +583,21 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("search-polar-class")).toBeNull();
   });
 
+  it("draws the polar sets inside the boat card, and no introduction above the courses (SCRUM-955)", async () => {
+    mockApi(ROUTES);
+    render(
+      <RunPage planningOpen drawerOpen>
+        <span data-testid="polar-sentinel" />
+      </RunPage>,
+    );
+
+    const card = await screen.findByRole("region", { name: /^boat$/i });
+    expect(within(card).getByTestId("polar-sentinel")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
+    expect(screen.queryByText(/Import the course as a GPX file/)).toBeNull();
+    expect(screen.getByText(/A GPX file is read in this browser/)).toBeInTheDocument();
+  });
+
   it("tells the shell a plan came back, so it can close the modal and show the schedule", async () => {
     mockApi(ROUTES);
     const onPlanned = vi.fn();

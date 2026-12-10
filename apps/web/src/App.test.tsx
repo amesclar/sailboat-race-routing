@@ -88,12 +88,15 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
   });
 
-  it("carries the boat polar beside the run page", async () => {
+  it("carries the polar sets inside the boat card", async () => {
     render(<App />);
     await openPlanning();
 
-    expect(screen.getByRole("region", { name: /boat polar/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /boat polar/i })).toBeInTheDocument();
+    // One card holds the boat and its polar (SCRUM-955): the polar is a group in it, not a panel.
+    const card = screen.getByRole("region", { name: /^boat$/i });
+    expect(within(card).getByRole("group", { name: /polar sets/i })).toBeInTheDocument();
+    expect(within(card).getByRole("heading", { name: /polar sets/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
   });
 
   it("links to the API health endpoint", async () => {
@@ -539,7 +542,7 @@ describe("App", () => {
     const dialog = screen.getByRole("dialog", { name: /route planning/i });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
-    expect(within(dialog).getByText(/import the course as a GPX file/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/click the water to add a mark/i)).toBeInTheDocument();
     // The course comes first (SCRUM-767): with no boat and no race, the import is still there.
     expect(within(dialog).getByLabelText(/import a GPX course/i)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /start from this course/i })).toBeInTheDocument();

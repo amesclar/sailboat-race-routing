@@ -113,11 +113,12 @@ export function CourseLibrary({
         {/* The count and the length of the course on the chart, where the notes put them: the
             header, not a hint under the buttons (SCRUM-892, notes 4 and 17). */}
         <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="chart-course">
+          {"Every course stored for this leg. Click a row to plan it, or delete the ones you no " +
+            "longer need."}
           {marksOnScreen === 0
-            ? "No marks on the chart yet. Choose a course below, or click the water to add a mark."
-            : `${marksOnScreen} mark${marksOnScreen === 1 ? "" : "s"} on the chart` +
-              `${screenDistance === undefined ? "" : ` · ${screenDistance}`}. Choose a stored course ` +
-              "and press Start from this course, or delete the ones you no longer need."}
+            ? ""
+            : ` ${marksOnScreen} mark${marksOnScreen === 1 ? "" : "s"} on the chart` +
+              `${screenDistance === undefined ? "" : ` · ${screenDistance}`}.`}
         </p>
       </div>
 

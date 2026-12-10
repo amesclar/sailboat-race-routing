@@ -74,7 +74,17 @@ const LABEL = "flex flex-col gap-1 text-sm text-muted";
 const INPUT =
   "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
 
-export function PolarView({ units }: { units: Units }) {
+export function PolarView({
+  units,
+  insideCard = false,
+}: {
+  units: Units;
+  /**
+   * Drawn inside the boat card (SCRUM-955): no card of its own, a smaller heading, and the sets,
+   * the i and the import form directly under the boat they belong to.
+   */
+  insideCard?: boolean;
+}) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
   const [sets, setSets] = useState<PolarSet[]>([]);
@@ -188,10 +198,20 @@ export function PolarView({ units }: { units: Units }) {
   const polar = sets.find((candidate) => candidate.id === setId) ?? null;
   const showForm = formOpen ?? sets.length === 0;
 
+  // Inside the boat card the polar is a part of that card, not a second panel: a rule above it,
+  // a smaller heading, and no border or background of its own (SCRUM-955).
+  const panelClass = insideCard ? "flex flex-col gap-3 border-t border-hairline pt-3" : PANEL;
+  const headingClass = insideCard ? "m-0 text-lg font-bold" : PANEL_HEADING;
+  const Heading = insideCard ? "h3" : "h2";
+
   return (
-    <section className={PANEL} aria-label="Boat polar">
+    <section
+      className={panelClass}
+      aria-label={insideCard ? "Polar sets" : "Boat polar"}
+      role={insideCard ? "group" : undefined}
+    >
       <div className="flex items-center gap-2">
-        <h2 className={PANEL_HEADING}>Boat polar</h2>
+        <Heading className={headingClass}>{insideCard ? "Polar sets" : "Boat polar"}</Heading>
         {/* The source of a saved table, one press away and beside the boat it belongs to. */}
         <button
           type="button"
