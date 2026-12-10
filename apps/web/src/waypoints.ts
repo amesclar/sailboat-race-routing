@@ -37,6 +37,44 @@ export function labels(count: number): string[] {
   return Array.from({ length: count }, (_, index) => `WP${String(index + 1).padStart(width, "0")}`);
 }
 
+/**
+ * The mark a frame names, as its index in the course, or none (SCRUM-927). A finding carries the
+ * frame of the point it is about (`WP03`), so the chart can select that mark and the crew can drag
+ * or nudge it instead of looking for it.
+ */
+export function markIndexIn(frame: string, count: number): number | null {
+  const named = /^WP(\d+)$/.exec(frame);
+  if (named === null) {
+    return null;
+  }
+  const index = Number(named[1]) - 1;
+  return index >= 0 && index < count ? index : null;
+}
+
+/** One arrow key's step, in degrees of latitude and longitude (SCRUM-927). */
+export const NUDGE_DEGREES = 0.001;
+
+/**
+ * Where one arrow key moves a mark, as a change to apply, or `null` for any other key. A nudge is
+ * a fifth of a mark's written precision, a few hundred feet — enough to fix a finding's mark by
+ * hand without the chart jumping away.
+ */
+export function nudgeOf(key: string): { latitude: number; longitude: number } | null {
+  const step = NUDGE_DEGREES;
+  switch (key) {
+    case "ArrowUp":
+      return { latitude: step, longitude: 0 };
+    case "ArrowDown":
+      return { latitude: -step, longitude: 0 };
+    case "ArrowLeft":
+      return { latitude: 0, longitude: -step };
+    case "ArrowRight":
+      return { latitude: 0, longitude: step };
+    default:
+      return null;
+  }
+}
+
 export function addWaypoint(course: Waypoint[], waypoint: Waypoint): Waypoint[] {
   return [...course, waypoint];
 }

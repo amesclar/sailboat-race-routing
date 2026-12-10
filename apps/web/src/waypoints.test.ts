@@ -6,8 +6,10 @@ import {
   courseDistanceNm,
   distanceNm,
   labels,
+  markIndexIn,
   moveWaypoint,
   nextWaypoint,
+  nudgeOf,
   removeWaypoint,
   sameCourse,
   sampleCourse,
@@ -42,6 +44,35 @@ describe("waypoint labels", () => {
 
   it("has no labels for an empty course", () => {
     expect(labels(0)).toEqual([]);
+  });
+});
+
+describe("choosing a mark by its frame", () => {
+  it("reads the frame a finding names as that mark's index", () => {
+    expect(markIndexIn("WP01", 3)).toBe(0);
+    expect(markIndexIn("WP03", 3)).toBe(2);
+  });
+
+  it("answers none for a frame the course does not hold", () => {
+    expect(markIndexIn("WP04", 3)).toBeNull();
+    expect(markIndexIn("WP00", 3)).toBeNull();
+    expect(markIndexIn("", 3)).toBeNull();
+    expect(markIndexIn("mark 2", 3)).toBeNull();
+    expect(markIndexIn("WP02", 0)).toBeNull();
+  });
+});
+
+describe("nudging a mark with the arrow keys", () => {
+  it("moves one step in the direction the key names", () => {
+    expect(nudgeOf("ArrowUp")).toEqual({ latitude: 0.001, longitude: 0 });
+    expect(nudgeOf("ArrowDown")).toEqual({ latitude: -0.001, longitude: 0 });
+    expect(nudgeOf("ArrowLeft")).toEqual({ latitude: 0, longitude: -0.001 });
+    expect(nudgeOf("ArrowRight")).toEqual({ latitude: 0, longitude: 0.001 });
+  });
+
+  it("moves nothing for another key", () => {
+    expect(nudgeOf("Enter")).toBeNull();
+    expect(nudgeOf("Escape")).toBeNull();
   });
 });
 

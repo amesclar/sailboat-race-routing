@@ -33,7 +33,7 @@ import { WeatherLegend } from "./WeatherLegend";
 import { glyphElement, glyphSvg, planGlyphs } from "./weatherGlyphs";
 import type { CaptureChart, SailChange } from "./printing";
 import { type Boat, trackOf } from "./timeline";
-import { labels, type Position, type Waypoint } from "./waypoints";
+import { labels, nudgeOf, type Position, type Waypoint } from "./waypoints";
 
 const LINE_SOURCE = "course";
 const RIBBON_SOURCE = "boat-ribbon";
@@ -288,6 +288,8 @@ export function CourseMap({
   onDelete,
   selected = null,
   onSelect,
+  editing = null,
+  onEditMark,
   picking = false,
   onPick,
   chart = DEFAULT_CHART,
@@ -311,9 +313,12 @@ export function CourseMap({
   /** Any change the popover makes to the selected mark (SCRUM-745). */
   onEdit: (index: number, change: Partial<Waypoint>) => void;
   onDelete: (index: number) => void;
-  /** The mark whose popover is open, or none: the page owns it so an edit can close it. */
+  /** The mark the crew picked, or none: it is ringed, and a drag or an arrow key moves it (SCRUM-927). */
   selected?: number | null;
   onSelect: (index: number | null) => void;
+  /** The mark whose modal is open, or none: a right click opens it, and a save or cancel closes it. */
+  editing?: number | null;
+  onEditMark: (index: number | null) => void;
   /** True while the crew is placing one named mark: a click reports a point instead of adding. */
   picking?: boolean;
   onPick?: (latitude: number, longitude: number) => void;
@@ -385,6 +390,9 @@ export function CourseMap({
   const edit = useRef(onEdit);
   const drop = useRef(onDelete);
   const choose = useRef(onSelect);
+  const openMark = useRef(onEditMark);
+  /** True while an arrow key is moving the selected mark, so its rebuilt marker takes the focus. */
+  const nudged = useRef(false);
   const pick = useRef(onPick);
   const placing = useRef(picking);
   // Which mark a click on the water is repositioning (the popover's Move), if any.
@@ -425,6 +433,7 @@ export function CourseMap({
     edit.current = onEdit;
     drop.current = onDelete;
     choose.current = onSelect;
+    openMark.current = onEditMark;
     pick.current = onPick;
     placing.current = picking;
     movingIndex.current = moving;
@@ -674,12 +683,39 @@ export function CourseMap({
       // keyboard can reach every mark on the chart without a list of them (SCRUM-819).
       const element = markElement(waypoint, frames[index], index === selected);
       element.dataset.markIndex = String(index);
-      // A click selects; a drag moves. MapLibre reports a drag as a `dragend` on the marker and the
-      // element's own click only fires when the pointer went down and up on it.
+      // A click selects; a drag moves; a right click opens the modal to edit (SCRUM-927, the owner's
+      // first choice). MapLibre reports a drag as a `dragend` on the marker and the element's own
+      // click only fires when the pointer went down and up on it.
       element.addEventListener("click", (event) => {
         event.stopPropagation();
         markerClickAt.current = Date.now();
         choose.current(index);
+      });
+      element.addEventListener("contextmenu", (event) => {
+        // The chart's own menu would cover the mark at the moment the crew asks to edit it.
+        event.preventDefault();
+        event.stopPropagation();
+        markerClickAt.current = Date.now();
+        choose.current(index);
+        openMark.current(index);
+      });
+      // The keyboard path (SCRUM-927): the mark has the focus when it is clicked, Tab reaches it
+      // otherwise, the arrow keys nudge it, and Escape drops the selection.
+      element.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          choose.current(null);
+          return;
+        }
+        const step = nudgeOf(event.key);
+        if (step === null) {
+          return;
+        }
+        event.preventDefault();
+        choose.current(index);
+        nudged.current = true;
+        const latitude = Number((waypoint.latitude + step.latitude).toFixed(5));
+        const longitude = Number((waypoint.longitude + step.longitude).toFixed(5));
+        move.current(index, latitude, longitude);
       });
       const marker = new maplibregl.Marker({ element, draggable: true })
         .setLngLat([waypoint.longitude, waypoint.latitude])
@@ -690,22 +726,30 @@ export function CourseMap({
       });
       return marker;
     });
+    // A nudge rebuilds every marker, so the focused one is gone; it is the one the key moved.
+    if (nudged.current && selected !== null) {
+      nudged.current = false;
+      container.current
+        ?.querySelector<HTMLElement>(`[data-mark-index="${selected}"]`)
+        ?.focus();
+    }
   }, [course, frames, selected]);
 
   // Closing the modal puts focus back on the mark it was opened from, so the keyboard does not land
   // at the top of the page (SCRUM-819). A deleted mark is gone: the mark before it takes the focus,
-  // and a course with nothing left hands it back to the chart's first marker if there is one.
+  // and a course with nothing left hands it back to the chart's first marker if there is one. The
+  // modal is the right click's child now (SCRUM-927), so it is `editing` that comes and goes.
   useEffect(() => {
     const previous = lastSelected.current;
-    lastSelected.current = selected;
+    lastSelected.current = editing;
     const host = container.current;
-    if (previous === null || selected !== null || !host) {
+    if (previous === null || editing !== null || !host) {
       return;
     }
     const at = (index: number) =>
       host.querySelector<HTMLElement>(`[data-mark-index="${index}"]`);
     (at(previous) ?? at(previous - 1) ?? host.querySelector<HTMLElement>("[data-mark-index]"))?.focus();
-  }, [selected]);
+  }, [editing]);
 
   // The findings are DOM markers, like the marks, so a chart change does not drop them. A click
   // selects its row in the list; the list's own click flies the chart instead.
@@ -909,24 +953,24 @@ export function CourseMap({
           Click the chart position of the selected mark.
         </p>
       ) : null}
-      {selected !== null && course[selected] ? (
+      {editing !== null && course[editing] ? (
         <MarkModal
-          key={selected}
-          frame={frames[selected]}
-          waypoint={course[selected]}
+          key={editing}
+          frame={frames[editing]}
+          waypoint={course[editing]}
           onSave={(change) => {
-            edit.current(selected, change);
-            choose.current(null);
+            edit.current(editing, change);
+            openMark.current(null);
           }}
           onMove={() => {
-            setMoving(selected);
-            choose.current(null);
+            setMoving(editing);
+            openMark.current(null);
           }}
           onDelete={() => {
-            drop.current(selected);
-            choose.current(null);
+            drop.current(editing);
+            openMark.current(null);
           }}
-          onCancel={() => choose.current(null)}
+          onCancel={() => openMark.current(null)}
         />
       ) : null}
       {moving === null ? null : (
