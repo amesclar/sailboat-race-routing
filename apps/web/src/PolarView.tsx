@@ -4,6 +4,7 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import { ORC_SEARCH_URL } from "./boats";
 import { PolarChart, type PolarPoint } from "./PolarChart";
 import { PolarImport } from "./PolarImport";
 import { type Units, formatSpeed, formatSpeedCompact } from "./units";
@@ -29,6 +30,18 @@ type Reading = {
   outside_range: boolean;
   confidence: Confidence;
   source: string;
+};
+
+/**
+ * What the **i** beside the heading says (SCRUM-942). One place, because three sentences and a
+ * link are the whole answer a crew gets about where a saved table came from, and a second copy in
+ * the panel's body would drift from this one.
+ */
+export const POLAR_SOURCE_NOTE = {
+  estimate:
+    "Saved polar data are estimated values. The class baselines come from published figures on the internet, not from a measurement of this boat.",
+  orc: "If the race needs this boat's own ORC data, consult ORC Sailor Services and import its certificate or Speed Guide.",
+  phrf: "PHRF has no certified source for polar data, so a PHRF boat's table stays an estimate.",
 };
 
 /** How a confidence level reads next to a number. Only one of them is a measurement. */
@@ -71,6 +84,9 @@ export function PolarView({ units }: { units: Units }) {
   const [reading, setReading] = useState<Reading | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Whether the **i** note beside the heading is open (SCRUM-942). Closed on arrival: the panel
+  // already says the curve is a starting point, and the note is the longer answer for a press.
+  const [noteOpen, setNoteOpen] = useState(false);
   // Whether the import form is on screen (SCRUM-674). `null` follows the boat: a boat with no set
   // opens with the form, one that has a set starts with it closed, and Add polar or Cancel says
   // which way from then on.
@@ -174,11 +190,42 @@ export function PolarView({ units }: { units: Units }) {
 
   return (
     <section className={PANEL} aria-label="Boat polar">
-      <h2 className={PANEL_HEADING}>Boat polar</h2>
+      <div className="flex items-center gap-2">
+        <h2 className={PANEL_HEADING}>Boat polar</h2>
+        {/* The source of a saved table, one press away and beside the boat it belongs to. */}
+        <button
+          type="button"
+          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-hairline bg-transparent p-0 font-[inherit] text-xs font-bold text-muted hover:border-accent hover:text-accent"
+          aria-label="Where the polar data come from"
+          aria-expanded={noteOpen}
+          aria-controls="polar-source-note"
+          data-testid="polar-info"
+          onClick={() => setNoteOpen((open) => !open)}
+        >
+          i
+        </button>
+      </div>
       <p className={NOTE}>
         The curve the routing will read. A generic seed or an estimate is a starting point, not a
         measurement — the label travels with every speed taken from it.
       </p>
+
+      {noteOpen ? (
+        <div
+          id="polar-source-note"
+          className="flex flex-col gap-1 rounded-lg border border-hairline bg-sea px-3 py-2 text-sm text-muted"
+          data-testid="polar-source-note"
+        >
+          <p className="m-0">{POLAR_SOURCE_NOTE.estimate}</p>
+          <p className="m-0">
+            {POLAR_SOURCE_NOTE.orc}{" "}
+            <a href={ORC_SEARCH_URL} target="_blank" rel="noreferrer" className="text-accent">
+              ORC Sailor Services
+            </a>
+          </p>
+          <p className="m-0">{POLAR_SOURCE_NOTE.phrf}</p>
+        </div>
+      ) : null}
 
       {error ? (
         <p

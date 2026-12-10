@@ -1137,6 +1137,18 @@ browser fact only a person sees.
    it reads 6.30 kn. ✅ / ❌
 3. **No key, no network.** It seeds with the network off, and the panel names no service. ✅ / ❌
 
+## SCRUM-941 — the polar's source, behind the i
+
+1. **The glyph is beside the boat section's heading.** Open **Route planning** and look at
+   **Boat polar**: a small round **i** sits at the right of the heading, and the panel reads as it
+   did before — no note is open on arrival. ✅ / ❌
+2. **A press opens the note.** It names three things: saved polar data are estimates, the class
+   baselines came from published figures on the internet, and PHRF has no certified source. ✅ / ❌
+3. **The ORC line links out.** `ORC Sailor Services` opens `https://sas.orc.org/` in a new tab, and
+   the app sends nothing to ORC. ✅ / ❌
+4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
+   Enter. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
