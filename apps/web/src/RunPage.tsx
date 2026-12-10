@@ -24,6 +24,7 @@ import {
   postJson,
   request,
 } from "./api";
+import type { Bearings } from "./bearings";
 import { boatLabel, classFirst } from "./boats";
 import { ChartReadout } from "./ChartReadout";
 import {
@@ -124,6 +125,8 @@ function boatFormIn(units: Units): BoatForm {
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
+  // How a direction reads in the readout (SCRUM-874). A bare render reads whole degrees.
+  bearings = DEFAULT_SETTINGS.bearings,
   // The shell greets the crew with the chart and passes both flags; a bare render shows neither
   // surface, and a test that drives a flow asks for the one it needs.
   planningOpen = false,
@@ -145,6 +148,8 @@ export function RunPage({
   children,
 }: {
   units?: Units;
+  /** How a direction reads in the chart's readout: degrees, a compass point, or a barb. */
+  bearings?: Bearings;
   /** Whether the planning modal is open. The shell owns it: the top bar opens it. */
   planningOpen?: boolean;
   onClosePlanning?: () => void;
@@ -1108,6 +1113,7 @@ export function RunPage({
         waveNote={waveNotice(chartNow)}
         error={chartError}
           units={units}
+          bearings={bearings}
           onRetry={() => setChartTry((attempt) => attempt + 1)}
         />
       ) : null}

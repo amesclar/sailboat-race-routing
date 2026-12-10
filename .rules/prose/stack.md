@@ -367,7 +367,10 @@ offered only while the plan names a change, and both go when the plan is cleared
 **The chart reads the conditions without a plan** (SCRUM-738). `ChartReadout` floats over the chart
 with the wind, the current, the waves and the tide for the place and hour on screen — the start mark
 once a course is drawn, the chart's centre while none is — each with its source, mode and age, and
-the API's own sentence when the waves are missing. `chartConditions.ts` owns the step's hour (the
+the API's own sentence when the waves are missing. The wind row carries a barb and the current row
+a chevron, so both read at a glance as well as in words; the direction itself follows the settings'
+**Bearings** choice — whole degrees, the nearest of sixteen compass points, or the glyph with its
+spoken direction beside it for a screen reader (`bearings.ts`, SCRUM-874). `chartConditions.ts` owns the step's hour (the
 clock rounded down, plus the step) and picks the report's nearest sample; the body is
 `/v1/conditions`, the same endpoint the planning modal fetches, and nothing here feeds the plan.
 A refusal is printed where the values would be, with **Try again**.
@@ -397,9 +400,11 @@ course rather than mutating one — the audit trail is the version history.
 
 The top bar's settings gear opens one dialog of display choices, kept in `localStorage` rather
 than on the server. It closes from inside itself too: **Done** at its foot and **×** in its corner,
-beside Escape and a click on the backdrop (SCRUM-679). Its one setting is the units group (`settings.ts`, SCRUM-708): lengths, speeds,
+beside Escape and a click on the backdrop (SCRUM-679). Its settings are the units group (`settings.ts`, SCRUM-708): lengths, speeds,
 distances and depths are read in one system, so a crew that reads a hull in feet reads the numbers
-beside it in the units that go with it. The nautical preset — metres, knots, nautical miles — is
+beside it in the units that go with it. The **Bearings** group beside it (SCRUM-874) sets how a wind
+or current direction reads — whole degrees, the nearest of sixteen compass points, or a barb — and a
+stored record from before that choice opens in degrees. The nautical preset — metres, knots, nautical miles — is
 the default and is today's rendering exactly; metric reads metres, km/h and kilometres; imperial
 reads hulls and depths in feet and keeps knots and nautical miles, because a boat's lengths go with
 those rather than with the speed on a road sign. Every number the page prints is formatted by

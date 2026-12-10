@@ -396,7 +396,14 @@ describe("App", () => {
       "lengths ft, speeds kn, distances nm, depths ft",
     );
     expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
-      '{"version":2,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"}}',
+      '{"version":3,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees"}',
+    );
+
+    // How a direction reads is the same dialog's second choice (SCRUM-874), kept beside the units.
+    fireEvent.click(within(dialog).getByRole("radio", { name: /^cardinal/i }));
+    expect(within(dialog).getByRole("radio", { name: /^cardinal/i })).toBeChecked();
+    expect(window.localStorage.getItem("sailboat-race-routing.settings")).toContain(
+      '"bearings":"cardinal"',
     );
 
     fireEvent.keyDown(document, { key: "Escape" });

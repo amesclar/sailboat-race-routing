@@ -7,6 +7,7 @@
 
 import { useEffect } from "react";
 
+import { BEARING_CHOICES } from "./bearings";
 import {
   type Settings,
   PRESET_LABELS,
@@ -86,6 +87,27 @@ export function SettingsDialog({
           <p className="m-0 text-xs text-muted" data-testid="units-in-force">
             In force: lengths {length}, speeds {speed}, distances {distance}, depths {depth}.
           </p>
+        </fieldset>
+        {/* How a direction reads (SCRUM-874): the number, the compass point, or the barb itself.
+            The setting changes the words, not the value the plan was computed from. */}
+        <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
+          <legend className="px-[0.35rem] py-0 text-[0.85rem] text-muted">Bearings</legend>
+          <p className="m-0 max-w-[60ch] text-sm text-muted">
+            Wind and current directions read as whole degrees, as the nearest compass point, or as
+            a wind barb. The plan and its schedule carry the same values whichever you choose.
+          </p>
+          {BEARING_CHOICES.map((choice) => (
+            <label key={choice.id} className="flex items-center gap-[0.45rem] text-sm">
+              <input
+                type="radio"
+                name="bearings"
+                value={choice.id}
+                checked={settings.bearings === choice.id}
+                onChange={() => onChange({ ...settings, bearings: choice.id })}
+              />
+              {choice.label}
+            </label>
+          ))}
         </fieldset>
         <div className="flex justify-end">
           <button
