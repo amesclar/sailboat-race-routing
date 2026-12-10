@@ -4,7 +4,7 @@ import { CHART_STEPS, stepHour } from "./chartConditions";
 import { clock } from "./format";
 import { PolarView } from "./PolarView";
 import { PlaceSearch } from "./PlaceSearch";
-import { placeSearchPrecision } from "./places";
+import { placeLookupLine } from "./places";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
 import {
@@ -194,8 +194,9 @@ export default function App() {
   const [mapZoom, setMapZoom] = useState<number | null>(null);
   // What the copied report's button says for the two seconds after a press.
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
-  // The saved place the top bar's search picked: the chart flies to it and names it (SCRUM-737).
-  // The token is a count, so picking the same place twice is a fresh reason to move.
+  // The place the top bar's search picked: the chart flies to it and names it (SCRUM-737). Nothing
+  // is saved: the bar looks a place up, and the library keeps only what a course captured
+  // (SCRUM-954). The token is a count, so picking the same place twice is a fresh reason to move.
   const [placeFocus, setPlaceFocus] = useState<{
     latitude: number;
     longitude: number;
@@ -358,15 +359,15 @@ export default function App() {
             <VersionBadge appName="Sailboat race routing" version={build} className={stampClass} />
           </span>
         )}
-        {/* The saved places, asked as the crew types (SCRUM-737). A picked place is what the
-            chart flies to; the field searches the library, not the open internet. */}
+        {/* Any place, looked up by name as the crew types (SCRUM-954). A picked place is what the
+            chart flies to; nothing is stored, and the bar keeps no library of its own. */}
         <PlaceSearch
           onPick={(place) =>
             setPlaceFocus((previous) => ({
               latitude: place.latitude,
               longitude: place.longitude,
               label: place.name,
-              detail: placeSearchPrecision(place),
+              detail: placeLookupLine(place),
               token: (previous?.token ?? 0) + 1,
             }))
           }

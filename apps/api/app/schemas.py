@@ -641,6 +641,20 @@ class PlaceOut(BaseModel):
     coordinate_minutes: str
 
 
+class PlaceLookupOut(BaseModel):
+    """A place the lookup found: its name, where it is, and the point the chart moves to.
+
+    Nothing here is stored. The bar's field looks a place up; the library keeps only what a crew
+    captured for a course (SCRUM-954).
+    """
+
+    name: str
+    region: str
+    country: str
+    latitude: float
+    longitude: float
+
+
 class ImportedMarkOut(BaseModel):
     """One mark the document names, placed or not, with the words that named it."""
 

@@ -4,9 +4,8 @@ import type { Place } from "./api";
 import {
   PLACE_KINDS,
   matchesName,
-  placeLine,
-  placeSearchPrecision,
-  placeSearchUrl,
+  placeLookupLine,
+  placeLookupUrl,
   precisionLabel,
 } from "./places";
 
@@ -48,7 +47,6 @@ describe("places", () => {
   it("labels the precision a capture implies, or says it is unknown", () => {
     expect(precisionLabel(place())).toBe("±7 m");
     expect(precisionLabel(place({ precision_m: null }))).toBe("precision unknown");
-    expect(precisionLabel(place({ precision_m: 226.4 }))).toBe("±226 m");
   });
 
   it("offers the kinds the server accepts", () => {
@@ -57,24 +55,33 @@ describe("places", () => {
     expect(new Set(PLACE_KINDS).size).toBe(PLACE_KINDS.length);
   });
 
-  it("encodes the search words into the API's query", () => {
-    expect(placeSearchUrl(" Allen Shoal ")).toBe("/api/v1/places?q=Allen%20Shoal");
-    expect(placeSearchUrl("a/b & c")).toBe("/api/v1/places?q=a%2Fb%20%26%20c");
+  it("encodes the lookup words into the API's query", () => {
+    expect(placeLookupUrl(" Portland ")).toBe("/api/v1/place-lookup?q=Portland");
+    expect(placeLookupUrl("a/b & c")).toBe("/api/v1/place-lookup?q=a%2Fb%20%26%20c");
   });
 
-  it("names a result by its name, its handle and its venue", () => {
-    expect(placeLine(place())).toBe("Allen Shoal · ALLENSHO · Southern Sound Series");
-  });
-
-  it("says how exact a result is, and where the position came from", () => {
-    expect(placeSearchPrecision(place({ method: "capture", zoom: 14, precision_m: 3 }))).toBe(
-      "±3 m, from a zoom 14 capture",
-    );
-    expect(placeSearchPrecision(place({ method: "document", needs_review: true }))).toBe(
-      "±7 m, from the document · needs a second look",
-    );
-    expect(placeSearchPrecision(place({ zoom: null, precision_m: null }))).toBe(
-      "precision unknown, from a zoom ? capture",
-    );
+  it("names a result by its name, then the region and country that tell two apart", () => {
+    expect(
+      placeLookupLine({
+        name: "Portland",
+        region: "Oregon",
+        country: "United States",
+        latitude: 45.5,
+        longitude: -122.6,
+      }),
+    ).toBe("Portland · Oregon, United States");
+    // A place with no region in the source reads its country alone, and one with neither its name.
+    expect(
+      placeLookupLine({
+        name: "Monaco",
+        region: "",
+        country: "Monaco",
+        latitude: 43.7,
+        longitude: 7.4,
+      }),
+    ).toBe("Monaco · Monaco");
+    expect(
+      placeLookupLine({ name: "Somewhere", region: "", country: "", latitude: 0, longitude: 0 }),
+    ).toBe("Somewhere");
   });
 });

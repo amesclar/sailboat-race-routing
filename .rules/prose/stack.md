@@ -356,13 +356,17 @@ lines, one inline SVG beside the gear, so the bar needs no image file or icon fo
 button's name is `Feedback` and its title says the report carries this build; the glyph is
 `aria-hidden`, so a screen reader reads the name and never the shape.
 
-**The place search is live; the model selector is still a placeholder.** The search
-(`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/places` as the crew types — 250 ms
-after the last keystroke, and only from two letters — and each result reads its name, its handle, its
-venue and the precision its capture earned. Arrow keys move, Enter picks, Escape closes the list and
-leaves the words in the field. A pick flies the chart to the place and drops a pill naming it, which
-outranks the check list's own focus (SCRUM-737). It searches the saved library and nothing on the
-open internet: place-name geocoding is not in it. The model selector renders disabled and names
+**The place search looks any place up; the model selector is still a placeholder.** The search
+(`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/place-lookup` as the crew types —
+250 ms after the last keystroke, and only from two letters — and each result reads its name, then the
+region and country that tell two places of the same name apart. Arrow keys move, Enter picks, Escape
+closes the list and leaves the words in the field. A pick flies the chart to the place and drops a
+pill naming it, which outranks the check list's own focus (SCRUM-737). The bar keeps no library:
+nothing is saved, and the saved places remain what a course captured (SCRUM-954). The route asks
+OpenStreetMap's Nominatim from the server (`app/geocode.py`), because that source needs no key and
+no account; its policy's one request a second and identifying `User-Agent` are held there, a repeat
+is kept for ten minutes, and the list attributes the names under the ODbL. A failure says the
+lookup failed, never a list that would read as no such place. The model selector renders disabled and names
 SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
 
