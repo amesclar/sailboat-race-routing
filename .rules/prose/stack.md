@@ -66,6 +66,14 @@ that table, the class boat keeps the J/120 generic, and any other hull is refuse
 rather than given another class's numbers. Nothing here reaches the network, so no key or licence
 stands between a crew and a class baseline.
 
+A hull this build does not compile can be added by the crew (`app/boat_types.py`, SCRUM-951):
+`POST /v1/boat-types` takes the type's name, its measurements and one table, read by the same parser
+an import uses, and stores the type once with the file it came from. A boat of that type copies the
+table when it is saved — labelled `generic`, with the upload and the day in its source — so the type
+is a template: editing it later changes the next boat and never one already planned with.
+`PUT /v1/boat-types/<id>` replaces a type's table and measurements, and the copies already made stay
+as they were.
+
 ## The fixed-track evaluator
 
 `app/evaluate.py` turns a given track into a schedule: a wind and current series in (or one vector
@@ -458,9 +466,12 @@ panel, one per set with its name, its confidence and its source (`PolarView.tsx`
 selects the set the chart and the plan read, **Add polar** opens the import form and **Cancel**
 closes it, and a boat with no set starts with the form open. A boat reads as its hull and then its
 name — `J/120 - Margaret II` (`boats.ts`) — and the class boat leads the list by its hull, not by
-its name; the form's Class list offers the same three hulls and seeds the chosen one's dimensions,
-and a boat stored before the column existed reads as the class boat, because `app/upgrade.py` adds
-the column with that default when the API starts.
+its name; the form's Class list offers the same three hulls and then every hull a crew added, and it
+seeds the chosen one's dimensions, and a boat stored before the column existed reads as the class
+boat, because `app/upgrade.py` adds the column with that default when the API starts. **Add a type**
+beside the boat row opens a small form (`AddBoatType.tsx`, SCRUM-951): the type's name, its
+measurements and its table, read as **Import a table** reads one. The type joins the Class list and
+the form starts on it, and a boat of it is saved with a copy of the table.
 
 Beside **Import a table** sits **Find at ORC** (SCRUM-935): a link to ORC Sailor Services, opened in
 a new tab, with the line under it naming the hull and the boat to search — `search J/120 and

@@ -1188,6 +1188,34 @@ browser fact only a person sees.
 4. **A second press closes it**, and a keyboard can reach the glyph with Tab and press it with
    Enter. ✅ / ❌
 
+## SCRUM-951 — a type of your own, with its default polar
+
+**Start:** **Route planning** open on the seeded store, with a table file to hand —
+`apps/api/tests/fixtures` holds no polar CSV, so make one: a first row `TWA,6,10,14` and three rows
+`40,4.10,5.30,6.20`, `90,5.20,6.60,7.40`, `150,3.60,4.80,5.90`.
+
+1. **The form opens beside the boat row.** Press **Add a type**: a form named **Add a type** appears
+   under the row, with a type name, three measurements, a table file, a source and the header row and
+   angle column. ✅ / ❌
+2. **A type is stored and joins the Class list.** Fill the name `Express 37`, LOA `11.28`, the file
+   and the source `express37.csv`, then press **Add the type**: the form closes and **Class** offers
+   `Express 37` after the three hulls. ✅ / ❌
+3. **The choice seeds the measurements.** Choose `Express 37`: LOA reads `11.28` in the page's
+   units, and the same in feet when the page is set to feet. ✅ / ❌
+4. **A boat of the type starts with its table.** Save a boat named `Margaret II` with Class
+   `Express 37`: its polar sets hold one row, `Express 37 default polar`, with the generic confidence
+   and a source naming `express37.csv` and the day. ✅ / ❌
+5. **A bad file is refused and stores nothing.** Press **Add a type**, name it `Broken 30`, choose a
+   file with a word where a speed should be: the panel shows the API's sentence naming the cell, and
+   `Broken 30` is not in **Class**. ✅ / ❌
+6. **A later edit leaves saved boats alone.** Change the type's table with
+   `PUT /v1/boat-types/<id>` (there is no edit form yet): the new table is what the next
+   `Express 37` boat starts from, and `Margaret II` still reads `express37.csv` and its old numbers.
+   ✅ / ❌
+
+There is no edit or delete button for a stored type on the page yet, and the type's table is not
+shown beside the boat's copy; both wait for a later ticket.
+
 ## SCRUM-955 — the modal's three cards
 
 **Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course

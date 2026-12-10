@@ -90,6 +90,45 @@ class BoatProfile(Base):
         return profile
 
 
+class BoatType(Base):
+    """A hull a crew added, with the polar table every boat of it starts from (SCRUM-951).
+
+    A template, not a boat: a boat of the type copies the table when it is saved, so an edit here
+    changes the next boat and never one already planned with. The three hulls this build holds a
+    compiled table for live in `class_polars.py`; this table is for every other hull.
+    """
+
+    __tablename__ = "boat_types"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(40), unique=True)
+    loa_m: Mapped[float | None] = mapped_column(Float, default=None)
+    beam_m: Mapped[float | None] = mapped_column(Float, default=None)
+    draft_m: Mapped[float | None] = mapped_column(Float, default=None)
+    # Where the table came from, in the crew's words: the file it was read from.
+    source: Mapped[str] = mapped_column(String(240))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    points: Mapped[list[BoatTypePoint]] = relationship(
+        back_populates="boat_type", cascade="all, delete-orphan"
+    )
+
+
+class BoatTypePoint(Base):
+    """One cell of a type's default table: speed at a wind angle and a wind speed."""
+
+    __tablename__ = "boat_type_points"
+    __table_args__ = (UniqueConstraint("boat_type_id", "twa_deg", "tws_knots"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    boat_type_id: Mapped[int] = mapped_column(ForeignKey("boat_types.id"))
+    twa_deg: Mapped[float] = mapped_column(Float)
+    tws_knots: Mapped[float] = mapped_column(Float)
+    speed_knots: Mapped[float] = mapped_column(Float)
+
+    boat_type: Mapped[BoatType] = relationship(back_populates="points")
+
+
 class Sail(Base):
     """One sail in a boat's inventory, ordered by how the crew lists it."""
 

@@ -11,6 +11,17 @@ export type Boat = {
   type?: string;
 };
 
+/** A hull a crew added, with the table every boat of it starts from (SCRUM-951). */
+export type BoatType = {
+  id: number;
+  name: string;
+  loa_m: number | null;
+  beam_m: number | null;
+  draft_m: number | null;
+  /** Where its default table came from: the file the crew uploaded. */
+  source: string;
+};
+
 export type PolarPoint = {
   twa_deg: number;
   tws_knots: number;
