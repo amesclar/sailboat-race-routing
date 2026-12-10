@@ -12,6 +12,12 @@ name: sailboat-race-routing
 
 services:
   api:
+    # Where the weather comes from is the crew's choice on the local loop (SCRUM-932). Unset reads the
+    # committed recording, which covers 7-8 November 2026 only; `./dev up --live` passes an empty
+    # value, so the API asks Open-Meteo for the day being planned. The no-colon default is the point:
+    # an empty string is a choice, not a missing setting.
+    environment:
+      CONDITIONS_RECORDINGS: ${CONDITIONS_RECORDINGS-/fixtures/weather}
     volumes:
       - api-data:/data
       # The image's copy of the package is replaced by the working tree, so a save is visible.

@@ -39,6 +39,11 @@ Then open <http://localhost:5173/> and wait for the chart to paint.
 A refusal here is a setup problem, not a finding: reset stops on a tree with uncommitted changes and
 names the files, and it rebuilds the images, so the first run is slower than the rest.
 
+**A plan for today needs live weather** (SCRUM-932). The recorded conditions stop on 8 November 2026,
+so a plan whose start is later is refused. Start the stack with `./dev up --live` for a round that
+plans a real date: the API then asks Open-Meteo, which needs the network. Without the flag the stack
+is offline and reproducible.
+
 **What to look for before you trust what the page shows**
 
 - **5173, not 8080.** 5173 is Vite over the checkout, so a pull reaches it. 8080 is nginx over a
@@ -857,6 +862,18 @@ leg are on screen.
    hundred feet and keeps the focus. Press Escape: the ring goes. ✅ / ❌
 6. **A save closes it.** Change the rounding side in the modal and save. The marker's shape and side
    letter change, the modal closes, and the focus goes back to the mark. ✅ / ❌
+
+## SCRUM-932 — a plan for today can read the weather
+
+1. **The live switch names itself.** `./dev up --live` prints `dev: live weather — the API asks
+   Open-Meteo, so this run needs the network`, and `./dev up` alone prints nothing of the sort. ✅ / ❌
+2. **Today's hour is answered.** With the stack on `--live`, set a start a few hours ahead on today's
+   date and press **Fetch wind and current**: the reading appears with its provenance, and no
+   refusal. ✅ / ❌
+3. **A plan for today runs.** Import `small-clean-course.gpx`, set the start, and press **Plan the
+   route**: the schedule appears. ✅ / ❌
+4. **The offline stack still refuses honestly.** Without `--live`, the same start is refused, and the
+   sentence names the days the recording holds. ✅ / ❌
 
 ## The standing pass, before a release cut
 
