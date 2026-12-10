@@ -13,6 +13,15 @@ import { sampleCourse } from "./waypoints";
 
 const BOAT = { id: 1, name: "J/120" };
 const MARGARET = { id: 2, name: "Margaret II" };
+/** A hull a crew added with its own table (SCRUM-951). */
+const STORED_TYPE = {
+  id: 9,
+  name: "Express 37",
+  loa_m: 11.28,
+  beam_m: 3.35,
+  draft_m: 1.83,
+  source: "express37.csv",
+};
 const POLAR = {
   id: 7,
   name: "J/120 generic",
@@ -142,6 +151,7 @@ function mockApi(handler: Handler) {
 
 const ROUTES: Handler = (method, url) => {
   if (url === "/api/v1/boats") return { body: [BOAT] };
+  if (url === "/api/v1/boat-types") return { body: [] };
   if (url === "/api/v1/events") return { body: [RACE] };
   if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
   if (method === "GET" && url === "/api/v1/legs/5/courses") return { body: [] };
@@ -600,6 +610,29 @@ describe("RunPage", () => {
     expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
     expect(screen.getByLabelText(/^Beam/)).toHaveValue(2.51);
     expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
+  });
+
+  it("offers a stored hull in the Class list, and Add a type opens its form (SCRUM-951)", async () => {
+    mockApi((method, url, body) =>
+      url === "/api/v1/boat-types" ? { body: [STORED_TYPE] } : ROUTES(method, url, body),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "J/120",
+      "San Juan 24",
+      "Olson 25",
+      "Express 37",
+    ]);
+
+    fireEvent.change(select, { target: { value: "Express 37" } });
+    expect(screen.getByLabelText(/^LOA/)).toHaveValue(11.28);
+
+    fireEvent.click(screen.getByTestId("add-boat-type"));
+
+    expect(await screen.findByTestId("add-boat-type-form")).toBeInTheDocument();
   });
 
   it("draws the polar sets inside the boat card, and no introduction above the courses (SCRUM-955)", async () => {

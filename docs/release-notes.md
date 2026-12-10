@@ -21,6 +21,9 @@ ORC for a crew that holds a certificate.
 - Two class baselines ship as data: the Olson 25 and the San Juan 24. A boat whose Class matches one
   seeds that table, and another hull is refused with a sentence rather than given numbers that are
   not its own (SCRUM-938, SCRUM-939).
+- **Add a type** stores a hull the app does not ship, with the table its boats start from. A boat of
+  that type is saved with a copy of the table, and editing the type later leaves saved boats alone
+  (SCRUM-951).
 - A small **i** beside **Boat polar** says the saved data are estimates, points at ORC Sailor Services
   for a certified table, and says PHRF has no certified source (SCRUM-941).
 - **Find at ORC** beside **Import a table** opens Sailor Services and names the hull and the boat to

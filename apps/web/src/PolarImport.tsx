@@ -13,7 +13,8 @@ const CONFIDENCE_CHOICES: { value: Confidence; label: string }[] = [
   { value: "estimated", label: "estimated" },
 ];
 
-type Upload = {
+/** A chosen file, read the way both polar forms send it. */
+export type Upload = {
   fileName: string;
   format: "csv" | "xlsx";
   /** CSV text, or base64 for a workbook. */
@@ -33,7 +34,7 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function read(file: File): Promise<Upload> {
+export async function readUpload(file: File): Promise<Upload> {
   const format = formatOf(file.name);
   if (format === "xlsx") {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -106,7 +107,7 @@ export function PolarImport({
     }
     void (async () => {
       try {
-        const loaded = await read(chosen);
+        const loaded = await readUpload(chosen);
         setUpload(loaded);
         if (!name) {
           setName(chosen.name.replace(/\.(csv|xlsx)$/i, ""));

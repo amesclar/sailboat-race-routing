@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import depth_mask, land_mask
+from app.boat_types import copy_into, stored_type
 from app.class_polars import class_table_of, points_of
 from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
@@ -39,6 +40,8 @@ from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
 from app.limits import PlanLimiter
 from app.models import (
     BoatProfile,
+    BoatType,
+    BoatTypePoint,
     Course,
     CourseIntake,
     CourseUnplaceable,
@@ -73,6 +76,8 @@ from app.schemas import (
     BoatIn,
     BoatOut,
     BoatPatch,
+    BoatTypeIn,
+    BoatTypeOut,
     ConditionsIn,
     ConditionsOut,
     ConditionsSeriesIn,
@@ -206,9 +211,100 @@ def _polars_for(session: Session, polar_set_id: int, boat: BoatProfile) -> Polar
     return polars
 
 
+def _parsed_cells(payload: PolarImportIn | BoatTypeIn) -> list[tuple[float, float, float]]:
+    """Read a posted polar file, refusing a malformed one with the cell that is wrong.
+
+    One reader for a boat's table and a type's default, so the two cannot disagree about what a
+    table is (SCRUM-951).
+    """
+    try:
+        if payload.format == "xlsx":
+            cells = parse_workbook(
+                base64.b64decode(payload.data, validate=True),
+                header_row=payload.header_row,
+                twa_column=payload.twa_column,
+            )
+        else:
+            cells = parse_grid(
+                payload.data, header_row=payload.header_row, twa_column=payload.twa_column
+            )
+        # Building the table here validates the grid as rectangular before anything is stored.
+        PolarTable.from_points(cells)
+    except (PolarImportError, binascii.Error) as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    return cells
+
+
+@router.get("/boat-types", response_model=list[BoatTypeOut])
+def list_boat_types(session: SessionDep) -> list[BoatType]:
+    """Every hull a crew added, oldest first (SCRUM-951)."""
+    return list(session.scalars(select(BoatType).order_by(BoatType.id)))
+
+
+@router.post("/boat-types", response_model=BoatTypeOut, status_code=status.HTTP_201_CREATED)
+def create_boat_type(payload: BoatTypeIn, session: SessionDep) -> BoatType:
+    """Add a hull and the table every boat of it starts from (SCRUM-951).
+
+    The table is read and checked before anything is written, so a file that does not parse leaves
+    no half-made type behind. A name already stored is refused rather than shadowed.
+    """
+    name = " ".join(payload.name.split())
+    clash = stored_type(session, name)
+    if clash is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"the type {clash.name} is already stored")
+    boat_type = BoatType(
+        name=name,
+        loa_m=payload.loa_m,
+        beam_m=payload.beam_m,
+        draft_m=payload.draft_m,
+        source=payload.source.strip() or f"{payload.format.upper()} upload through the JSON API",
+    )
+    boat_type.points = [
+        BoatTypePoint(twa_deg=twa, tws_knots=tws, speed_knots=speed)
+        for twa, tws, speed in _parsed_cells(payload)
+    ]
+    session.add(boat_type)
+    session.flush()
+    return boat_type
+
+
+@router.put("/boat-types/{type_id}", response_model=BoatTypeOut)
+def update_boat_type(type_id: int, payload: BoatTypeIn, session: SessionDep) -> BoatType:
+    """Replace a type's table and dimensions; the boats already saved keep their copy."""
+    boat_type = session.get(BoatType, type_id)
+    if boat_type is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"boat type {type_id} not found")
+    name = " ".join(payload.name.split())
+    clash = stored_type(session, name)
+    if clash is not None and clash.id != boat_type.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"the type {clash.name} is already stored")
+    # Parsed before the fields are touched: a refused table leaves the stored type as it was.
+    cells = _parsed_cells(payload)
+    boat_type.name = name
+    boat_type.loa_m = payload.loa_m
+    boat_type.beam_m = payload.beam_m
+    boat_type.draft_m = payload.draft_m
+    boat_type.source = (
+        payload.source.strip() or f"{payload.format.upper()} upload through the JSON API"
+    )
+    # The old rows go before the new ones arrive: a cell keeps its angle and wind speed, so the
+    # table's unique key would otherwise refuse the replacement it is meant to allow.
+    boat_type.points.clear()
+    session.flush()
+    boat_type.points = [
+        BoatTypePoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
+    ]
+    session.flush()
+    return boat_type
+
+
 @router.post("/boats", response_model=BoatOut, status_code=status.HTTP_201_CREATED)
 def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
-    """Create a boat; its inventory starts from the default sails."""
+    """Create a boat; its inventory starts from the default sails.
+
+    A boat of a type a crew added starts with its copy of that type's default table (SCRUM-951),
+    so it can be planned with at once. The three compiled hulls keep their own seed button.
+    """
     boat = BoatProfile.create(
         payload.name,
         boat_type=payload.type,
@@ -217,6 +313,9 @@ def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
         draft_m=payload.draft_m,
     )
     session.add(boat)
+    boat_type = stored_type(session, boat.type)
+    if boat_type is not None:
+        boat.polar_sets.append(copy_into(boat, boat_type))
     # Flushed here, not left to the transaction's commit: the response is serialised before the
     # dependency closes, and an unflushed row has no id to serialise.
     session.flush()
@@ -387,10 +486,16 @@ def seed_polar_set(boat_id: int, session: SessionDep) -> PolarSet:
             GENERIC_CONFIDENCE,
             generic_j120(),
         )
+    stored = stored_type(session, boat.type)
+    if stored is not None:
+        polars = copy_into(boat, stored)
+        boat.polar_sets.append(polars)
+        session.flush()
+        return polars
     raise HTTPException(
         status.HTTP_409_CONFLICT,
-        f"no class table ships for {boat.type or 'this boat'}: import a table, or estimate one "
-        "from the boat's dimensions",
+        f"no class table ships for {boat.type or 'this boat'}: add a type with its table, "
+        "import a table, or estimate one from the boat's dimensions",
     )
 
 
@@ -419,21 +524,7 @@ def estimate_polar_set(boat_id: int, payload: PolarEstimateIn, session: SessionD
 def import_polar_set(boat_id: int, payload: PolarImportIn, session: SessionDep) -> PolarSet:
     """Import a CSV or Excel polar, refusing a malformed file with the cell that is wrong."""
     boat = _boat(session, boat_id)
-    try:
-        if payload.format == "xlsx":
-            cells = parse_workbook(
-                base64.b64decode(payload.data, validate=True),
-                header_row=payload.header_row,
-                twa_column=payload.twa_column,
-            )
-        else:
-            cells = parse_grid(
-                payload.data, header_row=payload.header_row, twa_column=payload.twa_column
-            )
-        # Building the table here validates the grid as rectangular before anything is stored.
-        PolarTable.from_points(cells)
-    except (PolarImportError, binascii.Error) as error:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    cells = _parsed_cells(payload)
     source = payload.source or f"{payload.format.upper()} upload through the JSON API"
     return _store_polars(session, boat, payload.name, source, payload.confidence, cells)
 

@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import {
   type Boat,
+  type BoatType,
   type Course,
   type ConditionsReport,
   type ConditionsSource,
@@ -24,6 +25,7 @@ import {
   postJson,
   request,
 } from "./api";
+import { AddBoatType } from "./AddBoatType";
 import type { Bearings } from "./bearings";
 import { ORC_SEARCH_URL, boatLabel, classFirst, orcSearchNote } from "./boats";
 import { ChartReadout } from "./ChartReadout";
@@ -202,6 +204,9 @@ export function RunPage({
   const [boatId, setBoatId] = useState<number | null>(null);
   // Whether the Add boat button has opened the form beside the list.
   const [addingBoat, setAddingBoat] = useState(false);
+  // The hulls a crew added, beside the three this build compiles in (SCRUM-951).
+  const [boatTypes, setBoatTypes] = useState<BoatType[]>([]);
+  const [addingType, setAddingType] = useState(false);
   const [polars, setPolars] = useState<PolarSet[]>([]);
   const [polarId, setPolarId] = useState<number | null>(null);
   const [leg, setLeg] = useState<Leg | null>(null);
@@ -324,13 +329,15 @@ export function RunPage({
     let active = true;
     void (async () => {
       try {
-        const [loadedBoats, loadedRaces] = await Promise.all([
+        const [loadedBoats, loadedRaces, loadedTypes] = await Promise.all([
           request<Boat[]>("/api/v1/boats"),
           request<Race[]>("/api/v1/events"),
+          request<BoatType[]>("/api/v1/boat-types"),
         ]);
         if (!active) {
           return;
         }
+        setBoatTypes(loadedTypes);
         // The class boat leads the list, so it is the boat the page opens on.
         const ordered = classFirst(loadedBoats);
         setBoats(ordered);
@@ -365,6 +372,42 @@ export function RunPage({
       }
     },
     [],
+  );
+
+  /** A type the crew just added joins the Class list, and the form starts on it. */
+  const typeAdded = (created: BoatType) => {
+    setBoatTypes((current) => [...current, created]);
+    setBoatForm((form) => ({
+      ...form,
+      type: created.name,
+      loa: created.loa_m === null ? form.loa : lengthValue(created.loa_m, units.length).toFixed(2),
+      beam:
+        created.beam_m === null ? form.beam : lengthValue(created.beam_m, units.length).toFixed(2),
+      draft:
+        created.draft_m === null
+          ? form.draft
+          : lengthValue(created.draft_m, units.depth).toFixed(2),
+    }));
+    setAddingType(false);
+  };
+
+  /** The Class list: the three compiled hulls, then every hull a crew added (SCRUM-951). */
+  const classChoices: {
+    type: string;
+    loa: string | null;
+    beam: string | null;
+    draft: string | null;
+  }[] = useMemo(
+    () => [
+      ...BOAT_CLASSES.map((hull) => ({ ...hull })),
+      ...boatTypes.map((stored) => ({
+        type: stored.name,
+        loa: stored.loa_m === null ? null : stored.loa_m.toFixed(2),
+        beam: stored.beam_m === null ? null : stored.beam_m.toFixed(2),
+        draft: stored.draft_m === null ? null : stored.draft_m.toFixed(2),
+      })),
+    ],
+    [boatTypes],
   );
 
   const createBoat = () =>
@@ -1442,6 +1485,25 @@ export function RunPage({
                 ? "Pick a boat above, or import your own table."
                 : orcSearchNote(polarBoat)}
             </p>
+            {/* A hull the list does not hold: add it once, with the table its boats start from
+                (SCRUM-951). The type is stored; each boat of it copies the table when saved. */}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+                disabled={busy}
+                data-testid="add-boat-type"
+                onClick={() => setAddingType((open) => !open)}
+              >
+                Add a type
+              </button>
+              <span className="text-sm text-muted">
+                A hull that is not in the Class list, with the table its boats start from.
+              </span>
+            </div>
+            {addingType ? (
+              <AddBoatType disabled={busy} onAdded={typeAdded} onError={setError} />
+            ) : null}
           </div>
         ) : null}
         {boats.length > 0 ? (
@@ -1495,8 +1557,8 @@ export function RunPage({
             }}
           >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
-            {/* The hull, seeded with the class boat: the planner ships one class today, so the
-                select has one option until a second one is added (SCRUM-676). */}
+            {/* The hull, seeded with the class boat: the three this build compiles in, then
+                every hull a crew added with its own table (SCRUM-676, SCRUM-951). */}
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Class
               <select
@@ -1505,25 +1567,26 @@ export function RunPage({
                 data-testid="boat-type"
                 value={boatForm.type}
                 onChange={(event) => {
-                  const hull = BOAT_CLASSES.find(
+                  const hull = classChoices.find(
                     (candidate) => candidate.type === event.target.value,
                   );
                   if (hull === undefined) {
                     return;
                   }
-                  // The hull's own dimensions replace the last class's, in the page's units.
-                  const field = (metres: string) =>
-                    lengthValue(Number(metres), units.length).toFixed(2);
+                  // The hull's own dimensions replace the last class's, in the page's units. A
+                  // measurement the crew left blank keeps the value the form already shows.
+                  const field = (metres: string, unit: typeof units.length) =>
+                    lengthValue(Number(metres), unit).toFixed(2);
                   setBoatForm({
                     ...boatForm,
                     type: hull.type,
-                    loa: field(hull.loa),
-                    beam: field(hull.beam),
-                    draft: field(hull.draft),
+                    loa: hull.loa === null ? boatForm.loa : field(hull.loa, units.length),
+                    beam: hull.beam === null ? boatForm.beam : field(hull.beam, units.length),
+                    draft: hull.draft === null ? boatForm.draft : field(hull.draft, units.depth),
                   });
                 }}
               >
-                {BOAT_CLASSES.map((hull) => (
+                {classChoices.map((hull) => (
                   <option key={hull.type} value={hull.type}>
                     {hull.type}
                   </option>

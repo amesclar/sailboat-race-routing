@@ -85,6 +85,39 @@ class PolarPointOut(PolarPointIn):
     model_config = ConfigDict(from_attributes=True)
 
 
+class BoatTypeIn(BaseModel):
+    """A hull a crew adds, with the one polar table every boat of it starts from (SCRUM-951).
+
+    The table is read exactly as **Import a table** reads one: CSV text or a base64 workbook, with
+    the row and the column that hold the grid named. The class the hull belongs to is whatever the
+    crew types, because no published list of hulls is complete.
+    """
+
+    name: str = Field(min_length=1, max_length=40)
+    loa_m: float | None = Field(default=None, gt=0)
+    beam_m: float | None = Field(default=None, gt=0)
+    draft_m: float | None = Field(default=None, gt=0)
+    format: Literal["csv", "xlsx"] = "csv"
+    data: str = Field(min_length=1)
+    source: str = Field(default="", max_length=60)
+    header_row: int = Field(default=0, ge=0)
+    twa_column: int = Field(default=0, ge=0)
+
+
+class BoatTypeOut(BaseModel):
+    """A stored hull, and where its default table came from."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    loa_m: float | None
+    beam_m: float | None
+    draft_m: float | None
+    source: str
+    created_at: datetime
+
+
 class PolarSetIn(BaseModel):
     """A performance table with where it came from and how much to trust it."""
 
