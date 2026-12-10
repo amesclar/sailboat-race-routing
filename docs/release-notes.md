@@ -41,6 +41,8 @@ ORC for a crew that holds a certificate.
   polar**, and no introduction above the courses (SCRUM-955).
 - A course row carries a checkbox, ticked on the course in use. Press the ticked row again and the
   choice clears, with its marks left on the chart as the crew's own course (SCRUM-949).
+- **Route planning** opens at the top of its content, with the focus on its heading, on every visit
+  (SCRUM-950).
 - A fresh store starts with three generic boats, `J/120 - Generic`, `San Juan 24 - Generic` and
   `Olson 25 - Generic`, each with its hull's table; the boat form's **Class** list offers all three
   hulls (SCRUM-947).

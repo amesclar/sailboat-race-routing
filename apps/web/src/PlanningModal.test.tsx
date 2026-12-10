@@ -1,10 +1,28 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PlanningModal } from "./PlanningModal";
 
+/** A page with the control that opens the planner, so the focus can go back to it. */
+function Harness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
+        Open the planner
+      </button>
+      {open ? (
+        <PlanningModal title="Route planning" onClose={() => setOpen(false)}>
+          <p>Available courses</p>
+        </PlanningModal>
+      ) : null}
+    </>
+  );
+}
+
 describe("PlanningModal", () => {
-  it("moves the focus into the dialog and keeps Tab inside it", () => {
+  it("moves the focus to the heading and keeps Tab inside it", () => {
     render(
       <PlanningModal title="Route planning" onClose={() => undefined}>
         <button type="button">Only control</button>
@@ -15,8 +33,8 @@ describe("PlanningModal", () => {
     const close = screen.getByTestId("close-planning");
     const last = screen.getByRole("button", { name: "Done" });
 
-    // The first control in the dialog takes the focus as it opens.
-    expect(health).toHaveFocus();
+    // The heading takes the focus as it opens, so the reader starts at the top (SCRUM-950).
+    expect(screen.getByTestId("planning-heading")).toHaveFocus();
 
     // Tab off the last control comes back to the first, and shift-Tab the other way.
     last.focus();
@@ -28,6 +46,26 @@ describe("PlanningModal", () => {
     expect(last).toHaveFocus();
 
     expect(close).toBeInTheDocument();
+  });
+
+  it("opens at the top of its body and puts the focus back on its opener (SCRUM-950)", () => {
+    render(<Harness />);
+    const opener = screen.getByTestId("opener");
+    opener.focus();
+    fireEvent.click(opener);
+
+    const body = screen.getByTestId("planning-body");
+    expect(screen.getByTestId("planning-heading")).toHaveFocus();
+    expect(body.scrollTop).toBe(0);
+
+    // A crew that scrolled on the last visit gets the same top on the next one.
+    body.scrollTop = 240;
+    fireEvent.click(screen.getByTestId("done-planning"));
+    expect(opener).toHaveFocus();
+
+    fireEvent.click(opener);
+    expect(screen.getByTestId("planning-body").scrollTop).toBe(0);
+    expect(screen.getByTestId("planning-heading")).toHaveFocus();
   });
 
   it("puts Cancel and Done at the foot, each its own gesture", () => {
