@@ -78,6 +78,15 @@ conflict choice (the import now asks once, when marks are drawn), and the leg la
 The modal's own course edit is a GPX file; a mark is added and changed on the chart. **Search by
 class** is on the row and disabled, because no class table ships yet.
 
+## What SCRUM-917 changed
+
+The depth notice keeps its sentence and its place, and its button is now **Record water depth for
+this course**. Under the sentence it shows the box it will record and one time line, "About 1 to 3
+minutes. You can close this page; the recording continues." After the press a status line names the
+job's stage — asking NOAA, then building the grid — and the notice is replaced by one sentence naming
+the source and the day, with the deployment limit under it. A failure keeps the notice and says why
+in one sentence.
+
 ## What SCRUM-891 built
 
 The **Start** card holds the forecast model, the start date, the start time, the line that names what

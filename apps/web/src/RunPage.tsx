@@ -1569,7 +1569,14 @@ export function RunPage({
 
           {/* The water this course is sailed in, when the recorded depth does not cover it
               (SCRUM-880). It stays in the scroll, directly above the pinned bar (SCRUM-911). */}
-          <DepthNotice report={depthReport} points={course} courseName={raceForm.name} />
+          <DepthNotice
+            report={depthReport}
+            points={course}
+            courseName={raceForm.name}
+            onRecorded={() => {
+              request<DepthReport>("/api/v1/depth").then(setDepthReport, () => undefined);
+            }}
+          />
 
           <p
             className="m-0 max-w-[70ch] rounded-[0.6rem] border border-hairline bg-panel px-4 py-3 text-[0.8rem] text-muted"

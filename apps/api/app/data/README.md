@@ -61,6 +61,13 @@ Inside a box the cells run row-major from its north-west corner.
 - **The threshold is not here.** The mask holds depths; `app/depth_mask.py` applies the boat's draft
   times three when it loads them, so one mask serves every boat. `DEPTH_MASK_PATH` renames it for a
   deployment with its own recording.
+- **A box recorded from the page is not in this file.** `POST /v1/depth/recordings` fetches NOAA ENC
+  `DEPARE` for a course's box, writes a one-box asset and its gzipped recording into
+  `DEPTH_OVERLAY_DIR`, and the loader merges those files with this asset on every read (SCRUM-917).
+  The committed file, its boxes and its pin do not change; the development stack keeps the overlay on
+  its data volume, and a deployment with no disk keeps it for the life of the instance. To promote a
+  recorded box to the image, copy its `<box>.geojson.gz` here, add a row to `RECORDINGS` in
+  `scripts/build-depth-mask.py`, and rebuild: `--check` then reports the new pin.
 - **What it cannot see.** A band is not a continuous surface, one cell is about a kilometre so a
   narrow channel is averaged away, the datum is chart datum and not the tide, and outside the box
   there is no depth at all — the route says how many points it could not check. [ADR

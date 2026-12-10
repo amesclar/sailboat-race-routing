@@ -76,6 +76,47 @@ water is still unrecorded a way out that is not "ask someone who reads the code"
    runs, as it did, with the warning that depth was not checked: the notice is a request, not a
    refusal.
 
+## A recording from the page, and where it lives (SCRUM-917)
+
+The notice used to end at a copied request. It now ends at an action the crew can take: the button
+**Record water depth for this course** starts a job on the server, which fetches NOAA ENC `DEPARE`
+for the course's box padded by 0.05°, writes the answer as a recording, grids it, and publishes the
+box. The notice follows the job's stage and is replaced by one sentence naming the source and the day.
+
+1. **The work runs on the server.** The page posts the box; the API fetches, records and grids. The
+grid is a minute of work and the fetch is a minute or two, neither of which belongs in a browser tab,
+and the box must be readable by the router afterwards.
+2. **The grid code is called, not copied.** The build moved into `app/depth_grid.py`;
+   `scripts/build-depth-mask.py` is now the list of committed recordings and the pin, and the
+   recording job calls the same module. The committed asset's bytes, its boxes and its `DEPTH_SHA256`
+   are unchanged — `--check` still reports the asset as the recordings' rebuild.
+3. **A recorded box is an overlay, not a rebuild.** The job writes one `<box>.bin.z` into
+   `DEPTH_OVERLAY_DIR`, and `app/depth_mask.py` merges every readable file there with the committed
+   grid on each read. The committed asset keeps its corners and its pin; a box that is later promoted
+   to the image is a copy of its recording, a row in `RECORDINGS` and a rebuilt pin.
+4. **Where the overlay lives is the deployment's business, and the page says which it is.**
+   - **A deployment with a volume** names it, and a recording lasts until someone deletes the file.
+     The development stack uses the API's data volume at `/data/depth-overlay`, so a container restart
+     keeps it.
+   - **A deployment with no disk of its own** — a Cloud Run service — names a path on the instance's
+     writable layer, `/tmp/depth-overlay`. A restart, a new revision or a cold start loses every
+     recording, and the page says so under the finished sentence: "The recording lasts until this
+     deployment is replaced." That is the honest limit of a store that does not outlive the instance.
+   - **A deployment that names no directory** takes no recording: the route answers 503 with one
+     sentence naming `DEPTH_OVERLAY_DIR`, and nothing is written where nobody chose.
+   - **Rejected:** a bucket and signed uploads (a new dependency, credentials and a cost for a
+     convenience whose permanent answer is a pull request), a database blob (the loader reads files,
+     and a 6,552-cell grid is not a row), and recording in the browser (the paging, the grid and the
+     service's CORS belong on the server).
+5. **One job per box, one box at a time.** A second request for a box already recorded, or already
+   running, answers that job instead of building a second grid. A box is capped at 4 degrees square,
+   and a refusal names the limit it hit. The fetch is paged past the service's 1,000-area answers,
+   retried once, and a failure that survives the retry is one sentence on the page; a box is written
+   only when its grid is complete, so a failed job leaves no half-written box.
+6. **Measured, 2026-12-10.** The Round Whidbey water padded by 0.05°: 2,649 depth areas, 88.6 s over
+   three pages of the service's answer, 8.6 s to grid 78 × 84 = 6,552 cells. The page promises 1 to
+   3 minutes; a job that runs longer names its stage rather than counting down.
+
 ## Consequences
 
 - A route now plans around a shoal the boat cannot cross, and names the point, the recorded depth and
@@ -87,8 +128,8 @@ water is still unrecorded a way out that is not "ask someone who reads the code"
 - Three boxes are recorded: San Francisco Bay, the San Juan Islands, and Admiralty Inlet and Puget
   Sound, the water the Round Whidbey course is sailed on (SCRUM-914). Each box carries its own day.
   Any other water plans as it
-  did, with the "not checked outside the grid" warning, and the page now shows the notice with the
-  steps to ask for a recording (SCRUM-880) — a recording is a build and a pull request, not a code
-  change.
+  did, with the "not checked outside the grid" warning, and the page shows the notice (SCRUM-880)
+  whose button records that water on the server (SCRUM-917). A recording that must outlive a
+  deployment is still a build and a pull request; the overlay is a convenience with a stated life.
 - CUDEM stays the better answer for a box that needs it: this decision is a source and a shape, not a
   claim that 1 km is fine survey. A finer raster is a new dependency, a new build and a new ticket.

@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { postJson, request } from "./api";
 import { DepthNotice } from "./DepthNotice";
-import type { DepthReport } from "./depth";
+import type { DepthRecording, DepthReport } from "./depth";
+
+vi.mock("./api", () => ({ postJson: vi.fn(), request: vi.fn() }));
 
 const BAY = { name: "San Francisco Bay", west: -122.55, south: 37.75, east: -122.3, north: 37.9 };
 const SOUND = { name: "San Juan Islands", west: -123.2, south: 48.35, east: -122.55, north: 48.85 };
@@ -19,6 +22,31 @@ const NORTH_SEA = [
   { latitude: 56.0, longitude: 3.0 },
   { latitude: 56.1, longitude: 3.1 },
 ];
+
+const STARTED: DepthRecording = {
+  id: "abc123",
+  state: "queued",
+  name: "North Sea race",
+  west: 2.95,
+  south: 55.95,
+  east: 3.15,
+  north: 56.15,
+  day: null,
+  source: null,
+  reason: null,
+};
+
+const DONE: DepthRecording = {
+  ...STARTED,
+  state: "done",
+  day: "2026-12-10",
+  source: "NOAA ENC Depth_Area (DEPARE), 1 km cells, MLLW: Course at 2.950, 55.950",
+};
+
+afterEach(() => {
+  vi.mocked(postJson).mockReset();
+  vi.mocked(request).mockReset();
+});
 
 describe("the depth notice", () => {
   it("says nothing about a course the recorded water covers", () => {
@@ -45,6 +73,9 @@ describe("the depth notice", () => {
     expect(screen.getByTestId("depth-notice").textContent).toContain(
       "The recorded depth covers San Francisco Bay and San Juan Islands only.",
     );
+    expect(screen.getByTestId("depth-record").textContent).toBe(
+      "Record water depth for this course",
+    );
   });
 
   it("says part of the course was checked when only some marks are inside", () => {
@@ -61,7 +92,7 @@ describe("the depth notice", () => {
     );
   });
 
-  it("says the grid could not be read when there is none", () => {
+  it("says the grid could not be read when there is none, and offers no recording", () => {
     render(
       <DepthNotice
         report={{
@@ -79,35 +110,84 @@ describe("the depth notice", () => {
     expect(screen.getByTestId("depth-headline").textContent).toBe(
       "Water depth is not checked: the recorded depth could not be read.",
     );
+    expect(screen.queryByTestId("depth-record")).toBeNull();
   });
 
-  it("opens the steps, and copies the request they talk about", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { clipboard: { writeText } });
+  it("shows the box and the time before the press, then follows the job to its day", async () => {
+    vi.mocked(postJson).mockResolvedValue(STARTED);
+    vi.mocked(request).mockResolvedValue(DONE);
+    const onRecorded = vi.fn();
+
+    render(
+      <DepthNotice
+        report={REPORT}
+        points={NORTH_SEA}
+        courseName="North Sea race"
+        onRecorded={onRecorded}
+      />,
+    );
+
+    expect(screen.getByTestId("depth-bounds").textContent).toBe(
+      "Box: west 3.0000, south 56.0000, east 3.1000, north 56.1000.",
+    );
+    expect(screen.getByTestId("depth-time").textContent).toBe(
+      "About 1 to 3 minutes. You can close this page; the recording continues.",
+    );
+
+    fireEvent.click(screen.getByTestId("depth-record"));
+
+    expect(postJson).toHaveBeenCalledWith("/api/v1/depth/recordings", {
+      west: 3.0,
+      south: 56.0,
+      east: 3.1,
+      north: 56.1,
+      name: "North Sea race",
+    });
+    await waitFor(() => expect(screen.getByTestId("depth-stage").textContent).toContain("queued"));
+
+    await waitFor(
+      () =>
+        expect(screen.getByTestId("depth-headline").textContent).toBe(
+          "Water depth is now checked for this course (NOAA ENC DEPARE, 2026-12-10).",
+        ),
+      { timeout: 4000 },
+    );
+    expect(request).toHaveBeenCalledWith("/api/v1/depth/recordings/abc123");
+    expect(onRecorded).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the notice and says why in one sentence when the job fails", async () => {
+    vi.mocked(postJson).mockResolvedValue({
+      ...STARTED,
+      state: "failed",
+      reason: "the depth service answered 500",
+    });
 
     render(<DepthNotice report={REPORT} points={NORTH_SEA} courseName="North Sea race" />);
-    expect(screen.queryByTestId("depth-steps")).toBeNull();
+    fireEvent.click(screen.getByTestId("depth-record"));
 
-    fireEvent.click(screen.getByTestId("depth-help"));
-
-    expect(screen.getByTestId("depth-steps").textContent).toContain(
-      "scripts/build-depth-mask.py",
+    await waitFor(() =>
+      expect(screen.getByTestId("depth-failure").textContent).toBe(
+        "the depth service answered 500",
+      ),
     );
-    fireEvent.click(screen.getByTestId("depth-copy"));
-
-    await waitFor(() => expect(screen.getByTestId("depth-copied")).toBeTruthy());
-    expect(writeText).toHaveBeenCalledWith(
-      expect.stringContaining("Please record water depth for North Sea race."),
+    expect(screen.getByTestId("depth-headline").textContent).toBe(
+      "Water depth is not checked for this course.",
     );
   });
 
-  it("shows no steps when the browser has no clipboard to copy with", () => {
-    vi.stubGlobal("navigator", {});
+  it("says what the service answered when the press itself fails", async () => {
+    vi.mocked(postJson).mockRejectedValue(
+      new Error("this deployment has no place to keep a recording"),
+    );
 
     render(<DepthNotice report={REPORT} points={NORTH_SEA} courseName="North Sea race" />);
-    fireEvent.click(screen.getByTestId("depth-help"));
-    fireEvent.click(screen.getByTestId("depth-copy"));
+    fireEvent.click(screen.getByTestId("depth-record"));
 
-    expect(screen.queryByTestId("depth-copied")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByTestId("depth-failure").textContent).toBe(
+        "this deployment has no place to keep a recording",
+      ),
+    );
   });
 });

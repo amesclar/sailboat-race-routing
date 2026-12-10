@@ -252,3 +252,90 @@ def test_a_grid_built_from_a_recording_keeps_that_recording_s_day(tmp_path: Path
     assert mask.source == "a test recording"
     assert mask.retrieved_at.year == 2026
     assert depth_mask.available(path) is True
+
+
+def one_box(
+    tmp_path: Path, name: str, *, west: float = 2.0, south: float = 2.0, cells: bytes = b"\x0c"
+) -> Path:
+    """A one-cell asset named `name`, cleared of the reader's cache."""
+    header = {
+        "boxes": [{"name": name, "west": west, "south": south, "cols": 1, "rows": 1, "offset": 0}],
+        "cell_deg": CELL_DEG,
+        "retrieved": "2026-12-10",
+        "source": DEPTH_SOURCE,
+    }
+    path = tmp_path / f"{name}.bin.z"
+    path.write_bytes(zlib.compress(json.dumps(header).encode() + b"\n" + cells))
+    depth_mask.clear_cache()
+    return path
+
+
+def test_two_assets_merge_into_one_grid(tmp_path: Path) -> None:
+    """A recorded box is a second asset whose cells follow the committed ones (SCRUM-917)."""
+    first = depth_mask.read(asset(tmp_path, b"\x0a\x0b\x00"))
+    third = depth_mask.read(one_box(tmp_path, "Third"))
+    assert first is not None and third is not None
+
+    mask = depth_mask.merge([first, third])
+
+    assert mask is not None
+    assert [box.name for box in mask.boxes] == ["First", "Second", "Third"]
+    assert [box.offset for box in mask.boxes] == [0, 2, 3]
+    assert mask.cells == b"\x0a\x0b\x00\x0c"
+    assert mask.shallow(2.0 + 0.5 * CELL_DEG, 2.0 + 0.5 * CELL_DEG) == pytest.approx(1.2)
+
+
+def test_a_box_two_assets_hold_is_kept_once(tmp_path: Path) -> None:
+    """The committed asset wins a corner, so a promoted recording does not appear twice."""
+    first = depth_mask.read(asset(tmp_path, b"\x0a\x0b\x00"))
+    same = depth_mask.read(one_box(tmp_path, "Again", west=0.0, south=0.0))
+    assert first is not None and same is not None
+
+    mask = depth_mask.merge([first, same])
+
+    assert mask is not None
+    assert [box.name for box in mask.boxes] == ["First", "Second"]
+    assert mask.cells == b"\x0a\x0b\x00"
+
+
+def test_no_boxes_at_all_is_no_grid(tmp_path: Path) -> None:
+    """An empty overlay alone is the answer "nothing recorded", which the page shows as such."""
+    assert depth_mask.merge([]) is None
+    assert depth_mask.read_all(tmp_path / "gone.bin.z", tmp_path / "no-overlay") is None
+    assert depth_mask.available_all(tmp_path / "gone.bin.z") is False
+    empty = tmp_path / "empty-overlay"
+    empty.mkdir()
+    assert depth_mask.read_all(tmp_path / "gone.bin.z", empty) is None
+
+
+def test_the_overlay_is_read_beside_the_committed_grid(tmp_path: Path) -> None:
+    """Every readable box joins the grid; one that cannot be read costs only itself."""
+    overlay = tmp_path / "overlay"
+    overlay.mkdir()
+    (overlay / "box.bin.z").write_bytes(one_box(tmp_path, "Third").read_bytes())
+    (overlay / "broken.bin.z").write_bytes(b"not zlib")
+    depth_mask.clear_cache()
+
+    mask = depth_mask.read_all(depth_mask.DEPTH_PATH, overlay)
+
+    assert mask is not None
+    assert "Third" in [box.name for box in mask.boxes]
+    assert len(mask.boxes) == 4
+    assert depth_mask.available_all(depth_mask.DEPTH_PATH, overlay) is True
+    assert depth_mask.load_all(depth_mask.DEPTH_PATH, overlay, draft_m=None) is None
+    assert depth_mask.load_all(depth_mask.DEPTH_PATH, overlay, draft_m=2.0) is not None
+
+
+def test_a_directory_that_cannot_be_listed_holds_no_boxes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A directory the process cannot read is an empty overlay, not a failed page."""
+
+    def refuse(self: Path, _pattern: str) -> list[Path]:
+        raise PermissionError("not yours")
+
+    depth_mask.clear_cache()
+    monkeypatch.setattr(Path, "glob", refuse)
+
+    assert depth_mask.read_overlay(tmp_path) == ()
+    depth_mask.clear_cache()
