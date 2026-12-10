@@ -56,7 +56,7 @@
       "files": {
         "apps/api/feedback/README.md": {
           "path": "feedback/README.md",
-          "sha256": "66d8fbbce3221c8eed70b5bf265a92eab2b67a15ba1539d935aa0c6639cb665b"
+          "sha256": "0deb3b3904ae0084b5d934def59990317489c94b66ea126d09a61160b0f651c7"
         },
         "apps/api/feedback/api/__init__.py": {
           "path": "feedback/api/__init__.py",
@@ -124,7 +124,7 @@
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.tsx": {
           "path": "feedback/web/src/FeedbackDialog.tsx",
-          "sha256": "1ace312ee36dcc4bdd30cd6e484e140c8e8d2891b7fe453a0fa53f685d6e5630"
+          "sha256": "ec30b2ce20f6bc6ca67b21acdcaa848cb7e425e229e6cad3eae257cc3e36ab8f"
         },
         "apps/web/src/vendor/feedback/api.test.ts": {
           "path": "feedback/web/src/api.test.ts",
@@ -160,7 +160,7 @@
         }
       },
       "repo": "amesclar/repo-tools",
-      "tag": "feedback-v0.2.4"
+      "tag": "feedback-v0.2.5"
     }
   }
 }
