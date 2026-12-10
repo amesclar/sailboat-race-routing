@@ -276,6 +276,176 @@ def test_build_stamp_says_unknown_when_the_ref_file_is_empty(
     assert version.build_stamp().endswith("-unknown")
 
 
+def _linked_worktree(
+    root: Path,
+    gitdir: Path,
+    *,
+    head: str = "ref: refs/heads/develop",
+    ref: str = "",
+    sha: str = "",
+    packed: str = "",
+    pointer: str | None = None,
+) -> Path:
+    """A `git worktree add` checkout: `.git` is a file naming the gitdir, not a directory."""
+    gitdir.mkdir(parents=True, exist_ok=True)
+    (gitdir / "HEAD").write_text(f"{head}\n", encoding="utf-8")
+    if ref:
+        loose = gitdir / ref
+        loose.parent.mkdir(parents=True, exist_ok=True)
+        loose.write_text(sha, encoding="utf-8")
+    if packed:
+        (gitdir / "packed-refs").write_text(packed, encoding="utf-8")
+    named = pointer if pointer is not None else f"gitdir: {gitdir}\n"
+    (root / ".git").write_text(named, encoding="utf-8")
+    (root / "VERSION").write_text("1.2.3\n", encoding="utf-8")
+    return root
+
+
+def test_build_stamp_follows_a_gitfile_to_an_absolute_gitdir(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A linked worktree names its commit through the gitdir its `.git` file names (SCRUM-733)."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _without_git(
+        monkeypatch,
+        _linked_worktree(
+            checkout,
+            tmp_path / "main.git" / "worktrees" / "one",
+            ref="refs/heads/develop",
+            sha="abcdef1234567890\n",
+        ),
+    )
+    assert version.build_stamp() == "1.2.3-abcdef1"
+
+
+def test_build_stamp_follows_a_relative_gitdir(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`git worktree add` may write the gitdir relative to the worktree root."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _without_git(
+        monkeypatch,
+        _linked_worktree(
+            checkout,
+            tmp_path / "main" / ".git" / "worktrees" / "one",
+            ref="refs/heads/develop",
+            sha="abcdef1234567890\n",
+            pointer="gitdir: ../main/.git/worktrees/one\n",
+        ),
+    )
+    assert version.build_stamp() == "1.2.3-abcdef1"
+
+
+def test_build_stamp_reads_a_detached_head_through_a_gitfile(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A worktree left on a detached HEAD holds the sha in the gitdir's HEAD file."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _without_git(
+        monkeypatch,
+        _linked_worktree(
+            checkout, tmp_path / "main.git" / "worktrees" / "one", head="9876543210abcdef"
+        ),
+    )
+    assert version.build_stamp() == "1.2.3-9876543"
+
+
+def test_build_stamp_reads_a_packed_ref_through_a_gitfile(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The shared gitdir keeps its refs in packed-refs once `git gc` has run there too."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _without_git(
+        monkeypatch,
+        _linked_worktree(
+            checkout,
+            tmp_path / "main.git" / "worktrees" / "one",
+            packed="# pack-refs with: peeled\n1111111222222 refs/heads/develop\n",
+        ),
+    )
+    assert version.build_stamp() == "1.2.3-1111111"
+
+
+def test_build_stamp_says_unknown_when_the_gitdir_is_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A gitfile naming a directory that is not there names nothing, and says so."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _without_git(
+        monkeypatch,
+        _linked_worktree(
+            checkout,
+            tmp_path / "main.git" / "worktrees" / "one",
+            ref="refs/heads/develop",
+            sha="abcdef1234567890\n",
+            pointer="gitdir: ../gone/worktrees/one\n",
+        ),
+    )
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_build_stamp_stops_after_one_gitfile_hop(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A gitdir that is itself a gitfile is refused rather than followed a second time."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    second = tmp_path / "nested"
+    second.write_text(f"gitdir: {tmp_path / 'main.git'}\n", encoding="utf-8")
+    (tmp_path / "main.git").mkdir()
+    (tmp_path / "main.git" / "HEAD").write_text("ref: refs/heads/develop\n", encoding="utf-8")
+    (checkout / ".git").write_text(f"gitdir: {second}\n", encoding="utf-8")
+    (checkout / "VERSION").write_text("1.2.3\n", encoding="utf-8")
+    _without_git(monkeypatch, checkout)
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_git_dir_refuses_a_file_that_names_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A `.git` file without the `gitdir:` line is not a repository pointer."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _without_git(
+        monkeypatch,
+        _linked_worktree(checkout, tmp_path / "main.git", pointer="not a gitfile\n"),
+    )
+    assert version._git_dir(checkout) is None
+    assert version.build_stamp().endswith("-unknown")
+
+
+def test_git_dir_refuses_a_gitfile_that_names_a_file(tmp_path: Path) -> None:
+    """The line must name a directory; a file at that path is refused."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    named = tmp_path / "main.git"
+    named.write_text("not a directory\n", encoding="utf-8")
+    (checkout / ".git").write_text(f"gitdir: {named}\n", encoding="utf-8")
+    assert version._git_dir(checkout) is None
+
+
+def test_git_dir_refuses_an_empty_gitfile(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """An empty `.git` file has no line to read."""
+    (tmp_path / ".git").write_text("", encoding="utf-8")
+    assert version._git_dir(tmp_path) is None
+
+
+def test_git_dir_ignores_a_missing_gitfile(tmp_path: Path) -> None:
+    """Nothing at `.git` is no repository, which is the image's own case."""
+    assert version._git_dir(tmp_path) is None
+
+
+def test_git_dir_returns_a_checkouts_directory(tmp_path: Path) -> None:
+    """A normal clone keeps `.git` a directory, and that path is unchanged."""
+    (tmp_path / ".git").mkdir()
+    assert version._git_dir(tmp_path) == tmp_path / ".git"
+
+
 def test_a_sha_is_shortened_to_the_form_the_stamp_carries() -> None:
     assert version._short(None) is None
     assert version._short("  ") is None

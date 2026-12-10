@@ -186,7 +186,9 @@ a release runs.
 `-dirty` when the tree has uncommitted changes — and `/health` reports the same string, read when
 it is asked, so a screenshot and a health check name one build and a pull shows after a refresh.
 On the host the API reads `VERSION` and asks git, and every compose stack mounts the checkout
-read-only at `/repo` so its API does the same: a pull changes the stamp without a rebuild. The image
+read-only at `/repo` so its API does the same: a pull changes the stamp without a rebuild. A linked
+`git worktree` checkout names its commit too: its `.git` is a small file, and the API follows the
+`gitdir:` line it holds (SCRUM-733). The image
 has no repository, so its stamp is baked from `APP_VERSION` and `APP_BUILD_SHA`, which `./dev stack`
 and the images workflow pass at build time. Testing a feature uses `./dev api` and `./dev web` (or
 `./dev up`/`./dev watch`); only the image is baked and needs a rebuild. A test keeps `VERSION`,

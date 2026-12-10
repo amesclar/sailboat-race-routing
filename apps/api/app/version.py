@@ -9,6 +9,9 @@ A repository beside the process is read whenever the stamp is asked for, so a de
 outlives a merge names the code it is serving instead of the code it started on. An image has no
 repository and carries the stamp its build was given in `APP_VERSION` and `APP_BUILD_SHA`, so a
 change beside it needs a rebuild.
+
+A linked `git worktree add` checkout counts as a repository. There `.git` is a small file holding
+`gitdir: <path>` rather than a directory, and the stamp follows that line (SCRUM-733).
 """
 
 from __future__ import annotations
@@ -20,6 +23,8 @@ from pathlib import Path
 UNKNOWN_SHA = "unknown"
 DEFAULT_VERSION = "0.0.0"
 _GIT_DIR = ".git"
+# A linked worktree writes `.git` as a file whose first line names the directory that holds HEAD.
+_GIT_FILE_PREFIX = "gitdir: "
 _REF_PREFIX = "ref: "
 # The short form git prints, and the length the stamp carries in the page and on /health.
 _SHORT_SHA = 7
@@ -107,14 +112,37 @@ def _short(sha: str | None) -> str | None:
     return trimmed or None
 
 
+def _git_dir(root: Path) -> Path | None:
+    """Return the directory that holds HEAD, or None when `.git` names nothing readable.
+
+    A linked worktree's `.git` is a small file, not a directory. One hop is enough: the line names
+    the gitdir, and a target that is missing or is itself a file names nothing rather than
+    guessing (SCRUM-733).
+    """
+    git = root / _GIT_DIR
+    if git.is_dir():
+        return git
+    try:
+        line = git.read_text(encoding="utf-8").splitlines()[0].strip()
+    except (OSError, IndexError):
+        return None
+    if not line.startswith(_GIT_FILE_PREFIX):
+        return None
+    named = Path(line[len(_GIT_FILE_PREFIX) :].strip())
+    target = named if named.is_absolute() else root / named
+    return target if target.is_dir() else None
+
+
 def _sha_from_git_files(root: Path) -> str | None:
     """Return the commit `.git` names, without running git.
 
     A checkout writes `ref: refs/heads/<branch>` in `.git/HEAD` and the sha in the file that ref
     names; `git gc` may move the ref into `.git/packed-refs` instead, and a detached HEAD holds the
-    sha itself.
+    sha itself. A linked worktree's `.git` is a file, so the directory is resolved first.
     """
-    git_dir = root / _GIT_DIR
+    git_dir = _git_dir(root)
+    if git_dir is None:
+        return None
     try:
         head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
     except OSError:
