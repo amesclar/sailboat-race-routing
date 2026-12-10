@@ -445,22 +445,24 @@ describe("RunPage", () => {
     expect(notice).toHaveTextContent("Notices to Mariners");
   });
 
-  it("shows Plan the route only when the course, the boat's polar and the start are set (SCRUM-892, SCRUM-906)", async () => {
+  it("greys Plan the route until the course, the boat's polar and the start are set (SCRUM-892, SCRUM-928)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    const planButton = () => screen.queryByTestId("plan-leg");
+    const planButton = () => screen.getByTestId("plan-leg") as HTMLButtonElement;
     await screen.findByTestId("tick-course");
     // Nothing reads conditions or a check before a course is set (SCRUM-906).
     expect(screen.queryByTestId("chart-readout")).toBeNull();
     expect(screen.queryByTestId("route-check")).toBeNull();
-    // Absent, not grey: the line below says which of the three is missing (SCRUM-906).
-    expect(planButton()).toBeNull();
+    // Grey, not absent (SCRUM-928): the line below says which of the three is missing.
+    expect(planButton().disabled).toBe(true);
     expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/at least two marks/i);
+    // The start card names where the conditions come from (SCRUM-928).
+    expect(screen.getByTestId("model-line")).toHaveTextContent(/HRRR then GFS/);
 
     fireEvent.click(screen.getByTestId("start-course"));
-    await waitFor(() => expect(planButton()).not.toBeNull());
+    await waitFor(() => expect(planButton().disabled).toBe(false));
     // The bar is pinned outside the scrolling body (SCRUM-911), so Plan the route cannot scroll away.
     expect(within(screen.getByTestId("planning-body")).queryByTestId("plan-leg")).toBeNull();
     expect(within(screen.getByTestId("planning-bar")).getByTestId("plan-leg")).toBeInTheDocument();
@@ -469,9 +471,9 @@ describe("RunPage", () => {
     expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "true");
     expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "true");
 
-    // The third tick and the button read the same value, so clearing the start removes both.
+    // The third tick and the button read the same value, so clearing the start greys it again.
     fireEvent.change(screen.getByLabelText(/start time/i), { target: { value: "" } });
-    expect(planButton()).toBeNull();
+    expect(planButton().disabled).toBe(true);
     expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
       /start date and the start time/i,
@@ -735,8 +737,8 @@ describe("RunPage", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("the polar store is down"),
     );
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/polar set/i);
-    // The button is absent, not grey and silently inert (SCRUM-906).
-    expect(screen.queryByRole("button", { name: /plan the route/i })).toBeNull();
+    // The button is grey and inert while the polar is missing (SCRUM-928).
+    expect(screen.getByRole("button", { name: /plan the route/i })).toBeDisabled();
   });
 
   it("adds a boat from the list, selects it and closes the form", async () => {

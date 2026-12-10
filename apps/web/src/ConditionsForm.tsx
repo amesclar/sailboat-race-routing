@@ -146,6 +146,11 @@ export function ConditionsForm({
         </label>
       </div>
 
+      <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="model-line">
+        Wind, current and waves are read at the start and at each point along the route — automatic
+        model, HRRR then GFS.
+      </p>
+
       <div>
         <button
           className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
