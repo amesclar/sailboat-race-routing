@@ -139,6 +139,95 @@ def test_a_route_that_begins_inside_a_polygon_is_blocked_there() -> None:
     assert finding.longitude == pytest.approx(-122.85, abs=1e-9)
 
 
+# A shoal with an island cut out of it: the water inside the hole is not the shoal (SCRUM-956).
+ATOLL = Obstacle(
+    name="Synthetic atoll",
+    kind="shoal",
+    ring=((48.50, -122.90), (48.50, -122.86), (48.53, -122.86), (48.53, -122.90)),
+    holes=(((48.51, -122.89), (48.51, -122.87), (48.52, -122.87), (48.52, -122.89)),),
+)
+HOLED = ObstacleSet(
+    source="synthetic polygons for the tests",
+    retrieved_at=datetime(2026, 12, 6, tzinfo=UTC),
+    obstacles=(ATOLL,),
+)
+
+
+def test_a_route_inside_the_hole_of_a_shoal_is_clear() -> None:
+    """The hole an island leaves in a depth area is water: a route inside it crosses nothing."""
+    validation = _check([(48.515, -122.885), (48.515, -122.875)], obstacles=HOLED)
+
+    assert validation.findings == ()
+    assert validation.ok is True
+
+
+def test_a_route_that_leaves_the_hole_for_the_shoal_is_blocked_there() -> None:
+    """The hit is where the route leaves the island's ring, not the shoal's outer edge."""
+    validation = _check([(48.515, -122.885), (48.515, -122.85)], obstacles=HOLED)
+    finding = _only(validation, "crosses_shoal")
+
+    assert finding.subject == "Synthetic atoll"
+    assert finding.longitude == pytest.approx(-122.87, abs=1e-6)
+
+
+def test_a_route_inside_the_second_hole_is_clear_too() -> None:
+    """Every hole in an area is water, and the ones the route is not in are passed over."""
+    two_holes = Obstacle(
+        name="Synthetic twins",
+        kind="shoal",
+        ring=((48.50, -122.90), (48.50, -122.86), (48.53, -122.86), (48.53, -122.90)),
+        holes=(
+            ((48.51, -122.895), (48.51, -122.885), (48.515, -122.885), (48.515, -122.895)),
+            ((48.51, -122.880), (48.51, -122.870), (48.515, -122.870), (48.515, -122.880)),
+        ),
+    )
+    set_of = ObstacleSet(
+        source=HOLED.source, retrieved_at=HOLED.retrieved_at, obstacles=(two_holes,)
+    )
+
+    validation = _check([(48.512, -122.878), (48.512, -122.872)], obstacles=set_of)
+
+    assert validation.findings == ()
+
+
+def test_a_route_through_the_ring_outside_the_hole_is_blocked() -> None:
+    """Water in the ring but outside the hole is still water the boat may not enter."""
+    _only(_check([(48.505, -122.895), (48.505, -122.865)], obstacles=HOLED), "crosses_shoal")
+
+
+def test_a_hole_must_be_inside_its_own_ring() -> None:
+    """A hole the ring does not enclose is refused by name, not tested as if it cut something."""
+    with pytest.raises(ConstraintRefusal, match="hole 1 reaches outside"):
+        Obstacle(
+            name="Broken atoll",
+            kind="shoal",
+            ring=((48.50, -122.90), (48.50, -122.86), (48.53, -122.86), (48.53, -122.90)),
+            holes=(((48.60, -122.89), (48.60, -122.87), (48.61, -122.87), (48.61, -122.89)),),
+        )
+
+
+def test_a_hole_that_crosses_itself_is_refused_by_name() -> None:
+    """A hole is a ring like any other, and one that crosses itself has no decidable inside."""
+    with pytest.raises(ConstraintRefusal, match="hole 1 crosses itself"):
+        Obstacle(
+            name="Broken atoll",
+            kind="shoal",
+            ring=((48.50, -122.90), (48.50, -122.86), (48.53, -122.86), (48.53, -122.90)),
+            holes=(((48.51, -122.89), (48.52, -122.87), (48.52, -122.89), (48.51, -122.87)),),
+        )
+
+
+def test_a_hole_with_too_few_corners_is_refused_by_name() -> None:
+    """Two corners cannot enclose water, and the refusal says which hole is at fault."""
+    with pytest.raises(ConstraintRefusal, match="hole 1 needs at least three points"):
+        Obstacle(
+            name="Broken atoll",
+            kind="shoal",
+            ring=((48.50, -122.90), (48.50, -122.86), (48.53, -122.86), (48.53, -122.90)),
+            holes=(((48.51, -122.89), (48.51, -122.87)),),
+        )
+
+
 def test_a_route_clear_of_every_polygon_has_no_obstacle_finding() -> None:
     """Open water, south of all three shapes: nothing to report."""
     validation = _check([(48.45, -122.90), (48.46, -122.90)])

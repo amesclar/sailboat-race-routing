@@ -43,12 +43,15 @@ is a recording of it, not a chart, and the answer every finding carries names th
 - A NOAA depth area whose shallow value (`DRVAL1`) is under 5 m is a **shoal**; a restricted area
   (`RESARE`) is **restricted**. Deeper water and every other S-57 object are not obstacles.
 
+## Holes and second parts
+
+A depth area with islands cut out of it is kept as it was charted (SCRUM-956): the feature's first
+ring is the area and every other ring is a hole, which the check reads as water. A `MultiPolygon`
+becomes one obstacle per part, named `part 1`, `part 2` and so on. A ring too short to enclose an
+area, or one that is not wholly inside its own ring, is refused by name.
+
 ## What is deliberately not here
 
-- **Areas with a hole or a second part.** The check tests one ring per polygon, so a depth area with
-  islands cut out of it, or a restricted area drawn as a hatch over the whole bay, is not recorded:
-  testing its outer ring would call water inside the hole blocked. The recording keeps single-ring
-  polygons only, and `app/chart_data.py` refuses a multi-ring feature by name if one appears.
 - **Point seamarks.** A rock charted as a point has no area to test, and a made-up radius would be
   a hazard the chart never stated.
 - **Anything outside the two boxes.** This is one venue, not a chart pack.
