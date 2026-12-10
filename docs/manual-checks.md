@@ -1091,6 +1091,31 @@ Open **Route planning** on a boat that holds two polar sets.
 4. **The import still confirms.** A certificate downloaded from ORC, imported with **Import a table**,
    asks for the grid, the confidence and the source before it is used. ✅ / ❌
 
+## SCRUM-937 — one Plan the route control
+
+Open **Route planning** on a fresh page, before a race, a course or a boat is chosen.
+
+1. **Nothing to press.** No **Plan the route** anywhere on the page: not in the bar, not in the
+   drawer. No **Check** control either, because there is no course to check. A fresh page plans
+   nothing.
+2. **Each missing piece is named, and where it is chosen.** Save a race with no marks: the bar names
+   **Available courses** as the piece to fill. Choose a boat with no polar set: its line names **Boat
+   and polar**. Clear the start time: its line names **Start**. Each line goes the moment its piece
+   is set.
+3. **One control once the three are set.** With a course of two marks or more, a boat with a polar
+   and a start time, exactly one control appears at the bar's right: **Plan the route**. Nothing else
+   on the page plans, and the ticks all carry a tick mark.
+4. **The check is the first press.** Draw a course that crosses land and press **Plan the route**: no
+   plan is posted and the results drawer does not open. The Route check lists the blocking finding
+   with its mark and reason, that row is selected, and the chart flies to the mark it names.
+5. **A clean check plans.** Fix the mark, then press **Plan the route** again: the check runs, the
+   plan posts, and the drawer opens with the schedule.
+6. **Check the route stays the re-check.** With a plan on screen, the drawer's **Check the route**
+   still checks the marks on screen. It never plans a leg.
+
+Steps 1 to 3 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's move to the mark is a
+browser fact only a person sees.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
@@ -1100,9 +1125,10 @@ Open **Route planning** on a boat that holds two polar sets.
   changed.
 - Plan, then the schedule appears; the GPX and the CSV export name the same marks in the same order,
   and the GPX description carries the shorter notice.
-- Choose a boat whose polar list cannot be read: the error names it, and **Plan the leg** says a polar
-  set is needed. Nothing is stuck behind a disabled button (SCRUM-878). A plan call that never
-  answers gives up inside a minute and says so rather than leaving the panel waiting for ever.
+- Choose a boat whose polar list cannot be read: the error names it, and the bar says a polar set is
+  needed in **Boat and polar**. Nothing is stuck behind a disabled button, because there is no plan
+  control until the three are set (SCRUM-878, SCRUM-937). A plan call that never answers gives up
+  inside a minute and says so rather than leaving the panel waiting for ever.
 - Set the start to the current hour and press **Get wind and current**: the values arrive, and the
   provenance line says the window starts at the next whole hour (SCRUM-858). A start time that is
   wholly in the past still asks the archive, with no note.
