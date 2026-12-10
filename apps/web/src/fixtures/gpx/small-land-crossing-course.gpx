@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Invented for SCRUM-926">
+  <metadata>
+    <name>Small course across land, Round Whidbey water</name>
+    <desc>NOT a real recording and not a real race. Written for SCRUM-926 from the water the 2026 Round Whidbey course is sailed on. Five marks over 4.3 nm, with the leg from West mark to East mark drawn straight across an island, so the route check names land on that leg and the router has to go round. The other chords are in clear water. No rounding side is stated, because a GPX states none.</desc>
+  </metadata>
+  <rte>
+    <name>Small course across land</name>
+    <rtept lat="48.150000" lon="-122.800000">
+      <name>Start</name>
+    </rtept>
+    <rtept lat="48.150000" lon="-122.790000">
+      <name>West mark</name>
+    </rtept>
+    <rtept lat="48.150000" lon="-122.745000">
+      <name>East mark</name>
+      <desc>the leg before this one crosses land</desc>
+    </rtept>
+    <rtept lat="48.160000" lon="-122.735000">
+      <name>North mark</name>
+    </rtept>
+    <rtept lat="48.160000" lon="-122.770000">
+      <name>Finish</name>
+    </rtept>
+  </rte>
+</gpx>

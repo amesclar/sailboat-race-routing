@@ -1,4 +1,4 @@
-// The GPX import, measured against the eight committed fixtures and the refusals the contract names.
+// The GPX import, measured against the ten committed fixtures and the refusals the contract names.
 //
 // The fixtures are imported verbatim (`?raw`), so a test parses exactly the bytes whose checksums
 // are recorded in apps/web/src/fixtures/gpx/README.md.
@@ -10,6 +10,8 @@ import marksOnly from "./fixtures/gpx/marks-only-wpt.gpx?raw";
 import plannerExport from "./fixtures/gpx/planner-export-sample-course.gpx?raw";
 import plotterTrack from "./fixtures/gpx/plotter-track-multi-segment.gpx?raw";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
+import smallClean from "./fixtures/gpx/small-clean-course.gpx?raw";
+import smallLand from "./fixtures/gpx/small-land-crossing-course.gpx?raw";
 import smallRounding from "./fixtures/gpx/small-rounding-course.gpx?raw";
 
 import { GpxImportError, MAX_GPX_BYTES, MAX_IMPORT_MARKS, parseCourseGpx } from "./gpx";
@@ -24,6 +26,8 @@ const FIXTURES = {
   "marks-only-wpt.gpx": marksOnly,
   "empty-track.gpx": emptyTrack,
   "small-rounding-course.gpx": smallRounding,
+  "small-clean-course.gpx": smallClean,
+  "small-land-crossing-course.gpx": smallLand,
 };
 
 function fixture(name: keyof typeof FIXTURES): string {
@@ -51,6 +55,32 @@ function refusal(text: string): string {
   }
   throw new Error("the import accepted a file that should have been refused");
 }
+
+describe("the two small courses for a manual round (SCRUM-926)", () => {
+  it("reads the clean course as five named marks with no rounding side", () => {
+    const imported = parseCourseGpx(fixture("small-clean-course.gpx"));
+
+    expect(imported.shape).toBe("route");
+    expect(imported.waypoints).toHaveLength(5);
+    expect(imported.waypoints.map((mark) => mark.name)).toEqual([
+      "Start",
+      "North mark",
+      "East mark",
+      "South mark",
+      "Finish",
+    ]);
+    expect(imported.waypoints.every((mark) => mark.rounding === undefined)).toBe(true);
+    expect(imported.summary).toBe("Read 5 marks from the route.");
+  });
+
+  it("reads the course across land as five named marks, with the note the import keeps", () => {
+    const imported = parseCourseGpx(fixture("small-land-crossing-course.gpx"));
+
+    expect(imported.waypoints).toHaveLength(5);
+    expect(imported.waypoints[2]?.name).toBe("East mark");
+    expect(imported.waypoints[2]?.note).toBe("the leg before this one crosses land");
+  });
+});
 
 describe("the short course for the check (SCRUM-916)", () => {
   it("reads six named marks over 4.79 nm of recorded San Francisco Bay water", () => {

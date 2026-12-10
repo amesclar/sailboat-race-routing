@@ -808,6 +808,16 @@ Open the page on a cold load, then open Route planning with a saved race.
    whose fastest speed covers less than 0.1 NM in that step is a 422 that says the step is shorter
    than the grid and names the shortest step the grid can record.
 
+## SCRUM-926 — two small courses for a round
+
+Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's marks.
+
+1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
+   runs the check, it passes, and the schedule appears.
+2. **A course across land fails.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm). The
+   check names land on the leg between West mark and East mark, no schedule is drawn, and the routed
+   plan (when it runs) goes round the island.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

@@ -16,6 +16,8 @@ competitors. The decision they support is [docs/gpx-import.md](../../../../../do
 | `marks-only-wpt.gpx` | **Invented** for SCRUM-747, modelled on the shape a NOR mark list takes when only the marks are exported. Not a recording of any race. | Waypoints and nothing else, with the rounding instructions in `<cmt>` and one in `<desc>`. |
 | `empty-track.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A well-formed GPX with no course in it, which is what a device writes when the log never started. |
 | `small-rounding-course.gpx` | **Invented** for SCRUM-916. Not a recording of any race. | Six marks over 4.79 nm in San Francisco Bay water the depth grid records, with the second leg drawn straight across Alcatraz and a charted shoal, so the straight chords and the routed line can be compared in one sitting. The file states no rounding side, because a GPX states none. |
+| `small-clean-course.gpx` | **Invented** for SCRUM-926 from the water the 2026 Round Whidbey course is sailed on. Not a recording of any race. | Five marks over 3.4 nm west of the north end of Whidbey, with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs. A course the route check passes, for testing in seconds. |
+| `small-land-crossing-course.gpx` | **Invented** for SCRUM-926 from the same water. Not a recording of any race. | Five marks over 4.3 nm, with the leg from West mark to East mark drawn straight across an island, so the route check names land on one leg and the router has to go round. |
 
 The crew's own file and this repository's own output are real. The two Round the County courses are
 built from tables the owner supplied, so they are neither exports nor an organiser's published
@@ -35,6 +37,8 @@ beyond that is claimed for any of them.
 | `marks-only-wpt.gpx` | `46145aced0caebeebb35ffc4c2d8af184e2070ef81ca1139c101b59130c3093c` |
 | `empty-track.gpx` | `da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb` |
 | `small-rounding-course.gpx` | `2fdc0af9b580a0a63020f1ee18d659b52315e7d58f52b6b1620f0b31fbe32bb2` |
+| `small-clean-course.gpx` | `d1c955ea8ae3d58440d9f712a75b6e44ec49babbe66f27424e3a59b57acf7cb7` |
+| `small-land-crossing-course.gpx` | `501a008547e4c91f946000e7d23392a064d632d47741403ff39a423998df951c` |
 
 Check them from the repository root with:
 
@@ -48,6 +52,8 @@ ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95  plotter-track-
 46145aced0caebeebb35ffc4c2d8af184e2070ef81ca1139c101b59130c3093c  marks-only-wpt.gpx
 da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb  empty-track.gpx
 2fdc0af9b580a0a63020f1ee18d659b52315e7d58f52b6b1620f0b31fbe32bb2  small-rounding-course.gpx
+d1c955ea8ae3d58440d9f712a75b6e44ec49babbe66f27424e3a59b57acf7cb7  small-clean-course.gpx
+501a008547e4c91f946000e7d23392a064d632d47741403ff39a423998df951c  small-land-crossing-course.gpx
 SUMS
 ```
 
@@ -66,3 +72,5 @@ waypoints, then track; consecutive points within 3 m collapsed).
 | `marks-only-wpt.gpx` | `<wpt>` | 5 | 5 | 3 |
 | `empty-track.gpx` | none | 0 | 0 | 0 |
 | `small-rounding-course.gpx` | `<rte>` | 6 | 6 | 4 |
+| `small-clean-course.gpx` | `<rte>` | 5 | 5 | 0 |
+| `small-land-crossing-course.gpx` | `<rte>` | 5 | 5 | 1 |
