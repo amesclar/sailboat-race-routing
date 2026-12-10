@@ -483,7 +483,7 @@ def test_a_forecast_request_cannot_start_in_the_past() -> None:
 
 
 def test_the_offline_recording_refuses_a_window_it_does_not_cover() -> None:
-    with pytest.raises(ConditionsError, match="offline recording has no wind"):
+    with pytest.raises(ConditionsError, match="offline recording covers"):
         _service().report(
             48.53,
             -122.95,
@@ -493,8 +493,23 @@ def test_the_offline_recording_refuses_a_window_it_does_not_cover() -> None:
 
 
 def test_the_offline_recording_refuses_a_place_it_does_not_cover() -> None:
-    with pytest.raises(ConditionsError, match="offline recording has no wind"):
+    with pytest.raises(ConditionsError, match="offline recording covers"):
         _service().report(43.0, -70.0, START, END)
+
+
+def test_the_recording_refusal_names_its_days_once_for_both_models() -> None:
+    """A stack on recordings says what it holds, once, not the index per model (SCRUM-910)."""
+    with pytest.raises(ConditionsError) as refused:
+        _service().report(
+            48.53,
+            -122.95,
+            datetime(2026, 12, 9, 14, tzinfo=UTC),
+            datetime(2026, 12, 9, 20, tzinfo=UTC),
+        )
+    message = str(refused.value)
+    assert message.startswith("the offline recording covers 2026-11-07–2026-11-08 only")
+    assert "2026-12-09 14:00–2026-12-09 20:00 UTC" in message
+    assert message.count("2026-11-07–2026-11-08") == 1
 
 
 def test_the_recording_index_is_read_or_refused(tmp_path: Path) -> None:
@@ -721,7 +736,7 @@ def test_a_spent_quota_is_a_503_naming_its_reset(reset: datetime | None) -> None
 def test_a_near_future_window_goes_to_the_forecast_source() -> None:
     """Auto mode chooses the forecast for a future window; offline that is a named refusal."""
     start = AFTER + timedelta(days=1)
-    with pytest.raises(ConditionsError, match="offline recording has no wind"):
+    with pytest.raises(ConditionsError, match="offline recording covers"):
         _service(now=AFTER).report(48.53, -122.95, start, start + timedelta(hours=6))
 
 

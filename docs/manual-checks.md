@@ -828,6 +828,15 @@ Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's 
 3. **The start card names the model.** `Wind, current and waves are read at the start and at each
    point along the route — automatic model, HRRR then GFS.`
 
+## SCRUM-910 — the panel names the coverage, not the models
+
+1. **A stack on recordings says what it holds.** With `CONDITIONS_RECORDINGS` set, ask for an hour
+   outside the recorded days. The alert is one sentence — `the offline recording covers
+   2026-11-07–2026-11-08 only, and has no wind for …` — and names the window it was asked for. It no
+   longer repeats the whole recording index twice, once per model.
+2. **A stack on the live sources still names its refusal.** With no recordings set, an hour no model
+   can serve gives `no wind source answered:` and the reason from each model.
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
