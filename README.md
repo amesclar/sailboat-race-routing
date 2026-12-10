@@ -45,7 +45,9 @@ live in epic
   mode and age — archived for a past race, forecast for a near one, refused beyond the forecast
   window — with the tide and the reference-only waves shown beside the track, the plan walking
   wind and current leg by leg, and a Weather glyphs toggle on the chart that draws each leg's
-  sampled wind and current — **delivered**.
+  sampled wind and current — **delivered**. The top bar's one **Overlay** control chooses wind,
+  current or waves and keeps the choice across a reload; the chart does not draw those layers yet,
+  and the control says so (SCRUM-709).
 - **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**; excluding
   land and restricted areas is not (SCRUM-605 holds the check, not yet the steering).
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its

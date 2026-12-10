@@ -392,9 +392,9 @@ and a 0.25° wave cell is not a sea state.
 ## The chart shell
 
 The page is one full-bleed MapLibre chart with the chrome floating over it (SCRUM-707): a top bar
-carrying the brand, the copied version badge, a location search, the weather-layer toggle and the model
-selector; a time bar of forecast steps along the bottom; and a right-hand drawer holding the
-results — the schedule, its warnings and the exports.
+carrying the brand, the copied version badge, a location search, the weather overlay control, the
+model selector and the chart's own base and overlays; a time bar of forecast steps along the bottom;
+and a right-hand drawer holding the results — the schedule, its warnings and the exports.
 
 **The chart carries its own map controls** (SCRUM-735). A zoom group in wind-map's shape — `+`, the
 live level and `−` — sits on the chart's right edge above the credit, and a compass appears above it
@@ -408,10 +408,16 @@ wind, current and waves, and chooses from there — **Route planning** opens the
 set up, **Panels** opens the results drawer. Both are `inert` while closed, so a keyboard cannot
 reach a surface nobody can see, and each has its own close control. The two are never open together.
 
-**The search, the layer toggle and the model selector are still placeholders.** Each renders
-disabled and names the ticket that wires it — SCRUM-737 for the place search, SCRUM-709 for the one
-overlay control, SCRUM-842 for the model — rather than a ticket that is already done. The forecast
-steps are live (SCRUM-738): each one names its hour in the bar and asks the readout for that hour.
+**The top bar mirrors wind-map's** (SCRUM-709): the weather layers are one overlay control, not a
+Wind/Currents pair. `weatherLayer.ts` holds the three layers, the choice kept in `localStorage` under
+`sailboat-race-routing.weather-overlay`, and the words that say a layer is not drawn yet — one line,
+read from `aria-describedby` and shown as a tooltip, naming SCRUM-693 for the series and SCRUM-697
+for its glyphs. The control is the page's only weather-layer switch.
+
+**The search and the model selector are still placeholders.** Each renders disabled and names the
+ticket that wires it — SCRUM-737 for the place search, SCRUM-842 for the model — rather than a ticket
+that is already done. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
+asks the readout for that hour.
 The glyphs a map key would describe are SCRUM-697, so the shell carries no key at all rather than
 inventing a scale. A phone gets one notice instead of the planner: a viewport under 768 px
 (`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or

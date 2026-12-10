@@ -931,6 +931,22 @@ Measured on 2026-12-10 from the laptop, over a course box at Round Whidbey's wat
 built in 8.6 s over 78 × 84 = 6,552 cells. The page's promise is 1 to 3 minutes; a job that runs
 longer names its stage instead of counting down.
 
+## SCRUM-709 — one overlay control in the top bar
+
+Start the stack, open the page and look at the top bar.
+
+1. **No Wind/Currents pair.** The bar beside the location search holds one control labelled
+   **Overlay**, with Wind, Current and Waves in its list. There is no Wind button and no Currents
+   button anywhere. ✅ / ❌
+2. **The choice is marked.** Wind is the value on a fresh browser. Choose Current: the control shows
+   Current, and nothing on the chart claims to draw it. ✅ / ❌
+3. **A reload keeps it.** Reload the page: the control still shows Current. ✅ / ❌
+4. **The reason is read, not only hovered.** The line the control points at (`aria-describedby`) says
+   the chart does not draw that layer yet and names SCRUM-693 and SCRUM-697. A screen reader reads it
+   with the control; hovering the control shows the same sentence as a tooltip. ✅ / ❌
+5. **The rest of the bar is unchanged.** The title, the build stamp, **Route planning**, **Panels** and
+   the gear are in their old order, and the stamp still opens feedback where the endpoint can file. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

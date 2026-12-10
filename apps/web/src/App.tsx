@@ -14,6 +14,13 @@ import {
   DEFAULT_OVERLAYS,
 } from "./chartSources";
 import { type Settings, loadSettings, saveSettings } from "./settings";
+import {
+  WEATHER_LAYERS,
+  type WeatherLayerId,
+  loadWeatherLayer,
+  saveWeatherLayer,
+  weatherLayerOf,
+} from "./weatherLayer";
 import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
 import { probeFeedback } from "./vendor/feedback/api.ts";
@@ -26,9 +33,8 @@ import { isPhoneViewport, watchPhoneViewport } from "./viewport";
  * The forecast steps are wired (SCRUM-738); these three are still somebody else's work.
  */
 const SEARCH_NOT_WIRED = "Place search arrives with SCRUM-737";
-const LAYERS_NOT_WIRED = "One overlay control for wind, current and waves arrives with SCRUM-709";
 const MODEL_NOT_WIRED =
-  "The chart's one overlay control arrives with SCRUM-709; a plan's model is chosen on the Start card";
+  "The bar's weather layer is the one switch for the chart; a plan's model is chosen on the Start card";
 
 /**
  * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
@@ -121,6 +127,10 @@ export default function App() {
   // seamarks over it, and the picker offers the rest of the table.
   const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
   const [overlays, setOverlays] = useState<readonly ChartOverlayId[]>(DEFAULT_OVERLAYS);
+  // The one weather layer the chart shows (SCRUM-709): chosen here and kept across a reload, so the
+  // bar has one overlay control instead of a Wind/Currents pair.
+  const [weatherLayer, setWeatherLayer] = useState<WeatherLayerId>(loadWeatherLayer);
+  const layer = weatherLayerOf(weatherLayer);
   // The time bar's step (SCRUM-738): the hour the chart and its readout are asked about. The clock
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
@@ -286,25 +296,35 @@ export default function App() {
           title={SEARCH_NOT_WIRED}
           disabled
         />
-        <div className="flex gap-1" role="group" aria-label="Weather layer">
-          <button
-            type="button"
-            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink aria-pressed:border-accent aria-pressed:text-accent disabled:cursor-default disabled:opacity-55"
-            aria-pressed="true"
-            title={LAYERS_NOT_WIRED}
-            disabled
-          >
-            Wind
-          </button>
-          <button
-            type="button"
-            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink aria-pressed:border-accent aria-pressed:text-accent disabled:cursor-default disabled:opacity-55"
-            aria-pressed="false"
-            title={LAYERS_NOT_WIRED}
-            disabled
-          >
-            Currents
-          </button>
+        {/* One overlay control, in the place wind-map gives its layers (SCRUM-709). The active
+            layer is the select's value, and the line under it says what is not wired yet: a
+            screen reader reads that line from `aria-describedby`, not only a hover title. */}
+        <div className="flex items-center gap-[0.4rem]" role="group" aria-label="Weather layer">
+          <label className="flex items-center gap-[0.4rem] text-[0.75rem] text-muted">
+            Overlay
+            <select
+              className="rounded-[0.4rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+              aria-label="Weather overlay"
+              aria-describedby="weather-overlay-note"
+              title={layer.notWired}
+              data-testid="weather-overlay"
+              value={weatherLayer}
+              onChange={(event) => {
+                const next = event.target.value as WeatherLayerId;
+                setWeatherLayer(next);
+                saveWeatherLayer(next);
+              }}
+            >
+              {WEATHER_LAYERS.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p id="weather-overlay-note" className="sr-only" data-testid="weather-overlay-note">
+            {layer.notWired}
+          </p>
         </div>
         <label className="flex items-center gap-[0.4rem] text-[0.75rem] text-muted">
           Model
