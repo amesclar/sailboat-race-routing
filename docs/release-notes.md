@@ -4,6 +4,50 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.1
+
+Built from `develop` as `0.2.1-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.0. It carries the saved-polar work: two class
+baselines that seed from the boat's hull, the note that says where a table came from, and a link to
+ORC for a crew that holds a certificate.
+
+## Features
+
+- A boat reads as its hull and then its name — `J/120 - Margaret II` (SCRUM-676).
+- A boat's polar sets are rows, one per set, each naming its confidence and its source; **Add polar**
+  opens the import and **Cancel** closes it (SCRUM-674).
+- Two class baselines ship as data: the Olson 25 and the San Juan 24. A boat whose Class matches one
+  seeds that table, and another hull is refused with a sentence rather than given numbers that are
+  not its own (SCRUM-938, SCRUM-939).
+- A small **i** beside **Boat polar** says the saved data are estimates, points at ORC Sailor Services
+  for a certified table, and says PHRF has no certified source (SCRUM-941).
+- **Find at ORC** beside **Import a table** opens Sailor Services and names the hull and the boat to
+  search (SCRUM-935).
+- The top bar's place search asks the saved library as the crew types, and a pick flies the chart to
+  the place (SCRUM-737).
+- **Locate me** asks the browser for one fix; a refusal says why in a notice that stays dismissed
+  (SCRUM-739).
+- The top bar names **Feedback** in words (SCRUM-863).
+- The conditions readout draws a wind barb and a current chevron, and **Settings** has a **Bearings**
+  group that sets how a direction reads (SCRUM-874).
+- One **Plan the route** control starts the check and the plan, and it is absent until the course, the
+  boat and the start are set (SCRUM-937).
+
+## Fixes
+
+- The chart's refusal lines name what the chart draws, not a finished ticket (SCRUM-740).
+- The drawer's toggle and its close name the plan that is kept (SCRUM-873).
+- The settings dialog closes from inside it, beside Escape and the backdrop (SCRUM-679).
+- The local stack can plan for today, and a conditions window that spans now is answered in two
+  halves (SCRUM-932, SCRUM-924).
+
+## Rules
+
+- ADR 0001 says the geometry is planar, and ADR 0002 records the hosting exchange (SCRUM-684,
+  SCRUM-666).
+
 ## 0.2.0
 
 Built from `develop` as `0.2.0-<sha>`. Not released yet: the release that tags it adds the date and the
