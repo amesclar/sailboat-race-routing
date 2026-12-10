@@ -389,6 +389,26 @@ def test_build_stamp_says_unknown_when_the_gitdir_is_missing(
     assert version.build_stamp().endswith("-unknown")
 
 
+def test_build_sha_falls_back_to_the_builds_own_sha_when_the_gitdir_is_out_of_reach(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A container mounts a worktree whose gitdir is on the host: the build names its own sha."""
+    checkout = tmp_path / "worktree"
+    checkout.mkdir()
+    _linked_worktree(
+        checkout,
+        tmp_path / "main.git" / "worktrees" / "one",
+        ref="refs/heads/develop",
+        sha="abcdef1234567890\n",
+        pointer="gitdir: /nonexistent/worktrees/one\n",
+    )
+    monkeypatch.setenv("APP_BUILD_SHA", "d85e958")
+    monkeypatch.setattr(version, "_git", lambda *arguments: None)
+    monkeypatch.setattr(version, "repo_root", lambda start=None: checkout)
+    monkeypatch.setattr(version, "VERSION_FILE", checkout / "VERSION")
+    assert version.build_stamp() == "1.2.3-d85e958"
+
+
 def test_build_stamp_stops_after_one_gitfile_hop(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

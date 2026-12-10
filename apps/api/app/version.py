@@ -93,17 +93,25 @@ def _git(*arguments: str) -> str | None:
 
 
 def build_sha() -> str:
-    """Return the short commit this code came from: git, then the repository's own ref files.
+    """Return the short commit this code came from: git, the ref files, then the build's own sha.
 
-    The second half matters in a container: the development overlay mounts `.git` read-only and
+    The second try matters in a container: the development overlay mounts `.git` read-only and
     carries no git CLI, so asking the binary alone answered `unknown` for a repository that was
-    right there (SCRUM-713). An image has no repository at all and names its commit in
-    `APP_BUILD_SHA`.
+    right there (SCRUM-713). A mounted worktree goes one step further: its `.git` file names a
+    gitdir on the host, which is not in the container, so the build's `APP_BUILD_SHA` answers
+    instead of `unknown` (SCRUM-733). An image has no repository at all and names its commit the
+    same way.
     """
+    supplied = os.environ.get("APP_BUILD_SHA", "").strip()
     root = repo_root()
     if root is not None:
-        return _git("rev-parse", "--short", "HEAD") or _sha_from_git_files(root) or UNKNOWN_SHA
-    return os.environ.get("APP_BUILD_SHA", "").strip() or UNKNOWN_SHA
+        return (
+            _git("rev-parse", "--short", "HEAD")
+            or _sha_from_git_files(root)
+            or supplied
+            or UNKNOWN_SHA
+        )
+    return supplied or UNKNOWN_SHA
 
 
 def _short(sha: str | None) -> str | None:
