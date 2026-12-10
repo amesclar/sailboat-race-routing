@@ -947,6 +947,21 @@ Start the stack, open the page and look at the top bar.
 5. **The rest of the bar is unchanged.** The title, the build stamp, **Route planning**, **Panels** and
    the gear are in their old order, and the stamp still opens feedback where the endpoint can file. ✅ / ❌
 
+## SCRUM-840 — the plan's sail changes are marked on the chart
+
+Plan a course whose legs change sail (a plan that starts on one headsail and changes to another).
+
+1. **The chips are on the chart.** Each change draws a white chip with a dark edge, `▾`, the sail's
+   name and the minutes from the start, at the point the leg starts. ✅ / ❌
+2. **The words match the sheet.** Print the plan: the sheet's chips name the same sails in the same
+   order, and the schedule's legs name the same sail at each change. ✅ / ❌
+3. **The toggle clears them.** Untick **Sail changes** beside **Weather glyphs**: the chips go, the
+   course and the track line stay. Tick it again: they return. ✅ / ❌
+4. **No plan, no control.** Clear the plan: the chips and the tick box both go, because there is no
+   change to show. ✅ / ❌
+5. **A hover and a screen reader say the same.** Hover a chip: it names the sail, the minutes from the
+   start and the mark. A screen reader reads the same sentence for the chip. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.

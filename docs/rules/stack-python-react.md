@@ -425,6 +425,11 @@ laptop", and no phone layout is built for the page. The chrome is dark. SCRUM-70
 setup and the drawer the results, so the drawer is no longer temporary — what it carries is the
 schedule, its warnings and the three exports.
 
+**The chart marks the plan's sail changes** (SCRUM-840). A chip at each change, drawn where the leg
+starts and naming the sail and the minutes from the plan's start, in the print chip's own shape
+(`sailMarkers.ts`); **Sail changes** is a tick box beside **Weather glyphs**, on by default and
+offered only while the plan names a change, and both go when the plan is cleared.
+
 **The chart reads the conditions without a plan** (SCRUM-738). `ChartReadout` floats over the chart
 with the wind, the current, the waves and the tide for the place and hour on screen — the start mark
 once a course is drawn, the chart's centre while none is — each with its source, mode and age, and
