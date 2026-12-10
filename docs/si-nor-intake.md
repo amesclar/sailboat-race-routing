@@ -312,6 +312,8 @@ names, order, roundings and quotes, with the positions the crew must place.
   and the server-side rule that every documented mark is placed or declared unplaceable.
 - **SCRUM-611** added the capped API path, so a crew whose server holds a key reads the PDFs in the
   page and the paste-in stays the fallback — for a scan, and for the month the token cap is spent.
+  [paid-extraction.md](paid-extraction.md) is the operator page for its settings, its caps and its
+  refusals.
 - **SCRUM-601** is unblocked by SCRUM-619: the router needs every mark placed, and a named-only
   document had no other way to get there.
 - **SCRUM-607** uses the first imported race as a validation fixture, once its documents are in hand.
