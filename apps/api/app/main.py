@@ -29,6 +29,7 @@ from app.extract_api import router as extraction_router
 from app.limits import PlanLimiter, TileLimiter, WorkLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
+from app.upgrade import add_missing_columns
 from app.validation_api import router as validation_router
 from app.weather import (
     CachedSource,
@@ -87,6 +88,9 @@ def create_app(
 
     engine = build_engine(url or database_url())
     Base.metadata.create_all(engine)
+    # A database from the build before the boat's `type` gets the column and its default here, so
+    # a volume that outlives a deploy keeps its boats (SCRUM-676).
+    add_missing_columns(engine)
     application.state.session_factory = build_session_factory(engine)
     # A recording makes the stack offline and reproducible; without one the service fetches live.
     cache_path = (

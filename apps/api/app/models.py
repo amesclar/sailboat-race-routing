@@ -46,6 +46,11 @@ class Base(DeclarativeBase):
     """The declarative base every table hangs from."""
 
 
+# The hull a boat is, when nobody says otherwise: the class the polar and the dimensions are for
+# (SCRUM-676). Stored with the boat so the list can read `J/120 - Margaret II`.
+DEFAULT_BOAT_TYPE = "J/120"
+
+
 class BoatProfile(Base):
     """One boat: its dimensions, its sail inventory and the polar sets measured for it."""
 
@@ -53,6 +58,7 @@ class BoatProfile(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
+    type: Mapped[str] = mapped_column(String(40), default=DEFAULT_BOAT_TYPE)
     loa_m: Mapped[float | None] = mapped_column(Float, default=None)
     beam_m: Mapped[float | None] = mapped_column(Float, default=None)
     draft_m: Mapped[float | None] = mapped_column(Float, default=None)
@@ -71,12 +77,13 @@ class BoatProfile(Base):
         cls,
         name: str,
         *,
+        boat_type: str = DEFAULT_BOAT_TYPE,
         loa_m: float | None = None,
         beam_m: float | None = None,
         draft_m: float | None = None,
     ) -> BoatProfile:
         """A new profile starts with the default sail inventory, which the crew may edit."""
-        profile = cls(name=name, loa_m=loa_m, beam_m=beam_m, draft_m=draft_m)
+        profile = cls(name=name, type=boat_type, loa_m=loa_m, beam_m=beam_m, draft_m=draft_m)
         profile.sails = [
             Sail(name=sail, position=index) for index, sail in enumerate(SAIL_DEFAULTS)
         ]

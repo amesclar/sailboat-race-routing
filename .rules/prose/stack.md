@@ -427,7 +427,10 @@ the form beside the list, and choosing another boat starts a fresh polar set and
 because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
 panel, one per set with its name, its confidence and its source (`PolarView.tsx`, SCRUM-674); a row
 selects the set the chart and the plan read, **Add polar** opens the import form and **Cancel**
-closes it, and a boat with no set starts with the form open.
+closes it, and a boat with no set starts with the form open. A boat reads as its hull and then its
+name — `J/120 - Margaret II` (`boats.ts`) — and the class boat leads the list by its hull, not by
+its name; the form seeds the class hull, and a boat stored before the column existed reads as the
+class boat, because `app/upgrade.py` adds the column with that default when the API starts.
 
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence

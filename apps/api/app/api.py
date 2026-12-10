@@ -210,6 +210,7 @@ def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
     """Create a boat; its inventory starts from the default sails."""
     boat = BoatProfile.create(
         payload.name,
+        boat_type=payload.type,
         loa_m=payload.loa_m,
         beam_m=payload.beam_m,
         draft_m=payload.draft_m,

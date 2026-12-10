@@ -506,7 +506,7 @@ describe("RunPage", () => {
 
     const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
     fireEvent.change(screen.getByTestId("boat-filter"), { target: { value: "marg" } });
-    expect([...select.options].map((option) => option.text)).toEqual(["Margaret II"]);
+    expect([...select.options].map((option) => option.text)).toEqual(["J/120 - Margaret II"]);
 
     fireEvent.keyDown(screen.getByTestId("boat-filter"), { key: "Enter" });
 
@@ -718,7 +718,10 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual(["J/120", "Margaret II"]);
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "J/120 - J/120",
+      "J/120 - Margaret II",
+    ]);
     expect(select.value).toBe("1");
 
     fireEvent.change(select, { target: { value: "2" } });
@@ -773,8 +776,16 @@ describe("RunPage", () => {
 
     await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
     const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual(["J/120", "J/111"]);
+    // Both are the class hull, so the names order them: J/111, then the class boat's own name.
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "J/120 - J/111",
+      "J/120 - J/120",
+    ]);
     expect(select.value).toBe("9");
+    // The form says which hull it is saving, so the label has one to read (SCRUM-676).
+    expect(
+      (posted.find((call) => call.url === "/api/v1/boats")?.body as { type?: string }).type,
+    ).toBe("J/120");
     expect(screen.queryByTestId("create-boat-run")).toBeNull();
   });
 

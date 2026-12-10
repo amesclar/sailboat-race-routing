@@ -39,6 +39,8 @@ class BoatIn(BaseModel):
     """A boat to create; its inventory starts from the default sails."""
 
     name: str = Field(min_length=1, max_length=120)
+    # The hull, so the list can read `J/120 - Margaret II` (SCRUM-676). Left out, it is the class.
+    type: str = Field(default="J/120", min_length=1, max_length=40)
     loa_m: float | None = None
     beam_m: float | None = None
     draft_m: float | None = None
@@ -48,6 +50,7 @@ class BoatPatch(BaseModel):
     """The fields a boat edit may change; anything left out is untouched."""
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
+    type: str | None = Field(default=None, min_length=1, max_length=40)
     loa_m: float | None = None
     beam_m: float | None = None
     draft_m: float | None = None
@@ -60,6 +63,7 @@ class BoatOut(BaseModel):
 
     id: int
     name: str
+    type: str
     loa_m: float | None
     beam_m: float | None
     draft_m: float | None

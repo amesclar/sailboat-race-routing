@@ -1012,6 +1012,16 @@ Open **Route planning** on a boat that holds two polar sets.
 5. **An import lands selected.** Import a CSV from **Import a table** (the button beside the boat):
    the form opens if it was closed, the new set is added as a row, and it is the chosen one. ✅ / ❌
 
+## SCRUM-676 — the boat reads as `<type> - <name>`
+
+1. **The list names the hull.** The boat list reads `J/120 - <name>` for the class boat, and the
+   class boat is first. ✅ / ❌
+2. **The form has a class.** **Add boat** offers a **Class** select seeded with `J/120`; saving a boat
+   named Margaret II puts `J/120 - Margaret II` in the list and selects it. ✅ / ❌
+3. **An older database keeps its boats.** On a stack whose volume holds a database from before this
+   change, the page still lists the boats it had, each reading `J/120 - <name>`, and nothing says a
+   column is missing. ✅ / ❌
+
 ## The standing pass, before a release cut
 
 - Cold load with no course: the chart draws at its default view, with no error toast.
