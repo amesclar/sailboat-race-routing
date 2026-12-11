@@ -560,7 +560,10 @@ describe("App", () => {
     expect(within(dialog).getByText(/click the water to add a mark/i)).toBeInTheDocument();
     // The course comes first (SCRUM-767): with no boat and no race, the import is still there.
     expect(within(dialog).getByLabelText(/import a GPX course/i)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: /start from this course/i })).toBeInTheDocument();
+    // The row is how a course is chosen, so no button repeats it (SCRUM-975).
+    expect(
+      within(dialog).queryByRole("button", { name: /start from this course/i }),
+    ).toBeNull();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();

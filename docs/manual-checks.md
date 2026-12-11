@@ -318,9 +318,9 @@ shows failing; a machine with no connection can still draw the course with the c
    centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
    panel returns to the hour it opened in. (SCRUM-893)
 3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
-   with its own fetch. Then open **Route planning**, press **Start from this course** (nothing stored
-   is selected, so it starts from the shipped sample), press **Done**: the place becomes the start
-   mark, and the coordinates are that mark's.
+   with its own fetch. Then open **Route planning**, press a course's row (or import one with
+   **Import a GPX course**), press **Done**: the place becomes the start mark, and the coordinates
+   are that mark's.
 4. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
    response for the hour in the title, and compare one row with it: the sample nearest that hour is
    the number shown, in the unit the settings name. The waves read `ref. only` and the tide names
@@ -571,8 +571,8 @@ of it: run it once at 1280×800 and once at 1772×1700.
    notice is the last thing in the scroll, directly above the bar, and it is not pinned.
 4. **The sentence stays with the button.** With the start time cleared, the line that says what is
    missing is in the bar under the ticks, not left behind in the scroll.
-5. **The hint.** Under **Start from this course** and **Import a GPX course**, one line: "Click the
-   water to add a mark." It no longer mentions clicking a mark to edit it.
+5. **The hint.** Under **Import a GPX course**, one line: "Click the water to add a mark." It no
+   longer mentions clicking a mark to edit it.
 
 What the eyes settle is the position of the bar and the scroll. That the bar is outside the scrolling
 body is covered by `apps/web/src/PlanningModal.test.tsx` and `apps/web/src/RunPage.test.tsx`.

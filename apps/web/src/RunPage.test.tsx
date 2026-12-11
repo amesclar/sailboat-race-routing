@@ -184,9 +184,29 @@ function ModalHarness() {
   );
 }
 
+/** Put the course that ships on the chart: the modal's own way to change it, a file (SCRUM-975). */
+async function drawSampleCourse() {
+  await screen.findByLabelText("Import a GPX course");
+  const marks = sampleCourse()
+    .map(
+      (mark) =>
+        `<wpt lat="${mark.latitude}" lon="${mark.longitude}"><name>${mark.name}</name></wpt>`,
+    )
+    .join("");
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">${marks}</gpx>`;
+  fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+    target: { files: [new File([gpx], "sample-course.gpx", { type: "application/gpx+xml" })] },
+  });
+  await waitFor(() =>
+    expect(screen.getByTestId("chart-course")).toHaveTextContent(
+      `${sampleCourse().length} marks on the chart`,
+    ),
+  );
+}
+
 /** Draw the three-mark course, then press the one button that checks the route and plans it. */
 async function drawAndPress() {
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
   fireEvent.click(await screen.findByRole("button", { name: /plan the route/i }));
 }
 
@@ -489,7 +509,7 @@ describe("RunPage", () => {
     // The start card names where the conditions come from (SCRUM-928).
     expect(screen.getByTestId("model-line")).toHaveTextContent(/HRRR then GFS/);
 
-    fireEvent.click(screen.getByTestId("start-course"));
+    await drawSampleCourse();
     // The bar is pinned outside the scrolling body (SCRUM-911), so Plan the route cannot scroll away.
     expect(within(screen.getByTestId("planning-bar")).getByTestId("plan-leg")).toBeInTheDocument();
     expect(within(screen.getByTestId("planning-body")).queryByTestId("plan-leg")).toBeNull();
@@ -537,7 +557,7 @@ describe("RunPage", () => {
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/at least two marks/i);
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/Choose the boat/i);
 
-    fireEvent.click(screen.getByTestId("start-course"));
+    await drawSampleCourse();
     expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
       /Choose the boat in Boat and polar/i,
@@ -715,7 +735,7 @@ describe("RunPage", () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("start-course"));
+    await drawSampleCourse();
     fireEvent.change(screen.getByLabelText(/sail-change margin/i), { target: { value: "7.5" } });
     fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
 
@@ -790,7 +810,7 @@ describe("RunPage", () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByTestId("start-course");
+    await screen.findByLabelText("Import a GPX course");
     expect(screen.queryByTestId("export-pdf")).not.toBeInTheDocument();
 
     await drawAndPlan();
@@ -820,7 +840,7 @@ describe("RunPage", () => {
     );
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("start-course"));
+    await drawSampleCourse();
     fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/shorter than a metre/i);
@@ -831,7 +851,7 @@ describe("RunPage", () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("start-course"));
+    await drawSampleCourse();
     const twoMarks = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
@@ -920,7 +940,7 @@ describe("RunPage", () => {
     });
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("start-course"));
+    await drawSampleCourse();
     const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
     expect(screen.queryByTestId("plan-blocked")).toBeNull();
 
@@ -1038,7 +1058,7 @@ it("reads the start hour by itself and posts a start, not a wind (SCRUM-891)", a
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
   // No control takes a wind or current number, and no button asks for one.
   expect(screen.queryByTestId("fetch-conditions")).toBeNull();
   expect(screen.queryByLabelText(/wind, kn/i)).toBeNull();
@@ -1072,7 +1092,7 @@ it("asks for the model the crew chose, and the plan records the choice", async (
   });
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
   const select = await screen.findByLabelText(/forecast model/i);
   await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(3));
 
@@ -1099,7 +1119,7 @@ it("says a failed reading inside the start card, not only at the top of the moda
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
 
   // The Start card owns the refusal: one alert, inside it, where the crew is looking. The chart's
   // own readout carries the same refusal beside its own values (SCRUM-738), so the count is the
@@ -1115,7 +1135,7 @@ it("shows the tide and the reference-only waves from the fetched report", async 
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
 
   const panel = await screen.findByTestId("tide-waves");
   expect(within(panel).getByTestId("tide")).toHaveTextContent(/friday harbor/i);
@@ -1131,7 +1151,7 @@ it("leaves the series to the API, and sends the price of every hour with the sta
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
   await waitFor(() =>
     expect(screen.getByTestId("conditions-provenance")).toHaveTextContent(/NOAA HRRR/),
   );
@@ -1159,7 +1179,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  fireEvent.click(await screen.findByTestId("start-course"));
+  await drawSampleCourse();
 
   const panel = await screen.findByTestId("tide-waves");
   expect(within(panel).getByTestId("tide")).toHaveTextContent(/no tide series/i);
@@ -1185,7 +1205,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByTestId("start-course");
+    await screen.findByLabelText("Import a GPX course");
     fireEvent.change(screen.getByLabelText("Import a GPX course"), {
       target: { files: [new File([gpx], "round-whidbey.gpx", { type: "application/gpx+xml" })] },
     });
@@ -1233,7 +1253,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       '<wpt lat="47.2805" lon="-122.4415"><name>Start</name></wpt>' +
       '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>';
 
-    fireEvent.click(await screen.findByTestId("start-course"));
+    await drawSampleCourse();
     importGpx(two, "two-marks.gpx");
     fireEvent.click(await screen.findByRole("button", { name: "Replace them" }));
     await waitFor(() =>
@@ -1289,7 +1309,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       });
 
     const pick = async () => {
-      await screen.findByTestId("start-course");
+      await screen.findByLabelText("Import a GPX course");
       fireEvent.change(screen.getByLabelText("Import a GPX course"), {
         target: { files: [file()] },
       });
@@ -1371,7 +1391,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       render(<RunPage planningOpen drawerOpen shownAt="2026-11-07T10:00:00.000Z" />);
 
       // A course is what the readout reads: without one the page shows no conditions (SCRUM-906).
-      fireEvent.click(await screen.findByTestId("start-course"));
+      await drawSampleCourse();
       const readout = await screen.findByTestId("chart-readout");
       expect(within(readout).getByTestId("readout-place")).toHaveTextContent(/start mark/i);
       expect(await within(readout).findByTestId("readout-wind")).toHaveTextContent(
@@ -1397,7 +1417,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       const { fetchMock } = mockApi(ROUTES);
       render(<RunPage planningOpen drawerOpen shownAt="2026-11-08T12:00:00.000Z" />);
 
-      fireEvent.click(await screen.findByTestId("start-course"));
+      await drawSampleCourse();
       const readout = await screen.findByTestId("chart-readout");
       expect(await within(readout).findByTestId("readout-wind")).toBeInTheDocument();
       const asked = fetchMock.mock.calls
@@ -1411,7 +1431,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       const { fetchMock } = mockApi(ROUTES);
       render(<RunPage planningOpen />);
 
-      fireEvent.click(await screen.findByTestId("start-course"));
+      await drawSampleCourse();
       const first = sampleCourse()[0];
       if (first === undefined) {
         throw new Error("the sample course must have a first mark");
@@ -1443,7 +1463,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
       });
       render(<RunPage planningOpen drawerOpen shownAt="2026-11-07T10:00:00.000Z" />);
 
-      fireEvent.click(await screen.findByTestId("start-course"));
+      await drawSampleCourse();
       const readout = await screen.findByTestId("chart-readout");
       expect(await within(readout).findByRole("alert")).toHaveTextContent(/out of quota/i);
       expect(within(readout).queryByTestId("readout-wind")).toBeNull();

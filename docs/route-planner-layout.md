@@ -35,7 +35,7 @@ answered in the wireframe, and the notes below give the reasons.
 | # | The note | What it asks for | What I suggest | Size |
 | --- | --- | --- | --- | --- |
 | 15 | *Where did this come from — I'd say leave it off* (the leg label "Day one · Round the County 2026" at the top right) | The heading carries no leg name | Remove it. The heading is "Route planning" alone. A reader who opened the modal from the leg already knows the leg, and the label names a shared date that stops being true when the start changes below. | copy |
-| 16 | *Change label -> Start from this course* | A clearer name for the button | The button reads **Start from this course**. It acts on the course selected above, not on the shipped sample. | copy |
+| 16 | *Change label -> Start from this course* | A clearer name for the button | The button read **Start from this course**; it is gone in SCRUM-975, because the ticked row is the choice. | copy |
 | 17 | *Mark count and distance not needed — shown in list* (the hint under the buttons) | The hint repeats what the list says | The hint is one line: "Click the water to add a mark." Every row carries its count and its length — "20 marks · 24.6 nm" — where a reader compares one course with another. | copy |
 | 18 | *Move these buttons above to align with field — there are three options; pick a boat, upload your data, search by class* | One row of three ways to give a boat | The boat field, **Import a table** and **Search by class** stand on one row. The field is the first option, not a separate idea. The hint under the row names the three: "Pick a boat above, import your own table, or search a class." | small |
 | 19 | *Move this button to align with check boxes — the button is grey until all boxes are checked* | The plan button belongs to the readiness line | **Plan the leg** moves into the bar at the row's right, level with the three ticks. It is disabled, and grey, until the three are set. One line says so: "Grey until all three ticks are set." | small |
@@ -47,8 +47,9 @@ One column, four parts, in the order the notes put them:
 
 1. **Available courses** — the heading, then the scrolling list: each row names the course with its
    marks and its length ("20 marks · 24.6 nm"), selects on a click, and deletes at its right. Under
-   the list, **Start from this course** and **Import a GPX course**, then one line: "Click the water to
-   add a mark." No **Course** panel, no **Add mark**, no leg label in the heading.
+   the list, **Import a GPX course**, then one line: "Click the water to add a mark." No **Course**
+   panel, no **Add mark**, no leg label in the heading, and no **Start from this course**: the row is
+   the choice and the button only repeated it (SCRUM-975).
 2. **Boat and polar** — one row of three: the boat field with its type-ahead, **Import a table**,
    **Search by class**. Under the row, the polar's label and source as one strip; then the line about
    the curve; then the sail-change margin. The three ways to give a boat read as one choice, not as a
@@ -65,8 +66,8 @@ with this change, so the page and the picture that answers SCRUM-882 stay togeth
 ## What SCRUM-892 built
 
 The modal is one column. **Available courses** first: a scrolling list whose whole row selects and
-whose rows carry their marks and length, **Start from this course** and **Import a GPX course**
-under it, and one line about clicking the water. Then **Boat and polar**: the boat field with its
+whose rows carry their marks and length and **Import a GPX course** under it, and one line about
+clicking the water. **Start from this course** left in SCRUM-975: the ticked row is the choice. Then **Boat and polar**: the boat field with its
 filter and **Import a table** and **Search by class** on one row, the polar's label and source as a
 strip, the line about the curve, and the sail-change margin. Then **Start**: the date, the time and
 the model line, and — until SCRUM-891 — the four wind and current boxes. Then the bar: the three
