@@ -63,7 +63,9 @@ describe("PolarView", () => {
       /generic seed . not verified/i,
     );
     expect(screen.getByTestId("polar-provenance")).toHaveTextContent(LEARNED);
-    expect(screen.getByTestId("polar-chart")).toBeInTheDocument();
+    // The curve waits for a press (SCRUM-964): the card is short until the crew asks for it.
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+    expect(screen.getByTestId("show-polar-chart")).toHaveAttribute("aria-expanded", "false");
   });
 
   it("calls a measured set measured, without the warning", async () => {
@@ -135,7 +137,7 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    await screen.findByTestId("polar-chart");
+    await screen.findByTestId("show-polar-chart");
     fireEvent.change(screen.getByLabelText(/tws, kn/i), { target: { value: "24" } });
     fireEvent.click(screen.getByRole("button", { name: /predict speed/i }));
 
@@ -237,7 +239,7 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    await screen.findByTestId("polar-chart");
+    await screen.findByTestId("polar-provenance");
     const info = screen.getByTestId("polar-info");
     expect(info).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("polar-source-note")).toBeNull();
@@ -256,6 +258,33 @@ describe("PolarView", () => {
 
     fireEvent.click(info);
     expect(screen.queryByTestId("polar-source-note")).toBeNull();
+  });
+
+  it("draws the curve for the chosen table when the button is pressed", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const button = await screen.findByTestId("show-polar-chart");
+    // Nothing is drawn on load: no SVG sits in the card until the press.
+    expect(screen.queryAllByTestId("polar-chart")).toHaveLength(0);
+    expect(document.querySelector("svg.polar-chart") ?? null).toBeNull();
+    expect(button).toHaveTextContent("Show polar chart");
+
+    fireEvent.click(button);
+
+    expect(screen.getByTestId("polar-chart")).toBeInTheDocument();
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveTextContent("Hide polar chart");
+    // The picture is the table's: the chart's own SVG, drawn from the set it names.
+    expect(screen.getByTestId("polar-chart").tagName.toLowerCase()).toBe("svg");
+
+    fireEvent.click(button);
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
   });
 
   it("shows an error instead of an empty chart when the API fails", async () => {
