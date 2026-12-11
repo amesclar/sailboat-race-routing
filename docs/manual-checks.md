@@ -1493,6 +1493,23 @@ service. On `./dev up --recorded` the recording answers instead, at all eight st
    2026-11-07 with marks near Deception Pass, Wasp Passage and Cattle Point: each point reads a
    current, and the field line names the station that answered it (SCRUM-969). ✅ / ❌
 
+## SCRUM-972 — three classes on a fresh store
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), with a course on the chart.
+
+1. **Three boats are there.** The boat list holds `J/120 - Generic`, `San Juan 24 - Generic` and
+   `Olson 25 - Generic`, and the J/120 leads. ✅ / ❌
+2. **Each one plans without an upload.** Choose each boat in turn and press **Plan the route**: the
+   schedule appears, with no **Import a table** step first. ✅ / ❌
+3. **Each table says what it is.** Under the polar, the J/120's source names WindRegatta; the other
+   two name the owner's estimate and say they are not an ORC or ORR certificate. The confidence
+   reads `generic` for the J/120 and `estimated` for the other two. ✅ / ❌
+4. **A boat a crew adds is not given a table.** Add a boat of a hull no crew stored (`J/105`): it
+   shows `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
+   plan.` ✅ / ❌
+5. **A table a crew uploaded is kept.** Upload a table on `Olson 25` from the hull's page, restart
+   the stack, and the hull still shows the uploaded source, not the shipped one. ✅ / ❌
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

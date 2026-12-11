@@ -1,4 +1,4 @@
-"""The generic boats every store starts with (SCRUM-947)."""
+"""The generic boats every store starts with, each with its class table (SCRUM-947, SCRUM-972)."""
 
 from collections.abc import Iterator
 
@@ -6,9 +6,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.class_tables import CLASS_TABLES
 from app.config import Settings
 from app.main import create_app
-from app.seed import GENERIC_BOATS, GENERIC_NAME, seed_generic_boats
+from app.seed import GENERIC_NAME, generic_boats, seed_generic_boats
+
+HULLS = ["J/120", "San Juan 24", "Olson 25"]
 
 
 @pytest.fixture
@@ -24,36 +27,43 @@ def client(application: FastAPI) -> Iterator[TestClient]:
         yield client
 
 
-def test_a_fresh_store_lists_one_generic_boat(client: TestClient) -> None:
+def test_a_fresh_store_lists_the_three_generic_boats(client: TestClient) -> None:
     boats = client.get("/v1/boats").json()
 
     assert [(boat["type"], boat["name"]) for boat in boats] == [
-        (hull.type, GENERIC_NAME) for hull in GENERIC_BOATS
+        (hull.type, GENERIC_NAME) for hull in generic_boats()
     ]
-    # No polar ships (SCRUM-960): the crew uploads the boat's own table.
-    for boat in boats:
-        assert client.get(f"/v1/boats/{boat['id']}/polar-sets").json() == []
+    assert [boat["type"] for boat in boats] == HULLS
 
 
-def test_the_generic_boat_carries_no_table(client: TestClient) -> None:
-    """No polar ships (SCRUM-960): the generic boat is dimensions only."""
-    boats = client.get("/v1/boats").json()
+def test_each_generic_boat_plans_from_its_own_class_table(client: TestClient) -> None:
+    """SCRUM-972: the table is the hull's, and each boat reads its own class's numbers."""
+    boats = {boat["type"]: boat for boat in client.get("/v1/boats").json()}
 
-    assert [boat["type"] for boat in boats] == ["J/120"]
-    assert client.get(f"/v1/boats/{boats[0]['id']}/polar-sets").json() == []
-    # The seed route is gone with the table it used to store.
-    response = client.post(f"/v1/boats/{boats[0]['id']}/polar-sets/seed")
-    assert response.status_code in (404, 405)
+    for hull, boat in boats.items():
+        sets = client.get(f"/v1/boats/{boat['id']}/polar-sets").json()
+        assert len(sets) == 1, hull
+        table = next(entry for entry in CLASS_TABLES if entry.hull == hull)
+        assert sets[0]["name"] == table.table
+        assert sets[0]["confidence"] == table.confidence
+        assert sets[0]["source"] == table.source
+        assert len(sets[0]["points"]) == len(table.points())
+    # The two small classes say they are estimates; the J/120 table does not claim a certificate.
+    for hull in ("San Juan 24", "Olson 25"):
+        source = client.get(f"/v1/boats/{boats[hull]['id']}/polar-sets").json()[0]["source"]
+        assert "not an ORC or ORR certificate" in source
+        assert "estimate" in source
 
 
-def test_the_seed_adds_nothing_to_a_store_that_holds_the_hull(
+def test_the_seed_adds_nothing_to_a_store_that_holds_the_hulls(
     application: FastAPI, client: TestClient
 ) -> None:
     with application.state.session_factory() as session:
         assert seed_generic_boats(session) == []
         session.commit()
 
-    assert len(client.get("/v1/boats").json()) == len(GENERIC_BOATS)
+    assert len(client.get("/v1/boats").json()) == len(HULLS)
+    assert len(client.get("/v1/boat-types").json()) == len(HULLS)
 
 
 def test_a_boat_a_crew_saved_is_kept_beside_the_generic_boats(client: TestClient) -> None:
@@ -62,4 +72,62 @@ def test_a_boat_a_crew_saved_is_kept_beside_the_generic_boats(client: TestClient
     boats = client.get("/v1/boats").json()
 
     assert created["id"] in [boat["id"] for boat in boats]
-    assert len(boats) == len(GENERIC_BOATS) + 1
+    assert len(boats) == len(HULLS) + 1
+
+
+def test_a_table_a_crew_uploaded_is_not_replaced(application: FastAPI, client: TestClient) -> None:
+    """A store that holds the hull keeps the table it has, uploaded or shipped."""
+    boat = next(entry for entry in client.get("/v1/boats").json() if entry["type"] == "J/120")
+    uploaded = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets",
+        json={
+            "name": "Margaret II measured",
+            "source": "certificate.pdf",
+            "confidence": "measured",
+            "points": [
+                {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 6.1},
+                {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 7.4},
+            ],
+        },
+    )
+    assert uploaded.status_code == 201, uploaded.text
+
+    with application.state.session_factory() as session:
+        assert seed_generic_boats(session) == ["J/120"]  # a fresh generic boat for the class
+        session.commit()
+
+    sets = client.get(f"/v1/boats/{boat['id']}/polar-sets").json()
+    # The boat's differing table made it its own hull; the seed replaced neither table.
+    assert [row["name"] for row in sets] == ["Margaret II measured"]
+    assert sets[0]["confidence"] == "measured"
+    hulls = {entry["name"]: entry for entry in client.get("/v1/boat-types").json()}
+    assert "J/120" in hulls and "J/120 (Generic)" in hulls
+
+
+def test_a_hull_a_crew_edited_is_left_alone(application: FastAPI, client: TestClient) -> None:
+    """A table a crew stored on the hull is not replaced by the shipped one."""
+    hull = next(
+        entry for entry in client.get("/v1/boat-types").json() if entry["name"] == "Olson 25"
+    )
+    response = client.put(
+        f"/v1/boat-types/{hull['id']}",
+        json={
+            "name": "Olson 25",
+            "loa_m": 7.62,
+            "beam_m": 2.51,
+            "draft_m": 1.37,
+            "format": "csv",
+            "data": "TWA,6,10\n40,4.00,5.00\n90,5.00,6.00\n",
+            "source": "olson25.csv",
+        },
+    )
+    assert response.status_code == 200, response.text
+
+    with application.state.session_factory() as session:
+        assert seed_generic_boats(session) == []
+        session.commit()
+
+    hull = next(
+        entry for entry in client.get("/v1/boat-types").json() if entry["name"] == "Olson 25"
+    )
+    assert hull["source"] == "olson25.csv"

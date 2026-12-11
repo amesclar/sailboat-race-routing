@@ -87,7 +87,9 @@ def wave_client() -> Iterator[TestClient]:
     application.state.session_factory.kw["bind"].dispose()
 
 
-def _boat(client: TestClient, name: str = "Margaret II", *, hull: str = "J/120") -> dict[str, Any]:
+def _boat(
+    client: TestClient, name: str = "Margaret II", *, hull: str = "Express 37"
+) -> dict[str, Any]:
     response = client.post(
         "/v1/boats",
         json={"name": name, "type": hull, "loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1},
@@ -262,9 +264,9 @@ def test_a_polar_set_is_stored_with_its_points(client: TestClient) -> None:
     boat = _boat(client)
     polars = _polars(client, boat["id"])
     # The table is the hull's (SCRUM-973): this boat's first upload names the class it sails.
-    hulls = client.get("/v1/boat-types").json()
-    assert [entry["name"] for entry in hulls] == ["J/120"]
-    assert polars["boat_type_id"] == hulls[0]["id"]
+    hulls = {entry["name"]: entry for entry in client.get("/v1/boat-types").json()}
+    assert "Express 37" in hulls
+    assert polars["boat_type_id"] == hulls["Express 37"]["id"]
     assert polars["confidence"] == "measured"
     assert [point["twa_deg"] for point in polars["points"]] == [45.0, 90.0]
 

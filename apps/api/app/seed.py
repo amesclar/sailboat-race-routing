@@ -1,9 +1,13 @@
-"""The generic boat a store starts with (SCRUM-947, narrowed by SCRUM-943, SCRUM-960).
+"""The generic boats a store starts with (SCRUM-947, SCRUM-972).
 
 A fresh planner had an empty boat list and one button, so the first screen offered no boat to plan
-with. One generic J/120 ships as data, with its dimensions and **no polar table**: polar data enters
-this planner only by upload, so the crew brings the boat's own table and the panel says so until
-they do. A hull the store already holds is left alone, and no boat a crew saved is touched.
+with. Three boats now ship as data, one per class table this build holds — `J/120 - Generic`,
+`San Juan 24 - Generic` and `Olson 25 - Generic` — each with its hull's table stored as one polar
+set, so a new crew can plan with any of the three at once.
+
+The table belongs to the hull (SCRUM-973): the seed stores it once, on the hull, and the boat reads
+it. A hull the store already holds is left alone, so a table a crew uploaded is never replaced, and
+no boat a crew saved is touched.
 """
 
 from __future__ import annotations
@@ -13,10 +17,15 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import BoatProfile
+from app.boat_types import stored_type
+from app.class_tables import CLASS_TABLES, ClassTable, class_table_of
+from app.models import BoatProfile, BoatType, PolarPoint, PolarSet
 
 # The name every seeded boat carries, so the list reads `J/120 - Generic`.
 GENERIC_NAME = "Generic"
+
+# The three hulls, in the order the class list offers them.
+GENERIC_HULLS: tuple[str, ...] = ("J/120", "San Juan 24", "Olson 25")
 
 
 @dataclass(frozen=True)
@@ -29,15 +38,18 @@ class GenericBoat:
     draft_m: float
 
 
-GENERIC_BOATS: tuple[GenericBoat, ...] = (GenericBoat("J/120", 12.09, 3.65, 2.13),)
+def generic_boats() -> tuple[GenericBoat, ...]:
+    """The three hulls with the measurements their class tables were drawn for."""
+    boats = []
+    for hull in GENERIC_HULLS:
+        table = class_table_of(hull)
+        if table is not None:
+            boats.append(GenericBoat(hull, table.loa_m, table.beam_m, table.draft_m))
+    return tuple(boats)
 
 
 def seed_generic_boats(session: Session) -> list[str]:
-    """Add a generic boat for each hull that has none; return the hulls added, in table order.
-
-    No polar set is added: the boat arrives as the form would save it, and the panel's sentence
-    points the crew at the upload.
-    """
+    """Add a generic boat for each hull that has none; return the hulls added, in table order."""
     folded = " ".join(GENERIC_NAME.split()).casefold()
     present = {
         " ".join(boat.type.split()).casefold()
@@ -45,7 +57,9 @@ def seed_generic_boats(session: Session) -> list[str]:
         if " ".join(boat.name.split()).casefold() == folded
     }
     added: list[str] = []
-    for hull in GENERIC_BOATS:
+    for table in CLASS_TABLES:
+        _seed_hull(session, table)
+        hull = generic_boats()[GENERIC_HULLS.index(table.hull)]
         if " ".join(hull.type.split()).casefold() in present:
             continue
         boat = BoatProfile.create(
@@ -59,3 +73,30 @@ def seed_generic_boats(session: Session) -> list[str]:
         added.append(hull.type)
     session.flush()
     return added
+
+
+def _seed_hull(session: Session, table: ClassTable) -> None:
+    """Store the class table on its hull, unless the store already holds that hull."""
+    if stored_type(session, table.hull) is not None:
+        return  # a hull the store holds keeps the table it has, uploaded or shipped
+    hull = BoatType(
+        name=table.hull,
+        loa_m=table.loa_m,
+        beam_m=table.beam_m,
+        draft_m=table.draft_m,
+        source=table.source,
+    )
+    session.add(hull)
+    session.flush()
+    hull.polar_sets.append(
+        PolarSet(
+            name=table.table,
+            source=table.source,
+            confidence=table.confidence,
+            points=[
+                PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed)
+                for twa, tws, speed in table.points()
+            ],
+        )
+    )
+    session.flush()
