@@ -84,6 +84,7 @@ import {
 import {
   addWaypoint,
   courseDistanceNm,
+  labels,
   markIndexIn,
   moveWaypoint,
   removeWaypoint,
@@ -1208,6 +1209,13 @@ export function RunPage({
       {course.length === 0 || (validation === null && validationError === null && !checking) ? null : (
         <ValidationPanel
           report={validation}
+          // The findings name the marks with no side; the page holds the course, so it names the
+          // marks that do carry one, in one sentence (SCRUM-965).
+          rounding={course.flatMap((mark, index) =>
+            mark.rounding === "port" || mark.rounding === "starboard"
+              ? [{ waypoint: labels(course.length)[index], side: mark.rounding }]
+              : [],
+          )}
           error={validationError}
           // The check holds no wind or current series (SCRUM-944); the page does, so it names the
           // ones it could not read for this hour rather than letting the plan read as complete.

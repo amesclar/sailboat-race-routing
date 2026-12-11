@@ -374,9 +374,13 @@ routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
 2. **The other side.** Set the same mark to **Keep to starboard** and plan again: the line passes the
    mark on the other side, and the warning says starboard. Plan again with the first constraint and
    the line comes back: the same inputs give the same route.
-3. **A mark with no side.** Leave another mark at no statement: the warnings say `no rounding side is
-   recorded for …, so the route was not checked against them` and nothing claims that mark was passed
-   on either side. A course with no side anywhere says nothing about rounding.
+3. **A mark with no side.** Leave another mark at no statement: the route check shows one line for
+   every mark with no side, `Rounding side not recorded for WP01, WP02, WP03, WP04 — those marks were
+   not checked.`, with a count behind `Show each sentence` (SCRUM-965). It is one line, not one row
+   per mark, and nothing claims those marks were passed on either side.
+4. **The marks that do carry a side.** The same panel reads `Rounding recorded: WP07 port, WP12
+   starboard.` — one sentence, each mark named once, and no row for those marks (SCRUM-965). A course
+   with no side anywhere shows neither line.
 4. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
    `wrong_rounding_side` and no `mark_not_rounded` row for the constrained mark, and no red stretch
    at it. A route drawn by hand through the mark still reports it, so the check is not silent.

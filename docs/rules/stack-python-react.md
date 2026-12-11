@@ -561,7 +561,10 @@ surfaces and all three files: the page owns it, and the exports post what produc
 The route the crew drew is checked before it leaves the page: `POST /v1/legs/<leg>/validation`
 takes the stored course's id and the marks on screen and answers with findings, each at the position
 it is about (SCRUM-659). The `Route check` panel lists every blocking finding before every warning,
-with the API's code and words, and a row flies the chart to its marker. The drawn line is repainted
+with the API's code and words, and a row flies the chart to its marker. The marks whose rounding
+side is not recorded are one row, not one each, with the API's sentence for each behind a press,
+and the marks that do carry a side are a single sentence naming them (SCRUM-965). The drawn line is
+repainted
 where the findings are — red for a blocked stretch, amber for a warned one — and a blocking finding
 wins a stretch that carries both. The check is a press, not a background request, because the API
 needs a confirmed course to name; an edit clears the id and the findings with it. A report whose
