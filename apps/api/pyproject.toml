@@ -1,6 +1,6 @@
 [project]
 name = "sailboat-api"
-version = "0.2.2"
+version = "0.2.3"
 description = "Race planning API: course, conditions and route for one boat."
 # The minor is bounded, the patch is not: the image and CI pin the interpreter (3.12.16),
 # and the manifest only states which minor the code needs.
