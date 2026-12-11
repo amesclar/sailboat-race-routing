@@ -12,6 +12,7 @@
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
 #   ./dev deploy   build this commit and deploy it to the development Cloud Run service
 #   ./dev reset    pull develop and restart, and name the build the page serves
+#   ./dev version  the version in VERSION against the version the page serves
 #   ./dev down     stop the stack
 #
 # Only `./dev stack` needs a rebuild when the source changes; the others reload.
@@ -105,8 +106,9 @@ usage: ./dev <command>
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
 	deploy   build this commit and deploy it to the development Cloud Run service
-	reset    pull develop, restart the API and Vite, and name the build they serve
-	down     stop everything this repository started
+		reset    pull develop, restart the API and Vite, and name the build they serve
+	version  compare the version in VERSION with the one /health and the page serve
+down     stop everything this repository started
 
 The quickest loop is the first two, in two terminals: no build, no container, reload on save.
 TEXT
@@ -305,6 +307,56 @@ reset() {
 	esac
 }
 
+# The two numbers a tester compares by eye, compared here instead (SCRUM-982): the version in
+# `VERSION` and the version on the page. The footer asks `/health` through Vite, so 5173 answers what
+# the browser reads and 8000 is the API's own answer. It starts nothing: the stack is already up.
+health_version() {
+	curl -fsS --max-time 5 "http://127.0.0.1:$1/health" 2>/dev/null |
+		python3 -c 'import json, sys; print(json.load(sys.stdin).get("version", ""))' 2>/dev/null ||
+		true
+}
+
+version_check() {
+	file=$(cat VERSION)
+	sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+	api=$(health_version 8000)
+	page=$(health_version 5173)
+	ok=1
+
+	printf 'version file: %s\n' "$file"
+	if [ -n "$api" ]; then
+		printf 'version api:  %s (http://127.0.0.1:8000/health)\n' "$api"
+	else
+		printf 'version api:  no answer on http://127.0.0.1:8000/health; start the stack with ./dev up\n'
+		ok=0
+	fi
+	if [ -n "$page" ]; then
+		printf 'version page: %s (http://localhost:5173/health, the footer)\n' "$page"
+	else
+		printf 'version page: no answer on http://localhost:5173/health; start Vite with ./dev up\n'
+		ok=0
+	fi
+	printf 'checkout:     %s\n' "$sha"
+
+	case "$api" in
+	"$file-$sha" | "$file-$sha-dirty") ;;
+	"") ;;
+	*)
+		echo "dev version: /health says '$api', but VERSION and HEAD say '$file-$sha'" >&2
+		ok=0
+		;;
+	esac
+	if [ -n "$api" ] && [ -n "$page" ] && [ "$page" != "$api" ]; then
+		echo "dev version: the page's /health says '$page', the API says '$api'" >&2
+		ok=0
+	fi
+	if [ "$ok" != 1 ]; then
+		echo "  restart with ./dev reset; a running server keeps the code and stamp it started with" >&2
+		exit 1
+	fi
+	printf '\nthe page and VERSION agree: %s\n' "$file-$sha"
+}
+
 case "${1:-}" in
 	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
 	web)
@@ -331,6 +383,7 @@ case "${1:-}" in
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
+	version) version_check ;;
 	stack) stamp; exec docker compose up -d --build --wait ;;
 	release) release ;;
 	deploy) deploy ;;
