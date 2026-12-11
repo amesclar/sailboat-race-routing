@@ -36,10 +36,10 @@ from app.evaluate import (
     Plan,
     SailRule,
     default_rules_for,
-    distance_nm,
     evaluate,
 )
 from app.exports import csv_document, format_time, gpx_document
+from app.geo import distance_nm
 from app.gpxcheck import check_gpx
 from app.intake import IntakeRefusal, SiNorDocument, SiNorImport, draft
 from app.limits import PlanLimiter
