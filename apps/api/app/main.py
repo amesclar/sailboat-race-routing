@@ -29,6 +29,7 @@ from app.extract_api import router as extraction_router
 from app.limits import PlanLimiter, TileLimiter, WorkLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
+from app.security_headers import SecurityHeaders
 from app.seed import seed_generic_boats
 from app.upgrade import add_missing_columns, move_polars_to_hulls
 from app.validation_api import router as validation_router
@@ -149,6 +150,9 @@ def create_app(
     application.state.tile_limiter = TileLimiter(
         engine, per_minute=config.chart_tile_requests_per_minute
     )
+    # Every response carries the security headers (SCRUM-998). Added after the work limiter, so its
+    # refusals (413 and 429) carry them too: this is the outermost of the two middlewares.
+    application.add_middleware(SecurityHeaders)
 
     @application.get("/health")
     def health() -> JSONResponse:
