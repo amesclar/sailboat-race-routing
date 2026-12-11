@@ -39,6 +39,7 @@ sections above SCRUM-928 keep the wording of the round that added them.
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
+./dev version # the version in VERSION against the version the page serves; it must agree
 ```
 
 Then open <http://localhost:5173/> and wait for the chart to paint.
@@ -61,6 +62,10 @@ be reproducible with no network.
 - **The same two lines.** Reset prints `checkout:` and `served:` side by side: the commit the checkout
   holds and the commit the running API answers with. They must agree, and the footer shows that hash.
   The one case it cannot see is a host `./dev web` still holding 5173; reset names the port holder.
+- **The version, not only the commit.** `./dev version` prints the version in `VERSION`, the one the
+  API answers on 8000, the one the page's footer reads on 5173, and the checkout's short hash. The
+  served stamp must be the file's version plus that hash. A different number is a stack that started
+  before a pull: `./dev reset` restarts it, and the round records no result until it agrees (SCRUM-982).
 - **A build stamp that is no proof.** The footer comes from `/health`, which reads the mounted checkout
   live. It names the repository, not the modules the browser runs. The `checkout:` and `served:` lines
   compare that answer with `HEAD`, which is why they, not the stamp alone, are the proof.
