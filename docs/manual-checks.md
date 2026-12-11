@@ -1316,9 +1316,9 @@ none.
 
 ## SCRUM-951 — a type of your own, with its default polar
 
-**Start:** **Route planning** open on the seeded store, with a table file to hand —
-`apps/api/tests/fixtures` holds no polar CSV, so make one: a first row `TWA,6,10,14` and three rows
-`40,4.10,5.30,6.20`, `90,5.20,6.60,7.40`, `150,3.60,4.80,5.90`.
+**Start:** **Route planning** open on the seeded store, with a table file to hand: press
+**Download a sample** in **Import a polar**, or use `apps/api/app/data/polar/polar-sample.csv`
+(SCRUM-968). The broken file the refusal step needs is `polar-sample-broken.csv` beside it.
 
 1. **The form opens beside the boat row.** Press **Add a type**: a form named **Add a type** appears
    under the row, with a type name, three measurements, a table file, a source and the header row and
@@ -1345,7 +1345,8 @@ shown beside the boat's copy; both wait for a later ticket.
 ## SCRUM-960 — no polar ships
 
 **Start:** a fresh store (`./dev up` on a new file), the run page on 5173, **Route planning** open,
-and a table file to hand (the three-row CSV in the SCRUM-951 section works).
+and a table file to hand: **Download a sample** in **Import a polar**, or
+`apps/api/app/data/polar/polar-sample.csv` (SCRUM-968).
 
 1. **The boat starts with no table.** `J/120 - Generic` is in the boat list, and **Polar sets** is
    empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.` The

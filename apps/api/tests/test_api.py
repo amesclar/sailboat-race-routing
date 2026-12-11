@@ -1753,3 +1753,12 @@ def test_a_series_without_the_reading_at_the_start_is_refused(weather_client: Te
     response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 422
     assert "needs the reading at the start" in response.json()["detail"]
+
+
+def test_the_sample_polar_downloads_as_a_csv(client: TestClient) -> None:
+    """SCRUM-968: a crew with no table of its own gets one the importer accepts."""
+    response = client.get("/v1/polar-sets/sample")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "polar-sample.csv" in response.headers["content-disposition"]
+    assert response.text.startswith("TWA,6,10,14")

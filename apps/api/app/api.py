@@ -66,6 +66,7 @@ from app.polars import (
     estimate,
     parse_grid,
     parse_workbook,
+    sample_csv,
 )
 from app.routing import HeldField, PlaceField, SeriesField, route_plan, shortest_step_seconds
 from app.schemas import (
@@ -443,6 +444,20 @@ def _store_polars(
     boat.polar_sets.append(polars)
     session.flush()
     return polars
+
+
+@router.get("/polar-sets/sample", response_class=Response)
+def polar_sample() -> Response:
+    """The sample table a crew downloads and imports (SCRUM-968).
+
+    A crew with no table of its own needs one the importer accepts before it can learn the form;
+    this is that table, served as a file rather than described in words.
+    """
+    return Response(
+        content=sample_csv(),
+        media_type="text/csv",
+        headers={"content-disposition": 'attachment; filename="polar-sample.csv"'},
+    )
 
 
 @router.get("/boats/{boat_id}/polar-sets", response_model=list[PolarSetOut])

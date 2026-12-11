@@ -81,3 +81,14 @@ Inside a box the cells run row-major from its north-west corner.
   narrow channel is averaged away, the datum is chart datum and not the tide, and outside the box
   there is no depth at all — the route says how many points it could not check. [ADR
   0004](../../../../docs/adr/0004-depth-against-draft.md) records the choice and what would reopen it.
+
+## The sample polar table in this folder
+
+`polar/polar-sample.csv` is the table a crew downloads from **Import a polar** (SCRUM-968): a header
+row of wind speeds and one row per wind angle, the smallest shape the importer accepts. It is served
+by `GET /v1/polar-sets/sample` as `polar-sample.csv`, and `tests/test_polars.py` reads it through the
+importer so the download cannot drift from the parser.
+
+`polar/polar-sample-broken.csv` is the same table with a word where a speed should be. It is never
+served: the manual check's refusal step names it by path, and its job is to prove the sentence that
+names the bad cell.

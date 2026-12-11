@@ -19,10 +19,16 @@ import io
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from zipfile import BadZipFile
 
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
+
+# The sample table a crew downloads and imports (SCRUM-968): the smallest table the importer
+# accepts, so the first upload a new crew tries is one that works. The broken one beside it is for
+# the manual check's refusal step and is never served.
+SAMPLE_PATH = Path(__file__).resolve().parent / "data" / "polar" / "polar-sample.csv"
 
 # The class rating for the J/120 the first profile models. Shown next to the generic polar so a
 # reader sees which boat the curve is for; it is not a certificate and never stands in for one.
@@ -277,6 +283,11 @@ def _grid_from_cells(
     if len(set(angles)) != len(angles):
         raise PolarImportError("two rows carry the same wind angle")
     return cells
+
+
+def sample_csv() -> str:
+    """The sample table, as the bytes the download serves (SCRUM-968)."""
+    return SAMPLE_PATH.read_text(encoding="utf-8")
 
 
 def parse_grid(

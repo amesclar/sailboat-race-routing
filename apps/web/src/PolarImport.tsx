@@ -172,6 +172,19 @@ export function PolarImport({
         />
       </label>
 
+      <p className={NOTE}>
+        No table yet?{" "}
+        <a
+          className="text-accent"
+          href="/api/v1/polar-sets/sample"
+          download="polar-sample.csv"
+          data-testid="download-polar-sample"
+        >
+          Download a sample
+        </a>{" "}
+        — a four-row CSV the importer accepts as it stands.
+      </p>
+
       {upload?.preview.length ? (
         <ol
           className="m-0 list-none overflow-x-auto rounded-lg bg-chart px-3 py-2 text-xs"

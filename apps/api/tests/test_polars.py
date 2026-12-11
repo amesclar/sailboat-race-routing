@@ -21,6 +21,7 @@ from app.polars import (
     generic_j120,
     parse_grid,
     parse_workbook,
+    sample_csv,
 )
 
 
@@ -286,3 +287,11 @@ def test_a_wrong_mapping_is_refused(
 ) -> None:
     with pytest.raises(PolarImportError, match=message):
         parse_grid(text, header_row=header_row, twa_column=twa_column)
+
+
+def test_the_sample_table_is_one_the_importer_accepts() -> None:
+    """SCRUM-968: the download is a table the importer reads, not a picture of one."""
+    cells = parse_grid(sample_csv())
+    assert len(cells) == 9
+    assert (40.0, 6.0, 4.10) in cells
+    assert (150.0, 14.0, 5.90) in cells
