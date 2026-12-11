@@ -477,7 +477,9 @@ nothing is saved, and the saved places remain what a course captured (SCRUM-954)
 OpenStreetMap's Nominatim from the server (`app/geocode.py`), because that source needs no key and
 no account; its policy's one request a second and identifying `User-Agent` are held there, a repeat
 is kept for ten minutes, and the list attributes the names under the ODbL. A failure says the
-lookup failed, never a list that would read as no such place. The model selector renders disabled and names
+lookup failed, never a list that would read as no such place. The names are OpenStreetMap's, not
+this repository's: a chart box such as `cattle-pass` has no place behind it, while the headland it
+holds is `Cattle Point` (SCRUM-984). The model selector renders disabled and names
 SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
 
