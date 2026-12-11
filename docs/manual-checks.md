@@ -48,10 +48,11 @@ names the files, and it rebuilds the images, so the first run is slower than the
 Docker is the common refusal: `./dev down` frees 5173 and 8000, and `docker compose ps` names what is
 left (SCRUM-971).
 
-**A plan for today needs live weather** (SCRUM-932). The recorded conditions stop on 8 November 2026,
-so a plan whose start is later is refused. Start the stack with `./dev up --live` for a round that
-plans a real date: the API then asks Open-Meteo, which needs the network. Without the flag the stack
-is offline and reproducible.
+**The stack plans with live weather** (SCRUM-932, SCRUM-974). `./dev up` asks Open-Meteo, which needs
+the network, so a round that plans a real date works with no flag. `./dev up --recorded` reads the
+committed weekend instead, which stops on 8 November 2026: a plan whose start is later is then
+refused, and the sentence names the days the recording holds. Use `--recorded` for a round that must
+be reproducible with no network.
 
 **What to look for before you trust what the page shows**
 
@@ -890,22 +891,22 @@ one mark onto the shore — with the check run so the list and the red leg are o
 
 ## SCRUM-932 — a plan for today can read the weather
 
-**Start:** the stack on `./dev up --live`, with a saved race and a course on the chart.
+**Start:** the stack on `./dev up`, with a saved race and a course on the chart.
 
-1. **The live switch names itself.** `./dev up --live` prints `dev: live weather — the API asks
-   Open-Meteo, so this run needs the network`, and `./dev up` alone prints nothing of the sort. ✅ / ❌
-2. **Today's hour is answered.** With the stack on `--live`, set a start a few hours ahead on today's
-   date: the line under the model names the reading and its provenance, and no refusal appears.
+1. **Live is the default.** `./dev up` asks Open-Meteo with no flag, and `./dev up --recorded` prints
+   `dev: recorded weather — the API reads the committed weekend, 7-8 November 2026` (SCRUM-974).
    ✅ / ❌
+2. **Today's hour is answered.** Set a start a few hours ahead on today's date: the line under the
+   model names the reading and its provenance, and no refusal appears. ✅ / ❌
 3. **A plan for today runs.** Import `small-clean-course.gpx`, set the start, and press **Plan the
    route**: the schedule appears. ✅ / ❌
-4. **The offline stack still refuses honestly.** Without `--live`, the same start is refused, and the
+4. **The recorded stack still refuses honestly.** On `--recorded`, the same start is refused, and the
    sentence names the days the recording holds. ✅ / ❌
 
 ## SCRUM-891 — the start card reads the weather, it does not type it
 
-**Start:** the stack on `./dev up --live`, with the planning modal open and a course on the chart, so
-the hours you pick have data.
+**Start:** the stack on `./dev up`, with the planning modal open and a course on the chart, so the
+hours you pick have data.
 
 1. **No number boxes.** The Start card holds the forecast model, the date, the time and two lines of
    copy. There is no wind field, no current field and no **Fetch wind and current** button. ✅ / ❌
@@ -1471,8 +1472,8 @@ the plan can be made.
 
 ## SCRUM-958 — the current of each pass
 
-**Start:** `./dev up --live` with the network on, a boat whose draft is on file, and a course whose
-marks lie near Wasp Passage and near Deception Pass. Without the network the plan says `no current
+**Start:** `./dev up` with the network on, a boat whose draft is on file, and a course whose marks
+lie near Wasp Passage and near Deception Pass. Without the network the plan says `no current
 station answered for this window` and runs without a current: the current comes from the live station
 service, and the recording holds wind only (SCRUM-969 records it).
 

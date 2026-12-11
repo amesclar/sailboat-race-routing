@@ -71,8 +71,16 @@ export function ConditionsForm({
           ? `${chosen.area}, ${chosen.resolution_km} km, a new run every ${chosen.update_hours} h, ` +
             `forecasting ${chosen.forecast_horizon_hours / 24} days ahead. A window it cannot ` +
             "reach is refused in its own name rather than answered by another model."
-          : "Fetched wind comes from the first model that answers, HRRR then GFS. Choose one to ask " +
-            "it alone, and the plan records which model it was."}
+          : "Fetched wind comes from the first model that answers, HRRR then GFS. " +
+            (models.length === 0
+              ? ""
+              : `${models
+                  .map(
+                    (candidate) =>
+                      `${candidate.label} reaches ${candidate.forecast_horizon_hours / 24} days ahead`,
+                  )
+                  .join("; ")}. `) +
+            "Choose one to ask it alone, and the plan records which model it was."}
       </p>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3 max-w-[26rem]">

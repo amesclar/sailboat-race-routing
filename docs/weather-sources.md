@@ -180,11 +180,12 @@ fixture breaks the live path too.
 sets `CONDITIONS_RECORDINGS` to it. With the variable unset — a host run, or a deployment — the API
 talks to Open-Meteo and CO-OPS directly.
 
-**A plan for today needs live weather** (SCRUM-932). The recording stops on 8 November 2026, so a
-plan whose start is later is refused, and rightly: no data covers that hour. `./dev up --live` passes
-an empty `CONDITIONS_RECORDINGS` to the development overlay, and the API asks Open-Meteo for the day
-the crew is planning. That run needs the network. Without the flag the stack reads the recording, so
-a test round is reproducible and the tests never touch the weather service.
+**The development stack plans with live weather** (SCRUM-932, SCRUM-974). `./dev up` leaves
+`CONDITIONS_RECORDINGS` unset, so the API asks Open-Meteo for the day the crew is planning; that run
+needs the network. `./dev up --recorded` points the overlay at the committed weekend instead, which
+stops on 8 November 2026: a plan whose start is later is then refused, and rightly, because no data
+covers that hour. A test round that must be reproducible, and the tests themselves, use the
+recording; the production shape in `compose.yaml` keeps it for the same reason.
 
 ## What the shared package owns (SCRUM-693)
 
