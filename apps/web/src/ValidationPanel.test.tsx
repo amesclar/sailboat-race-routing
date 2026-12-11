@@ -244,3 +244,87 @@ describe("the panel's pre-flight gaps (SCRUM-944)", () => {
     expect(screen.queryByTestId("route-check-gaps")).toBeNull();
   });
 });
+
+describe("the rounding sides (SCRUM-965)", () => {
+  const unstated = (waypoint: string, subject: string) => ({
+    level: "warning" as const,
+    code: "rounding_not_stated",
+    message: `no rounding side is recorded for ${subject}, so the route was not checked against it`,
+    latitude: 37.8,
+    longitude: -122.4,
+    subject,
+    waypoint,
+    evidence: "",
+  });
+
+  it("gives one line for every mark with no side, and one sentence for those that have one", () => {
+    const report: ValidationReport = {
+      ...REPORT,
+      blocking: [],
+      warnings: [
+        unstated("WP01", "Start"),
+        unstated("WP02", "Peapod Rocks"),
+        unstated("WP03", "Mid channel"),
+        unstated("WP04", "Finish"),
+      ],
+    };
+
+    render(
+      <ValidationPanel
+        report={report}
+        rounding={[
+          { waypoint: "WP07", side: "port" },
+          { waypoint: "WP12", side: "starboard" },
+        ]}
+        blocked={null}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+
+    const line = screen.getByTestId("rounding-unstated");
+    expect(line).toHaveTextContent(
+      "Rounding side not recorded for WP01, WP02, WP03, WP04 — those marks were not checked.",
+    );
+    // One row, not four: the list holds no finding of its own.
+    expect(screen.queryByTestId("finding-0")).toBeNull();
+    expect(screen.queryByTestId("route-check-clear")).toBeNull();
+
+    expect(screen.getByTestId("rounding-recorded")).toHaveTextContent(
+      "Rounding recorded: WP07 port, WP12 starboard.",
+    );
+
+    // The API's own sentence for each mark is behind the press, so nothing is lost.
+    expect(line).toHaveTextContent("Show each sentence (4)");
+    expect(line).toHaveTextContent(
+      "WP03 Mid channel: no rounding side is recorded for Mid channel, so the route was not checked against it.",
+    );
+  });
+
+  it("names a mark with a side once, and keeps the other findings as rows", () => {
+    const report: ValidationReport = {
+      ...REPORT,
+      blocking: [BLOCKING],
+      warnings: [unstated("WP01", "Start"), WARNING],
+    };
+
+    render(
+      <ValidationPanel
+        report={report}
+        rounding={[{ waypoint: "WP02", side: "port" }]}
+        blocked={null}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("rounding-recorded")).toHaveTextContent("Rounding recorded: WP02 port.");
+    expect(screen.getByTestId("rounding-unstated")).toHaveTextContent("Rounding side not recorded for WP01");
+    expect(screen.getByTestId("rounding-unstated")).not.toHaveTextContent("WP02");
+    // The other findings keep their own rows, at their own index in the panel's order.
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("the route crosses Alcatraz Island");
+    // The shoal keeps the index it has in the panel's order (the unstated mark sits between them),
+    // so a row and its chart marker still name one finding.
+    expect(screen.getByTestId("finding-2")).toHaveTextContent("the route passes over a shoal");
+  });
+});

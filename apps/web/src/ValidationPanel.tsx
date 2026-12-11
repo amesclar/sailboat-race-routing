@@ -24,6 +24,7 @@ export function ValidationPanel({
   stale = false,
   selected = null,
   missing = [],
+  rounding = [],
   onCheck,
   onSelect,
 }: {
@@ -44,10 +45,21 @@ export function ValidationPanel({
    * The check holds no series, so these come from what the page already fetched (SCRUM-944).
    */
   missing?: string[];
+  /**
+   * The marks whose rounding side the course states, in course order (SCRUM-965). The findings
+   * only name the marks without one, so the page, which holds the course, says the others.
+   */
+  rounding?: { waypoint: string; side: string }[];
   onCheck: () => void;
   onSelect: (finding: ValidationFinding, index: number) => void;
 }) {
   const findings = report === null ? [] : findingsOf(report);
+  // One line for every mark whose side is not recorded, not one row each (SCRUM-965): a course of
+  // twenty marks mostly carries no side, and twenty rows of the same sentence hide the real ones.
+  const unstated = findings.filter((finding) => finding.code === "rounding_not_stated");
+  const rest = findings.flatMap((finding, index) =>
+    finding.code === "rounding_not_stated" ? [] : [{ finding, index }],
+  );
   const note = report === null ? null : uncheckedNote(report);
   const verdict = report === null ? null : verdictOf(report);
   const gaps = report === null ? null : gapsLine(report);
@@ -151,6 +163,41 @@ export function ValidationPanel({
             </p>
           )}
 
+          {/* The marks whose side the course does say, in one sentence (SCRUM-965). Each one is
+              named, so a crew reads at a glance which marks the check held to a side. */}
+          {rounding.length === 0 ? null : (
+            <p className="m-0 text-[0.7rem] text-muted" data-testid="rounding-recorded">
+              Rounding recorded:{" "}
+              {rounding.map((mark) => `${mark.waypoint} ${mark.side}`).join(", ")}.
+            </p>
+          )}
+
+          {/* One row for the marks with no side, with the count of them, and the API's own
+              sentence for each behind a press: nothing is hidden, and nothing repeats. */}
+          {unstated.length === 0 ? null : (
+            <div
+              className="rounded-lg border border-warn-edge bg-sea px-2 py-[0.35rem]"
+              data-testid="rounding-unstated"
+            >
+              <p className="m-0 text-[0.72rem] text-warn-ink">
+                Rounding side not recorded for {unstated.map((finding) => finding.waypoint).join(", ")}
+                {" — those marks were not checked."}
+              </p>
+              <details className="mt-[0.15rem] text-[0.66rem] text-muted">
+                <summary className="cursor-pointer">
+                  Show each sentence ({unstated.length})
+                </summary>
+                <ul className="mt-[0.15rem] mb-0 list-none p-0">
+                  {unstated.map((finding) => (
+                    <li key={finding.waypoint}>
+                      {finding.waypoint} {finding.subject}: {finding.message}.
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
+
           {findings.length === 0 ? (
             // A report that did not look at land has nothing to list and is not clear either: the
             // sentence above is the whole answer, so no "no problems" line is added under it.
@@ -159,9 +206,11 @@ export function ValidationPanel({
                 No blocking findings and no warnings.
               </p>
             ) : null
-          ) : (
+          ) : null}
+
+          {rest.length === 0 ? null : (
             <ol className="m-0 flex list-none flex-col gap-[0.3rem] p-0">
-              {findings.map((finding, index) => {
+              {rest.map(({ finding, index }) => {
                 const style = FINDING_STYLE[finding.level];
                 return (
                   <li key={`${finding.code}-${index}`}>
