@@ -137,11 +137,15 @@ borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the f
 hull speed by a hand-picked fraction per angle and came out 30–40% slow against the class polar, so it
 was replaced rather than shipped slow. It is labelled `estimated` wherever it appears.
 
-**No class baseline ships** (SCRUM-943). The owner's decision is that polar data enters this planner
-only by upload: the crew finds the file. `class_polars.py`, its two tables and its tests are gone, and
-so is the seed route and the generic table it stored (SCRUM-960), so every boat starts with no polar
-set and is offered the upload form. A boat with no polar set plans nothing: the panel says `This boat
-has no polar set yet: upload its ORC or PHRF table to plan with it.` and the form is open under it.
+**Three class tables ship, and no table is fetched** (SCRUM-972, replacing SCRUM-943's upload-only
+rule). `app/class_tables.py` holds the J/120 table and two estimated tables for the San Juan 24 and
+the Olson 25; each carries its source and the confidence it was stored with (`generic` for the
+J/120, `estimated` for the other two), and the two estimate rows say in the source that they are
+not an ORC or ORR certificate. A fresh store seeds one generic boat per hull, each with its hull's
+table, so a new crew can plan with any of the three at once. Nothing reaches the network: the app
+never reads ORC, PHRF or any official site. A boat a crew adds with no table still plans nothing:
+the panel says `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
+plan.` and the form is open under it.
 
 **The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
 hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
@@ -575,9 +579,9 @@ prints the gaps as one live region — `Route planning had insufficient data in 
 — and names the sources the page itself knows are missing for the tested hour (wind and current
 series) under it. The line clears with the course, because the panel goes with it.
 
-The boat is chosen from the saved boats, and a fresh store starts with one generic boat,
-`J/120 - Generic`, with its dimensions and no polar table (`app/seed.py`, SCRUM-947, narrowed by
-SCRUM-943 and SCRUM-960), with the J/120 first (`boats.ts`);
+The boat is chosen from the saved boats, and a fresh store starts with three generic boats,
+`J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, each with its hull's class
+table (`app/seed.py`, SCRUM-947, SCRUM-972), with the J/120 first (`boats.ts`);
 **Add boat** opens the form beside the list, and choosing another boat starts a fresh polar set and
 a fresh plan, because a schedule belongs to the boat it was made for. The boat's polar sets are rows in the polar
 panel, one per set with its name, its confidence and its source (`PolarView.tsx`, SCRUM-674); a row

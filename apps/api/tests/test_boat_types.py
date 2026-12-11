@@ -73,9 +73,11 @@ def _cell(sets: list[dict[str, Any]], twa: float, tws: float) -> float:
 def test_a_stored_type_is_a_choice_the_class_list_can_read(client: TestClient) -> None:
     created = _add_type(client)
 
-    listed = client.get("/v1/boat-types").json()
+    listed = [
+        entry for entry in client.get("/v1/boat-types").json() if entry["name"] == "Express 37"
+    ]
 
-    assert [entry["name"] for entry in listed] == ["Express 37"]
+    assert len(listed) == 1
     assert listed[0]["id"] == created["id"]
     assert listed[0]["loa_m"] == 11.28
     assert listed[0]["source"] == "express37.csv"
@@ -203,7 +205,7 @@ def test_a_boat_whose_own_table_differs_becomes_its_own_hull(client: TestClient)
     moved = client.get(f"/v1/boats/{boat['id']}").json()
     assert moved["type"] == "Express 37 (Margaret II)"
     hulls = {entry["name"]: entry for entry in client.get("/v1/boat-types").json()}
-    assert set(hulls) == {"Express 37", "Express 37 (Margaret II)"}
+    assert {"Express 37", "Express 37 (Margaret II)"} <= set(hulls)
     assert response.json()["boat_type_id"] == hulls["Express 37 (Margaret II)"]["id"]
     # The class table is untouched, so the next boat still reads it.
     second = _boat(client, "Boat B", "Express 37")
@@ -223,26 +225,32 @@ def test_a_table_equal_to_the_hulls_is_stored_once(client: TestClient) -> None:
 
     assert response.status_code == 201, response.text
     assert response.json()["id"] == table_id
-    # No second hull, and the boat still reads its class's table.
-    assert len(client.get("/v1/boat-types").json()) == 1
+    # No second hull with this name, and the boat still reads its class's table.
+    express = [
+        entry
+        for entry in client.get("/v1/boat-types").json()
+        if entry["name"].startswith("Express")
+    ]
+    assert len(express) == 1
+    assert client.get(f"/v1/boats/{second['id']}").json()["type"] == "Express 37"
     assert client.get(f"/v1/boats/{second['id']}").json()["type"] == "Express 37"
 
 
-def test_a_boat_of_documented_hull_with_no_table_uploads_the_first_one(
+def test_a_boat_of_a_hull_with_no_table_uploads_the_first_one(
     client: TestClient,
 ) -> None:
     """A hull no crew stored takes the first table uploaded from its boat."""
-    boat = _boat(client, "Margaret II", "J/120")
+    boat = _boat(client, "Margaret II", "J/105")
 
     assert _polars(client, boat["id"]) == []
     response = client.post(
         f"/v1/boats/{boat['id']}/polar-sets/import",
-        json={"name": "J/120 polar", "format": "csv", "data": CSV, "confidence": "measured"},
+        json={"name": "J/105 polar", "format": "csv", "data": CSV, "confidence": "measured"},
     )
 
     assert response.status_code == 201, response.text
-    assert client.get(f"/v1/boats/{boat['id']}").json()["type"] == "J/120"
-    assert [entry["name"] for entry in client.get("/v1/boat-types").json()] == ["J/120"]
+    assert client.get(f"/v1/boats/{boat['id']}").json()["type"] == "J/105"
+    assert "J/105" in [entry["name"] for entry in client.get("/v1/boat-types").json()]
     assert len(_polars(client, boat["id"])) == 1
 
 
@@ -262,7 +270,7 @@ def test_a_table_that_does_not_parse_is_refused_and_nothing_is_stored(client: Te
 
     assert response.status_code == 400
     assert "oops" in response.json()["detail"]
-    assert client.get("/v1/boat-types").json() == []
+    assert "Broken 30" not in [entry["name"] for entry in client.get("/v1/boat-types").json()]
 
 
 def test_a_name_already_stored_is_refused(client: TestClient) -> None:
@@ -275,7 +283,11 @@ def test_a_name_already_stored_is_refused(client: TestClient) -> None:
 
     assert response.status_code == 409
     assert "Express 37" in response.json()["detail"]
-    assert len(client.get("/v1/boat-types").json()) == 1
+    assert [
+        entry["name"]
+        for entry in client.get("/v1/boat-types").json()
+        if entry["name"] == "Express 37"
+    ] == ["Express 37"]
 
 
 def test_a_boat_reads_the_hull_table_when_the_hull_arrives(client: TestClient) -> None:
@@ -318,7 +330,7 @@ def test_a_type_with_no_file_is_refused_before_anything_is_stored(client: TestCl
     response = client.post("/v1/boat-types", json={"name": "Empty", "data": ""})
 
     assert response.status_code == 422
-    assert client.get("/v1/boat-types").json() == []
+    assert "Empty" not in [entry["name"] for entry in client.get("/v1/boat-types").json()]
 
 
 def test_a_blank_name_finds_no_type() -> None:
