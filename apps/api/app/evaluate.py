@@ -223,6 +223,28 @@ def _quoted(names: Sequence[str]) -> str:
     return ", ".join(f"'{name}'" for name in names)
 
 
+def carried_rules(
+    rules: Sequence[SailRule], inventory: Sequence[str] | None
+) -> tuple[SailRule, ...]:
+    """The table's rules naming a sail the boat carries, in the table's order (SCRUM-976).
+
+    Empty when the boat's inventory names none of the table's sails, which is a boat whose locker
+    the table cannot describe: the plan still has to sail, so the caller flies the table's own
+    choice and says the sail is not on board rather than refusing the route.
+    """
+    if inventory is None:
+        return tuple(rules)
+    carried = {name.strip().casefold() for name in inventory if name.strip()}
+    return tuple(rule for rule in rules if rule.sail.strip().casefold() in carried)
+
+
+def _band_gap(rule: SailRule, tws_knots: float) -> float:
+    """How far a sail's wind band is from this wind: 0 inside it, the distance in knots outside."""
+    if rule.tws_min <= tws_knots <= rule.tws_max:
+        return 0.0
+    return min(abs(tws_knots - rule.tws_min), abs(tws_knots - rule.tws_max))
+
+
 def rules_for_inventory(
     rules: Sequence[SailRule],
     sails: Sequence[str],
@@ -231,11 +253,13 @@ def rules_for_inventory(
 ) -> tuple[SailRule, ...]:
     """The rules that apply to a boat's inventory, or a refusal naming what it does not carry.
 
-    The two callers want different halves of this. A table a person wrote down (`require_all`)
-    is a statement about this boat, so naming a sail it lacks is a mistake and the whole table
-    is refused. The starting table is a statement about the class, so a boat carrying a subset
-    keeps the rules that apply and drops the rest — unless nothing applies, which is a refusal
-    like any other.
+    `require_all` refuses a table that names a sail the boat lacks. Since SCRUM-976 no plan
+    refuses for a missing sail: the plan flies the nearest sail the boat carries and says so, so
+    the routes that plan for a boat do not ask for this refusal. The function stays for the
+    callers that describe why a table does not fit a boat, such as the import preview.
+
+    The starting table is a statement about the class, so `default_rules_for` keeps it whole and
+    lets the evaluator choose among the sails the boat carries (SCRUM-976).
 
     Names are compared after trimming and casefolding: a crew types `Genoa 3` and a certificate
     says `GENOA 3`, and neither spelling should decide whether a boat can plan. Only names are
@@ -294,21 +318,28 @@ def headsail_for(rules: Sequence[SailRule]) -> str | None:
 
 
 def default_rules_for(sails: Sequence[str]) -> tuple[SailRule, ...]:
-    """The class table down to a boat's own sails, each leg naming the main with what it flies.
+    """The whole class table, each leg naming the main with what the boat flies (SCRUM-976).
+
+    The table is not trimmed to the boat's sails any more. Trimming it left a boat with no heavy
+    kite with no rule above 20 kt on a run, so the plan refused a leg the crew could still sail —
+    slowly, and knowing it. The table stays whole, the evaluator flies the nearest sail the boat
+    carries, and the leg says which sail the conditions called for and which one it flew.
 
     The class table's 0–52° band names the main alone because it is a table about the class. A boat
     the crew named its sails for gets the band relabelled to the largest headsail it carries, so an
     upwind leg reads `Main + Genoa 1`; a boat carrying no headsail keeps the main alone there.
     """
-    kept = rules_for_inventory(DEFAULT_RULES, sails)
-    headsail = headsail_for(kept)
+    if not any(name.strip() for name in sails):
+        # A boat with no sails at all is not a sail the table lacks: there is nothing to fly.
+        raise ValueError("the boat carries no sails, so no crossover rule can apply")
+    headsail = headsail_for(carried_rules(DEFAULT_RULES, sails))
     if headsail is None:
-        return kept
+        return DEFAULT_RULES
     return tuple(
         replace(rule, sail=headsail)
         if rule.sail.strip().casefold() == MAIN_SAIL.casefold()
         else rule
-        for rule in kept
+        for rule in DEFAULT_RULES
     )
 
 
@@ -344,6 +375,7 @@ def evaluate(
     change_margin: float = CHANGE_MARGIN,
     course_kind: str = "official",
     conditions_note: str | None = None,
+    inventory: Sequence[str] | None = None,
 ) -> Plan:
     """Walk a course in order and return the schedule, or refuse with a message naming the leg.
 
@@ -354,6 +386,10 @@ def evaluate(
     Conditions may be one vector for the whole plan or a series sampled at each leg's start. The
     second is what a fetched forecast is: a plan walked on one reading hides the build or the back
     that happens between marks, which is exactly what a crew is planning around.
+
+    `inventory` is the sails the boat carries. It never refuses a leg (SCRUM-976): the leg flies
+    the nearest sail the boat has, and its warnings name the sail the conditions called for and
+    the wind past the chosen sail's design range. Without it, the table is taken as the boat's.
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -397,7 +433,18 @@ def evaluate(
                 raise ValueError(f"leg {index}: {error}") from error
         twa = abs(((leg_bearing - leg_conditions.wind_from_deg + 180.0) % 360.0) - 180.0)
         tws = leg_conditions.wind_knots
-        in_force = choose_sail(rules, twa, tws, in_force, change_margin, index)
+        in_force = choose_sail(rules, twa, tws, in_force, change_margin, index, inventory=inventory)
+        leg_warnings.extend(
+            sail_warnings(
+                index,
+                from_name,
+                to_name,
+                in_force,
+                called_for_sail(rules, twa, tws),
+                tws,
+                inventory,
+            )
+        )
         polar_speed, outside = polar.speed(twa, tws)
         boat_speed = polar_speed * in_force.factor
         along = leg_conditions.current_drift_knots * math.cos(
@@ -484,6 +531,70 @@ def round_to_second(moment: datetime) -> datetime:
     return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
 
 
+def nearest_sail(rules: Sequence[SailRule], twa_deg: float, tws_knots: float) -> SailRule | None:
+    """The rule closest to these conditions when none covers them (SCRUM-976).
+
+    A boat that carries none of the rules covering the conditions still sails: the nearest one
+    is the best the locker can say, and the leg warns that the wind is past that sail's range.
+    The angle is respected first — a kite is never carried upwind — then the wind band.
+    """
+    if not rules:
+        return None
+    same_angle = [rule for rule in rules if rule.twa_min <= twa_deg <= rule.twa_max]
+    pool = same_angle or list(rules)
+    return min(pool, key=lambda rule: (_band_gap(rule, tws_knots), -rule.factor))
+
+
+def called_for_sail(rules: Sequence[SailRule], twa_deg: float, tws_knots: float) -> SailRule | None:
+    """The sail the conditions call for: the best rule whose band holds them (SCRUM-976)."""
+    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
+    return max(covering, key=lambda rule: rule.factor) if covering else None
+
+
+def sail_warnings(
+    index: int,
+    from_name: str,
+    to_name: str,
+    chosen: SailRule,
+    called_for: SailRule | None,
+    tws_knots: float,
+    inventory: Sequence[str] | None,
+) -> tuple[str, ...]:
+    """What the leg says when it flies a sail the boat lacks, or one past its design (SCRUM-976).
+
+    Two sentences, each about a different risk. The first names both sails when the conditions
+    called for one the boat does not carry, so a crew reads why the leg is slower than the class
+    table's best. The second says the wind is past the sail's own band, which is the risk the
+    crew accepted when it asked for a plan its inventory does not cover (SCRUM-976).
+    """
+    where = f"leg {index} ({from_name} -> {to_name}):"
+    sentences: list[str] = []
+    carried = None if inventory is None else {name.strip().casefold() for name in inventory}
+    if carried is not None:
+        if called_for is not None and called_for.sail.casefold() not in carried:
+            # The conditions asked for a sail the boat lacks. The leg names both when it flies
+            # another one, and names the missing sail alone when it is all the boat can sail.
+            if called_for.sail.casefold() != chosen.sail.casefold():
+                sentences.append(
+                    f"{where} this leg flies {chosen.sail} instead of {called_for.sail}, "
+                    "which is not in the boat's inventory"
+                )
+            else:
+                sentences.append(
+                    f"{where} this leg flies {chosen.sail}, which is not in the boat's inventory"
+                )
+        elif chosen.sail.casefold() not in carried:
+            sentences.append(
+                f"{where} this leg flies {chosen.sail}, which is not in the boat's inventory"
+            )
+    if tws_knots > chosen.tws_max:
+        sentences.append(
+            f"{where} the wind is {tws_knots:.0f} kt, past the {chosen.tws_max:g} kt design "
+            f"range of {chosen.sail}"
+        )
+    return tuple(sentences)
+
+
 def choose_sail(
     rules: Sequence[SailRule],
     twa_deg: float,
@@ -491,12 +602,17 @@ def choose_sail(
     in_force: SailRule | None,
     change_margin: float,
     leg: int,
+    inventory: Sequence[str] | None = None,
 ) -> SailRule:
     """The sail for one leg, keeping the one in force unless a better one earns the change.
 
     Public because the router chooses a sail per leg as well (SCRUM-644): one table and one
     change penalty, so a routed leg and a fixed-track leg cannot name different sails for the
     same wind.
+
+    With `inventory`, only the sails the boat carries are chosen (SCRUM-976). A leg the boat has
+    no sail for takes the nearest one it does carry rather than refusing the plan; a boat whose
+    inventory names none of the table's sails keeps the table's own choice, and its leg warns.
     """
     covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
     if not covering:
@@ -504,7 +620,14 @@ def choose_sail(
             f"leg {leg}: no crossover rule covers {twa_deg:.1f}° TWA in {tws_knots:.1f} kn, "
             "so the leg has no sail"
         )
-    best = max(covering, key=lambda rule: rule.factor)
+    on_board = carried_rules(rules, inventory)
+    usable = [rule for rule in covering if rule in on_board]
+    if usable:
+        best = max(usable, key=lambda rule: rule.factor)
+    else:
+        best = nearest_sail(on_board, twa_deg, tws_knots) or max(
+            covering, key=lambda rule: rule.factor
+        )
     if in_force is None:
         return best
     current = next((rule for rule in covering if rule.sail == in_force.sail), None)

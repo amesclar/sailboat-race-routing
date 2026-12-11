@@ -38,7 +38,6 @@ from app.evaluate import (
     default_rules_for,
     distance_nm,
     evaluate,
-    rules_for_inventory,
 )
 from app.exports import csv_document, format_time, gpx_document
 from app.gpxcheck import check_gpx
@@ -1445,13 +1444,11 @@ def _plan_for(
             reading = payload.conditions
             source = payload.conditions_source
             per_leg = posted is not None
-        # A table the caller wrote down must fit this boat exactly; the class default is filtered
-        # down to what is on board, so a boat carrying three of the eight sails can still plan.
-        rules = (
-            rules_for_inventory(supplied, [sail.name for sail in boat.sails], require_all=True)
-            if supplied is not None
-            else default_rules_for([sail.name for sail in boat.sails])
-        )
+        # No plan is refused for a sail the boat does not carry (SCRUM-976). The table the caller
+        # wrote down is taken as written and the class default is taken whole; the inventory says
+        # which sails the boat has, and a leg that flies one it lacks says so in its warnings.
+        sails_on_board = [sail.name for sail in boat.sails]
+        rules = supplied if supplied is not None else default_rules_for(sails_on_board)
         note = _conditions_note(source, per_leg)
         if payload.route:
             # The routed plan is the same `Plan` the fixed track is: the exports that take a
@@ -1487,6 +1484,7 @@ def _plan_for(
                 rounding=tuple(mark.rounding for mark in course.marks),
                 course_kind=course.kind,
                 conditions_note=note,
+                inventory=sails_on_board,
             )
         else:
             plan = evaluate(
@@ -1499,6 +1497,7 @@ def _plan_for(
                 change_margin=payload.change_margin,
                 course_kind=course.kind,
                 conditions_note=note,
+                inventory=sails_on_board,
             )
     except QuotaExceededError as error:
         # A spent upstream quota is a named 503, as the conditions route gives it.

@@ -922,8 +922,8 @@ def test_a_reversed_wind_band_is_refused_before_it_plans(client: TestClient) -> 
     assert "reversed" in response.text
 
 
-def test_a_rule_naming_a_sail_the_boat_lacks_is_refused(client: TestClient) -> None:
-    """The plan must never recommend a sail that is not in the boat's inventory."""
+def test_a_rule_naming_a_sail_the_boat_lacks_plans_and_warns(client: TestClient) -> None:
+    """A crew table is accepted, and the leg says the sail it names is not on board (SCRUM-976)."""
     boat = _boat(client)
     leg = _event(client)["legs"][0]
     course = _course(client, leg["id"])
@@ -940,9 +940,11 @@ def test_a_rule_naming_a_sail_the_boat_lacks_is_refused(client: TestClient) -> N
         }
     ]
     response = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
-    assert response.status_code == 422, response.text
-    assert "Code zero" in response.json()["detail"]
-    assert "Mainsail" in response.json()["detail"]
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["legs"][0]["sail"] == "Main + Code zero"
+    assert "which is not in the boat's inventory" in " ".join(plan["warnings"])
+    assert "Code zero" in " ".join(plan["warnings"])
 
 
 def test_a_boat_with_no_sails_cannot_be_planned(client: TestClient) -> None:
@@ -1182,7 +1184,7 @@ def test_a_course_past_the_job_size_is_a_422_naming_the_setting() -> None:
 
 
 def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
-    """The 404, the 409 and the inventory check cannot differ between JSON and a file."""
+    """The 404 and the 409 cannot differ between JSON and a file."""
     boat = _boat(client)
     other = _boat(client, "Selkie", hull="Olson 30")
     leg = _event(client)["legs"][0]
@@ -1199,6 +1201,8 @@ def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
         ).status_code
         == 409
     )
+    # A table naming a sail the boat lacks is no longer a refusal (SCRUM-976): the file and the
+    # JSON both carry the warning instead.
     body["crossover"] = [
         {
             "sail": "Code zero",
@@ -1209,9 +1213,9 @@ def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
             "factor": 1.0,
         }
     ]
-    refused = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
-    assert refused.status_code == 422
-    assert "Code zero" in refused.json()["detail"]
+    accepted = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
+    assert accepted.status_code == 200, accepted.text
+    assert "which is not in the boat's inventory" in accepted.text
 
 
 def _pdf_text(response: httpx.Response) -> str:
