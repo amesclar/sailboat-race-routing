@@ -1028,7 +1028,7 @@ no boat holds two, import a second table with **Add polar** first.
 1. **Every set is a row.** **Polar sets**, inside **Boat and polar**, lists both, each with its name,
    its confidence and its source. The set the plan reads is marked as chosen. ✅ / ❌
 2. **A row selects it.** Click the other row: the badge and the source line under the list change to
-   that set, and the chart draws its curve. ✅ / ❌
+   that set. Press **Show polar chart** and the curve is the new set's (SCRUM-964). ✅ / ❌
 3. **Add polar opens the form.** The import form is closed when the boat has a set. Press **Add
    polar**: the form appears. Press **Cancel**: it goes, and the list is unchanged. ✅ / ❌
 4. **A boat with no set opens the form.** Choose a boat with no polar: the form is open and there is
@@ -1357,12 +1357,12 @@ and a table file to hand: **Download a sample** in **Import a polar**, or
    bar under the cards says the same in its own words, `This boat has no polar set yet: upload its
    ORC or PHRF table in Boat and polar, then plan.` (SCRUM-970) ✅ / ❌
 2. **No seed button.** There is no **Seed the J/120 polar** button on the page, and the panel does not
-   draw a curve. ✅ / ❌
+   draw a curve: there is no **Show polar chart** button either, because no set exists. ✅ / ❌
 3. **The route is refused by name.** With a course and a start set, **Plan the route** is absent or
    the plan answers with the sentence naming the missing polar, not a plan on invented numbers.
    ✅ / ❌
-4. **The upload is the way in.** Import the file: the row appears with its confidence and source, the
-   curve draws, and the plan runs. ✅ / ❌
+4. **The upload is the way in.** Import the file: the row appears with its confidence and source, and
+   the plan runs. Press **Show polar chart**: the curve draws (SCRUM-964). ✅ / ❌
 5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
    script written against the old build fails loudly rather than storing a table nobody brought.
    The command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
@@ -1376,8 +1376,9 @@ are on the chart; open **Route planning** on a desktop window.
 1. **Three cards and one bar.** Open **Route planning**: **Available courses**, **Boat and polar** and
    **Start** are three cards in that order, and the bar with the three ticks sits under them. There is
    no introduction line above the courses and no second polar card. ✅ / ❌
-2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, the curve
-   and the speed form sit inside **Boat and polar**, under the sail-change margin. ✅ / ❌
+2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, **Show
+   polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
+   curve itself appears only after the press (SCRUM-964). ✅ / ❌
 3. **One row of three ways.** The boat field (with its filter), **Import a table** and **Find at ORC**
    stand on one row. ✅ / ❌
 

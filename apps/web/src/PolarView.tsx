@@ -100,12 +100,16 @@ export function PolarView({
   // opens with the form, one that has a set starts with it closed, and Add polar or Cancel says
   // which way from then on.
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
+  // Whether the curve is on screen (SCRUM-964). Closed on arrival: the card is short until the
+  // crew asks for the picture, which is redrawn from the table it is showing.
+  const [chartOpen, setChartOpen] = useState(false);
 
   const loadSets = useCallback(async (id: number, select?: number) => {
     const loaded = await request<PolarSet[]>(`/api/v1/boats/${id}/polar-sets`);
     setSets(loaded);
     setSetId(select ?? loaded[0]?.id ?? null);
     setReading(null);
+    setChartOpen(false);
   }, []);
 
   const loadBoats = useCallback(async () => {
@@ -285,6 +289,7 @@ export function PolarView({
                   onClick={() => {
                     setSetId(candidate.id);
                     setReading(null);
+                    setChartOpen(false);
                   }}
                 >
                   <span className="text-sm font-bold text-ink">{candidate.name}</span>
@@ -344,15 +349,33 @@ export function PolarView({
             · {polar.name} · source: {polar.source}
           </p>
 
-          <PolarChart
-            points={polar.points}
-            units={units}
-            selected={
-              reading
-                ? { twa: reading.twa_deg, tws: reading.tws_knots, speed: reading.speed_knots }
-                : undefined
-            }
-          />
+          {/* The curve is a picture of the table below, not the table itself: it is drawn on a
+              press, and the press says which table it is for (SCRUM-964). */}
+          <button
+            type="button"
+            className={`${ACCENT_BUTTON} self-start`}
+            aria-expanded={chartOpen}
+            aria-controls="polar-chart"
+            aria-label={`${chartOpen ? "Hide" : "Show"} polar chart for ${polar.name}`}
+            data-testid="show-polar-chart"
+            onClick={() => setChartOpen((open) => !open)}
+          >
+            {chartOpen ? "Hide polar chart" : "Show polar chart"}
+          </button>
+
+          {chartOpen ? (
+            <div id="polar-chart">
+              <PolarChart
+                points={polar.points}
+                units={units}
+                selected={
+                  reading
+                    ? { twa: reading.twa_deg, tws: reading.tws_knots, speed: reading.speed_knots }
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
 
           <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
             <label className={LABEL}>
