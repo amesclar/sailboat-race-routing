@@ -1536,6 +1536,31 @@ service. On `./dev up --recorded` the recording answers instead, at all eight st
 5. **A table a crew uploaded is kept.** Upload a table on `Olson 25` from the hull's page, restart
    the stack, and the hull still shows the uploaded source, not the shipped one. ✅ / ❌
 
+## SCRUM-966 — a stored boat, edited and removed
+
+**Start:** a fresh store, with one boat on it and no plan yet.
+
+1. **Add boat after a save.** The card's **Add boat** is there with a boat chosen. Press it, name the
+   boat `Margaret II`, keep `J/120`, and press **Save the boat**: the list holds two boats and the new
+   one is chosen. ✅ / ❌
+2. **Two rows that would read the same.** Save a second `J/120` called `Margaret II`: both rows read
+   `J/120 - Margaret II — saved <date>`, each with its own date, and every other row stays short.
+   ✅ / ❌
+3. **Edit.** Press **Edit boat**: the form opens on the chosen boat's own values. Change the draft to
+   `2.20` and press **Save the changes**: the row keeps its place, the polar is the same table, and the
+   depth notice reads the new draft. ✅ / ❌
+4. **Delete asks first.** Press **Delete boat**: the card asks `Delete J/120 - Margaret II? A saved
+   plan keeps its own numbers.` Nothing is removed until **Delete it**. ✅ / ❌
+5. **A saved plan is untouched.** Plan a leg with the boat, save the plan, then delete the boat: the
+   saved plan still opens with its own numbers and its own boat name. ✅ / ❌
+6. **The table's other readers.** With two boats of one hull, the card's line reads
+   `Also read by J/120's table: <the other boat>`. Delete one and the line says no other boat reads
+   it. ✅ / ❌
+
+The eyes settle the rows and the question; the label rule, the edit, the delete and the empty store are
+covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
+`apps/api/tests/test_api.py`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

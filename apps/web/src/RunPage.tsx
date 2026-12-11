@@ -22,12 +22,14 @@ import {
   describe,
   download,
   downloadGet,
+  patchJson,
   postJson,
+  remove,
   request,
 } from "./api";
 import { AddBoatType } from "./AddBoatType";
 import type { Bearings } from "./bearings";
-import { ORC_SEARCH_URL, boatLabel, classFirst, orcSearchNote } from "./boats";
+import { ORC_SEARCH_URL, boatLabels, boatType, classFirst, orcSearchNote } from "./boats";
 import { ChartReadout } from "./ChartReadout";
 import {
   chartReading,
@@ -205,6 +207,10 @@ export function RunPage({
   const [boatId, setBoatId] = useState<number | null>(null);
   // Whether the Add boat button has opened the form beside the list.
   const [addingBoat, setAddingBoat] = useState(false);
+  // Whether the open form edits the chosen boat rather than making a new one (SCRUM-966).
+  const [editingBoat, setEditingBoat] = useState(false);
+  // Whether the delete question is on screen: a boat is not removed on one press.
+  const [deletingBoat, setDeletingBoat] = useState(false);
   // The hulls a crew added, beside the three this build compiles in (SCRUM-951).
   const [boatTypes, setBoatTypes] = useState<BoatType[]>([]);
   const [addingType, setAddingType] = useState(false);
@@ -411,20 +417,87 @@ export function RunPage({
     [boatTypes],
   );
 
-  const createBoat = () =>
+  /** The form's fields as the request's body: the hull, the name and the three dimensions. */
+  const boatBody = () => ({
+    // The hull is typed, so two J/120s can be told apart from a different class (SCRUM-676).
+    type: boatForm.type.trim() || DEFAULT_BOAT.type,
+    name: boatForm.name.trim() || DEFAULT_BOAT.name,
+    loa_m: lengthInMetres(Number(boatForm.loa), units.length),
+    beam_m: lengthInMetres(Number(boatForm.beam), units.length),
+    draft_m: lengthInMetres(Number(boatForm.draft), units.depth),
+  });
+
+  /**
+   * Save the form: a new boat, or the changes to the chosen one (SCRUM-966).
+   *
+   * An edit is a PATCH of the fields the form shows, so the boat keeps its id, its inventory and
+   * the plans already saved against it; only the numbers the crew corrected change.
+   */
+  const saveBoat = () =>
     act(async () => {
-      const created = await postJson<Boat>("/api/v1/boats", {
-        // The hull is typed, so two J/120s can be told apart from a different class (SCRUM-676).
-        type: boatForm.type.trim() || DEFAULT_BOAT.type,
-        name: boatForm.name.trim() || DEFAULT_BOAT.name,
-        loa_m: lengthInMetres(Number(boatForm.loa), units.length),
-        beam_m: lengthInMetres(Number(boatForm.beam), units.length),
-        draft_m: lengthInMetres(Number(boatForm.draft), units.depth),
-      });
+      const body = boatBody();
+      const chosen = boats.find((candidate) => candidate.id === boatId);
+      if (editingBoat && chosen !== undefined) {
+        const updated = await patchJson<Boat>(`/api/v1/boats/${chosen.id}`, body);
+        setBoats((current) =>
+          classFirst(current.map((candidate) => (candidate.id === updated.id ? updated : candidate))),
+        );
+        setEditingBoat(false);
+        setAddingBoat(false);
+        return;
+      }
+      const created = await postJson<Boat>("/api/v1/boats", body);
       setBoats((current) => classFirst([...current, created]));
       setBoatId(created.id);
       setAddingBoat(false);
       await loadPolars(created.id);
+    });
+
+  /** The form opens on the chosen boat's own values, in the page's units (SCRUM-966). */
+  const startEditBoat = () => {
+    if (chosenBoat === null) {
+      return;
+    }
+    const shown = (metres: number | null | undefined, unit: typeof units.length, fallback: string) =>
+      metres === null || metres === undefined ? fallback : lengthValue(metres, unit).toFixed(2);
+    setBoatForm({
+      type: boatType(chosenBoat),
+      name: chosenBoat.name,
+      loa: shown(chosenBoat.loa_m, units.length, boatForm.loa),
+      beam: shown(chosenBoat.beam_m, units.length, boatForm.beam),
+      draft: shown(chosenBoat.draft_m, units.depth, boatForm.draft),
+    });
+    setEditingBoat(true);
+    setAddingBoat(true);
+    setDeletingBoat(false);
+  };
+
+  /**
+   * Remove the chosen boat, after the question (SCRUM-966).
+   *
+   * A saved plan pins its own numbers, so it never changes with the boat it was made for: the
+   * question says so, and the page moves to another boat or to the empty state.
+   */
+  const deleteBoat = () =>
+    act(async () => {
+      if (chosenBoat === null) {
+        return;
+      }
+      await remove(`/api/v1/boats/${chosenBoat.id}`);
+      const rest = classFirst(boats.filter((candidate) => candidate.id !== chosenBoat.id));
+      setBoats(rest);
+      setDeletingBoat(false);
+      setEditingBoat(false);
+      setAddingBoat(false);
+      const next = rest[0];
+      if (next === undefined) {
+        setBoatId(null);
+        setPolars([]);
+        setPolarId(null);
+        setPlan(null);
+        return;
+      }
+      chooseBoat(next.id);
     });
 
   /** A plan belongs to the boat it was made for, so another boat starts from nothing. */
@@ -921,6 +994,19 @@ export function RunPage({
     boatQuery === ""
       ? boats
       : boats.filter((candidate) => candidate.name.toLowerCase().includes(boatQuery));
+  // The rows' names, with the saved date on two that would otherwise read the same (SCRUM-966).
+  const boatNames = new Map(boats.map((candidate, index) => [candidate.id, boatLabels(boats)[index]]));
+  // The other boats that read the chosen boat's table: the hull's table is one table (SCRUM-973).
+  const chosenBoat = boats.find((candidate) => candidate.id === boatId) ?? null;
+  const sameTableBoats =
+    chosenBoat === null
+      ? []
+      : boats
+          .filter(
+            (candidate) =>
+              candidate.id !== chosenBoat.id && boatType(candidate) === boatType(chosenBoat),
+          )
+          .map((candidate) => candidate.name);
   const margin = Number(conditions.marginPercent);
 
   /**
@@ -1408,15 +1494,44 @@ export function RunPage({
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="m-0 text-xl font-bold">Boat and polar</h2>
           {boats.length > 0 ? (
-            <button
-              type="button"
-              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
-              disabled={busy}
-              data-testid="show-boat-form"
-              onClick={() => setAddingBoat(true)}
-            >
-              Add boat
-            </button>
+            <div className="flex flex-wrap items-baseline gap-3">
+              {/* Add boat stays after a save, so a second boat never needs a reload (SCRUM-966). */}
+              <button
+                type="button"
+                className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+                disabled={busy}
+                data-testid="show-boat-form"
+                onClick={() => {
+                  setEditingBoat(false);
+                  setDeletingBoat(false);
+                  setAddingBoat(true);
+                }}
+              >
+                Add boat
+              </button>
+              <button
+                type="button"
+                className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline disabled:cursor-default disabled:opacity-50"
+                disabled={busy || chosenBoat === null}
+                data-testid="edit-boat"
+                onClick={startEditBoat}
+              >
+                Edit boat
+              </button>
+              <button
+                type="button"
+                className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline disabled:cursor-default disabled:opacity-50"
+                disabled={busy || chosenBoat === null}
+                data-testid="delete-boat"
+                onClick={() => {
+                  setEditingBoat(false);
+                  setAddingBoat(false);
+                  setDeletingBoat(true);
+                }}
+              >
+                Delete boat
+              </button>
+            </div>
           ) : null}
         </div>
         <p className="m-0 max-w-[70ch] text-sm text-muted">
@@ -1456,7 +1571,7 @@ export function RunPage({
                 >
                   {shownBoats.map((boat) => (
                     <option key={boat.id} value={boat.id}>
-                      {boatLabel(boat)}
+                      {boatNames.get(boat.id) ?? boat.name}
                     </option>
                   ))}
                 </select>
@@ -1529,6 +1644,43 @@ export function RunPage({
             )}
           </p>
         ) : null}
+        {/* The table is the hull's, so a crew reads which other boats plan from it (SCRUM-973,
+            SCRUM-966): two boats that read one table are two names here. */}
+        {boats.length === 0 || chosenBoat === null ? null : (
+          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="boats-same-table">
+            {sameTableBoats.length === 0
+              ? `No other boat reads ${boatType(chosenBoat)}'s table.`
+              : `Also read by ${boatType(chosenBoat)}'s table: ${sameTableBoats.join(", ")}.`}
+          </p>
+        )}
+        {deletingBoat && chosenBoat !== null ? (
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-[0.6rem] border border-hairline bg-sea px-4 py-3"
+            role="group"
+            aria-label="Delete the boat"
+          >
+            <span role="status" className="m-0 text-sm text-muted">
+              Delete {boatNames.get(chosenBoat.id) ?? chosenBoat.name}? A saved plan keeps its own
+              numbers.
+            </span>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.4rem] border border-alert-edge bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-alert-ink disabled:cursor-default disabled:opacity-50"
+              disabled={busy}
+              data-testid="confirm-delete-boat"
+              onClick={deleteBoat}
+            >
+              Delete it
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted"
+              onClick={() => setDeletingBoat(false)}
+            >
+              Keep it
+            </button>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex max-w-[14rem] flex-col gap-1 text-[0.8rem] text-muted">
             Sail-change margin, %
@@ -1554,10 +1706,11 @@ export function RunPage({
         {boats.length === 0 || addingBoat ? (
           <form
             className="flex flex-col gap-3"
-            aria-label="New boat"
+            aria-label={editingBoat ? "Edit boat" : "New boat"}
+            data-testid={editingBoat ? "edit-boat-form" : "new-boat-form"}
             onSubmit={(event) => {
               event.preventDefault();
-              createBoat();
+              saveBoat();
             }}
           >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
@@ -1643,7 +1796,7 @@ export function RunPage({
               disabled={busy}
               data-testid="create-boat-run"
             >
-              Save the boat
+              {editingBoat ? "Save the changes" : "Save the boat"}
             </button>
             {boats.length > 0 ? (
               <button
@@ -1651,7 +1804,10 @@ export function RunPage({
                 className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
                 disabled={busy}
                 data-testid="cancel-boat"
-                onClick={() => setAddingBoat(false)}
+                onClick={() => {
+                  setAddingBoat(false);
+                  setEditingBoat(false);
+                }}
               >
                 Cancel
               </button>

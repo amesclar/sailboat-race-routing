@@ -19,6 +19,26 @@ export function boatLabel(boat: Boat): string {
 }
 
 /**
+ * The labels for a whole list, in its order, with the saved date where two would read the same
+ * (SCRUM-966).
+ *
+ * Two boats of one class and name are both kept: a crew copies a boat to try a draft, or a whole
+ * hull, and renaming either is not the point. The date tells them apart, and only the duplicate
+ * pair carries it, so every other row stays short.
+ */
+export function boatLabels(boats: Boat[]): string[] {
+  const counts = new Map<string, number>();
+  for (const boat of boats) {
+    counts.set(boatLabel(boat), (counts.get(boatLabel(boat)) ?? 0) + 1);
+  }
+  return boats.map((boat) => {
+    const label = boatLabel(boat);
+    const saved = boat.created_at ? ` — saved ${boat.created_at.slice(0, 10)}` : "";
+    return (counts.get(label) ?? 0) > 1 && saved !== "" ? `${label}${saved}` : label;
+  });
+}
+
+/**
  * Where ORC Sailor Services is searched for a boat's own certificate (SCRUM-935), and what to
  * type. The service asks for a free sign-in first and has no documented query string that preloads
  * a boat, so the link lands on its front door and the line beneath says exactly what to search —

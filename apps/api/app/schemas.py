@@ -68,6 +68,8 @@ class BoatOut(BaseModel):
     beam_m: float | None
     draft_m: float | None
     version: int
+    # When the boat was saved: two boats of one class and name are told apart by it (SCRUM-966).
+    created_at: datetime
     sails: list[SailOut]
 
 

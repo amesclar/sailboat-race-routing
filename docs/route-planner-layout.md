@@ -51,9 +51,11 @@ One column, four parts, in the order the notes put them:
    panel, no **Add mark**, no leg label in the heading, and no **Start from this course**: the row is
    the choice and the button only repeated it (SCRUM-975).
 2. **Boat and polar** — one row of three: the boat field with its type-ahead, **Import a table**,
-   **Search by class**. Under the row, the polar's label and source as one strip; then the line about
-   the curve; then the sail-change margin. The three ways to give a boat read as one choice, not as a
-   field plus a detached toolbar.
+   **Search by class**. **Add boat**, **Edit boat** and **Delete boat** sit at the card's title, and
+   Add boat stays after a save (SCRUM-966). Under the row, the polar's label and source as one strip,
+   then which other boats read the same hull's table; then the line about the curve; then the
+   sail-change margin. The three ways to give a boat read as one choice, not as a field plus a
+   detached toolbar.
 3. **Start** — start date, start time, and one line saying wind, current and waves are read at the
    start and at each point along the route. No wind or current boxes, and no plan button.
 4. **The bar** — the three readiness ticks, **Plan the route** at the row's right and absent until
