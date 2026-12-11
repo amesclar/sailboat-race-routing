@@ -68,9 +68,6 @@ class BoatProfile(Base):
     sails: Mapped[list[Sail]] = relationship(
         back_populates="boat", cascade="all, delete-orphan", order_by="Sail.position"
     )
-    polar_sets: Mapped[list[PolarSet]] = relationship(
-        back_populates="boat", cascade="all, delete-orphan"
-    )
 
     @classmethod
     def create(
@@ -91,11 +88,11 @@ class BoatProfile(Base):
 
 
 class BoatType(Base):
-    """A hull a crew added, with the polar table every boat of it starts from (SCRUM-951).
+    """A hull, with the polar table measured for it (SCRUM-951, SCRUM-973).
 
-    A template, not a boat: a boat of the type copies the table when it is saved, so an edit here
-    changes the next boat and never one already planned with. The three hulls this build holds a
-    compiled table for live in `class_polars.py`; this table is for every other hull.
+    The table belongs here, not to a boat: two boats of one hull read the same numbers, so an edit
+    to it shows on both, and the sails stay each boat's own. A hull is a name, its measurements and
+    one table; a boat names its hull by `BoatProfile.type`.
     """
 
     __tablename__ = "boat_types"
@@ -109,24 +106,9 @@ class BoatType(Base):
     source: Mapped[str] = mapped_column(String(240))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    points: Mapped[list[BoatTypePoint]] = relationship(
+    polar_sets: Mapped[list[PolarSet]] = relationship(
         back_populates="boat_type", cascade="all, delete-orphan"
     )
-
-
-class BoatTypePoint(Base):
-    """One cell of a type's default table: speed at a wind angle and a wind speed."""
-
-    __tablename__ = "boat_type_points"
-    __table_args__ = (UniqueConstraint("boat_type_id", "twa_deg", "tws_knots"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    boat_type_id: Mapped[int] = mapped_column(ForeignKey("boat_types.id"))
-    twa_deg: Mapped[float] = mapped_column(Float)
-    tws_knots: Mapped[float] = mapped_column(Float)
-    speed_knots: Mapped[float] = mapped_column(Float)
-
-    boat_type: Mapped[BoatType] = relationship(back_populates="points")
 
 
 class Sail(Base):
@@ -144,19 +126,23 @@ class Sail(Base):
 
 
 class PolarSet(Base):
-    """A boat's performance table, labelled with where it came from and how much to trust it."""
+    """A hull's performance table, labelled with where it came from and how much to trust it.
+
+    One hull carries one table (SCRUM-973); a boat reads its hull's. The row names the hull, so a
+    boat that keeps its own numbers is a hull too, named for the boat.
+    """
 
     __tablename__ = "polar_sets"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    boat_profile_id: Mapped[int] = mapped_column(ForeignKey("boat_profiles.id"))
+    boat_type_id: Mapped[int] = mapped_column(ForeignKey("boat_types.id"))
     name: Mapped[str] = mapped_column(String(120))
     source: Mapped[str] = mapped_column(String(240))
     confidence: Mapped[str] = mapped_column(String(40))
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     version: Mapped[int] = mapped_column(default=1)
 
-    boat: Mapped[BoatProfile] = relationship(back_populates="polar_sets")
+    boat_type: Mapped[BoatType] = relationship(back_populates="polar_sets")
     points: Mapped[list[PolarPoint]] = relationship(
         back_populates="polar_set", cascade="all, delete-orphan"
     )

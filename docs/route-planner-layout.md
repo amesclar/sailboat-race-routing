@@ -126,8 +126,11 @@ colours (SCRUM-942, SCRUM-955). The screen follows the mockup's three cards and 
   read in this browser and is never uploaded — is now the line under the course buttons, beside
   "Click the water to add a mark."
 - **Boat and polar** is one card. The boat field (its filter and its list) sits in one block, with
-  **Import a table** and **Find at ORC** beside it. The polar sets, **Add polar**, the **i**, the curve
-  and the speed form are inside the card, under the sail-change margin. There is no second card.
+  **Import a table** beside it. The polar's label and source, the **i**, the curve and the speed form
+  are inside the card, under the sail-change margin. There is no second card.
+- The table belongs to the hull, not the boat (SCRUM-973): two boats of one J/120 read the same
+  numbers, and each keeps its own sails. A boat whose own table differs from its hull's becomes its
+  own hull, named `<Type> (boat name)`, so the boat list stays the place the two are told apart.
 - The margin's sentence sits beside the box rather than under it.
 - The colours and the type stay as the app has them; the light palette of the wireframe is not built.
 - The bar keeps SCRUM-937's one **Plan the route**, absent until the three are set, rather than the

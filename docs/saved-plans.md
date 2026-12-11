@@ -17,7 +17,9 @@ the inputs it came from, in one row of a new table, `saved_plans`:
 - `name`, `leg_id`, `created_at`.
 
 Nothing re-reads the boat, the polar or the course when a saved plan is read or exported. A polar
-edited, a boat renamed or a course replaced afterwards cannot rewrite a plan somebody kept. That is
+edited, a boat renamed or a course replaced afterwards cannot rewrite a plan somebody kept. The
+polar is now its hull's table, so one edit shows on every boat of that hull — but a plan already
+saved keeps the numbers it froze, under the set it named (SCRUM-973). That is
 why the schedule is stored rather than recomputed: an evaluation is cheap, but it is not the same
 evaluation once the inputs have moved, and a plan that silently changes under a crew is worse than no
 plan at all.

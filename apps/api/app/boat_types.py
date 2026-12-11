@@ -1,13 +1,15 @@
-"""Hulls a crew adds, and the polar table their boats start from (SCRUM-951).
+"""Hulls a crew adds, and the polar table each one owns (SCRUM-951, SCRUM-973).
 
-Polar data enters this planner by upload (SCRUM-943), so a hull's table arrives with the type: a
+Polar data enters this planner by upload (SCRUM-943), so a hull's table arrives with the hull: a
 crew adds a name, its measurements and one uploaded table, read by the same parser an import uses.
-A boat of that type copies the table when it is saved, so the type stays a template — a later edit
-to it changes the next boat, never one already planned with.
+
+The table belongs to the hull, not to a boat. Two boats of one hull read the same numbers, so an
+edit to the hull's table shows on both, and each boat keeps its own dimensions and sails.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 
 from sqlalchemy import select
@@ -36,30 +38,46 @@ def stored_type(session: Session, name: str | None) -> BoatType | None:
     )
 
 
-def cells_of(boat_type: BoatType) -> list[tuple[float, float, float]]:
-    """A type's table as the polar store holds it: one cell of angle, wind speed and speed."""
+def table_of(boat_type: BoatType) -> PolarSet | None:
+    """A hull's table: one hull carries one, so the first row is the table (SCRUM-973)."""
+    return boat_type.polar_sets[0] if boat_type.polar_sets else None
+
+
+def cells_of(polars: PolarSet) -> list[tuple[float, float, float]]:
+    """A table as the importer writes it: one cell of angle, wind speed and speed."""
     return [
         (point.twa_deg, point.tws_knots, point.speed_knots)
-        for point in sorted(boat_type.points, key=lambda point: (point.twa_deg, point.tws_knots))
+        for point in sorted(polars.points, key=lambda point: (point.twa_deg, point.tws_knots))
     ]
 
 
-def copy_into(boat: BoatProfile, boat_type: BoatType, *, now: datetime | None = None) -> PolarSet:
-    """A boat's own copy of its type's table, with the upload and the day in its source.
+def same_cells(
+    left: Iterable[tuple[float, float, float]], right: Iterable[tuple[float, float, float]]
+) -> bool:
+    """True when two tables hold the same numbers, whatever order they were written in."""
+    return sorted(left) == sorted(right)
 
-    A copy, not a link: the row carries the numbers, so editing the type afterwards cannot change
-    what an existing boat plans from.
-    """
-    day = (now or utcnow()).date().isoformat()
+
+def table_rows(
+    cells: Iterable[tuple[float, float, float]],
+    name: str,
+    source: str,
+    confidence: str,
+    *,
+    now: datetime | None = None,
+) -> PolarSet:
+    """A hull's table from parsed cells, with the label it must always carry."""
     return PolarSet(
-        name=f"{boat_type.name} default polar",
-        source=(
-            f"Default polar for the {boat_type.name} type, uploaded {day} from "
-            f"{boat_type.source} (SCRUM-951). A copy: a later edit to the type leaves it alone."
-        ),
-        confidence="generic",
+        name=name,
+        source=source,
+        confidence=confidence,
+        imported_at=now or utcnow(),
         points=[
-            PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed)
-            for twa, tws, speed in cells_of(boat_type)
+            PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
         ],
     )
+
+
+def hull_for(session: Session, boat: BoatProfile) -> BoatType | None:
+    """The hull a boat names, or None when no crew stored a hull under that name."""
+    return stored_type(session, boat.type)

@@ -1,4 +1,4 @@
-"""A hull a crew adds, with the default polar every boat of it starts from (SCRUM-951)."""
+"""A hull a crew adds, with the polar table every boat of it reads (SCRUM-951, SCRUM-973)."""
 
 from collections.abc import Iterator
 from typing import Any
@@ -15,6 +15,13 @@ CSV = """TWA,6,10,14
 40,4.10,5.30,6.20
 90,5.20,6.60,7.40
 150,3.60,4.80,5.90
+"""
+
+# The same shape with different numbers, for a boat whose own table differs.
+OTHER_CSV = """TWA,6,10,14
+40,4.00,5.00,6.00
+90,5.00,6.00,7.00
+150,3.00,4.00,5.00
 """
 
 
@@ -42,8 +49,25 @@ def _add_type(client: TestClient, **overrides: object) -> dict[str, Any]:
     return dict(response.json())
 
 
+def _boat(client: TestClient, name: str, hull: str = "Express 37") -> dict[str, Any]:
+    response = client.post("/v1/boats", json={"name": name, "type": hull})
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
 def _polars(client: TestClient, boat_id: int) -> list[dict[str, Any]]:
     return list(client.get(f"/v1/boats/{boat_id}/polar-sets").json())
+
+
+def _cell(sets: list[dict[str, Any]], twa: float, tws: float) -> float:
+    points = sets[0]["points"]
+    return float(
+        next(
+            point["speed_knots"]
+            for point in points
+            if point["twa_deg"] == twa and point["tws_knots"] == tws
+        )
+    )
 
 
 def test_a_stored_type_is_a_choice_the_class_list_can_read(client: TestClient) -> None:
@@ -57,29 +81,175 @@ def test_a_stored_type_is_a_choice_the_class_list_can_read(client: TestClient) -
     assert listed[0]["source"] == "express37.csv"
 
 
-def test_a_boat_of_the_type_starts_with_a_copy_of_its_table(client: TestClient) -> None:
-    _add_type(client)
+def test_the_hull_owns_the_table_and_its_id_is_the_one_a_boat_reads(client: TestClient) -> None:
+    hull = _add_type(client)
 
-    boat = client.post("/v1/boats", json={"name": "Margaret II", "type": "Express 37"}).json()
+    boat = _boat(client, "Margaret II")
 
     sets = _polars(client, boat["id"])
     assert len(sets) == 1
-    assert sets[0]["name"] == "Express 37 default polar"
+    assert sets[0]["boat_type_id"] == hull["id"]
+    assert sets[0]["name"] == "Express 37 polar"
     assert sets[0]["confidence"] == "generic"
-    # The copy names the file it came from, and the day, so a reader can trace it.
-    assert "express37.csv" in sets[0]["source"]
-    assert "SCRUM-951" in sets[0]["source"]
+    assert sets[0]["source"] == "express37.csv"
     assert len(sets[0]["points"]) == 9
-    cell = next(
-        point for point in sets[0]["points"] if point["twa_deg"] == 90 and point["tws_knots"] == 14
+    assert _cell(sets, 90, 14) == 7.40
+    # The hull's own route reads the same row (SCRUM-973).
+    assert [row["id"] for row in client.get(f"/v1/boat-types/{hull['id']}/polar-sets").json()] == [
+        sets[0]["id"]
+    ]
+
+
+def test_two_boats_of_one_hull_read_one_table(client: TestClient) -> None:
+    """SCRUM-973: the table is the hull's, so two J/120s do not hold two copies that drift."""
+    hull = _add_type(client)
+    first = _boat(client, "Boat A")
+    second = _boat(client, "Boat B")
+
+    one = _polars(client, first["id"])
+    two = _polars(client, second["id"])
+
+    assert [row["id"] for row in one] == [row["id"] for row in two]
+    assert one[0]["boat_type_id"] == hull["id"]
+
+
+def test_a_change_to_the_hull_table_shows_on_every_boat_of_it(client: TestClient) -> None:
+    hull = _add_type(client)
+    first = _boat(client, "Boat A")
+    second = _boat(client, "Boat B")
+    table_id = _polars(client, first["id"])[0]["id"]
+
+    edited = client.put(
+        f"/v1/boat-types/{hull['id']}",
+        json={
+            "name": "Express 37",
+            "format": "csv",
+            "data": OTHER_CSV,
+            "source": "express37-2026.csv",
+        },
     )
-    assert cell["speed_knots"] == 7.40
+    assert edited.status_code == 200, edited.text
+
+    for boat in (first, second):
+        sets = _polars(client, boat["id"])
+        # The same row is updated, so a boat that named it before the edit still names it.
+        assert [row["id"] for row in sets] == [table_id]
+        assert sets[0]["source"] == "express37-2026.csv"
+        assert _cell(sets, 90, 14) == 7.00
+
+
+def test_a_hulls_table_can_be_imported_on_the_hull_itself(client: TestClient) -> None:
+    hull = _add_type(client)
+    boat = _boat(client, "Margaret II")
+
+    response = client.post(
+        f"/v1/boat-types/{hull['id']}/polar-sets/import",
+        json={
+            "name": "Express 37 measured",
+            "format": "csv",
+            "data": OTHER_CSV,
+            "source": "certificate.csv",
+            "confidence": "measured",
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["confidence"] == "measured"
+    sets = _polars(client, boat["id"])
+    assert sets[0]["name"] == "Express 37 measured"
+    assert _cell(sets, 90, 14) == 7.00
+    missing = client.post(
+        "/v1/boat-types/999/polar-sets/import",
+        json={"name": "Nowhere", "format": "csv", "data": CSV},
+    )
+    assert missing.status_code == 404
+
+
+def test_a_boat_keeps_its_own_sails_while_reading_the_hull_table(client: TestClient) -> None:
+    _add_type(client)
+    first = _boat(client, "Boat A")
+    second = _boat(client, "Boat B")
+
+    added = client.post(f"/v1/boats/{first['id']}/sails", json={"name": "Code 0"})
+    assert added.status_code == 201, added.text
+
+    sails_a = [sail["name"] for sail in client.get(f"/v1/boats/{first['id']}").json()["sails"]]
+    sails_b = [sail["name"] for sail in client.get(f"/v1/boats/{second['id']}").json()["sails"]]
+    assert "Code 0" in sails_a
+    assert "Code 0" not in sails_b
+    assert [row["id"] for row in _polars(client, first["id"])] == [
+        row["id"] for row in _polars(client, second["id"])
+    ]
+
+
+def test_a_boat_whose_own_table_differs_becomes_its_own_hull(client: TestClient) -> None:
+    """The owner's decision: the boat gets a hull named `<Type> (boat name)`, never an override."""
+    _add_type(client)
+    boat = _boat(client, "Margaret II")
+
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Margaret II measured",
+            "format": "csv",
+            "data": OTHER_CSV,
+            "source": "margaret-ii.csv",
+            "confidence": "measured",
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["name"] == "Margaret II measured"
+    moved = client.get(f"/v1/boats/{boat['id']}").json()
+    assert moved["type"] == "Express 37 (Margaret II)"
+    hulls = {entry["name"]: entry for entry in client.get("/v1/boat-types").json()}
+    assert set(hulls) == {"Express 37", "Express 37 (Margaret II)"}
+    assert response.json()["boat_type_id"] == hulls["Express 37 (Margaret II)"]["id"]
+    # The class table is untouched, so the next boat still reads it.
+    second = _boat(client, "Boat B", "Express 37")
+    assert _polars(client, second["id"])[0]["source"] == "express37.csv"
+
+
+def test_a_table_equal_to_the_hulls_is_stored_once(client: TestClient) -> None:
+    _add_type(client)
+    first = _boat(client, "Boat A")
+    second = _boat(client, "Boat B")
+    table_id = _polars(client, first["id"])[0]["id"]
+
+    response = client.post(
+        f"/v1/boats/{second['id']}/polar-sets/import",
+        json={"name": "Same numbers", "format": "csv", "data": CSV, "confidence": "measured"},
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["id"] == table_id
+    # No second hull, and the boat still reads its class's table.
+    assert len(client.get("/v1/boat-types").json()) == 1
+    assert client.get(f"/v1/boats/{second['id']}").json()["type"] == "Express 37"
+
+
+def test_a_boat_of_documented_hull_with_no_table_uploads_the_first_one(
+    client: TestClient,
+) -> None:
+    """A hull no crew stored takes the first table uploaded from its boat."""
+    boat = _boat(client, "Margaret II", "J/120")
+
+    assert _polars(client, boat["id"]) == []
+    response = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={"name": "J/120 polar", "format": "csv", "data": CSV, "confidence": "measured"},
+    )
+
+    assert response.status_code == 201, response.text
+    assert client.get(f"/v1/boats/{boat['id']}").json()["type"] == "J/120"
+    assert [entry["name"] for entry in client.get("/v1/boat-types").json()] == ["J/120"]
+    assert len(_polars(client, boat["id"])) == 1
 
 
 def test_the_type_matches_however_it_was_typed(client: TestClient) -> None:
     _add_type(client, name="Express   37")
 
-    boat = client.post("/v1/boats", json={"name": "Second", "type": "  express 37 "}).json()
+    boat = _boat(client, "Second", "  express 37 ")
 
     assert len(_polars(client, boat["id"])) == 1
 
@@ -108,29 +278,16 @@ def test_a_name_already_stored_is_refused(client: TestClient) -> None:
     assert len(client.get("/v1/boat-types").json()) == 1
 
 
-def test_an_edited_type_leaves_saved_boats_as_they_were(client: TestClient) -> None:
-    created = _add_type(client)
-    boat = client.post("/v1/boats", json={"name": "Margaret II", "type": "Express 37"}).json()
+def test_a_boat_reads_the_hull_table_when_the_hull_arrives(client: TestClient) -> None:
+    """A boat names its hull, so a hull stored later is the table it reads."""
+    boat = _boat(client, "Early")
+    assert _polars(client, boat["id"]) == []
 
-    edited = client.put(
-        f"/v1/boat-types/{created['id']}",
-        json={
-            "name": "Express 37",
-            "format": "csv",
-            "data": "TWA,6,10,14\n40,4.00,5.00,6.00\n90,5.00,6.00,7.00\n150,3.00,4.00,5.00\n",
-            "source": "express37-2026.csv",
-        },
-    )
-    assert edited.status_code == 200, edited.text
-    assert edited.json()["source"] == "express37-2026.csv"
+    _add_type(client)
 
-    sets = _polars(client, boat["id"])
-    assert sets[0]["source"].startswith("Default polar for the Express 37 type")
-    assert "express37.csv" in sets[0]["source"]
-    cell = next(
-        point for point in sets[0]["points"] if point["twa_deg"] == 90 and point["tws_knots"] == 14
-    )
-    assert cell["speed_knots"] == 7.40
+    assert [row["name"] for row in _polars(client, boat["id"])] == ["Express 37 polar"]
+    response = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed")
+    assert response.status_code in (404, 405)
 
 
 def test_an_edit_refuses_an_unknown_type_a_clash_and_a_bad_table(client: TestClient) -> None:
@@ -154,27 +311,7 @@ def test_an_edit_refuses_an_unknown_type_a_clash_and_a_bad_table(client: TestCli
     # The refused edit changed nothing: the type still holds its first table.
     listed = {entry["name"]: entry for entry in client.get("/v1/boat-types").json()}
     assert listed["Express 37"]["source"] == "express37.csv"
-
-
-def test_a_boat_whose_type_was_added_later_is_not_given_its_table(client: TestClient) -> None:
-    """Nothing ships and the seed route is gone (SCRUM-960): the crew uploads the boat's table."""
-    boat = client.post("/v1/boats", json={"name": "Early", "type": "Express 37"}).json()
-    assert _polars(client, boat["id"]) == []
-
-    _add_type(client)
-
-    assert _polars(client, boat["id"]) == []
-    response = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed")
-    assert response.status_code in (404, 405)
-
-
-def test_a_new_boat_of_a_stored_type_starts_with_its_copy(client: TestClient) -> None:
-    """The type carries its uploaded table, and a boat of it copies that table (SCRUM-951)."""
-    _add_type(client)
-
-    boat = client.post("/v1/boats", json={"name": "Late", "type": "Express 37"}).json()
-
-    assert [row["name"] for row in _polars(client, boat["id"])] == ["Express 37 default polar"]
+    assert listed["Olson 30"]["source"] == "olson30.csv"
 
 
 def test_a_type_with_no_file_is_refused_before_anything_is_stored(client: TestClient) -> None:
@@ -195,7 +332,7 @@ def test_a_blank_name_finds_no_type() -> None:
     application.state.session_factory.kw["bind"].dispose()
 
 
-def test_the_helpers_fold_names_and_read_the_cells_in_order() -> None:
+def test_the_helpers_fold_names() -> None:
     assert folded("  Express   37 ") == "express 37"
     assert folded(None) == ""
 
@@ -206,9 +343,9 @@ def test_a_table_stored_with_no_source_says_how_it_arrived(client: TestClient) -
     assert created["source"] == "CSV upload through the JSON API"
 
 
-def test_the_copy_reads_the_cells_in_order(client: TestClient) -> None:
+def test_the_hull_table_reads_the_cells_in_order(client: TestClient) -> None:
     _add_type(client)
-    boat = client.post("/v1/boats", json={"name": "Cells", "type": "Express 37"}).json()
+    boat = _boat(client, "Cells")
 
     points = _polars(client, boat["id"])[0]["points"]
 

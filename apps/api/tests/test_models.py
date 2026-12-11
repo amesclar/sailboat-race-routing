@@ -14,6 +14,7 @@ from app.models import (
     SAIL_DEFAULTS,
     Base,
     BoatProfile,
+    BoatType,
     Course,
     Event,
     Leg,
@@ -68,6 +69,16 @@ def _course(session: Session, leg: Leg) -> Course:
 
 
 def _polars(session: Session, boat: BoatProfile) -> PolarSet:
+    """The hull the boat names, with the table a run pins (SCRUM-973)."""
+    hull = BoatType(
+        name=boat.type,
+        loa_m=boat.loa_m,
+        beam_m=boat.beam_m,
+        draft_m=boat.draft_m,
+        source="test hull",
+    )
+    session.add(hull)
+    session.flush()
     polars = PolarSet(
         name="ORC certificate",
         source="ORC 2026 certificate PDF",
@@ -77,7 +88,7 @@ def _polars(session: Session, boat: BoatProfile) -> PolarSet:
         PolarPoint(twa_deg=45.0, tws_knots=10.0, speed_knots=6.1),
         PolarPoint(twa_deg=90.0, tws_knots=10.0, speed_knots=7.4),
     ]
-    boat.polar_sets.append(polars)
+    hull.polar_sets.append(polars)
     session.flush()
     return polars
 
