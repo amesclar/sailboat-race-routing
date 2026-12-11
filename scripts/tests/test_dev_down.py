@@ -70,22 +70,22 @@ class TheLocalLoop(unittest.TestCase):
         self.assertIn("/health", reset)
         self.assertIn("-$want", reset)
 
-    def test_up_takes_the_live_flag(self) -> None:
-        """SCRUM-932: a round that plans today cannot read a recording that stops on 8 November."""
-        self.assertIn('live_weather "${2:-}"', the_case("up"))
+    def test_up_takes_the_recorded_flag(self) -> None:
+        """SCRUM-974: live is the default, so the flag is the one that asks for the recording."""
+        self.assertIn('recorded_weather "${2:-}"', the_case("up"))
 
-    def test_the_live_flag_empties_the_setting(self) -> None:
-        """An empty value is the choice; a missing one leaves the overlay's default in place."""
-        body = the_function("live_weather")
+    def test_the_recorded_flag_sets_the_recording(self) -> None:
+        """`--recorded` names the committed weekend; `--live` is accepted and does nothing."""
+        body = the_function("recorded_weather")
+        self.assertIn("--recorded", body)
+        self.assertIn("export CONDITIONS_RECORDINGS=/fixtures/weather", body)
         self.assertIn("--live", body)
-        self.assertIn("export CONDITIONS_RECORDINGS=", body)
 
-    def test_the_overlay_reads_the_recording_unless_emptied(self) -> None:
-        """The no-colon default is what tells an unset variable from an empty one."""
+    def test_the_overlay_asks_for_live_weather_unless_told(self) -> None:
+        """The no-colon default is what tells an unset variable from an empty one (SCRUM-974)."""
         overlay = (ROOT / "compose.dev.yaml").read_text(encoding="utf-8")
-        self.assertIn(
-            "CONDITIONS_RECORDINGS: ${CONDITIONS_RECORDINGS-/fixtures/weather}", overlay
-        )
+        self.assertIn("CONDITIONS_RECORDINGS: ${CONDITIONS_RECORDINGS-}", overlay)
+        self.assertNotIn("${CONDITIONS_RECORDINGS-/fixtures/weather}", overlay)
 
     def test_reset_refuses_a_tree_with_changes(self) -> None:
         """A reset must not throw away work: it stops before any git command can move the tree."""
