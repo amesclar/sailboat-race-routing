@@ -9,6 +9,11 @@ export type Boat = {
   name: string;
   /** The hull, as the API stores it: `J/120` for the class boat (SCRUM-676). */
   type?: string;
+  /** The three dimensions the form edits, in metres, and when the boat was saved (SCRUM-966). */
+  loa_m?: number | null;
+  beam_m?: number | null;
+  draft_m?: number | null;
+  created_at?: string;
 };
 
 /** A hull a crew added, with the table every boat of it starts from (SCRUM-951). */

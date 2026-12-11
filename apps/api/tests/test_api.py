@@ -1772,3 +1772,14 @@ def test_the_sample_polar_downloads_as_a_csv(client: TestClient) -> None:
     assert response.headers["content-type"].startswith("text/csv")
     assert "polar-sample.csv" in response.headers["content-disposition"]
     assert response.text.startswith("TWA,6,10,14")
+
+
+def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestClient) -> None:
+    """A crew copying a boat keeps both rows, and the saved date tells them apart (SCRUM-966)."""
+    first = client.post("/v1/boats", json={"name": "Margaret II", "type": "J/120"})
+    second = client.post("/v1/boats", json={"name": "Margaret II", "type": "J/120"})
+    assert first.status_code == 201 and second.status_code == 201
+    assert first.json()["id"] != second.json()["id"]
+    rows = [boat for boat in client.get("/v1/boats").json() if boat["name"] == "Margaret II"]
+    assert len(rows) == 2
+    assert all(row["created_at"] for row in rows)

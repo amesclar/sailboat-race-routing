@@ -1481,3 +1481,96 @@ it("shows why there are no waves when the grid cell is land", async () => {
       expect(asked()).toHaveLength(before + 1);
     });
   });
+
+describe("a stored boat, edited and removed (SCRUM-966)", () => {
+  it("adds a second boat of the same class from the card after a save", async () => {
+    let boats = [BOAT];
+    const { fetchMock } = mockApi((method, url, body) => {
+      if (url === "/api/v1/boats" && method === "GET") return { body: boats };
+      if (url === "/api/v1/boats" && method === "POST") {
+        const selkie = {
+          id: 2,
+          name: "Selkie",
+          type: "J/120",
+          loa_m: 12.09,
+          beam_m: 3.65,
+          draft_m: 2.13,
+          created_at: "2026-12-10T10:00:00Z",
+        };
+        boats = [...boats, selkie];
+        return { status: 201, body: selkie };
+      }
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Selkie" } });
+    fireEvent.click(screen.getByTestId("create-boat-run"));
+
+    // The new boat is in the list, and the card's own Add boat opens the form again.
+    await waitFor(() =>
+      expect(screen.getByTestId("select-boat")).toHaveTextContent("J/120 - Selkie"),
+    );
+    fireEvent.click(screen.getByTestId("show-boat-form"));
+    expect(await screen.findByTestId("new-boat-form")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("edits the chosen boat and the row follows the edit", async () => {
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats" && method === "GET") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1" && method === "PATCH") {
+        return {
+          body: {
+            id: 1,
+            name: "Margaret III",
+            type: "J/120",
+            loa_m: 12.09,
+            beam_m: 3.65,
+            draft_m: 2.13,
+            created_at: "2026-12-01T10:00:00Z",
+          },
+        };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("edit-boat"));
+    const form = await screen.findByTestId("edit-boat-form");
+    // The form opens on the chosen boat's own name, so a correction starts from the truth.
+    expect(within(form).getByLabelText("Name")).toHaveValue("J/120");
+    fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Margaret III" } });
+    fireEvent.click(screen.getByTestId("create-boat-run"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("select-boat")).toHaveTextContent("J/120 - Margaret III"),
+    );
+    expect(screen.queryByTestId("edit-boat-form")).toBeNull();
+  });
+
+  it("asks before it deletes, and the question says saved plans keep their numbers", async () => {
+    const calls: string[] = [];
+    const { fetchMock } = mockApi((method, url, body) => {
+      calls.push(`${method} ${url}`);
+      if (url === "/api/v1/boats" && method === "GET") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1" && method === "DELETE") return { status: 204 };
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("delete-boat"));
+    const question = screen.getByRole("group", { name: "Delete the boat" });
+    expect(question).toHaveTextContent("A saved plan keeps its own numbers.");
+    // Nothing is removed until the crew answers.
+    expect(calls).not.toContain("DELETE /api/v1/boats/1");
+
+    fireEvent.click(screen.getByTestId("confirm-delete-boat"));
+    await waitFor(() => expect(calls).toContain("DELETE /api/v1/boats/1"));
+    // The store is empty now, so the card offers the form that makes the first boat.
+    expect(await screen.findByTestId("new-boat-form")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalled();
+  });
+});
