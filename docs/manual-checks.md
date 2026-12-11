@@ -37,13 +37,16 @@ the step number and a screenshot. A section whose screen changed says which tick
 sections above SCRUM-928 keep the wording of the round that added them.
 
 ```sh
+./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
 ```
 
 Then open <http://localhost:5173/> and wait for the chart to paint.
 
 A refusal here is a setup problem, not a finding: reset stops on a tree with uncommitted changes and
-names the files, and it rebuilds the images, so the first run is slower than the rest.
+names the files, and it rebuilds the images, so the first run is slower than the rest. A port held by
+Docker is the common refusal: `./dev down` frees 5173 and 8000, and `docker compose ps` names what is
+left (SCRUM-971).
 
 **A plan for today needs live weather** (SCRUM-932). The recorded conditions stop on 8 November 2026,
 so a plan whose start is later is refused. Start the stack with `./dev up --live` for a round that
@@ -1361,7 +1364,8 @@ and a table file to hand: **Download a sample** in **Import a polar**, or
    curve draws, and the plan runs. ✅ / ❌
 5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
    script written against the old build fails loudly rather than storing a table nobody brought.
-   ✅ / ❌
+   The command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
+   localhost:8000/v1/boats/1/polar-sets/seed` (SCRUM-971). ✅ / ❌
 
 ## SCRUM-955 — the modal's three cards
 
@@ -1410,13 +1414,18 @@ are on the chart; open **Route planning** on a desktop window.
   writes, and the estimate, are still a person's to confirm. A subject of about 90 characters is
   fully visible while it is typed and arrives as the issue's summary: the field and the endpoint
   both stop at 100 (SCRUM-865). ✅ / ❌
+- Save the plan: type a name under the schedule and press **Save this plan**. The row appears in
+  **Saved plans** with its date, distance and warning count, and reopening it shows the same numbers
+  (SCRUM-839, SCRUM-971). ✅ / ❌
 - `./dev verify`, and the stack smoke test (POST a boat through `/v1`, read it back through nginx).
   ✅ / ❌
 
 ## SCRUM-956 — a hole is water
 
 **Start:** a terminal in the repository, and the API's tests to hand. The geometry is unit-tested, so
-this round checks what a browser cannot show.
+this round checks what a browser cannot show. The cases behind these steps are in
+`apps/api/tests/test_chart_data.py`: `uv run pytest -q tests/test_chart_data.py` runs them all, and
+reading the case named for a step is the walk that step describes (SCRUM-971).
 
 1. **A hole is kept.** `read_noaa` of a feature whose `coordinates` hold a second ring returns one
    obstacle with one hole, and the hole's first corner is the ring's first corner in latitude first.
@@ -1440,18 +1449,32 @@ the plan can be made.
 2. **The recorded set loads.** `uv run python -c "from app import chart_data; print(len(chart_data.load().obstacles))"`
    prints 233 in under a second, and the source line names every cell of every recording. ✅ / ❌
 3. **Deception Pass is fenced.** Plan a leg through Deception Pass: the check reports the charted
-   shoal or land it crosses, with the cell and the day in the warning, rather than clear water.
-   ✅ / ❌
+   shoal or land it crosses, with the cell and the day in the warning, rather than clear water. This
+   step needs a plan, so its start is inside the recorded days or the stack is live: see the block
+   above (SCRUM-971). ✅ / ❌
 4. **A recording is made and written.** `uv run python scripts/record-chart.py cattle-pass` writes
    `app/data/chart/noaa-enc-cattle-pass.geojson` and prints its size, which is the box a course there
    would need; `git status` shows one untracked file, deleted after the check (SCRUM-961). ✅ / ❌
 5. **No test needs the network.** `uv run pytest -q tests/test_record_chart.py` passes with the
    network off. ✅ / ❌
 
+## SCRUM-959 — the SSCOFS measurement
+
+**Start:** the note on screen; no stack needed.
+
+1. **The page says what it measured.** Open `notes/spike-sscofs-current.md`: it names the station, the
+   two hours and the two readings, the model's and the station's. ✅ / ❌
+2. **The numbers are the station's.** Open the CO-OPS page for the station the note names, at the same
+   two hours: the speed and the direction match the note's rows. ✅ / ❌
+3. **Nothing routes on it.** Search the app for SSCOFS: no field, no route and no plan reads it, and
+   the note says what was not measured. ✅ / ❌
+
 ## SCRUM-958 — the current of each pass
 
 **Start:** `./dev up --live` with the network on, a boat whose draft is on file, and a course whose
-marks lie near Wasp Passage and near Deception Pass.
+marks lie near Wasp Passage and near Deception Pass. Without the network the plan says `no current
+station answered for this window` and runs without a current: the current comes from the live station
+service, and the recording holds wind only (SCRUM-969 records it).
 
 1. **The field names its stations.** Plan the route: the plan's field line reads `current: the
    CO-OPS prediction stations within 20 nm of each point…`, and the source line names the stations
