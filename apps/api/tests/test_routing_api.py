@@ -47,8 +47,8 @@ def _leg(client: TestClient) -> int:
     return int(response.json()["legs"][0]["id"])
 
 
-def _boat(client: TestClient, name: str = "Margaret II") -> dict[str, Any]:
-    response = client.post("/v1/boats", json={"name": name, "loa_m": 12.0})
+def _boat(client: TestClient, name: str = "Margaret II", *, hull: str = "J/120") -> dict[str, Any]:
+    response = client.post("/v1/boats", json={"name": name, "type": hull, "loa_m": 12.0})
     assert response.status_code == 201, response.text
     return dict(response.json())
 
@@ -417,7 +417,7 @@ def test_an_unknown_leg_boat_polar_set_or_course_is_a_404(client: TestClient) ->
 def test_a_course_or_polar_set_from_another_leg_or_boat_is_a_409(client: TestClient) -> None:
     """Ownership is not implied: the other leg owns that course, the other boat that polar."""
     leg_id, boat, polars, course = _setup(client)
-    other_boat = _boat(client, "Blue Heron")
+    other_boat = _boat(client, "Blue Heron", hull="Olson 30")
     other_polars = _polars(client, other_boat["id"])
     other_leg = int(client.get("/v1/events").json()[0]["legs"][1]["id"])
     other_course = _course(client, other_leg)
@@ -428,7 +428,7 @@ def test_a_course_or_polar_set_from_another_leg_or_boat_is_a_409(client: TestCli
         _payload(course_id=course["id"], boat_id=boat["id"], polars_id=other_polars["id"]),
     )
     assert borrowed.status_code == 409
-    assert "does not belong to boat" in borrowed.text
+    assert "is not the table of boat" in borrowed.text
 
     foreign = _route(
         client,

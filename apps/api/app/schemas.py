@@ -128,12 +128,12 @@ class PolarSetIn(BaseModel):
 
 
 class PolarSetOut(BaseModel):
-    """A stored performance table."""
+    """A stored performance table, with the hull that owns it (SCRUM-973)."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    boat_profile_id: int
+    boat_type_id: int
     name: str
     source: str
     confidence: str

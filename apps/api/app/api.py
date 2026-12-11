@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, NamedTuple
 
@@ -20,7 +20,14 @@ from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import depth_mask, geocode, land_mask
-from app.boat_types import copy_into, stored_type
+from app.boat_types import (
+    cells_of,
+    hull_for,
+    same_cells,
+    stored_type,
+    table_of,
+    table_rows,
+)
 from app.config import get_settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.db import session_scope
@@ -40,7 +47,6 @@ from app.limits import PlanLimiter
 from app.models import (
     BoatProfile,
     BoatType,
-    BoatTypePoint,
     Course,
     CourseIntake,
     CourseUnplaceable,
@@ -199,13 +205,15 @@ def _course_for(session: Session, course_id: int, leg: Leg) -> Course:
 
 
 def _polars_for(session: Session, polar_set_id: int, boat: BoatProfile) -> PolarSet:
+    """The table a run names, refused unless it is the table of the boat's hull (SCRUM-973)."""
     polars = session.get(PolarSet, polar_set_id)
     if polars is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"polar set {polar_set_id} not found")
-    if polars.boat_profile_id != boat.id:
+    hull = hull_for(session, boat)
+    if hull is None or polars.boat_type_id != hull.id:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"polar set {polars.id} does not belong to boat {boat.id}",
+            f"polar set {polars.id} is not the table of boat {boat.id}'s hull {boat.type}",
         )
     return polars
 
@@ -258,11 +266,11 @@ def create_boat_type(payload: BoatTypeIn, session: SessionDep) -> BoatType:
         draft_m=payload.draft_m,
         source=payload.source.strip() or f"{payload.format.upper()} upload through the JSON API",
     )
-    boat_type.points = [
-        BoatTypePoint(twa_deg=twa, tws_knots=tws, speed_knots=speed)
-        for twa, tws, speed in _parsed_cells(payload)
-    ]
     session.add(boat_type)
+    session.flush()
+    boat_type.polar_sets.append(
+        table_rows(_parsed_cells(payload), f"{name} polar", boat_type.source, "generic")
+    )
     session.flush()
     return boat_type
 
@@ -286,14 +294,15 @@ def update_boat_type(type_id: int, payload: BoatTypeIn, session: SessionDep) -> 
     boat_type.source = (
         payload.source.strip() or f"{payload.format.upper()} upload through the JSON API"
     )
-    # The old rows go before the new ones arrive: a cell keeps its angle and wind speed, so the
-    # table's unique key would otherwise refuse the replacement it is meant to allow.
-    boat_type.points.clear()
-    session.flush()
-    boat_type.points = [
-        BoatTypePoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
-    ]
-    session.flush()
+    table = table_of(boat_type)
+    _write_table(
+        session,
+        boat_type,
+        f"{name} polar",
+        boat_type.source,
+        table.confidence if table is not None else "generic",
+        cells,
+    )
     return boat_type
 
 
@@ -312,9 +321,6 @@ def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
         draft_m=payload.draft_m,
     )
     session.add(boat)
-    boat_type = stored_type(session, boat.type)
-    if boat_type is not None:
-        boat.polar_sets.append(copy_into(boat, boat_type))
     # Flushed here, not left to the transaction's commit: the response is serialised before the
     # dependency closes, and an unflushed row has no id to serialise.
     session.flush()
@@ -404,46 +410,96 @@ def reorder_sails(boat_id: int, payload: SailOrder, session: SessionDep) -> list
     status_code=status.HTTP_201_CREATED,
 )
 def create_polar_set(boat_id: int, payload: PolarSetIn, session: SessionDep) -> PolarSet:
-    """Attach a polar table to a boat, labelled with its source and confidence."""
+    """Store a table against the boat's hull, labelled with its source and confidence."""
     boat = _boat(session, boat_id)
-    polars = PolarSet(
-        name=payload.name,
-        source=payload.source,
-        confidence=payload.confidence,
-        points=[
-            PolarPoint(
-                twa_deg=point.twa_deg,
-                tws_knots=point.tws_knots,
-                speed_knots=point.speed_knots,
-            )
-            for point in payload.points
-        ],
-    )
-    boat.polar_sets.append(polars)
+    cells = [(point.twa_deg, point.tws_knots, point.speed_knots) for point in payload.points]
+    return _store_on_hull(session, boat, payload.name, payload.source, payload.confidence, cells)
+
+
+def _hull_of(session: Session, type_id: int) -> BoatType:
+    """The stored hull, refused by id when no crew added it."""
+    boat_type = session.get(BoatType, type_id)
+    if boat_type is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"boat type {type_id} not found")
+    return boat_type
+
+
+def _write_table(
+    session: Session,
+    hull: BoatType,
+    name: str,
+    source: str,
+    confidence: str,
+    cells: list[tuple[float, float, float]],
+) -> PolarSet:
+    """Write a table on a hull: one hull carries one, so a second upload replaces the first."""
+    table = table_of(hull)
+    if table is None:
+        table = PolarSet(name=name, source=source, confidence=confidence, points=[])
+        hull.polar_sets.append(table)
+        session.flush()
+    else:
+        table.name = name
+        table.source = source
+        table.confidence = confidence
+        table.version += 1
+        # Cleared before the new rows arrive: a cell keeps its angle and wind speed, so the
+        # table's unique key would otherwise refuse the replacement it is meant to allow.
+        table.points.clear()
+        session.flush()
+    table.points = [
+        PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
+    ]
     session.flush()
-    return polars
+    return table
 
 
-def _store_polars(
+def _store_on_hull(
     session: Session,
     boat: BoatProfile,
     name: str,
     source: str,
     confidence: str,
-    cells: Iterable[tuple[float, float, float]],
+    cells: list[tuple[float, float, float]],
 ) -> PolarSet:
-    """Store a parsed grid as a polar set on the boat, with the label it must always carry."""
-    polars = PolarSet(
-        name=name,
-        source=source,
-        confidence=confidence,
-        points=[
-            PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
-        ],
-    )
-    boat.polar_sets.append(polars)
-    session.flush()
-    return polars
+    """Store a table uploaded from a boat on the hull that table belongs to (SCRUM-973).
+
+    The rule the crew asked for: a hull with no table takes the first one, so that boat's numbers
+    are the class's. A table equal to the hull's is stored once, not twice. A table that differs
+    is this boat's own numbers, so the boat becomes its own hull named `<Type> (boat name)` and
+    the crew can rename it. A stored plan keeps the table it froze.
+    """
+    hull = hull_for(session, boat)
+    if hull is not None:
+        table = table_of(hull)
+        if table is not None and same_cells(cells, cells_of(table)):
+            return table
+        if table is not None:
+            own = f"{boat.type} ({boat.name})"
+            hull = stored_type(session, own)
+            if hull is None:
+                hull = BoatType(
+                    name=own,
+                    loa_m=boat.loa_m,
+                    beam_m=boat.beam_m,
+                    draft_m=boat.draft_m,
+                    source=f"{boat.name}'s own table, uploaded from boat {boat.id}",
+                )
+                session.add(hull)
+                session.flush()
+            boat.type = own
+            boat.version += 1
+    else:
+        hull = BoatType(
+            name=boat.type,
+            loa_m=boat.loa_m,
+            beam_m=boat.beam_m,
+            draft_m=boat.draft_m,
+            source=f"the first table uploaded from {boat.name}",
+        )
+        session.add(hull)
+        session.flush()
+    return _write_table(session, hull, name, source, confidence, cells)
 
 
 @router.get("/polar-sets/sample", response_class=Response)
@@ -462,8 +518,28 @@ def polar_sample() -> Response:
 
 @router.get("/boats/{boat_id}/polar-sets", response_model=list[PolarSetOut])
 def list_polar_sets(boat_id: int, session: SessionDep) -> list[PolarSet]:
-    """Every performance table this boat has, oldest first."""
-    return list(_boat(session, boat_id).polar_sets)
+    """The table this boat reads: its hull's, or none until the hull has one (SCRUM-973)."""
+    hull = hull_for(session, _boat(session, boat_id))
+    return [] if hull is None else list(hull.polar_sets)
+
+
+@router.get("/boat-types/{type_id}/polar-sets", response_model=list[PolarSetOut])
+def list_hull_polar_sets(type_id: int, session: SessionDep) -> list[PolarSet]:
+    """The table a hull owns, which every boat of it reads (SCRUM-973)."""
+    return list(_hull_of(session, type_id).polar_sets)
+
+
+@router.post(
+    "/boat-types/{type_id}/polar-sets/import",
+    response_model=PolarSetOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def import_hull_polar_set(type_id: int, payload: PolarImportIn, session: SessionDep) -> PolarSet:
+    """Import a table on the hull itself, so every boat of it reads the new numbers."""
+    hull = _hull_of(session, type_id)
+    cells = _parsed_cells(payload)
+    source = payload.source or f"{payload.format.upper()} upload through the JSON API"
+    return _write_table(session, hull, payload.name, source, payload.confidence, cells)
 
 
 @router.post(
@@ -473,13 +549,13 @@ def list_polar_sets(boat_id: int, session: SessionDep) -> list[PolarSet]:
 )
 def estimate_polar_set(boat_id: int, payload: PolarEstimateIn, session: SessionDep) -> PolarSet:
     """Attach a parametric polar from the hull dimensions, labelled `estimated`, never verified."""
-    return _store_polars(
+    return _store_on_hull(
         session,
         _boat(session, boat_id),
         payload.name,
         ESTIMATE_SOURCE,
         "estimated",
-        estimate(payload.loa_m, payload.beam_m, payload.draft_m),
+        list(estimate(payload.loa_m, payload.beam_m, payload.draft_m)),
     )
 
 
@@ -493,7 +569,7 @@ def import_polar_set(boat_id: int, payload: PolarImportIn, session: SessionDep) 
     boat = _boat(session, boat_id)
     cells = _parsed_cells(payload)
     source = payload.source or f"{payload.format.upper()} upload through the JSON API"
-    return _store_polars(session, boat, payload.name, source, payload.confidence, cells)
+    return _store_on_hull(session, boat, payload.name, source, payload.confidence, cells)
 
 
 @router.get("/boats/{boat_id}/polar-sets/{polar_set_id}/speed", response_model=PolarSpeedOut)

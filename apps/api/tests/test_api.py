@@ -87,9 +87,10 @@ def wave_client() -> Iterator[TestClient]:
     application.state.session_factory.kw["bind"].dispose()
 
 
-def _boat(client: TestClient, name: str = "Margaret II") -> dict[str, Any]:
+def _boat(client: TestClient, name: str = "Margaret II", *, hull: str = "J/120") -> dict[str, Any]:
     response = client.post(
-        "/v1/boats", json={"name": name, "loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1}
+        "/v1/boats",
+        json={"name": name, "type": hull, "loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1},
     )
     assert response.status_code == 201, response.text
     return dict(response.json())
@@ -260,7 +261,10 @@ def test_a_sail_that_is_not_on_the_boat_is_a_404(client: TestClient) -> None:
 def test_a_polar_set_is_stored_with_its_points(client: TestClient) -> None:
     boat = _boat(client)
     polars = _polars(client, boat["id"])
-    assert polars["boat_profile_id"] == boat["id"]
+    # The table is the hull's (SCRUM-973): this boat's first upload names the class it sails.
+    hulls = client.get("/v1/boat-types").json()
+    assert [entry["name"] for entry in hulls] == ["J/120"]
+    assert polars["boat_type_id"] == hulls[0]["id"]
     assert polars["confidence"] == "measured"
     assert [point["twa_deg"] for point in polars["points"]] == [45.0, 90.0]
 
@@ -350,7 +354,7 @@ def test_a_run_pins_the_values_it_was_planned_from(client: TestClient) -> None:
 
 def test_a_run_refuses_a_polar_set_from_another_boat(client: TestClient) -> None:
     mine = _boat(client, "Margaret II")
-    other = _boat(client, "Neighbour")
+    other = _boat(client, "Neighbour", hull="Olson 30")
     polars = _polars(client, other["id"])
     event = _event(client)
     leg_id = event["legs"][0]["id"]
@@ -367,7 +371,7 @@ def test_a_run_refuses_a_polar_set_from_another_boat(client: TestClient) -> None
         },
     )
     assert response.status_code == 409
-    assert "does not belong to boat" in response.json()["detail"]
+    assert "is not the table of boat" in response.json()["detail"]
 
 
 def test_a_run_refuses_a_course_from_another_leg(client: TestClient) -> None:
@@ -522,7 +526,7 @@ def test_a_polar_query_outside_the_grid_is_refused(client: TestClient) -> None:
 
 def test_another_boats_polar_is_refused(client: TestClient) -> None:
     mine = _boat(client, "Margaret II")
-    other = _boat(client, "Sockeye")
+    other = _boat(client, "Sockeye", hull="Olson 30")
     polars = _seed_polar(client, mine["id"])
 
     response = client.get(
@@ -816,7 +820,7 @@ def test_planning_unknown_things_is_a_404(client: TestClient) -> None:
 
 def test_a_plan_naming_what_it_does_not_own_is_a_409(client: TestClient) -> None:
     first = _boat(client, "Margaret II")
-    second = _boat(client, "Selkie")
+    second = _boat(client, "Selkie", hull="Olson 30")
     event = _event(client)
     first_leg = event["legs"][0]["id"]
     other_course = _course(client, event["legs"][1]["id"])
@@ -836,7 +840,7 @@ def test_a_plan_naming_what_it_does_not_own_is_a_409(client: TestClient) -> None
         json=_plan_body(same_leg_course["id"], first["id"], other_polars["id"]),
     )
     assert wrong_boat.status_code == 409, wrong_boat.text
-    assert "does not belong to boat" in wrong_boat.json()["detail"]
+    assert "is not the table of boat" in wrong_boat.json()["detail"]
 
 
 def test_a_plan_with_a_start_without_a_timezone_is_refused(client: TestClient) -> None:
@@ -1178,7 +1182,7 @@ def test_a_course_past_the_job_size_is_a_422_naming_the_setting() -> None:
 def test_the_exports_refuse_what_the_plan_refuses(client: TestClient) -> None:
     """The 404, the 409 and the inventory check cannot differ between JSON and a file."""
     boat = _boat(client)
-    other = _boat(client, "Selkie")
+    other = _boat(client, "Selkie", hull="Olson 30")
     leg = _event(client)["legs"][0]
     course = _course(client, leg["id"])
     polars = _seeded(client, boat["id"])

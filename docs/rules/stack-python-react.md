@@ -143,6 +143,14 @@ so is the seed route and the generic table it stored (SCRUM-960), so every boat 
 set and is offered the upload form. A boat with no polar set plans nothing: the panel says `This boat
 has no polar set yet: upload its ORC or PHRF table to plan with it.` and the form is open under it.
 
+**The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
+hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
+each boat's own. `GET /v1/boats/{id}/polar-sets` answers the hull's table, and the same table is
+read and uploaded on the hull at `/v1/boat-types/{id}/polar-sets`. A table uploaded from a boat
+that differs from its hull's makes the boat its own hull, named `<Type> (boat name)`, so no crew's
+numbers are overwritten. A boat whose hull has no table is refused by name, as before. A stored
+plan keeps the table it froze.
+
 A hull this build does not compile can be added by the crew (`app/boat_types.py`, SCRUM-951):
 `POST /v1/boat-types` takes the type's name, its measurements and one table, read by the same parser
 an import uses, and stores the type once with the file it came from. A boat of that type copies the
