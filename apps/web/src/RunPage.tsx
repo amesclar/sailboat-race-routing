@@ -439,15 +439,6 @@ export function RunPage({
     void loadPolars(id).catch((reason: unknown) => setError(describe(reason)));
   };
 
-  const seedPolar = () =>
-    act(async () => {
-      if (boatId === null) {
-        return;
-      }
-      await postJson<PolarSet>(`/api/v1/boats/${boatId}/polar-sets/seed`, {});
-      await loadPolars(boatId);
-    });
-
   /** Any edit after a confirmation makes the confirmed course no longer what is on screen. */
   const changeCourse = (next: Waypoint[]) => {
     setCourse(next);
@@ -1045,7 +1036,9 @@ export function RunPage({
     if (boatId === null) {
       planMissing.push("Choose the boat in Boat and polar before the leg can be planned.");
     } else if (polarId === null) {
-      planMissing.push("This boat has no polar set yet. Seed the polar in Boat and polar, then plan.");
+      planMissing.push(
+        "This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then plan.",
+      );
     }
     if (!startSet) {
       planMissing.push("Set the start date and the start time in Start before the leg can be planned.");
@@ -1677,18 +1670,6 @@ export function RunPage({
         ) : null}
         {children}
       </section>
-
-      {boats.length > 0 && polars.length === 0 ? (
-        <button
-          type="button"
-          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-          disabled={busy}
-          data-testid="seed-polar-run"
-          onClick={() => void seedPolar()}
-        >
-          Seed the polar
-        </button>
-      ) : null}
 
       {leg === null && boats.length > 0 ? (
                   <form

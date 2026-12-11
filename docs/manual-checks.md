@@ -1348,8 +1348,9 @@ shown beside the boat's copy; both wait for a later ticket.
 and a table file to hand (the three-row CSV in the SCRUM-951 section works).
 
 1. **The boat starts with no table.** `J/120 - Generic` is in the boat list, and **Polar sets** is
-   empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.`
-   ✅ / ❌
+   empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.` The
+   bar under the cards says the same in its own words, `This boat has no polar set yet: upload its
+   ORC or PHRF table in Boat and polar, then plan.` (SCRUM-970) ✅ / ❌
 2. **No seed button.** There is no **Seed the J/120 polar** button on the page, and the panel does not
    draw a curve. ✅ / ❌
 3. **The route is refused by name.** With a course and a start set, **Plan the route** is absent or

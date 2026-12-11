@@ -896,6 +896,19 @@ describe("RunPage", () => {
     expect((select as HTMLSelectElement).value).toBe("2");
   });
 
+  it("offers no seed control, and names the upload, when the boat has no polar (SCRUM-970)", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    // SCRUM-960 removed the seed; SCRUM-970 took out the button it left behind.
+    expect(await screen.findByText(/upload its ORC or PHRF table/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("seed-polar-run")).toBeNull();
+  });
+
   it("says why the leg cannot be planned when the chosen boat's polar list fails (SCRUM-878)", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
@@ -917,7 +930,7 @@ describe("RunPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("the polar store is down"),
     );
-    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/polar in Boat and polar/i);
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/upload its ORC or PHRF table/i);
     // No Plan the route at all while the polar is missing (SCRUM-937): nothing to press, and
     // nothing grey to wonder about.
     expect(screen.queryByTestId("plan-leg")).toBeNull();
