@@ -1,0 +1,36 @@
+// The short sentences the chart shows under its controls: the picking prompt, the moving prompt and
+// the chart's credit (SCRUM-992). Each is a function of one prop, so the map passes a value and
+// nothing else.
+
+export function MapPicking({ picking }: { picking: boolean }) {
+  if (!picking) {
+    return null;
+  }
+  return (
+    <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="map-picking">
+      Click the chart position of the selected mark.
+    </p>
+  );
+}
+
+export function MapMoving({ frame }: { frame: string | null }) {
+  if (frame === null) {
+    return null;
+  }
+  return (
+    <p className="m-0 max-w-[60ch] text-sm text-muted" data-testid="map-moving">
+      Click the chart position of {frame}.
+    </p>
+  );
+}
+
+export function ChartCredit({ credits }: { credits: string }) {
+  return (
+    <p
+      className="absolute right-[0.9rem] bottom-[3.6rem] z-[1] m-0 max-w-[45vw] rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.75rem] text-muted"
+      data-testid="chart-attribution"
+    >
+      {credits}
+    </p>
+  );
+}
