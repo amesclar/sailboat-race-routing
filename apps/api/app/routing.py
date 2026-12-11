@@ -72,10 +72,12 @@ from app.evaluate import (
     SailRule,
     TrackPoint,
     bearing_deg,
+    called_for_sail,
     choose_sail,
     distance_nm,
     round_to_second,
     sail_plan,
+    sail_warnings,
 )
 from app.exports import waypoint_labels
 from app.land_mask import LandGrid
@@ -807,6 +809,7 @@ def route_course(
     rounding: Sequence[str | None] = (),
     course_kind: str = "verified",
     conditions_note: str | None = None,
+    inventory: Sequence[str] | None = None,
 ) -> RoutedCourse:
     """Solve a confirmed course mark to mark, with an arrival at each mark and a sail per leg.
 
@@ -847,6 +850,9 @@ def route_course(
     labels = waypoint_labels([name for name, _, _ in marks])
     legs: list[RoutedLeg] = []
     planned: list[PlannedLeg] = []
+    # The sails' notices also go on the plan, because the GPX and the CSV read the plan's list
+    # rather than each leg's (SCRUM-976).
+    notices: list[str] = []
     in_force: SailRule | None = None
     cursor = starts_at
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
@@ -855,7 +861,9 @@ def route_course(
         reading = field.at(from_lat, from_lon, cursor)
         bearing = bearing_deg((from_lat, from_lon), (to_lat, to_lon))
         twa = _twa(bearing, reading.wind_from_deg)
-        in_force = choose_sail(rules, twa, reading.wind_knots, in_force, change_margin, index)
+        in_force = choose_sail(
+            rules, twa, reading.wind_knots, in_force, change_margin, index, inventory=inventory
+        )
         start_speed, outside = polar.speed(twa, reading.wind_knots)
         # The horizon follows the leg rather than a fixed count of steps: a 12 NM beat in a
         # light breeze is hours, and a plan refused because its horizon was shorter than the
@@ -884,8 +892,21 @@ def route_course(
             land=land,
             depth=depth,
         )
+        # A sail the boat lacks, or one past its design range, reaches the leg, the schedule, the
+        # CSV, the GPX and both PDF tables through these two lists (SCRUM-976).
+        sail_notes = sail_warnings(
+            index,
+            from_name,
+            to_name,
+            in_force,
+            called_for_sail(rules, twa, reading.wind_knots),
+            reading.wind_knots,
+            inventory,
+        )
+        notices.extend(sail_notes)
         leg_warnings = (
             *result.warnings,
+            *sail_notes,
             f"leg {index} ({from_name} -> {to_name}): the plan '{sail_plan(in_force.sail)}' was "
             f"chosen for the leg's course at {twa:.0f}° TWA in "
             f"{reading.wind_knots:.1f} kn and held for the whole leg, so its factor is "
@@ -967,6 +988,7 @@ def route_course(
         "expensive answer"
     )
     warnings.extend(_rounding_warnings(marks, sides, roundings))
+    warnings.extend(notices)
     if conditions_note:
         warnings.append(conditions_note)
 
@@ -1008,6 +1030,7 @@ def route_plan(
     rounding: Sequence[str | None] = (),
     course_kind: str = "verified",
     conditions_note: str | None = None,
+    inventory: Sequence[str] | None = None,
 ) -> Plan:
     """The routed schedule in the shape the evaluator gives, so one plan serves every reader.
 
@@ -1028,6 +1051,7 @@ def route_plan(
         rounding=rounding,
         course_kind=course_kind,
         conditions_note=conditions_note,
+        inventory=inventory,
     ).plan
 
 

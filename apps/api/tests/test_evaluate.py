@@ -12,12 +12,16 @@ from app.evaluate import (
     Conditions,
     SailRule,
     bearing_deg,
+    called_for_sail,
+    carried_rules,
     default_rules_for,
     distance_nm,
     evaluate,
     headsail_for,
+    nearest_sail,
     rules_for_inventory,
     sail_plan,
+    sail_warnings,
 )
 from app.polars import PolarTable, generic_j120
 from app.weather import CurrentSample, WindSample, conditions_series
@@ -436,3 +440,107 @@ def test_sail_names_match_case_and_whitespace() -> None:
     rules = (SailRule(" Genoa 3 ", 0.0, 180.0, 0.0, 60.0, 1.0),)
     kept = rules_for_inventory(rules, ["genoa 3"])
     assert [rule.sail for rule in kept] == [" Genoa 3 "]
+
+
+# A boat that keeps the class's light and medium kites but no heavy one, and one with the lot.
+NO_HEAVY = (
+    "Mainsail",
+    "Genoa 1",
+    "Genoa 2",
+    "Genoa 3",
+    "Genoa 4",
+    "Spinnaker light",
+    "Spinnaker medium",
+)
+FULL = (*NO_HEAVY, "Spinnaker heavy")
+# A run: due east with the wind from the west is 180° TWA, which is the kites' band.
+RUN_COURSE = (("Start", 48.0, -122.0), ("Run mark", 48.0, -121.9))
+
+
+def test_a_boat_without_a_heavy_kite_plans_above_20_kt_with_both_warnings() -> None:
+    """The acceptance criterion: no refusal, and both sentences on the leg (SCRUM-976)."""
+    plan = evaluate(
+        RUN_COURSE,
+        POLAR,
+        _conditions(wind_from=270.0, wind=26.0),
+        starts_at=START,
+        inventory=NO_HEAVY,
+    )
+    leg = plan.legs[0]
+    assert leg.sail == "Main + Spinnaker medium"
+    assert any(
+        "this leg flies Spinnaker medium instead of Spinnaker heavy" in warning
+        and "which is not in the boat's inventory" in warning
+        for warning in leg.warnings
+    )
+    assert any(
+        "the wind is 26 kt, past the 20 kt design range of Spinnaker medium" in warning
+        for warning in leg.warnings
+    )
+    # The GPX and the CSV read the plan's list, so every leg sentence is there too.
+    assert set(leg.warnings) <= set(plan.warnings)
+
+
+def test_a_boat_whose_inventory_matches_the_conditions_gets_no_sail_warning() -> None:
+    """A locker that holds the band's sail is told nothing new (SCRUM-976)."""
+    plan = evaluate(
+        RUN_COURSE,
+        POLAR,
+        _conditions(wind_from=270.0, wind=16.0),
+        starts_at=START,
+        inventory=FULL,
+    )
+    assert plan.legs[0].sail == "Main + Spinnaker medium"
+    assert not any("inventory" in warning for warning in plan.legs[0].warnings)
+    assert not any("design range" in warning for warning in plan.legs[0].warnings)
+
+
+def test_a_boat_whose_locker_names_none_of_the_table_keeps_the_table_choice() -> None:
+    """A boat the table cannot describe still sails, and says the sail is not on board."""
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _conditions(wind_from=270.0, wind=12.0),
+        starts_at=START,
+        inventory=["Code zero"],
+    )
+    assert any(
+        "this leg flies Genoa 2, which is not in the boat's inventory" in warning
+        for warning in plan.legs[0].warnings
+    )
+
+
+def test_the_default_table_stays_whole_and_the_inventory_decides_the_sail() -> None:
+    """No trimming: a boat without a heavy kite keeps the rule and the leg warns (SCRUM-976)."""
+    rules = default_rules_for(NO_HEAVY)
+    assert len(rules) == len(DEFAULT_RULES)
+    assert "Spinnaker heavy" in [rule.sail for rule in rules]
+    # The upwind band still names the largest headsail the boat carries (SCRUM-867).
+    assert rules[0].sail == "Genoa 1"
+    assert "Spinnaker heavy" not in [rule.sail for rule in carried_rules(rules, NO_HEAVY)]
+
+
+def test_the_nearest_sail_respects_the_angle_before_the_wind() -> None:
+    """A run at 26 kt picks the medium kite, not a genoa that covers the wind upwind."""
+    rules = carried_rules(DEFAULT_RULES, NO_HEAVY)
+    nearest = nearest_sail(rules, 170.0, 26.0)
+    assert nearest is not None
+    assert nearest.sail == "Spinnaker medium"
+    # A band that holds the wind is the nearest of all: at 110° TWA that is the genoa, and a
+    # kite is never pulled upwind to cover the wind alone.
+    inside = nearest_sail(rules, 110.0, 16.0)
+    assert inside is not None and inside.sail == "Genoa 1"
+    assert nearest_sail((), 170.0, 26.0) is None
+
+
+def test_the_sail_warnings_are_none_when_no_rule_holds_the_conditions() -> None:
+    """Two sentences at most, and none without an inventory or a called-for sail (SCRUM-976)."""
+    rule = SailRule("Mainsail", 0.0, 52.0, 0.0, 60.0, 1.0)
+    assert sail_warnings(1, "A", "B", rule, None, 8.0, None) == ()
+    assert called_for_sail((rule,), 90.0, 8.0) is None
+    assert sail_warnings(1, "A", "B", rule, rule, 8.0, ["Mainsail"]) == ()
+    # The sail in force is on board but the one the conditions wanted is not.
+    missing = SailRule("Code zero", 0.0, 180.0, 0.0, 60.0, 1.0)
+    assert sail_warnings(1, "A", "B", missing, rule, 8.0, ["Mainsail"]) == (
+        "leg 1 (A -> B): this leg flies Code zero, which is not in the boat's inventory",
+    )

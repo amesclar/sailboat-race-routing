@@ -651,11 +651,32 @@ Plan a leg with the stock J/120 and a course that runs both upwind and downwind.
    same plan for the same leg.
 5. **The change still earns its place.** A leg whose plan changes carries the PDF's change mark and
    the schedule's sail reading changes at that mark, not before.
-6. **A table that names a sail the boat lacks** is still refused, and the refusal names the sail.
+6. **A table that names a sail the boat lacks** is accepted, and the leg warns (SCRUM-976, below).
 
 What the eyes settle is the string on the screen and on the sheet. That the plan is formatted once and
 that the upwind band names the biggest headsail carried is covered by
 `apps/api/tests/test_evaluate.py`.
+
+## SCRUM-976 — a plan never stops for a sail the boat does not carry
+
+Use a boat whose inventory has a main and the genoas but no kites at all, and plan a run in 26 kt.
+
+1. **No refusal.** The plan is made. No leg is missing and no 422 names a sail.
+2. **The sail the leg flies.** The run's row reads `Main + Spinnaker medium` — the nearest kite the boat
+   has, not the heavy one the wind calls for.
+3. **Both sentences.** The leg's warnings, in the schedule drawer and in the plan's list, read
+   `this leg flies Spinnaker medium instead of Spinnaker heavy, which is not in the boat's inventory`
+   and `the wind is 26 kt, past the 20 kt design range of Spinnaker medium`.
+4. **The files.** The CSV's warnings strip, the GPX's description and both PDF tables carry the same
+   two sentences, and the cockpit sheet marks the leg with its `!`.
+5. **A crew table.** Paste a crossover table naming `Code zero` for a boat without one: the plan is
+   made and the leg says `Code zero` is not in the boat's inventory.
+6. **No new noise.** A boat that does carry the heavy kite plans the same run as
+   `Main + Spinnaker heavy` with neither sentence.
+
+The eyes check the two sentences on the screen and on the sheet; the choice of the nearest sail, the
+design range and the acceptance of a crew table are covered by `apps/api/tests/test_evaluate.py` and
+`apps/api/tests/test_api.py`.
 
 ## SCRUM-680 — the version a report copies
 

@@ -48,9 +48,14 @@ every leg and a crew flies a headsail or a kite with it; the table's 0–52° ba
 headsail the boat carries rather than the main alone. That factor is the one approximation
 here — the sail is held along the leg rather than re-chosen at each heading — and the leg says so in
 its warnings rather than hiding it. The legs carry the `WP01..WPn` labels of the plan's GPX and CSV,
-so the map, the plotter file and the cockpit sheet name a mark the same way. The boat's own inventory
-filters the class table before a leg is given a sail, so no leg is sailed with a sail the locker
-does not hold.
+so the map, the plotter file and the cockpit sheet name a mark the same way. The boat's inventory no
+longer filters the class table, and no leg is refused for a sail the locker does not hold
+(SCRUM-976): the conditions name the sail they call for, the leg flies the nearest one the boat
+carries, and two sentences say so — "this leg flies Spinnaker medium instead of Spinnaker heavy,
+which is not in the boat's inventory" and "the wind is 26 kt, past the 20 kt design range of
+Spinnaker medium". A boat whose locker names none of the table's sails keeps the table's own choice
+and is told the sail is not on board. The crew accepted the risk; the plan states it rather than
+stopping.
 
 ## What it refuses
 

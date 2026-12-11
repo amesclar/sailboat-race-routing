@@ -210,9 +210,11 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     block = _conditions_for(payload.conditions, posted)
     field = HeldField(block) if isinstance(block, Conditions) else SeriesField(block)
     try:
-        # The class table is filtered down to the sails this boat carries, so no leg is given a
-        # sail it does not have: a schedule naming a genoa the locker lacks is worse than a refusal.
-        rules = default_rules_for([sail.name for sail in boat.sails])
+        # The class table goes in whole and the inventory beside it (SCRUM-976): a leg the boat
+        # has no sail for flies the nearest one it carries and says which the conditions wanted,
+        # rather than refusing the route.
+        sails_on_board = [sail.name for sail in boat.sails]
+        rules = default_rules_for(sails_on_board)
         result = route_course(
             marks,
             table,
@@ -240,6 +242,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             rounding=tuple(mark.rounding for mark in course.marks),
             course_kind=course.kind,
             conditions_note=_conditions_note(payload.conditions_source, posted is not None),
+            inventory=sails_on_board,
         )
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
