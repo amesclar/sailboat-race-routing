@@ -39,6 +39,14 @@ function Harness() {
   );
 }
 
+it("offers the sample table to download (SCRUM-968)", () => {
+  render(<Harness />);
+
+  const link = screen.getByTestId("download-polar-sample");
+  expect(link).toHaveAttribute("href", "/api/v1/polar-sets/sample");
+  expect(link).toHaveAttribute("download", "polar-sample.csv");
+});
+
 function mockApi(handler: Handler) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const body: unknown = init?.body ? JSON.parse(String(init.body)) : null;
