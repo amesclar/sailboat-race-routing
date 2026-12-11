@@ -88,7 +88,6 @@ import {
   moveWaypoint,
   removeWaypoint,
   sameCourse,
-  sampleCourse,
   toMarks,
   type Waypoint,
 } from "./waypoints";
@@ -1344,26 +1343,10 @@ export function RunPage({
           onDeleted={forgetCourse}
         />
       )}
-      {/* Under the list: the course on screen and the file, then the one line that says how a mark
-          is added (SCRUM-892, notes 5, 16 and 17). */}
+      {/* Under the list: the file, then the one line that says how a mark is added (SCRUM-892,
+          notes 5, 16 and 17). The row is how a course is chosen, so no button repeats it
+          (SCRUM-975). */}
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-          disabled={busy}
-          onClick={() => {
-            if (selectedCourseId === null) {
-              // Nothing is selected: the only course to start from is the one that ships.
-              changeCourse(sampleCourse());
-              return;
-            }
-            // The selected course is already on the chart; the press brings the view back to it.
-            setFitToken((token) => token + 1);
-          }}
-          data-testid="start-course"
-        >
-          Start from this course
-        </button>
         <GpxImport disabled={busy} onImport={offerImport} />
       </div>
       <p className="m-0 max-w-[70ch] text-sm text-muted">

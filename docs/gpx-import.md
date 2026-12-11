@@ -133,8 +133,8 @@ rather than through it ([router.md](router.md)), so a "leave to port" in the fil
 
 ## What the import does (SCRUM-736)
 
-**Import a GPX course** sits beside **Start from this course**, under **Available courses** in the
-planning modal, and before any boat, polar or race exists (SCRUM-767): the course is page state, so
+**Import a GPX course** sits under **Available courses** in the planning modal, and before any boat,
+polar or race exists (SCRUM-767): the course is page state, so
 a crew imports the SI/NOR first and plans it once the race and the polar are there. It takes a
 `.gpx` file from disk. The file's marks replace the marks on the chart; when some are already
 drawn the modal asks once — "Replace the 4 marks on the chart?" — before it does, so the choice
