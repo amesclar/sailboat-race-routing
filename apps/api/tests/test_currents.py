@@ -62,14 +62,30 @@ def test_a_station_is_found_by_id_and_an_unknown_one_is_refused() -> None:
 
 def test_a_bin_is_the_published_depth_nearest_the_draft() -> None:
     deception = TABLE.station("PUG1701")
-    # Its bins run from 37.37 m to 4.36 m; a keel boat reads the shallowest published water.
-    assert deception.bin_for(None) == currents.Bin(34, 4.36)
-    assert deception.bin_for(1.4) == currents.Bin(34, 4.36)
-    assert deception.bin_for(37.0) == currents.Bin(1, 37.37)
+    # CO-OPS publishes three bins here, 5.36 m to 20.36 m; a keel boat reads the shallowest.
+    assert deception.bin_for(None) == currents.Bin(33, 5.36)
+    assert deception.bin_for(1.4) == currents.Bin(33, 5.36)
+    assert deception.bin_for(37.0) == currents.Bin(18, 20.36)
     # A draft below the shallowest published depth reads that one rather than a deeper bin.
     wasp = TABLE.station("PUG1721")
     assert wasp.bin_for(1.0) == currents.Bin(17, 3.35)
-    assert wasp.bin_for(4.0) == currents.Bin(16, 4.33)
+    assert wasp.bin_for(10.0) == currents.Bin(11, 9.33)
+
+
+def test_the_table_lists_only_the_bins_the_service_publishes() -> None:
+    """SCRUM-969: a bin CO-OPS does not serve is refused at fetch time, so it is not offered."""
+    published = {
+        "PUG1701": [18, 24, 33],
+        "PUG1721": [2, 11, 17],
+        "PUG1742": [15, 18, 21],
+        "PUG1703": [13, 16, 17],
+        "PUG1743": [14, 19, 22],
+        "PUG1717": [28, 31, 35],
+        "PUG1718": [29, 34, 36],
+        "PUG1724": [27, 29, 31],
+    }
+    for station in TABLE.stations:
+        assert [bin_.number for bin_ in station.bins] == published[station.id], station.id
 
 
 def test_a_table_that_is_not_one_is_refused_by_name(tmp_path: Path) -> None:

@@ -17,7 +17,7 @@ from weather_core.client import WeatherClient
 from weather_core.models.marine import CurrentSample as CoreCurrentSample
 from weather_core.providers.open_meteo import QuotaExceededError
 
-from app import weather
+from app import currents, weather
 from app.config import Settings
 from app.main import create_app
 from app.weather import (
@@ -563,7 +563,8 @@ def test_one_station_closer_than_the_radius_is_used_with_a_warning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(weather, "STATION_RADIUS_NM", 3.0)
-    report = _service().report(48.46101, -122.95203, START, END)
+    # Deception Pass is the only station within 3 nm of its own narrows.
+    report = _service().report(48.40619, -122.64312, START, END)
     assert len(report.current.stations) == 1
     assert any("one station" in warning for warning in report.warnings)
 
@@ -591,7 +592,7 @@ def test_the_current_field_answers_by_place_and_none_outside_the_stations() -> N
     """SCRUM-958: a point reads the stations near it, not one blend for the whole course."""
     sample = CurrentSample(at=START, set_deg=90.0, drift_knots=2.0)
     wasp = weather.Station("PUG1721", "Wasp Passage narrows", 48.59247, -122.98957, 17)
-    deception = weather.Station("PUG1701", "Deception Pass", 48.40619, -122.64312, 34)
+    deception = weather.Station("PUG1701", "Deception Pass", 48.40619, -122.64312, 33)
     field = weather.PlaceCurrent(places=((wasp, (sample,)), (deception, (sample,))), radius_nm=20.0)
 
     at_wasp = field.at(48.59247, -122.98957, START)
@@ -645,7 +646,7 @@ def test_a_plan_reads_each_station_at_the_bin_nearest_its_draft() -> None:
         draft_m=1.4,
     )
 
-    assert source.bins == {"PUG1701": 34, "PUG1721": 17}
+    assert source.bins == {"PUG1701": 33, "PUG1721": 17}
     assert len(report.current.stations) == 2
     assert report.current.places is not None
     assert report.current.places.at(48.59247, -122.98957, START) is not None
@@ -894,6 +895,17 @@ def test_waves_with_no_usable_hours_are_refused() -> None:
         parse_waves(
             {"hourly": {"time": [], "wave_height": [], "wave_period": [], "wave_direction": []}}
         )
+
+
+def test_the_recording_answers_every_station_the_table_names() -> None:
+    """SCRUM-969: an offline plan reads a current at each pass, not only at the old station."""
+    source = RecordedSource(FIXTURES)
+    for station in currents.load().stations:
+        bin_ = station.bin_for(2.13)
+        asked = weather.Station(
+            station.id, station.name, station.latitude, station.longitude, bin_.number
+        )
+        assert source.current(asked, START.date(), END.date()), station.id
 
 
 def test_the_recording_refuses_waves_outside_the_weekend_it_covers() -> None:
