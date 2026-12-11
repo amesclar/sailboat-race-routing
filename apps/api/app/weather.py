@@ -181,8 +181,10 @@ class Station:
 # Harmonic current-prediction stations, from the recorded CO-OPS table in
 # `data/currents/stations.json` (read 2026-12-10), one per pass a race in this water uses: Deception
 # Pass, Wasp Passage, Cattle Point twice, San Juan Channel, Turn Point, Haro Strait and Lime Kiln.
-# The bin here is the shallowest published one; a plan asks each station at the bin nearest the
-# boat's own draft instead (SCRUM-958), which `place_current` does.
+# CO-OPS publishes three bins per station, and the table lists only those (SCRUM-969): a bin the
+# service does not serve is refused at fetch time. The bin here is the shallowest published one; a
+# plan asks each station at the bin nearest the boat's own draft instead (SCRUM-958), which
+# `place_current` does.
 CURRENT_STATIONS: tuple[Station, ...] = tuple(
     Station(
         station.id,

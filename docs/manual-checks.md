@@ -1475,7 +1475,7 @@ the plan can be made.
 **Start:** `./dev up` with the network on, a boat whose draft is on file, and a course whose marks
 lie near Wasp Passage and near Deception Pass. Without the network the plan says `no current
 station answered for this window` and runs without a current: the current comes from the live station
-service, and the recording holds wind only (SCRUM-969 records it).
+service. On `./dev up --recorded` the recording answers instead, at all eight stations (SCRUM-969).
 
 1. **The field names its stations.** Plan the route: the plan's field line reads `current: the
    CO-OPS prediction stations within 20 nm of each point…`, and the source line names the stations
@@ -1489,6 +1489,9 @@ service, and the recording holds wind only (SCRUM-969 records it).
 4. **The conditions readout still answers.** The chart readout on a point in the San Juans shows a
    current with its stations named and its age, at the station's shallowest published bin, because
    the readout carries no boat. ✅ / ❌
+5. **Offline, every pass still reads a current.** On `./dev up --recorded`, plan a course from
+   2026-11-07 with marks near Deception Pass, Wasp Passage and Cattle Point: each point reads a
+   current, and the field line names the station that answered it (SCRUM-969). ✅ / ❌
 
 ## Why some of this is not automated
 

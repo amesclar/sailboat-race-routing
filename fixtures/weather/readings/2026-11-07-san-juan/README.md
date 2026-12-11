@@ -9,12 +9,21 @@ it is refused with the window the recording covers, never filled with nearby dat
 | --- | --- | --- |
 | `wind-hrrr.json` | Open-Meteo Historical Forecast API, `models=ncep_hrrr_conus` | Hourly 10 m wind, knots and degrees true, from the archived NOAA HRRR (3 km) run. An archived forecast, not an observation. |
 | `wind-gfs.json` | Open-Meteo Historical Forecast API, `models=ncep_gfs_seamless` | The same hours from NOAA GFS (0.11°), the fallback when HRRR has no output. |
-| `currents-PUG1703.json` | NOAA CO-OPS `currents_predictions`, station PUG1703, bin 17 | Hourly harmonic prediction, San Juan Channel south entrance. `Velocity_Major` is signed: positive floods towards `meanFloodDir`, negative ebbs towards `meanEbbDir`. |
+| `currents-PUG1701.json` | NOAA CO-OPS `currents_predictions`, station PUG1701, bin 33 | Hourly harmonic prediction, Deception Pass. `Velocity_Major` is signed: positive floods towards `meanFloodDir`, negative ebbs towards `meanEbbDir`. |
+| `currents-PUG1721.json` | NOAA CO-OPS `currents_predictions`, station PUG1721, bin 17 | The same for Wasp Passage. |
+| `currents-PUG1742.json` | NOAA CO-OPS `currents_predictions`, station PUG1742, bin 21 | The same for Cattle Point, 1.2 nm SE. |
+| `currents-PUG1703.json` | NOAA CO-OPS `currents_predictions`, station PUG1703, bin 17 | The same for San Juan Channel south entrance. |
+| `currents-PUG1743.json` | NOAA CO-OPS `currents_predictions`, station PUG1743, bin 22 | The same for Cattle Point, 4.6 nm SW. |
+| `currents-PUG1717.json` | NOAA CO-OPS `currents_predictions`, station PUG1717, bin 35 | The same for Turn Point, Boundary Pass. |
 | `currents-PUG1718.json` | NOAA CO-OPS `currents_predictions`, station PUG1718, bin 36 | The same for Haro Strait, west of Kellett Bluff. |
+| `currents-PUG1724.json` | NOAA CO-OPS `currents_predictions`, station PUG1724, bin 31 | The same for South Haro Strait, south of Lime Kiln Light. |
 | `tide-9449880.json` | NOAA CO-OPS `predictions`, station 9449880 (Friday Harbor), datum MLLW | Hourly predicted water level in feet above MLLW, converted to metres when read. |
 
-All five were retrieved on 2026-12-05 at 21:16 UTC with the exact URLs recorded in `index.json`,
-for 48.53° N, 122.95° W. The window is the reference race weekend: 7–8 November 2026.
+The wind, tide and the first five currents were retrieved on 2026-12-05 at 21:16 UTC; the three
+missing currents — PUG1701, PUG1742 and PUG1743 — on 2026-12-11, so an offline plan reads a current
+at every pass the station table names (SCRUM-969). Each bin is the one a 2.13 m keel asks for, and
+`index.json` records the exact URL of every file. The window is the reference race weekend:
+7–8 November 2026.
 
 **Licences and attribution.** NOAA data are open to the public; NOAA asks for attribution and
 forbids any implication of NOAA endorsement. Open-Meteo serves the same NOAA models under
