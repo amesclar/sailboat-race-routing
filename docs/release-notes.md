@@ -4,6 +4,60 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.3
+
+Built from `develop` as `0.2.3-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.2. It carries what the 0.2.2 round asked for:
+three classes on a fresh store, a polar that belongs to the hull, a shorter planning card, and sails
+that warn instead of refusing a plan.
+
+## Features
+
+- **Three classes on a fresh store** (SCRUM-972). A new store ships the J/120, the San Juan 24 and the
+  Olson 25, each with its class table, so all three plan with no upload. The two small classes say
+  `estimated`; the J/120 keeps its WindRegatta table.
+- **A polar belongs to the hull** (SCRUM-973). Two boats of one class read one table, and a boat whose
+  own table differs becomes its own hull, `<Type> (boat name)`. A startup migration moves the stored
+  copies and keeps a differing table.
+- **The polar curve waits for a press** (SCRUM-964). The card opens short, **Show polar chart** draws
+  the chosen table's curve, and choosing another boat or table closes it.
+- **A plan warns about a sail instead of refusing it** (SCRUM-976). The class table goes in whole; a leg
+  the boat has no sail for flies the nearest one the boat carries and says which sail the conditions
+  called for and the wind past the chosen sail's design range.
+- **A stored boat is edited and removed** (SCRUM-966). The card gains **Edit boat** and **Delete boat**
+  (which asks first), Add boat stays after a save, two rows that would read the same carry their saved
+  date, and the card names the other boats that read the hull's table.
+- **A sample table and a Download sample link** (SCRUM-968), so a crew can see the file's shape before
+  writing one.
+
+## Fixes
+
+- **Start from this course is removed** (SCRUM-975). The ticked row is the choice, with no second
+  button under the list.
+- **The route check gives one line for the marks with no rounding side** (SCRUM-965), with the API's
+  sentence for each behind a press, and one sentence naming the marks that do carry a side.
+- **The leftover seed button is gone** (SCRUM-970), and the sentence under the list names the way a
+  mark is added.
+- **The station table lists the bins CO-OPS publishes** (SCRUM-969). Deception Pass asked a bin the
+  service does not offer; a test holds the table to the published bins.
+- **`./dev up` plans with live weather by default** (SCRUM-974); `--recorded` opts into the fixtures,
+  and `compose.yaml` keeps them for CI.
+- **Every manual step runs as written** (SCRUM-971).
+
+## Docs
+
+- The manual checks gain a section for the new store (SCRUM-972), the sail warnings (SCRUM-976) and
+  the boat card (SCRUM-966), and the steps of the other tickets are corrected where they changed.
+- **The Boat and Polar card is mocked up for review** (SCRUM-967): `docs/boat-and-polar-mockup.html`.
+- `docs/router.md` says what a plan says about a sail the boat does not carry.
+
+## Rules
+
+- No rule, gate or threshold changed. Each merge ran `rules check` and the ten pull request checks, and
+  the API coverage floor stays at 100%.
+
 ## 0.2.2
 
 Built from `develop` as `0.2.2-<sha>`. Not released yet: the release that tags it adds the date and the
