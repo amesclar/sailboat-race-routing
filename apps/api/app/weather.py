@@ -56,7 +56,7 @@ from weather_core.vectors.blend import heading_and_speed, heading_components
 
 from app import currents
 from app.evaluate import Conditions as PlanConditions
-from app.evaluate import distance_nm
+from app.geo import distance_nm
 from app.weather_cache import WeatherCache
 from app.weather_usage import UpstreamUsage
 
