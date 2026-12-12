@@ -59,6 +59,9 @@ changed something it should not have. The fixes found after the cut are listed b
 - **A manual step can end with a warning** (SCRUM-1053). `./dev checks` prints `✅ / ❌ / ⚠️` after every
   criterion, and `⚠️` says the step held but something needs a follow-up.
 
+- `./dev release` reads a version's section to the next version heading, so the notes' own
+  `## Features` no longer ends it and the tag finds its `Review:` line (SCRUM-1057).
+
 Review: 2026-12-12 — follow-ups SCRUM-1054, SCRUM-1055, SCRUM-1056
 
 ## 0.2.3
