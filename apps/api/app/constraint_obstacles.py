@@ -124,11 +124,17 @@ class CheckedAgainst:
 
 @dataclass(frozen=True)
 class RoundMark:
-    """A mark and the side the documents say to leave it on, or nothing when they do not say."""
+    """A mark and the side the documents say to leave it on, or nothing when they do not say.
+
+    `label` is the mark's number in the course, `WPnn`, when it has one: the sentences the check
+    makes name it that way, the same as the schedule, the CSV, the GPX and both PDF tables
+    (SCRUM-1031). A mark outside the course has no label, and its own name is used instead.
+    """
 
     name: str
     position: Position
     rounding: str | None = None
+    label: str | None = None
 
 
 @dataclass(frozen=True)

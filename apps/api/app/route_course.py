@@ -283,7 +283,7 @@ def route_course(
         f"grid at {heading_step_deg:g}° heading steps; a finer grid is a different, more "
         "expensive answer"
     )
-    warnings.extend(_rounding_warnings(marks, sides, roundings))
+    warnings.extend(_rounding_warnings(marks, sides, roundings, labels))
     warnings.extend(notices)
     if conditions_note:
         warnings.append(conditions_note)

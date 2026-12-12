@@ -251,13 +251,15 @@ class Rounding:
     The point is `ROUNDING_GAP_NM` from the mark, on the side that leaves the mark on the side the
     course asks for, so the leg before it and the leg after it both pass it that way. It travels
     with the answer so a saved run pins which marks steered it: a changed side is a different run
-    (SCRUM-759).
+    (SCRUM-759). `index` is the mark's position in the course, so the warnings that name it can use
+    its number (SCRUM-1031).
     """
 
     name: str
     side: str
     latitude: float
     longitude: float
+    index: int = 0
 
 
 @dataclass(frozen=True)

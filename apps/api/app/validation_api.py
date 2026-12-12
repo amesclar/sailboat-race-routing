@@ -215,14 +215,20 @@ def _depth() -> DepthCoverage | None:
 
 
 def _marks(course: Course) -> tuple[RoundMark, ...]:
-    """The confirmed course's marks, in order, with the rounding sides the documents gave."""
+    """The confirmed course's marks, in order, with the side the documents gave and its number.
+
+    Each mark carries its `WPnn` label (SCRUM-1031), so the sentences the check makes name a mark
+    the way the schedule, the CSV, the GPX and both PDF tables name it.
+    """
+    labels = waypoint_labels([mark.name for mark in course.marks])
     return tuple(
         RoundMark(
             name=mark.name,
             position=(mark.latitude, mark.longitude),
             rounding=mark.rounding,
+            label=label,
         )
-        for mark in course.marks
+        for mark, label in zip(course.marks, labels, strict=True)
     )
 
 

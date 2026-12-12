@@ -166,7 +166,10 @@ Three things follow, and a reader should not be surprised by any of them.
 - **A mark with no side is not constrained.** `null` and `none` leave the mark where it was and assume
   nothing; when at least one mark is constrained, the route names the rest in the check's own words —
   "no rounding side is recorded for …, so the route was not checked against them". A course with no
-  side at all says nothing, because nothing was claimed.
+  side at all says nothing, because nothing was claimed. A mark is named by its number, `WP01`, never
+  by a cardinal position or by a name two marks could share (SCRUM-1031): the schedule, the CSV, the
+  GPX, both PDF tables and these warnings use the one label, and a mark outside the course keeps the
+  name the crew gave it.
 - **The first and last marks are not rounded.** A route begins and ends on them, so a side stated for
   either cannot be sailed: the route reports it in its warnings and leaves that finding to the check,
   which is also why the start and finish lines stay with SCRUM-605.

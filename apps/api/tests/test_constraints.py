@@ -294,6 +294,21 @@ def test_a_mark_with_no_stated_side_is_only_a_warning(rounding: str | None) -> N
     assert validation.ok is True
 
 
+def test_a_mark_outside_the_course_keeps_its_own_name() -> None:
+    """A mark the course does not number has no label, so its own name is kept, not dropped."""
+    marks = (RoundMark(name="Green 3", position=MARK, rounding=None),)
+    finding = _only(_check(PASSES_TO_PORT, marks=marks), "rounding_not_stated")
+    assert "no rounding side is recorded for Green 3" in finding.message
+
+
+def test_a_labelled_mark_is_named_by_its_number() -> None:
+    """A mark in the course is named `WP02` in the sentence, and its own name stays the subject."""
+    marks = (RoundMark(name="Green 3", position=MARK, rounding="starboard", label="WP02"),)
+    finding = _only(_check(PASSES_TO_PORT, marks=marks), "wrong_rounding_side")
+    assert finding.subject == "Green 3"
+    assert finding.message.startswith("WP02 must be left to starboard")
+
+
 def test_a_repeated_position_is_a_zero_length_segment() -> None:
     """A route with the same point twice has no heading, and the distance still has an answer."""
     marks = (RoundMark(name="Green 3", position=MARK, rounding="port"),)
