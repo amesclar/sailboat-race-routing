@@ -48,9 +48,9 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
 | `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
 | `rtc-2026-day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
-| `rtc-2026-day-1-short` | The Saturday course's first eight marks, ending on the Iceberg Point line at 122 53.656 W, where the SI takes the short-course time: nine marks, seven of them starboard | SCRUM-1078 |
+| `rtc-2026-day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
 | `rtc-2026-day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
-| `rtc-2026-day-2-short` | The Sunday course's first six marks, ending on the Patos Lighthouse line at 122 58.280 W: seven marks, five of them starboard | SCRUM-1078 |
+| `rtc-2026-day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
 
 To use the course: start the stack with `./dev up --recorded`, press **Import a GPX course** on the run
 page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
@@ -60,7 +60,7 @@ The four Round the County courses are the same shape: `./dev data load rtc-2026-
 the path, **Import a GPX course** takes it, and the plan runs on 7 November 2026 with
 `./dev up --recorded`. Their
 [README](../fixtures/data/courses/round-the-county-2026/README.md) quotes the SI excerpt they were built from, gives each file's marks and its scored distance, and
-holds the check that the short course is its long course's first marks. Score with the SI's distance,
+holds the check that each short course shares its long course's marks up to the line. Score with the SI's distance,
 not with the length of the chords the file draws (SCRUM-1078).
 
 The recordings live in `fixtures/weather/`, and their own manifest stays there because

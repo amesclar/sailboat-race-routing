@@ -50,17 +50,19 @@ these reference marks, which is what the planner draws before it routes. The SI 
 figure time-on-distance scoring uses. Score with the SI's number and plan with the chart's: a route
 that follows the water is not the chord it replaces.
 
-## The short course is the first half of the long one
+## The short course is a course on its own
 
-The SI scores the short course from a time a boat records **on the line** while it sails the full
-course. There is no separate short finish and no separate course to sail. So each short file is the
-first part of its day's long file, ending on the line:
+The committee sets one course for the day. When the conditions call for it, Saturday is the short
+course and not the long one, and Sunday works the same way. So each short file is a complete course
+with its own finish, and not a measurement taken during the long one:
 
-- `day-1-short.gpx` stops at Iceberg Point on the meridian 122° 53.656' W.
-- `day-2-short.gpx` stops at Patos Lighthouse on the meridian 122° 58.280' W.
+- `day-1-short.gpx` sails the Saturday marks and finishes on the line that runs true south from
+  Iceberg Point along 122° 53.656' W.
+- `day-2-short.gpx` sails the Sunday marks and finishes on the line that runs true north from Patos
+  Lighthouse along 122° 58.280' W.
 
-Marks 1 to n−1 of a short file are the same marks, in the same order, at the same positions as the
-long file's. Only the last mark differs: it is the line, named for it.
+A short file and its long file share their marks, in the same order, at the same positions. Only the
+last mark differs: it is the finish on the line, and its name says so.
 
 The line marks carry no rounding side. A note that says "to starboard" sets a routing constraint on
 that mark, and a line is a time to log, not a mark to round, so those notes say what to log and
@@ -72,6 +74,11 @@ The SI prints a coordinate for the two lines and for nothing else. Every other p
 reference or charted point this repository already held, in
 `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx` and `…-day2.gpx`, which were built from
 an earlier condensed table the owner supplied. No new position was invented for this change.
+
+Those two older files stay. `apps/web/src/gpx.test.ts` imports them, and `docs/gpx-import.md` and
+`docs/manual-checks.md` use them, so they are the import tests' fixtures. The four files here are the
+planning copies beside them: the same positions, split into the long and the short course of each
+day, with notes that say what to log rather than what to round.
 
 Two consequences to keep in mind:
 
@@ -143,7 +150,8 @@ for name, (marks, starboard) in SIDES.items():
 
 for short, (long_name, meridian) in LINES.items():
     short_points, long_points = load(short), load(long_name)
-    assert short_points[:-1] == long_points[:len(short_points) - 1], f"{short}: not the long course's first marks"
+    assert short_points[-1][0].startswith("Finish"), f"{short}: does not finish on its line"
+    assert short_points[:-1] == long_points[:len(short_points) - 1], f"{short}: its marks differ from the long course's"
     lat, lon = short_points[-1][1], -short_points[-1][2]
     metres = abs(lon - meridian) * 111_320 * math.cos(math.radians(lat))
     assert metres < 5, f"{short}: its last mark is {metres:.1f} m from the SI meridian"

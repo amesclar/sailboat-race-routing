@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Round the County 2026, day 2, short course</name>
-    <desc>Sunday race, short course, as the SI excerpt states it: the first seven marks of the full course, ending on the line that runs true north from Patos Lighthouse along 122 58.280 W. The SI scores the short course from the time a boat logs on that line while it sails the full course, so this file is the first part of the long course and not a separate finish. Scored distance 17.14 nm. Positions are reference and charted points this repository already held; the SI prints a coordinate for the line only (SCRUM-1078).</desc>
+    <desc>Sunday race, short course, as the SI excerpt states it: start off the east side of Battleship Island, leave Danger Shoal buoy, Stuart Island, Waldron Island, Skipjack Island and Patos Island to starboard, then finish on the line that runs true north from Patos Lighthouse along 122 58.280 W. The committee sets this course instead of the full course when the conditions call for it, so the day is one course or the other. Scored distance 17.14 nm. Positions are reference and charted points this repository already held; the SI prints a coordinate for the line only, and no race-day buoy or committee-boat position is known (SCRUM-1078).</desc>
   </metadata>
   <rte>
     <name>Round the County 2026, day 2, short course</name>
@@ -31,8 +31,8 @@
       <cmt>Keep to starboard: the northernmost island in the San Juans.</cmt>
     </rtept>
     <rtept lat="48.7891" lon="-122.9713">
-      <name>Patos Lighthouse line</name>
-      <cmt>Short-course finish: the line runs true north from Patos Lighthouse along 122 58.280 W. Log the time to the second when the longitude becomes less than 122 58.280 W. This is a time to log, not a side to round.</cmt>
+      <name>Finish - Patos Lighthouse line</name>
+      <cmt>Finish: on the line that runs true north from Patos Lighthouse along 122 58.280 W. Log the time to the second when the longitude becomes less than 122 58.280 W. This is a time to log, not a side to round.</cmt>
     </rtept>
   </rte>
 </gpx>

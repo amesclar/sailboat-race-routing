@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Round the County 2026, day 1, short course</name>
-    <desc>Saturday race, short course, as the SI excerpt states it: the first nine marks of the full course, ending on the line that runs true south from Iceberg Point along 122 53.656 W. The SI scores the short course from the time a boat logs on that line while it sails the full course, so this file is the first part of the long course and not a separate finish. Scored distance 15.03 nm. Positions are reference and charted points this repository already held; the SI prints a coordinate for the line only (SCRUM-1078).</desc>
+    <desc>Saturday race, short course, as the SI excerpt states it: start off Lydia Shoal, leave Blakely Island, James Island, Kellett Ledge buoy, Kellett Ledge, Davidson Rock, Colville Island and Lopez Island to starboard, then finish on the line that runs true south from Iceberg Point along 122 53.656 W. The committee sets this course instead of the full course when the conditions call for it, so the day is one course or the other. Scored distance 15.03 nm. Positions are reference and charted points this repository already held; the SI prints a coordinate for the line only, and no race-day buoy or committee-boat position is known (SCRUM-1078).</desc>
   </metadata>
   <rte>
     <name>Round the County 2026, day 1, short course</name>
@@ -39,8 +39,8 @@
       <cmt>Keep to starboard, down toward Iceberg Point.</cmt>
     </rtept>
     <rtept lat="48.4221" lon="-122.8943">
-      <name>Iceberg Point line</name>
-      <cmt>Short-course finish: the line runs true south from Iceberg Point along 122 53.656 W. Log the time to the second when the longitude becomes greater than 122 53.656 W. This is a time to log, not a side to round.</cmt>
+      <name>Finish - Iceberg Point line</name>
+      <cmt>Finish: on the line that runs true south from Iceberg Point along 122 53.656 W. Log the time to the second when the longitude becomes greater than 122 53.656 W. This is a time to log, not a side to round.</cmt>
     </rtept>
   </rte>
 </gpx>

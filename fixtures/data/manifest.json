@@ -56,7 +56,7 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
    "tickets": ["SCRUM-1078"],
-   "proves": "The Saturday short course: the long course's first eight marks, then an end on the Iceberg Point line at 122 53.656 W, which is where the SI takes the short-course time. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm."
+   "proves": "The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm."
   },
   {
    "id": "rtc-2026-day-2-long",
@@ -78,7 +78,7 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
    "tickets": ["SCRUM-1078"],
-   "proves": "The Sunday short course: the long course's first six marks, then an end on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm."
+   "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm."
   }
  ]
 }
