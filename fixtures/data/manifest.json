@@ -46,6 +46,57 @@
    "load": "./dev data load san-juan-1025-plan",
    "tickets": ["SCRUM-1075", "SCRUM-1025"],
    "proves": "A saved plan on the six-mark course, with a typed wind and current, so the schedule changes sail at a mark and the chart offers Sail changes. The load makes the event, the course and the plan, and stops if the plan is already saved."
+  },
+  {
+   "id": "whidbey-clean-course",
+   "kind": "course",
+   "water": "Whidbey Island, north end",
+   "files": ["apps/web/src/fixtures/gpx/small-clean-course.gpx"],
+   "tickets": ["SCRUM-1076", "SCRUM-926"],
+   "proves": "Five marks over 3.4 nm with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs, so the route check passes and the chart draws without a finding."
+  },
+  {
+   "id": "whidbey-land-crossing-course",
+   "kind": "course",
+   "water": "Whidbey Island, north end",
+   "files": ["apps/web/src/fixtures/gpx/small-land-crossing-course.gpx"],
+   "tickets": ["SCRUM-1076", "SCRUM-926"],
+   "proves": "Five marks over 4.3 nm with the leg from West mark to East mark drawn across an island, so the route check names land on one leg and the router has to go round."
+  },
+  {
+   "id": "sf-rounding-course",
+   "kind": "course",
+   "water": "San Francisco Bay",
+   "files": ["apps/web/src/fixtures/gpx/small-rounding-course.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-sf-bay-depth.geojson",
+   "tickets": ["SCRUM-1076", "SCRUM-916", "SCRUM-1030"],
+   "proves": "Six marks over 4.79 nm with the second leg drawn straight across Alcatraz and a charted shoal, so the straight chords and the routed line can be compared in one sitting."
+  },
+  {
+   "id": "rtc-day1-course",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": ["apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "tickets": ["SCRUM-1076", "SCRUM-1030"],
+   "proves": "Twelve marks whose notes name a rounding side for nine of them, so the rounding column and the review line have something with both sides on one course."
+  },
+  {
+   "id": "polar-sample",
+   "kind": "boat",
+   "files": ["apps/api/app/data/polar/polar-sample.csv"],
+   "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample.csv",
+   "tickets": ["SCRUM-1076", "SCRUM-1043"],
+   "proves": "A table in the shape the importer reads, so a section about polar import and provenance needs no hand-written CSV."
+  },
+  {
+   "id": "polar-sample-broken",
+   "kind": "boat",
+   "files": ["apps/api/app/data/polar/polar-sample-broken.csv"],
+   "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample-broken.csv",
+   "tickets": ["SCRUM-1076", "SCRUM-1043"],
+   "proves": "A table the importer must refuse, with the reason it gives, so a refusal is a step and not a guess."
   }
  ]
 }

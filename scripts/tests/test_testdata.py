@@ -298,6 +298,12 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
                               "proves": "x"})
         self.assertIn("CONDITIONS_RECORDINGS", testdata.load(entry, opener=FakeAPI()))
 
+    def test_a_polar_set_names_the_control_that_imports_it(self) -> None:
+        entry = testdata.Set({"id": "polar-sample", "kind": "boat", "files": [],
+                              "tickets": ["SCRUM-1"], "proves": "x",
+                              "load": "in the boat's polar view, choose Import and pick polar-sample.csv"})
+        self.assertIn("choose Import and pick polar-sample.csv", testdata.load(entry, opener=FakeAPI()))
+
 
 class TheCommandLine(unittest.TestCase):
     def test_no_command_is_a_usage_and_exit_two(self) -> None:
