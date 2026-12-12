@@ -187,10 +187,11 @@ release() {
 		echo "dev release: VERSION is 0.0.0; bump it in the iteration's last pull request, with its notes" >&2
 		ok=0
 	fi
-	# The section for this version (SCRUM-922): from its heading to the next one, or the end of the
-	# document. It is the tag's message, so it is written once and read twice.
+	# The section for this version (SCRUM-922): from its heading to the next version's, or the end of
+	# the document. It is the tag's message, so it is written once and read twice. A version heading
+	# starts with a digit, so the notes' own `## Features` does not end the section (SCRUM-1057).
 	section=$(mktemp)
-	awk -v heading="## $version" '$0==heading{found=1;next} found&&/^## /{exit} found' \
+	awk -v heading="## $version" '$0==heading{found=1;next} found&&/^## [0-9]/{exit} found' \
 		"$notes" > "$section" 2>/dev/null
 	if [ ! -s "$notes" ] || [ ! -s "$section" ]; then
 		echo "dev release: $notes has no '## $version' section; a release whose notes are missing is not a release" >&2
