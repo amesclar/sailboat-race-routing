@@ -29,6 +29,10 @@ To turn a section into the checklist a test ticket carries, print it through `./
 the one that matches, delete the others, and file a ticket for a failure. The page itself stays unmarked,
 and the print opens with the block below, so the ticket starts with the setup it needs.
 
+A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 SCRUM-892` posts that
+section, markers and all, to the round, and a second run updates that comment (SCRUM-1052).
+[manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
+
 ## Every test plan starts here
 
 `./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy
