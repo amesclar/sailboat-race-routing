@@ -70,6 +70,7 @@ import { RaceCard, type RaceForm } from "./RaceCard";
 import { RunDrawer } from "./RunDrawer";
 import { planRequestFor, savePlanExport, saveSavedPlanExport } from "./planRequest";
 import { PlanTimeline } from "./PlanTimeline";
+import { KNOWN_SAILS, SAIL_CHOICES, nearestSail, sailNames, unknownSails } from "./sailNames";
 import { ValidationPanel } from "./ValidationPanel";
 import { type ValidationReport, findingsOf } from "./validation";
 import { type CaptureChart, type ChartPicture, printFileName, sailChanges } from "./printing";
@@ -335,6 +336,20 @@ export function RunPage({
   );
 
   const [boatForm, setBoatForm] = useState<BoatForm>(() => boatFormIn(units));
+  // The names the plan can choose, and the ones this inventory holds that it cannot (SCRUM-1030):
+  // the field suggests the table's sails, and the note beside it names a typed name the plan will
+  // skip. Nothing is renamed: the crew's own words are kept until the crew accepts a suggestion.
+  const unknownSailNames = unknownSails(boatForm.sails);
+  const sailFixes = unknownSailNames
+    .map((typed) => ({ typed, suggestion: nearestSail(typed) }))
+    .filter((fix): fix is { typed: string; suggestion: string } => fix.suggestion !== null);
+  const acceptSail = (typed: string, suggestion: string) =>
+    setBoatForm((current) => ({
+      ...current,
+      sails: sailNames(current.sails)
+        .map((name) => (name === typed ? suggestion : name))
+        .join(", "),
+    }));
 
   // The form is typed in the page's unit, so a change of unit converts what is already on screen
   // rather than leaving a metre value under a foot label.
@@ -1833,12 +1848,43 @@ export function RunPage({
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 value={boatForm.sails}
-                placeholder="Mainsail, J1, J2, Spinnaker medium"
+                placeholder="Mainsail, Genoa 1, Genoa 3, Spinnaker medium"
+                list="sail-name-suggestions"
                 onChange={(event) => setBoatForm({ ...boatForm, sails: event.target.value })}
                 data-testid="boat-sails"
               />
+              {/* The table's own spelling, offered as the crew types (SCRUM-1030). */}
+              <datalist id="sail-name-suggestions" data-testid="sail-name-suggestions">
+                {KNOWN_SAILS.map((sail) => (
+                  <option key={sail} value={sail} />
+                ))}
+              </datalist>
               <span className="text-[0.75rem] text-muted">Comma separated list</span>
             </label>
+            {unknownSailNames.length === 0 ? null : (
+              <p
+                className="m-0 rounded-[0.4rem] border border-warn-edge bg-warn-bg px-2 py-1 text-[0.78rem] text-warn-ink"
+                data-testid="sail-name-note"
+              >
+                The plan cannot choose {unknownSailNames.join(", ")}: the table it reads holds no
+                sail by that name. It can choose {SAIL_CHOICES}. A name is kept as it is typed.
+                {sailFixes.length === 0 ? null : (
+                  <span className="mt-1 flex flex-wrap gap-2">
+                    {sailFixes.map((fix) => (
+                      <button
+                        key={fix.typed}
+                        type="button"
+                        className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.45rem] py-[0.1rem] font-[inherit] text-accent"
+                        data-testid={`use-sail-${fix.typed}`}
+                        onClick={() => acceptSail(fix.typed, fix.suggestion)}
+                      >
+                        Use {fix.suggestion} for {fix.typed}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button

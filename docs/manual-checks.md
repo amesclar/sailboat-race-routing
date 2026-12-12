@@ -1717,6 +1717,28 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 The eyes settle the gap and what the chip covers; the holder and the key's words are covered by
 `apps/web/src/sailMarkers.test.ts` and `apps/web/src/MapToggles.test.tsx`.
 
+## SCRUM-1030 — the sail names the plan can choose
+
+**Start:** the run page on 5173, with a boat card that offers **Add boat**.
+
+1. **The field suggests the table's names.** Press **Add boat** and put the cursor in **Sail
+   inventory**: the browser offers `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
+   `Spinnaker medium` and `Spinnaker heavy`. ✅ / ❌
+2. **A name the table lacks says so.** Type `Mainsail, J1`: one note appears under the field. It
+   names `J1`, says the plan cannot choose it, lists the sails it can choose, and ends by saying the
+   name is kept as typed. ✅ / ❌
+3. **One press fixes it.** Press **Use Genoa 1 for J1**: the field reads `Mainsail, Genoa 1`, and
+   the note goes. ✅ / ❌
+4. **A name that is not close is still kept.** Type `Code zero`: the note names it and offers no
+   button, and **Save the boat** keeps it in the inventory. ✅ / ❌
+5. **Nothing was renamed on its own.** Save a boat with `J1` still typed: the boat's row and its
+   next edit show `J1`, not a sail the crew did not choose. ✅ / ❌
+6. **The plan still runs.** Plan a leg with the saved boat: no leg is refused, and the leg that
+   cannot fly `J1` says which sail it flies instead. ✅ / ❌
+
+The eyes settle the note's wording and where it sits; the names, the folding and the suggestion are
+covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
