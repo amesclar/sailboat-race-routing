@@ -88,8 +88,14 @@ export function sidePlacement(side: MarkSymbol["side"]): "left" | "right" | "non
  * The three flavours as the key beside the chart names them. Ordered plain, constrained, commented
  * so the key reads as the precedence rule: what a mark is, then what it gains.
  */
-export const SYMBOL_KEY: readonly { shape: SymbolShape; tone: SymbolTone; label: string }[] = [
-  { shape: "circle", tone: "plain", label: "no constraint" },
-  { shape: "diamond", tone: "port", label: "keep to port or starboard" },
-  { shape: "square", tone: "comment", label: "a comment (a constraint wins)" },
+export const SYMBOL_KEY: readonly {
+  shape: SymbolShape;
+  tone: SymbolTone;
+  /** The letter the glyph carries, so the key shows the same mark as the chart (SCRUM-1017). */
+  side: MarkSymbol["side"];
+  label: string;
+}[] = [
+  { shape: "circle", tone: "plain", side: "", label: "no constraint" },
+  { shape: "diamond", tone: "port", side: "P", label: "keep to port or starboard" },
+  { shape: "square", tone: "comment", side: "", label: "a comment (a constraint wins)" },
 ];

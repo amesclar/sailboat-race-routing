@@ -32,16 +32,18 @@ export function markElement(
   text.className = `relative ${symbol.shape === "diamond" ? "-rotate-45" : ""}`;
   text.textContent = frame;
   shape.append(text);
+  // The shape goes on first, so the side's letter is painted over it rather than under it
+  // (SCRUM-1017): the letter sat behind the shape and read as missing.
+  element.append(shape);
   // The letter sits on the side it names, and outside the rotated text so a diamond's turn never
   // tips it over (SCRUM-848).
   if (symbol.side !== "") {
     const badge = document.createElement("span");
     const edge = sidePlacement(symbol.side) === "left" ? "-left-[0.4rem]" : "-right-[0.4rem]";
-    badge.className = `absolute top-1/2 -translate-y-1/2 rounded-full bg-sea px-[0.15rem] text-[0.55rem] font-bold leading-none text-ink ${edge}`;
+    badge.className = `absolute top-1/2 z-[1] -translate-y-1/2 rounded-full bg-sea px-[0.15rem] text-[0.55rem] font-bold leading-none text-ink ${edge}`;
     badge.textContent = symbol.side;
     element.append(badge);
   }
-  element.append(shape);
   // The tooltip is anchored to this mark and reads the same as its modal (SCRUM-849); the native
   // title was drawn away from the mark and hid it instead of naming it.
   const tooltip = markTooltip(waypoint, frame);

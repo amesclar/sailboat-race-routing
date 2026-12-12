@@ -19,10 +19,16 @@ export function SymbolKey() {
     >
       {SYMBOL_KEY.map((entry) => (
         <li key={entry.tone} className="inline-flex items-center gap-[0.25rem]">
+          {/* The swatch carries the letter the chart's glyph carries (SCRUM-1017), turned back
+              upright so a diamond's rotation never tips it over. */}
           <span
             aria-hidden="true"
-            className={`inline-block h-[0.7rem] w-[0.7rem] border-2 ${SHAPE_CLASS[entry.shape]} ${TONE_CLASS[entry.tone]}`}
-          />
+            className={`inline-flex h-[0.7rem] w-[0.7rem] items-center justify-center border-2 text-[0.5rem] leading-none font-bold ${SHAPE_CLASS[entry.shape]} ${TONE_CLASS[entry.tone]}`}
+          >
+            {entry.side === "" ? null : (
+              <span className={entry.shape === "diamond" ? "-rotate-45" : ""}>{entry.side}</span>
+            )}
+          </span>
           {entry.label}
         </li>
       ))}
