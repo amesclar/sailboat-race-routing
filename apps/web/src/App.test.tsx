@@ -377,6 +377,51 @@ describe("App", () => {
     );
   });
 
+  it("clears a searched place, and a new search replaces the old one (SCRUM-1023)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith("/api/v1/place-lookup")) {
+          const name = url.toLowerCase().includes("blaine") ? "Blaine" : "Bellingham";
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                name,
+                region: "Washington",
+                country: "United States",
+                latitude: name === "Blaine" ? 48.99 : 48.75,
+                longitude: -122.48,
+              },
+            ],
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+
+    const field = screen.getByLabelText("Location search");
+    fireEvent.change(field, { target: { value: "Bellingham" } });
+    fireEvent.click(
+      await screen.findByRole("option", { name: /Bellingham/ }, { timeout: 3_000 }),
+    );
+    const clear = await screen.findByTestId("clear-place");
+    expect(clear).toHaveAccessibleName("Clear Bellingham");
+
+    // A second search leaves one place marked, and the control names that one.
+    fireEvent.change(field, { target: { value: "Blaine" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Blaine/ }));
+    expect(screen.getAllByTestId("clear-place")).toHaveLength(1);
+    expect(screen.getByTestId("clear-place")).toHaveAccessibleName("Clear Blaine");
+
+    fireEvent.click(screen.getByTestId("clear-place"));
+    expect(screen.queryByTestId("clear-place")).toBeNull();
+  });
+
   it("puts the settings gear in the top bar and keeps the unit chosen", async () => {
     render(<App />);
     await openPlanning();
