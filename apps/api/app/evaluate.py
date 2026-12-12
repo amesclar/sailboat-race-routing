@@ -27,10 +27,8 @@ from datetime import datetime, timedelta
 from typing import Protocol
 
 from app.exports import waypoint_labels
+from app.geo import distance_nm
 from app.polars import PolarTable
-
-# Mean earth radius in nautical miles: the distances here are a few miles, so a sphere is plenty.
-EARTH_RADIUS_NM = 3440.065
 
 # A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
 CHANGE_MARGIN = 0.02
@@ -351,17 +349,6 @@ def bearing_deg(start: LatLon, end: LatLon) -> float:
     east = math.sin(delta) * math.cos(lat2)
     north = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(delta)
     return (math.degrees(math.atan2(east, north)) + 360.0) % 360.0
-
-
-def distance_nm(start: LatLon, end: LatLon) -> float:
-    """The great-circle distance between two points, in nautical miles."""
-    lat1, lon1 = math.radians(start[0]), math.radians(start[1])
-    lat2, lon2 = math.radians(end[0]), math.radians(end[1])
-    haversine = (
-        math.sin((lat2 - lat1) / 2) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    )
-    return 2 * EARTH_RADIUS_NM * math.asin(min(1.0, math.sqrt(haversine)))
 
 
 def evaluate(
