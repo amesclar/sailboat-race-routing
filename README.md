@@ -73,6 +73,9 @@ live in epic
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
+- **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
+  the map's tiles, sprites and `blob:` workers, with `nosniff`, `no-referrer` and frame denial beside
+  it ([docs/deploy.md](docs/deploy.md#security-headers-scrum-998)).
 
 ## Architecture, in one screen
 

@@ -1566,6 +1566,25 @@ The eyes settle the rows and the question; the label rule, the edit, the delete 
 covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
+## SCRUM-998 — security headers
+
+**Start:** the composed stack from `./dev up` (or `docker compose up --build`), the run page open at
+`http://localhost:8080`, with a course on the chart and a plan drawn.
+
+1. **The page carries the four headers.** In a terminal,
+   `curl -sI http://localhost:8080/` names `Content-Security-Policy`, `X-Content-Type-Options:
+   nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`, each once. ✅ / ❌
+2. **The proxied health route carries them too, once.** `curl -sI http://localhost:8080/health`
+   shows the same four and no second `Content-Security-Policy` line. ✅ / ❌
+3. **The map still draws under the policy.** On the page, switch the base to **NOAA**, then
+   **OpenWater**, then **Esri Satellite**, and tick **Depth** and **Seamarks**: each draws, the
+   next tile loads as the chart moves, and the browser's console shows no refusal naming this page.
+   ✅ / ❌
+
+The header values, the single copy and the bundle route are covered by `apps/api/tests/test_web.py`
+and the stack smoke test in `.github/workflows/images.yml`; this section is the policy's effect on the
+map, which only a browser shows.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
