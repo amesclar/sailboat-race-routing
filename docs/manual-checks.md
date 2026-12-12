@@ -1659,6 +1659,23 @@ drawer's edge, both fully on screen, and the drawer covers neither. ✅ / ❌
 The eyes settle where the group sits; the drawer's width and the group's two offsets are covered by
 `apps/web/src/MapControls.test.tsx`.
 
+## SCRUM-1023 — a searched place can be cleared
+
+**Start:** the run page on 5173, with a course on the chart.
+
+1. **A search marks the place.** Type a place in **Location search** and pick a result: the chart
+   flies there, rings the place and names it in a pill, and the bar carries a control reading
+   `× <the place>`. ✅ / ❌
+2. **The control clears it.** Press that control: the pill and the ring go, the chart stays where it
+   was, and the course's marks and any plan are unchanged. ✅ / ❌
+3. **A second search replaces the first.** Search again for a different place: one pill is on the
+   chart, not two, and the bar's control names the new place. ✅ / ❌
+4. **The control is in the bar, not over the water.** With a place marked, the pill covers no mark's
+   frame, and the bar's row still fits at the owner's window. ✅ / ❌
+
+The eyes settle the pill, the ring and the bar's fit; the clear and the replacement are covered by
+`apps/web/src/App.test.tsx`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

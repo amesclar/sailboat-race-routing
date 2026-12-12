@@ -206,6 +206,8 @@ export default function App() {
         onFeedback={openFeedback}
         feedbackLinkRef={feedbackLink}
         onPickPlace={pickPlace}
+        placeName={placeFocus?.label ?? null}
+        onClearPlace={() => setPlaceFocus(null)}
         googleEnabled={googleEnabled}
         chart={chart}
         onChart={setChart}

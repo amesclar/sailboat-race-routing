@@ -27,6 +27,8 @@ export function TopBar({
   onFeedback,
   feedbackLinkRef,
   onPickPlace,
+  placeName,
+  onClearPlace,
   googleEnabled,
   chart,
   onChart,
@@ -45,6 +47,10 @@ export function TopBar({
   onFeedback: () => void;
   feedbackLinkRef: RefObject<HTMLButtonElement | null>;
   onPickPlace: (place: PlaceLookup) => void;
+  /** The place the search picked, while the chart still marks it (SCRUM-1023), or null. */
+  placeName: string | null;
+  /** Removes that place's label and marker; the course and the plan are untouched. */
+  onClearPlace: () => void;
   googleEnabled: boolean;
   chart: ChartBaseId;
   onChart: (id: ChartBaseId) => void;
@@ -68,6 +74,21 @@ export function TopBar({
       {/* Any place, looked up by name as the crew types (SCRUM-954). A picked place is what the
           chart flies to; nothing is stored, and the bar keeps no library of its own. */}
       <PlaceSearch onPick={onPickPlace} />
+      {/* A found place leaves a label on the chart, and nothing used to clear it (SCRUM-1023).
+          The control names the place it removes, so a crew reads what a press will do. */}
+      {placeName === null ? null : (
+        <button
+          type="button"
+          className="flex items-center gap-[0.3rem] rounded-[0.4rem] border border-hairline bg-transparent px-[0.45rem] py-[0.25rem] font-[inherit] text-[0.75rem] text-ink"
+          aria-label={`Clear ${placeName}`}
+          title="Removes the searched place from the chart; the course and the plan stay"
+          data-testid="clear-place"
+          onClick={onClearPlace}
+        >
+          <span aria-hidden="true">×</span>
+          {placeName}
+        </button>
+      )}
       {/* One overlay control, in the place wind-map gives its layers (SCRUM-709). The active
           layer is the select's value, and the line under it says what the chart draws already and
           that this picker does not change it: a screen reader reads that line from
