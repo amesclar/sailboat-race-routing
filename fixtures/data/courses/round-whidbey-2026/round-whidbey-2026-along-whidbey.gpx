@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Round Whidbey 2026 - Along Whidbey</name>
+    <desc>Round Whidbey, 30 May 2026, the alternate "Along Whidbey" course of SI 4: start in the vicinity of the Committee Boat around Hoypus Point, race down the east side of Whidbey Island, round Gedney Island in either direction, and finish on latitude 48 15.44 N west of Coast Guard buoy R-2. Three marks and no rounding side. The SI publishes no line or mark position for this course, so the start mark is the nearest water the 1 km land grid reads as water off Hoypus Point (SCRUM-1079).</desc>
+  </metadata>
+  <rte>
+    <name>Round Whidbey 2026 - Along Whidbey</name>
+    <rtept lat="48.370000" lon="-122.564000">
+      <name>Start - off Hoypus Point</name>
+      <cmt>Start: SI 4 sets the start line in the vicinity of the Committee Boat, around the northeast end of Whidbey Island at Hoypus Point. The committee's position is not published, and the narrow water at the point is inside the 1 km land grid's shore cells, so this mark is the nearest water the grid reads as water: 2.3 nm south-south-east of the point's shore, 9.1 m deep on the recorded chart. Sail south down the east side of Whidbey Island.</cmt>
+    </rtept>
+    <rtept lat="47.990000" lon="-122.316000">
+      <name>Gedney Island mark</name>
+      <cmt>Round Gedney Island in either direction and return north to the posted finish line. SI 4 leaves the direction open, so this mark carries no rounding side. It sits 1.6 km south of the island's shore, clear of the grid's shore cells.</cmt>
+    </rtept>
+    <rtept lat="48.257333" lon="-122.634729">
+      <name>Finish - Oak Harbor line</name>
+      <cmt>Finish: log the time to the second when crossing latitude 48 15.44 N west of Coast Guard buoy R-2, and text it to the race committee. The SI leaves R-2 on the starboard side. This is a time to log, not a side to round.</cmt>
+    </rtept>
+  </rte>
+</gpx>

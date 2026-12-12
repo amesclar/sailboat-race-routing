@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Round Whidbey 2026 - Whidbey Sprint</name>
+    <desc>Round Whidbey, 30 May 2026, the shortened course SI 10 scores at 36 nm: the 65 nm course from the start off West Beach to the 122 26.00 W halfway line after Scatchet Head buoy, where SI 7 has each boat log the time for the Whidbey Sprint. Five marks, three of them roundings. Positions are the crew's own Navionics export of the 65 nm course, moved where the 1 km land grid counted a shore cell (SCRUM-1079).</desc>
+  </metadata>
+  <rte>
+    <name>Round Whidbey 2026 - Whidbey Sprint</name>
+    <rtept lat="48.400198" lon="-122.675199">
+      <name>Start - Deception Pass</name>
+      <cmt>Start: the line lies between an orange flag on the race committee boat and an orange or yellow inflatable mark within 200 yards of it, in the water within 0.5 nm south of Deception Island. The whole course keeps Whidbey Island on the port side.</cmt>
+    </rtept>
+    <rtept lat="48.220056" lon="-122.785030">
+      <name>Partridge Point buoy</name>
+      <cmt>Keep to port: the green buoy off Partridge Point, which SI 4 names as a mark of the course.</cmt>
+    </rtept>
+    <rtept lat="47.964271" lon="-122.558553">
+      <name>Double Bluff buoy</name>
+      <cmt>Keep to port: the green buoy off Double Bluff.</cmt>
+    </rtept>
+    <rtept lat="47.905753" lon="-122.439839">
+      <name>Scatchet Head buoy</name>
+      <cmt>Keep to port: the green buoy off Scatchet Head.</cmt>
+    </rtept>
+    <rtept lat="47.899839" lon="-122.433333">
+      <name>Finish - Scatchet Head line</name>
+      <cmt>Finish of the shortened course: log the time to the second when the longitude becomes less than 122 26.00 W, after Scatchet Head. SI 7 uses this time for the Whidbey Sprint and SI 10 scores the shortened course at 36 nm. This is a time to log, not a side to round.</cmt>
+    </rtept>
+  </rte>
+</gpx>

@@ -51,7 +51,9 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | `rtc-2026-day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
 | `rtc-2026-day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
 | `rtc-2026-day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
-| `round-whidbey-2026` | The Round Whidbey course of 30 May 2026: 18 marks round Whidbey Island counterclockwise, four green buoys kept to port, the Scatchet Head halfway line and a finish on latitude 48 15.44 N | SCRUM-1079 |
+| `round-whidbey-2026` | The Round Whidbey course of 30 May 2026 in the SI's own seven marks: round Whidbey Island counterclockwise, the four green buoys kept to port, the Scatchet Head halfway line and a finish on latitude 48 15.44 N. No mark sits in a cell the 1 km land grid calls shore | SCRUM-1079 |
+| `round-whidbey-2026-sprint` | The shortened course SI 10 scores at 36 nm: the same first four marks, ending on the 122 26.00 W line where SI 7 logs the Whidbey Sprint time. Five marks, three of them roundings | SCRUM-1079 |
+| `round-whidbey-2026-along-whidbey` | The alternate Along Whidbey course: three marks from the water off Hoypus Point, down the east side of Whidbey Island, round Gedney Island with no rounding side, to the same finish west of R-2 | SCRUM-1079 |
 
 To use the course: start the stack with `./dev up --recorded`, press **Import a GPX course** on the run
 page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
@@ -64,10 +66,12 @@ the path, **Import a GPX course** takes it, and the plan runs on 7 November 2026
 holds the check that each short course shares its long course's marks up to the line. Score with the SI's distance,
 not with the length of the chords the file draws (SCRUM-1078).
 
-The Round Whidbey course is the third shape: one set, `round-whidbey-2026`, on the recorded Admiralty
-Inlet depth chart instead of the San Juans. Its
+The Round Whidbey courses are the third shape: three sets, `round-whidbey-2026`,
+`round-whidbey-2026-sprint` and `round-whidbey-2026-along-whidbey`, on the recorded Admiralty Inlet
+depth chart instead of the San Juans. Each holds only the marks its document names, with no bends. Their
 [README](../fixtures/data/courses/round-whidbey-2026/README.md) quotes the SI and the NOR, names the
-crew's own export every position comes from, and holds the check on its marks (SCRUM-1079).
+crew's own export the positions come from and the marks moved off the shore, and holds the check on
+their marks and on the 1 km land grid (SCRUM-1079).
 
 The recordings live in `fixtures/weather/`, and their own manifest stays there because
 `RecordedSource` reads it. The depth charts live in `apps/api/app/data/depth/`.
