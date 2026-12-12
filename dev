@@ -8,6 +8,7 @@
 #   ./dev verify   every gate CI runs, with the same command strings
 #   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
 #   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
+#   ./dev e2e      the browser suite, Chromium, against a stack it starts itself
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
@@ -105,6 +106,8 @@ usage: ./dev <command>
            (./dev checks --list names the sections)
   steps    put a section on a manual test ticket as a comment, and update it on a second run
            (./dev steps SCRUM-1050 SCRUM-892)
+  e2e      run the browser suite; it starts the API and Vite itself, and extra Playwright
+           arguments pass through (./dev e2e --headed)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
@@ -363,6 +366,14 @@ version_check() {
 
 case "${1:-}" in
 	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
+	e2e)
+		shift
+		# The suite starts its own servers (see apps/web/playwright.config.ts), so a running
+		# `./dev up` is reused instead of fought over. A tree without the browser binary says
+		# exactly one command to run, which is why the install is a script of its own.
+		node apps/web/scripts/ensure-modules.mjs
+		exec npm --prefix apps/web run e2e -- "$@"
+		;;
 	web)
 		# The host loop names its commit too, so the badge on 5173 says which merge is on screen.
 		stamp
