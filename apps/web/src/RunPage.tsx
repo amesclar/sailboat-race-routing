@@ -243,6 +243,18 @@ export function RunPage({
   // Bumped after an import that succeeded, so the chart fits the course it just put on screen
   // (SCRUM-754). A refused import never bumps it, so a bad file leaves the view where it was.
   const [fitToken, setFitToken] = useState(0);
+  // A fit keeps every mark clear of the schedule drawer, which covers the chart's right edge
+  // (SCRUM-1039). Its width is the browser's to say: the panel is measured, and read again when the
+  // window changes size, because that is when its share of the page changes.
+  const [panelWidth, setPanelWidth] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      setPanelWidth(document.getElementById("route-panels")?.clientWidth ?? 0);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   const [conditions, setConditions] = useState<ConditionInputs>(DEFAULT_CONDITIONS);
   // What a fetch put in the form, and the provenance the plan must carry while it is there.
   const [fetched, setFetched] = useState<{ note: string; source: ConditionsSource } | null>(null);
@@ -1230,6 +1242,7 @@ export function RunPage({
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
           fitToken={fitToken}
+          panelInset={drawerOpen ? panelWidth : 0}
           boat={boat}
           ribbon={ribbon}
           captureRef={capture}

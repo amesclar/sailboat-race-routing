@@ -1492,6 +1492,9 @@ are on the chart; open **Route planning** on a desktop window.
 - Refresh, open route planning, choose a course from the leg's list: the chart moves to that course
   rather than staying at the default view (SCRUM-861). Choosing a second stored course moves it
   again. ✅ / ❌
+- With the schedule drawer open, open a saved plan: the chart fits its course and every mark stays
+  clear of the drawer's left edge, with no mark under the panel (SCRUM-1039). Pan away and zoom out
+  afterwards: the fit was a starting view, not a lock, and the marks still answer drags. ✅ / ❌
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
   dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
