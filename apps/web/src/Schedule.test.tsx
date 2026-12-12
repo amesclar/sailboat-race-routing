@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Plan, PolarSet } from "./api";
+import type { Plan } from "./api";
 import { clock, courseWarnings, elapsed } from "./format";
 import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
 import { Schedule } from "./Schedule";
@@ -63,17 +63,9 @@ const PLAN: Plan = {
   ],
 };
 
-const POLAR: PolarSet = {
-  id: 7,
-  name: "J/120 generic",
-  source: "generic seed",
-  confidence: "generic",
-  points: [],
-};
-
 describe("Schedule", () => {
   it("puts each leg's warning under that leg, not in a footer", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
 
     const second = screen.getByTestId("leg-2");
     expect(within(second).getByRole("note")).toHaveTextContent(LEG_WARNING);
@@ -96,9 +88,9 @@ describe("Schedule", () => {
     render(
       <Schedule
         plan={plan}
-        polar={POLAR}
+        
         units={DEFAULT_SETTINGS.units}
-        marginPercent="2"
+        
         onExport={() => undefined}
       />,
     );
@@ -111,9 +103,9 @@ describe("Schedule", () => {
     const { rerender } = render(
       <Schedule
         plan={PLAN}
-        polar={POLAR}
+        
         units={DEFAULT_SETTINGS.units}
-        marginPercent="2"
+        
         onExport={() => undefined}
         atSeconds={0}
       />,
@@ -126,9 +118,9 @@ describe("Schedule", () => {
     rerender(
       <Schedule
         plan={PLAN}
-        polar={POLAR}
+        
         units={DEFAULT_SETTINGS.units}
-        marginPercent="2"
+        
         onExport={() => undefined}
         atSeconds={3600}
       />,
@@ -143,9 +135,9 @@ describe("Schedule", () => {
     const { rerender } = render(
       <Schedule
         plan={PLAN}
-        polar={POLAR}
+        
         units={DEFAULT_SETTINGS.units}
-        marginPercent="2"
+        
         onExport={() => undefined}
         onPrint={() => undefined}
       />,
@@ -156,9 +148,9 @@ describe("Schedule", () => {
     rerender(
       <Schedule
         plan={PLAN}
-        polar={POLAR}
+        
         units={DEFAULT_SETTINGS.units}
-        marginPercent="2"
+        
         onExport={() => undefined}
         onPrint={() => undefined}
         printsMap={false}
@@ -168,7 +160,7 @@ describe("Schedule", () => {
   });
 
   it("names the waypoints the exports use and the sail per leg", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
 
     expect(screen.getByTestId("leg-1")).toHaveTextContent("WP01");
     expect(screen.getByTestId("leg-1")).toHaveTextContent("Genoa 4");
@@ -178,7 +170,7 @@ describe("Schedule", () => {
   });
 
   it("prints the sampled wind direction and current beside each leg", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
 
     expect(screen.getByTestId("leg-1")).toHaveTextContent("205°");
     expect(screen.getByTestId("leg-1")).toHaveTextContent("014° 0.58 kn");
@@ -186,30 +178,41 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-2")).toHaveTextContent("020° 0.82 kn");
   });
 
-  it("labels the schedule as illustrative and carries the polar's confidence", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
+  it("has no illustrative box and says the weather was hand-entered (SCRUM-1043)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
-    expect(screen.getByTestId("illustrative")).toHaveTextContent(/hand-entered conditions/i);
-    expect(screen.getByTestId("schedule-polar")).toHaveTextContent("J/120 generic");
-    expect(screen.getByTestId("schedule-polar").parentElement).toHaveTextContent(
-      /source: generic seed/i,
+    expect(screen.queryByTestId("illustrative")).toBeNull();
+    expect(screen.getByTestId("conditions-line")).toHaveTextContent(
+      "Wind and current: entered by hand for this plan.",
     );
-    expect(screen.getByText(/2\.0 % speed gain/i)).toBeInTheDocument();
+    // The polar and the margin are read on their own cards, not here.
+    expect(screen.queryByTestId("schedule-polar")).toBeNull();
+    expect(screen.queryByText(/speed gain/i)).toBeNull();
   });
 
-  it("reports the margin in force, not the default", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="7.5" onExport={() => undefined} />);
-    expect(screen.getByText(/7\.5 % speed gain/i)).toBeInTheDocument();
+  it("names the fetched weather and the hour it was read (SCRUM-1043)", () => {
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December"
+        onExport={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("conditions-line")).toHaveTextContent(
+      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December.",
+    );
   });
 
   it("shows the totals that the CSV repeats", () => {
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
     expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
   });
 
   it("offers the printable plan beside the two data exports", () => {
     const onExport = vi.fn();
-    render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={onExport} />);
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={onExport} />);
 
     fireEvent.click(screen.getByRole("button", { name: /printable plan \(pdf\)/i }));
 
@@ -239,9 +242,9 @@ describe("formatting", () => {
     render(
       <Schedule
         plan={PLAN}
-        polar={POLAR}
+        
         units={PRESET_UNITS.metric}
-        marginPercent="2"
+        
         onExport={() => undefined}
       />,
     );

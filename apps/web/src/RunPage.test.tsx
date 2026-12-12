@@ -911,18 +911,22 @@ describe("RunPage", () => {
     const schedule = await screen.findByTestId("schedule");
     const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
     expect((plan?.body as { change_margin: number }).change_margin).toBeCloseTo(0.075, 6);
-    expect(within(schedule).getByText(/7\.5 % speed gain/i)).toBeInTheDocument();
+    // The margin is read on the boat card, not in the schedule (SCRUM-1043).
+    expect(within(schedule).queryByText(/speed gain/i)).toBeNull();
+    expect((screen.getByTestId("sail-change-margin") as HTMLInputElement).value).toBe("7.5");
   });
 
-  it("labels the numbers as illustrative and carries the polar's confidence", async () => {
+  it("has one plain weather line and no illustrative box (SCRUM-1043)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
 
-    expect(screen.getByTestId("illustrative")).toBeInTheDocument();
-    // The confidence badge is gone (SCRUM-1042); the card's disclaimer carries the warning.
-    expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/J\/120 generic/i);
+    expect(screen.queryByTestId("illustrative")).toBeNull();
+    const schedule = screen.getByTestId("schedule");
+    expect(within(schedule).getByTestId("conditions-line")).toHaveTextContent(/Wind and current:/);
+    // The polar and the confidence badge are read on the polar card (SCRUM-1040, SCRUM-1042).
+    expect(within(schedule).queryByTestId("schedule-polar")).toBeNull();
     expect(screen.queryByText(/generic seed . not verified/i)).toBeNull();
   });
 
