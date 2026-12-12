@@ -81,6 +81,29 @@ const ACCENT_BUTTON =
   "cursor-pointer self-start rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] " +
   "py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
 
+/**
+ * The sample table, offered wherever the polar card is (SCRUM-1013).
+ *
+ * It sits outside the import form on purpose: the form is closed while a boat already holds a
+ * table, and a crew with no file of its own needs the sample before it opens the form.
+ */
+export function SampleDownload() {
+  return (
+    <p className={NOTE}>
+      No table yet?{" "}
+      <a
+        className="text-accent"
+        href="/api/v1/polar-sets/sample"
+        download="polar-sample.csv"
+        data-testid="download-polar-sample"
+      >
+        Download a sample
+      </a>{" "}
+      — a four-row CSV the importer accepts as it stands.
+    </p>
+  );
+}
+
 export function PolarImport({
   boatId,
   disabled = false,
@@ -171,19 +194,6 @@ export function PolarImport({
           aria-label="Polar file"
         />
       </label>
-
-      <p className={NOTE}>
-        No table yet?{" "}
-        <a
-          className="text-accent"
-          href="/api/v1/polar-sets/sample"
-          download="polar-sample.csv"
-          data-testid="download-polar-sample"
-        >
-          Download a sample
-        </a>{" "}
-        — a four-row CSV the importer accepts as it stands.
-      </p>
 
       {upload?.preview.length ? (
         <ol

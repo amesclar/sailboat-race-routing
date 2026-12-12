@@ -1774,6 +1774,28 @@ def test_the_sample_polar_downloads_as_a_csv(client: TestClient) -> None:
     assert response.text.startswith("TWA,6,10,14")
 
 
+def test_the_sample_polar_imports_as_it_downloads(client: TestClient) -> None:
+    """SCRUM-1013: the file the card offers is the file the importer takes, with no edit."""
+    sample = client.get("/v1/polar-sets/sample")
+    boat = _boat(client)
+
+    imported = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Sample table",
+            "format": "csv",
+            "data": sample.text,
+            "source": "polar-sample.csv",
+            "confidence": "generic",
+            "header_row": 0,
+            "twa_column": 0,
+        },
+    )
+
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["points"], "the sample's grid was read"
+
+
 def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestClient) -> None:
     """A crew copying a boat keeps both rows, and the saved date tells them apart (SCRUM-966)."""
     first = client.post("/v1/boats", json={"name": "Margaret II", "type": "J/120"})

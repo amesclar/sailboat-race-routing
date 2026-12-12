@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PolarImport } from "./PolarImport";
+import { PolarImport, SampleDownload } from "./PolarImport";
 import type { PolarSet } from "./PolarView";
 
 const POINTS = [{ twa_deg: 60, tws_knots: 12, speed_knots: 7.87 }];
@@ -40,7 +40,7 @@ function Harness() {
 }
 
 it("offers the sample table to download (SCRUM-968)", () => {
-  render(<Harness />);
+  render(<SampleDownload />);
 
   const link = screen.getByTestId("download-polar-sample");
   expect(link).toHaveAttribute("href", "/api/v1/polar-sets/sample");

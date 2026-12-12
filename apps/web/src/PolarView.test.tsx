@@ -188,6 +188,23 @@ describe("PolarView", () => {
     expect(screen.getByTestId("show-polar-form")).toBeInTheDocument();
   });
 
+  it("offers the sample with the form closed, because a boat already holds a table", async () => {
+    // SCRUM-1013: the link lived inside the form, so the card showed no way to get a sample.
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    await screen.findByTestId("polar-sets");
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+    const link = screen.getByTestId("download-polar-sample");
+    expect(link).toHaveAttribute("href", "/api/v1/polar-sets/sample");
+    expect(link).toHaveAttribute("download", "polar-sample.csv");
+  });
+
   it("opens the import form when the boat has no set", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
