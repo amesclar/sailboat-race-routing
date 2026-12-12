@@ -46,9 +46,9 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | Set | What it holds | Ticket |
 | --- | --- | --- |
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
-| `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
+| `san-juan-offshore` | A GPX course of four marks in open water south and west of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every chord stays in water, so the route check names no land, and the legs run south, west and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025 |
 
-| `san-juan-1025-plan` | A saved plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at Kellett Ledge, so the chart offers **Sail changes** | SCRUM-1075, SCRUM-1025 |
+| `san-juan-1025-plan` | A saved plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes** | SCRUM-1075, SCRUM-1025 |
 
 | `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
 | `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
@@ -62,7 +62,7 @@ The four courses and the two polar files already existed as the import's own fix
 copying them, so there is still one copy of each.
 
 To use the course: start the stack with `./dev up --recorded`, press **Import a GPX course** on the run
-page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
+page, choose `fixtures/data/courses/san-juan-offshore.gpx`, add a J/120 (it carries the one seeded polar),
 start the plan on 7 November 2026 and plan.
 
 To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and
