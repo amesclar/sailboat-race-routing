@@ -54,9 +54,13 @@ To use the course: start the stack with `./dev up --recorded`, press **Import a 
 page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
 start the plan on 7 November 2026 and plan.
 
-To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the event, the
-course and the saved plan on the running stack, and prints the name to open under **Saved plans**. Run it
-twice and the second run stops, because the plan is already there.
+To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and
+the saved plan on the running stack, and prints the name to open under **Saved plans**. Run it twice and
+the second run stops, because the plan is already there.
+
+The page shows one leg — the first leg of the first event — so the plan is saved on that leg. A plan on
+any other leg never appears in the list, which reads as a load that failed (SCRUM-1075). A store with no
+event gets the set's own event made for it, and then that is the leg.
 
 The recordings live in `fixtures/weather/`, and their own manifest stays there because
 `RecordedSource` reads it. The depth charts live in `apps/api/app/data/depth/`.

@@ -143,12 +143,29 @@ class Api:
         return self._call("POST", path, body)
 
 
-def _leg(api: Api, event: dict[str, Any]) -> int:
-    """The first leg of the event the set names, made if the store does not hold it."""
-    for stored in api.get("/v1/events"):
-        if stored.get("name") == event.get("name"):
-            return int(stored["legs"][0]["id"])
-    return int(api.post("/v1/events", event)["legs"][0]["id"])
+def _leg(api: Api, event: dict[str, Any]) -> tuple[int, str]:
+    """The leg to save on, and the event it belongs to.
+
+    The page opens the first leg of the first event, so a plan has to be on that leg to appear under
+    Saved plans; a plan on any other leg looks like a plan that failed to load (SCRUM-1075). The
+    store's own event is used even when the set names another one, and only an empty store gets the
+    set's event made for it.
+    """
+    races = api.get("/v1/events")
+    if races and races[0].get("legs"):
+        return int(races[0]["legs"][0]["id"]), str(races[0].get("name"))
+    made = api.post("/v1/events", event)
+    return int(made["legs"][0]["id"]), str(event.get("name"))
+
+
+def _saved(api: Api) -> list[tuple[int, str]]:
+    """Every saved plan on every leg the store holds, as (leg id, name)."""
+    found: list[tuple[int, str]] = []
+    for race in api.get("/v1/events"):
+        for leg in race.get("legs", []):
+            for stored in api.get(f"/v1/legs/{leg['id']}/plans/saved"):
+                found.append((int(leg["id"]), str(stored.get("name"))))
+    return found
 
 
 def _boat(api: Api, hull: str) -> dict[str, Any]:
@@ -188,20 +205,13 @@ def load_plan(entry: Set, api: Api) -> str:
         raise SystemExit(f"{entry.id}: missing {_show(path)}")
     plan = json.loads(path.read_text(encoding="utf-8"))
     name = plan["name"]
-    existing = next(
-        (
-            stored
-            for stored in _plans_of_name(api, plan)
-            if stored.get("name") == name
-        ),
-        None,
-    )
-    if existing is not None:
-        raise SystemExit(
-            f"{entry.id}: already loaded as '{name}'; "
-            "delete that saved plan first if you want it again"
-        )
-    leg_id = _leg(api, plan["event"])
+    leg_id, event_name = _leg(api, plan["event"])
+    for leg, saved in _saved(api):
+        if leg == leg_id and saved == name:
+            raise SystemExit(
+                f"{entry.id}: already loaded on leg {leg_id} as '{name}'; "
+                "delete that saved plan first if you want it again"
+            )
     boat = _boat(api, plan["boat"]["type"])
     polar = _polar(api, boat["id"])
     course = _course(api, leg_id, plan["course"])
@@ -211,18 +221,9 @@ def load_plan(entry: Set, api: Api) -> str:
     saved = api.post(f"/v1/legs/{leg_id}/plans/saved", {"name": name, "request": request})
     legs = len((saved or {}).get("plan", {}).get("legs", []))
     return (
-        f"{entry.id}: saved plan '{name}' on leg {leg_id} (id {(saved or {}).get('id')}), "
-        f"{legs} legs; open it from Saved plans on the run page"
+        f"{entry.id}: saved plan '{name}' on leg {leg_id} of '{event_name}' "
+        f"(id {(saved or {}).get('id')}), {legs} legs; open it from Saved plans on the run page"
     )
-
-
-def _plans_of_name(api: Api, plan: dict[str, Any]) -> list[dict[str, Any]]:
-    """Every saved plan on the leg the set names, so the halt can look for its own name."""
-    for stored in api.get("/v1/events"):
-        if stored.get("name") == plan["event"].get("name"):
-            leg_id = int(stored["legs"][0]["id"])
-            return list(api.get(f"/v1/legs/{leg_id}/plans/saved"))
-    return []
 
 
 def load(entry: Set, base: str = API, opener: Opener = urllib.request.urlopen) -> str:

@@ -62,9 +62,12 @@ class FakeAPI:
         self.polars = polars if polars is not None else [{"id": 9, "name": "J/120 class table"}]
         self.courses = courses if courses is not None else []
         self.saved = saved if saved is not None else []
+        self.other_leg: list[dict[str, Any]] = []
         self.sent: list[tuple[str, str, dict[str, Any] | None]] = []
 
     def __call__(self, request: Any) -> Answer:
+        import re
+
         body = json.loads(request.data) if request.data else None
         method, url = request.get_method(), request.full_url
         self.sent.append((method, url, body))
@@ -74,12 +77,13 @@ class FakeAPI:
                 return Answer(200, self.events)
             if route == "/v1/boats":
                 return Answer(200, self.boats)
-            if route == "/v1/boats/5/polar-sets":
+            if re.fullmatch(r"/v1/boats/\d+/polar-sets", route):
                 return Answer(200, self.polars)
-            if route == "/v1/legs/1/courses":
+            if re.fullmatch(r"/v1/legs/\d+/courses", route):
                 return Answer(200, self.courses)
-            if route == "/v1/legs/1/plans/saved":
-                return Answer(200, self.saved)
+            if re.fullmatch(r"/v1/legs/\d+/plans/saved", route):
+                leg = int(route.split("/")[3])
+                return Answer(200, self.saved if leg == 1 else self.other_leg)
             return Answer(404, "no route")
         if route == "/v1/events":
             return Answer(201, {"id": 1, "name": EVENT, "legs": [{"id": 1}]})
@@ -200,6 +204,39 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
         self.assertEqual(api.posted("/v1/legs/1/courses"), [])
         self.assertEqual(api.posted("/v1/legs/1/plans/saved")[0]["request"]["course_id"], 7)
 
+    def test_a_store_with_another_event_saves_on_the_leg_the_page_opens(self) -> None:
+        other = {"id": 9, "name": "Round the County 2026", "legs": [{"id": 1, "number": 1}]}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI(events=[other])
+            with mock.patch.object(testdata, "ROOT", root):
+                said = testdata.load(entry, base="http://api", opener=api)
+        self.assertIn("on leg 1 of 'Round the County 2026'", said)
+        self.assertEqual(api.posted("/v1/events"), [])
+        self.assertEqual(len(api.posted("/v1/legs/1/plans/saved")), 1)
+
+    def test_a_plan_on_another_leg_does_not_stop_the_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI()
+            api.other_leg = [{"id": 4, "name": "San Juan 6 marks — a sail change at a mark"}]
+            with mock.patch.object(testdata, "ROOT", root):
+                said = testdata.load(entry, base="http://api", opener=api)
+        self.assertIn("on leg 1 of", said)
+        self.assertEqual(len(api.posted("/v1/legs/1/plans/saved")), 1)
+
+    def test_an_empty_store_gets_the_sets_own_event(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI(events=[])
+            with mock.patch.object(testdata, "ROOT", root):
+                said = testdata.load(entry, base="http://api", opener=api)
+        self.assertEqual(len(api.posted("/v1/events")), 1)
+        self.assertIn("on leg 1 of 'Test data", said)
+
     def test_the_event_is_reused_when_the_store_holds_it(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -216,7 +253,7 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
             api = FakeAPI(saved=[{"id": 4, "name": "San Juan 6 marks — a sail change at a mark"}])
             with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
                 testdata.load(entry, base="http://api", opener=api)
-        self.assertIn("already loaded as 'San Juan 6 marks", str(stopped.exception))
+        self.assertIn("already loaded on leg 1 as 'San Juan 6 marks", str(stopped.exception))
         self.assertEqual(api.posted("/v1/events"), [])
         self.assertEqual(api.posted("/v1/legs/1/courses"), [])
         self.assertEqual(api.posted("/v1/legs/1/plans/saved"), [])
