@@ -35,6 +35,17 @@
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
    "tickets": ["SCRUM-1074", "SCRUM-1025"],
    "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark."
+  },
+  {
+   "id": "san-juan-1025-plan",
+   "kind": "plan",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "file": "fixtures/data/plans/san-juan-1025.json",
+   "files": ["fixtures/data/plans/san-juan-1025.json", "fixtures/data/courses/san-juan-6-marks.gpx"],
+   "load": "./dev data load san-juan-1025-plan",
+   "tickets": ["SCRUM-1075", "SCRUM-1025"],
+   "proves": "A saved plan on the six-mark course, with a typed wind and current, so the schedule changes sail at a mark and the chart offers Sail changes. The load makes the event, the course and the plan, and stops if the plan is already saved."
   }
  ]
 }

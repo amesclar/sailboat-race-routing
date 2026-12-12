@@ -1,8 +1,9 @@
-"""The test-data manifest and the loader that reads it (SCRUM-1073).
+"""The test-data manifest and the loader that reads it (SCRUM-1073, SCRUM-1075).
 
-The checks are real for the manifest, which is a file in the tree, and for the loader's refusals,
-which are its behaviour: a plan already on the leg stops the run, and a course is never posted. The
-network is a fake opener, because the alternative is a stack in a unit test.
+The checks are real for the manifest, which is a file in the tree, and for the loader's decisions,
+which are its behaviour: a plan already saved stops the run before anything is made, and a store with
+no boat of the hull stops it with a reason. The network is a fake opener that answers the routes a
+load uses, because the alternative is a stack in a unit test.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import testdata  # noqa: E402 - the script is imported once its own directory is on the path
 
 ROOT = Path(__file__).resolve().parents[2]
+EVENT = "Test data — San Juan, 7 November 2026"
 
 
 def a_manifest(directory: Path, sets: list[dict[str, Any]]) -> Path:
@@ -48,34 +50,74 @@ class Answer:
 
 
 class FakeAPI:
-    """A stack that answers the two routes a plan load uses, and remembers what it was sent."""
+    """A store that answers the five routes a plan load reads, and remembers what it was sent."""
 
-    def __init__(self, saved: list[dict[str, Any]]) -> None:
-        self.saved = saved
+    def __init__(self, *, boats: list[dict[str, Any]] | None = None, polars: list[dict[str, Any]] | None = None,
+                 courses: list[dict[str, Any]] | None = None, saved: list[dict[str, Any]] | None = None,
+                 events: list[dict[str, Any]] | None = None) -> None:
+        self.events = events if events is not None else [
+            {"id": 1, "name": EVENT, "legs": [{"id": 1, "number": 1, "name": "San Juan Islands"}]}
+        ]
+        self.boats = boats if boats is not None else [{"id": 5, "name": "Generic", "type": "J/120"}]
+        self.polars = polars if polars is not None else [{"id": 9, "name": "J/120 class table"}]
+        self.courses = courses if courses is not None else []
+        self.saved = saved if saved is not None else []
         self.sent: list[tuple[str, str, dict[str, Any] | None]] = []
 
     def __call__(self, request: Any) -> Answer:
         body = json.loads(request.data) if request.data else None
-        self.sent.append((request.get_method(), request.full_url, body))
-        if request.get_method() == "GET":
-            return Answer(200, self.saved)
-        return Answer(201, {"id": 7, "name": (body or {}).get("name")})
+        method, url = request.get_method(), request.full_url
+        self.sent.append((method, url, body))
+        route = url.split("http://api", 1)[-1]
+        if method == "GET":
+            if route == "/v1/events":
+                return Answer(200, self.events)
+            if route == "/v1/boats":
+                return Answer(200, self.boats)
+            if route == "/v1/boats/5/polar-sets":
+                return Answer(200, self.polars)
+            if route == "/v1/legs/1/courses":
+                return Answer(200, self.courses)
+            if route == "/v1/legs/1/plans/saved":
+                return Answer(200, self.saved)
+            return Answer(404, "no route")
+        if route == "/v1/events":
+            return Answer(201, {"id": 1, "name": EVENT, "legs": [{"id": 1}]})
+        if route == "/v1/legs/1/courses":
+            return Answer(201, dict(body or {}, id=3))
+        if route == "/v1/legs/1/plans/saved":
+            return Answer(201, {"id": 11, "name": (body or {}).get("name"), "plan": {"legs": [{}, {}, {}, {}, {}, {}]}})
+        return Answer(404, "no route")
+
+    def posted(self, path: str) -> list[dict[str, Any] | None]:
+        """The bodies sent to one path, so a refusal can prove it sent nothing."""
+        return [body for method, url, body in self.sent if method == "POST" and url.endswith(path)]
 
 
-def a_plan(**overrides: Any) -> testdata.Set:
-    """One plan set, with a leg, a name and a request body."""
-    raw = {
-        "id": "a-plan",
-        "kind": "plan",
-        "files": [],
-        "tickets": ["SCRUM-1"],
-        "proves": "a chip sits at a mark",
-        "leg_id": 3,
-        "name": "Sail change at West Point",
-        "request": {"course_id": 1, "boat_id": 2, "polar_set_id": 3},
-    }
-    raw.update(overrides)
-    return testdata.Set(raw)
+def a_plan_file(root: Path) -> Path:
+    """A plan set file in a temporary folder, shaped like the one the repository carries."""
+    (root / "plans").mkdir(parents=True, exist_ok=True)
+    path = root / "plans" / "p.json"
+    path.write_text(json.dumps({
+        "name": "San Juan 6 marks — a sail change at a mark",
+        "event": {"name": EVENT, "starts_on": "2026-11-07", "time_zone": "America/Los_Angeles",
+                  "legs": [{"number": 1, "name": "San Juan Islands", "starts_at": "2026-11-07T16:00:00Z"}]},
+        "boat": {"type": "J/120"},
+        "course": {"kind": "verified", "marks": [{"name": "Start - Lydia Shoal", "latitude": 48.6,
+                                                  "longitude": -122.77, "rounding": "none", "position": 0},
+                                                 {"name": "James Island", "latitude": 48.51,
+                                                  "longitude": -122.77, "rounding": "starboard", "position": 1}]},
+        "request": {"starts_at": "2026-11-07T16:00:00Z", "step_seconds": 5, "change_margin": 0.02,
+                    "conditions": {"wind_from_deg": 205, "wind_knots": 12, "current_set_deg": 14,
+                                   "current_drift_knots": 0.58}},
+    }), encoding="utf-8")
+    return path
+
+
+def a_plan_set(path: Path) -> testdata.Set:
+    """One plan set pointing at that file."""
+    return testdata.Set({"id": "a-plan", "kind": "plan", "file": str(path), "files": [str(path)],
+                         "tickets": ["SCRUM-1075"], "proves": "a chip sits at a mark"})
 
 
 class TheManifestHoldsItself(unittest.TestCase):
@@ -122,45 +164,119 @@ class TheManifestHoldsItself(unittest.TestCase):
                 problems = testdata.check()
         self.assertTrue(any("missing depth chart" in problem for problem in problems), problems)
 
+    def test_a_plan_with_no_file_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = a_manifest(root, [{"id": "p", "kind": "plan", "files": ["p.json"],
+                                      "tickets": ["SCRUM-1"], "proves": "x"}])
+            (root / "p.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root):
+                problems = testdata.check()
+        self.assertTrue(any("names the file it loads through 'file'" in problem for problem in problems), problems)
 
-class APlanIsLoadedOnce(unittest.TestCase):
-    def test_a_plan_not_yet_saved_is_posted_and_named(self) -> None:
-        api = FakeAPI(saved=[])
-        said = testdata.load(a_plan(), base="http://api", opener=api)
-        self.assertIn("saved plan 'Sail change at West Point' on leg 3", said)
-        method, url, body = api.sent[-1]
-        self.assertEqual((method, url), ("POST", "http://api/v1/legs/3/plans/saved"))
-        self.assertEqual(body["request"]["boat_id"], 2)
 
-    def test_a_plan_already_on_the_leg_stops_the_run(self) -> None:
-        api = FakeAPI(saved=[{"name": "Sail change at West Point"}])
-        with self.assertRaises(SystemExit) as stopped:
-            testdata.load(a_plan(), base="http://api", opener=api)
-        self.assertIn("already loaded on leg 3", str(stopped.exception))
-        self.assertEqual(len(api.sent), 1, "a refusal must not post anything")
+class APlanIsMadeFromItsFile(unittest.TestCase):
+    def test_the_event_the_course_and_the_plan_are_made_in_that_order(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI()
+            with mock.patch.object(testdata, "ROOT", root):
+                said = testdata.load(entry, base="http://api", opener=api)
+        self.assertIn("saved plan 'San Juan 6 marks — a sail change at a mark' on leg 1", said)
+        self.assertIn("6 legs", said)
+        self.assertEqual(len(api.posted("/v1/legs/1/courses")), 1)
+        request = api.posted("/v1/legs/1/plans/saved")[0]["request"]
+        self.assertEqual((request["course_id"], request["boat_id"], request["polar_set_id"]), (3, 5, 9))
 
-    def test_a_plan_without_its_parts_is_refused(self) -> None:
-        with self.assertRaises(SystemExit) as stopped:
-            testdata.load(a_plan(leg_id=None), base="http://api", opener=FakeAPI(saved=[]))
-        self.assertIn("needs leg_id, name and request", str(stopped.exception))
+    def test_a_course_the_leg_already_has_is_reused(self) -> None:
+        marks = [{"name": "Start - Lydia Shoal"}, {"name": "James Island"}]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI(courses=[{"id": 7, "marks": marks}])
+            with mock.patch.object(testdata, "ROOT", root):
+                testdata.load(entry, base="http://api", opener=api)
+        self.assertEqual(api.posted("/v1/legs/1/courses"), [])
+        self.assertEqual(api.posted("/v1/legs/1/plans/saved")[0]["request"]["course_id"], 7)
 
-    def test_an_api_that_refuses_the_read_stops_the_run(self) -> None:
-        class Away(FakeAPI):
-            def __call__(self, request: Any) -> Answer:
-                return Answer(503, "unavailable")
+    def test_the_event_is_reused_when_the_store_holds_it(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI()
+            with mock.patch.object(testdata, "ROOT", root):
+                testdata.load(entry, base="http://api", opener=api)
+        self.assertEqual(api.posted("/v1/events"), [])
 
-        with self.assertRaises(SystemExit) as stopped:
-            testdata.load(a_plan(), base="http://api", opener=Away(saved=[]))
-        self.assertIn("answered 503", str(stopped.exception))
+    def test_a_plan_already_saved_stops_the_run_before_anything_is_made(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI(saved=[{"id": 4, "name": "San Juan 6 marks — a sail change at a mark"}])
+            with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
+                testdata.load(entry, base="http://api", opener=api)
+        self.assertIn("already loaded as 'San Juan 6 marks", str(stopped.exception))
+        self.assertEqual(api.posted("/v1/events"), [])
+        self.assertEqual(api.posted("/v1/legs/1/courses"), [])
+        self.assertEqual(api.posted("/v1/legs/1/plans/saved"), [])
 
-    def test_an_api_that_refuses_the_plan_says_why(self) -> None:
+    def test_a_store_with_no_boat_of_the_hull_stops_the_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI(boats=[{"id": 5, "name": "Generic", "type": "Olson 25"}])
+            with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
+                testdata.load(entry, base="http://api", opener=api)
+        self.assertIn("no boat of type J/120", str(stopped.exception))
+        self.assertEqual(api.posted("/v1/legs/1/plans/saved"), [])
+
+    def test_a_boat_with_no_polar_table_stops_the_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI(polars=[])
+            with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
+                testdata.load(entry, base="http://api", opener=api)
+        self.assertIn("reads no polar table", str(stopped.exception))
+
+    def test_a_set_file_that_went_stops_the_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(root / "plans" / "gone.json")
+            with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
+                testdata.load(entry, base="http://api", opener=FakeAPI())
+        self.assertIn("missing plans/gone.json", str(stopped.exception))
+
+    def test_an_api_that_is_not_running_says_how_to_start_it(self) -> None:
+        import urllib.error
+
+        def away(request: Any) -> Answer:
+            raise urllib.error.URLError("Connection refused")
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
+                testdata.load(entry, base="http://api", opener=away)
+        self.assertIn("Start the stack with ./dev up", str(stopped.exception))
+
+    def test_an_api_that_refuses_a_route_says_what_it_said(self) -> None:
+        import io
+        import urllib.error
+
         class Refuse(FakeAPI):
             def __call__(self, request: Any) -> Answer:
-                return Answer(200, []) if request.get_method() == "GET" else Answer(422, "no sail")
+                if request.full_url.endswith("/v1/boats"):
+                    return Answer(200, self.boats)
+                raise urllib.error.HTTPError(request.full_url, 500, "boom", {}, io.BytesIO(b"boom"))
 
-        with self.assertRaises(SystemExit) as stopped:
-            testdata.load(a_plan(), base="http://api", opener=Refuse(saved=[]))
-        self.assertIn("refused the plan with 422", str(stopped.exception))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
+                testdata.load(entry, base="http://api", opener=Refuse())
+        self.assertIn("the API answered 500", str(stopped.exception))
 
 
 class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
@@ -173,14 +289,14 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
             entry = testdata.Set({"id": "c", "kind": "course", "files": [str(course)],
                                   "tickets": ["SCRUM-1"], "proves": "x"})
             with mock.patch.object(testdata, "ROOT", root):
-                said = testdata.load(entry, opener=FakeAPI(saved=[]))
+                said = testdata.load(entry, opener=FakeAPI())
         self.assertIn("Import a GPX course", said)
         self.assertIn("courses/race.gpx", said)
 
     def test_conditions_name_the_command_that_serves_them(self) -> None:
         entry = testdata.Set({"id": "w", "kind": "conditions", "files": [], "tickets": ["SCRUM-1"],
                               "proves": "x"})
-        self.assertIn("CONDITIONS_RECORDINGS", testdata.load(entry, opener=FakeAPI(saved=[])))
+        self.assertIn("CONDITIONS_RECORDINGS", testdata.load(entry, opener=FakeAPI()))
 
 
 class TheCommandLine(unittest.TestCase):
@@ -196,7 +312,7 @@ class TheCommandLine(unittest.TestCase):
         self.assertEqual(testdata.main(["testdata.py", "list"]), 0)
 
     def test_paths_prints_the_repository_path_of_each_file(self) -> None:
-        self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-conditions-2026-11-07"]), 0)
+        self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-6-marks"]), 0)
 
 
 if __name__ == "__main__":
