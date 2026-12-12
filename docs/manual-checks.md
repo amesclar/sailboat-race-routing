@@ -12,8 +12,9 @@ Two rules:
   popover's edits, the duplicate question and its two answers, the notice's wording. A manual item
   never stands in for a test that could exist.
 - **Only the most recent handful of changes.** An older item moves into the standing pass once it has
-  held twice, and a case earns a place in the browser suite (SCRUM-827) only after it has failed
-  twice.
+  held twice. The repeatable part of a case leaves this page for the browser suite in the same pull
+  request that changes it; what stays here is the part only eyes settle, which is colour, legibility,
+  the feel of a drag and a printed page in the hand (SCRUM-1065).
 
 Each ticket that changes what the map does appends its own section here, in its own pull request. The
 page is not rewritten wholesale. The plan itself lives in a ticket, under the change's epic; this page
@@ -1814,7 +1815,27 @@ jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus d
 that must not add a mark, the markers' shapes and the post-import fit are all browser facts. The
 parts that decide something are covered by the unit suite, including `RunPage` cases that drive the
 real 20-mark fixture against a mocked API. The rule of thumb: **anything that changes data is tested;
-anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real
-browser in front of it.
+anything that is only pixels, pointer geometry or WebGL is listed here**.
+
+### The browser suite covers the repeatable part
+
+The suite is Playwright in Chromium, and `./dev e2e` runs it against its own API and Vite on ports
+8010 and 5180, with the committed weather of 7–8 November 2026, so a run needs no network and repeats
+(SCRUM-1060 to SCRUM-1063). `apps/web/e2e/tickets.json` names the spec that covers each ticket, or
+`eyes only`. `./dev regression SCRUM-<round>` runs the suite once and prints one line per ticket:
+`SCRUM-nnn - pass`, `- fail` or `- questionable`; `--post` sends that list to the round ticket as one
+comment and leaves the closing to the tester (SCRUM-1064).
+
+The split is one sentence: **a human judges, a machine repeats.** A change that shows in a browser
+ships its spec in the same pull request, and this page keeps only the eye check that goes with it. A
+case is not moved here because it is old; it is moved because a machine can now prove it.
+
+**The ticket.** A cut opens a `regression-test` ticket beside the `manual-test` one: labelled
+`regression-test`, parented to the iteration's epic, `System` set to this repository, left unpointed,
+and linked `Relates` to the round's manual ticket. The description lists every ticket merged since
+the previous labelled round, key and summary, oldest first, and gives each one a cover line —
+`covered: spec <file>`, `covered: pytest <test>`, `covered: vitest <file>` or `eyes only` — so no
+ticket is left out. The tester runs `./dev regression <ticket>`, reads the comment it posts, and
+closes the ticket. The agent never closes it.
 
 Checked 2026-12-08 against `develop` at `16de769`.
