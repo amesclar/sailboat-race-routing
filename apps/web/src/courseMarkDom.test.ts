@@ -34,6 +34,23 @@ describe("markElement", () => {
     expect(element.textContent).toContain("47.34125, -122.51275");
   });
 
+  it("draws the side's letter over the shape, so it is never hidden (SCRUM-1017)", () => {
+    const element = markElement(mark, "WP02", false);
+    const letter = [...element.querySelectorAll("span")].find(
+      (span) => span.textContent === "P" && span.className.includes("absolute"),
+    );
+
+    expect(letter).toBeDefined();
+    // The shape is painted first, so the letter is on top of it rather than behind it.
+    const children = [...element.children];
+    expect(children.indexOf(letter as Element)).toBeGreaterThan(
+      children.findIndex((child) => child.className.includes("h-6")),
+    );
+    expect(markElement({ ...mark, rounding: "starboard" }, "WP03", false).textContent).toContain(
+      "S",
+    );
+  });
+
   it("rings only the mark the crew has selected", () => {
     expect(markElement(mark, "WP02", true).innerHTML).toContain("ring-2");
     expect(markElement(mark, "WP02", false).innerHTML).not.toContain("ring-2");

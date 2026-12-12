@@ -66,4 +66,8 @@ describe("markSymbol", () => {
   it("keeps the three shapes distinct in the key", () => {
     expect(SYMBOL_KEY.map((entry) => entry.shape)).toEqual(["circle", "diamond", "square"]);
   });
+
+  it("gives the key the same letter the chart's glyph carries (SCRUM-1017)", () => {
+    expect(SYMBOL_KEY.map((entry) => entry.side)).toEqual(["", "P", ""]);
+  });
 });
