@@ -184,7 +184,7 @@ on board, so a boat without kites still plans. Names are compared, not sail type
 
 ## The isochrone router
 
-`app/routing.py` answers a different question from the evaluator: not "when would this track
+`app/route_engine.py`, behind the `app/routing.py` barrel, answers a different question from the evaluator: not "when would this track
 arrive" but "where should the boat sail". From the start mark it holds a frontier of positions that
 share one instant and, for each, tries every heading within 90° of the bearing to the finish. A
 candidate moves along the vector sum of the polar's boatspeed at that heading's TWA and the current
@@ -383,7 +383,8 @@ route through the solved points, and each says in its track description which on
 
 ## Conditions
 
-`apps/api/app/weather.py` is the only place that talks to a weather service. `GET /v1/conditions`
+`apps/api/app/weather_sources.py`, re-exported by the `weather.py` barrel, is the only place that talks to a weather service.
+`GET /v1/conditions`
 asks Open-Meteo for hourly wind — HRRR at 3 km first, GFS at 0.11° when HRRR has no answer, and the
 switch is a warning rather than a silent fallback — and NOAA CO-OPS for harmonic current predictions
 (the two nearest stations within 20 nm, blended as vectors) and the tide at Friday Harbor above

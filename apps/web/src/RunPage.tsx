@@ -20,8 +20,6 @@ import {
   type Rounding,
   type SavedPlan,
   describe,
-  download,
-  downloadGet,
   patchJson,
   postJson,
   remove,
@@ -44,7 +42,6 @@ import { PlanningModal } from "./PlanningModal";
 import {
   DEFAULT_CONDITIONS,
   type ConditionInputs,
-  changeMargin,
   fetchWindow,
   noteOf,
   startsAt,
@@ -59,6 +56,9 @@ import { GpxImport } from "./GpxImport";
 import { missingDataLine } from "./missingData";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { PlanPrint } from "./PlanPrint";
+import { RaceCard, type RaceForm } from "./RaceCard";
+import { RunDrawer } from "./RunDrawer";
+import { planRequestFor, savePlanExport, saveSavedPlanExport } from "./planRequest";
 import { PlanTimeline } from "./PlanTimeline";
 import { ValidationPanel } from "./ValidationPanel";
 import { type ValidationReport, findingsOf } from "./validation";
@@ -72,8 +72,7 @@ import {
   chartPrintable,
 } from "./chartSources";
 import { CrewLocation } from "./CrewLocation";
-import { SavedPlans } from "./SavedPlans";
-import { type ExportFormat, Schedule } from "./Schedule";
+import type { ExportFormat } from "./Schedule";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
   type Units,
@@ -101,7 +100,6 @@ function roundingOf(value: string | null): Rounding | undefined {
 }
 
 type BoatForm = { type: string; name: string; loa: string; beam: string; draft: string };
-type RaceForm = { name: string; date: string; leg: string };
 
 /**
  * The hulls the form offers, each with the dimensions its class boat starts from (SCRUM-947).
@@ -815,18 +813,14 @@ export function RunPage({
         setSelectedCourseId(saved.id);
         setLibraryVersion((version) => version + 1);
       }
-      const body: PlanRequest = {
-        course_id: courseId,
-        boat_id: boatId,
-        polar_set_id: polarId,
-        starts_at: startsAt(conditions.startDate, conditions.startTime),
-        change_margin: changeMargin(conditions),
-        // The start and the model are all the weather input (SCRUM-891): the API reads the series
-        // at the start and along the route, so the screen and the files walk the same hours.
-        ...(windModel ? { model: windModel } : {}),
-        // The same body carries the choice, so the exports leaving this page are the plan above.
-        ...(routed ? { route: true } : {}),
-      };
+      const body: PlanRequest = planRequestFor({
+        courseId,
+        boatId,
+        polarId,
+        conditions,
+        windModel,
+        routed,
+      });
       // The check is the first step of the one press (SCRUM-906, decision in SCRUM-913): a route the
       // check refuses is not planned, and the findings stay on screen beside the marks they name.
       const positions = course.map((mark) => ({
@@ -877,25 +871,13 @@ export function RunPage({
     act(async () => {
       // An opened saved plan exports its stored numbers, not a new evaluation of its request.
       if (openSavedId !== null) {
-        await downloadGet(
-          `/api/v1/saved-plans/${openSavedId}/${format}`,
-          `saved-plan-${openSavedId}.${format}`,
-        );
+        await saveSavedPlanExport(openSavedId, format);
         return;
       }
       if (leg === null || plannedWith === null) {
         return;
       }
-      // GPX is a sub-path of the plan; the CSV and the PDF hang off it as an extension.
-      const url =
-        format === "gpx"
-          ? `/api/v1/legs/${leg.id}/plans/gpx`
-          : `/api/v1/legs/${leg.id}/plans.${format}`;
-      await download(
-        url,
-        plannedWith,
-        `plan-${leg.name.replace(/\s+/g, "-").toLowerCase()}.${format}`,
-      );
+      await savePlanExport(leg, plannedWith, format);
     });
 
   /**
@@ -1819,52 +1801,7 @@ export function RunPage({
       </section>
 
       {leg === null && boats.length > 0 ? (
-                  <form
-            className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
-            aria-label="Race"
-          onSubmit={(event) => {
-            event.preventDefault();
-            createRace();
-          }}
-        >
-          <h2 className="my-[0.83em] text-2xl font-bold">Race</h2>
-          <p className="m-0 max-w-[60ch] text-sm text-muted">One leg to plan. The course is drawn below.</p>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
-            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Race
-              <input
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                value={raceForm.name}
-                onChange={(event) => setRaceForm({ ...raceForm, name: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Date
-              <input
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                type="date"
-                value={raceForm.date}
-                onChange={(event) => setRaceForm({ ...raceForm, date: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Leg
-              <input
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                value={raceForm.leg}
-                onChange={(event) => setRaceForm({ ...raceForm, leg: event.target.value })}
-              />
-            </label>
-          </div>
-          <button
-            type="submit"
-            className="cursor-pointer self-start rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-            disabled={busy}
-            data-testid="create-race"
-          >
-            Save the race
-          </button>
-        </form>
+        <RaceCard form={raceForm} busy={busy} onChange={setRaceForm} onCreate={createRace} />
       ) : null}
 
       {leg !== null ? (
@@ -1921,62 +1858,23 @@ export function RunPage({
         </PlanningModal>
       ) : null}
 
-      {/*
-        The results, over the chart and closed without covering it for good: the schedule, the
-        warnings it carries and the three exports. Never open with the modal — the shell owns both.
-      */}
-      <aside
-        id="route-panels"
-        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex w-[min(30rem,46vw)] flex-col gap-4 overflow-y-auto border-l border-hairline bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] print:hidden ${drawerOpen ? "visible translate-x-0" : "invisible translate-x-full"}`}
-        aria-label="Schedule"
-        data-testid="drawer"
-        inert={!drawerOpen}
-      >
-        <div className="flex items-center gap-3">
-          <h2 className="m-0 text-base font-bold">Schedule</h2>
-          {/* It hides the drawer; it discards nothing, and it says so (SCRUM-873). */}
-          <button
-            type="button"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-            aria-label="Hide the schedule"
-            title="Hides the schedule; the plan is kept"
-            data-testid="close-drawer"
-            onClick={onCloseDrawer}
-          >
-            ×
-          </button>
-        </div>
-
-        {plan ? (
-          <Schedule
-            plan={plan}
-            polar={polar}
-            units={units}
-            conditionsNote={fetched?.note ?? null}
-            marginPercent={conditions.marginPercent}
-            exporting={busy}
-            onExport={(format) => void exportPlan(format)}
-            onPrint={printPlan}
-            printsMap={chartPrintable(chart).printable}
-          />
-        ) : (
-          <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-            No plan yet. Plan the route from Route planning: the schedule, its warnings and the GPX,
-            CSV and PDF exports appear here, and nothing is saved until then.
-          </p>
-        )}
-
-        {leg === null ? null : (
-          <SavedPlans
-            legId={leg.id}
-            planRequest={plannedWith}
-            openId={openSavedId}
-            units={units}
-            disabled={busy}
-            onOpen={openSavedPlan}
-          />
-        )}
-      </aside>
+      <RunDrawer
+        open={drawerOpen}
+        onClose={onCloseDrawer}
+        plan={plan}
+        polar={polar}
+        units={units}
+        conditionsNote={fetched?.note ?? null}
+        marginPercent={conditions.marginPercent}
+        busy={busy}
+        onExport={(format) => void exportPlan(format)}
+        onPrint={printPlan}
+        printable={chartPrintable(chart).printable}
+        legId={leg?.id ?? null}
+        plannedWith={plannedWith}
+        openSavedId={openSavedId}
+        onOpenSaved={openSavedPlan}
+      />
 
       {/* The paper copy, mounted only while printing (SCRUM-830). */}
       {printing && plan !== null ? (
