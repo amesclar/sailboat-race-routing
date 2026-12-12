@@ -35,6 +35,8 @@ listed below beside them.
   than adding a mark (SCRUM-1023).
 - The time bar moves the plan: the schedule names the minute and marks the leg the boat is on, and
   that leg's warnings travel with it (SCRUM-1024).
+- The sail-change chip sits above its point, so the track's line runs unbroken under it, and the
+  chart's key draws the same chip (SCRUM-1025).
 - **A boat's sail inventory is set on the boat card** (SCRUM-1011). The form carries a comma separated
   list after the dimensions, and both a new boat and an edit send it.
 - **A fresh store lists three boats, not six** (SCRUM-1012). A boat that took a crew's own table still
