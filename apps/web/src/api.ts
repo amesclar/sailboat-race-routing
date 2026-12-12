@@ -14,6 +14,8 @@ export type Boat = {
   beam_m?: number | null;
   draft_m?: number | null;
   created_at?: string;
+  /** The sails the boat carries, in the crew's order (SCRUM-1011). */
+  sails?: { name: string }[];
 };
 
 /** A hull a crew added, with the table every boat of it starts from (SCRUM-951). */

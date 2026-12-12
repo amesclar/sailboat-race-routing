@@ -39,6 +39,9 @@ class BoatIn(BaseModel):
     loa_m: float | None = None
     beam_m: float | None = None
     draft_m: float | None = None
+    # The sails the boat carries, in the crew's order (SCRUM-1011). Left out, the default inventory
+    # stands; an empty list is refused, because a boat with no sails cannot be planned.
+    sails: list[str] | None = Field(default=None, min_length=1)
 
 
 class BoatPatch(BaseModel):
@@ -49,6 +52,8 @@ class BoatPatch(BaseModel):
     loa_m: float | None = None
     beam_m: float | None = None
     draft_m: float | None = None
+    # The whole inventory, in the crew's order (SCRUM-1011). Left out, the boat keeps its sails.
+    sails: list[str] | None = Field(default=None, min_length=1)
 
 
 class BoatOut(BaseModel):

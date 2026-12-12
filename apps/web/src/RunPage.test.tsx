@@ -1551,6 +1551,85 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
     expect(screen.queryByTestId("edit-boat-form")).toBeNull();
   });
 
+  it("sends a new boat's sail inventory as the crew typed it", async () => {
+    const sent: unknown[] = [];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats" && method === "GET") return { body: [BOAT] };
+      if (url === "/api/v1/boats" && method === "POST") {
+        sent.push(body);
+        return {
+          status: 201,
+          body: {
+            id: 2,
+            name: "Selkie",
+            type: "J/120",
+            loa_m: 12.09,
+            beam_m: 3.65,
+            draft_m: 2.13,
+            created_at: "2026-12-10T10:00:00Z",
+            sails: [
+              { id: 1, name: "Mainsail", position: 0 },
+              { id: 2, name: "J1", position: 1 },
+              { id: 3, name: "J2", position: 2 },
+              { id: 4, name: "Spinnaker medium", position: 3 },
+            ],
+          },
+        };
+      }
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Selkie" } });
+    fireEvent.change(screen.getByTestId("boat-sails"), {
+      target: { value: "Mainsail, J1, J2, Spinnaker medium" },
+    });
+    fireEvent.click(screen.getByTestId("create-boat-run"));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      name: "Selkie",
+      sails: ["Mainsail", "J1", "J2", "Spinnaker medium"],
+    });
+  });
+
+  it("opens on the stored inventory and sends the change", async () => {
+    const stored = {
+      ...BOAT,
+      type: "J/120",
+      loa_m: 12.09,
+      beam_m: 3.65,
+      draft_m: 2.13,
+      sails: [
+        { id: 1, name: "Mainsail", position: 0 },
+        { id: 2, name: "J1", position: 1 },
+      ],
+    };
+    const sent: unknown[] = [];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats" && method === "GET") return { body: [stored] };
+      if (url === "/api/v1/boats/1" && method === "PATCH") {
+        sent.push(body);
+        return { body: { ...stored, sails: stored.sails } };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("edit-boat"));
+    const form = await screen.findByTestId("edit-boat-form");
+    expect(within(form).getByTestId("boat-sails")).toHaveValue("Mainsail, J1");
+    fireEvent.change(within(form).getByTestId("boat-sails"), {
+      target: { value: "Mainsail, J1, J3" },
+    });
+    fireEvent.click(screen.getByTestId("create-boat-run"));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ sails: ["Mainsail", "J1", "J3"] });
+  });
+
   it("asks before it deletes, and the question says saved plans keep their numbers", async () => {
     const calls: string[] = [];
     const { fetchMock } = mockApi((method, url, body) => {
