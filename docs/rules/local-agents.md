@@ -21,6 +21,8 @@
   writes a new section and does not rewrite an older one. The tester updates the ticket with pass,
   fail or question per step and closes it; the agent never closes it, and says so when the previous
   one is still open at the cut.
+- **A regression test ticket opens with each round** (SCRUM-1065); `docs/manual-checks.md` gives
+  its shape.
 - **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
   keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
 - **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per
