@@ -1776,8 +1776,8 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 
 **Start:** the run page on 5173, with a plan whose schedule changes sail at a mark, so the chart's
 **Sail changes** box is offered at the top left. The quickest way is `./dev data load
-san-juan-1025-plan` (SCRUM-1075): it makes the event, the course and the saved plan, and the plan
-changes sail at Kellett Ledge. Open it under **Saved plans** and turn **Sail changes** on. By hand, it
+san-juan-1025-plan` (SCRUM-1075): it makes the course and the saved plan, and the plan
+changes sail at two marks. Open it under **Saved plans** and turn **Sail changes** on. By hand, it
 is `./dev up --recorded`, **Import a GPX course** with `fixtures/data/courses/san-juan-6-marks.gpx`
 (SCRUM-1074), a J/120, a start on 7 November 2026, then plan.
 

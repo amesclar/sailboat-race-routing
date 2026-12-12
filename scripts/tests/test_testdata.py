@@ -103,7 +103,7 @@ def a_plan_file(root: Path) -> Path:
     (root / "plans").mkdir(parents=True, exist_ok=True)
     path = root / "plans" / "p.json"
     path.write_text(json.dumps({
-        "name": "San Juan 6 marks — a sail change at a mark",
+        "name": "San Juan offshore — a sail change at a mark",
         "event": {"name": EVENT, "starts_on": "2026-11-07", "time_zone": "America/Los_Angeles",
                   "legs": [{"number": 1, "name": "San Juan Islands", "starts_at": "2026-11-07T16:00:00Z"}]},
         "boat": {"type": "J/120"},
@@ -187,7 +187,7 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
             api = FakeAPI()
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, base="http://api", opener=api)
-        self.assertIn("saved plan 'San Juan 6 marks — a sail change at a mark' on leg 1", said)
+        self.assertIn("saved plan 'San Juan offshore — a sail change at a mark' on leg 1", said)
         self.assertIn("6 legs", said)
         self.assertEqual(len(api.posted("/v1/legs/1/courses")), 1)
         request = api.posted("/v1/legs/1/plans/saved")[0]["request"]
@@ -221,7 +221,7 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
             root = Path(folder)
             entry = a_plan_set(a_plan_file(root))
             api = FakeAPI()
-            api.other_leg = [{"id": 4, "name": "San Juan 6 marks — a sail change at a mark"}]
+            api.other_leg = [{"id": 4, "name": "San Juan offshore — a sail change at a mark"}]
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, base="http://api", opener=api)
         self.assertIn("on leg 1 of", said)
@@ -250,10 +250,10 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             entry = a_plan_set(a_plan_file(root))
-            api = FakeAPI(saved=[{"id": 4, "name": "San Juan 6 marks — a sail change at a mark"}])
+            api = FakeAPI(saved=[{"id": 4, "name": "San Juan offshore — a sail change at a mark"}])
             with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
                 testdata.load(entry, base="http://api", opener=api)
-        self.assertIn("already loaded on leg 1 as 'San Juan 6 marks", str(stopped.exception))
+        self.assertIn("already loaded on leg 1 as 'San Juan offshore", str(stopped.exception))
         self.assertEqual(api.posted("/v1/events"), [])
         self.assertEqual(api.posted("/v1/legs/1/courses"), [])
         self.assertEqual(api.posted("/v1/legs/1/plans/saved"), [])
@@ -349,7 +349,7 @@ class TheCommandLine(unittest.TestCase):
         self.assertEqual(testdata.main(["testdata.py", "list"]), 0)
 
     def test_paths_prints_the_repository_path_of_each_file(self) -> None:
-        self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-6-marks"]), 0)
+        self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-offshore"]), 0)
 
 
 if __name__ == "__main__":
