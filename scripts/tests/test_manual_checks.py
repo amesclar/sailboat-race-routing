@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import sys
 import tempfile
 import unittest
@@ -136,6 +137,43 @@ class TheStartBlock(unittest.TestCase):
         self.assertIn("./dev reset", text)
         self.assertNotIn("git switch develop && git pull --ff-only", text)
         self.assertIn("http://localhost:5173", text)
+
+
+class TheCopiedSteps(unittest.TestCase):
+    """SCRUM-1019: a step runs from the page alone, and a copy names a section that exists."""
+
+    COPY = re.compile(r"^>>> (?P<title>\S.*)$")
+    ELSEWHERE = re.compile(
+        r"(?:see|as in|the steps in|copy (?:it |them )?from) SCRUM-\d+",
+        re.IGNORECASE,
+    )
+
+    def setUp(self) -> None:
+        self.text = PAGE.read_text(encoding="utf-8")
+        self.found = manual_checks.sections(self.text)
+
+    def test_every_copy_names_a_section_that_exists(self) -> None:
+        copies = [match.group("title").strip() for match in map(self.COPY.match, self.text.splitlines()) if match]
+        for title in copies:
+            self.assertEqual(len(manual_checks.select(self.found, [title])), 1, title)
+
+    def test_no_step_sends_a_reader_to_another_ticket(self) -> None:
+        for section in self.found:
+            for line in section.body:
+                if self.COPY.match(line):
+                    continue  # a copy line is followed by the steps themselves
+                self.assertIsNone(self.ELSEWHERE.search(line), f"{section.title}: {line.strip()}")
+
+    def test_the_sections_that_needed_a_copy_carry_the_steps(self) -> None:
+        # The four steps the 0.2.3 round could not run (SCRUM-976, 973, 969, 972) now stand alone.
+        for query, wanted in (
+            ("SCRUM-976", "Mainsail, J1, J2"),
+            ("SCRUM-973", "Make the old store"),
+            ("SCRUM-969", "curl -s http://localhost:8000/v1/tide-stations"),
+            ("SCRUM-972", "A pass reads three things"),
+        ):
+            section = manual_checks.select(self.found, [query])[0]
+            self.assertIn(wanted, "\n".join(section.body), query)
 
 
 class TheCommand(unittest.TestCase):
