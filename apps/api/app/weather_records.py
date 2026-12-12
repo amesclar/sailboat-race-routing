@@ -12,7 +12,7 @@ from typing import Literal, Protocol
 from weather_core.vectors.blend import heading_and_speed, heading_components
 
 from app import currents
-from app.evaluate import distance_nm
+from app.geo import distance_nm
 
 # Open-Meteo serves 16 days of forecast and archives per-model output back to 2018-01-01: HRRR and
 # GFS both answer from that day and return nothing earlier (SCRUM-688 checked 2017-12-31 against

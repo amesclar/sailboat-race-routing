@@ -12,8 +12,8 @@ from typing import Protocol
 from app.evaluate import (
     Conditions,
     ConditionsAt,
-    distance_nm,
 )
+from app.geo import distance_nm
 from app.polars import PolarTable
 
 DEFAULT_STEP_SECONDS = 120.0

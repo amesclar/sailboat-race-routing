@@ -52,6 +52,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.gaps import GAP_CODE, DepthCoverage, find_gaps
+from app.geo import EARTH_RADIUS_NM
 from app.land_mask import LandGrid
 
 # The three kinds of polygon the check understands. `restricted` is an area the course documents
@@ -245,10 +246,6 @@ def _check_position(latitude: float, longitude: float, *, where: str) -> None:
     ):
         if not math.isfinite(value) or not -limit <= value <= limit:
             raise ConstraintRefusal(f"{where}: {name} {value!r} is outside -{limit:g}..{limit:g}")
-
-
-# One nautical mile as an angle on the earth: the radius the projection scales by.
-EARTH_RADIUS_NM = 3440.065
 
 
 def _project(centre: Position, point: Position) -> tuple[float, float]:

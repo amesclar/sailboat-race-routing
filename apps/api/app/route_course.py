@@ -17,11 +17,11 @@ from app.evaluate import (
     bearing_deg,
     called_for_sail,
     choose_sail,
-    distance_nm,
     sail_plan,
     sail_warnings,
 )
 from app.exports import waypoint_labels
+from app.geo import distance_nm
 from app.land_mask import LandGrid
 from app.polars import PolarTable
 from app.route_checks import _rounding_points, _rounding_warnings

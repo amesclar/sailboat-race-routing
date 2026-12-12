@@ -8,9 +8,9 @@ from datetime import datetime, timedelta
 from app.depth_mask import DepthGrid
 from app.evaluate import (
     bearing_deg,
-    distance_nm,
     round_to_second,
 )
+from app.geo import distance_nm
 from app.land_mask import LandGrid
 from app.polars import PolarTable
 from app.route_checks import (

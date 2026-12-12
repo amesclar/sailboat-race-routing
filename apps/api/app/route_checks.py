@@ -8,9 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.depth_mask import DepthGrid
-from app.evaluate import (
-    distance_nm,
-)
+from app.geo import distance_nm
 from app.land_mask import LandGrid
 from app.route_geometry import LAND_SAMPLE_NM, ROUNDING_GAP_NM, LatLon, Rounding, RoutePoint, _Node
 
