@@ -9,7 +9,7 @@ import { ORC_SEARCH_URL } from "./boats";
 import { CONFIDENCE_NOTE, POLAR_SOURCE_NOTE } from "./polarCopy";
 import { ACCENT_BUTTON, INPUT, LABEL, NOTE, PANEL, PANEL_HEADING } from "./polarStyles";
 import { PolarChart, type PolarPoint } from "./PolarChart";
-import { PolarImport } from "./PolarImport";
+import { PolarImport, SampleDownload } from "./PolarImport";
 import { type Units, formatSpeed, formatSpeedCompact } from "./units";
 
 // The server's three words, verbatim: `estimated` is the API's value for a parametric fallback,
@@ -265,6 +265,10 @@ export function PolarView({
           })}
         </ul>
       ) : null}
+
+      {/* The sample is offered whether the form is open or closed (SCRUM-1013): a crew that has no
+          table of its own needs it before it can fill the form in. */}
+      {boats.length > 0 ? <SampleDownload /> : null}
 
       {boats.length > 0 && showForm ? (
         <>
