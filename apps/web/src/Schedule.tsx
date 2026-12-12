@@ -15,12 +15,6 @@ import {
   speedValue,
 } from "./units";
 
-const CONFIDENCE_NOTE: Record<PolarSet["confidence"], string> = {
-  measured: "measured",
-  generic: "generic seed — not verified",
-  estimated: "estimate — not verified",
-};
-
 /** The three files a plan leaves as. All take the body that produced this table. */
 export type ExportFormat = "gpx" | "csv" | "pdf";
 
@@ -100,10 +94,8 @@ export function Schedule({
             <>
               {" "}
               Polar:{" "}
-              <span className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent" data-testid="schedule-polar">
-                {CONFIDENCE_NOTE[polar.confidence]}
-              </span>{" "}
-              · {polar.name} · source: {sourceNote(polar.source)}.
+              <span data-testid="schedule-polar">{polar.name}</span> · source:{" "}
+              {sourceNote(polar.source)}.
             </>
           ) : null}{" "}
           Sail changes need a {(Number(marginPercent) || 0).toFixed(1)} % speed gain to take effect.

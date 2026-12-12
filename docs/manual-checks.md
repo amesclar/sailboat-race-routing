@@ -1624,6 +1624,20 @@ The eyes settle the rows and the question; the label rule, the edit, the delete 
 covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
+## SCRUM-1042 — the polar's planning-only sentence
+
+**Start:** the run page on 5173, **Route planning** open, on a boat with a table, with a course and a
+start set.
+
+1. **The card carries it.** Under **Polar sets**, below the chart, the card reads `The boat and polar
+   data are used for planning purposes only and are not certified to be correct.` No confidence badge
+   sits beside the set, and no screen reads `generic seed — not verified`. ✅ / ❌
+2. **The sheet carries it.** Print the plan: the same sentence stands at the foot of the printed
+   plan, word for word. ✅ / ❌
+
+The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
+`apps/web/src/PlanPrint.test.tsx` hold each end of it.
+
 ## SCRUM-1041 — a type with no polar cannot be planned
 
 **Start:** the run page on 5173, **Route planning** open, on a boat whose type holds no table (a

@@ -19,7 +19,7 @@ import {
 import { clock, dateOf, elapsed } from "./format";
 import { sidePlacement, type SymbolShape } from "./markSymbol";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
-import { sourceNote } from "./polarCopy";
+import { POLAR_DISCLAIMER, sourceNote } from "./polarCopy";
 import type { ChartPicture } from "./printing";
 import { type MarkRow, markRows, sailChanges } from "./printing";
 import { Schedule } from "./Schedule";
@@ -154,10 +154,7 @@ export function PlanPrint({
         </p>
         <p className="m-0 mt-1 text-[0.75rem]">
           {boatName ?? "Boat not named"} ·{" "}
-          {polar
-            ? `${polar.name} (${polar.confidence === "measured" ? "measured" : "not verified"}, ` +
-              `source: ${sourceNote(polar.source)})`
-            : "No polar named"}{" "}
+          {polar ? `${polar.name} (source: ${sourceNote(polar.source)})` : "No polar named"}{" "}
           · {conditionsNote ? `Conditions: ${conditionsNote}` : "Conditions: hand-entered"}
         </p>
       </header>
@@ -275,6 +272,14 @@ export function PlanPrint({
           onExport={() => undefined}
         />
       </section>
+
+      {/* The sheet a crew carries says what its numbers are worth (SCRUM-1042). */}
+      <p
+        className="m-0 mt-4 border-t border-black pt-2 text-[0.7rem]"
+        data-testid="print-disclaimer"
+      >
+        {POLAR_DISCLAIMER}
+      </p>
     </section>
   );
 }

@@ -1698,7 +1698,7 @@ export function RunPage({
                 >
                   {polar.confidence === "measured"
                     ? "measured polar"
-                    : `${polar.confidence} polar — not verified`}
+                    : `${polar.confidence} polar`}
                 </span>{" "}
                 · {polar.name} · source: {polar.source}
               </>

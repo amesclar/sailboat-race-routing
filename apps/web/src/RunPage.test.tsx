@@ -921,7 +921,9 @@ describe("RunPage", () => {
     await drawAndPlan();
 
     expect(screen.getByTestId("illustrative")).toBeInTheDocument();
-    expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/generic seed . not verified/i);
+    // The confidence badge is gone (SCRUM-1042); the card's disclaimer carries the warning.
+    expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/J\/120 generic/i);
+    expect(screen.queryByText(/generic seed . not verified/i)).toBeNull();
   });
 
   it("shows a leg's warning under its own row", async () => {
