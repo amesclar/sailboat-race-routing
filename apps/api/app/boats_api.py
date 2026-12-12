@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.boat_types import (
     stored_type,
@@ -29,6 +32,19 @@ from app.schemas import (
 )
 
 router = APIRouter()
+
+
+def _set_inventory(session: Session, boat: BoatProfile, names: Sequence[str]) -> None:
+    """Replace a boat's inventory with the names given, in that order (SCRUM-1011).
+
+    A blank name is dropped rather than stored, so a trailing comma in the form's list costs
+    nothing. The delete is flushed before the inserts: a sail's name is unique on its boat, so a
+    row that keeps its name would collide with the one still waiting to go.
+    """
+    cleaned = [name.strip() for name in names if name.strip()]
+    boat.sails.clear()
+    session.flush()
+    boat.sails.extend(Sail(name=name, position=index) for index, name in enumerate(cleaned))
 
 
 @router.get("/boat-types", response_model=list[BoatTypeOut])
@@ -109,6 +125,8 @@ def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
         beam_m=payload.beam_m,
         draft_m=payload.draft_m,
     )
+    if payload.sails is not None:
+        _set_inventory(session, boat, payload.sails)
     session.add(boat)
     # Flushed here, not left to the transaction's commit: the response is serialised before the
     # dependency closes, and an unflushed row has no id to serialise.
@@ -132,9 +150,14 @@ def read_boat(boat_id: int, session: SessionDep) -> BoatProfile:
 def update_boat(boat_id: int, payload: BoatPatch, session: SessionDep) -> BoatProfile:
     """Change a boat's details; every edit bumps its version, so later runs see a new one."""
     boat = boat_or_404(session, boat_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    # The inventory is rows, not a column, so it is written by its own helper (SCRUM-1011).
+    sails = changes.pop("sails", None)
+    for field, value in changes.items():
         if value is not None:
             setattr(boat, field, value)
+    if sails is not None:
+        _set_inventory(session, boat, sails)
     boat.version += 1
     session.flush()
     return boat

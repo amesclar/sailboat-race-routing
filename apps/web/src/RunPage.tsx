@@ -99,7 +99,15 @@ function roundingOf(value: string | null): Rounding | undefined {
   return value === "port" || value === "starboard" || value === "none" ? value : undefined;
 }
 
-type BoatForm = { type: string; name: string; loa: string; beam: string; draft: string };
+type BoatForm = {
+  type: string;
+  name: string;
+  loa: string;
+  beam: string;
+  draft: string;
+  /** The sails the boat carries, comma separated (SCRUM-1011). Empty keeps the boat's own list. */
+  sails: string;
+};
 
 /**
  * The hulls the form offers, each with the dimensions its class boat starts from (SCRUM-947).
@@ -119,6 +127,7 @@ const DEFAULT_BOAT: BoatForm = {
   loa: CLASS_BOAT.loa,
   beam: CLASS_BOAT.beam,
   draft: CLASS_BOAT.draft,
+  sails: "",
 };
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
@@ -135,6 +144,7 @@ function boatFormIn(units: Units): BoatForm {
     loa: field(DEFAULT_BOAT.loa),
     beam: field(DEFAULT_BOAT.beam),
     draft: field(DEFAULT_BOAT.draft),
+    sails: DEFAULT_BOAT.sails,
   };
 }
 
@@ -415,15 +425,26 @@ export function RunPage({
     [boatTypes],
   );
 
-  /** The form's fields as the request's body: the hull, the name and the three dimensions. */
-  const boatBody = () => ({
-    // The hull is typed, so two J/120s can be told apart from a different class (SCRUM-676).
-    type: boatForm.type.trim() || DEFAULT_BOAT.type,
-    name: boatForm.name.trim() || DEFAULT_BOAT.name,
-    loa_m: lengthInMetres(Number(boatForm.loa), units.length),
-    beam_m: lengthInMetres(Number(boatForm.beam), units.length),
-    draft_m: lengthInMetres(Number(boatForm.draft), units.depth),
-  });
+  /**
+   * The form's fields as the request's body: the hull, the name, the three dimensions and, when the
+   * crew typed one, the sail inventory (SCRUM-1011). An empty field sends no inventory at all, so a
+   * new boat keeps the default sails and an edit keeps the ones the boat already has.
+   */
+  const boatBody = () => {
+    const sails = boatForm.sails
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name !== "");
+    return {
+      // The hull is typed, so two J/120s can be told apart from a different class (SCRUM-676).
+      type: boatForm.type.trim() || DEFAULT_BOAT.type,
+      name: boatForm.name.trim() || DEFAULT_BOAT.name,
+      loa_m: lengthInMetres(Number(boatForm.loa), units.length),
+      beam_m: lengthInMetres(Number(boatForm.beam), units.length),
+      draft_m: lengthInMetres(Number(boatForm.draft), units.depth),
+      ...(sails.length > 0 ? { sails } : {}),
+    };
+  };
 
   /**
    * Save the form: a new boat, or the changes to the chosen one (SCRUM-966).
@@ -464,6 +485,8 @@ export function RunPage({
       loa: shown(chosenBoat.loa_m, units.length, boatForm.loa),
       beam: shown(chosenBoat.beam_m, units.length, boatForm.beam),
       draft: shown(chosenBoat.draft_m, units.depth, boatForm.draft),
+      // The boat's own sails, so an edit that touches nothing else sends the list back unchanged.
+      sails: (chosenBoat.sails ?? []).map((sail) => sail.name).join(", "),
     });
     setEditingBoat(true);
     setAddingBoat(true);
@@ -1769,6 +1792,19 @@ export function RunPage({
                 value={boatForm.draft}
                 onChange={(event) => setBoatForm({ ...boatForm, draft: event.target.value })}
               />
+            </label>
+            {/* The sails the boat carries, in the crew's order (SCRUM-1011). The plan reads this
+                list, so a leg that flies a sail the boat lacks says so in its warnings. */}
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Sail inventory
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                value={boatForm.sails}
+                placeholder="Mainsail, J1, J2, Spinnaker medium"
+                onChange={(event) => setBoatForm({ ...boatForm, sails: event.target.value })}
+                data-testid="boat-sails"
+              />
+              <span className="text-[0.75rem] text-muted">Comma separated list</span>
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-3">

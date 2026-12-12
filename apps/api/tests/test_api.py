@@ -177,6 +177,45 @@ def test_a_new_boat_starts_with_the_default_inventory(client: TestClient) -> Non
     assert [sail["name"] for sail in boat["sails"]] == list(SAIL_DEFAULTS)
 
 
+def test_a_boat_can_be_saved_with_its_own_inventory(client: TestClient) -> None:
+    """The form's list reaches the stored sails, in the order the crew typed (SCRUM-1011)."""
+    response = client.post(
+        "/v1/boats",
+        json={"name": "Ariel", "sails": ["Mainsail", "J1", "J2", "Spinnaker medium"]},
+    )
+    assert response.status_code == 201, response.text
+    sails = response.json()["sails"]
+    assert [sail["name"] for sail in sails] == ["Mainsail", "J1", "J2", "Spinnaker medium"]
+    assert [sail["position"] for sail in sails] == [0, 1, 2, 3]
+
+
+def test_a_blank_name_in_the_inventory_is_dropped(client: TestClient) -> None:
+    response = client.post("/v1/boats", json={"name": "Ariel", "sails": ["Mainsail", " "]})
+    assert [sail["name"] for sail in response.json()["sails"]] == ["Mainsail"]
+
+
+def test_an_edit_replaces_the_inventory_and_keeps_the_rest(client: TestClient) -> None:
+    boat = _boat(client)
+    changed = client.patch(f"/v1/boats/{boat['id']}", json={"sails": ["Mainsail", "J3"]})
+    assert changed.status_code == 200
+    assert [sail["name"] for sail in changed.json()["sails"]] == ["Mainsail", "J3"]
+    assert changed.json()["name"] == "Margaret II"
+    assert changed.json()["version"] == 2
+
+
+def test_an_edit_that_names_no_sails_keeps_the_inventory(client: TestClient) -> None:
+    boat = _boat(client)
+    changed = client.patch(f"/v1/boats/{boat['id']}", json={"name": "Ariel"})
+    assert [sail["name"] for sail in changed.json()["sails"]] == list(SAIL_DEFAULTS)
+
+
+def test_an_empty_inventory_is_refused(client: TestClient) -> None:
+    """A boat with no sails cannot be planned, so the request is refused rather than stored."""
+    assert client.post("/v1/boats", json={"name": "Ariel", "sails": []}).status_code == 422
+    boat = _boat(client)
+    assert client.patch(f"/v1/boats/{boat['id']}", json={"sails": []}).status_code == 422
+
+
 def test_a_boat_is_read_changed_and_deleted(client: TestClient) -> None:
     boat = _boat(client)
 
