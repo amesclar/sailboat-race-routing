@@ -9,9 +9,10 @@ The tag a release makes is named from the section that matches `VERSION`.
 Built from `develop` as `0.2.4-<sha>`. Not released yet: the release that tags it adds the date and the
 `Review:` line.
 
-This is the build for the manual test round after 0.2.3. It carries no new behaviour: twelve refactors
-that put each piece of code in one place, so the round tests the screens 0.2.3 shipped and shows any
-refactor that changed something it should not have.
+This is the build for the manual test round after 0.2.3. It opens with twelve refactors that put each
+piece of code in one place, so the round tests the screens 0.2.3 shipped and shows any refactor that
+changed something it should not have. Nine fixes found by that round merged after the cut, and they are
+listed below beside them.
 
 ## Features
 
@@ -27,6 +28,23 @@ refactor that changed something it should not have.
 ## Fixes
 
 - The README's missing-legality paragraph says what the code does now (SCRUM-994).
+- **A boat's sail inventory is set on the boat card** (SCRUM-1011). The form carries a comma separated
+  list after the dimensions, and both a new boat and an edit send it.
+- **A fresh store lists three boats, not six** (SCRUM-1012). A boat that took a crew's own table still
+  counts as its class's generic boat, so an upload never grows the list.
+- **Download sample is on the polar card** (SCRUM-1013), not only inside the import form.
+- **The boat form's dimensions follow the type and the units** (SCRUM-1014). A hull with no measurement
+  of its own leaves an empty field rather than the last class's number.
+- **The polar chart draws the hull chosen, and names it** (SCRUM-1015). The card follows the boat card's
+  choice, and the chart's title names the hull.
+- **The line under the course list names the click** (SCRUM-1016), and the GPX note sits with the Import
+  control.
+- **The rounding sign keeps its letter** (SCRUM-1017). The side's letter is painted over the shape, and
+  the symbol key carries the same letter.
+- **The conditions panel names its source and the reading's time** (SCRUM-1018), for the live default and
+  the recorded weekend, and a line says when the panel appears.
+- **Every round step runs from the page alone** (SCRUM-1019): the steps that cited another ticket now
+  carry them.
 
 ## 0.2.3
 
