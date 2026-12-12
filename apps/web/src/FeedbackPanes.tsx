@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
+import { viewportReport } from "./viewport";
 
 /**
  * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
@@ -173,7 +174,7 @@ export function FeedbackLayer({
             page: window.location.href,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             useragent: navigator.userAgent.slice(0, 200),
-            viewport: `${window.innerWidth}x${window.innerHeight}`,
+            viewport: viewportReport(),
           }}
         />
       ) : (
@@ -191,7 +192,7 @@ export function FeedbackLayer({
             className={stampClass}
             extra={{
               page: window.location.href,
-              viewport: `${window.innerWidth}x${window.innerHeight}`,
+              viewport: viewportReport(),
             }}
           />
         </div>
