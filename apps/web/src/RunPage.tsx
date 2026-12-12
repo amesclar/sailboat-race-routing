@@ -392,16 +392,16 @@ export function RunPage({
   /** A type the crew just added joins the Class list, and the form starts on it. */
   const typeAdded = (created: BoatType) => {
     setBoatTypes((current) => [...current, created]);
+    // A new hull's own numbers, and an empty field for a measurement it does not carry: the last
+    // class's number never stands under a new class's name (SCRUM-1014).
+    const field = (metres: number | null, unit: typeof units.length) =>
+      metres === null ? "" : lengthValue(metres, unit).toFixed(2);
     setBoatForm((form) => ({
       ...form,
       type: created.name,
-      loa: created.loa_m === null ? form.loa : lengthValue(created.loa_m, units.length).toFixed(2),
-      beam:
-        created.beam_m === null ? form.beam : lengthValue(created.beam_m, units.length).toFixed(2),
-      draft:
-        created.draft_m === null
-          ? form.draft
-          : lengthValue(created.draft_m, units.depth).toFixed(2),
+      loa: field(created.loa_m, units.length),
+      beam: field(created.beam_m, units.length),
+      draft: field(created.draft_m, units.depth),
     }));
     setAddingType(false);
   };
@@ -477,14 +477,15 @@ export function RunPage({
     if (chosenBoat === null) {
       return;
     }
-    const shown = (metres: number | null | undefined, unit: typeof units.length, fallback: string) =>
-      metres === null || metres === undefined ? fallback : lengthValue(metres, unit).toFixed(2);
+    // A measurement the boat does not carry reads as an empty field, not as the last boat's number.
+    const shown = (metres: number | null | undefined, unit: typeof units.length) =>
+      metres === null || metres === undefined ? "" : lengthValue(metres, unit).toFixed(2);
     setBoatForm({
       type: boatType(chosenBoat),
       name: chosenBoat.name,
-      loa: shown(chosenBoat.loa_m, units.length, boatForm.loa),
-      beam: shown(chosenBoat.beam_m, units.length, boatForm.beam),
-      draft: shown(chosenBoat.draft_m, units.depth, boatForm.draft),
+      loa: shown(chosenBoat.loa_m, units.length),
+      beam: shown(chosenBoat.beam_m, units.length),
+      draft: shown(chosenBoat.draft_m, units.depth),
       // The boat's own sails, so an edit that touches nothing else sends the list back unchanged.
       sails: (chosenBoat.sails ?? []).map((sail) => sail.name).join(", "),
     });
@@ -1736,15 +1737,16 @@ export function RunPage({
                     return;
                   }
                   // The hull's own dimensions replace the last class's, in the page's units. A
-                  // measurement the crew left blank keeps the value the form already shows.
-                  const field = (metres: string, unit: typeof units.length) =>
-                    lengthValue(Number(metres), unit).toFixed(2);
+                  // measurement the hull does not carry leaves its field empty rather than showing
+                  // the last class's number under this class's name (SCRUM-1014).
+                  const field = (metres: string | null, unit: typeof units.length) =>
+                    metres === null ? "" : lengthValue(Number(metres), unit).toFixed(2);
                   setBoatForm({
                     ...boatForm,
                     type: hull.type,
-                    loa: hull.loa === null ? boatForm.loa : field(hull.loa, units.length),
-                    beam: hull.beam === null ? boatForm.beam : field(hull.beam, units.length),
-                    draft: hull.draft === null ? boatForm.draft : field(hull.draft, units.depth),
+                    loa: field(hull.loa, units.length),
+                    beam: field(hull.beam, units.length),
+                    draft: field(hull.draft, units.depth),
                   });
                 }}
               >
