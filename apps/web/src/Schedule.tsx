@@ -2,9 +2,8 @@
 // it belongs to — every reason not to trust the number. Warnings are not collected in a footer,
 // because a reader who sees "leg 2 is past the polar's edge" at the bottom has already read leg 2.
 
-import type { Plan, PolarSet } from "./api";
+import type { Plan } from "./api";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
-import { sourceNote } from "./polarCopy";
 import {
   type Units,
   distanceLabel,
@@ -26,10 +25,8 @@ const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
 
 export function Schedule({
   plan,
-  polar,
   units,
   conditionsNote = null,
-  marginPercent,
   onExport,
   exporting = false,
   onPrint,
@@ -37,11 +34,10 @@ export function Schedule({
   atSeconds = null,
 }: {
   plan: Plan;
-  polar: PolarSet | null;
   /** The units the schedule's speeds and distances are read in (SCRUM-708). */
   units: Units;
+  /** Where the plan's weather came from, as the page fetched it; left out, it was hand-entered. */
   conditionsNote?: string | null;
-  marginPercent: string;
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
   /**
@@ -84,21 +80,10 @@ export function Schedule({
     <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
       <div>
         <h2 className="m-0 text-xl font-bold">Schedule</h2>
-        <p className="m-0 rounded-lg border border-accent bg-warn-bg px-3 py-2 text-[0.8rem] text-ink" data-testid="illustrative">
-          {conditionsNote ? (
-            <>Conditions: {conditionsNote} </>
-          ) : (
-            <>Illustrative — hand-entered conditions. </>
-          )}
-          {polar ? (
-            <>
-              {" "}
-              Polar:{" "}
-              <span data-testid="schedule-polar">{polar.name}</span> · source:{" "}
-              {sourceNote(polar.source)}.
-            </>
-          ) : null}{" "}
-          Sail changes need a {(Number(marginPercent) || 0).toFixed(1)} % speed gain to take effect.
+        {/* One plain line about the weather (SCRUM-1043): the source and the hour it was read.
+            The polar and the margin are read on their own cards, not in a box here. */}
+        <p className="m-0 text-[0.8rem] text-muted" data-testid="conditions-line">
+          Wind and current: {conditionsNote ? `${conditionsNote}.` : "entered by hand for this plan."}
         </p>
         {atISO === null || currentLeg === null ? null : (
           <p className="m-0 text-[0.8rem] text-muted tabular-nums" data-testid="schedule-cursor">

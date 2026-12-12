@@ -139,7 +139,6 @@ function show({
       overlays={["seamarks"]}
       units={DEFAULT_SETTINGS.units}
       conditionsNote={null}
-      marginPercent="2"
       onPictureReady={onPictureReady}
     />,
   );

@@ -1624,6 +1624,23 @@ The eyes settle the rows and the question; the label rule, the edit, the delete 
 covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
+## SCRUM-1043 — one line about the weather, and no box
+
+**Start:** the run page on 5173, **Route planning** open, with a course, a boat's polar and a start
+set. Plan the leg and open the schedule.
+
+1. **No box.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, and no
+   polar badge or margin sentence above the table. ✅ / ❌
+2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
+   or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌
+3. **Where the rest is read.** The polar's name and source stand on the polar card, and the
+   sail-change margin with its own sentence on the boat card. ✅ / ❌
+4. **The sheet carries the same line.** Print the plan: the printed plan shows the same weather
+   line, word for word. ✅ / ❌
+
+Covered by `apps/web/src/Schedule.test.tsx`, `apps/web/src/PlanPrint.test.tsx` and
+`apps/web/src/RunPage.test.tsx`.
+
 ## SCRUM-1042 — the polar's planning-only sentence
 
 **Start:** the run page on 5173, **Route planning** open, on a boat with a table, with a course and a

@@ -2,7 +2,7 @@
 // plans. It is closed without covering the chart for good, and it discards nothing when it hides
 // (SCRUM-873).
 
-import type { Plan, PlanRequest, PolarSet, SavedPlan } from "./api";
+import type { Plan, PlanRequest, SavedPlan } from "./api";
 import type { ExportFormat } from "./Schedule";
 import { Schedule } from "./Schedule";
 import { SavedPlans } from "./SavedPlans";
@@ -12,10 +12,8 @@ export function RunDrawer({
   open,
   onClose,
   plan,
-  polar,
   units,
   conditionsNote,
-  marginPercent,
   busy,
   onExport,
   onPrint,
@@ -30,11 +28,9 @@ export function RunDrawer({
   open: boolean;
   onClose: () => void;
   plan: Plan | null;
-  polar: PolarSet | null;
   units: Units;
   /** The sentence the plan's weather was fetched with, when the page fetched it. */
   conditionsNote: string | null;
-  marginPercent: string;
   /** A call is in flight: the exports are disabled while it is. */
   busy: boolean;
   onExport: (format: ExportFormat) => void;
@@ -74,10 +70,8 @@ export function RunDrawer({
       {plan ? (
         <Schedule
           plan={plan}
-          polar={polar}
           units={units}
           conditionsNote={conditionsNote}
-          marginPercent={marginPercent}
           atSeconds={atSeconds}
           exporting={busy}
           onExport={onExport}

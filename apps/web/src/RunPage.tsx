@@ -2001,10 +2001,8 @@ export function RunPage({
         open={drawerOpen}
         onClose={onCloseDrawer}
         plan={plan}
-        polar={polar}
         units={units}
         conditionsNote={fetched?.note ?? null}
-        marginPercent={conditions.marginPercent}
         busy={busy}
         onExport={(format) => void exportPlan(format)}
         onPrint={printPlan}
@@ -2030,7 +2028,6 @@ export function RunPage({
           overlays={overlays}
           units={units}
           conditionsNote={fetched?.note ?? null}
-          marginPercent={conditions.marginPercent}
           onPictureReady={markPictureReady}
         />
       ) : null}
