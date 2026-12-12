@@ -28,9 +28,9 @@ from app.evaluate import (
     Plan,
     SailRule,
     default_rules_for,
-    distance_nm,
     evaluate,
 )
+from app.geo import distance_nm
 from app.limits import PlanLimiter
 from app.models import (
     BoatProfile,
