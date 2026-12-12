@@ -15,7 +15,6 @@ from app.evaluate import (
     called_for_sail,
     carried_rules,
     default_rules_for,
-    distance_nm,
     evaluate,
     headsail_for,
     nearest_sail,
@@ -23,6 +22,7 @@ from app.evaluate import (
     sail_plan,
     sail_warnings,
 )
+from app.geo import distance_nm
 from app.polars import PolarTable, generic_j120
 from app.weather import CurrentSample, WindSample, conditions_series
 
