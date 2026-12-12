@@ -190,7 +190,10 @@ describe("Schedule", () => {
     render(<Schedule plan={PLAN} polar={POLAR} units={DEFAULT_SETTINGS.units} marginPercent="2" onExport={() => undefined} />);
 
     expect(screen.getByTestId("illustrative")).toHaveTextContent(/hand-entered conditions/i);
-    expect(screen.getByTestId("schedule-polar")).toHaveTextContent(/not verified/i);
+    expect(screen.getByTestId("schedule-polar")).toHaveTextContent("J/120 generic");
+    expect(screen.getByTestId("schedule-polar").parentElement).toHaveTextContent(
+      /source: generic seed/i,
+    );
     expect(screen.getByText(/2\.0 % speed gain/i)).toBeInTheDocument();
   });
 

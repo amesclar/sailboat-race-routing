@@ -6,7 +6,13 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { describe, request } from "./api";
 import { ORC_SEARCH_URL } from "./boats";
-import { CONFIDENCE_NOTE, POLAR_SOURCE_NOTE, loadedNote, sourceNote } from "./polarCopy";
+import {
+  CONFIDENCE_NOTE,
+  POLAR_DISCLAIMER,
+  POLAR_SOURCE_NOTE,
+  loadedNote,
+  sourceNote,
+} from "./polarCopy";
 import { ACCENT_BUTTON, INPUT, LABEL, NOTE, PANEL, PANEL_HEADING } from "./polarStyles";
 import { PolarChart, type PolarPoint } from "./PolarChart";
 import { PolarImport, SampleDownload } from "./PolarImport";
@@ -321,14 +327,10 @@ export function PolarView({
 
       {polar ? (
         <>
+          {/* The confidence badge is gone (SCRUM-1042): nobody certifies the numbers, measured or
+              not, so the sentence below the chart says what they are worth. */}
           <p className="m-0 text-sm text-muted" data-testid="polar-provenance">
-            <span
-              className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent"
-              data-testid="polar-confidence"
-            >
-              {CONFIDENCE_NOTE[polar.confidence]}
-            </span>{" "}
-            · {polar.name} · source: {sourceNote(polar.source)}
+            {polar.name} · source: {sourceNote(polar.source)}
             {loadedNote(polar.imported_at)}
             {hull ? ` · type: ${hull}` : ""}
           </p>
@@ -365,6 +367,10 @@ export function PolarView({
               />
             </div>
           ) : null}
+
+          <p className="m-0 text-sm text-muted" data-testid="polar-disclaimer">
+            {POLAR_DISCLAIMER}
+          </p>
 
           <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
             <label className={LABEL}>

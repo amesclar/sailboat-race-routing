@@ -28,9 +28,16 @@ export function loadedNote(importedAt: string | undefined): string {
   return importedAt ? ` · loaded ${dateOf(importedAt)}` : "";
 }
 
-/** How a confidence level reads next to a number. Only one of them is a measurement. */
+/**
+ * What every reader of a polar says about the numbers, in the owner's words (SCRUM-1042). One
+ * copy, so the card and the printed sheet cannot say different things.
+ */
+export const POLAR_DISCLAIMER =
+  "The boat and polar data are used for planning purposes only and are not certified to be correct.";
+
+/** How a confidence level reads next to a number. The disclaimer carries the warning. */
 export const CONFIDENCE_NOTE: Record<Confidence, string> = {
   measured: "measured",
-  generic: "generic seed — not verified",
-  estimated: "estimate — not verified",
+  generic: "generic",
+  estimated: "estimate",
 };

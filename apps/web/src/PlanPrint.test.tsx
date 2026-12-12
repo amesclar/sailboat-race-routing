@@ -146,6 +146,14 @@ function show({
 }
 
 describe("PlanPrint", () => {
+  it("carries the planning-only sentence at its foot (SCRUM-1042)", () => {
+    show();
+
+    expect(screen.getByTestId("print-disclaimer")).toHaveTextContent(
+      "The boat and polar data are used for planning purposes only and are not certified to be correct.",
+    );
+  });
+
   it("names the leg, its hours, the boat and the plan's own totals", () => {
     show();
 
