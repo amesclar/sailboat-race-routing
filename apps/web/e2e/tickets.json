@@ -3,6 +3,11 @@
     { "ticket": "SCRUM-1060", "cover": "smoke.spec.ts" },
     { "ticket": "SCRUM-1061", "cover": "seed.spec.ts" },
     { "ticket": "SCRUM-1062", "cover": "map-bridge.spec.ts" },
-    { "ticket": "SCRUM-1063", "cover": "conditions.spec.ts" }
+    { "ticket": "SCRUM-1063", "cover": "conditions.spec.ts" },
+    { "ticket": "SCRUM-679", "cover": "settings.spec.ts" },
+    { "ticket": "SCRUM-680", "cover": "copy.spec.ts" },
+    { "ticket": "SCRUM-735", "cover": "zoom.spec.ts" },
+    { "ticket": "SCRUM-738", "cover": "hour.spec.ts" },
+    { "ticket": "SCRUM-907", "cover": "tiles.spec.ts" }
   ]
 }

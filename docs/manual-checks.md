@@ -1830,6 +1830,12 @@ The split is one sentence: **a human judges, a machine repeats.** A change that 
 ships its spec in the same pull request, and this page keeps only the eye check that goes with it. A
 case is not moved here because it is old; it is moved because a machine can now prove it.
 
+**Covered so far**, one spec each in `apps/web/e2e/`: SCRUM-679 the settings dialog closes from
+inside it, SCRUM-680 the version reaches the clipboard, SCRUM-735 the zoom level follows the buttons,
+SCRUM-738 a forecast step moves the hour, SCRUM-907 a chart whose tiles fail keeps its sentence. The
+steps those sections hold are still there until each spec has run green in a round; then the section
+keeps only the eye check.
+
 **The ticket.** A cut opens a `regression-test` ticket beside the `manual-test` one: labelled
 `regression-test`, parented to the iteration's epic, `System` set to this repository, left unpointed,
 and linked `Relates` to the round's manual ticket. The description lists every ticket merged since
