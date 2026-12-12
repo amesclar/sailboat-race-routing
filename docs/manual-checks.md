@@ -1148,7 +1148,9 @@ no boat holds two, import a second table with **Add polar** first.
 3. **The keyboard works.** ArrowDown and ArrowUp move the highlight, Enter picks it, Escape closes
    the list and leaves the words in the field. ✅ / ❌
 4. **A pick flies the chart.** The chart centres on the place and a pill names it with its precision;
-   picking a second place replaces the pill. The page does not reload. ✅ / ❌
+   picking a second place replaces the pill. The page does not reload. The chart keeps the zoom it
+   had: pinch or wheel out to a wide view first, then pick a place, and the level stays where it was
+   rather than closing in to 12 (SCRUM-986). ✅ / ❌
 5. **A failure is said.** Stop the API and type: the list says the search failed rather than sitting
    on `Reading the saved places…` for ever. ✅ / ❌
 

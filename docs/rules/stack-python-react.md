@@ -459,8 +459,9 @@ button's name is `Feedback` and its title says the report carries this build; th
 (`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/place-lookup` as the crew types —
 250 ms after the last keystroke, and only from two letters — and each result reads its name, then the
 region and country that tell two places of the same name apart. Arrow keys move, Enter picks, Escape
-closes the list and leaves the words in the field. A pick flies the chart to the place and drops a
-pill naming it, which outranks the check list's own focus (SCRUM-737). The bar keeps no library:
+closes the list and leaves the words in the field. A pick flies the chart to the place at the level
+already on screen and drops a pill naming it, which outranks the check list's own focus (SCRUM-737,
+SCRUM-986). The bar keeps no library:
 nothing is saved, and the saved places remain what a course captured (SCRUM-954). The route asks
 OpenStreetMap's Nominatim from the server (`app/geocode.py`), because that source needs no key and
 no account; its policy's one request a second and identifying `User-Agent` are held there, a repeat

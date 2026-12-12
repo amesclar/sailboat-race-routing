@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mapControlState, MAX_ZOOM, MIN_ZOOM } from "./mapCamera";
+import { flightTo, mapControlState, MAX_ZOOM, MIN_ZOOM } from "./mapCamera";
 
 describe("the zoom buttons know the ends of the range (SCRUM-735)", () => {
   it("disables zoom in at the map's maximum and leaves zoom out live", () => {
@@ -61,5 +61,18 @@ describe("the compass appears only when there is a turn to reset (SCRUM-735)", (
       rotated: true,
       bearing: 0,
     });
+  });
+});
+
+describe("a flight to a point keeps the level on screen (SCRUM-986)", () => {
+  it("moves the centre and leaves a wide view where it was", () => {
+    expect(flightTo({ latitude: 48.44, longitude: -122.68, zoom: 9 })).toEqual({
+      center: [-122.68, 48.44],
+      zoom: 9,
+    });
+  });
+
+  it("does not close in on a point the crew was already reading closely", () => {
+    expect(flightTo({ latitude: 48.406, longitude: -122.643, zoom: 13.5 }).zoom).toBe(13.5);
   });
 });
