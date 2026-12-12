@@ -1845,6 +1845,39 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
     expect(sent[0]).toMatchObject({ sails: ["Mainsail", "J1", "J3"] });
   });
 
+  it("suggests the table's sail names, and names a typed one the plan cannot choose (SCRUM-1030)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    const field = screen.getByTestId("boat-sails");
+    // The field offers the eight sails the crossover table holds.
+    expect(field).toHaveAttribute("list", "sail-name-suggestions");
+    const offered = [...screen.getByTestId("sail-name-suggestions").querySelectorAll("option")].map(
+      (option) => (option as HTMLOptionElement).value,
+    );
+    expect(offered).toEqual([
+      "Mainsail",
+      "Genoa 1",
+      "Genoa 2",
+      "Genoa 3",
+      "Genoa 4",
+      "Spinnaker light",
+      "Spinnaker medium",
+      "Spinnaker heavy",
+    ]);
+
+    fireEvent.change(field, { target: { value: "Mainsail, J1" } });
+    const note = await screen.findByTestId("sail-name-note");
+    expect(note).toHaveTextContent("cannot choose J1");
+    expect(note).toHaveTextContent("Mainsail, Genoa 1 to 4");
+
+    // One press takes the nearest name; the crew's own word is only replaced when they say so.
+    fireEvent.click(screen.getByTestId("use-sail-J1"));
+    expect(screen.getByTestId("boat-sails")).toHaveValue("Mainsail, Genoa 1");
+    expect(screen.queryByTestId("sail-name-note")).toBeNull();
+  });
+
   it("asks before it deletes, and the question says saved plans keep their numbers", async () => {
     const calls: string[] = [];
     const { fetchMock } = mockApi((method, url, body) => {
