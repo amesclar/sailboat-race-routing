@@ -8,6 +8,10 @@ set, so a new crew can plan with any of the three at once.
 The table belongs to the hull (SCRUM-973): the seed stores it once, on the hull, and the boat reads
 it. A hull the store already holds is left alone, so a table a crew uploaded is never replaced, and
 no boat a crew saved is touched.
+
+A generic boat that took a crew's own table becomes its own hull (SCRUM-973), and it still counts as
+the generic boat for its class: the seed adds no second one, so the list stays at three however many
+tables a crew uploads (SCRUM-1012).
 """
 
 from __future__ import annotations
@@ -48,11 +52,21 @@ def generic_boats() -> tuple[GenericBoat, ...]:
     return tuple(boats)
 
 
+def _class_of(boat: BoatProfile) -> str:
+    """The class a boat belongs to.
+
+    A boat whose own table differs from its hull's becomes its own hull named `<Type> (boat name)`
+    (SCRUM-973), and it still belongs to the class it was seeded for. Reading the class off the
+    hull's name is what keeps the seed from adding a second boat for that class (SCRUM-1012).
+    """
+    return boat.type.split(" (")[0]
+
+
 def seed_generic_boats(session: Session) -> list[str]:
     """Add a generic boat for each hull that has none; return the hulls added, in table order."""
     folded = " ".join(GENERIC_NAME.split()).casefold()
     present = {
-        " ".join(boat.type.split()).casefold()
+        " ".join(_class_of(boat).split()).casefold()
         for boat in session.scalars(select(BoatProfile))
         if " ".join(boat.name.split()).casefold() == folded
     }

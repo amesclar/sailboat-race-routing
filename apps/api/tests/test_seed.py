@@ -93,15 +93,44 @@ def test_a_table_a_crew_uploaded_is_not_replaced(application: FastAPI, client: T
     assert uploaded.status_code == 201, uploaded.text
 
     with application.state.session_factory() as session:
-        assert seed_generic_boats(session) == ["J/120"]  # a fresh generic boat for the class
+        # The boat became its own hull, and it is still the generic boat for its class (SCRUM-1012).
+        assert seed_generic_boats(session) == []
         session.commit()
 
+    # The list stays at three: an upload never grows it.
+    assert len(client.get("/v1/boats").json()) == len(HULLS)
     sets = client.get(f"/v1/boats/{boat['id']}/polar-sets").json()
     # The boat's differing table made it its own hull; the seed replaced neither table.
     assert [row["name"] for row in sets] == ["Margaret II measured"]
     assert sets[0]["confidence"] == "measured"
     hulls = {entry["name"]: entry for entry in client.get("/v1/boat-types").json()}
     assert "J/120" in hulls and "J/120 (Generic)" in hulls
+
+
+def test_an_upload_on_a_generic_boat_does_not_grow_the_list(
+    application: FastAPI, client: TestClient
+) -> None:
+    """SCRUM-1012: three uploads left six boats, because each one seeded a replacement."""
+    for boat in client.get("/v1/boats").json():
+        uploaded = client.post(
+            f"/v1/boats/{boat['id']}/polar-sets",
+            json={
+                "name": f"{boat['type']} measured",
+                "source": "certificate.pdf",
+                "confidence": "measured",
+                "points": [
+                    {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 6.1},
+                    {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 7.4},
+                ],
+            },
+        )
+        assert uploaded.status_code == 201, uploaded.text
+
+    with application.state.session_factory() as session:
+        assert seed_generic_boats(session) == []
+        session.commit()
+
+    assert len(client.get("/v1/boats").json()) == len(HULLS)
 
 
 def test_a_hull_a_crew_edited_is_left_alone(application: FastAPI, client: TestClient) -> None:
