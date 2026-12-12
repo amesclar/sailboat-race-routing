@@ -5,12 +5,19 @@ import { defineConfig, devices } from "@playwright/test";
  * layout at a window size, print, and a downloaded file. Chromium only, on the owner's decision
  * (SCRUM-1059, question 2); WebKit joins later (SCRUM-1069).
  *
- * Both servers start here, so `./dev e2e` needs no second terminal: Vite on 5173 with the `/api`
- * proxy, and the API on 8000. `reuseExistingServer` means a `./dev up` that is already running is
- * used instead of a second one fighting for the same ports.
+ * The suite owns its ports (SCRUM-1063): 5180 for Vite and 8010 for the API, so a `./dev up` on
+ * 5173 and 8000 is neither reused nor disturbed. Reusing it was the trap — a running dev stack
+ * answers with live weather, and a spec that passes on the crew's stack would fail on the
+ * recorded one the suite is supposed to use.
+ *
+ * Weather comes from the committed recording of 7–8 November 2026, so the chart shows the same
+ * wind, current and tide on every run and needs no network. `app/fixtures/recorded.ts` names the
+ * place and the window.
  */
-const WEB = "http://127.0.0.1:5173";
-const API = "http://127.0.0.1:8000";
+const WEB_PORT = 5180;
+const API_PORT = 8010;
+const WEB = `http://127.0.0.1:${WEB_PORT}`;
+const API = `http://127.0.0.1:${API_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -27,8 +34,10 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      // `./dev api` is the host loop: it stamps the build and runs uvicorn, and it needs uv.
-      command: "./dev api",
+      // `uvicorn` directly, not `./dev api`: the dev loop pins 8000 for the crew's stack, and the
+      // suite must not take it. The recordings path is absolute because `uv --directory` moves the
+      // working directory into `apps/api` before the app starts.
+      command: `CONDITIONS_RECORDINGS="$PWD/fixtures/weather" uv --directory apps/api run uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../..",
       url: `${API}/health`,
       reuseExistingServer: !process.env.CI,
@@ -36,12 +45,15 @@ export default defineConfig({
       stdout: "ignore",
     },
     {
-      // The Vite server the browser reads, with the same `/api` and `/health` proxy the dev loop uses.
-      command: "npm run dev",
+      // The Vite server the browser reads, pointed at the suite's own API.
+      // `--host 127.0.0.1`: without it Vite binds the name `localhost`, which answers on ::1 alone
+      // on a Mac, and the readiness probe asks 127.0.0.1.
+      command: `npm run dev -- --port ${WEB_PORT} --strictPort --host 127.0.0.1`,
       url: WEB,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
       stdout: "ignore",
+      env: { VITE_API_TARGET: API },
     },
   ],
 });
