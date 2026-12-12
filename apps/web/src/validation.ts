@@ -99,7 +99,7 @@ export function gapsLine(report: ValidationReport): string | null {
   if (places.length === 0) {
     return null;
   }
-  return `Route planning had insufficient data in ${places.join(", ")} along the course.`;
+  return `The plan had insufficient data in ${places.join(", ")} along the course.`;
 }
 
 /** The API's own sentence when the check did not include land, or `null` when it did. */

@@ -1398,7 +1398,7 @@ export function RunPage({
       */}
       {planningOpen ? (
         <PlanningModal
-          title="Route planning"
+          title="Plan Setup"
           onClose={onClosePlanning}
           onCancel={cancelPlanning}
           onDone={onClosePlanning}

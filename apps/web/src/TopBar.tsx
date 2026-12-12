@@ -10,7 +10,7 @@ import {
   type ChartOverlayId,
   chartBases,
 } from "./chartSources";
-import { FeedbackIcon, GearIcon } from "./FeedbackPanes";
+import { FeedbackIcon, GearIcon, ResultsIcon } from "./FeedbackPanes";
 import type { PlaceLookup } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLayer";
@@ -175,21 +175,22 @@ export function TopBar({
           data-testid="open-planning"
           onClick={onOpenPlanning}
         >
-          Route planning
+          Plan Setup
         </button>
-        {/* The button names the state it opens or closes (SCRUM-873), so a crew that hid the
-            schedule can see the way back rather than guessing that the plan went with it. */}
+        {/* The glyph carries the name and `aria-expanded` says whether the results are forward
+            (SCRUM-1035): a crew that hid the schedule still sees the way back, and the bar keeps one
+            row of controls in one style. The plan, the schedule and the saved plans stay behind it. */}
         <button
           type="button"
-          className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
-          aria-label={drawerOpen ? "Hide panels" : "Show panels"}
-          title="The plan, the schedule and the saved plans stay"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+          aria-label="Plan Results"
+          title="Plan Results: the plan, the schedule and the saved plans"
           aria-expanded={drawerOpen}
           aria-controls="route-panels"
           data-testid="toggle-drawer"
           onClick={onToggleResults}
         >
-          {drawerOpen ? "Hide panels" : "Show panels"}
+          <ResultsIcon />
         </button>
         {/* A named way in (SCRUM-863): the stamp beside the title opens the same pane, but a crew
             reading the bar for a way to report something needs a control of its own. It carries

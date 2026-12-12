@@ -80,7 +80,7 @@ export function RunDrawer({
         />
       ) : (
         <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-          No plan yet. Plan the route from Route planning: the schedule, its warnings and the GPX,
+          No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the GPX,
           CSV and PDF exports appear here, and nothing is saved until then.
         </p>
       )}
