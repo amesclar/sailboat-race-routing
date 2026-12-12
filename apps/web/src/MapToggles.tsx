@@ -1,8 +1,19 @@
 // The two marker toggles that float at the chart's top left, and the weather key they open
 // (SCRUM-992). They own nothing: the map holds both switches and passes them down.
 
+import { SAIL_CHIP_CLASS, sailChipText } from "./sailMarkers";
 import { WeatherLegend } from "./WeatherLegend";
 import type { WeatherGlyph } from "./weatherGlyphs";
+
+/** The change the key draws: the chip's own words, at the chip's own size (SCRUM-1025). */
+const KEY_CHANGE = {
+  waypoint: "WP01",
+  mark: "a mark",
+  sail: "Genoa 2",
+  from: 3_600,
+  latitude: 0,
+  longitude: 0,
+};
 
 export function MapToggles({
   showGlyphs,
@@ -33,15 +44,25 @@ export function MapToggles({
         Weather glyphs
       </label>
       {hasSailChanges ? (
-        <label className="flex items-center gap-[0.45rem]">
-          <input
-            type="checkbox"
-            checked={showSails}
-            onChange={(event) => onShowSails(event.target.checked)}
-            data-testid="toggle-sail-changes"
-          />
-          Sail changes
-        </label>
+        <>
+          <label className="flex items-center gap-[0.45rem]">
+            <input
+              type="checkbox"
+              checked={showSails}
+              onChange={(event) => onShowSails(event.target.checked)}
+              data-testid="toggle-sail-changes"
+            />
+            Sail changes
+          </label>
+          {/* The key draws the chip the chart draws, and says where it sits (SCRUM-1025): above the
+              point, so the track's line stays unbroken underneath it. */}
+          <p className="m-0 flex flex-wrap items-center gap-[0.35rem]" data-testid="sail-key">
+            <span aria-hidden="true" className={SAIL_CHIP_CLASS}>
+              {sailChipText(KEY_CHANGE)}
+            </span>
+            above the line, at the mark the sail changes on
+          </p>
+        </>
       ) : null}
       {showGlyphs ? (
         glyphs.length > 0 ? (

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { sailChipTitle, sailChipText, sailElement } from "./sailMarkers";
+import {
+  SAIL_MARKER_GAP_CLASS,
+  sailChipTitle,
+  sailChipText,
+  sailElement,
+  sailMarkerElement,
+} from "./sailMarkers";
 import type { SailChange } from "./printing";
 
 const CHANGE: SailChange = {
@@ -37,5 +43,16 @@ describe("the chart's sail-change chip", () => {
 
   it("reads a change at the start as minutes, not an empty hour", () => {
     expect(sailChipText({ ...CHANGE, from: 0 })).toBe("▾ Jib · 0 min");
+  });
+
+  it("holds the chip above the point it marks, so the track stays unbroken (SCRUM-1025)", () => {
+    const holder = sailMarkerElement(CHANGE);
+
+    // The chart anchors the holder's bottom edge at the change's point; the holder's own padding is
+    // the gap the chip sits above, and the chip keeps every word it had.
+    expect(holder.className).toContain(SAIL_MARKER_GAP_CLASS);
+    expect(holder.dataset.sailMarker).toBe("Jib");
+    expect(holder.textContent).toBe(sailChipText(CHANGE));
+    expect(holder.children).toHaveLength(1);
   });
 });

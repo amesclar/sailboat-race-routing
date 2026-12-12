@@ -8,7 +8,7 @@ import { type MutableRefObject, useEffect, useRef } from "react";
 
 import { findingElement, markElement } from "./courseMarkDom";
 import type { SailChange } from "./printing";
-import { sailElement } from "./sailMarkers";
+import { sailMarkerElement } from "./sailMarkers";
 import type { Boat } from "./timeline";
 import type { ValidationFinding } from "./validation";
 import { glyphElement, type WeatherGlyph } from "./weatherGlyphs";
@@ -198,8 +198,10 @@ export function useSailMarkers({
     if (!map || !show) {
       return;
     }
+    // The holder's bottom edge sits on the change's point and the chip inside clears the track
+    // (SCRUM-1025): the line the change belongs to runs unbroken under it.
     markers.current = sailChanges.map((change) =>
-      new maplibregl.Marker({ element: sailElement(change), anchor: "center" })
+      new maplibregl.Marker({ element: sailMarkerElement(change), anchor: "bottom" })
         .setLngLat([change.longitude, change.latitude])
         .addTo(map),
     );

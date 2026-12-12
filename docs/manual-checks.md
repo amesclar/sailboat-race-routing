@@ -1699,6 +1699,24 @@ The eyes settle the pill, the ring and the bar's fit; the clear and the replacem
 The eyes settle the marking and the fit; the leg the minute falls in and both states are covered by
 `apps/web/src/Schedule.test.tsx` and `apps/web/src/RunPage.test.tsx`.
 
+## SCRUM-1025 — the sail-change chip sits off the line
+
+**Start:** the run page on 5173, with a plan whose schedule changes sail at a mark, so the chart's
+**Sail changes** box is offered at the top left.
+
+1. **The chip clears the line.** Turn **Sail changes** on: each chip sits above its point, and the
+   track's line runs unbroken under it. ✅ / ❌
+2. **It clears the mark.** At the mark a change names, the chip covers neither the mark's shape and
+   badge nor its leg label `WPnn`. ✅ / ❌
+3. **The key draws the same chip.** Under the box, one line shows the chip's own box and words, and
+   says the chip sits above the line. ✅ / ❌
+4. **The print is unchanged.** Print the plan: the sheet's chip still sits just off the line, as
+   SCRUM-830's step 3 describes. ✅ / ❌
+5. **Zoom.** Zoom in two steps at a chip: it keeps its gap, and it turns with no mark. ✅ / ❌
+
+The eyes settle the gap and what the chip covers; the holder and the key's words are covered by
+`apps/web/src/sailMarkers.test.ts` and `apps/web/src/MapToggles.test.tsx`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
