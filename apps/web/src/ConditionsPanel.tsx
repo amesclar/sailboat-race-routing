@@ -44,6 +44,15 @@ export function ConditionsPanel({
         </p>
       </div>
 
+      {/* What answered, and when it was read (SCRUM-1018): a live forecast names Open-Meteo, a
+          recorded weekend names its fixtures, and both say the time of the reading. */}
+      <p className="m-0 max-w-[70ch] text-sm text-ink" data-testid="conditions-source">
+        {report.wind.mode === "forecast" ? "Live forecast" : "Recorded reading"} ·{" "}
+        {report.wind.source} · read {clock(report.wind.retrieved_at)}{" "}
+        {dateOf(report.wind.retrieved_at)} ({report.wind.age_hours} h old). Current:{" "}
+        {report.current.source}.
+      </p>
+
       <Notices warnings={notices} label="Conditions warnings" />
 
       {report.tide ? (

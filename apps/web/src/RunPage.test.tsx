@@ -1212,6 +1212,58 @@ it("shows the tide and the reference-only waves from the fetched report", async 
   expect(within(panel).getByTestId("waves")).toHaveTextContent(/does not use them/i);
 });
 
+it("names the source and the reading's time, live and recorded (SCRUM-1018)", async () => {
+  const live = {
+    ...CONDITIONS,
+    wind: { ...CONDITIONS.wind, mode: "forecast", source: "NOAA HRRR (3 km) via Open-Meteo" },
+  };
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: live } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  await drawSampleCourse();
+
+  const panel = await screen.findByTestId("tide-waves");
+  const source = within(panel).getByTestId("conditions-source");
+  expect(source).toHaveTextContent(/^Live forecast/);
+  expect(source).toHaveTextContent("NOAA HRRR (3 km) via Open-Meteo");
+  expect(source).toHaveTextContent(/read \d\d:\d\d/);
+  expect(source).toHaveTextContent(/h old/);
+});
+
+it("names the recorded fixtures and their reading time (SCRUM-1018)", async () => {
+  const recorded = {
+    ...CONDITIONS,
+    wind: { ...CONDITIONS.wind, source: "recorded weekend, 2026-11-07" },
+  };
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: recorded } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  await drawSampleCourse();
+
+  const panel = await screen.findByTestId("tide-waves");
+  const source = within(panel).getByTestId("conditions-source");
+  expect(source).toHaveTextContent(/^Recorded reading/);
+  expect(source).toHaveTextContent("recorded weekend, 2026-11-07");
+  expect(source).toHaveTextContent(/read \d\d:\d\d/);
+});
+
+it("says when the conditions panel appears, before a course exists (SCRUM-1018)", async () => {
+  // No event yet, so there is no leg and no course: the state a crew meets on a fresh store.
+  mockApi((method, url) =>
+    url === "/api/v1/events" ? { body: [] } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  expect(await screen.findByTestId("conditions-when")).toHaveTextContent(
+    /appears once a course exists/,
+  );
+  expect(screen.queryByTestId("tide-waves")).toBeNull();
+});
+
 it("leaves the series to the API, and sends the price of every hour with the start", async () => {
   const { posted } = mockApi((method, url) =>
     url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
