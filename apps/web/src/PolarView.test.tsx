@@ -261,6 +261,9 @@ describe("PolarView", () => {
     expect(screen.getByTestId("polar-curve-12")).toBeInTheDocument();
     expect(screen.queryByTestId("polar-curve-8")).toBeNull();
 
+    // The card says which type's table it reads, not only the chart title (SCRUM-1041).
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: J\/120/);
+
     // The other hull's table is a different series, and the title names that hull.
     rerender(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={2} hull="Olson 25" />);
     fireEvent.click(await screen.findByTestId("show-polar-chart"));
@@ -381,6 +384,26 @@ describe("PolarView", () => {
 
 });
 
+describe("a type with no polar (SCRUM-1041)", () => {
+  it("names the type, offers both ways out and draws no curve", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={1} hull="Olson 25" />);
+
+    const missing = await screen.findByTestId("polar-missing");
+    expect(missing).toHaveTextContent(/The type Olson 25 has no polar\./);
+    expect(missing).toHaveTextContent(/Load a table below/);
+    expect(missing).toHaveTextContent(/choose a boat of a type that has one/);
+    // Nothing stands in for the missing table: no curve and no press that would draw one.
+    expect(screen.queryByTestId("show-polar-chart")).toBeNull();
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+  });
+});
+
 describe("a boat with no polar (SCRUM-943)", () => {
   it("says what is missing and leaves the upload form open", async () => {
     mockApi((_method, url) => {
@@ -392,7 +415,7 @@ describe("a boat with no polar (SCRUM-943)", () => {
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByTestId("polar-missing")).toHaveTextContent(
-      /This boat has no polar set yet: upload its ORC or PHRF table to plan with it\./,
+      /has no polar.*Load a table below.*no plan can be made/is,
     );
     // The form is the way out, so it is on screen beside the sentence.
     expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
