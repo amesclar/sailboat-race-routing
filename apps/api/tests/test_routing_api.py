@@ -159,7 +159,7 @@ def test_a_run_pins_the_rounding_sides_that_steered_the_route(client: TestClient
     # The point the mark was rounded at is a few metres off it, not the mark itself.
     assert abs(pins["roundings"][0]["latitude"] - 47.62) < 0.001
     assert abs(pins["roundings"][0]["longitude"] + 122.45) < 0.001
-    assert any("Mid mark must be left to starboard" in item for item in pins["warnings"])
+    assert any("WP02 must be left to starboard" in item for item in pins["warnings"])
 
 
 def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:

@@ -215,6 +215,62 @@ def test_a_clean_route_keeps_only_its_warnings(
     assert body["checked_against"] is not None
 
 
+def test_a_warning_names_a_mark_by_its_number(client: TestClient) -> None:
+    """The check names a mark as `WP01`, the label the plan, the CSV, the GPX and the PDF use.
+
+    The owner's finding (SCRUM-969): a warning that read `North mark` says nothing on a course of
+    twenty marks, and the files already number them (SCRUM-1031).
+    """
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+
+    body = _validation(client, leg["id"], course["id"]).json()
+
+    unstated = next(
+        finding for finding in body["warnings"] if finding["code"] == "rounding_not_stated"
+    )
+    assert "no rounding side is recorded for WP01," in unstated["message"]
+    assert "Start" not in unstated["message"]
+
+
+def test_two_marks_with_no_side_carry_two_numbers(client: TestClient) -> None:
+    """Two warnings for two marks name two different labels, so a crew can tell them apart."""
+    leg = _leg(client)
+    first, second = CLEAR_OF_EVERYTHING
+    response = client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {
+                    "name": "North mark",
+                    "latitude": first["latitude"],
+                    "longitude": first["longitude"],
+                    "position": 0,
+                },
+                {
+                    "name": "West mark",
+                    "latitude": second["latitude"],
+                    "longitude": second["longitude"],
+                    "position": 1,
+                },
+            ],
+        },
+    )
+    assert response.status_code == 201, response.text
+    course = response.json()
+
+    body = _validation(client, leg["id"], course["id"]).json()
+
+    named = [
+        finding["message"]
+        for finding in body["warnings"]
+        if finding["code"] == "rounding_not_stated"
+    ]
+    assert ["WP01" in message for message in named] == [True, False]
+    assert ["WP02" in message for message in named] == [False, True]
+
+
 def test_without_a_polygon_file_land_is_still_checked_by_the_grid(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
