@@ -68,7 +68,8 @@ be reproducible with no network.
 **What to look for before you trust what the page shows**
 
 - **5173, not 8080.** 5173 is Vite over the checkout, so a pull reaches it. 8080 is nginx over a
-  bundle baked into the image: it stays old until `./dev stack` rebuilds it.
+  bundle baked into the image: it stays old until `./dev stack` rebuilds it. A step about what nginx
+  adds, the security headers for one, needs 8080 and says so (SCRUM-998, SCRUM-1071).
 - **The same two lines.** Reset prints `checkout:` and `served:` side by side: the commit the checkout
   holds and the commit the running API answers with. They must agree, and the footer shows that hash.
   The one case it cannot see is a host `./dev web` still holding 5173; reset names the port holder.
@@ -1695,8 +1696,9 @@ The storage, the empty line and the exports are covered by `apps/api/tests/test_
 
 ## SCRUM-998 — security headers
 
-**Start:** the composed stack from `./dev up` (or `docker compose up --build`), the run page open at
-`http://localhost:8080`, with a course on the chart and a plan drawn.
+**Start:** the plain composed stack, `./dev stack` (or `docker compose up --build`), with the run page
+open at `http://localhost:8080`, a course on the chart and a plan drawn. Not `./dev up`: that runs
+the development server on 5173, and Vite adds no page headers, so the steps below need 8080.
 
 1. **The page carries the four headers.** In a terminal,
    `curl -sI http://localhost:8080/` names `Content-Security-Policy`, `X-Content-Type-Options:
