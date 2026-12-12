@@ -389,19 +389,20 @@ routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
 2. **The other side.** Set the same mark to **Keep to starboard** and plan again: the line passes the
    mark on the other side, and the warning says starboard. Plan again with the first constraint and
    the line comes back: the same inputs give the same route.
-3. **A mark with no side.** Leave another mark at no statement: the route check shows one line for
-   every mark with no side, `Rounding side not recorded for WP01, WP02, WP03, WP04 — those marks were
-   not checked.`, with a count behind `Show each sentence` (SCRUM-965). It is one line, not one row
-   per mark, and nothing claims those marks were passed on either side.
+3. **A mark with no side.** Leave another mark at no statement: no row and no sentence about it
+   appears in the route check (SCRUM-1033). Most marks in a race state no side, and a list of them
+   buried the marks that matter. Nothing claims such a mark was passed on either side.
 4. **The marks that do carry a side.** The same panel reads `Rounding recorded: WP07 port, WP12
    starboard.` — one sentence, each mark named once, and no row for those marks (SCRUM-965). A course
-   with no side anywhere shows neither line.
-4. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
-   `wrong_rounding_side` and no `mark_not_rounded` row for the constrained mark, and no red stretch
-   at it. A route drawn by hand through the mark still reports it, so the check is not silent.
-5. **The saved run.** Read the run in the network tab or in **Saved plans**: `pins.route.roundings`
+   with no side anywhere shows nothing at all.
+5. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
+   `rounding_side_mismatch` and no `mark_not_rounded` row for the constrained mark, and no red stretch
+   at it. A route drawn by hand through the mark still reports it, so the check is not silent: it
+   reads one amber line, `Please review WP02 — the rounding side does not match the chart`, and the
+   plan is still made (SCRUM-1033).
+6. **The saved run.** Read the run in the network tab or in **Saved plans**: `pins.route.roundings`
    names the mark, its side and the point it was rounded at.
-6. **The export and the print.** The GPX, the CSV and the printed picture carry the same line, bent at
+7. **The export and the print.** The GPX, the CSV and the printed picture carry the same line, bent at
    the same point. The start and the finish mark are not bent round: a side stated for either appears
    as a warning and as the check's own finding.
 

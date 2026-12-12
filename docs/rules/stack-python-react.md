@@ -357,9 +357,9 @@ this grid rather than just "land" and why the chart extracts are a second, finer
 
 **Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
 message and the position on the chart it is about, so a screen can mark the place rather than print
-a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_rounding_side`,
-`mark_not_rounded`, `line_not_crossed`, `line_already_passed`, `line_crossed_backwards`,
-`line_without_course`, and the warnings `rounding_not_stated`, `shoals_not_checked` and
+a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `mark_not_rounded`,
+`line_not_crossed`, `line_already_passed`, `line_crossed_backwards`, `line_without_course`, and the
+warnings `rounding_side_mismatch`, `shoals_not_checked` and
 `land_not_checked`. A mark is
 rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
 named side, computed as the sign of the cross product of the nearest segment and the mark.
