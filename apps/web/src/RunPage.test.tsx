@@ -662,6 +662,26 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("plan-leg")).toBeNull();
   });
 
+  it("names the type with no polar and keeps the plan off (SCRUM-1041)", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [{ ...BOAT, type: "Olson 25" }] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawSampleCourse();
+
+    // The tick reads the polar as well as the boat, so it stays empty with no table (SCRUM-1041).
+    expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/The type Olson 25 has no polar/);
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/Boat and polar/);
+    expect(screen.queryByTestId("plan-leg")).toBeNull();
+    // The card says the same in its own words, and offers no curve from a stand-in.
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/The type Olson 25 has no polar/);
+    expect(screen.queryByTestId("show-polar-chart")).toBeNull();
+  });
+
   it("narrows the boat list as the crew types, and Enter picks the first match (SCRUM-892)", async () => {
     const { fetchMock } = mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
@@ -1088,8 +1108,11 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     // SCRUM-960 removed the seed; SCRUM-970 took out the button it left behind.
-    expect(await screen.findByText(/upload its ORC or PHRF table/i)).toBeInTheDocument();
+    expect(await screen.findByTestId("polar-strip")).toHaveTextContent(
+      /has no polar.*Import a table.*no plan can be made/is,
+    );
     expect(screen.queryByTestId("seed-polar-run")).toBeNull();
+    expect(screen.queryByTestId("show-polar-chart")).toBeNull();
   });
 
   it("says why the leg cannot be planned when the chosen boat's polar list fails (SCRUM-878)", async () => {
@@ -1113,7 +1136,9 @@ describe("RunPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("the polar store is down"),
     );
-    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/upload its ORC or PHRF table/i);
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
+      /has no polar set yet.*Boat and polar/is,
+    );
     // No Plan the route at all while the polar is missing (SCRUM-937): nothing to press, and
     // nothing grey to wonder about.
     expect(screen.queryByTestId("plan-leg")).toBeNull();

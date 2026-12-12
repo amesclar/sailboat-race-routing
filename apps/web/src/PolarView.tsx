@@ -236,11 +236,13 @@ export function PolarView({
         </button>
       ) : null}
 
-      {/* A boat with no table: the panel says what is missing and the form below is the way to fix
-          it, because a plan needs a polar and none ships for this hull (SCRUM-943). */}
+      {/* A type with no table: the panel says what is missing and names both ways out, because a
+          plan needs a polar and none ships for this hull (SCRUM-943, SCRUM-1041). No curve is
+          drawn: the upload below is the only way in, and a stand-in would read as data. */}
       {boats.length > 0 && sets.length === 0 ? (
         <p className="m-0 text-sm text-warn-ink" data-testid="polar-missing" role="status">
-          This boat has no polar set yet: upload its ORC or PHRF table to plan with it.
+          {hull ? `The type ${hull} has no polar.` : "This boat has no polar set yet."} Load a table
+          below, or choose a boat of a type that has one: without a polar no plan can be made.
         </p>
       ) : null}
 
@@ -328,6 +330,7 @@ export function PolarView({
             </span>{" "}
             · {polar.name} · source: {sourceNote(polar.source)}
             {loadedNote(polar.imported_at)}
+            {hull ? ` · type: ${hull}` : ""}
           </p>
 
           {/* The curve is a picture of the table below, not the table itself: it is drawn on a

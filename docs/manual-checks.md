@@ -1624,6 +1624,22 @@ The eyes settle the rows and the question; the label rule, the edit, the delete 
 covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
+## SCRUM-1041 — a type with no polar cannot be planned
+
+**Start:** the run page on 5173, **Route planning** open, on a boat whose type holds no table (a
+fresh boat of a hull nobody added a table for).
+
+1. **The card names the type and both ways out.** **Polar sets** says `The type <name> has no polar.`
+   then names the upload below and the choice of a boat of a type that has one. No curve and no
+   **Show polar chart**. ✅ / ❌
+2. **The tick stays empty.** With two marks drawn and a start set, **Boat and polar** stays an open
+   circle, the list under it names the type with no polar, and **Plan the route** is absent. ✅ / ❌
+3. **A table makes it ready.** Load a table for that type: the circle fills, the sentence goes, and
+   **Plan the route** appears. The card names the type whose polar it reads. ✅ / ❌
+
+The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` and
+`apps/web/src/PolarView.test.tsx`.
+
 ## SCRUM-1040 — every polar says where its numbers come from
 
 **Start:** the run page on 5173, **Route planning** open, on a boat with a table, and a CSV to import.
