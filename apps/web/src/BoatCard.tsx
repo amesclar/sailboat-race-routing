@@ -1,0 +1,411 @@
+// The Boat and polar card (SCRUM-1008): the boat the plan uses, its table, the hull list and the
+// form that adds or edits a boat. Its state lives in `useBoats`; the card draws it and reports the
+// chosen boat and polar to the page, which is all the plan needs from here.
+
+import type { ReactNode } from "react";
+
+import { AddBoatType } from "./AddBoatType";
+import { ORC_SEARCH_URL, boatType, orcSearchNote } from "./boats";
+import { type Units, lengthLabel, lengthValue } from "./units";
+import type { useBoats } from "./useBoats";
+
+export function BoatCard({
+  boat,
+  units,
+  busy,
+  marginPercent,
+  onMargin,
+  onError,
+  children,
+}: {
+  boat: ReturnType<typeof useBoats>;
+  units: Units;
+  busy: boolean;
+  /** The sail-change margin, as the form's field reads it. */
+  marginPercent: string;
+  onMargin: (value: string) => void;
+  onError: (message: string) => void;
+  /** Panels the page renders inside the card — the boat's polar view. */
+  children?: ReactNode;
+}) {
+  const {
+    boats,
+    boatId,
+    polar,
+    chosenBoat,
+    boatNames,
+    sameTableBoats,
+    classChoices,
+    boatForm,
+    setBoatForm,
+    addingBoat,
+    setAddingBoat,
+    editingBoat,
+    setEditingBoat,
+    deletingBoat,
+    setDeletingBoat,
+    addingType,
+    setAddingType,
+    boatFilter,
+    setBoatFilter,
+    typeAdded,
+    saveBoat,
+    chooseBoat,
+    startEditBoat,
+    deleteBoat,
+  } = boat;
+  const boatQuery = boatFilter.trim().toLowerCase();
+  const shownBoats =
+    boatQuery === ""
+      ? boats
+      : boats.filter((candidate) => candidate.name.toLowerCase().includes(boatQuery));
+  const margin = Number(marginPercent);
+
+  /**
+   * The polar import lives with the polar chart below; the button takes the crew to its file field.
+   * The form is closed once the boat has a set (SCRUM-674), so the button opens it first and then
+   * waits a tick for the field to be on the page before it takes the focus.
+   */
+  const focusPolarImport = () => {
+    const opener = document.querySelector<HTMLElement>('[data-testid="show-polar-form"]');
+    opener?.click();
+    window.setTimeout(() => {
+      const field = document.getElementById("polar-import-file");
+      if (field instanceof HTMLElement) {
+        field.scrollIntoView?.({ block: "center" });
+        field.focus();
+      }
+    }, 0);
+  };
+
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
+      aria-label="Boat"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="m-0 text-xl font-bold">Boat and polar</h2>
+        {boats.length > 0 ? (
+          <div className="flex flex-wrap items-baseline gap-3">
+            {/* Add boat stays after a save, so a second boat never needs a reload (SCRUM-966). */}
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+              disabled={busy}
+              data-testid="show-boat-form"
+              onClick={() => {
+                setEditingBoat(false);
+                setDeletingBoat(false);
+                setAddingBoat(true);
+              }}
+            >
+              Add boat
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline disabled:cursor-default disabled:opacity-50"
+              disabled={busy || chosenBoat === null}
+              data-testid="edit-boat"
+              onClick={startEditBoat}
+            >
+              Edit boat
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline disabled:cursor-default disabled:opacity-50"
+              disabled={busy || chosenBoat === null}
+              data-testid="delete-boat"
+              onClick={() => {
+                setEditingBoat(false);
+                setAddingBoat(false);
+                setDeletingBoat(true);
+              }}
+            >
+              Delete boat
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <p className="m-0 max-w-[70ch] text-sm text-muted">
+        The hull the polar is estimated from. The J/120 values are the class boat.
+      </p>
+      {boats.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {/* Three ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
+              the crew's own table, then ORC. The filter and the list share one field, so the row
+              reads as three ways rather than four (SCRUM-955). */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
+              Boat
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                aria-label="Filter the boats"
+                data-testid="boat-filter"
+                placeholder="Type part of a name, then Enter"
+                value={boatFilter}
+                disabled={busy}
+                onChange={(event) => setBoatFilter(event.target.value)}
+                onKeyDown={(event) => {
+                  const first = shownBoats[0];
+                  if (event.key === "Enter" && first !== undefined) {
+                    event.preventDefault();
+                    chooseBoat(first.id);
+                  }
+                }}
+              />
+              <select
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                aria-label="Boat"
+                data-testid="select-boat"
+                value={boatId ?? ""}
+                disabled={busy}
+                onChange={(event) => chooseBoat(Number(event.target.value))}
+              >
+                {shownBoats.map((shown) => (
+                  <option key={shown.id} value={shown.id}>
+                    {boatNames.get(shown.id) ?? shown.name}
+                  </option>
+                ))}
+              </select>
+              {shownBoats.length === 0 ? <span>No boat matches</span> : null}
+            </div>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+              disabled={busy}
+              data-testid="import-polar-table"
+              onClick={focusPolarImport}
+            >
+              Import a table
+            </button>
+            {/* The way to a boat's own certificate, where the source publishes one (SCRUM-935).
+                It is a link, not a button that does nothing: ORC grants a crew their certificate
+                and sells a Speed Guide, and neither may be fetched and kept by this app. */}
+            <a
+              className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent no-underline"
+              href={ORC_SEARCH_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="find-at-orc"
+            >
+              Find at ORC
+            </a>
+          </div>
+          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="orc-note">
+            {chosenBoat === null
+              ? "Pick a boat above, or import your own table."
+              : orcSearchNote(chosenBoat)}
+          </p>
+          {/* A hull the list does not hold: add it once, with the table its boats start from
+              (SCRUM-951). The type is stored; each boat of it copies the table when saved. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+              disabled={busy}
+              data-testid="add-boat-type"
+              onClick={() => setAddingType((open) => !open)}
+            >
+              Add a type
+            </button>
+            <span className="text-sm text-muted">
+              A hull that is not in the Class list, with the table its boats start from.
+            </span>
+          </div>
+          {addingType ? (
+            <AddBoatType disabled={busy} onAdded={typeAdded} onError={onError} />
+          ) : null}
+        </div>
+      ) : null}
+      {boats.length > 0 ? (
+        <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
+          {polar === null ? (
+            "No polar set for this boat yet."
+          ) : (
+            <>
+              <span
+                className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent"
+                data-testid="run-polar"
+              >
+                {polar.confidence === "measured"
+                  ? "measured polar"
+                  : `${polar.confidence} polar — not verified`}
+              </span>{" "}
+              · {polar.name} · source: {polar.source}
+            </>
+          )}
+        </p>
+      ) : null}
+      {/* The table is the hull's, so a crew reads which other boats plan from it (SCRUM-973,
+          SCRUM-966): two boats that read one table are two names here. */}
+      {boats.length === 0 || chosenBoat === null ? null : (
+        <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="boats-same-table">
+          {sameTableBoats.length === 0
+            ? `No other boat reads ${boatType(chosenBoat)}'s table.`
+            : `Also read by ${boatType(chosenBoat)}'s table: ${sameTableBoats.join(", ")}.`}
+        </p>
+      )}
+      {deletingBoat && chosenBoat !== null ? (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-[0.6rem] border border-hairline bg-sea px-4 py-3"
+          role="group"
+          aria-label="Delete the boat"
+        >
+          <span role="status" className="m-0 text-sm text-muted">
+            Delete {boatNames.get(chosenBoat.id) ?? chosenBoat.name}? A saved plan keeps its own
+            numbers.
+          </span>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-alert-edge bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-alert-ink disabled:cursor-default disabled:opacity-50"
+            disabled={busy}
+            data-testid="confirm-delete-boat"
+            onClick={deleteBoat}
+          >
+            Delete it
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted"
+            onClick={() => setDeletingBoat(false)}
+          >
+            Keep it
+          </button>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex max-w-[14rem] flex-col gap-1 text-[0.8rem] text-muted">
+          Sail-change margin, %
+          <input
+            className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+            type="number"
+            min={0}
+            max={99}
+            step="0.5"
+            value={marginPercent}
+            onChange={(event) => onMargin(event.target.value)}
+            data-testid="sail-change-margin"
+          />
+        </label>
+        <p className="m-0 max-w-[60ch] text-sm text-muted">
+          A sail changes only when the candidate beats the one in force by more than this, so two
+          rules a hundredth of a knot apart do not flap on every leg. {Number.isFinite(margin) ? margin : 0}
+          % here is {(Number(marginPercent) / 100).toFixed(3)} in the request.
+        </p>
+      </div>
+      {boats.length === 0 || addingBoat ? (
+        <form
+          className="flex flex-col gap-3"
+          aria-label={editingBoat ? "Edit boat" : "New boat"}
+          data-testid={editingBoat ? "edit-boat-form" : "new-boat-form"}
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveBoat();
+          }}
+        >
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
+            {/* The hull, seeded with the class boat: the three this build compiles in, then
+                every hull a crew added with its own table (SCRUM-676, SCRUM-951). */}
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Class
+              <select
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                aria-label="Boat class"
+                data-testid="boat-type"
+                value={boatForm.type}
+                onChange={(event) => {
+                  const hull = classChoices.find(
+                    (candidate) => candidate.type === event.target.value,
+                  );
+                  if (hull === undefined) {
+                    return;
+                  }
+                  // The hull's own dimensions replace the last class's, in the page's units. A
+                  // measurement the crew left blank keeps the value the form already shows.
+                  const field = (metres: string, unit: typeof units.length) =>
+                    lengthValue(Number(metres), unit).toFixed(2);
+                  setBoatForm({
+                    ...boatForm,
+                    type: hull.type,
+                    loa: hull.loa === null ? boatForm.loa : field(hull.loa, units.length),
+                    beam: hull.beam === null ? boatForm.beam : field(hull.beam, units.length),
+                    draft: hull.draft === null ? boatForm.draft : field(hull.draft, units.depth),
+                  });
+                }}
+              >
+                {classChoices.map((hull) => (
+                  <option key={hull.type} value={hull.type}>
+                    {hull.type}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Name
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                value={boatForm.name}
+                onChange={(event) => setBoatForm({ ...boatForm, name: event.target.value })}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              LOA, {lengthLabel(units.length)}
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                type="number"
+                step="0.01"
+                value={boatForm.loa}
+                onChange={(event) => setBoatForm({ ...boatForm, loa: event.target.value })}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Beam, {lengthLabel(units.length)}
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                type="number"
+                step="0.01"
+                value={boatForm.beam}
+                onChange={(event) => setBoatForm({ ...boatForm, beam: event.target.value })}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Draft, {lengthLabel(units.depth)}
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                type="number"
+                step="0.01"
+                value={boatForm.draft}
+                onChange={(event) => setBoatForm({ ...boatForm, draft: event.target.value })}
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+              disabled={busy}
+              data-testid="create-boat-run"
+            >
+              {editingBoat ? "Save the changes" : "Save the boat"}
+            </button>
+            {boats.length > 0 ? (
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+                disabled={busy}
+                data-testid="cancel-boat"
+                onClick={() => {
+                  setAddingBoat(false);
+                  setEditingBoat(false);
+                }}
+              >
+                Cancel
+              </button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
+      {children}
+    </section>
+  );
+}

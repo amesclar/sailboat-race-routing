@@ -6,165 +6,22 @@ import type { Plan } from "./api";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
-import { PRESET_UNITS } from "./settings";
 import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
 import { sampleCourse } from "./waypoints";
 
-const BOAT = { id: 1, name: "J/120" };
-const MARGARET = { id: 2, name: "Margaret II" };
-/** A hull a crew added with its own table (SCRUM-951). */
-const STORED_TYPE = {
-  id: 9,
-  name: "Express 37",
-  loa_m: 11.28,
-  beam_m: 3.35,
-  draft_m: 1.83,
-  source: "express37.csv",
-};
-const POLAR = {
-  id: 7,
-  name: "J/120 generic",
-  source: "class seed",
-  confidence: "generic" as const,
-  points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
-};
-const RACE = { id: 3, name: "Puget Sound race", legs: [{ id: 5, number: 1, name: "Day one" }] };
-const MODELS = [
-  {
-    id: "ncep_hrrr_conus",
-    label: "NOAA HRRR (3 km) via Open-Meteo",
-    resolution_km: 3,
-    area: "CONUS: the lower 48 states and the coastal waters around them",
-    update_hours: 1,
-    forecast_horizon_hours: 384,
-    archive_starts_on: "2018-01-01",
-  },
-  {
-    id: "ncep_gfs_seamless",
-    label: "NOAA GFS (0.11°) via Open-Meteo",
-    resolution_km: 13,
-    area: "global",
-    update_hours: 6,
-    forecast_horizon_hours: 384,
-    archive_starts_on: "2018-01-01",
-  },
-];
-
-const PLAN: Plan = {
-  course_kind: "verified",
-  distance_nm: 12.4,
-  duration_seconds: 4600,
-  arrived_at: "2026-11-07T11:16:40Z",
-  warnings: [],
-  legs: [
-    {
-      index: 1,
-      from_waypoint: "WP01",
-      to_waypoint: "WP02",
-      from_mark: "Start",
-      to_mark: "Peapod Rocks",
-      bearing_deg: 312,
-      distance_nm: 6.2,
-      twa_deg: 102,
-      tws_knots: 12,
-      wind_from_deg: 205,
-      current_set_deg: 14,
-      current_drift_knots: 0.58,
-      boat_speed_knots: 7.9,
-      ground_speed_knots: 8.2,
-      sail: "Spinnaker light",
-      outside_range: false,
-      started_at: "2026-11-07T10:00:00Z",
-      arrived_at: "2026-11-07T10:45:00Z",
-      warnings: [],
-    },
-    {
-      index: 2,
-      from_waypoint: "WP02",
-      to_waypoint: "WP03",
-      from_mark: "Peapod Rocks",
-      to_mark: "Finish",
-      bearing_deg: 140,
-      distance_nm: 6.2,
-      twa_deg: 70,
-      tws_knots: 12,
-      wind_from_deg: 212,
-      current_set_deg: 20,
-      current_drift_knots: 0.82,
-      boat_speed_knots: 6.9,
-      ground_speed_knots: 7.1,
-      sail: "Genoa 2",
-      outside_range: false,
-      started_at: "2026-11-07T10:45:00Z",
-      arrived_at: "2026-11-07T11:16:40Z",
-      warnings: [],
-    },
-  ],
-};
-
-/** The route check's answer: a blocked route, checked against the recorded chart (SCRUM-659). */
-const VALIDATION = {
-  course_id: 11,
-  ok: false,
-  positions: 3,
-  blocking: [
-    {
-      level: "blocking",
-      code: "land",
-      message: "the route crosses Alcatraz Island",
-      latitude: 37.8267,
-      longitude: -122.423,
-      subject: "Alcatraz Island",
-      waypoint: "WP02",
-      evidence: "",
-    },
-  ],
-  warnings: [],
-  checked_against: {
-    source: "the recorded San Francisco Bay chart",
-    retrieved_at: "2026-12-02T00:00:00Z",
-  },
-};
-
-/** The same check for a route it passes: the plan runs the check first, so most tests need this. */
-const CLEAN = { ...VALIDATION, ok: true, blocking: [] };
-
-type Reply = { status?: number; body?: unknown };
-type Handler = (method: string, url: string, body: unknown) => Reply;
-
-/** Answer fetch from a route table, and keep the plan bodies the page posted. */
-function mockApi(handler: Handler) {
-  const posted: { url: string; body: unknown }[] = [];
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    const body: unknown = init?.body ? JSON.parse(String(init.body)) : null;
-    const { status = 200, body: reply = null } = handler(init?.method ?? "GET", url, body);
-    if (init?.method === "POST") {
-      posted.push({ url, body });
-    }
-    return { ok: status < 400, status, json: async () => reply, blob: async () => new Blob() } as Response;
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return { fetchMock, posted };
-}
-
-const ROUTES: Handler = (method, url) => {
-  if (url === "/api/v1/boats") return { body: [BOAT] };
-  if (url === "/api/v1/boat-types") return { body: [] };
-  if (url === "/api/v1/events") return { body: [RACE] };
-  if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-  if (method === "GET" && url === "/api/v1/legs/5/courses") return { body: [] };
-  if (method === "DELETE" && url.startsWith("/api/v1/courses/")) return { status: 204 };
-  if (method === "POST" && url === "/api/v1/legs/5/courses") {
-    return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
-  }
-  if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: PLAN };
-  if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: CLEAN };
-  // The chart's readout asks on mount, before any plan exists (SCRUM-738).
-  if (url.startsWith("/api/v1/conditions")) return { body: RECORDED_CONDITIONS };
-  return { status: 404, body: { detail: `no route for ${method} ${url}` } };
-};
+import {
+  BOAT,
+  MARGARET,
+  MODELS,
+  PLAN,
+  POLAR,
+  RACE,
+  ROUTES,
+  VALIDATION,
+  type Handler,
+  mockApi,
+} from "./runTestKit";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -566,72 +423,6 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("plan-leg")).toBeNull();
   });
 
-  it("narrows the boat list as the crew types, and Enter picks the first match (SCRUM-892)", async () => {
-    const { fetchMock } = mockApi((method, url) => {
-      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    fireEvent.change(screen.getByTestId("boat-filter"), { target: { value: "marg" } });
-    expect([...select.options].map((option) => option.text)).toEqual(["J/120 - Margaret II"]);
-
-    fireEvent.keyDown(screen.getByTestId("boat-filter"), { key: "Enter" });
-
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([input]) => String(input) === "/api/v1/boats/2/polar-sets"),
-      ).toBe(true),
-    );
-    expect(select.value).toBe("2");
-  });
-
-  it("sends the crew to ORC with the chosen boat named, not to a dead Search by class", async () => {
-    mockApi((method, url) => {
-      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.change(await screen.findByTestId("select-boat"), { target: { value: "2" } });
-    const link = await screen.findByTestId("find-at-orc");
-    // A link, in a new tab, to the service that grants the crew their own certificate.
-    expect(link.tagName).toBe("A");
-    expect(link).toHaveAttribute("href", "https://sas.orc.org/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link).toHaveTextContent("Find at ORC");
-    await waitFor(() =>
-      expect(screen.getByTestId("orc-note")).toHaveTextContent("search J/120 and Margaret II"),
-    );
-    // Nothing in that row is inert: the class button that did nothing is gone.
-    expect(screen.queryByTestId("search-polar-class")).toBeNull();
-  });
-
-  it("offers the three hulls, and a hull seeds its own dimensions (SCRUM-947)", async () => {
-    mockApi(ROUTES);
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120",
-      "San Juan 24",
-      "Olson 25",
-    ]);
-
-    fireEvent.change(select, { target: { value: "Olson 25" } });
-
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
-    expect(screen.getByLabelText(/^Beam/)).toHaveValue(2.51);
-    expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
-  });
-
   it("clears the chosen course row and leaves its marks on the chart (SCRUM-949)", async () => {
     const stored = {
       id: 11,
@@ -661,29 +452,6 @@ describe("RunPage", () => {
     await waitFor(() => expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
     expect(screen.getByTestId("course-11")).not.toHaveTextContent("in use");
-  });
-
-  it("offers a stored hull in the Class list, and Add a type opens its form (SCRUM-951)", async () => {
-    mockApi((method, url, body) =>
-      url === "/api/v1/boat-types" ? { body: [STORED_TYPE] } : ROUTES(method, url, body),
-    );
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120",
-      "San Juan 24",
-      "Olson 25",
-      "Express 37",
-    ]);
-
-    fireEvent.change(select, { target: { value: "Express 37" } });
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(11.28);
-
-    fireEvent.click(screen.getByTestId("add-boat-type"));
-
-    expect(await screen.findByTestId("add-boat-type-form")).toBeInTheDocument();
   });
 
   it("draws the polar sets inside the boat card, and no introduction above the courses (SCRUM-955)", async () => {
@@ -873,49 +641,6 @@ describe("RunPage", () => {
     );
   });
 
-  it("reads the hull in feet and posts metres when the page is set to feet", async () => {
-    const { posted } = mockApi((method, url) => {
-      // No boat yet, so the page offers the form this test types into.
-      if (method === "GET" && url === "/api/v1/boats") return { body: [] };
-      if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: BOAT };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen units={PRESET_UNITS.imperial} />);
-
-    const loa = (await screen.findByLabelText(/loa, ft/i)) as HTMLInputElement;
-    expect(loa.value).toBe("39.67");
-    fireEvent.submit(loa.closest("form") as HTMLFormElement);
-
-    await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
-    const body = posted.find((call) => call.url === "/api/v1/boats")?.body as { loa_m: number };
-    expect(body.loa_m).toBeCloseTo(12.09, 2);
-  });
-
-  it("lists the saved boats with the class boat first and loads the chosen one", async () => {
-    const { fetchMock } = mockApi((method, url) => {
-      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120 - J/120",
-      "J/120 - Margaret II",
-    ]);
-    expect(select.value).toBe("1");
-
-    fireEvent.change(select, { target: { value: "2" } });
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([input]) => String(input) === "/api/v1/boats/2/polar-sets"),
-      ).toBe(true),
-    );
-    expect((select as HTMLSelectElement).value).toBe("2");
-  });
-
   it("offers no seed control, and names the upload, when the boat has no polar (SCRUM-970)", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
@@ -954,36 +679,6 @@ describe("RunPage", () => {
     // No Plan the route at all while the polar is missing (SCRUM-937): nothing to press, and
     // nothing grey to wonder about.
     expect(screen.queryByTestId("plan-leg")).toBeNull();
-  });
-
-  it("adds a boat from the list, selects it and closes the form", async () => {
-    const created = { id: 9, name: "J/111" };
-    const { posted } = mockApi((method, url) => {
-      if (method === "GET" && url === "/api/v1/boats") return { body: [BOAT] };
-      if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: created };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/9/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: "J/111" } });
-    fireEvent.click(screen.getByTestId("create-boat-run"));
-
-    await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    // Both are the class hull, so the names order them: J/111, then the class boat's own name.
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120 - J/111",
-      "J/120 - J/120",
-    ]);
-    expect(select.value).toBe("9");
-    // The form says which hull it is saving, so the label has one to read (SCRUM-676).
-    expect(
-      (posted.find((call) => call.url === "/api/v1/boats")?.body as { type?: string }).type,
-    ).toBe("J/120");
-    expect(screen.queryByTestId("create-boat-run")).toBeNull();
   });
 
 
@@ -1482,95 +1177,3 @@ it("shows why there are no waves when the grid cell is land", async () => {
     });
   });
 
-describe("a stored boat, edited and removed (SCRUM-966)", () => {
-  it("adds a second boat of the same class from the card after a save", async () => {
-    let boats = [BOAT];
-    const { fetchMock } = mockApi((method, url, body) => {
-      if (url === "/api/v1/boats" && method === "GET") return { body: boats };
-      if (url === "/api/v1/boats" && method === "POST") {
-        const selkie = {
-          id: 2,
-          name: "Selkie",
-          type: "J/120",
-          loa_m: 12.09,
-          beam_m: 3.65,
-          draft_m: 2.13,
-          created_at: "2026-12-10T10:00:00Z",
-        };
-        boats = [...boats, selkie];
-        return { status: 201, body: selkie };
-      }
-      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
-      return ROUTES(method, url, body);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Selkie" } });
-    fireEvent.click(screen.getByTestId("create-boat-run"));
-
-    // The new boat is in the list, and the card's own Add boat opens the form again.
-    await waitFor(() =>
-      expect(screen.getByTestId("select-boat")).toHaveTextContent("J/120 - Selkie"),
-    );
-    fireEvent.click(screen.getByTestId("show-boat-form"));
-    expect(await screen.findByTestId("new-boat-form")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalled();
-  });
-
-  it("edits the chosen boat and the row follows the edit", async () => {
-    mockApi((method, url, body) => {
-      if (url === "/api/v1/boats" && method === "GET") return { body: [BOAT] };
-      if (url === "/api/v1/boats/1" && method === "PATCH") {
-        return {
-          body: {
-            id: 1,
-            name: "Margaret III",
-            type: "J/120",
-            loa_m: 12.09,
-            beam_m: 3.65,
-            draft_m: 2.13,
-            created_at: "2026-12-01T10:00:00Z",
-          },
-        };
-      }
-      return ROUTES(method, url, body);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("edit-boat"));
-    const form = await screen.findByTestId("edit-boat-form");
-    // The form opens on the chosen boat's own name, so a correction starts from the truth.
-    expect(within(form).getByLabelText("Name")).toHaveValue("J/120");
-    fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Margaret III" } });
-    fireEvent.click(screen.getByTestId("create-boat-run"));
-
-    await waitFor(() =>
-      expect(screen.getByTestId("select-boat")).toHaveTextContent("J/120 - Margaret III"),
-    );
-    expect(screen.queryByTestId("edit-boat-form")).toBeNull();
-  });
-
-  it("asks before it deletes, and the question says saved plans keep their numbers", async () => {
-    const calls: string[] = [];
-    const { fetchMock } = mockApi((method, url, body) => {
-      calls.push(`${method} ${url}`);
-      if (url === "/api/v1/boats" && method === "GET") return { body: [BOAT] };
-      if (url === "/api/v1/boats/1" && method === "DELETE") return { status: 204 };
-      return ROUTES(method, url, body);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("delete-boat"));
-    const question = screen.getByRole("group", { name: "Delete the boat" });
-    expect(question).toHaveTextContent("A saved plan keeps its own numbers.");
-    // Nothing is removed until the crew answers.
-    expect(calls).not.toContain("DELETE /api/v1/boats/1");
-
-    fireEvent.click(screen.getByTestId("confirm-delete-boat"));
-    await waitFor(() => expect(calls).toContain("DELETE /api/v1/boats/1"));
-    // The store is empty now, so the card offers the form that makes the first boat.
-    expect(await screen.findByTestId("new-boat-form")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalled();
-  });
-});

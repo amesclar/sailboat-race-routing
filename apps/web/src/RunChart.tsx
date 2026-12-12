@@ -1,0 +1,210 @@
+// The chart the run page is drawn on (SCRUM-1008): the course, the overlays, the readout for the
+// hour the time bar names, the route check's list and the plan's clock. The page still owns the
+// state; this component says where each part goes.
+
+import type { RefObject } from "react";
+
+import type { ConditionsReport, Plan, PlannedLeg } from "./api";
+import type { Bearings } from "./bearings";
+import { ChartReadout } from "./ChartReadout";
+import type { CaptureChart } from "./printing";
+import { PlanTimeline } from "./PlanTimeline";
+import { ValidationPanel } from "./ValidationPanel";
+import { CourseMap } from "./CourseMap";
+import { CrewLocation } from "./CrewLocation";
+import type { ChartBaseId, ChartOverlayId } from "./chartSources";
+import type { Units } from "./units";
+import type { useChartReadout } from "./useChartReadout";
+import type { useCourse } from "./useCourse";
+import type { usePlan } from "./usePlan";
+import { addWaypoint, labels, markIndexIn, moveWaypoint, removeWaypoint } from "./waypoints";
+
+/** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
+const NO_LEGS: PlannedLeg[] = [];
+
+export function RunChart({
+  chart,
+  overlays,
+  units,
+  bearings,
+  course,
+  plan,
+  planState,
+  readout,
+  cursor,
+  setCursor,
+  capture,
+  stepLabel,
+  openedHour,
+  placeFocus,
+  onCamera,
+  glyphSource,
+  report,
+}: {
+  chart: ChartBaseId;
+  overlays: readonly ChartOverlayId[];
+  units: Units;
+  bearings: Bearings;
+  course: ReturnType<typeof useCourse>;
+  plan: Plan | null;
+  planState: ReturnType<typeof usePlan>;
+  readout: ReturnType<typeof useChartReadout>;
+  cursor: number | null;
+  setCursor: (seconds: number | null) => void;
+  capture: RefObject<CaptureChart | null>;
+  stepLabel: string;
+  openedHour?: string;
+  placeFocus: {
+    latitude: number;
+    longitude: number;
+    label: string;
+    detail: string;
+    token: number;
+  } | null;
+  onCamera: (zoom: number) => void;
+  /** Where the plan's sampled wind and current came from, for the legend (SCRUM-680). */
+  glyphSource: string;
+  /** The fetched report, for the clock's glyph legend. */
+  report: ConditionsReport | null;
+}) {
+  const marks = course.course;
+  return (
+    <>
+      {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
+      <div className="fixed inset-0 z-0 print:hidden" role="group" aria-label="Course chart">
+        <CourseMap
+          course={marks}
+          chart={chart}
+          overlays={overlays}
+          legs={plan?.legs ?? NO_LEGS}
+          glyphSource={glyphSource}
+          fitToken={course.fitToken}
+          boat={planState.boat}
+          ribbon={planState.ribbon}
+          captureRef={capture}
+          sailChanges={planState.printChanges}
+          onCentre={(latitude, longitude, zoom) => {
+            readout.setCentre([longitude, latitude]);
+            // The footer's copied report names the chart's zoom (SCRUM-680); it is reported to the
+            // page rather than read from the map, which owns the camera.
+            onCamera(Number(zoom.toFixed(1)));
+          }}
+          selected={course.selectedMark}
+          onSelect={course.setSelectedMark}
+          editing={course.editingMark}
+          onEditMark={course.setEditingMark}
+          onEdit={(index, change) => course.changeCourse(moveWaypoint(marks, index, change))}
+          onDelete={(index) => course.changeCourse(removeWaypoint(marks, index))}
+          onAdd={(latitude, longitude) =>
+            course.changeCourse(
+              addWaypoint(marks, {
+                name: `Mark ${marks.length + 1}`,
+                latitude: Number(latitude.toFixed(5)),
+                longitude: Number(longitude.toFixed(5)),
+              }),
+            )
+          }
+          onMove={(index, latitude, longitude) =>
+            course.changeCourse(
+              moveWaypoint(marks, index, {
+                latitude: Number(latitude.toFixed(5)),
+                longitude: Number(longitude.toFixed(5)),
+              }),
+            )
+          }
+          findings={planState.findings}
+          selectedFinding={planState.selectedFinding}
+          onSelectFinding={planState.setSelectedFinding}
+          focus={placeFocus ?? planState.focusPoint}
+        />
+        {/* The crew's own position, when the browser will say (SCRUM-739): a course still sets the
+            first view, so the ask happens only on a page that opened with no course. */}
+        <CrewLocation
+          askOnLoad={marks.length === 0}
+          onLocate={(fix) =>
+            planState.setFocusPoint((previous) => ({
+              latitude: fix.latitude,
+              longitude: fix.longitude,
+              token: (previous?.token ?? 0) + 1,
+            }))
+          }
+        />
+      </div>
+
+      {/*
+        What the chart is showing, at the hour the time bar names (SCRUM-738): the readout is there
+        before a plan exists and stays there after one, because it answers a different question.
+      */}
+      {marks.length >= 2 ? (
+        <ChartReadout
+          reading={readout.reading}
+          at={readout.hour}
+          start={openedHour ?? readout.openedAt}
+          step={stepLabel}
+          latitude={readout.placeLatitude}
+          longitude={readout.placeLongitude}
+          place={readout.placeName}
+          waveNote={readout.waveNote}
+          error={readout.chartError}
+          units={units}
+          bearings={bearings}
+          retrying={readout.chartTrying}
+          onRetry={readout.retry}
+        />
+      ) : null}
+
+      {/*
+        The route check's findings, beside the chart they mark (SCRUM-659). The list selects a
+        finding and centres it; the list and the markers read one order, `findingsOf`.
+      */}
+      {marks.length === 0 ||
+      (planState.validation === null && planState.checkFailure === null && !planState.checking) ? null : (
+        <ValidationPanel
+          report={planState.validation}
+          // The findings name the marks with no side; the page holds the course, so it names the
+          // marks that do carry one, in one sentence (SCRUM-965).
+          rounding={marks.flatMap((mark, index) =>
+            mark.rounding === "port" || mark.rounding === "starboard"
+              ? [{ waypoint: labels(marks.length)[index], side: mark.rounding }]
+              : [],
+          )}
+          error={planState.checkFailure}
+          // The check holds no wind or current series (SCRUM-944); the page does, so it names the
+          // ones it could not read for this hour rather than letting the plan read as complete.
+          missing={readout.chartError === null ? [] : ["wind and current series"]}
+          busy={planState.checking}
+          blocked={planState.checkBlocker}
+          stale={planState.checkStale}
+          selected={planState.selectedFinding}
+          onCheck={() => void planState.checkRoute()}
+          onSelect={(finding, index) => {
+            planState.setSelectedFinding(index);
+            // The zoom also picks the mark the finding names, so the next drag or arrow key acts on
+            // it instead of the crew hunting for it under the marker (SCRUM-927).
+            course.setSelectedMark(markIndexIn(finding.waypoint, marks.length));
+            planState.setFocusPoint({
+              latitude: finding.latitude,
+              longitude: finding.longitude,
+              token: Date.now(),
+            });
+          }}
+        />
+      )}
+
+      {/*
+        The plan's clock sits on the chart, where the boat it moves is (SCRUM-843). It is only there
+        once a plan exists: before that there are no minutes to scrub and no samples to read.
+      */}
+      {plan !== null && cursor !== null && planState.readings.length > 0 ? (
+        <PlanTimeline
+          plan={plan}
+          readings={planState.readings}
+          seconds={cursor}
+          onChange={setCursor}
+          report={report}
+          units={units}
+        />
+      ) : null}
+    </>
+  );
+}
