@@ -157,19 +157,18 @@ left, so the line passes to its right — and both segments pass it the same way
 The point is chosen so that the check agrees. `_rounding_findings` counts a mark as rounded when the
 route comes within `ROUNDING_RADIUS_NM` (0.05 NM) of it, and reads the side from the cross product of
 the segment that passes nearest: a track through the mark itself is neither side and is reported as
-`wrong_rounding_side` ("straight through it"). At 0.02 NM on the stated side, the check finds a pass,
+`rounding_side_mismatch` ("straight through it"). At 0.02 NM on the stated side, the check finds a pass,
 not a crossing. The gap is a constant rather than a setting for the reason the land grid is one: it is
 the check's radius that fixes it, and the two numbers must not drift apart.
 
 Three things follow, and a reader should not be surprised by any of them.
 
 - **A mark with no side is not constrained.** `null` and `none` leave the mark where it was and assume
-  nothing; when at least one mark is constrained, the route names the rest in the check's own words —
-  "no rounding side is recorded for …, so the route was not checked against them". A course with no
-  side at all says nothing, because nothing was claimed. A mark is named by its number, `WP01`, never
-  by a cardinal position or by a name two marks could share (SCRUM-1031): the schedule, the CSV, the
-  GPX, both PDF tables and these warnings use the one label, and a mark outside the course keeps the
-  name the crew gave it.
+  nothing, and the route says nothing about it (SCRUM-1033): most marks in a race carry no side, and a
+  sentence listing them buried the marks that matter. A mark is named by its number, `WP01`, never by a
+  cardinal position or by a name two marks could share (SCRUM-1031): the schedule, the CSV, the GPX,
+  both PDF tables and these warnings use the one label, and a mark outside the course keeps the name
+  the crew gave it.
 - **The first and last marks are not rounded.** A route begins and ends on them, so a side stated for
   either cannot be sailed: the route reports it in its warnings and leaves that finding to the check,
   which is also why the start and finish lines stay with SCRUM-605.

@@ -813,7 +813,7 @@ def test_the_route_check_agrees_with_the_rounded_route() -> None:
         validation = check(positions, obstacles=None, marks=marks)
 
         codes = [finding.code for finding in validation.findings]
-        assert "wrong_rounding_side" not in codes, side
+        assert "rounding_side_mismatch" not in codes, side
         assert "mark_not_rounded" not in codes, side
 
 
@@ -826,8 +826,8 @@ def test_a_course_with_no_stated_side_plans_as_it_did() -> None:
     assert not any("rounding" in warning for warning in result.plan.warnings)
 
 
-def test_a_course_with_one_stated_side_names_the_marks_it_could_not_check() -> None:
-    """The marks with no side are named in the route check's own words, not assumed either way."""
+def test_a_course_with_one_stated_side_names_only_that_mark() -> None:
+    """A mark with no side says nothing; the one the route rounds is the one named (SCRUM-1033)."""
     plan = route_plan(
         BENT,
         FLAT,
@@ -837,9 +837,7 @@ def test_a_course_with_one_stated_side_names_the_marks_it_could_not_check() -> N
         rounding=[None, "port", None],
     )
 
-    warning = next(item for item in plan.warnings if "no rounding side is recorded" in item)
-    assert warning.startswith("no rounding side is recorded for WP01, WP03, ")
-    assert warning.endswith("so the route was not checked against them")
+    assert not any("no rounding side is recorded" in item for item in plan.warnings)
     assert any("WP02 must be left to port" in item for item in plan.warnings)
 
 

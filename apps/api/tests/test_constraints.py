@@ -252,14 +252,16 @@ def test_a_mark_left_to_port_on_the_port_side_passes() -> None:
     assert _check(PASSES_TO_PORT, marks=marks).findings == ()
 
 
-def test_a_mark_left_to_starboard_on_the_port_side_is_blocking() -> None:
-    """Rounding the wrong way is what a protest is made of."""
+def test_a_mark_rounded_the_other_way_is_a_review_line_that_does_not_block() -> None:
+    """A side the chart disagrees with is for a person to review, not a reason to stop a plan."""
     marks = (RoundMark(name="Green 3", position=MARK, rounding="starboard"),)
-    finding = _only(_check(PASSES_TO_PORT, marks=marks), "wrong_rounding_side")
-    assert finding.level == "blocking"
+    validation = _check(PASSES_TO_PORT, marks=marks)
+    finding = _only(validation, "rounding_side_mismatch")
+    assert finding.level == "warning"
     assert finding.subject == "Green 3"
-    assert "to starboard" in finding.message
-    assert "passes it to port" in finding.message
+    assert finding.message == "Please review Green 3 — the rounding side does not match the chart"
+    assert "the route passes to port" in finding.evidence
+    assert validation.ok is True
 
 
 def test_a_mark_left_to_starboard_on_the_starboard_side_passes() -> None:
@@ -276,37 +278,36 @@ def test_a_mark_the_route_never_comes_near_is_not_rounded() -> None:
 
 
 def test_a_route_straight_through_the_mark_is_the_wrong_side() -> None:
-    """Collinear with the mark is neither port nor starboard, and the message says so."""
+    """Collinear with the mark is neither port nor starboard, and the review line says so."""
     marks = (RoundMark(name="Green 3", position=MARK, rounding="port"),)
     finding = _only(
-        _check([(48.60, -122.85), (48.60, -122.75)], marks=marks), "wrong_rounding_side"
+        _check([(48.60, -122.85), (48.60, -122.75)], marks=marks), "rounding_side_mismatch"
     )
-    assert "straight through it" in finding.message
+    assert "straight through it" in finding.evidence
 
 
 @pytest.mark.parametrize("rounding", [None, "none"])
-def test_a_mark_with_no_stated_side_is_only_a_warning(rounding: str | None) -> None:
-    """Nothing was checked against it, and the warning is how that is said without blocking."""
+def test_a_mark_with_no_stated_side_is_not_a_finding(rounding: str | None) -> None:
+    """Most marks in a race state no side, so one costs no finding and no row (SCRUM-1033)."""
     marks = (RoundMark(name="Green 3", position=MARK, rounding=rounding),)
     validation = _check(PASSES_TO_PORT, marks=marks)
-    finding = _only(validation, "rounding_not_stated")
-    assert finding.level == "warning"
+    assert validation.findings == ()
     assert validation.ok is True
 
 
 def test_a_mark_outside_the_course_keeps_its_own_name() -> None:
     """A mark the course does not number has no label, so its own name is kept, not dropped."""
-    marks = (RoundMark(name="Green 3", position=MARK, rounding=None),)
-    finding = _only(_check(PASSES_TO_PORT, marks=marks), "rounding_not_stated")
-    assert "no rounding side is recorded for Green 3" in finding.message
+    marks = (RoundMark(name="Green 3", position=MARK, rounding="starboard"),)
+    finding = _only(_check(PASSES_TO_PORT, marks=marks), "rounding_side_mismatch")
+    assert "Please review Green 3" in finding.message
 
 
 def test_a_labelled_mark_is_named_by_its_number() -> None:
-    """A mark in the course is named `WP02` in the sentence, and its own name stays the subject."""
+    """A mark in the course reads `WP02` in the review line; its own name stays the subject."""
     marks = (RoundMark(name="Green 3", position=MARK, rounding="starboard", label="WP02"),)
-    finding = _only(_check(PASSES_TO_PORT, marks=marks), "wrong_rounding_side")
+    finding = _only(_check(PASSES_TO_PORT, marks=marks), "rounding_side_mismatch")
     assert finding.subject == "Green 3"
-    assert finding.message.startswith("WP02 must be left to starboard")
+    assert finding.message.startswith("Please review WP02 —")
 
 
 def test_a_repeated_position_is_a_zero_length_segment() -> None:
@@ -472,10 +473,10 @@ def test_no_obstacle_file_is_a_warning_and_not_a_pass() -> None:
 
 def test_blocking_and_warning_findings_are_kept_apart() -> None:
     """A caller that shows warnings beside a blocked route needs them separated here."""
-    marks = (RoundMark(name="Green 3", position=MARK, rounding=None),)
+    marks = (RoundMark(name="Green 3", position=(48.53, -122.85), rounding="port"),)
     validation = _check([(48.51, -122.85), (48.55, -122.85)], marks=marks)
     assert [finding.code for finding in validation.blocking] == ["crosses_shoal"]
-    assert [finding.code for finding in validation.warnings] == ["rounding_not_stated"]
+    assert [finding.code for finding in validation.warnings] == ["rounding_side_mismatch"]
     assert validation.ok is False
     assert validation.positions == 2
 
