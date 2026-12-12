@@ -205,6 +205,41 @@ describe("PolarView", () => {
     expect(link).toHaveAttribute("download", "polar-sample.csv");
   });
 
+  it("draws the chosen hull's table, and titles the chart with the hull (SCRUM-1015)", async () => {
+    const other = {
+      id: 21,
+      name: "Olson 25 generic",
+      source: LEARNED,
+      confidence: "generic" as const,
+      points: [
+        { twa_deg: 60, tws_knots: 8, speed_knots: 5.1 },
+        { twa_deg: 90, tws_knots: 8, speed_knots: 5.6 },
+      ],
+    };
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT, { id: 2, name: "Olson 25" }] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [other] };
+      return { status: 404 };
+    });
+
+    const { rerender } = render(
+      <PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={1} hull="J/120" />,
+    );
+
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("J/120 · J/120 generic");
+    expect(screen.getByTestId("polar-curve-12")).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-curve-8")).toBeNull();
+
+    // The other hull's table is a different series, and the title names that hull.
+    rerender(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={2} hull="Olson 25" />);
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("Olson 25 · Olson 25 generic");
+    expect(screen.getByTestId("polar-curve-8")).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-curve-12")).toBeNull();
+  });
+
   it("opens the import form when the boat has no set", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };

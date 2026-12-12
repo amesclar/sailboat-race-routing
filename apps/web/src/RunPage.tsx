@@ -2,7 +2,17 @@
 // in the drawer. It owns the one request body a plan is made from, so the JSON, the GPX and the CSV
 // that leave this page are the same plan — the exports re-post the body that produced the screen.
 
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   type Boat,
@@ -98,6 +108,9 @@ import {
 function roundingOf(value: string | null): Rounding | undefined {
   return value === "port" || value === "starboard" || value === "none" ? value : undefined;
 }
+
+/** What the boat card tells the polar card it holds (SCRUM-1015). */
+type PolarCardProps = { chosenBoatId?: number | null; hull?: string | null };
 
 type BoatForm = {
   type: string;
@@ -1839,7 +1852,14 @@ export function RunPage({
           </div>
           </form>
         ) : null}
-        {children}
+        {/* The polar card is the page's child, and it follows the boat this card has chosen
+            (SCRUM-1015): the choice is handed to it here, so the curve is the chosen hull's. */}
+        {isValidElement(children)
+          ? cloneElement(children as ReactElement<PolarCardProps>, {
+              chosenBoatId: chosenBoat?.id ?? null,
+              hull: chosenBoat === null ? null : boatType(chosenBoat),
+            })
+          : children}
       </section>
 
       {leg === null && boats.length > 0 ? (

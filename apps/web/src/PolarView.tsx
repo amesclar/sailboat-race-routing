@@ -39,6 +39,8 @@ type Reading = {
 export function PolarView({
   units,
   insideCard = false,
+  chosenBoatId,
+  hull,
 }: {
   units: Units;
   /**
@@ -46,6 +48,13 @@ export function PolarView({
    * the i and the import form directly under the boat they belong to.
    */
   insideCard?: boolean;
+  /**
+   * The boat the card follows (SCRUM-1015): the one chosen in the boat card. Left out, the card
+   * reads the first boat, which is what a page with no boat choice shows.
+   */
+  chosenBoatId?: number | null;
+  /** The chosen boat's hull, which titles the chart (SCRUM-1015). */
+  hull?: string | null;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -78,7 +87,8 @@ export function PolarView({
   const loadBoats = useCallback(async () => {
     const loaded = await request<Boat[]>("/api/v1/boats");
     setBoats(loaded);
-    const first = loaded[0]?.id ?? null;
+    // The chosen boat when the card is told one, the first boat otherwise (SCRUM-1015).
+    const first = chosenBoatId ?? loaded[0]?.id ?? null;
     setBoatId(first);
     if (first === null) {
       setSets([]);
@@ -86,7 +96,7 @@ export function PolarView({
       return;
     }
     await loadSets(first);
-  }, [loadSets]);
+  }, [chosenBoatId, loadSets]);
 
   useEffect(() => {
     // Every state write below happens after an await, so the first render is never cascaded into.
@@ -331,7 +341,12 @@ export function PolarView({
           </button>
 
           {chartOpen ? (
-            <div id="polar-chart">
+            <div id="polar-chart" className="flex flex-col gap-2">
+              {/* The title names the hull the curve belongs to, so a crew reading two hulls in turn
+                  can tell which table is on screen (SCRUM-1015). */}
+              <p className="m-0 text-sm font-bold" data-testid="polar-chart-title">
+                {hull ?? polar.name} · {polar.name}
+              </p>
               <PolarChart
                 points={polar.points}
                 units={units}
