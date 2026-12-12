@@ -775,7 +775,7 @@ hides a finding in this repository's own code — the suite and the pin are what
 The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds the tagged
 `feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
 `apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
-and the screen's stamp come from the same code the other app runs. `App.tsx` puts the badge where the
+and the screen's stamp come from the same code the other app runs. `TopBar.tsx` puts the badge where the
 build stamp used to be, beside the title (SCRUM-772), and the stamp is the way into the dialog
 (SCRUM-657): the copied toolbar button is not mounted at all, so the report and the stamp cannot
 disagree about the build. Where
@@ -798,7 +798,7 @@ files a real issue.
 They are copied, not adopted into this app's habits: their imports carry the `.ts` extension (that is
 what `allowImportingTsExtensions` in `apps/web/tsconfig.json` is for), they keep their own quoting, and
 `eslint.config.js` ignores `src/vendor` rather than reformatting them. They are unstyled as well — the
-dialog ships no classes — so `App.tsx`'s `FEEDBACK_PANE` dresses it from the outside with arbitrary
+dialog ships no classes — so `FeedbackPanes.tsx`'s `FEEDBACK_PANE` dresses it from the outside with arbitrary
 variants on one wrapper, and the stamp gets the app's class where the copy would get none. Their own suites run
 inside the app's `vitest` run, so there is no second job and no second copy of the tests: the pin
 proves the bytes and the suite proves the behaviour.
@@ -832,7 +832,7 @@ One gate is declared: `backend_coverage` at {backend_coverage}%, the API's measu
 2026-12-05. It is high because the skeleton is small, and it only ratchets up, so the first slice
 that adds code adds its tests in the same change.
 
-**No frontend coverage gate is declared.** The web's measured baseline is 67% — `App.tsx` is fully
+**No frontend coverage gate is declared.** The web's measured baseline is 67% — the shell and its bars are fully
 covered, and `MapCanvas.tsx` cannot be exercised in jsdom — and the upstream
 manifest's floor for `frontend_coverage` is 80. Declaring the gate at 67 would be the dishonesty
 this profile exists to prevent, so `apps/web/vite.config.ts` holds a local threshold at the measured
