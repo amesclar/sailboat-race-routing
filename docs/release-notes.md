@@ -24,6 +24,8 @@ listed below beside them.
   the app shell split from the feedback panes (SCRUM-1002), the intake panel's prompt and row mapping
   apart (SCRUM-1001), and the shared request helper in the polar view (SCRUM-1000).
 - **Security headers on every response** (SCRUM-998), not only on the page's.
+- **A manual check goes on the round ticket as a comment** (SCRUM-1052): `./dev steps SCRUM-1050 SCRUM-892`
+  posts that section with its markers, and a second run updates the same comment.
 
 ## Fixes
 
