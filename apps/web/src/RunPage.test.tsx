@@ -370,6 +370,96 @@ describe("RunPage", () => {
     }
   });
 
+  it("moves the chart to a saved plan when it opens (SCRUM-1039)", async () => {
+    // The fit shows only on the canvas, so the page's own trace says it was asked for.
+    window.history.replaceState(null, "", "/?debug-map=1");
+    const traced = () =>
+      (window as unknown as { __mapTrace?: { event: string }[] }).__mapTrace ?? [];
+    try {
+      const stored = {
+        id: 31,
+        leg_id: 5,
+        name: "Sunday plan",
+        created_at: "2026-12-07T10:00:00Z",
+        plan: PLAN,
+        inputs: {
+          starts_at: "2026-11-07T10:00:00Z",
+          conditions: {
+            wind_from_deg: 205,
+            wind_knots: 12,
+            current_set_deg: 14,
+            current_drift_knots: 0.58,
+          },
+          conditions_source: null,
+          change_margin: 0.02,
+          step_seconds: 5,
+          route: false,
+          time_zone: "America/Los_Angeles",
+          course_name: "Day one",
+          boat_dimensions: "LOA 12 m",
+          marks: [
+            { name: "Start", latitude: 48.5, longitude: -122.9, rounding: null },
+            { name: "Finish", latitude: 48.6, longitude: -122.8, rounding: null },
+          ],
+          request: {
+            course_id: 3,
+            boat_id: 1,
+            polar_set_id: 7,
+            starts_at: "2026-11-07T10:00:00Z",
+            conditions: {
+              wind_from_deg: 205,
+              wind_knots: 12,
+              current_set_deg: 14,
+              current_drift_knots: 0.58,
+            },
+            change_margin: 0.02,
+          },
+          pins: {
+            boat: { name: "J/120" },
+            polars: { name: "J/120 generic", source: "class seed", confidence: "generic" },
+            course: { kind: "verified", version: 1 },
+          },
+        },
+      };
+      mockApi((method, url) => {
+        if (method === "GET" && url === "/api/v1/legs/5/plans/saved") {
+          return {
+            body: [
+              {
+                id: 31,
+                leg_id: 5,
+                name: "Sunday plan",
+                created_at: "2026-12-07T10:00:00Z",
+                starts_at: "2026-11-07T10:00:00Z",
+                course_kind: "verified",
+                legs: 1,
+                distance_nm: 12.4,
+                duration_seconds: 4600,
+                arrived_at: "2026-11-07T11:16:40Z",
+                warnings: 0,
+              },
+            ],
+          };
+        }
+        if (method === "GET" && url === "/api/v1/saved-plans/31") return { body: stored };
+        return ROUTES(method, url, null);
+      });
+      render(<RunPage planningOpen drawerOpen />);
+
+      // Nothing has asked the chart to move: the plan that opens is what does.
+      expect(traced().some((entry) => entry.event === "fit:request")).toBe(false);
+
+      fireEvent.click(await screen.findByTestId("open-31"));
+
+      await waitFor(() => {
+        expect(traced().some((entry) => entry.event === "fit:request")).toBe(true);
+      });
+    } finally {
+      window.history.replaceState(null, "", "/");
+      delete (window as unknown as { __mapTrace?: unknown }).__mapTrace;
+    }
+  });
+
   it("checks the route before it plans, and stops on what the check found (SCRUM-906)", async () => {
     const { posted } = mockApi((method, url, body) =>
       method === "POST" && url === "/api/v1/legs/5/validation"

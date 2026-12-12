@@ -54,6 +54,7 @@ export function CourseMap({
   legs = [],
   glyphSource = "the plan's conditions",
   fitToken = 0,
+  panelInset = 0,
   boat = null,
   ribbon = [],
   captureRef,
@@ -312,6 +313,15 @@ export function CourseMap({
   // The fit goes through the fitter rather than straight to the map: on a cold page the chart is
   // still loading when the crew imports, and a camera move asked for then is invisible by the time
   // the chart draws (SCRUM-814). The fitter holds it until the map can take it.
+  //
+  // A drawer over the chart's right edge is room the fit must leave free, or the last mark of a
+  // course fitted to the whole chart opens under the panel (SCRUM-1039). The width is read when a
+  // fit runs, so a fit asked for as the drawer opens keeps the marks in view.
+  const panelInsetNow = useRef(panelInset);
+  useEffect(() => {
+    panelInsetNow.current = panelInset;
+  }, [panelInset]);
+
   useEffect(() => {
     if (fitToken === 0) {
       return;
@@ -321,8 +331,9 @@ export function CourseMap({
       marks: drawn.current.length,
       fitter: fitter.current !== null,
       drawn: hasDrawn.current,
+      panelInset: panelInsetNow.current,
     });
-    fitter.current?.fit(drawn.current);
+    fitter.current?.fit(drawn.current, panelInsetNow.current);
   }, [fitToken]);
 
   // The chart sits in a layer whose size follows the drawers, the panels and the window, and

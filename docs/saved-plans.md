@@ -53,7 +53,9 @@ leg's saved plans. Save is disabled until something has been planned. Each row s
 starts, how long it takes, when it arrives and how many warnings it carries, and offers **Open**,
 **Rename** and **Delete**. Delete asks first, because the plan is the only copy.
 
-Opening a saved plan puts its schedule on screen and draws the course it was planned from. The
+Opening a saved plan puts its schedule on screen and draws the course it was planned from; the chart
+fits that course, keeping the drawer's own width free on the right, so no mark opens under the panel
+(SCRUM-1039). The
 conditions form is deliberately left alone: editing the marks and planning again is how a crew
 changes a plan, and it makes a **new** saved plan. The old one keeps its numbers. Why the shortcut —
 "open, edit, re-plan in place" — is not offered: it would mean overwriting a plan that someone may

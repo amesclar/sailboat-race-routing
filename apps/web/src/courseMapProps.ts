@@ -40,6 +40,11 @@ export type CourseMapProps = {
    * not a flag, so two imports in a row each fit: the second one is a fresh reason to move the view.
    */
   fitToken?: number;
+  /**
+   * The width, in pixels, of a panel over the chart's right edge, so a fit keeps every mark clear
+   * of it (SCRUM-1039). Zero, the default, when nothing covers the chart.
+   */
+  panelInset?: number;
   /** Where the time cursor puts the boat on the drawn track (SCRUM-843), or nowhere. */
   boat?: Boat | null;
   /** The sampled readings just behind it, drawn faintly so the trend along the leg shows. */

@@ -155,7 +155,9 @@ stored. Deleting refuses with the plan's name when a saved run still pins the co
 The chart follows the import (SCRUM-754): an organiser's course can be an ocean from the view on
 screen — the chart opens at the first mark, or at Centre Start when there is none, and Centre Start
 is Puget Sound — so a successful import fits the chart to the course's bounds, with padding so no
-mark sits against an edge. The box is measured from the course the page holds, not from the file, so
+mark sits against an edge, and the schedule drawer's own width added to the right edge while it is
+open, so a fitted course keeps every mark clear of the panel (SCRUM-1039). The box is measured from
+the course the page holds, not from the file, so
 an import whose marks were de-duplicated fits what is drawn, and an appending import fits the whole
 course rather than the marks that arrived. A refused file bumps nothing and the view holds still.
 There is one chart: it is the page's fixed layer under the modal and the results drawer alike, so the
