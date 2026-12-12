@@ -333,7 +333,7 @@ shows failing; a machine with no connection can still draw the course with the c
    centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
    panel returns to the hour it opened in. (SCRUM-893)
 3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
-   with its own fetch. Then open **Route planning**, press a course's row (or import one with
+   with its own fetch. Then open **Plan Setup**, press a course's row (or import one with
    **Import a GPX course**), press **Done**: the place becomes the start mark, and the coordinates
    are that mark's.
 4. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
@@ -355,7 +355,7 @@ shows failing; a machine with no connection can still draw the course with the c
 
 ## SCRUM-892 — the planning modal's one column
 
-Open **Route planning** with the chart on screen; none of this needs a plan.
+Open **Plan Setup** with the chart on screen; none of this needs a plan.
 
 1. **The parts.** In order: **Available courses**, **Boat and polar**, **Start**, and the bar with
    the three ticks. No **Course** panel, no **Add mark**, no SI/NOR pane, and no leg name in the
@@ -493,7 +493,7 @@ a mark's name belongs to its modal now.
 
 ## SCRUM-895 — a course that carries its rounding sides
 
-Run `./dev up`, open `http://localhost:5173/`, open **Route planning**, then **Import a GPX course**
+Run `./dev up`, open `http://localhost:5173/`, open **Plan Setup**, then **Import a GPX course**
 → `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx`, with **replace them with the file**.
 The chart fits the course.
 
@@ -523,7 +523,7 @@ The chart fits the course.
 
 ## SCRUM-842 — the crew's choice of forecast model
 
-The choice is on the **Start** card, under **Route planning**. The contract it obeys is
+The choice is on the **Start** card, under **Plan Setup**. The contract it obeys is
 [weather-sources.md](weather-sources.md), in its section on the crew's choice of model; what follows
 is what the card must show. Start with a course on the chart, so a pick has something to fetch for.
 
@@ -579,7 +579,7 @@ the number a slower machine gives is larger, and any value over ten seconds mean
 stopped being short.
 ## SCRUM-911 — the planning modal's pinned bar
 
-Open **Route planning** with the chart on screen. This is a layout check, so the window size is part
+Open **Plan Setup** with the chart on screen. This is a layout check, so the window size is part
 of it: run it once at 1280×800 and once at 1772×1700.
 
 1. **The bar is on screen.** The three ticks and **Plan the leg** sit in a bar above **Cancel** and
@@ -884,7 +884,7 @@ Start the dev stack and leave it running.
 
 ## SCRUM-906 — one button checks and plans
 
-Open the page on a cold load, then open Route planning with a saved race.
+Open the page on a cold load, then open Plan Setup with a saved race.
 
 1. **The cold page shows no numbers.** No `Conditions at` readout and no Route check panel: the
    chart, the legend and the empty-state sentence, nothing that claims to read conditions.
@@ -908,7 +908,7 @@ Open the page on a cold load, then open Route planning with a saved race.
 
 ## SCRUM-924 — a window that spans now is answered
 
-1. **A cold page has conditions.** Load the page with no course and open Route planning. Set a
+1. **A cold page has conditions.** Load the page with no course and open Plan Setup. Set a
    start time a little before now and press **Get wind and current**. The panel answers with wind,
    current and tide instead of `the window spans this moment`. Its warnings name the hour where the
    archive stops and the forecast starts.
@@ -1047,8 +1047,9 @@ longer names its stage instead of counting down.
 4. **The reason is read, not only hovered.** The line the control points at (`aria-describedby`) says
    the chart does not draw that layer yet and names SCRUM-693 and SCRUM-697. A screen reader reads it
    with the control; hovering the control shows the same sentence as a tooltip. ✅ / ❌
-5. **The rest of the bar is unchanged.** The title, the build stamp, **Route planning**, **Panels** and
-   the gear are in their old order, and the stamp still opens feedback where the endpoint can file. ✅ / ❌
+5. **The rest of the bar is unchanged.** The title, the build stamp, **Plan Setup**, the **Plan
+   Results** glyph and the gear are in their old order, and the stamp still opens feedback where the
+   endpoint can file. ✅ / ❌
 
 ## SCRUM-840 — the plan's sail changes are marked on the chart
 
@@ -1086,12 +1087,13 @@ are not drawn.
 
 **Start:** a plan on screen, with the schedule drawer open.
 
-1. **The bar names the state.** With the drawer closed, the top bar's button reads **Show panels**;
-   press it and it reads **Hide panels**, and a screen reader reads the same words. ✅ / ❌
+1. **The glyph carries the name.** The top bar's results control is the panel glyph, not words
+   (SCRUM-1035), and a screen reader names it `Plan Results` in both states. Its `aria-expanded`
+   reads false with the drawer closed and true with it open. ✅ / ❌
 2. **The × says what it does.** Hover the drawer's **×**: its title says it hides the schedule and the
    plan is kept, and its accessible name is `Hide the schedule`. ✅ / ❌
-3. **Nothing is lost.** Press **×**, then **Show panels**: the schedule, its warnings and the saved
-   plans are as they were, and the plan still draws on the chart. ✅ / ❌
+3. **Nothing is lost.** Press **×**, then the **Plan Results** glyph: the schedule, its warnings and
+   the saved plans are as they were, and the plan still draws on the chart. ✅ / ❌
 
 ## SCRUM-679 — the settings dialog closes from inside it
 
@@ -1109,7 +1111,7 @@ are not drawn.
 
 ## SCRUM-674 — the boat's polar sets are a list
 
-**Start:** the run page on 5173 with **Route planning** open, on a boat that holds two polar sets. If
+**Start:** the run page on 5173 with **Plan Setup** open, on a boat that holds two polar sets. If
 no boat holds two, import a second table with **Add polar** first.
 
 1. **Every set is a row.** **Polar sets**, inside **Boat and polar**, lists both, each with its name,
@@ -1125,7 +1127,7 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-676 — the boat reads as `<type> - <name>`
 
-**Start:** the run page on 5173 on the seeded store, with **Route planning** open.
+**Start:** the run page on 5173 on the seeded store, with **Plan Setup** open.
 
 1. **The list names the hull.** The boat list leads with `J/120 - Generic`, and every row reads its
    hull and then its name. ✅ / ❌
@@ -1203,7 +1205,7 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-935 — Find at ORC
 
-**Start:** **Route planning** open on a boat with a polar set, with `J/120 - Margaret II` chosen.
+**Start:** **Plan Setup** open on a boat with a polar set, with `J/120 - Margaret II` chosen.
 
 1. **The row has a working link.** Beside **Import a table** there is **Find at ORC**, and nothing
    in that row is disabled. A press opens ORC Sailor Services in a new tab; this page stays put. ✅ / ❌
@@ -1217,7 +1219,7 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-937 — one Plan the route control
 
-**Start:** **Route planning** open on a fresh page, before a race, a course or a boat is chosen.
+**Start:** **Plan Setup** open on a fresh page, before a race, a course or a boat is chosen.
 
 1. **Nothing to press.** No **Plan the route** anywhere on the page: not in the bar, not in the
    drawer. No **Check** control either, because there is no course to check. A fresh page plans
@@ -1242,7 +1244,7 @@ Steps 1 to 3 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's 
 browser fact only a person sees.
 ## SCRUM-938 — the Olson 25 class baseline
 
-**Start:** the run page on 5173 on the seeded store, with **Route planning** open.
+**Start:** the run page on 5173 on the seeded store, with **Plan Setup** open.
 
 1. **A boat of that class seeds its own table.** `Olson 25 - Generic` is in the list on a fresh
    store, with `Olson 25 class baseline`; a boat added with **Class** `Olson 25` gets the same table,
@@ -1258,7 +1260,7 @@ browser fact only a person sees.
 
 ## SCRUM-939 — the San Juan 24 class baseline
 
-**Start:** the run page on 5173 on the seeded store, with **Route planning** open.
+**Start:** the run page on 5173 on the seeded store, with **Plan Setup** open.
 
 1. **It seeds its own table.** A boat with **Class** `San Juan 24` seeds `San Juan 24 class baseline`,
    with the estimated confidence and a source that says it is not a measurement. ✅ / ❌
@@ -1268,7 +1270,7 @@ browser fact only a person sees.
 
 ## SCRUM-941 — the polar's source, behind the i
 
-**Start:** **Route planning** open on a boat with a polar set.
+**Start:** **Plan Setup** open on a boat with a polar set.
 
 1. **The glyph is beside the polar sets' heading.** In **Boat and polar**, look at **Polar sets**: a
    small round **i** sits at the right of that heading, and no note is open on arrival. ✅ / ❌
@@ -1307,7 +1309,7 @@ water, near 47.0 N, 122.5 W.
 1. **A covered course says nothing.** With a course inside the recorded depth boxes, press
    **Check**: no gap line appears, and the panel reads as it did before. ✅ / ❌
 2. **A gap is named, at its place.** With a mark outside the recording, the panel shows one amber
-   line: `Route planning had insufficient data in <waypoint> along the course.`, and the same row
+   line: `The plan had insufficient data in <waypoint> along the course.`, and the same row
    appears in the list with the code `depth_gap`. ✅ / ❌
 3. **The chart shows it.** The stretch of the drawn line the gap belongs to is amber, and the row's
    marker sits where the data stops, not at a waypoint. ✅ / ❌
@@ -1372,9 +1374,9 @@ control opens either pane.
 ## SCRUM-950 — the planner opens at its top
 
 **Start:** the run page on 5173, with a saved race and a window shorter than the modal's content,
-so **Route planning** scrolls inside itself.
+so **Plan Setup** scrolls inside itself.
 
-1. **The first visit starts at the top.** Open **Route planning**: the heading sits at the top of
+1. **The first visit starts at the top.** Open **Plan Setup**: the heading sits at the top of
    the modal, and the first card — **Available courses** — starts directly under it. ✅ / ❌
 2. **The focus is on the heading.** Without pressing Tab, the focus ring is on the modal's title, not
    on a control part way down. A screen reader reads the title first. ✅ / ❌
@@ -1387,7 +1389,7 @@ so **Route planning** scrolls inside itself.
 
 ## SCRUM-949 — the chosen course row clears on a second press
 
-**Start:** **Route planning** open on a leg that holds at least two stored courses, with the list on
+**Start:** **Plan Setup** open on a leg that holds at least two stored courses, with the list on
 screen. Import `small-clean-course.gpx` twice with a mark moved between the imports if the leg holds
 none.
 
@@ -1407,7 +1409,7 @@ none.
 
 ## SCRUM-951 — a type of your own, with its default polar
 
-**Start:** **Route planning** open on the seeded store, with a table file to hand: press
+**Start:** **Plan Setup** open on the seeded store, with a table file to hand: press
 **Download a sample** in **Import a polar**, or use `apps/api/app/data/polar/polar-sample.csv`
 (SCRUM-968). The broken file the refusal step needs is `polar-sample-broken.csv` beside it.
 
@@ -1435,7 +1437,7 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-960 — no polar ships
 
-**Start:** a fresh store (`./dev up` on a new file), the run page on 5173, **Route planning** open,
+**Start:** a fresh store (`./dev up` on a new file), the run page on 5173, **Plan Setup** open,
 and a table file to hand: **Download a sample** in **Import a polar**, or
 `apps/api/app/data/polar/polar-sample.csv` (SCRUM-968).
 
@@ -1458,9 +1460,9 @@ and a table file to hand: **Download a sample** in **Import a polar**, or
 ## SCRUM-955 — the modal's three cards
 
 **Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course
-are on the chart; open **Route planning** on a desktop window.
+are on the chart; open **Plan Setup** on a desktop window.
 
-1. **Three cards and one bar.** Open **Route planning**: **Available courses**, **Boat and polar** and
+1. **Three cards and one bar.** Open **Plan Setup**: **Available courses**, **Boat and polar** and
    **Start** are three cards in that order, and the bar with the three ticks sits under them. There is
    no introduction line above the courses and no second polar card. ✅ / ❌
 2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, **Show
@@ -1631,7 +1633,7 @@ covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 
 ## SCRUM-1043 — one line about the weather, and no box
 
-**Start:** the run page on 5173, **Route planning** open, with a course, a boat's polar and a start
+**Start:** the run page on 5173, **Plan Setup** open, with a course, a boat's polar and a start
 set. Plan the leg and open the schedule.
 
 1. **No box.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, and no
@@ -1648,7 +1650,7 @@ Covered by `apps/web/src/Schedule.test.tsx`, `apps/web/src/PlanPrint.test.tsx` a
 
 ## SCRUM-1042 — the polar's planning-only sentence
 
-**Start:** the run page on 5173, **Route planning** open, on a boat with a table, with a course and a
+**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with a course and a
 start set.
 
 1. **The card carries it.** Under **Polar sets**, below the chart, the card reads `The boat and polar
@@ -1662,7 +1664,7 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 
 ## SCRUM-1041 — a type with no polar cannot be planned
 
-**Start:** the run page on 5173, **Route planning** open, on a boat whose type holds no table (a
+**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type holds no table (a
 fresh boat of a hull nobody added a table for).
 
 1. **The card names the type and both ways out.** **Polar sets** says `The type <name> has no polar.`
@@ -1678,7 +1680,7 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 
 ## SCRUM-1040 — every polar says where its numbers come from
 
-**Start:** the run page on 5173, **Route planning** open, on a boat with a table, and a CSV to import.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, and a CSV to import.
 
 1. **The upload asks for the source.** Open **Add polar**: the Source field asks for one line, and its
    placeholder names a designer's table, a measurement run or a rating office. ✅ / ❌
@@ -1717,13 +1719,13 @@ map, which only a browser shows.
 **Start:** the run page on 5173 at the owner's window, with a course on the chart and a plan, so the
 drawer can open.
 
-1. **Open the panels.** Press **Show panels**: the `+`/`−` group and the compass step left of the
+1. **Open the panels.** Press the **Plan Results** glyph: the `+`/`−` group and the compass step left of the
 drawer's edge, both fully on screen, and the drawer covers neither. ✅ / ❌
 2. **They still work.** With the drawer open, press `+` and `−` twice each: the level between them
    moves, and the chart zooms behind the drawer. ✅ / ❌
 3. **Narrow the window.** Drag the window to the narrowest width the planner accepts, the drawer
    still open: the group stays clear of it. ✅ / ❌
-4. **Close the panels.** Press **Hide panels**: the group returns to the chart's right edge, where it
+4. **Close the panels.** Press the **Plan Results** glyph again: the group returns to the chart's right edge, where it
    was before, and `+` still zooms. ✅ / ❌
 5. **No third overlap.** With the drawer open, the group covers neither the chart credit below it nor
    the conditions readout above it. ✅ / ❌
@@ -1760,7 +1762,7 @@ The eyes settle the pill, the ring and the bar's fit; the clear and the replacem
    the same minute, and the sail in the bar is that row's Sail column. ✅ / ❌
 4. **The end of the plan.** Drag to the far end: the last leg is marked, and its arrival is the time
    the line names. ✅ / ❌
-5. **The drawer keeps the hour.** Close the panels and press **Show panels** again: the line and the
+5. **The drawer keeps the hour.** Close the panels and press the **Plan Results** glyph again: the line and the
    marked row are the ones the bar still names. ✅ / ❌
 6. **The print carries none of it.** Print the plan: the sheet has no reading line and no marked row,
    because paper has no clock. ✅ / ❌

@@ -177,7 +177,7 @@ export default function App() {
       <main className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-sea px-6 py-8 text-center">
         <h1 className="m-0 text-[1.4rem] font-bold tracking-[-0.01em]">Sailboat race routing</h1>
         <p className="m-0 max-w-[26rem] text-ink" role="status">
-          Route planning on phones is not currently supported. Please use a tablet or laptop.
+          This app does not support a phone. Please use a tablet or laptop.
         </p>
       </main>
     );

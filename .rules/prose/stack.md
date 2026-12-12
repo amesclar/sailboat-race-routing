@@ -360,10 +360,10 @@ down instead of covering it. The level and the two ends are read from the map's 
 a pinch moves the same numbers the buttons do.
 
 **The chart is the landing page.** Both surfaces start closed: the crew lands on the map with its
-wind, current and waves, and chooses from there — **Route planning** opens the modal where a plan is
-set up, **Show panels** opens the results drawer and **Hide panels** closes it again, the button naming
-the state it holds so the way back is visible; the drawer's own × says it hides the schedule and keeps
-the plan (SCRUM-873). Both are `inert` while closed, so a keyboard cannot
+wind, current and waves, and chooses from there — **Plan Setup** opens the modal where a plan is
+set up, and the **Plan Results** glyph opens the results drawer and closes it again, its `aria-expanded`
+saying the state it holds so the way back is visible (SCRUM-1035); the drawer's own × says it hides the
+schedule and keeps the plan (SCRUM-873). Both are `inert` while closed, so a keyboard cannot
 reach a surface nobody can see, and each has its own close control. The two are never open together.
 
 **The top bar mirrors wind-map's** (SCRUM-709): the weather layers are one overlay control, not a
@@ -405,8 +405,8 @@ the chart opens on Puget Sound; **Got it** dismisses it and
 `sailboat-race-routing.crew-location-dismissed` keeps the prompt from coming back. A browser with
 no geolocation API is not asked, and no position is stored or sent.
 The legend under the glyphs is the chart's own key (SCRUM-697), drawn only while the glyphs are. A phone gets one notice instead of the planner: a viewport under 768 px
-(`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or
-laptop", and no phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
+(`viewport.ts`) reads "This app does not support a phone. Please use a tablet or laptop", and no
+phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
 setup and the drawer the results, so the drawer is no longer temporary — what it carries is the
 schedule, its warnings and the three exports.
 
@@ -470,7 +470,7 @@ this change (`{units: "imperial"}`) opens as feet and knots through the storage 
 than resetting to metres.
 
 Nothing is open when the page loads: the chart greets the crew, and setting a plan up is a deliberate
-step into the **Route planning** modal (SCRUM-706), opened from the top bar: the course, the boat,
+step into the **Plan Setup** modal (SCRUM-706), opened from the top bar: the course, the boat,
 the polar, and the conditions the plan is posted with. Escape closes the
 topmost dialog — the gear opens over the modal without dismissing it — and the focus goes back to
 the control that opened it. The confirmation gate is unchanged: nothing is routable before a
@@ -499,7 +499,7 @@ every leg at a quarter mile and asks the depth recording whether it covers the p
 uncovered point of a leg becomes a `depth_gap` warning at that place, so the marker sits on the hole
 and the row names the leg. A gap is never blocking: the owner's rule is that the planner says where
 it has no data and plans through it, and the crew decides whether to move a waypoint. The panel
-prints the gaps as one live region — `Route planning had insufficient data in WP03 along the course.`
+prints the gaps as one live region — `The plan had insufficient data in WP03 along the course.`
 — and names the sources the page itself knows are missing for the tested hour (wind and current
 series) under it. The line clears with the course, because the panel goes with it.
 
