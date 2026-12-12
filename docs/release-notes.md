@@ -28,6 +28,7 @@ listed below beside them.
 ## Fixes
 
 - The README's missing-legality paragraph says what the code does now (SCRUM-994).
+- The build appears once on screen, in the footer: the top bar names the page alone (SCRUM-1020).
 - **A boat's sail inventory is set on the boat card** (SCRUM-1011). The form carries a comma separated
   list after the dimensions, and both a new boat and an edit send it.
 - **A fresh store lists three boats, not six** (SCRUM-1012). A boat that took a crew's own table still

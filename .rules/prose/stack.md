@@ -348,9 +348,9 @@ and a 0.25° wave cell is not a sea state.
 ## The chart shell
 
 The page is one full-bleed MapLibre chart with the chrome floating over it (SCRUM-707): a top bar
-carrying the brand, the copied version badge, a location search, the weather overlay control, the
-model selector and the chart's own base and overlays; a time bar of forecast steps along the bottom;
-and a right-hand drawer holding the results — the schedule, its warnings and the exports.
+carrying the brand, a location search, the weather overlay control, the model selector and the
+chart's own base and overlays; a time bar of forecast steps along the bottom, with the build beside
+it; and a right-hand drawer holding the results — the schedule, its warnings and the exports.
 
 **The chart carries its own map controls** (SCRUM-735). A zoom group in wind-map's shape — `+`, the
 live level and `−` — sits on the chart's right edge above the credit, and a compass appears above it
@@ -695,20 +695,18 @@ hides a finding in this repository's own code — the suite and the pin are what
 The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds the tagged
 `feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
 `apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
-and the screen's stamp come from the same code the other app runs. `TopBar.tsx` puts the badge where the
-build stamp used to be, beside the title (SCRUM-772), and the stamp is the way into the dialog
-(SCRUM-657): the copied toolbar button is not mounted at all, so the report and the stamp cannot
-disagree about the build. Where
-`GET /api/feedback` answers `enabled: true` the stamp is a button whose accessible name carries the
-build and **Send feedback**, and the report travels with the page URL, the timezone, the browser and
-the viewport as `extra` breadcrumbs, the ones the copy does not gather itself. Where the endpoint is
-unconfigured the stamp stays the copyable badge, because a form that cannot send is worse than none.
+and the dialog's stamp come from the same code the other app runs. The badge is the dialog's alone
+(SCRUM-1020): the footer carries the build the page reports and the top bar names the page, so the
+version appears once on screen, and `App.tsx` gives the badge the same build the footer reads. The
+report travels with the page URL, the timezone, the browser and the viewport as `extra` breadcrumbs,
+the ones the copy does not gather itself. Where the endpoint is unconfigured the dialog is not
+offered: the link opens the copyable block instead, because a form that cannot send is worse than
+none.
 
 The top bar also carries a named **Feedback** link at its right end (SCRUM-863): a crew looking for
 the way to report something reads a word, not a build number. Where the endpoint can file, the link
 opens the same dialog; where it cannot, it opens a panel that says filing is unavailable here and
-offers the copyable block, with no form to send. Closing returns the focus to whichever control
-opened it.
+offers the copyable block, with no form to send. Closing returns the focus to the link.
 Where it can file, the same copy is offered once more inside the overlay, under the panel
 (SCRUM-817): the header stamp is behind the scrim by then, and the crew should not have to close the
 report they are writing to copy the build they are reporting on.

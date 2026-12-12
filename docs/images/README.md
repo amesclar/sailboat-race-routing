@@ -43,6 +43,6 @@ refuses, so a later round that cannot find one drops the picture and the caption
    set 7 November 2026 and 10:00, and scroll the body so the course list and the boat row are in
    view. Take picture 2.
 4. Press **Plan the route**. When the schedule appears, zoom out two steps and take picture 3. The
-   stamp in the top bar and in the footer must match `/health`.
+   footer's stamp must match `/health`, and the top bar carries no build (SCRUM-1020).
 5. Compress each file to a palette PNG (256 colours) and check that it stays under 400 KB. Replace
    this table's build stamp, commit and date with the ones the new capture carries.
