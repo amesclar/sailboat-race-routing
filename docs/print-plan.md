@@ -55,7 +55,9 @@ The tables still print: the refusal is about the image, not the plan.
 - **No print-resolution re-render.** The picture is the canvas at its own size, captured once.
 - **No server-side map.** The API's PDF stays tables; drawing and licensing tiles server-side is not
   part of this change.
-- **No page-size control.** The browser's print dialog owns paper size, margins and headers.
+- **No page-size control.** The sheet sets its own page (SCRUM-1048): an `@page` rule at the foot of
+  `index.css` names letter portrait and a 12 mm margin, so the plan looks the same on any printer.
+  The browser's print dialog still owns the headers.
 - **No vector chart export** and no change to the GPX or CSV.
 - **No new mark list on screen.** SCRUM-819 removed it; it returns here because a print is the one
   place it can be read without the map.
@@ -64,7 +66,10 @@ The tables still print: the refusal is about the image, not the plan.
 
 `apps/web/src/printing.test.ts` proves the sail-change rule, the constraint wording and the mark
 list, including a 20-mark course. `apps/web/src/PlanPrint.test.tsx` proves the copy's numbers, the
-picture and its overlays, the refusal for Esri, and the missing-picture case.
+picture and its overlays, the refusal for Esri, the missing-picture case, and that the widest table
+takes the page's width with no minimum. `scripts/tests/test_print_page.py` reads the stylesheet and
+holds the `@page` rule at its size and margin (SCRUM-1048), because a page size is not something the
+browser runner can measure.
 `apps/web/src/RunPage.test.tsx` proves the button prints once and the copy leaves the document when
 the dialog closes. `apps/web/src/chartSources.test.ts` holds the two unprintable rows. What only a
 person's eyes settle — whether the marks land on their marks, whether the page breaks fall between the
