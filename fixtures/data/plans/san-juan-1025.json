@@ -1,0 +1,32 @@
+{
+ "comment": "The plan SCRUM-1025's step needs: a course whose schedule changes sail at a mark (SCRUM-1075). Loaded with ./dev data load san-juan-1025-plan. The conditions are typed, so the plan is the same with or without the network.",
+ "name": "San Juan 6 marks — a sail change at a mark",
+ "event": {
+  "name": "Test data — San Juan, 7 November 2026",
+  "starts_on": "2026-11-07",
+  "time_zone": "America/Los_Angeles",
+  "legs": [
+   {"number": 1, "name": "San Juan Islands", "starts_at": "2026-11-07T19:00:00Z"}
+  ]
+ },
+ "boat": {"type": "J/120"},
+ "course": {
+  "kind": "verified",
+  "source_quote": "fixtures/data/courses/san-juan-6-marks.gpx",
+  "marks": [
+   {"name": "Start - Lydia Shoal", "latitude": 48.6012, "longitude": -122.7791, "rounding": "none", "position": 0},
+   {"name": "James Island", "latitude": 48.5126, "longitude": -122.7752, "rounding": "starboard", "position": 1},
+   {"name": "Kellett Ledge", "latitude": 48.4507, "longitude": -122.7863, "rounding": "starboard", "position": 2},
+   {"name": "Colville Island", "latitude": 48.4151, "longitude": -122.8218, "rounding": "port", "position": 3},
+   {"name": "Iceberg Point", "latitude": 48.4221, "longitude": -122.8943, "rounding": "port", "position": 4},
+   {"name": "Finish - Mosquito Pass", "latitude": 48.5783, "longitude": -123.1730, "rounding": "none", "position": 5}
+  ]
+ },
+ "request": {
+  "starts_at": "2026-11-07T19:00:00Z",
+  "conditions": {"wind_from_deg": 91, "wind_knots": 5.5, "current_set_deg": 14, "current_drift_knots": 0.58},
+  "step_seconds": 5,
+  "change_margin": 0.02,
+  "route": false
+ }
+}

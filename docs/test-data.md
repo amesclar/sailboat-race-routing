@@ -48,9 +48,15 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
 | `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
 
+| `san-juan-1025-plan` | A saved plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at Kellett Ledge, so the chart offers **Sail changes** | SCRUM-1075, SCRUM-1025 |
+
 To use the course: start the stack with `./dev up --recorded`, press **Import a GPX course** on the run
 page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
 start the plan on 7 November 2026 and plan.
+
+To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the event, the
+course and the saved plan on the running stack, and prints the name to open under **Saved plans**. Run it
+twice and the second run stops, because the plan is already there.
 
 The recordings live in `fixtures/weather/`, and their own manifest stays there because
 `RecordedSource` reads it. The depth charts live in `apps/api/app/data/depth/`.
@@ -65,4 +71,7 @@ The recordings live in `fixtures/weather/`, and their own manifest stays there b
    repository is the live one; the attachment is a snapshot, and the step says which set it is.
 
 Every new test case adds its data beside it. A case that needs state built by hand is the one that
-goes wrong in a round.
+goes wrong in a round. That is a rule now (SCRUM-1077): a ticket that adds or changes a screen, a plan,
+a course or a step either adds its set here or names the set that already gives the state, and the same
+set serves the automated test. The rule is in `AGENTS.md`, under quality gates, and the check that holds
+it runs in `./dev verify`.

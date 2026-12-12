@@ -1778,10 +1778,11 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 ## SCRUM-1025 — the sail-change chip sits off the line
 
 **Start:** the run page on 5173, with a plan whose schedule changes sail at a mark, so the chart's
-**Sail changes** box is offered at the top left. The plan is built from `san-juan-6-marks` in
-`fixtures/data` (SCRUM-1074): `./dev up --recorded`, **Import a GPX course** with
-`fixtures/data/courses/san-juan-6-marks.gpx`, a J/120, a start on 7 November 2026, then plan. Its legs
-turn from south to west to north-west, which is what makes the schedule change sail at a mark.
+**Sail changes** box is offered at the top left. The quickest way is `./dev data load
+san-juan-1025-plan` (SCRUM-1075): it makes the event, the course and the saved plan, and the plan
+changes sail at Kellett Ledge. Open it under **Saved plans** and turn **Sail changes** on. By hand, it
+is `./dev up --recorded`, **Import a GPX course** with `fixtures/data/courses/san-juan-6-marks.gpx`
+(SCRUM-1074), a J/120, a start on 7 November 2026, then plan.
 
 1. **The chip clears the line.** Turn **Sail changes** on: each chip sits above its point, and the
    track's line runs unbroken under it. ✅ / ❌

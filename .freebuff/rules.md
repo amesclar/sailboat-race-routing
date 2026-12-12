@@ -334,10 +334,9 @@ in the change that lifts the number to 80, which means a real browser suite for 
   boats through nginx on 8080 at `/api/v1/boats` and asserts the row is there. That covers the router,
   the SQLite write on the `api-data` volume and the `/api` proxy. The stack is torn down with `-v`, so
   the row never outlives the run.
-- **The gates run locally from SCRUM-627.** `./dev verify` runs `rules check`, `ruff check`,
-  `ruff format --check`, `mypy`, `pytest` with the coverage floor, ESLint, `tsc --noEmit` and `vitest`
-  with coverage — the same strings as `gates.yml` and `.rules/stack.md`. It is a convenience, not an
-  enforcement: branch protection still requires `rules check` alone.
+- **The gates run locally from SCRUM-627.** `./dev verify` runs the gates in `.rules/stack.md`, the
+  same strings as `gates.yml`, plus `./dev data check`. It is a convenience, not an enforcement:
+  branch protection still requires `rules check` alone.
 - **The copied tools are pinned and tested from SCRUM-650.** `.github/workflows/tools.yml` runs
   `python3 scripts/tools.py check`, which refetches every file `tools.lock` names and compares its
   sha256 with the copy, and the copied tool's own suite. SCRUM-700 added `tools tests` to the same
@@ -347,6 +346,14 @@ in the change that lifts the number to 80, which means a real browser suite for 
   advisory until the branch-protection rule lists them, so a red product gate does not block a merge
   on its own; the reviewer is currently the enforcement for those. Adding them to the required checks
   changes the repository's merge rules, so it waits for the owner's word.
+
+## Test data
+
+- **A ticket brings its data.** A ticket that adds or changes a screen, a plan, a course or a step adds
+  the set that state needs to `fixtures/data/manifest.json`, or names the set that gives it
+  (SCRUM-1077). The test reads the same set, never a copy.
+- **The check is a gate.** `./dev data check` runs in `./dev verify`: a listed file that went, or a
+  data file the manifest does not name, fails.
 
 <!-- .rules/local/release.md -->
 # Releases here
