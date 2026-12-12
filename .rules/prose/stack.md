@@ -620,7 +620,8 @@ exists to prevent.
 
 `./dev` is the entry point: `./dev api` and `./dev web` run on the host with reload, `./dev up` runs
 the same two in containers with the source mounted, and `./dev stack` builds and runs the
-production-shaped stack. `./dev deploy` builds this commit and deploys it to the development Cloud
+production-shaped stack. `./dev data` lists, checks and loads the test data in `fixtures/data`, and a
+load stops when the set is already on the stack (SCRUM-1073; `docs/test-data.md`). `./dev deploy` builds this commit and deploys it to the development Cloud
 Run service, taking the stamp from the checkout and refusing a tree whose tracked files differ from
 it, so a deploy cannot name a commit it is not building (SCRUM-774); `compose.dev.yaml` is loaded by name, never as `compose.override.yaml`, so
 neither `docker compose up` nor the CI smoke test changes because of it. The Vite dev server drops

@@ -105,6 +105,7 @@ usage: ./dev <command>
            (./dev checks --list names the sections)
   steps    put a section on a manual test ticket as a comment, and update it on a second run
            (./dev steps SCRUM-1050 SCRUM-892)
+  data     the test data in fixtures/data: list or check it, or load a set (./dev data load <id>)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
@@ -386,6 +387,7 @@ case "${1:-}" in
 	verify) verify ;;
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
 	steps) shift; exec python3 scripts/post_steps.py "$@" ;;
+	data) shift; exec python3 scripts/testdata.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
 	version) version_check ;;

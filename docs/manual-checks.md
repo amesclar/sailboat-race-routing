@@ -31,6 +31,10 @@ and the print opens with the block below, so the ticket starts with the setup it
 
 A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 SCRUM-892` posts that
 section, markers and all, to the round, and a second run updates that comment (SCRUM-1052).
+
+The data a step needs is in `fixtures/data`: `./dev data list` names every set, and `./dev data load
+<id>` puts one on the running stack, stopping if it is already there (SCRUM-1073,
+[test-data.md](test-data.md)).
 [manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
 
 ## Every test plan starts here
