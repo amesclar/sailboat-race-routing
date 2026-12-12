@@ -1640,6 +1640,25 @@ The header values, the single copy and the bundle route are covered by `apps/api
 and the stack smoke test in `.github/workflows/images.yml`; this section is the policy's effect on the
 map, which only a browser shows.
 
+## SCRUM-1021 — the zoom control clears the panels
+
+**Start:** the run page on 5173 at the owner's window, with a course on the chart and a plan, so the
+drawer can open.
+
+1. **Open the panels.** Press **Show panels**: the `+`/`−` group and the compass step left of the
+drawer's edge, both fully on screen, and the drawer covers neither. ✅ / ❌
+2. **They still work.** With the drawer open, press `+` and `−` twice each: the level between them
+   moves, and the chart zooms behind the drawer. ✅ / ❌
+3. **Narrow the window.** Drag the window to the narrowest width the planner accepts, the drawer
+   still open: the group stays clear of it. ✅ / ❌
+4. **Close the panels.** Press **Hide panels**: the group returns to the chart's right edge, where it
+   was before, and `+` still zooms. ✅ / ❌
+5. **No third overlap.** With the drawer open, the group covers neither the chart credit below it nor
+   the conditions readout above it. ✅ / ❌
+
+The eyes settle where the group sits; the drawer's width and the group's two offsets are covered by
+`apps/web/src/MapControls.test.tsx`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

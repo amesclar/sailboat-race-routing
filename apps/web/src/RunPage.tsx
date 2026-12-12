@@ -1267,6 +1267,7 @@ export function RunPage({
           selectedFinding={selectedFinding}
           onSelectFinding={setSelectedFinding}
           focus={placeFocus ?? focusPoint}
+          panelOpen={drawerOpen}
         />
         {/* The crew's own position, when the browser will say (SCRUM-739): a course still sets the
             first view, so the ask happens only on a page that opened with no course. */}

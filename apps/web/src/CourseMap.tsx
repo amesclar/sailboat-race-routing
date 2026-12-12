@@ -63,6 +63,7 @@ export function CourseMap({
   selectedFinding = null,
   onSelectFinding,
   focus = null,
+  panelOpen = false,
 }: CourseMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -368,6 +369,7 @@ export function CourseMap({
         onZoomIn={() => map.current?.zoomIn()}
         onZoomOut={() => map.current?.zoomOut()}
         onResetBearing={() => map.current?.resetNorthPitch()}
+        panelOpen={panelOpen}
       />
       <MapPicking picking={picking} />
       {editing !== null && course[editing] ? (

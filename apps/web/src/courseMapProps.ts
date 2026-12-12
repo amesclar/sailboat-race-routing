@@ -74,4 +74,8 @@ export type CourseMapProps = {
     token: number;
     label?: string;
     detail?: string;
-  } | null;};
+  } | null;
+  /** Whether the results drawer covers the chart's right edge, so the controls step clear of it
+   * (SCRUM-1021). */
+  panelOpen?: boolean;
+};
