@@ -241,6 +241,8 @@ def load(entry: Set, base: str = API, opener: Opener = urllib.request.urlopen) -
     if entry.kind == "conditions":
         command = entry.raw.get("load") or "CONDITIONS_RECORDINGS=fixtures/weather ./dev up"
         return f"{entry.id}: already served; start the stack with {command}"
+    if entry.raw.get("load"):
+        return f"{entry.id}: {entry.raw['load']}"
     return f"{entry.id}: {entry.kind} needs no load; its files are in {_show(entry.files[0].parent)}"
 
 

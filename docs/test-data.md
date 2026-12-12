@@ -50,6 +50,17 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 
 | `san-juan-1025-plan` | A saved plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at Kellett Ledge, so the chart offers **Sail changes** | SCRUM-1075, SCRUM-1025 |
 
+| `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
+| `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
+| `sf-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
+| `rtc-day1-course` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
+| `polar-sample` | The table the pseudonym importer accepts, for a section about a polar upload | SCRUM-1076 |
+| `polar-sample-broken` | A table the importer must refuse, with the reason it gives | SCRUM-1076 |
+
+The four courses and the two polar files already existed as the import's own fixtures, under
+`apps/web/src/fixtures/gpx` and `apps/api/app/data/polar`. The manifest points at them rather than
+copying them, so there is still one copy of each.
+
 To use the course: start the stack with `./dev up --recorded`, press **Import a GPX course** on the run
 page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
 start the plan on 7 November 2026 and plan.
