@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { MapControls } from "./MapControls";
 import { mapControlState } from "./mapCamera";
 
-function controls(overrides: Parameters<typeof mapControlState>[0] = { zoom: 11 }) {
+function controls(
+  overrides: Parameters<typeof mapControlState>[0] = { zoom: 11 },
+  panelOpen = false,
+) {
   const onZoomIn = vi.fn();
   const onZoomOut = vi.fn();
   const onResetBearing = vi.fn();
@@ -14,6 +17,7 @@ function controls(overrides: Parameters<typeof mapControlState>[0] = { zoom: 11 
       onZoomIn={onZoomIn}
       onZoomOut={onZoomOut}
       onResetBearing={onResetBearing}
+      panelOpen={panelOpen}
     />,
   );
   return { onZoomIn, onZoomOut, onResetBearing };
@@ -38,6 +42,22 @@ describe("the chart's zoom and compass controls (SCRUM-735)", () => {
     controls({ zoom: 22, minZoom: 2, maxZoom: 22 });
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeEnabled();
+  });
+
+  it("keeps to the chart's right edge while no panel is open (SCRUM-1021)", () => {
+    controls({ zoom: 11 });
+    expect(screen.getByTestId("map-controls").style.right).toBe("0.9rem");
+  });
+
+  it("steps clear of the panels at the narrowest window, and returns (SCRUM-1021)", () => {
+    controls({ zoom: 11 }, true);
+    // The drawer is `min(30rem, 46vw)` wide, which is 46vw at the narrowest window the planner
+    // allows, so the group is never under it.
+    // The browser normalises the sum's order, so the case holds it by its two parts.
+    const right = screen.getByTestId("map-controls").style.right;
+    expect(right).toContain("min(30rem, 46vw)");
+    expect(right).toContain("0.9rem");
+    expect(screen.getByRole("group", { name: "Map zoom" })).toBeInTheDocument();
   });
 
   it("has no compass while the chart is north-up", () => {
