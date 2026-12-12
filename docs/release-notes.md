@@ -6,13 +6,11 @@ The tag a release makes is named from the section that matches `VERSION`.
 
 ## 0.2.4
 
-Built from `develop` as `0.2.4-<sha>`. Not released yet: the release that tags it adds the date and the
-`Review:` line.
+Built from `develop` as `0.2.4-<sha>`. Released 2026-12-12 on `master` as `v0.2.4-<sha>`.
 
 This is the build for the manual test round after 0.2.3. It opens with twelve refactors that put each
 piece of code in one place, so the round tests the screens 0.2.3 shipped and shows any refactor that
-changed something it should not have. Nine fixes found by that round merged after the cut, and they are
-listed below beside them.
+changed something it should not have. The fixes found after the cut are listed below.
 
 ## Features
 
@@ -60,6 +58,8 @@ listed below beside them.
   carry them.
 - **A manual step can end with a warning** (SCRUM-1053). `./dev checks` prints `✅ / ❌ / ⚠️` after every
   criterion, and `⚠️` says the step held but something needs a follow-up.
+
+Review: 2026-12-12 — follow-ups SCRUM-1054, SCRUM-1055, SCRUM-1056
 
 ## 0.2.3
 
