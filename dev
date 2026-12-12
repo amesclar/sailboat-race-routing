@@ -8,6 +8,7 @@
 #   ./dev verify   every gate CI runs, with the same command strings
 #   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
 #   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
+#   ./dev add-startup put the start block on the round ticket once, for every section to share
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
@@ -105,6 +106,8 @@ usage: ./dev <command>
            (./dev checks --list names the sections)
   steps    put a section on a manual test ticket as a comment, and update it on a second run
            (./dev steps SCRUM-1050 SCRUM-892)
+  add-startup put the start block on the round ticket once, for every section to share
+           (./dev add-startup SCRUM-1050)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
@@ -386,6 +389,7 @@ case "${1:-}" in
 	verify) verify ;;
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
 	steps) shift; exec python3 scripts/post_steps.py "$@" ;;
+	add-startup) shift; exec python3 scripts/post_steps.py --startup "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
 	version) version_check ;;

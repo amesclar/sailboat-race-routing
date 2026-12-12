@@ -33,6 +33,9 @@ A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 SCRUM-8
 section, markers and all, to the round, and a second run updates that comment (SCRUM-1052).
 [manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
 
+The start block goes on the round one time, with `./dev add-startup SCRUM-1050`, so a round with
+thirty sections does not carry the same setup thirty times (SCRUM-1070).
+
 ## Every test plan starts here
 
 `./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy

@@ -11,6 +11,15 @@ The first key is the round ticket that receives the comment. The second is a sec
 `docs/manual-checks.md`, usually a ticket key; a heading that names several tickets is found by any
 part of its text, the same rule `./dev checks` uses.
 
+The start block — `## Every test plan starts here` — goes on the round ticket once, and only when a
+person asks for it (SCRUM-1070):
+
+    python scripts/post_steps.py --startup SCRUM-1050
+    SCRUM-1050 start block added
+
+One key and no section: the block is the same for every section, so a round carries it once rather
+than once per tested ticket. Its comment opens with `Start block — SCRUM-1050`.
+
 The comment opens with `Test plan — SCRUM-892`. A second run finds that line and updates the comment
 rather than adding a second copy, so a round carries one comment per section. The note carries no
 `[agent]` marker: the tester's own account posts it, so it is that person's note.
@@ -35,7 +44,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import manual_checks  # noqa: E402 - the section reader sits beside this script
 
 PAGE = manual_checks.PAGE
-USAGE = "usage: python scripts/post_steps.py SCRUM-<round> SCRUM-<tested>"
+USAGE = (
+    "usage: python scripts/post_steps.py SCRUM-<round> SCRUM-<tested>\n"
+    "       python scripts/post_steps.py --startup SCRUM-<round>"
+)
 VARIABLES = ("JIRA_DOMAIN", "JIRA_EMAIL", "JIRA_API_TOKEN")
 KEY = re.compile(r"^SCRUM-\d+$")
 HEADING = re.compile(r"^(?P<hashes>#{1,6}) (?P<text>.*)$")
@@ -61,9 +73,24 @@ def keys(argv: list[str]) -> tuple[str, str]:
     return first, second
 
 
+def setup_key(argv: list[str]) -> str:
+    """Return the round key the start block goes on, or refuse; the block needs no section."""
+    if len(argv) != 1:
+        raise Refused(USAGE)
+    key = argv[0].upper()
+    if not KEY.match(key):
+        raise Refused(f"'{key}' is not a ticket key. {USAGE}")
+    return key
+
+
 def marker(tested: str) -> str:
     """Return the line the comment opens with, so a second run finds it again."""
     return f"Test plan — {tested}"
+
+
+def setup_marker(round_key: str) -> str:
+    """Return the line the start block's comment opens with, so a second run finds it again."""
+    return f"Start block — {round_key}"
 
 
 def inline(text: str) -> list[dict]:
@@ -161,18 +188,25 @@ def blocks(markdown: str) -> list[dict]:
 
 
 def comment(tested: str, page: Path = PAGE) -> dict:
-    """Return the comment body: the marker line, then the start block and the section's steps."""
+    """Return the comment body: the marker line, then the section's steps."""
     found = manual_checks.sections(page.read_text(encoding="utf-8"))
     try:
         picked = manual_checks.select(found, [tested])
     except LookupError as error:
         raise Refused(str(error)) from error
-    sections = [manual_checks.render(section) for section in picked]
-    start = next((section for section in found if section.title.startswith(manual_checks.PREAMBLE)), None)
-    if start is not None and start not in picked:
-        sections.insert(0, manual_checks.render_plain(start))
     content = [{"type": "heading", "attrs": {"level": 2}, "content": inline(marker(tested))}]
-    content.extend(blocks("\n\n".join(sections)))
+    content.extend(blocks("\n\n".join(manual_checks.render(section) for section in picked)))
+    return {"type": "doc", "version": 1, "content": content}
+
+
+def setup_comment(round_key: str, page: Path = PAGE) -> dict:
+    """Return the start block as one comment: markers off, since setup is not a criterion."""
+    found = manual_checks.sections(page.read_text(encoding="utf-8"))
+    start = next((section for section in found if section.title.startswith(manual_checks.PREAMBLE)), None)
+    if start is None:
+        raise Refused(f"the page has no section that starts '{manual_checks.PREAMBLE}'")
+    content = [{"type": "heading", "attrs": {"level": 2}, "content": inline(setup_marker(round_key))}]
+    content.extend(blocks(manual_checks.render_plain(start)))
     return {"type": "doc", "version": 1, "content": content}
 
 
@@ -228,22 +262,28 @@ def main(argv: list[str] | None = None, page: Path = PAGE, env: dict | None = No
     argv = list(sys.argv[1:] if argv is None else argv)
     env = dict(os.environ if env is None else env)
     try:
-        round_key, tested = keys(argv)
+        if argv[:1] == ["--startup"]:
+            round_key = setup_key(argv[1:])
+            line, body = setup_marker(round_key), setup_comment(round_key, page)
+            added, updated = f"{round_key} start block added", f"{round_key} start block updated"
+        else:
+            round_key, tested = keys(argv)
+            line, body = marker(tested), comment(tested, page)
+            added, updated = f"{tested} test steps added", f"{tested} test steps updated"
         missing = [name for name in VARIABLES if not env.get(name)]
         if missing:
             raise Refused(
                 "set " + ", ".join(missing) + " first; scripts/jira-attach.sh says where each value lives"
             )
-        body = comment(tested, page)
         base = f"{site(env['JIRA_DOMAIN'])}/rest/api/3/issue/{round_key}"
         answer = send("GET", f"{base}/comment?maxResults=100", None, env)
-        found = identify(answer, marker(tested))
+        found = identify(answer, line)
         if found is None:
             send("POST", f"{base}/comment", {"body": body}, env)
-            said = f"{tested} test steps added"
+            said = added
         else:
             send("PUT", f"{base}/comment/{found}", {"body": body}, env)
-            said = f"{tested} test steps updated"
+            said = updated
     except Refused as error:
         print(str(error), file=sys.stderr)
         return 2

@@ -1,8 +1,8 @@
 """The helper that puts a section on the round ticket (SCRUM-1052).
 
 The comment is the tester's worksheet, so the tests hold the places it must keep: the marker line a
-second run finds, one node per step, the start block unmarked, and code blocks that stay code. No test
-reaches Jira: the request is one function, and each case passes its own.
+second run finds, one node per step, the start block on its own comment and unmarked, and code blocks
+that stay code. No test reaches Jira: the request is one function, and each case passes its own.
 """
 
 from __future__ import annotations
@@ -78,6 +78,36 @@ class TheKeys(unittest.TestCase):
         self.assertIn("'892' is not a ticket key", str(caught.exception))
 
 
+class TheStartBlock(unittest.TestCase):
+    """The block that is setup, not a criterion, and goes on the round once (SCRUM-1070)."""
+
+    def setUp(self) -> None:
+        self.page = temp_page(PAGE)
+        self.addCleanup(self.page.unlink)
+
+    def test_one_key_names_the_round_and_no_section(self) -> None:
+        self.assertEqual(post_steps.setup_key(["scrum-1050"]), "SCRUM-1050")
+
+    def test_a_second_key_is_refused(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.setup_key(["SCRUM-1050", "SCRUM-900"])
+        self.assertIn("usage:", str(caught.exception))
+
+    def test_a_word_that_is_not_a_key_is_refused(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.setup_key(["1050"])
+        self.assertIn("'1050' is not a ticket key", str(caught.exception))
+
+    def test_it_opens_with_its_own_marker(self) -> None:
+        body = post_steps.setup_comment("SCRUM-1050", self.page)
+        self.assertEqual(text_of(body["content"][0]), "Start block — SCRUM-1050")
+
+    def test_it_carries_the_block_with_no_marker(self) -> None:
+        said = text_of(post_steps.setup_comment("SCRUM-1050", self.page))
+        self.assertIn("git switch develop", said)
+        self.assertNotIn("✅", said)
+
+
 class TheComment(unittest.TestCase):
     def setUp(self) -> None:
         self.page = temp_page(PAGE)
@@ -89,10 +119,10 @@ class TheComment(unittest.TestCase):
         self.assertEqual(first["type"], "heading")
         self.assertEqual(text_of(first), "Test plan — SCRUM-900")
 
-    def test_the_start_block_carries_no_marker(self) -> None:
-        start = next(node for node in self.body["content"] if "git switch develop" in text_of(node))
-        self.assertEqual(start["type"], "codeBlock")
-        self.assertNotIn("✅", text_of(start))
+    def test_the_steps_comment_carries_no_start_block(self) -> None:
+        # A round ticket holds the block once, not once per section (SCRUM-1070).
+        self.assertNotIn("git switch develop", text_of(self.body))
+        self.assertNotIn("Every test plan starts here", text_of(self.body))
 
     def test_every_criterion_carries_the_three_markers(self) -> None:
         said = text_of(self.body)
@@ -207,6 +237,30 @@ class TheRun(unittest.TestCase):
         code, _, err = self.run_it(self.send({}), argv=["SCRUM-1050"])
         self.assertEqual(code, 2)
         self.assertIn("usage:", err)
+
+    def test_the_startup_flag_adds_the_block_to_the_round(self) -> None:
+        code, out, _ = self.run_it(self.send({"comments": []}), argv=["--startup", "SCRUM-1050"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-1050 start block added")
+        method, url, payload = self.calls[-1]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/rest/api/3/issue/SCRUM-1050/comment"))
+        self.assertEqual(text_of(payload["body"]["content"][0]), "Start block — SCRUM-1050")
+
+    def test_a_second_startup_run_updates_its_own_comment(self) -> None:
+        answer = {
+            "comments": [
+                {
+                    "id": "9",
+                    "body": {"content": [{"type": "heading", "content": [{"text": "Start block — SCRUM-1050"}]}]},
+                }
+            ]
+        }
+        code, out, _ = self.run_it(self.send(answer), argv=["--startup", "SCRUM-1050"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-1050 start block updated")
+        self.assertEqual(self.calls[1][0], "PUT")
+        self.assertTrue(self.calls[1][1].endswith("/comment/9"))
 
 
 class TheSite(unittest.TestCase):
