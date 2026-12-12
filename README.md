@@ -258,6 +258,19 @@ measured baseline rounded down, because `MapCanvas` cannot be exercised in jsdom
 gate needs a real browser suite and the 80 the upstream manifest asks for. The audits and the image
 builds need the network and stay in CI.
 
+**The browser suite** (SCRUM-1060) covers what jsdom cannot: the WebGL chart, a pointer pick, layout
+at a window size, print and a downloaded file. It runs in Chromium only for now. `./dev e2e` starts
+the API on 8000 and Vite on 5173 itself, then runs `apps/web/e2e` with Playwright:
+
+```sh
+npm --prefix apps/web run e2e:install   # once per machine
+./dev e2e                              # or: npm --prefix apps/web run e2e
+```
+
+A failed spec keeps its trace under `apps/web/test-results/`, and `npx playwright show-trace` opens
+it. The suite is not a gate yet: it becomes an advisory CI job in the phase that adds it, and a
+required check only after ten green runs (SCRUM-1059).
+
 `Images` (`.github/workflows/images.yml`) builds every image shape on every pull request — the API,
 the bundle behind nginx and the deploy target — so a broken Dockerfile or base tag fails in CI
 rather than on someone's laptop. A second job boots that stack on the runner and checks `/health` on
