@@ -116,21 +116,18 @@ export default function App() {
       mounted = false;
     };
   }, []);
-  // The stamp is the way into the dialog (SCRUM-657), so closing puts the focus back on it. The
+  // A stamp is the way into the dialog (SCRUM-657) — the bar's Feedback link (SCRUM-863), now that
+  // the bar carries no version of its own (SCRUM-1020) — so closing puts the focus back on it. The
   // effect runs after the children's, because the planning modal focuses its first control on every
   // render it sees; focusing in the click handler would lose to it.
-  const stamp = useRef<HTMLButtonElement | null>(null);
-  // The top bar's own Feedback link (SCRUM-863), for the crew that never thinks to press a version
-  // stamp. Closing the pane returns the focus to whichever control opened it.
   const feedbackLink = useRef<HTMLButtonElement | null>(null);
-  const [feedbackFrom, setFeedbackFrom] = useState<"stamp" | "link">("link");
   const feedbackWasOpen = useRef(false);
   useEffect(() => {
     if (feedbackWasOpen.current && !feedbackOpen) {
-      (feedbackFrom === "stamp" ? stamp.current : feedbackLink.current)?.focus();
+      feedbackLink.current?.focus();
     }
     feedbackWasOpen.current = feedbackOpen;
-  }, [feedbackOpen, feedbackFrom]);
+  }, [feedbackOpen]);
 
   const choose = (next: Settings) => {
     setSettings(next);
@@ -169,11 +166,9 @@ export default function App() {
       token: (previous?.token ?? 0) + 1,
     }));
 
-  // Either way in resets the answer and remembers where the press came from, so closing returns
-  // the focus there (SCRUM-657, SCRUM-863).
-  const openFeedback = (from: "stamp" | "link") => {
+  // Opening resets the answer, so a second report starts at the form (SCRUM-657).
+  const openFeedback = () => {
     setFeedbackFiled(false);
-    setFeedbackFrom(from);
     setFeedbackOpen(true);
   };
 
@@ -188,8 +183,8 @@ export default function App() {
     );
   }
 
-  // One class for both shapes of the stamp: the trigger and the copyable badge look the same, and
-  // a build that cannot name its commit is drawn as a warning in either (SCRUM-713).
+  // One class for the dialog's copyable badge: a build that cannot name its commit is drawn as a
+  // warning (SCRUM-713).
   const stampClass = `cursor-pointer rounded-[0.4rem] border bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] ${
     unnamedBuild(build)
       ? "border-warn-edge text-warn-ink"
@@ -207,12 +202,8 @@ export default function App() {
   return (
     <div className="fixed inset-0 flex flex-col bg-sea print:static print:block print:h-auto print:overflow-visible print:bg-white">
       <TopBar
-        build={build}
-        stampClass={stampClass}
-        feedbackEnabled={feedbackEnabled}
         feedbackOpen={feedbackOpen}
         onFeedback={openFeedback}
-        stampRef={stamp}
         feedbackLinkRef={feedbackLink}
         onPickPlace={pickPlace}
         googleEnabled={googleEnabled}

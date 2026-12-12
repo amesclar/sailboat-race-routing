@@ -1,5 +1,6 @@
-// The top bar: the build stamp, the place search, the chart's controls and the two dialogs' ways
-// in. It takes its values and callbacks as props and holds no state of its own (SCRUM-1002).
+// The top bar: the place search, the chart's controls and the two dialogs' ways in. It takes its
+// values and callbacks as props and holds no state of its own (SCRUM-1002). The build is the
+// footer's (SCRUM-1020): the bar names the page, not the build, so the version appears once.
 
 import type { RefObject } from "react";
 
@@ -12,8 +13,6 @@ import {
 import { FeedbackIcon, GearIcon } from "./FeedbackPanes";
 import type { PlaceLookup } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
-import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
-import { buildTitle } from "./version";
 import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLayer";
 
 /**
@@ -24,12 +23,8 @@ const MODEL_NOT_WIRED =
   "The bar's weather layer is the one switch for the chart; a plan's model is chosen on the Start card";
 
 export function TopBar({
-  build,
-  stampClass,
-  feedbackEnabled,
   feedbackOpen,
   onFeedback,
-  stampRef,
   feedbackLinkRef,
   onPickPlace,
   googleEnabled,
@@ -46,12 +41,8 @@ export function TopBar({
   onOpenSettings,
   settingsOpen,
 }: {
-  build: string;
-  stampClass: string;
-  feedbackEnabled: boolean;
   feedbackOpen: boolean;
-  onFeedback: (from: "stamp" | "link") => void;
-  stampRef: RefObject<HTMLButtonElement | null>;
+  onFeedback: () => void;
   feedbackLinkRef: RefObject<HTMLButtonElement | null>;
   onPickPlace: (place: PlaceLookup) => void;
   googleEnabled: boolean;
@@ -74,29 +65,6 @@ export function TopBar({
       <h1 className="m-0 text-base font-bold tracking-[-0.01em] whitespace-nowrap">
         Sailboat race routing
       </h1>
-      {/* The stamp sits beside the title (SCRUM-772): it names the build the crew is testing, so it
-          reads as part of the heading rather than at the far end of the bar. It is also the way into
-          the feedback dialog (SCRUM-657) where the endpoint can file; where it cannot, it keeps its
-          other job — copying the version report — rather than opening a form that cannot send. */}
-      {feedbackEnabled ? (
-        <button
-          type="button"
-          ref={stampRef}
-          className={stampClass}
-          aria-haspopup="dialog"
-          aria-expanded={feedbackOpen}
-          aria-label={`${build} Send feedback`}
-          title="Send feedback: the report carries this build"
-          data-testid="feedback-trigger"
-          onClick={() => onFeedback("stamp")}
-        >
-          v{build}
-        </button>
-      ) : (
-        <span data-testid="build-stamp" title={buildTitle(build)}>
-          <VersionBadge appName="Sailboat race routing" version={build} className={stampClass} />
-        </span>
-      )}
       {/* Any place, looked up by name as the crew types (SCRUM-954). A picked place is what the
           chart flies to; nothing is stored, and the bar keeps no library of its own. */}
       <PlaceSearch onPick={onPickPlace} />
@@ -215,7 +183,7 @@ export function TopBar({
           aria-expanded={feedbackOpen}
           title="Send feedback: the report carries this build"
           data-testid="feedback-link"
-          onClick={() => onFeedback("link")}
+          onClick={onFeedback}
         >
           <FeedbackIcon />
         </button>

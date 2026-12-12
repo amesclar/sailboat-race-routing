@@ -110,9 +110,10 @@ describe("App", () => {
     render(<App />);
     await openPlanning();
 
-    // The stamp keeps its other job (SCRUM-650), and the bar carries a word for the way in
-    // (SCRUM-863): the reporter who filed against 0.1.0 had no visible control at all.
-    expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION);
+    // The bar carries a word for the way in (SCRUM-863), and the version is the footer's alone
+    // (SCRUM-1020): the reporter files from the link, and the bar names no build.
+    expect(within(screen.getByRole("banner")).queryByTestId("app-version")).toBeNull();
+    expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`);
     const link = within(screen.getByRole("banner")).getByRole("button", { name: /^feedback$/i });
     expect(link).toHaveAttribute("aria-haspopup", "dialog");
     expect(link).toHaveAttribute("aria-expanded", "false");
@@ -170,16 +171,11 @@ describe("App", () => {
     render(<App />);
     await openPlanning();
 
-    // The stamp is the trigger (SCRUM-657): one control, and its accessible name carries the build
-    // the report will name.
-    const trigger = await screen.findByRole("button", { name: /send feedback/i });
-    expect(trigger).toHaveAccessibleName(`${APP_VERSION} Send feedback`);
-    expect(trigger).toHaveTextContent(`v${APP_VERSION}`);
+    // The link is the trigger (SCRUM-863): one control, and the report names the build the footer
+    // carries (SCRUM-1020).
+    const trigger = await screen.findByTestId("feedback-link");
+    expect(trigger).toHaveAccessibleName("Feedback");
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-    // The stamp is the title's neighbour in the bar (SCRUM-772).
-    expect(
-      screen.getByRole("heading", { name: /sailboat race routing/i }).nextElementSibling,
-    ).toBe(trigger);
     fireEvent.click(trigger);
     const dialog = screen.getByTestId("feedback-dialog");
     expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
@@ -216,10 +212,10 @@ describe("App", () => {
     // Closing puts the focus back on the stamp, so a keyboard reader is where they left off.
     fireEvent.click(within(filed).getByRole("button", { name: /^close$/i }));
     expect(screen.queryByTestId("feedback-filed")).toBeNull();
-    expect(screen.getByTestId("feedback-trigger")).toHaveFocus();
+    expect(screen.getByTestId("feedback-link")).toHaveFocus();
 
     // The next open starts at the form again, not at the acknowledgement.
-    fireEvent.click(screen.getByTestId("feedback-trigger"));
+    fireEvent.click(screen.getByTestId("feedback-link"));
     expect(screen.getByTestId("feedback-dialog")).toBeTruthy();
   });
 
@@ -243,7 +239,7 @@ describe("App", () => {
     );
     render(<App />);
     await openPlanning();
-    fireEvent.click(await screen.findByRole("button", { name: /send feedback/i }));
+    fireEvent.click(await screen.findByTestId("feedback-link"));
     const dialog = screen.getByTestId("feedback-dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: /subject/i }), {
       target: { value: "Waves are blank" },
@@ -256,29 +252,7 @@ describe("App", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("feedback-filed")).toBeNull();
-    expect(screen.getByTestId("feedback-trigger")).toHaveFocus();
-  });
-
-  it("copies the version report from the badge", async () => {
-    const written: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: async (text: string) => {
-          written.push(text);
-        },
-      },
-    });
-    render(<App />);
-    await openPlanning();
-
-    fireEvent.click(screen.getByTestId("app-version"));
-
-    expect(await screen.findByTestId("version-copy-status")).toHaveTextContent(
-      /copied to clipboard/i,
-    );
-    expect(written[0]).toContain(`Sailboat race routing v${APP_VERSION}`);
-    expect(written[0]).toContain("Timezone:");
+    expect(screen.getByTestId("feedback-link")).toHaveFocus();
   });
 
   it("copies the version and the page's details from the footer (SCRUM-680)", async () => {
@@ -338,8 +312,8 @@ describe("App", () => {
     render(<App />);
     await openPlanning();
 
-    // With feedback enabled the header stamp is the trigger, so the bar carries no copy of its own.
-    const trigger = await screen.findByTestId("feedback-trigger");
+    // The bar has no version now (SCRUM-1020), so the link is the one way in.
+    const trigger = await screen.findByTestId("feedback-link");
     expect(screen.queryByTestId("app-version")).toBeNull();
     fireEvent.click(trigger);
 
@@ -360,12 +334,18 @@ describe("App", () => {
     expect(screen.queryByTestId("app-version")).toBeNull();
   });
 
-  it("prints the build stamp beside the health link", async () => {
+  it("shows the version once, in the footer (SCRUM-1020)", async () => {
     render(<App />);
     await openPlanning();
 
-    expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION);
+    // The bar names the page; the build is the footer's, so a crew reads one version on screen.
+    expect(within(screen.getByRole("banner")).queryByTestId("app-version")).toBeNull();
+    expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
+    const stamped = [...document.querySelectorAll("body *")].filter(
+      (element) => element.children.length === 0 && element.textContent === `v${APP_VERSION}`,
+    );
+    expect(stamped).toHaveLength(1);
   });
 
   it("prints the stamp the running API reports, not only the baked one", async () => {
@@ -379,7 +359,7 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() =>
-      expect(screen.getByTestId("app-version")).toHaveTextContent("0.0.0-feed123"),
+      expect(screen.getByTestId("copy-version")).toHaveTextContent("v0.0.0-feed123"),
     );
   });
 
@@ -393,7 +373,7 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() =>
-      expect(screen.getByTestId("app-version")).toHaveTextContent(APP_VERSION),
+      expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`),
     );
   });
 
@@ -449,16 +429,13 @@ describe("App", () => {
     expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
   });
 
-  it("puts the stamp, the inert weather controls and the panels toggle in the top bar", async () => {
+  it("puts the inert weather controls and the panels toggle in the top bar", async () => {
     render(<App />);
     await openPlanning();
 
     const bar = screen.getByRole("banner");
-    const heading = within(bar).getByRole("heading", { name: /sailboat race routing/i });
-    const stamp = within(bar).getByTestId("app-version");
-    expect(stamp).toHaveTextContent(APP_VERSION);
-    // Beside the title, not at the far end of the bar (SCRUM-772).
-    expect(heading.nextElementSibling).toContainElement(stamp);
+    // The bar carries no stamp (SCRUM-1020): the footer is where the build is read.
+    expect(within(bar).queryByTestId("app-version")).toBeNull();
     // The place search works over the saved library (SCRUM-737), and its title names no ticket
     // that is done: a control that does something carries no "not wired" note.
     const search = within(bar).getByLabelText(/location search/i);
