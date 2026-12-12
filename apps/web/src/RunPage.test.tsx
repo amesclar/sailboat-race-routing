@@ -806,6 +806,20 @@ describe("RunPage", () => {
     );
   });
 
+  it("keeps the GPX note with the Import control, and the hint to the click (SCRUM-1016)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await screen.findByLabelText("Import a GPX course");
+
+    // The line under the list names the click and nothing else.
+    expect(screen.getByTestId("mark-hint")).toHaveTextContent(/^Click the water to add a mark\.$/);
+    // The note about the file sits in the row that chooses it.
+    const note = screen.getByTestId("gpx-note");
+    expect(note).toHaveTextContent("read in this browser and is never uploaded");
+    expect(note.parentElement).toContainElement(screen.getByLabelText("Import a GPX course"));
+  });
+
   it("offers the printable plan only once a plan exists", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
