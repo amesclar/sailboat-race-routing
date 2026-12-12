@@ -1502,7 +1502,9 @@ are on the chart; open **Route planning** on a desktop window.
   afterwards: the fit was a starting view, not a lock, and the marks still answer drags. ✅ / ❌
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
-  dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
+  dialog and the configured pair rather than typed by anyone (SCRUM-854). The viewport line reads
+  `<width>x<height> @<ratio>, screen <width>x<height>` for the window, its pixels per CSS pixel and
+  the screen it sat on, so a report alone says what display it came from (SCRUM-1047). `[agent]` only on agent
   writes, and the estimate, are still a person's to confirm. A subject of about 90 characters is
   fully visible while it is typed and arrives as the issue's summary: the field and the endpoint
   both stop at 100 (SCRUM-865). ✅ / ❌

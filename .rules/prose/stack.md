@@ -699,7 +699,9 @@ and the dialog's stamp come from the same code the other app runs. The badge is 
 (SCRUM-1020): the footer carries the build the page reports and the top bar names the page, so the
 version appears once on screen, and `App.tsx` gives the badge the same build the footer reads. The
 report travels with the page URL, the timezone, the browser and the viewport as `extra` breadcrumbs,
-the ones the copy does not gather itself. Where the endpoint is unconfigured the dialog is not
+the ones the copy does not gather itself; the viewport states the window's size in CSS pixels, its
+pixel ratio and the screen it sat on — `1491x1012 @1.25, screen 1920x1080` — because a display fault
+cannot be reproduced from a size alone (SCRUM-1047). Where the endpoint is unconfigured the dialog is not
 offered: the link opens the copyable block instead, because a form that cannot send is worse than
 none.
 
