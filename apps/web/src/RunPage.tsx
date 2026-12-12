@@ -1447,9 +1447,13 @@ export function RunPage({
           (SCRUM-975). */}
       <div className="flex flex-wrap items-center gap-3">
         <GpxImport disabled={busy} onImport={offerImport} />
+        {/* The note about the file sits with the control that chooses it (SCRUM-1016). */}
+        <span className="max-w-[60ch] text-sm text-muted" data-testid="gpx-note">
+          A GPX file is read in this browser and is never uploaded.
+        </span>
       </div>
-      <p className="m-0 max-w-[70ch] text-sm text-muted">
-        Click the water to add a mark. A GPX file is read in this browser and is never uploaded.
+      <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="mark-hint">
+        Click the water to add a mark.
       </p>
 
       {pendingGpx === null ? null : (
