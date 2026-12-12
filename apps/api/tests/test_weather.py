@@ -17,7 +17,7 @@ from weather_core.client import WeatherClient
 from weather_core.models.marine import CurrentSample as CoreCurrentSample
 from weather_core.providers.open_meteo import QuotaExceededError
 
-from app import currents, weather
+from app import currents, weather, weather_parse, weather_service
 from app.config import Settings
 from app.main import create_app
 from app.weather import (
@@ -207,7 +207,7 @@ def test_the_current_parser_is_an_adapter_over_the_shared_one(
         calls.append((payload, station))
         return (core,)
 
-    monkeypatch.setattr(weather, "core_parse_currents", shared)
+    monkeypatch.setattr(weather_parse, "core_parse_currents", shared)
     payload: object = {"current_predictions": {"cp": []}}
     samples = weather.parse_currents(payload, CURRENT_STATIONS[0])
     assert calls == [(payload, CURRENT_STATIONS[0].id)]
@@ -562,7 +562,7 @@ def test_no_wind_source_answering_is_refused_with_every_reason() -> None:
 def test_one_station_closer_than_the_radius_is_used_with_a_warning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(weather, "STATION_RADIUS_NM", 3.0)
+    monkeypatch.setattr(weather_service, "STATION_RADIUS_NM", 3.0)
     # Deception Pass is the only station within 3 nm of its own narrows.
     report = _service().report(48.40619, -122.64312, START, END)
     assert len(report.current.stations) == 1
@@ -669,14 +669,14 @@ def test_no_current_station_answering_is_refused() -> None:
 
 
 def test_a_distant_tide_station_is_used_with_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(weather, "TIDE_RADIUS_NM", 1.0)
+    monkeypatch.setattr(weather_parse, "TIDE_RADIUS_NM", 1.0)
     report = _service().report(48.53, -122.95, START, END)
     assert report.tide is not None
     assert any("treat the height" in warning for warning in report.warnings)
 
 
 def test_with_no_tide_station_there_is_no_tide(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(weather, "TIDE_STATIONS", ())
+    monkeypatch.setattr(weather_parse, "TIDE_STATIONS", ())
     report = _service().report(48.53, -122.95, START, END)
     assert report.tide is None
 
