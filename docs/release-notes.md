@@ -4,6 +4,30 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.4
+
+Built from `develop` as `0.2.4-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.3. It carries no new behaviour: twelve refactors
+that put each piece of code in one place, so the round tests the screens 0.2.3 shipped and shows any
+refactor that changed something it should not have.
+
+## Features
+
+- **Nothing new on screen.** The plan, the chart, the boat card and the files read as they did in 0.2.3.
+  What changed is underneath: one distance formula in `app/geo.py` (SCRUM-991), one API module per
+  resource (SCRUM-993, SCRUM-999), one module per job in weather and routing (SCRUM-996), the route
+  check split into its geometry and its check (SCRUM-1004), the run page split into its request, forms
+  and drawer (SCRUM-997), the course map split into builders, layers, mount and effects (SCRUM-992),
+  the app shell split from the feedback panes (SCRUM-1002), the intake panel's prompt and row mapping
+  apart (SCRUM-1001), and the shared request helper in the polar view (SCRUM-1000).
+- **Security headers on every response** (SCRUM-998), not only on the page's.
+
+## Fixes
+
+- The README's missing-legality paragraph says what the code does now (SCRUM-994).
+
 ## 0.2.3
 
 Built from `develop` as `0.2.3-<sha>`. Not released yet: the release that tags it adds the date and the
