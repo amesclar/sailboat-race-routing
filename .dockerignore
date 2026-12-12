@@ -1,0 +1,31 @@
+# The build context is the source, not the environment somebody ran it in.
+#
+# The API image is built from the repository root from SCRUM-606, because its deploy stage also
+# builds the web bundle; the web image keeps its own context and its own .dockerignore.
+.git/
+.github/
+.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+**/node_modules
+**/node_modules/
+**/dist/
+**/coverage/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.tsbuildinfo
+**/.coverage
+**/.coverage.*
+**/htmlcov/
+**/coverage.xml
+
+# Local configuration: secrets and a developer's own settings. A build reads none of it.
+.env
+.env.*
+
+# Docker's own files never need to be in the context.
+Dockerfile
+.dockerignore

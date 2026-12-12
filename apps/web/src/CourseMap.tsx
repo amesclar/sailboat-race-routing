@@ -1,0 +1,413 @@
+// The working map: the chart under it, the drawn track as a line, one draggable marker per mark, and
+// a click on the water to append a mark. The interaction is the point of the ticket: jsdom has no
+// WebGL, so click, drag and delete are checked by a person in a browser, while the editor beside it
+// performs the same three edits from numbers, and those *are* tested.
+
+import maplibregl from "maplibre-gl";
+import type { StyleSpecification } from "maplibre-gl";
+import { useEffect, useMemo, useRef, useState } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import {
+  DEFAULT_CHART,
+  DEFAULT_OVERLAYS,
+  chartCredits,
+  chartStyle,
+} from "./chartSources";
+import { ChartTilesNotice } from "./ChartTilesNotice";
+import { MapControls } from "./MapControls";
+import { MapToggles } from "./MapToggles";
+import { ChartCredit, MapMoving, MapPicking } from "./MapNotices";
+import { MarkModalHost } from "./MarkModalHost";
+import { mapControlState } from "./mapCamera";
+import { trace } from "./mapTrace";
+import type { CourseFitter } from "./mapView";
+import { mountCourseMap, requestGoogleTile, watchChartResize } from "./courseMount";
+import { placeMarkerElement } from "./courseMarkDom";
+import {
+  useBoatMarker,
+  useCourseMarkers,
+  useFindingMarkers,
+  useGlyphMarkers,
+  useSailMarkers,
+} from "./courseMarkers";
+import { RIBBON_SOURCE, drawRibbon, trailOf, updateCourseLine } from "./courseLayers";
+import { planGlyphs } from "./weatherGlyphs";
+import { type Boat, trackOf } from "./timeline";
+import { labels, type Position } from "./waypoints";
+import type { CourseMapProps } from "./courseMapProps";
+
+export function CourseMap({
+  course,
+  onAdd,
+  onMove,
+  onEdit,
+  onDelete,
+  selected = null,
+  onSelect,
+  editing = null,
+  onEditMark,
+  picking = false,
+  onPick,
+  chart = DEFAULT_CHART,
+  overlays = DEFAULT_OVERLAYS,
+  legs = [],
+  glyphSource = "the plan's conditions",
+  fitToken = 0,
+  panelInset = 0,
+  boat = null,
+  ribbon = [],
+  captureRef,
+  sailChanges = [],
+  onCentre,
+  findings = [],
+  selectedFinding = null,
+  onSelectFinding,
+  focus = null,
+  panelOpen = false,
+}: CourseMapProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  // The saved place the top bar's search picked, if any: one pill, replaced on each pick.
+  const placeMarker = useRef<maplibregl.Marker | null>(null);
+  // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
+  const [showGlyphs, setShowGlyphs] = useState(false);
+  // On by default: a sail change is a decision the plan made, and the chart is where the water is.
+  // The toggle is offered only while there is a change to show (SCRUM-840).
+  const [showSails, setShowSails] = useState(true);
+  // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
+  // says the tiles are coming until this is true.
+  const [tilesDrawn, setTilesDrawn] = useState(false);
+  // A tile request that failed is not the same as tiles that arrived: MapLibre settles and reports
+  // idle either way, so the failure is what keeps the sentence on screen (SCRUM-907).
+  const [tilesFailed, setTilesFailed] = useState(false);
+  // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
+  // template of its own, so the chart asks for one and draws when it arrives.
+  const [googleTile, setGoogleTile] = useState<string | null>(null);
+  // What the chart's own controls draw (SCRUM-735): the level and the compass are the camera MapLibre
+  // owns, reported to React below, so a wheel or a pinch moves them too.
+  const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
+  const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
+  // The line the chart draws (SCRUM-921): the route the plan solved when it has one, and the marks
+  // themselves when it does not. The marks stay where they are either way.
+  const track = useMemo(() => trackOf(course, legs), [course, legs]);
+  // The click handler is registered once; these keep it pointing at the current course and chart
+  // without tearing the map down on every edit.
+  const add = useRef(onAdd);
+  const move = useRef(onMove);
+  const edit = useRef(onEdit);
+  const drop = useRef(onDelete);
+  const choose = useRef(onSelect);
+  const openMark = useRef(onEditMark);
+  /** True while an arrow key is moving the selected mark, so its rebuilt marker takes the focus. */
+  const nudged = useRef(false);
+  const pick = useRef(onPick);
+  const placing = useRef(picking);
+  // Which mark a click on the water is repositioning (the popover's Move), if any.
+  const movingIndex = useRef<number | null>(null);
+  const [moving, setMoving] = useState<number | null>(null);
+  // When a marker was last clicked, so the click the marker handled is not also read as "add a mark
+  // here" by the map underneath it.
+  const markerClickAt = useRef(0);
+  // The mark whose modal was last open, so focus goes back to its marker when the modal closes.
+  const lastSelected = useRef<number | null>(null);
+  const drawn = useRef(course);
+  const trackNow = useRef<readonly Position[]>(track);
+  const overlayIds = useRef(overlays);
+  const applied = useRef<string | null>(null);
+  const fitter = useRef<CourseFitter | null>(null);
+  const framed = useRef(false);
+  // True once the style has loaded once, which is when a camera move is visible on the canvas.
+  const hasDrawn = useRef(false);
+  // The cursor's boat and its ribbon are drawn by effects below; the style handler reads these so a
+  // chart change draws what the cursor currently names, not what it named when the map was built.
+  const boatNow = useRef<Boat | null>(null);
+  const ribbonNow = useRef<readonly Position[]>([]);
+  const glyphsNow = useRef(glyphs);
+  const sailsNow = useRef(sailChanges);
+  const findingsNow = useRef(findings);
+  const selectFinding = useRef(onSelectFinding);
+  const centreAt = useRef(onCentre);
+  const frames = labels(course.length);
+
+  useEffect(() => {
+    add.current = onAdd;
+    move.current = onMove;
+    edit.current = onEdit;
+    drop.current = onDelete;
+    choose.current = onSelect;
+    openMark.current = onEditMark;
+    pick.current = onPick;
+    placing.current = picking;
+    movingIndex.current = moving;
+    drawn.current = course;
+    trackNow.current = track;
+    overlayIds.current = overlays;
+    boatNow.current = boat;
+    ribbonNow.current = ribbon;
+    glyphsNow.current = glyphs;
+    sailsNow.current = sailChanges;
+    findingsNow.current = findings;
+    selectFinding.current = onSelectFinding;
+    centreAt.current = onCentre;
+  });
+
+  useEffect(() => {
+    if (!container.current || import.meta.env.MODE === "test") {
+      return;
+    }
+    return mountCourseMap({
+      container: container.current,
+      chart,
+      overlays,
+      googleTile,
+      course,
+      captureRef,
+      add,
+      edit,
+      pick,
+      placing,
+      movingIndex,
+      markerClickAt,
+      drawn,
+      trackNow,
+      overlayIds,
+      glyphsNow,
+      sailsNow,
+      findingsNow,
+      boatNow,
+      ribbonNow,
+      centreAt,
+      setView,
+      setMoving,
+      setTilesDrawn,
+      setTilesFailed,
+      hasDrawn,
+      framed,
+      applied,
+      fitter,
+      map,
+    });
+    // The map is built once; later edits and chart changes are drawn by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A chart or overlay change replaces the whole style, which drops the course with it; the
+  // `style.load` handler above draws both back. The first render is the mount effect's style. The
+  // Google session is part of the key, so the style is applied again when its template arrives.
+  useEffect(() => {
+    const instance = map.current;
+    const key = `${chart}|${overlays.join(",")}|${googleTile ?? ""}`;
+    if (!instance || applied.current === null || applied.current === key) {
+      return;
+    }
+    applied.current = key;
+    instance.setStyle(
+      chartStyle(chart, overlays, googleTile ?? undefined) as StyleSpecification | string,
+    );
+  }, [chart, overlays, googleTile]);
+
+  // Ask for a Google session when that row is chosen, and only then (SCRUM-822).
+  useEffect(() => requestGoogleTile(chart, googleTile, setGoogleTile), [chart, googleTile]);
+
+  useCourseMarkers({
+    instance: map,
+    container,
+    course,
+    selected,
+    choose: (index) => choose.current(index),
+    move: (index, latitude, longitude) => move.current(index, latitude, longitude),
+    openMark: (index) => openMark.current(index),
+    noteMarkerClick: () => {
+      markerClickAt.current = Date.now();
+    },
+    noteNudge: () => {
+      nudged.current = true;
+    },
+    consumeNudge: () => {
+      if (!nudged.current) {
+        return false;
+      }
+      nudged.current = false;
+      return true;
+    },
+  });
+
+  // Closing the modal puts focus back on the mark it was opened from, so the keyboard does not land
+  // at the top of the page (SCRUM-819). A deleted mark is gone: the mark before it takes the focus,
+  // and a course with nothing left hands it back to the chart's first marker if there is one. The
+  // modal is the right click's child now (SCRUM-927), so it is `editing` that comes and goes.
+  useEffect(() => {
+    const previous = lastSelected.current;
+    lastSelected.current = editing;
+    const host = container.current;
+    if (previous === null || editing !== null || !host) {
+      return;
+    }
+    const at = (index: number) =>
+      host.querySelector<HTMLElement>(`[data-mark-index="${index}"]`);
+    (at(previous) ?? at(previous - 1) ?? host.querySelector<HTMLElement>("[data-mark-index]"))?.focus();
+  }, [editing]);
+
+  useFindingMarkers({
+    instance: map,
+    findings,
+    selectedFinding,
+    onSelectFinding: (index) => selectFinding.current?.(index),
+    noteMarkerClick: () => {
+      markerClickAt.current = Date.now();
+    },
+  });
+
+  useGlyphMarkers({ instance: map, glyphs, show: showGlyphs });
+
+  useSailMarkers({ instance: map, sailChanges, show: showSails });
+
+  useBoatMarker({ instance: map, boat });
+
+  // The ribbon follows the boat. Before the first style load there is no source to write to; the
+  // `style.load` handler above draws the ribbon the refs hold when the chart is ready.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !instance.getSource(RIBBON_SOURCE)) {
+      return;
+    }
+    drawRibbon(instance, trailOf(boat, ribbon), ribbon);
+  }, [boat, ribbon]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (instance) {
+      updateCourseLine(instance, course, track, findings);
+    }
+  }, [course, track, findings]);
+
+  // A row in the check's list flies the chart to its finding, and the top bar's search flies it to
+  // a saved place. The token is what makes a second click on the same row a fresh reason to move,
+  // as the import's fit token does (SCRUM-754). A place that carries a name is marked as well, so
+  // the crew sees the place and its precision, not only a moved view (SCRUM-737).
+  useEffect(() => {
+    const instance = map.current;
+    placeMarker.current?.remove();
+    placeMarker.current = null;
+    if (!instance || focus === null) {
+      return;
+    }
+    instance.flyTo({
+      center: [focus.longitude, focus.latitude],
+      zoom: Math.max(instance.getZoom(), 12),
+    });
+    if (focus.label) {
+      placeMarker.current = new maplibregl.Marker({
+        element: placeMarkerElement(focus.label, focus.detail ?? ""),
+      })
+        .setLngLat([focus.longitude, focus.latitude])
+        .addTo(instance);
+    }
+  }, [focus]);
+
+  // An import can put the whole course an ocean away from the view on screen, which reads as a
+  // failed import (SCRUM-754). The page bumps `fitToken` after one that succeeded, and the chart
+  // fits the course the page holds — not the file's own bounds, so a de-duplicated import fits what
+  // is drawn. A refused import never bumps the token, so the view holds still.
+  //
+  // The fit goes through the fitter rather than straight to the map: on a cold page the chart is
+  // still loading when the crew imports, and a camera move asked for then is invisible by the time
+  // the chart draws (SCRUM-814). The fitter holds it until the map can take it.
+  //
+  // A drawer over the chart's right edge is room the fit must leave free, or the last mark of a
+  // course fitted to the whole chart opens under the panel (SCRUM-1039). The width is read when a
+  // fit runs, so a fit asked for as the drawer opens keeps the marks in view.
+  const panelInsetNow = useRef(panelInset);
+  useEffect(() => {
+    panelInsetNow.current = panelInset;
+  }, [panelInset]);
+
+  useEffect(() => {
+    if (fitToken === 0) {
+      return;
+    }
+    trace("fit:request", {
+      token: fitToken,
+      marks: drawn.current.length,
+      fitter: fitter.current !== null,
+      drawn: hasDrawn.current,
+      panelInset: panelInsetNow.current,
+    });
+    fitter.current?.fit(drawn.current, panelInsetNow.current);
+  }, [fitToken]);
+
+  // The chart sits in a layer whose size follows the drawers, the panels and the window, and
+  // MapLibre only listens to the last of those on its own (SCRUM-814).
+  useEffect(() => {
+    const element = container.current;
+    const instance = map.current;
+    if (!element || !instance) {
+      return;
+    }
+    return watchChartResize(element, instance);
+  }, []);
+
+  // The map only ever renders inside `RunPage`'s fixed chart layer, so the height that layer used
+  // to force through a descendant selector is the height written here.
+  return (
+    <div className="flex h-full flex-col gap-2">
+      <MapToggles
+        showGlyphs={showGlyphs}
+        onShowGlyphs={setShowGlyphs}
+        showSails={showSails}
+        onShowSails={setShowSails}
+        hasSailChanges={sailChanges.length > 0}
+        glyphs={glyphs}
+        glyphSource={glyphSource}
+      />
+      <div
+        className={
+          picking
+            ? "h-full min-h-0 cursor-crosshair overflow-hidden outline-2 outline-accent"
+            : "h-full min-h-0 overflow-hidden"
+        }
+        ref={container}
+        data-testid="course-map"
+      />
+      {/* The tiles are the last thing to arrive on a cold load (SCRUM-890). A chart with no tiles to
+          load has nothing to say. */}
+      {chart === "no_chart" ? null : (
+        <ChartTilesNotice drawn={tilesDrawn} failed={tilesFailed} hasCourse={course.length > 0} />
+      )}
+      <MapControls
+        view={view}
+        onZoomIn={() => map.current?.zoomIn()}
+        onZoomOut={() => map.current?.zoomOut()}
+        onResetBearing={() => map.current?.resetNorthPitch()}
+        panelOpen={panelOpen}
+      />
+      <MapPicking picking={picking} />
+      {editing !== null && course[editing] ? (
+        <MarkModalHost
+          index={editing}
+          frame={frames[editing]}
+          waypoint={course[editing]}
+          onSave={(change) => {
+            edit.current(editing, change);
+            openMark.current(null);
+          }}
+          onMove={() => {
+            setMoving(editing);
+            openMark.current(null);
+          }}
+          onDelete={() => {
+            drop.current(editing);
+            openMark.current(null);
+          }}
+          onCancel={() => openMark.current(null)}
+        />
+      ) : null}
+      <MapMoving frame={moving === null ? null : frames[moving]} />
+      <ChartCredit credits={chartCredits(chart, overlays)} />
+      {/* No list of the marks floats over the chart (SCRUM-812), and the course panel no longer
+          renders one either (SCRUM-819): the marks are on the chart, numbered, with a symbol that
+          says what each one carries, and a click opens the one modal that edits a mark. */}
+    </div>
+  );
+}

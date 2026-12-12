@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Boat and Polar — mockup (SCRUM-967)</title>
+    <style>
+      /* A static picture for review: no script, no network, no fonts beyond the system's. */
+      :root {
+        --ink: #1d2433;
+        --muted: #5b6478;
+        --hairline: #d7dce5;
+        --panel: #ffffff;
+        --sea: #f4f7fb;
+        --accent: #1f6feb;
+        --alert: #b42318;
+        --warn: #8a5a00;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: var(--sea);
+        color: var(--ink);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 62rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner {
+        border: 1px solid var(--hairline);
+        background: #fffbe9;
+        border-radius: 0.6rem;
+        padding: 0.75rem 1rem;
+        color: var(--warn);
+        font-size: 0.9rem;
+      }
+      .card {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.8rem;
+        padding: 1.25rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 52ch; }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: 0.8rem;
+        align-items: end;
+      }
+      .row.wide { grid-template-columns: 2fr 1fr; }
+      label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--muted); }
+      label b { color: var(--alert); font-weight: 600; }
+      .req { color: var(--alert); }
+      input, select {
+        font: inherit;
+        color: var(--ink);
+        background: #fff;
+        border: 1px solid var(--hairline);
+        border-radius: 0.4rem;
+        padding: 0.4rem 0.5rem;
+        width: 100%;
+      }
+      .fieldset {
+        border: 1px solid var(--hairline);
+        border-radius: 0.6rem;
+        padding: 0.8rem 0.9rem 0.95rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+      .legend { font-size: 0.78rem; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+      button {
+        font: inherit;
+        border-radius: 0.4rem;
+        padding: 0.45rem 0.9rem;
+        border: 1px solid var(--accent);
+        background: transparent;
+        color: var(--accent);
+        cursor: default;
+      }
+      button.plain { border-color: var(--hairline); color: var(--muted); }
+      button.quiet { border: 0; color: var(--muted); text-decoration: underline; padding: 0.2rem 0.3rem; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 60ch; }
+      .hint { margin: 0; color: var(--muted); font-size: 0.78rem; }
+      .bubble {
+        display: inline-grid;
+        place-items: center;
+        width: 1.35rem;
+        height: 1.35rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 700;
+        vertical-align: middle;
+        margin-left: 0.35rem;
+      }
+      .annotation { position: relative; padding-right: 1.9rem; }
+      .annotation > .bubble { position: absolute; top: 0; right: 0; margin: 0; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+      th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+      .why td:first-child { white-space: nowrap; color: var(--muted); }
+      .polar-line { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+      .strip {
+        display: inline-flex;
+        gap: 0.4rem;
+        align-items: center;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .pill {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        border-radius: 999px;
+        padding: 0.05rem 0.5rem;
+        font-size: 0.72rem;
+      }
+      .muted { color: var(--muted); }
+      .small { font-size: 0.8rem; }
+      .question { border-top: 1px solid var(--hairline); padding-top: 0.8rem; }
+      .question:first-of-type { border-top: 0; padding-top: 0; }
+      ul { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+      li { margin: 0.15rem 0; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mockup for SCRUM-967. Nothing on this page is built and nothing here is a decision:
+        it is the card to review, with the questions the owner settles by marking it up.
+      </p>
+
+      <section class="card" aria-label="Boat and Polar card">
+        <div class="annotation">
+          <h1>Boat and Polar<span class="bubble">1</span></h1>
+          <p class="summary">The system needs boat and polar data to optimize route planning.</p>
+        </div>
+
+        <fieldset class="fieldset">
+          <legend class="legend">Boat</legend>
+
+          <div class="row annotation">
+            <label>Type <span class="req">required</span>
+              <input value="J/120" maxlength="30" />
+            </label>
+            <label>Name
+              <input value="Sailboat" maxlength="30" />
+            </label>
+            <label>Draft, ft <span class="req">required</span>
+              <input value="7.0" inputmode="decimal" />
+            </label>
+            <label>LOA, ft
+              <input value="39.7" inputmode="decimal" />
+            </label>
+            <label>LWL, ft
+              <input value="34.2" inputmode="decimal" />
+            </label>
+            <label>Beam, ft
+              <input value="12.0" inputmode="decimal" />
+            </label>
+            <span class="bubble">2</span>
+          </div>
+
+          <div class="row wide annotation">
+            <label>Sail inventory
+              <input value="Main, J1, J2, J3, light spinnaker, heavy spinnaker" />
+              <span class="hint">Comma separated. Empty keeps this list.</span>
+            </label>
+            <label>Use existing polar
+              <select>
+                <option>J/120 — Sailboat</option>
+                <option>J/120 — Margaret II</option>
+                <option>Olson 25 — Generic</option>
+                <option>Use the boat’s own CSV below</option>
+              </select>
+              <span class="hint">The polar of an existing boat of this class.</span>
+            </label>
+            <span class="bubble">3</span>
+          </div>
+
+          <p class="note annotation">
+            A polar can be attached to more than one boat: <b>Use existing polar</b> points this boat at
+            a table that is already stored, so two boats of one class read one table and a correction
+            to it reaches both. A boat that needs its own numbers gets its own table from the row below.
+            <span class="bubble">4</span>
+          </p>
+
+          <div class="actions">
+            <button type="button">Save the boat</button>
+            <button type="button" class="plain">Cancel</button>
+            <span class="muted small">A new boat starts here; an existing one opens the same form, filled in.</span>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="legend">Polar</legend>
+          <div class="polar-line annotation">
+            <input type="file" accept=".csv" aria-label="Polar file" />
+            <button type="button">Upload CSV</button>
+            <button type="button" class="plain">Download Sample</button>
+            <span class="strip"><span class="pill">measured polar</span> · J/120 class table · source: WindRegatta</span>
+            <span class="bubble">5</span>
+          </div>
+          <p class="hint">
+            A CSV of TWA, TWS and speed. The file is read here and kept with the boat it is imported
+            for; nothing is fetched from ORC or any official site.
+          </p>
+        </fieldset>
+
+        <div class="annotation">
+          <h2>Boats already stored</h2>
+          <table>
+            <thead>
+              <tr><th>Boat</th><th>Polar</th><th>Read by</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>J/120 — Sailboat</td>
+                <td>J/120 class table</td>
+                <td>J/120 — Sailboat, J/120 — Margaret II</td>
+                <td><button type="button" class="quiet">Edit</button> <button type="button" class="quiet">Delete</button></td>
+              </tr>
+              <tr>
+                <td>J/120 — Margaret II</td>
+                <td>J/120 class table</td>
+                <td>J/120 — Sailboat, J/120 — Margaret II</td>
+                <td><button type="button" class="quiet">Edit</button> <button type="button" class="quiet">Delete</button></td>
+              </tr>
+              <tr>
+                <td>Olson 25 — Generic</td>
+                <td>Olson 25 estimate</td>
+                <td>Olson 25 — Generic</td>
+                <td><button type="button" class="quiet">Edit</button> <button type="button" class="quiet">Delete</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">
+            One row per stored boat, chosen by pressing it. <b>Edit</b> fills the form above with that
+            row's values; <b>Delete</b> asks first and says a saved plan keeps its own numbers. A row
+            that would read the same as another carries the date it was saved.
+            <span class="bubble">6</span>
+          </p>
+        </div>
+
+        <div class="annotation">
+          <h2>This plan reads</h2>
+          <div class="polar-line">
+            <span class="strip"><span class="pill">measured polar</span> · J/120 class table · source: WindRegatta</span>
+            <span class="muted small">Sail-change margin</span>
+            <input value="10" style="max-width: 5rem" aria-label="Sail-change margin, %" />
+            <span class="muted small">%</span>
+          </div>
+          <p class="note">
+            The polar the chosen boat reads, and the margin that keeps a sail from flapping between
+            two legs. The speed read-out at a point stays with the chart, where the point is.
+            <span class="bubble">7</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Review notes">
+        <h1>What each number marks</h1>
+        <table class="why">
+          <tbody>
+            <tr><td>1</td><td><b>The heading and its one line.</b> “Boat and Polar” as the owner wrote it; the summary says why the card exists, so a crew knows the data is needed before it can plan.</td></tr>
+            <tr><td>2</td><td><b>Seven fields in one row.</b> Type and Draft are required, Name defaults to “Sailboat”, and LOA, LWL and Beam may stay empty. Every field is 30 characters or fewer — one line of typing per boat.</td></tr>
+            <tr><td>3</td><td><b>Use existing polar.</b> A pulldown of “BoatType — BoatName” rather than a separate table chooser: the crew picks the boat whose table it wants, which is the one thing a crew already knows.</td></tr>
+            <tr><td>4</td><td><b>One table, more than one reader.</b> The note and the “Read by” column say that a polar can be attached to several boats, so a crew sees the sharing before it saves.</td></tr>
+            <tr><td>5</td><td><b>The polar's own row.</b> File selector, <b>Upload CSV</b> and <b>Download Sample</b> (a mockup of SCRUM-968's button), then the table's label and source as one strip.</td></tr>
+            <tr><td>6</td><td><b>Where edit and delete sit.</b> On each stored row, not in a toolbar: a crew acts on the row it reads. The row is also how a boat is chosen.</td></tr>
+            <tr><td>7</td><td><b>What the plan reads.</b> The chosen boat's polar, its source and the sail-change margin in one line under the table; the speed read-out stays on the chart.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Decisions to settle">
+        <h1>Questions this mockup asks, and does not answer</h1>
+
+        <div class="question">
+          <h2>1. How are new, edit and delete reached with the fewest fields?</h2>
+          <ul>
+            <li><b>As drawn:</b> the form is always open at the top, “Save the boat” makes a new one, and Edit on a row fills the same form for that boat.</li>
+            <li><b>Alternative A:</b> one form and a mode word in its heading (“New boat” / “Edit Margaret II”), with no row buttons — delete and edit move under the chosen row.</li>
+            <li><b>Alternative B:</b> a row opens in place and is edited there, with no separate form.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>2. Is a boat's polar chosen or copied?</h2>
+          <ul>
+            <li><b>Chosen (SCRUM-973, as drawn):</b> the polar belongs to the class, so two boats of one class read one table; “Use existing polar” names the boat whose table it takes.</li>
+            <li><b>Copied:</b> each boat keeps its own copy, so correcting one does not change the other — and a class of ten boats holds ten copies.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>3. Where do the sail-change margin and the speed read-out live?</h2>
+          <ul>
+            <li><b>As drawn:</b> the margin under the polar line, because it is about the sail choice the table decides; the read-out stays on the chart, where the point is.</li>
+            <li><b>Alternative:</b> both in the schedule's settings, so the planning card holds only boat and polar data.</li>
+          </ul>
+        </div>
+
+        <p class="note">
+          Mark any part of the page and name the change. No page code changes in SCRUM-967; what the
+          review settles becomes its own ticket.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

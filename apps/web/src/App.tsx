@@ -1,0 +1,278 @@
+// The page's state and the pieces it joins: the top bar, the run page, the footer and the feedback
+// pane. Each of those holds its own markup and no state; the choices here are the page's, and they
+// are what the bar and the footer act on (SCRUM-1002).
+
+import { useEffect, useRef, useState } from "react";
+
+import { CHART_STEPS, stepHour } from "./chartConditions";
+import {
+  type ChartBaseId,
+  type ChartOverlayId,
+  DEFAULT_CHART,
+  DEFAULT_OVERLAYS,
+} from "./chartSources";
+import { FeedbackLayer } from "./FeedbackPanes";
+import { type Copied, FooterBar } from "./FooterBar";
+import type { PlaceLookup } from "./places";
+import { placeLookupLine } from "./places";
+import { PolarView } from "./PolarView";
+import { RunPage } from "./RunPage";
+import { SettingsDialog } from "./SettingsDialog";
+import { type Settings, loadSettings, saveSettings } from "./settings";
+import { TopBar } from "./TopBar";
+import { APP_VERSION, unnamedBuild } from "./version";
+import { copyVersionBlock, versionBlock } from "./versionInfo";
+import { probeFeedback } from "./vendor/feedback/api.ts";
+import { isPhoneViewport, watchPhoneViewport } from "./viewport";
+import { type WeatherLayerId, loadWeatherLayer, saveWeatherLayer } from "./weatherLayer";
+
+/** How long the footer's version button says what it copied (SCRUM-680). */
+const COPIED_NOTICE_MS = 2000;
+
+export default function App() {
+  // The page's display choices are read once and kept in the browser, so a reload keeps them.
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [showSettings, setShowSettings] = useState(false);
+  // A phone gets one notice instead of the planner: route planning is not supported on one.
+  const [phone, setPhone] = useState(isPhoneViewport);
+  // The chart greets the crew: the map with its wind, current and waves, and nothing over it. Route
+  // planning and Panels are the two ways in from there, and they are never open together — each
+  // closes the other. Plan opens the results drawer as it closes the modal (SCRUM-706).
+  const [planningOpen, setPlanningOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // What the chart is drawn on (SCRUM-698): a coastal race opens on the NOAA paper chart with the
+  // seamarks over it, and the picker offers the rest of the table.
+  const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
+  const [overlays, setOverlays] = useState<readonly ChartOverlayId[]>(DEFAULT_OVERLAYS);
+  // The one weather layer the chart shows (SCRUM-709): chosen here and kept across a reload, so the
+  // bar has one overlay control instead of a Wind/Currents pair.
+  const [weatherLayer, setWeatherLayer] = useState<WeatherLayerId>(loadWeatherLayer);
+  // The time bar's step (SCRUM-738): the hour the chart and its readout are asked about. The clock
+  // is read once, so every step is measured from the same hour instead of from each click.
+  const [openedAt] = useState(() => new Date());
+  const [shownStep, setShownStep] = useState(0);
+  // The chart's settled zoom, for the footer's copied report (SCRUM-680); `null` until the map has
+  // settled once, so the block leaves the line out rather than guessing a view.
+  const [mapZoom, setMapZoom] = useState<number | null>(null);
+  // What the copied report's button says for the two seconds after a press.
+  const [copied, setCopied] = useState<Copied>("idle");
+  // The place the top bar's search picked: the chart flies to it and names it (SCRUM-737). Nothing
+  // is saved: the bar looks a place up, and the library keeps only what a course captured
+  // (SCRUM-954). The token is a count, so picking the same place twice is a fresh reason to move.
+  const [placeFocus, setPlaceFocus] = useState<{
+    latitude: number;
+    longitude: number;
+    label: string;
+    detail: string;
+    token: number;
+  } | null>(null);
+  const shownAt = stepHour(openedAt, shownStep).toISOString();
+  // The page and `/health` name one build: the API reads the repository when it is asked, so a
+  // refresh after a pull names the code being served even when this bundle was built before it. The
+  // baked stamp is the first value, and the fallback when the API cannot be asked.
+  const [build, setBuild] = useState(APP_VERSION);
+  // Whether the server holds a Google Maps key (SCRUM-822). Off until it says so, so a deployment
+  // without one shows the row disabled with its reason instead of a chart that draws nothing.
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    fetch("/health")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { version?: string; google_satellite_enabled?: boolean } | null) => {
+        if (!mounted || !body) {
+          return;
+        }
+        if (typeof body.version === "string") {
+          setBuild(body.version);
+        }
+        if (typeof body.google_satellite_enabled === "boolean") {
+          setGoogleEnabled(body.google_satellite_enabled);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  // A tablet rotated into a phone's shape is told so without a reload, and the notice goes away the
+  // same way when the window is widened again.
+  useEffect(() => watchPhoneViewport(setPhone), []);
+  // The dialog is offered only where the deployment can file: `GET /api/feedback` answers
+  // `{enabled, missing}`, so an API without tracker credentials hides the control rather than
+  // offering a form that cannot send (SCRUM-650).
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackEnabled, setFeedbackEnabled] = useState(false);
+  // True once the endpoint has taken the report, so the pane shows the acknowledgement instead of
+  // the form (SCRUM-777). Reset on open, so the next report starts at the form again.
+  const [feedbackFiled, setFeedbackFiled] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    probeFeedback()
+      .then((capability) => {
+        if (mounted) setFeedbackEnabled(capability.enabled);
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  // A stamp is the way into the dialog (SCRUM-657) — the bar's Feedback link (SCRUM-863), now that
+  // the bar carries no version of its own (SCRUM-1020) — so closing puts the focus back on it. The
+  // effect runs after the children's, because the planning modal focuses its first control on every
+  // render it sees; focusing in the click handler would lose to it.
+  const feedbackLink = useRef<HTMLButtonElement | null>(null);
+  const feedbackWasOpen = useRef(false);
+  useEffect(() => {
+    if (feedbackWasOpen.current && !feedbackOpen) {
+      feedbackLink.current?.focus();
+    }
+    feedbackWasOpen.current = feedbackOpen;
+  }, [feedbackOpen]);
+
+  const choose = (next: Settings) => {
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  // One surface at a time over the chart: opening either closes the other.
+  const openPlanning = () => {
+    setDrawerOpen(false);
+    setPlanningOpen(true);
+  };
+  const showResults = () => {
+    setPlanningOpen(false);
+    setDrawerOpen(true);
+  };
+  const toggleResults = () => {
+    if (drawerOpen) {
+      setDrawerOpen(false);
+      return;
+    }
+    showResults();
+  };
+  // The overlays are one row per entry in the table, so the next overlay is a row, not a control.
+  const toggleOverlay = (id: ChartOverlayId) => {
+    setOverlays((current) =>
+      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
+    );
+  };
+
+  const pickPlace = (place: PlaceLookup) =>
+    setPlaceFocus((previous) => ({
+      latitude: place.latitude,
+      longitude: place.longitude,
+      label: place.name,
+      detail: placeLookupLine(place),
+      token: (previous?.token ?? 0) + 1,
+    }));
+
+  // Opening resets the answer, so a second report starts at the form (SCRUM-657).
+  const openFeedback = () => {
+    setFeedbackFiled(false);
+    setFeedbackOpen(true);
+  };
+
+  if (phone) {
+    return (
+      <main className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-sea px-6 py-8 text-center">
+        <h1 className="m-0 text-[1.4rem] font-bold tracking-[-0.01em]">Sailboat race routing</h1>
+        <p className="m-0 max-w-[26rem] text-ink" role="status">
+          Route planning on phones is not currently supported. Please use a tablet or laptop.
+        </p>
+      </main>
+    );
+  }
+
+  // One class for the dialog's copyable badge: a build that cannot name its commit is drawn as a
+  // warning (SCRUM-713).
+  const stampClass = `cursor-pointer rounded-[0.4rem] border bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] ${
+    unnamedBuild(build)
+      ? "border-warn-edge text-warn-ink"
+      : "border-hairline text-muted hover:border-accent hover:text-accent"
+  }`;
+  const copyVersionInfo = () => {
+    void copyVersionBlock(versionBlock(build, { page: "the run page", zoom: mapZoom })).then(
+      (ok) => {
+        setCopied(ok ? "done" : "failed");
+        window.setTimeout(() => setCopied("idle"), COPIED_NOTICE_MS);
+      },
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 flex flex-col bg-sea print:static print:block print:h-auto print:overflow-visible print:bg-white">
+      <TopBar
+        feedbackOpen={feedbackOpen}
+        onFeedback={openFeedback}
+        feedbackLinkRef={feedbackLink}
+        onPickPlace={pickPlace}
+        placeName={placeFocus?.label ?? null}
+        onClearPlace={() => setPlaceFocus(null)}
+        googleEnabled={googleEnabled}
+        chart={chart}
+        onChart={setChart}
+        overlays={overlays}
+        onToggleOverlay={toggleOverlay}
+        weatherLayer={weatherLayer}
+        onWeatherLayer={(next) => {
+          setWeatherLayer(next);
+          saveWeatherLayer(next);
+        }}
+        onOpenPlanning={openPlanning}
+        planningOpen={planningOpen}
+        drawerOpen={drawerOpen}
+        onToggleResults={toggleResults}
+        onOpenSettings={() => setShowSettings(true)}
+        settingsOpen={showSettings}
+      />
+
+      <RunPage
+        units={settings.units}
+        bearings={settings.bearings}
+        chart={chart}
+        overlays={overlays}
+        planningOpen={planningOpen}
+        onClosePlanning={() => setPlanningOpen(false)}
+        onPlanned={showResults}
+        drawerOpen={drawerOpen}
+        shownAt={shownAt}
+        // The readout says which step its hour comes from, and the hour it counts from (SCRUM-893).
+        stepLabel={CHART_STEPS[shownStep].label}
+        openedHour={stepHour(openedAt, 0).toISOString()}
+        onCloseDrawer={() => setDrawerOpen(false)}
+        onCamera={setMapZoom}
+        placeFocus={placeFocus}
+      >
+        <PolarView units={settings.units} insideCard />
+      </RunPage>
+
+      <FooterBar
+        shownStep={shownStep}
+        onStep={setShownStep}
+        shownAt={shownAt}
+        build={build}
+        copied={copied}
+        onCopy={copyVersionInfo}
+      />
+
+      <FeedbackLayer
+        open={feedbackOpen}
+        filed={feedbackFiled}
+        enabled={feedbackEnabled}
+        build={build}
+        stampClass={stampClass}
+        onClose={() => setFeedbackOpen(false)}
+        onFiled={() => setFeedbackFiled(true)}
+      />
+
+      {showSettings ? (
+        <SettingsDialog
+          settings={settings}
+          onChange={choose}
+          onClose={() => setShowSettings(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+

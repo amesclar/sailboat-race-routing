@@ -1,0 +1,93 @@
+# One stack for a fresh clone: `docker compose up`.
+#
+#   api       FastAPI, health at /health, a named volume for its data
+#   web       the built React bundle behind nginx, which proxies /api and /health
+#   fixtures  the race documents and recorded weather, served read-only over HTTP
+#
+# Nothing here reaches the internet: the placeholder map has no tile source, and the
+# fixtures service stands in for the race documents and the weather archive.
+name: sailboat-race-routing
+
+services:
+  api:
+    build:
+      # The deploy shape is the Dockerfile's last stage, because a Cloud Run service gets one
+      # container; the stack names the API stage explicitly and the repository root as its context.
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: api
+    environment:
+      APP_ENV: local
+      # The build stamp: `./dev`, CI and a release fill these from VERSION and the commit; the
+      # checkout mounted below lets any stack read both halves itself (SCRUM-726). These defaults
+      # remain for an image that has neither.
+      APP_VERSION: ${APP_VERSION:-0.0.0}
+      APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
+      # Read the stamp from the mounted checkout, not from the image's empty root.
+      APP_REPO_ROOT: /repo
+      # The database lives on the named volume. The image's default would put it inside the
+      # container's writable layer, where a rebuild would lose it.
+      DATABASE_URL: sqlite:////data/app.db
+      # A box recorded from the page is kept here, on the same volume, so it outlives a container
+      # restart (SCRUM-917). Unset, the service takes no recording and says so in one sentence; a
+      # Cloud Run deployment names its own place, and `app/depth_recording.py` records why.
+      DEPTH_OVERLAY_DIR: /data/depth-overlay
+      # The stack is offline: conditions come from the committed recording, not the internet.
+      CONDITIONS_RECORDINGS: /fixtures/weather
+      # The tracker settings, when the checkout has them (SCRUM-778): the root .env is gitignored and
+      # compose substitutes it here, so a local stack files feedback like the deployed service. An
+      # empty value is absent to the tool's own check, so a clone with no .env keeps the copyable
+      # stamp and `GET /api/feedback` names all four, exactly as before.
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_FEEDBACK_PROJECT: ${JIRA_FEEDBACK_PROJECT:-}
+      # The System pair (SCRUM-854): a filed report then names the repository that will fix it, as an
+      # option id rather than its text. Either half empty sends no field, so a .env with neither
+      # files exactly as it did before.
+      FEEDBACK_SYSTEM_FIELD: ${FEEDBACK_SYSTEM_FIELD:-}
+      FEEDBACK_SYSTEM_VALUE: ${FEEDBACK_SYSTEM_VALUE:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - api-data:/data
+      - ./fixtures/weather:/fixtures/weather:ro
+      # Whole and read-only: in a partial tree `git status` calls every tracked file deleted and
+      # the stamp would say `-dirty`. A pull then shows at the next /health read, with no rebuild.
+      - ./:/repo:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  web:
+    build:
+      context: ./apps/web
+      # Baked into the bundle at build time, because a browser has no git either.
+      args:
+        APP_VERSION: ${APP_VERSION:-0.0.0}
+        APP_BUILD_SHA: ${APP_BUILD_SHA:-unknown}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+  fixtures:
+    # Pinned to the patch tag the API image uses, so the stack is one interpreter version.
+    image: python:3.12.16-slim
+    command: ["python", "-m", "http.server", "8001", "--directory", "/srv"]
+    volumes:
+      - ./docs/fixtures:/srv/documents:ro
+      - ./fixtures:/srv/weather:ro
+    ports:
+      - "8001:8001"
+
+volumes:
+  api-data:

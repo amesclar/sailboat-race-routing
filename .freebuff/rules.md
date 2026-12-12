@@ -1,160 +1,160 @@
-<!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.4, stack docs, then group and local).
-     Change a rule there, then run: python scripts/rules.py render -->
+<!-- GENERATED FILE. Do not edit by hand: change the .rules/ layers at https://github.com/amesclar/ai-rules v0.2.16 for python-react, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
 
 You must follow every rule below for every task, without waiting to be asked. Every agent tool this
 repository supports reads the same generated body.
 
----
-<!-- from .rules/core/01-git.md -->
-
+<!-- .rules/core/01-git.md -->
 <!-- rule: git -->
 # Git, tickets and branches
 
-Stack-blind: these hold whatever the language, the framework or the tracker. A repository fills the
+Stack-blind: these hold whatever the language, framework or tracker. A repository fills the
 placeholders from `rules.json`; it does not rewrite them.
 
-- **A ticket first.** Every change — code, documentation, configuration and these rule files — has a
-  ticket in Jira. If it has none, create one with a story point estimate before you create the branch.
+- **A ticket first.** Every change — code, documentation, configuration, these rules — has a ticket in
+  Jira. If none exists, create one with a story point estimate before the branch.
 - **"Create ticket to …" means plan, not do.** Create it with a thorough plan — scope, steps, decisions
-  needed, tests, acceptance criteria and an estimate — and put the same plan in your reply. Creating the
-  ticket, its links and its child tickets is allowed; questions about unclear scope go in the reply.
+  needed, tests, acceptance criteria, estimate — and put the same plan in your reply. Creating the ticket,
+  its links and its child tickets is allowed; unclear scope is a question in the reply.
 - **Then wait for direction.** Do not implement, branch or change files for that ticket until the user
-  explicitly says to proceed (for example "implement SCRUM-123" or "go ahead").
+  says to proceed ("implement SCRUM-123", "go ahead").
 - **Name the owning repository in the tracker's system field.** A ticket carries the repository its change
-  lands in, in the field the tracker keeps for it (`System` in Jira), and the value is one the field
-  already offers. Read the field's options before the write: if the owning repository has no option,
-  stop, say which option is missing and which repository needs it, and leave the field unset. Do not
-  invent the option, create it, substitute a near match or fall back to a retired one; a person adds the
-  option in the tracker's field configuration first, and the value is set once it exists.
-- **The value comes from the ticket, not from the checkout.** The repository is the one that owns the code
-  the ticket changes; the repository the working copy happens to be is not evidence of it.
-- **The ticket appears in the branch, the commit and the pull request.** The project key is
-  `SCRUM`.
+  lands in, in the tracker's field for it (`System` in Jira), using a value the field already offers. Read
+  the options before the write: if the repository has none, stop, name the missing option and the
+  repository that needs it, and leave the field unset — a person adds it in the field configuration. Never
+  invent the option, create it, substitute a near match or reuse a retired one.
+- **The value comes from the ticket, not the checkout:** the owning repository is the one whose code the
+  ticket changes.
+- **A change that spans repositories gets one ticket per repository,** never one merged in several: each
+  carries its own `System` value, estimate and acceptance criteria.
+- **One repository keeps one ticket.** The floor is one per repository touched, not a reason to split
+  single-repository work.
+- **The umbrella stays open until every child is Done.** List each child and its estimate on an unpointed
+  epic, and close it only after a read of its children shows all of them Done.
+- **A feedback report is a ticket, and its tickets hang off it.** Every ticket triage opens from a
+  report names that report as its parent, or carries a `Relates` link when the report is not the
+  umbrella, and cites it in the description.
+- **A report closes when its work has a home.** When other tickets carry the work, move the report to
+  Done once those tickets exist and are linked, naming them in the closing comment — not when the work
+  lands.
+- **The ticket appears in the branch, the commit and the pull request.** The project key is `SCRUM`.
 - **Branch naming:** `feature/SCRUM-123-<description>` or `fix/SCRUM-123-<description>`,
-  created from an up-to-date `master`.
+  from an up-to-date `develop`.
 - **Commit messages:** `SCRUM-123: <summary>` — the key, a colon, then what changed.
 - **Pull request titles:** `[SCRUM-123] <summary>`.
-- **Every change goes on a branch** and is merged through a pull request. Never commit directly to
-  `master` or `master`, not even for a one-line or rules-only change. If you notice uncommitted
-  work on either branch, create the branch first and commit there.
+- **Every change goes on a branch** and merges through a pull request. Never commit directly to `develop`
+  or `master`, not even for a one-line or rules-only change; uncommitted work there belongs on a
+  branch.
 - **Nothing is complete until the required checks pass.** Merge only when every check branch protection
-  requires is green: rules check. Do not use an administrator bypass; if a bypass seems necessary,
-  ask.
-- **Mark the ticket done when the checks pass,** before the merge. Skip a ticket that is already done,
-  and do not mark one done when the pull request only partly delivers it — comment why instead. If a check
-  fails afterwards or the pull request is closed unmerged, move the ticket back and say why.
-- **Record the merge hash.** Right after the merge, comment on the ticket:
-  `Merged PR #<n> into <target> as <short-hash>`, where the hash is the merge commit on the target branch,
-  not the branch commit.
-- **Delete the branch after its merge,** locally and on the remote, as part of completing the merge. Do
-  not wait to be asked. Verify first that it is fully merged (`git merge-base --is-ancestor`, then
-  `git branch -d`, never `-D`); if the check fails, report it and ask instead of forcing.
-- **Stacked pull requests:** retarget the dependent pull request to `master` before deleting the branch
-  it was based on, or the merge closes it.
-- **Never delete** `master` or `master`.
+  requires is green: rules check. Do not use an administrator bypass; if one seems necessary, ask.
+- **Mark the ticket done when the checks pass,** before the merge. Skip one already done, and do not mark
+  a partly delivered one done — comment why. If a check fails afterwards or the pull request closes
+  unmerged, move it back and say why.
+- **Record the merge hash.** Right after the merge, comment `Merged PR #<n> into <target> as <short-hash>`,
+  the merge commit on the target branch, not the branch commit.
+- **Delete the branch after its merge,** locally and on the remote, as part of completing it — do not wait
+  to be asked. Verify it is fully merged first (`git merge-base --is-ancestor`, then `git branch -d`, never
+  `-D`); if the check fails, report it and ask instead of forcing.
+- **Stacked pull requests:** retarget the dependent pull request to `develop` before deleting the branch it
+  was based on, or the merge closes it.
+- **Never delete** `develop` or `master`.
 - **Estimate every ticket** with Fibonacci story points (1, 2, 3, 5, 8, 13) when you create it, and
-  estimate a ticket you pick up that has none. Line count is an anchor, not the definition: weigh
-  complexity, uncertainty and work that is not code. Split anything above 8 points.
-- **Give the estimate a rationale:** one line at the end of the description,
-  `Estimate: <n> points. <why>.`
-- **Create an epic when a ticket is split** into two or more tickets and no existing epic covers the
-  work: unpointed, titled for the outcome, listing every child with its estimate, the scope boundary and
-  what is out of scope. Set the parent on every resulting ticket, the spike included; a `Relates` link
-  between the pieces does not replace it. A fitting epic wins — use it rather than making another, but do
-  not force pieces into an unrelated epic to avoid creating one.
+  estimate a ticket you pick up that has none. Weigh complexity, uncertainty and work that is not code,
+  not line count. Split anything above 8 points.
+- **Give the estimate a rationale:** one line at the end of the description, `Estimate: <n> points. <why>.`
+- **Create an epic when a ticket is split** into two or more and no existing epic covers the work:
+  unpointed, titled for the outcome, listing every child with its estimate and the scope boundary. Set the parent on every resulting ticket, the spike included; a `Relates` link does not
+  replace it. A fitting epic wins — do not force pieces into an unrelated one to avoid creating one.
 - **Dependencies are links, not prose.** When one ticket cannot start or finish before another, link them:
   `Blocks` when one must be done first (the blocker points at the blocked ticket, which then "is blocked
   by" it), `Relates` for loose or parallel connections. Hierarchy is the parent field, not a link.
-- **Check the blockers first.** When you pick up a ticket, read its "is blocked by" links; if a blocker
-  is not done, say so before starting and ask how to proceed.
+- **Check the blockers first.** When you pick up a ticket, read its "is blocked by" links; if a blocker is
+  not done, say so before starting and ask how to proceed.
 - **Say what you unblocked.** When you finish a ticket, name the tickets it blocked in your summary.
 
----
-<!-- from .rules/core/02-tests.md -->
-
+<!-- .rules/core/02-tests.md -->
 <!-- rule: tests -->
 # Tests and gates
 
-The policy here is stack-blind. Which command runs is the stack profile's business: this file says
-"your gates", the profile says which command they are, and a stack is named in one place only.
+The policy here is stack-blind. Which command runs is the stack profile's business: this file says "your
+gates", the profile says which command they are, and a stack is named in one place only.
 
 - **Tests ship with the change.** Create or update unit tests for every functional code change without
   waiting to be asked.
 - **A task is complete only when the declared gates run and exit 0.** No gates, no completion: a
-  repository whose gate commands are unknown is not finished, whatever the code looks like.
+  repository whose gate commands are unknown is not finished.
 - **Run the same checks CI runs before you push.** The commands come from the stack profile
   (`.rules/stack.md`), not from memory.
-- **Branch protection is the enforcement.** `master` and `master` require the checks to pass;
-  do not push through them and do not use an administrator bypass without asking.
+- **Branch protection is the enforcement:** `develop` and `master` require the checks to pass,
+  and nothing is pushed through them.
 - **Fix findings; do not hide them.** Never make a check pass by disabling it, lowering a coverage
-  threshold or adding a blanket suppression. A suppression needs a one-line reason next to it, in the
-  code or the config.
-- **Coverage thresholds ratchet up.** Each coverage gate a profile declares in its `coverage-gates`
-  line sits at that gate's measured baseline rounded down, so it fails on a drop instead of tolerating
-  one. The threshold is that gate's own parameter in `rules.json` — `backend_coverage` for a declared
-  backend gate, `frontend_coverage` for a declared frontend gate — and a copy sets only the gates it
-  has: no frontend gate, no `frontend_coverage`, and no sentence here claiming one. Raise a threshold
-  with the release in which the baseline rises above it; lower one only with a linked ticket that
-  states why, and record the new numbers in that release's notes.
-- **One source, generated files.** A value that appears in more than one file is generated from one
-  source, and a test fails when a generated file drifts. Do not edit a generated file by hand; change the
-  source and regenerate.
+  threshold or adding a blanket suppression. A suppression needs a one-line reason next to it.
+- **Coverage thresholds ratchet up.** Each gate a profile declares in its `coverage-gates` line sits at
+  that gate's measured baseline rounded down, so it fails on a drop instead of tolerating one. The
+  threshold is that gate's parameter — `backend_coverage`, `frontend_coverage` — and a copy sets only the
+  gates it has: no frontend gate, no `frontend_coverage`, and no sentence here claiming one. Raise it in
+  the release where the baseline rises above it; lower one only with a linked ticket stating why, and
+  record the numbers in that release's notes.
+- **One source, generated files.** A value in more than one file is generated from one source, and a test
+  fails when a generated file drifts. Do not edit a generated file by hand; change the source and
+  regenerate.
 - **A how-to is a skill, a what is a rule.** A reusable workflow (a skill, a runbook) explains how to do
-  something and stays tool-neutral; a rule says it must be done. Keep the two consistent, and never put
-  the same command in both places with different flags.
-- **A profile that names no gates cannot satisfy this rule,** and there is no profile that can excuse it.
+  something; a rule says it must be done. Keep the two consistent, and never put the
+  same command in both places with different flags.
+- **A profile that names no gates cannot satisfy this rule,** and no profile can excuse it.
 
----
-<!-- from .rules/core/03-docs.md -->
-
+<!-- .rules/core/03-docs.md -->
 <!-- rule: docs -->
 # Documentation
 
-- **Documentation moves with the code.** Update the documentation in the same change, before or alongside
-  the code, never afterwards.
+- **Documentation moves with the code.** Update it in the same change, before or alongside the code, never
+  afterwards.
 - **The requirements record is live.** A capability that arrives, changes or leaves gets its requirement
-  written down in the project's requirements file, naming the ticket that did it. The section titles are
-  fixed by the repository's documentation rule: a new capability joins the matching group rather than
-  adding a group.
-- **Never complete a change of scope or of a technical dependency without the documentation for it.**
-- **The front page stays a front page.** The README says what the project is, shows it, maps its
-  architecture and links to the detail; longer material lives in `docs/`, whose index lists every page,
-  and every relative link and image path resolves. The repository's documentation rule names the pages
-  and the size limit.
+  written in the project's requirements file, naming the ticket that did it. The repository's documentation
+  rule fixes the section titles: a new capability joins the matching group rather than adding one.
+- **Never complete a change of scope or of a technical dependency without its documentation.**
+- **The front page stays a front page.** The README says what the project is, shows it, states its
+  architecture decisions and links to the detail; longer material lives in `docs/`, whose index lists
+  every page, and every relative link and image path resolves. The repository's documentation rule names
+  the pages and the size limit.
+- **Architecture is decisions, not files.** Five to eight bullets the tree cannot give — runtime and
+  deployment shape, storage, the load-bearing boundaries and their invariants, external limits, the
+  assumption with its error budget, exposure — each ending in the page that owns the detail. A layout map
+  stays at the top level, one line per entry and role rather than inventory; a per-file inventory lives
+  in `docs/` or the directory's own README, never on the front page.
+- **A documentation test checks paths and links, not front-page coverage.** It may assert that a
+  documented path exists and that every page in `docs/` is indexed; it may not require every module to be
+  named in the README, which spends the size limit on file names.
 
----
-<!-- from .rules/core/04-review.md -->
-
+<!-- .rules/core/04-review.md -->
 <!-- rule: review -->
 # Release review
 
-What the periodic deep review is, when it runs and what it must leave behind. It is not a release gate:
-CI gates the release, the review produces tickets.
+What the periodic deep review is, when it runs and what it leaves behind. It is not a release gate: CI
+gates the release; the review produces tickets.
 
-- **Every release is reviewed automatically.** The gates already run the documented tests, the linters,
-  the dependency audits and the image scan; the review adds no blocking step to that list.
+- **Every release is reviewed automatically.** The gates already run the tests, linters, dependency
+  audits and image scan; the review adds no blocking step.
 - **The deep review runs on a cadence:** every minor release, and any patch that touches dependencies,
   authentication or the content security policy. A handful of times a year.
-- **Never by version parity.** An even-numbered patch is not structurally different from an odd one, and
-  gating on parity would skip exactly the releases that change dependencies.
-- **Between releases,** dependency updates and a periodic audit pass cover drift; the deep review is
-  about structure, not advisories.
+- **Never by version parity.** An even patch is not structurally different from an odd one,
+  and parity would skip exactly the releases that change dependencies.
+- **Between releases,** dependency updates and a periodic audit cover drift; the review is about
+  structure, not advisories.
 - **Documentation:** the documentation tests are green, the front page is inside its size limit and names
-  only files that exist, every documentation page is still true, and nothing points at a file, route or
-  setting that has gone.
+  only files that exist, every page is still true, and nothing points at a file, route or setting that has
+  gone.
 - **Dependencies:** every audit is clean or every finding has a ticket; the dependency queue has been read
-  and anything stale was merged or closed with a reason.
+  and anything stale merged or closed with a reason.
 - **Maintainability on five axes.** *Size* — every source file under about 400 lines (list the
-  largest); *duplication* — a helper used twice is shared, not copied; *coupling* — a module's imports
-  stay inside its layer, and a service does not reach into the web layer; *coverage and tests* — the gates
-  are at or above the measured baseline and no test only asserts a mock; *churn* — the files changed most
-  often since the last minor are the ones worth splitting next.
-- **Security and configuration:** headers on every response, every exception still justified in a
-  comment, rate limits on the proxied endpoints, no secret in the repository or in a client bundle, and
-  the deployed service still reporting its configured keys.
+  largest); *duplication* — a helper used twice is shared, not copied; *coupling* — a module's imports stay
+  inside its layer, and a service does not reach into the web layer; *coverage and tests* — the gates are
+  at or above the measured baseline and no test just asserts a mock; *churn* — the files changed most
+  often since the last minor are the ones to split next.
+- **Security and configuration:** headers on every response, every exception justified in a comment, rate
+  limits on the proxied endpoints, no secret in the repository or a client bundle, and the deployed service
+  still reporting its configured keys.
 - **Record the outcome in one line, in the release notes,** and open every ticket it names before the
   release is tagged:
 
@@ -164,99 +164,227 @@ CI gates the release, the review produces tickets.
   ```
 
   A clean review says so; it never leaves the line out.
-- **Read the override list.** Once a quarter, read every override in `rules.json`; an override nobody can
-  explain any more is a rule waiting to be written upstream or dropped.
+- **Read the override list.** Once a quarter, read every override in `rules.json`; one nobody can explain
+  is a rule to write upstream or drop.
 
----
-<!-- from .rules/core/05-release.md -->
-
+<!-- .rules/core/05-release.md; overridden, approved at 2026-12-06 -->
+<!-- overridden: release by Fred Ames (2026-12-06) -->
 <!-- rule: release -->
 # Releases and versions
 
 - **One source for the version.** A `VERSION` file holds plain semver `MAJOR.MINOR.PATCH` with no `v`.
-  Nothing else is the version.
-- **Keep the manifests in sync with it** using the mechanism the stack profile names. A test fails when
-  they disagree, and the version is never hardcoded in code or markup: the build reads the file.
+  Nothing else is the version, and it starts at `0.0.0`: it is the version of record, not the version a
+  running build reports.
+- **A build reports its commit.** The version an app reports is `VERSION` plus `-` plus the short hash
+  of the commit it was built from — `0.0.0-<hash>` before the first release, `1.2.3-<hash>` after it.
+  The hash is the build's `GIT_SHA` argument when the build sets one, otherwise
+  `git rev-parse --short HEAD` from the checkout, and when there is neither the reported version is
+  plain `VERSION`: no hash is invented. A health endpoint and anything the interface displays report
+  the composed value; nothing writes it back into `VERSION`.
+- **Keep the manifests in sync with it** using the mechanism the stack profile names, with a test that
+  fails when they disagree. The version is never hardcoded in code or markup: the build reads the file.
 - **Release notes for every release,** one file per version, covering features, fixes, performance and
   rules, committed with the version bump. A release whose notes are missing is not a release.
-- **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
-- **Dependency updates ride the next release.** They merge into `master` like any other change, and
-  `master` deploys nothing.
+- **Tag from the release branch,** `v` plus the contents of `VERSION` plus `-` plus the short hash of
+  the commit being tagged — `v1.2.3-a1b2c3d` — with the notes as the tag message. The hash is the one
+  the build reports, so a tag names exactly one build. A tag is never moved or reused.
+- **Dependency updates ride the next release:** they merge into `develop` like any other change.
 - **A security fix may go straight to production:** cherry-pick the bump onto a
   `fix/SCRUM-123-<description>` branch from `master`, open the pull request against
   `master`, and cut a patch release so the image tag and the health endpoint stay traceable.
 - **Dependency updates are scheduled, grouped and reviewed:** a weekly bot opens pull requests against
-  `master`, routine minor and patch bumps grouped per ecosystem, a major version on its own. The queue is
+  `develop`, routine minor and patch bumps grouped per ecosystem, a major version on its own. The queue is
   read at review time rather than left to age.
-- **Deploys are deliberate.** Nothing deploys `master` automatically; a release is the only routine way
+- **Deploys are deliberate.** Nothing deploys `develop` automatically; a release is the only routine way
   production changes. A deploy from anywhere else is asked for by name, and the repository's deployment
   rule says where that is allowed.
 
----
-<!-- from .rules/stack.md (docs) -->
+<!-- .rules/stack.md -->
+<!-- profile: python-react -->
+<!-- coverage-gates: backend_coverage -->
+# Stack profile: python-react (FastAPI and React, one repository)
 
-<!-- profile: docs -->
-<!-- coverage-gates: none -->
-# Stack profile: docs (documents only, no toolchain yet)
+`apps/api` is a FastAPI service on Python 3.12, locked with uv. `apps/web` is React 19 with
+TypeScript, built by Vite, styled with Tailwind CSS 4, and the map is MapLibre GL JS.
+`compose.yaml` runs both beside a fixtures service, so the stack needs no network. The store is
+SQLite through SQLAlchemy; the JSON API lives under `/v1`.
 
-For this repository at onboarding: it ships documents, not an artifact, so no gate has a command yet.
-This is the `generic` starting point, filled in honestly rather than with invented tooling. Replace it
-with the real gates in the change that adds the first code, and propose that profile upstream.
+This file holds only what a change must obey. How the stack works - the evaluator, the router, the
+chart shell, the run page, the local loop and their measured numbers - is
+`docs/rules/stack-python-react.md`, generated from `.rules/prose/stack.md`. Read it before changing
+behaviour; obey this file on every change.
+
+Every command below runs from the repository root, and `.github/workflows/gates.yml` runs the same
+strings. Change a gate in one place and change it in the other.
 
 ## Gates
 
-1. **Build** — none: no artifact is built. The deliverable is the Markdown and the architecture
-   documents at the repository root.
-2. **Test** — none: there is no suite. `python scripts/rules.py check` is the only automated check, and
-   it is the rules gate, not a test gate; it does not pretend to cover anything.
-3. **Lint and format-check** — none: no linter is configured. None is invented before the stack is
-   chosen; the first code change adds the project's own linter and its exact command here.
-4. **Audit** — none: there is no dependency manifest. `scripts/rules.py` is standard library only, so
-   the repository has no ecosystem to audit.
+1. **Build** - `npm --prefix apps/web run build` runs `tsc --noEmit` and then emits the bundle to
+   `apps/web/dist`. The API has nothing to build: it is interpreted, and its container's last step
+   is `uvicorn`.
+2. **Test** - `uv --directory apps/api run pytest --cov=app --cov-report=term-missing
+   --cov-fail-under=100` and `npm --prefix apps/web run test:coverage`
+   (`vitest run --coverage`, thresholds in `apps/web/vite.config.ts`, which also collects the copied
+   web suites from `apps/web/src/vendor`), plus the copied tool's own API suite,
+   `uv --directory apps/api run pytest feedback`.
+3. **Lint and format-check** - the API: `uv --directory apps/api run ruff check .` for lint and
+   `uv --directory apps/api run ruff format --check .` for formatting, with
+   `uv --directory apps/api run mypy .` in strict mode for types. The web:
+   `npm --prefix apps/web run lint` (ESLint, flat config) and
+   `npm --prefix apps/web run typecheck` (`tsc --noEmit`).
+4. **Audit** - `uv --directory apps/api run pip-audit` and
+   `npm --prefix apps/web audit --audit-level=high`. Both cover the whole tree, development
+   tooling included, and both are run in CI at every pull request.
+
+`rules check` is the required status on `develop` and `master`; `Gates` runs beside it. The images
+workflow builds the API, the web bundle and the deploy target on every pull request and push.
+
+## Coverage
+
+One gate is declared: `backend_coverage` at 100%, the API's measured baseline on
+2026-12-05. It only ratchets up, so a change that adds code adds its tests in the same change.
+
+No frontend gate is declared: the web's measured baseline is 67% against the upstream floor of 80,
+so `apps/web/vite.config.ts` holds a local threshold at 66 instead. Declare `frontend_coverage` only
+in the change that lifts the number to 80, which means a real browser suite for the map.
 
 ## Tests
 
-- Tests live beside the code they cover, in the runner the project already uses.
+- Tests sit beside the code they cover: `apps/api/tests/` for the API, `src/*.test.tsx` for the web.
 - Mock every external network call; a test never touches production state or a shared cache.
-- A path only a real browser, database or device can reach belongs in an integration suite, run against
-  a built artifact with the outside world stubbed.
+- `MapCanvas` needs WebGL, so it mounts only outside `MODE === "test"` and its drawing is asserted
+  nowhere; a path only a browser, database or device can reach belongs in an integration suite.
+- A test asserts behaviour, never that a mock was called, and selects by role, text or
+  `data-testid` - never by class.
 
 ## Dependencies
 
-- One lockfile per ecosystem, committed, installed by the lockfile, never edited by hand.
-- The audit runs over the whole tree, development tooling included.
+- One committed lockfile per ecosystem - `apps/api/uv.lock` and `apps/web/package-lock.json` -
+  installed by the lockfile, never edited by hand.
+- **Every declared version is an exact pin, never a range.** Python dependencies are `==`; npm
+  dependencies are a bare version, with `apps/web/.npmrc` setting `save-exact=true`. A range is a
+  promise to resolve something else tomorrow. A version is raised deliberately, in the change that
+  needs it, carrying the rebuilt lockfile and the audit run.
+- **Images and tools are pinned the same way**: a patch tag for every base image
+  (`python:3.12.16-slim`, `node:24.22.1-alpine`, `nginx:1.29.8-alpine`), and the uv binary CI
+  installs (`uv==0.13.13`) is the one the API image installs.
+- An advisory found by an audit is fixed or pinned, never suppressed.
 
----
-<!-- from .rules/local/quality-gates.md -->
+## Styling
 
+- `apps/web/src/index.css` is the one stylesheet: `@import "tailwindcss"`, the `@theme` block and the
+  element defaults in `@layer base`, in that order. A component carries utilities over the token set,
+  not a semantic class.
+- Every colour comes from a token; a new utility class needs no ticket, a new token does.
+- A test never selects by class.
+
+<!-- .rules/local/agents.md -->
+# Agent writes in the tracker
+
+- **An agent marks its own tracker writes.** Every comment, attachment note and description change an
+  agent posts begins with `[agent]` on the first line, then the text. The tracker attributes a write to
+  the account whose credential made it, and an integration signs in as a person, so the marker is the
+  only durable way to tell an agent's note from that person's.
+- **The marker is not a signature.** Do not add a name, a model or a vendor after it; the marker says
+  who wrote the text, not which tool ran.
+- **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
+  make old notes match is the one change that makes the record less honest.
+- **A manual test ticket is the iteration's plan.** When an iteration is cut, the agent opens it —
+  labelled `manual-test`, parented to the epic, `System` set to the repository, left unpointed, and
+  linked `Relates` to the previous manual test ticket. Its description opens with the tickets merged
+  since the previous labelled ticket, key and summary, oldest first; then the startup block; then for
+  each ticket its key, summary, the steps copied from `docs/manual-checks.md` at that cut, and one
+  line of acceptance. The copy is a snapshot, and the document stays the live copy: a later change
+  writes a new section and does not rewrite an older one. The tester updates the ticket with pass,
+  fail or question per step and closes it; the agent never closes it, and says so when the previous
+  one is still open at the cut.
+- **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
+  keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
+- **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per
+  tracker, so a repository with one maintainer marks the writes instead. A copy that does run a bot
+  account can drop this rule by override.
+
+<!-- .rules/local/quality-gates.md -->
 # Quality gates
 
-- **The required check on `master` is `rules check`**, the job in `.github/workflows/rules.yml`.
-- **Branch protection requires it (set 2026-12-05, SCRUM-594).** `master` requires the `rules check`
-  status from the GitHub Actions app (`app_id 15368`); force pushes and branch deletion are blocked, and
-  administrator enforcement is off so the single maintainer keeps the only bypass. There is no
-  branches-up-to-date requirement, so a green run on an older base still counts.
-- **Direct pushes are still possible.** The protection requires the check for merges of pull requests;
-  it does not require a pull request before merging, so a user with write access can still push a commit
-  straight to `master`. The rule against direct pushes is therefore discipline, not enforcement, until a
-  pull-request requirement is added.
-- **No lint, test, coverage or dependency-audit gate exists yet.** The repository is documents only;
-  `.rules/stack.md` says why each of the four gates has no command, and the first code change replaces
-  it with the real ones.
+- **The required check on `develop` and `master` is `rules check`**, the job in
+  `.github/workflows/rules.yml`.
+- **Branch protection requires it on both branches (set 2026-12-05, SCRUM-594 and SCRUM-595).** Each
+  branch requires the `rules check` status from the GitHub Actions app (`app_id 15368`); force pushes and
+  branch deletion are blocked, and administrator enforcement is off so the single maintainer keeps the
+  only bypass. There is no branches-up-to-date requirement, so a green run on an older base still counts.
+- **A pull request is required before merging, on both branches (set 2026-12-05, SCRUM-596).** A direct
+  push to `develop` or `master` is rejected, so the check cannot be bypassed by pushing past it. The
+  requirement asks for 0 approving reviews: the repository has one maintainer and GitHub does not let an
+  author approve their own pull request, so a higher count would block every merge. The rule against
+  direct pushes is now enforced rather than remembered.
+- **The product gates exist from SCRUM-602.** `.github/workflows/gates.yml` runs build, lint, types,
+  tests with coverage and the dependency audit for both apps, in the exact form `.rules/stack.md`
+  documents. They run on every pull request and on every push to `develop` and `master`.
+- **The images build in CI from SCRUM-622.** `.github/workflows/images.yml` builds `apps/api` and
+  `apps/web` with Buildx on every pull request and on every push to `develop` and `master`, with no
+  registry credentials and a layer cache per app. It is advisory for the same reason as the gate jobs.
+- **The stack is smoke-tested in CI from SCRUM-625.** The `stack smoke test` job in the same workflow
+  boots the compose stack on the runner and asserts `/health` on 8000, `/health` through nginx on 8080
+  and an HTML `/` on 8080, dumping `docker compose ps` and the logs when an assertion fails and always
+  bringing the stack down. It proves the containers serve; it does not exercise the map or any path
+  that needs a browser.
+- **The smoke test creates and reads a boat through `/v1` from SCRUM-627.** After the health checks it
+  POSTs a boat to 8000, asserts the 201, the echoed name and the default sail inventory, then lists
+  boats through nginx on 8080 at `/api/v1/boats` and asserts the row is there. That covers the router,
+  the SQLite write on the `api-data` volume and the `/api` proxy. The stack is torn down with `-v`, so
+  the row never outlives the run.
+- **The gates run locally from SCRUM-627.** `./dev verify` runs `rules check`, `ruff check`,
+  `ruff format --check`, `mypy`, `pytest` with the coverage floor, ESLint, `tsc --noEmit` and `vitest`
+  with coverage — the same strings as `gates.yml` and `.rules/stack.md`. It is a convenience, not an
+  enforcement: branch protection still requires `rules check` alone.
+- **The copied tools are pinned and tested from SCRUM-650.** `.github/workflows/tools.yml` runs
+  `python3 scripts/tools.py check`, which refetches every file `tools.lock` names and compares its
+  sha256 with the copy, and the copied tool's own suite. SCRUM-700 added `tools tests` to the same
+  workflow — `python3 -m unittest discover -s scripts/tests` — which holds each copy against its pin
+  without the network, and `./dev verify` runs it. All three are advisory, like the gate jobs.
+- **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
+  advisory until the branch-protection rule lists them, so a red product gate does not block a merge
+  on its own; the reviewer is currently the enforcement for those. Adding them to the required checks
+  changes the repository's merge rules, so it waits for the owner's word.
 
----
-<!-- from .rules/local/trunk.md -->
+<!-- .rules/local/release.md -->
+# Releases here
 
+- **Release notes live in `docs/release-notes.md`** (owner decision, 2026-12-09, SCRUM-922): one
+  document, one `## <X.Y.Z>` section per release, newest first, named for `VERSION` and written in the
+  pull request that sets it. `docs/release.md` is the procedure; `./dev release` tags the section.
+- **An iteration is the release unit** (owner decision, 2026-12-09, SCRUM-922, replacing the per-merge
+  bump of SCRUM-894). The iteration's last merge sets `VERSION`, keeps both manifests in step, and
+  writes that version's section. Merges before it bump nothing, so the top bar names the iteration
+  and the hash beside it names the build.
+- **`0.1.0` was the first release,** cut on 2026-12-06. `0.0.0` was handed to nobody. `0.1.1` to
+  `0.1.22` moved the patch digit per merge; `0.2.0` is the first per-iteration release.
+- **A release tags the version `develop` carries:** its release pull request adds the date and the
+  `Review:` line to that section, and bumps nothing.
+- **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
+  before the tag — and `./dev release` refuses a section without one.
+- **A manual test ticket per iteration** (SCRUM-922), labelled `manual-test` and linked `Relates` to
+  the previous one; `.rules/local/agents.md` gives its shape.
+- **A cut names the round it opens.** The reply to a cut gives the version, the new manual test ticket
+  by key, and each item that waits on the owner before or during the round: a decision, a held pull
+  request, a step the build cannot test, and the round before it if still open.
+
+<!-- .rules/local/trunk.md -->
 # Trunk
 
-- **Trunk is `master`.** It is also the release branch: there is one branch and one commit, and no
-  integration/release split to create. `rules.json` records both `trunk` and `release_branch` as
-  `master`; split the release branch out when the first tagged release needs it, not before.
-- **The history before this onboarding is pre-convention.** One commit, `Initial commit`, with no
-  ticket key and no pull request. That is the shape the repository was created in, not drift. The
-  convention starts at the onboarding epic in Jira; every change after it carries its ticket key.
-- **Why:** a fresh clone with no arguments lands on `master`, which holds the only maintained tree.
-  Nothing else exists to be stale.
+- **Trunk is `develop`; the release branch is `master`.** Every change branches from `develop` and
+  merges back into it through a pull request. `master` receives a release merge; work does not land
+  there.
+- **`develop` is the repository's default branch**, so a fresh clone with no arguments lands on the
+  maintained tree.
+- **The split exists from the start, on purpose.** The repository has no code yet; without the split the
+  first feature would land on the release branch and every release would need a branch cut from it.
+- **The history before this split is pre-convention:** one `Initial commit` with no ticket key and no
+  pull request, then the onboarding merge. That is the shape the repository was created in, not drift.
+  The convention starts at the onboarding epic in Jira; every change after it carries its ticket key.
+- **Why:** one integration branch takes many small merges; the release branch takes only reviewed
+  releases.
 
 ---
 

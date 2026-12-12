@@ -1,0 +1,668 @@
+# Release notes
+
+One section per release, newest first (SCRUM-922). A section's version names an iteration, not a
+single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
+The tag a release makes is named from the section that matches `VERSION`.
+
+## 0.2.4
+
+Built from `develop` as `0.2.4-<sha>`. Released 2026-12-12 on `master` as `v0.2.4-<sha>`.
+
+This is the build for the manual test round after 0.2.3. It opens with twelve refactors that put each
+piece of code in one place, so the round tests the screens 0.2.3 shipped and shows any refactor that
+changed something it should not have. The fixes found after the cut are listed below.
+
+## Features
+
+- **Nothing new on screen.** The plan, the chart, the boat card and the files read as they did in 0.2.3.
+  What changed is underneath: one distance formula in `app/geo.py` (SCRUM-991), one API module per
+  resource (SCRUM-993, SCRUM-999), one module per job in weather and routing (SCRUM-996), the route
+  check split into its geometry and its check (SCRUM-1004), the run page split into its request, forms
+  and drawer (SCRUM-997), the course map split into builders, layers, mount and effects (SCRUM-992),
+  the app shell split from the feedback panes (SCRUM-1002), the intake panel's prompt and row mapping
+  apart (SCRUM-1001), and the shared request helper in the polar view (SCRUM-1000).
+- **Security headers on every response** (SCRUM-998), not only on the page's.
+- **A manual check goes on the round ticket as a comment** (SCRUM-1052): `./dev steps SCRUM-1050 SCRUM-892`
+  posts that section with its markers, and a second run updates the same comment.
+
+## Fixes
+
+- The README's missing-legality paragraph says what the code does now (SCRUM-994).
+- The build appears once on screen, in the footer: the top bar names the page alone (SCRUM-1020).
+- The chart's zoom and compass stay clear of the open panels (SCRUM-1021).
+- The waypoint modal's Delete control is disabled while its own question is open (SCRUM-1022).
+- A place the top bar's search found carries a clear control, and a second search replaces it rather
+  than adding a mark (SCRUM-1023).
+- The time bar moves the plan: the schedule names the minute and marks the leg the boat is on, and
+  that leg's warnings travel with it (SCRUM-1024).
+- The sail-change chip sits above its point, so the track's line runs unbroken under it, and the
+  chart's key draws the same chip (SCRUM-1025).
+- The boat's sail inventory offers the eight names the plan can choose, and names a typed name it
+  cannot, with one press to take the nearest (SCRUM-1030).
+- **A boat's sail inventory is set on the boat card** (SCRUM-1011). The form carries a comma separated
+  list after the dimensions, and both a new boat and an edit send it.
+- **A fresh store lists three boats, not six** (SCRUM-1012). A boat that took a crew's own table still
+  counts as its class's generic boat, so an upload never grows the list.
+- **Download sample is on the polar card** (SCRUM-1013), not only inside the import form.
+- **The boat form's dimensions follow the type and the units** (SCRUM-1014). A hull with no measurement
+  of its own leaves an empty field rather than the last class's number.
+- **The polar chart draws the hull chosen, and names it** (SCRUM-1015). The card follows the boat card's
+  choice, and the chart's title names the hull.
+- **The line under the course list names the click** (SCRUM-1016), and the GPX note sits with the Import
+  control.
+- **The rounding sign keeps its letter** (SCRUM-1017). The side's letter is painted over the shape, and
+  the symbol key carries the same letter.
+- **The conditions panel names its source and the reading's time** (SCRUM-1018), for the live default and
+  the recorded weekend, and a line says when the panel appears.
+- **Every round step runs from the page alone** (SCRUM-1019): the steps that cited another ticket now
+  carry them.
+- **A manual step can end with a warning** (SCRUM-1053). `./dev checks` prints `✅ / ❌ / ⚠️` after every
+  criterion, and `⚠️` says the step held but something needs a follow-up.
+
+Review: 2026-12-12 — follow-ups SCRUM-1054, SCRUM-1055, SCRUM-1056
+
+## 0.2.3
+
+Built from `develop` as `0.2.3-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.2. It carries what the 0.2.2 round asked for:
+three classes on a fresh store, a polar that belongs to the hull, a shorter planning card, and sails
+that warn instead of refusing a plan.
+
+## Features
+
+- **Three classes on a fresh store** (SCRUM-972). A new store ships the J/120, the San Juan 24 and the
+  Olson 25, each with its class table, so all three plan with no upload. The two small classes say
+  `estimated`; the J/120 keeps its WindRegatta table.
+- **A polar belongs to the hull** (SCRUM-973). Two boats of one class read one table, and a boat whose
+  own table differs becomes its own hull, `<Type> (boat name)`. A startup migration moves the stored
+  copies and keeps a differing table.
+- **The polar curve waits for a press** (SCRUM-964). The card opens short, **Show polar chart** draws
+  the chosen table's curve, and choosing another boat or table closes it.
+- **A plan warns about a sail instead of refusing it** (SCRUM-976). The class table goes in whole; a leg
+  the boat has no sail for flies the nearest one the boat carries and says which sail the conditions
+  called for and the wind past the chosen sail's design range.
+- **A stored boat is edited and removed** (SCRUM-966). The card gains **Edit boat** and **Delete boat**
+  (which asks first), Add boat stays after a save, two rows that would read the same carry their saved
+  date, and the card names the other boats that read the hull's table.
+- **A sample table and a Download sample link** (SCRUM-968), so a crew can see the file's shape before
+  writing one.
+
+## Fixes
+
+- **Start from this course is removed** (SCRUM-975). The ticked row is the choice, with no second
+  button under the list.
+- **The route check gives one line for the marks with no rounding side** (SCRUM-965), with the API's
+  sentence for each behind a press, and one sentence naming the marks that do carry a side.
+- **The leftover seed button is gone** (SCRUM-970), and the sentence under the list names the way a
+  mark is added.
+- **The station table lists the bins CO-OPS publishes** (SCRUM-969). Deception Pass asked a bin the
+  service does not offer; a test holds the table to the published bins.
+- **`./dev up` plans with live weather by default** (SCRUM-974); `--recorded` opts into the fixtures,
+  and `compose.yaml` keeps them for CI.
+- **Every manual step runs as written** (SCRUM-971).
+
+## Docs
+
+- The manual checks gain a section for the new store (SCRUM-972), the sail warnings (SCRUM-976) and
+  the boat card (SCRUM-966), and the steps of the other tickets are corrected where they changed.
+- **The Boat and Polar card is mocked up for review** (SCRUM-967): `docs/boat-and-polar-mockup.html`.
+- `docs/router.md` says what a plan says about a sail the boat does not carry.
+
+## Rules
+
+- No rule, gate or threshold changed. Each merge ran `rules check` and the ten pull request checks, and
+  the API coverage floor stays at 100%.
+
+## 0.2.2
+
+Built from `develop` as `0.2.2-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.1. It carries the current of each pass, the
+measurement that decided against a gridded one, and a chart folder with one recorded venue.
+
+## Features
+
+- **The current of each pass** (SCRUM-958). A plan blends the CO-OPS prediction stations within 20 nm
+  of each mark, each read at the depth bin nearest the boat's draft, so Deception Pass and Wasp
+  Passage are two vectors rather than one held over the course. Where no station reaches a point the
+  route holds the series' current and says how many points that happened at.
+- **The chart ships the raced water only** (SCRUM-961). The Deception and Wasp recording stays, and
+  the Cattle Pass and Admiralty Inlet boxes stay in the recorder for the course that needs them, so
+  the chart folder is 984 KB instead of 4.5 MB.
+
+## Docs
+
+- **The gridded current was measured, not assumed** (SCRUM-959). A page records the SSCOFS surface
+  current against the station at Deception Pass and Wasp Passage, its 10.6 MB an hour read, and the
+  1.8 ms an interpolation costs against a 30 s solve — the reasons the stations stay the router's
+  current. `notes/spike-sscofs-current.md`.
+
+## Rules
+
+- The field bullet names `PlaceField` beside `HeldField` and `SeriesField`, and the chart bullet
+  names one recorded race box (SCRUM-958, SCRUM-961).
+
+## 0.2.1
+
+Built from `develop` as `0.2.1-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the build for the manual test round after 0.2.0. It carries the saved-polar work: tables the
+crew uploads, the note that says where a table came from, and a link to ORC for a crew that holds a
+certificate.
+
+## Features
+
+- A boat reads as its hull and then its name — `J/120 - Margaret II` (SCRUM-676).
+- A boat's polar sets are rows, one per set, each naming its confidence and its source; **Add polar**
+  opens the import and **Cancel** closes it (SCRUM-674).
+- **No polar ships** (SCRUM-943, SCRUM-960): the two class baselines and the generic J/120 table are
+  gone, with their seed route and their button. A boat starts with the upload form open and the
+  sentence that says its table is missing, so every number a plan reads is a table the crew brought.
+  `J/120 - Generic` is still created on a fresh store, with its dimensions and no table (SCRUM-947).
+- **A chart recording for the raced water** (SCRUM-957, SCRUM-961): Deception and Wasp Passages now
+  carry their depth areas and restricted areas, so the check fences the water the reference race
+  sails instead of reading it as clear. Cattle Pass and Admiralty Inlet are boxes the recorder knows
+  and no recording ships for them until a course sails there. `scripts/record-chart.py` makes one
+  from the NOAA ENC service, and each file names its box, its cells and the day.
+- **A chart feature keeps its holes and its second parts** (SCRUM-956). A depth area with islands
+  cut out of it is no longer skipped: the hole is water the check may use, a `MultiPolygon` becomes
+  one obstacle per part, and a malformed ring is still refused by name.
+- **Add a type** stores a hull the app does not ship, with the table its boats start from. A boat of
+  that type is saved with a copy of the table, and editing the type later leaves saved boats alone
+  (SCRUM-951).
+- A small **i** beside **Boat polar** says the saved data are estimates, points at ORC Sailor Services
+  for a certified table, and says PHRF has no certified source (SCRUM-941).
+- **Find at ORC** beside **Import a table** opens Sailor Services and names the hull and the boat to
+  search (SCRUM-935).
+- The top bar's place search looks any place up by name as the crew types, and a pick flies the
+  chart to the place. Nothing is saved: the field asks OpenStreetMap's Nominatim through the API, and
+  the results read their region and country (SCRUM-954, from SCRUM-737).
+- **Locate me** asks the browser for one fix; a refusal says why in a notice that stays dismissed
+  (SCRUM-739).
+- The top bar names **Feedback** in words (SCRUM-863).
+- The conditions readout draws a wind barb and a current chevron, and **Settings** has a **Bearings**
+  group that sets how a direction reads (SCRUM-874).
+- One **Plan the route** control starts the check and the plan, and it is absent until the course, the
+  boat and the start are set (SCRUM-937).
+- The modal reads as the mockup again: three cards and one bar, the polar sets inside **Boat and
+  polar**, and no introduction above the courses (SCRUM-955).
+- A course row carries a checkbox, ticked on the course in use. Press the ticked row again and the
+  choice clears, with its marks left on the chart as the crew's own course (SCRUM-949).
+- **Route planning** opens at the top of its content, with the focus on its heading, on every visit
+  (SCRUM-950).
+- Polar data is upload-only: the class baselines and the class search are gone, and the **i** says
+  where to find ORC data and that PHRF has no official source (SCRUM-943).
+- The route check is a pre-flight: it names the legs the depth recording does not cover and says
+  `Route planning had insufficient data in … along the course.` A gap never blocks a plan
+  (SCRUM-944).
+- The top bar's **Feedback** word is now the mark wind-map uses, on the same control; the name and
+  the title still say what a press does (SCRUM-948).
+- A missing wind, current or depth reading says the data is not available and how long the fetch
+  takes, and its control names the source: **Retry the wind**, not **Try again** (SCRUM-952).
+- A fresh store starts with three generic boats, `J/120 - Generic`, `San Juan 24 - Generic` and
+  `Olson 25 - Generic`, each with its hull's table; the boat form's **Class** list offers all three
+  hulls (SCRUM-947).
+
+## Fixes
+
+- The chart's refusal lines name what the chart draws, not a finished ticket (SCRUM-740).
+- The drawer's toggle and its close name the plan that is kept (SCRUM-873).
+- The settings dialog closes from inside it, beside Escape and the backdrop (SCRUM-679).
+- The local stack can plan for today, and a conditions window that spans now is answered in two
+  halves (SCRUM-932, SCRUM-924).
+
+## Rules
+
+- ADR 0001 says the geometry is planar, and ADR 0002 records the hosting exchange (SCRUM-684,
+  SCRUM-666).
+
+## 0.2.0
+
+Built from `develop` as `0.2.0-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+This is the first release cut per iteration rather than per merge (SCRUM-922). The version now moves
+once, with the last merge before a manual test round, so the number names the build the crew tests.
+
+## Features
+
+- The planning modal's readiness bar is pinned above its footer, so the ticks and **Plan the leg** stay
+  on screen (SCRUM-911).
+- The chart draws the line the router solved, and the time cursor's boat walks it (SCRUM-921).
+- The Round Whidbey water has a recorded depth box, Admiralty Inlet and Puget Sound, and each box
+  carries its own day (SCRUM-914).
+- A mark's rounding side is a diamond, a comment a square, the colour band is thicker, and the mark
+  modal leads with the name and the constraint (SCRUM-912).
+- The side's letter sits on the side it names: P on the left, S on the right (SCRUM-848).
+- A leg names its sail plan, `Main + Genoa 1` upwind and `Main + Spinnaker light` on a run (SCRUM-867).
+- The footer's version copies the build, the page, the chart's zoom, the timezone and the browser
+  (SCRUM-680).
+- The six-mark `small-rounding-course.gpx` fixture, whose second leg crosses Alcatraz, so the chords
+  and the routed line are compared in seconds (SCRUM-916).
+
+## Rules
+
+- An iteration is the release unit: one version, one section of notes, one tag and one manual test
+  ticket. The notes are one document, one section per release, and `./dev release` tags the section
+  that matches `VERSION` (SCRUM-922).
+
+## 0.1.22
+
+Built from `develop` as `0.1.22-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The footer copies the build a report needs** (SCRUM-680). The version at the right of the footer
+  is now a button: it copies the build, the page, the chart's zoom, the browser's timezone and the
+  browser itself as one plain-text block, one field a line, and the button says "version info copied
+  to clipboard" for two seconds. The `Map zoom:` line is left out while the chart has not settled,
+  and a browser that refuses the clipboard gets "nothing was copied: the clipboard is blocked",
+  never a false success.
+- The chart reports its settled zoom to the page, the same way it reports its centre, so the copied
+  block names the view the crew was looking at.
+
+## Docs
+
+- `README.md`'s requirements record names the reportable build, and `docs/manual-checks.md` gains the
+  SCRUM-680 section.
+
+## 0.1.21
+
+Built from `develop` as `0.1.21-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **A leg names the sail plan it flies** (SCRUM-867). The schedule no longer says `Mainsail` on an
+  upwind leg: it says `Main + Genoa 1`, because the main is up on every leg and a crew flies a
+  headsail with it. Downwind reads `Main + Spinnaker light`. The crossover table's 0–52° band now
+  names the largest headsail the boat carries — the one whose band starts farthest aft among the
+  headsails — so a boat with J1–J4 or Genoa 1–4 reads the sail it actually hoists, and a boat with no
+  headsail keeps the main alone.
+- **One string for every reader.** The plan is formatted once, so the schedule, the time cursor, the
+  CSV's sail column and start row, and both PDF tables name the same plan. The stored sail names are
+  unchanged, so a saved plan and a boat's inventory need no migration.
+
+## Docs
+
+- `docs/router.md`, `docs/plan-timeline.md`, the `README.md` requirements record and the generated
+  stack page say what a leg's sail is, and `docs/manual-checks.md` gains the SCRUM-867 section.
+
+## 0.1.20
+
+Built from `develop` as `0.1.20-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The side's letter sits on the side it names** (SCRUM-848). A mark kept to port carries its **P** at
+  the mark's left edge and a mark kept to starboard carries its **S** at the right edge. The letter is
+  drawn outside the frame's turn, so it stays upright on a diamond, on the screen and on the printed
+  picture.
+
+## Docs
+
+- `docs/gpx-import.md` says where the letter goes, and `docs/manual-checks.md` gains the SCRUM-848
+  section.
+
+## 0.1.19
+
+Built from `develop` as `0.1.19-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The mark's shapes are swapped** (SCRUM-912). A rounding side is now a diamond, the thing the
+  planner acts on; a comment is a square; neither is the circle. The colour band is thicker and the
+  P or S badge is larger, so both read at chart size on the screen and on the printed picture.
+- **The mark's modal leads with what a crew changes.** The fields now read Name, Course routing
+  constraint, Latitude and Longitude, Comments, and the no-side option is named **Rounding (either
+  side)**, which stays the default.
+
+## Docs
+
+- `docs/gpx-import.md` names the new shapes, and `docs/manual-checks.md` gains the SCRUM-912 section
+  and swaps the shapes in the import and print steps.
+
+## 0.1.18
+
+Built from `develop` as `0.1.18-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The Round Whidbey water is recorded** (SCRUM-914). The bundled depth grid gains a third box,
+  Admiralty Inlet and Puget Sound, 66 × 72 cells over `-122.85, 47.85, -122.30, 48.45`, so a plan on
+  the reference course is checked against the draft instead of reported as water not recorded. The
+  extract holds 2,040 NOAA ENC depth areas fetched 2026-12-09.
+- **Each box names its own day.** The grid's header now carries a `retrieved` day per box, and
+  `GET /v1/depth` answers `retrieved_at` on every box. A box recorded later is not dated by the older
+  ones, and the asset's own `retrieved_at` is the newest day it holds.
+
+## Docs
+
+- `apps/api/app/data/README.md` names the three boxes, their days and the new checksum,
+  `docs/adr/0004-depth-against-draft.md` and `docs/router.md` say what the grid covers, and
+  `docs/manual-checks.md`'s depth step names the three boxes and the two days.
+
+## 0.1.17
+
+Built from `develop` as `0.1.17-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The chart draws the line the router solved** (SCRUM-921). Each leg of a routed plan now carries its
+  solved line as `points`, and the chart draws that line instead of a chord between the marks. The
+  time cursor's boat walks the same line, and the printed picture carries it. A plan that walks the
+  marks carries no points, so the chords are drawn as before.
+- The plan's contract gains one field: `PlanLegOut.points`, empty for a chorded plan. A saved plan
+  already kept the line; the plan response now does too.
+
+## Docs
+
+- `docs/router.md`, `docs/plan-timeline.md` and `docs/print-plan.md` say what the page draws and what
+  the boat walks, and `docs/manual-checks.md` gains the SCRUM-921 section.
+
+## 0.1.16
+
+Built from `develop` as `0.1.16-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **A short course for the check and the route** (SCRUM-916). `small-rounding-course.gpx` is six marks
+  over 4.79 nm in San Francisco Bay water the depth grid records, and its second leg is drawn straight
+  across Alcatraz and a charted shoal. The straight chords give five blocking findings — four shoals
+  and one land — and the routed line gives one, in 0.06 s on 2026-12-09. It replaces the 63.6 nm Round
+  Whidbey course in the manual checks that only need a finding and a bend.
+
+## Docs
+
+- `apps/web/src/fixtures/gpx/README.md` carries the file's provenance, its measurement row and its
+  checksum, `docs/gpx-import.md` counts it, and `docs/manual-checks.md` gains the SCRUM-916 section.
+- The SCRUM-916 section names the checkbox as the page does, **Route along the water**.
+
+## 0.1.15
+
+Built from `develop` as `0.1.15-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The planning modal's bar is pinned** (SCRUM-911). The three ticks, **Plan the leg** and the line
+  that says what is missing sit between the scrolling body and **Cancel** and **Done**, so the control
+  that finishes the job is on screen at 1280×800 and at 1772×1700. The body is the only part that
+  scrolls, and the depth notice stays in the scroll directly above the bar.
+- **The hint is one line** (SCRUM-911): "Click the water to add a mark." The mark popover already says
+  how a mark is edited.
+
+## Docs
+
+- `docs/route-planner-layout.md` records what the pinned bar changes, and `docs/manual-checks.md` gains
+  the SCRUM-911 section with its two window sizes.
+
+## 0.1.14
+
+Built from `develop` as `0.1.14-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Rules
+
+- **The rule copy is at `v0.2.16`** (SCRUM-905). `rules.json` and `.rules/upstream.json` name it, and
+  the core rules are refetched and every generated file is re-rendered. The copy takes two new clauses:
+  a ticket opened from a feedback report names the report as its parent or carries a `Relates` link,
+  and the front page states its architecture decisions in five to eight bullets, each ending in the
+  page that owns the detail.
+- **The front page follows that rule** (SCRUM-905). The three course objects and the per-address limits
+  each name their page, and the Rules section names the tag the copy carries instead of `v0.2.4`.
+
+## 0.1.13
+
+Built from `develop` as `0.1.13-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Rules
+
+- **The rules tool is generator 0.2.1** (SCRUM-903). `scripts/rules.py` is now the copy of
+  `generator/rules.py` that the `ai-rules` repository publishes at its latest tag, so `sync` accepts
+  `v0.2.14` and above. This merge keeps the pinned ref at `v0.2.13`, the last tag the copy takes now.
+  Every generated file carries the one-line header and the compact provenance the new tool writes, and
+  the release override is marked with its approver and date. `docs/rules/README.md` now says how the
+  generator is replaced.
+
+## 0.1.12
+
+Built from `develop` as `0.1.12-<sha>`. Not released yet: the release that tags it adds the date and
+the `Review:` line.
+
+## Documentation
+
+- **The crew's choice of forecast model has a manual check** (SCRUM-902). `docs/manual-checks.md` gains
+  `## SCRUM-842 — the crew's choice of forecast model`: the list and its automatic first row, the
+  explanation that follows the pick, the fetch a pick makes at once, the choice as it reads in the
+  plan's warnings, its GPX description and the printed sheet, a refusal that names the model, and the
+  automatic chain left unlabelled.
+
+## 0.1.11
+
+Built from `develop` as `0.1.11-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Fixes
+
+- **The rule copy is at `v0.2.13`, not `v0.2.10`** (SCRUM-850). `scripts/rules.py sync v0.2.13` refetched
+  the five core rules and re-rendered every copy: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+  `.freebuff/rules.md`, `.kiro/steering/`, `docs/rules/` and `rules.json`. The wording is shorter; no
+  rule changes what the project does.
+
+`v0.2.14` and above need generator `0.2.1`; this copy vendors `0.2.0`, so `v0.2.13` is the ceiling until
+the generator is upgraded (SCRUM-903).
+
+## 0.1.10
+
+Built from `develop` as `0.1.10-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Fixes
+
+- **Three manual checks name what the page has** (SCRUM-852). The SCRUM-817 check closed with a
+  dial-size stepper this app does not have, so the clause is gone. The SCRUM-823 check now says where
+  the suggestion notice renders — below **Plan the leg**, under the three ticks, not over the chart —
+  and the first check that presses that button says where it is.
+
+## 0.1.9
+
+Built from `develop` as `0.1.9-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Fixes
+
+- **`docs/release.md` stops describing `0.1.0` in the present tense** (SCRUM-689). It said the routed
+  course is not drawn back on the page and that "the page still posts plans rather than routes". The
+  route is drawn on the chart now, so the paragraph is history: what `0.1.0` did not carry, and the
+  release notes that name what carried it.
+
+## 0.1.8
+
+Built from `develop` as `0.1.8-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Fixes
+
+- **The SI/NOR intake page no longer calls the capped API path future work** (SCRUM-686). It shipped
+  with SCRUM-611 and the page calls `/api/v1/documents/extract` today; the paths table and the
+  ticket list in `docs/si-nor-intake.md` now say so, and name the paste-in as the fallback it is.
+
+## 0.1.7
+
+Built from `develop` as `0.1.7-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Fixes
+
+- **No page names a region the service does not run in** (SCRUM-685). ADR 0002 gave the service URL
+  as `-uw.a.run.app` and put the custom-hostname question on `us-west1`; the service runs in
+  `us-central1`, where the suffix is `-uc`. The reopen clause now gives the real reason there is no
+  hostname — version 1 does not need one — and says the correction is dated.
+
+## 0.1.6
+
+Built from `develop` as `0.1.6-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **Every manual test plan opens with one block** (SCRUM-899). `./dev checks <section>` now prints
+  `## Every test plan starts here` ahead of the steps: a fenced block to copy — `git switch develop &&
+  git pull --ff-only`, `./dev up`, then the URL — and four named traps to rule out (5173 not 8080, a
+  restarted dev server, a build stamp that is no proof, and the module Vite serves). The block carries
+  no `✅ / ❌`: a fail there is a test setup problem, not a finding.
+
+## 0.1.5
+
+Built from `develop` as `0.1.5-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Fixes
+
+- **No disabled control names a ticket that is Done** (SCRUM-740). The model selector's title said
+  choosing a model for a plan arrives with SCRUM-842, which shipped: the plan's model is chosen on the
+  **Start** card now. The title names the chart's one overlay control (SCRUM-709), which is what the
+  selector actually waits on. The manual check asserts that every disabled title names open work.
+
+## 0.1.4
+
+Built from `develop` as `0.1.4-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **A stated rounding side steers the route** (SCRUM-759). A mark the course says to leave to port or
+  starboard is passed on that side, 0.02 NM off the mark rather than through it, so the plan and the
+  route check agree about it instead of the check calling the router's own line illegal. A mark with no
+  side is not constrained, and the route names the marks it was not given a side for. The first and
+  last marks are never rounded, and a side stated there is reported. `pins.route.roundings` records the
+  marks that steered a saved run.
+
+## Merges that set no version
+
+SCRUM-894 makes every merge into `develop` move the patch digit. These four merged without one, so
+their notes are recorded here rather than left out:
+
+- **The route planning modal is one column** (SCRUM-892): the course list, the boat and polar row, the
+  start card and the readiness bar, with the course panel, **Add mark** and the SI/NOR pane gone, and
+  a GPX import that asks once before it replaces the marks.
+- **The chart says the tiles are coming** (SCRUM-890): `Loading chart tiles…` over the water while the
+  NOAA paper chart is still drawing, then a sentence naming the source and the **No chart** row.
+- **The conditions readout says where its hour comes from** (SCRUM-893): `Start 21:00 · +2h`, with the
+  day in front when the step falls on a later day.
+- **The printed plan is named for its course and the day** (SCRUM-869): a saved PDF is offered as
+  `Day one 2026-12-09` rather than the build's stamp.
+
+## 0.1.3
+
+Built from `develop` as `0.1.3-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **The day 2 Round the County course joins the import fixtures** (SCRUM-898):
+  `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day2.gpx`, built from the owner's condensed table —
+  start off Battleship Island, the two starboard groups, the Patos Lighthouse short-course line, finish
+  at the Lydia Shoal buoy. It reads as 14 marks, 11 of them keep-to-starboard.
+
+## Fixes
+
+- **The day 1 short-course mark claimed a side its table never gave** (SCRUM-898). Iceberg Point's note
+  said "leave Iceberg Point to starboard"; the table gives the line and its longitude and no rounding
+  side, so the note now says the line and nothing else, and the course reads 9 starboard marks instead
+  of 10. The manual check says 9.
+
+## 0.1.2
+
+Built from `develop` as `0.1.2-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Features
+
+- **A GPX note that names a rounding side now sets it** (SCRUM-895). "Keep to starboard", "leave
+  Kellett Ledge to port" and "starboard rounding" become the mark's constraint, so an imported course
+  arrives with its sides set instead of every mark plain. A note that names both sides sets none and
+  says which mark it was, and the note stays as the mark's comment. The route still ignores the side
+  until SCRUM-759.
+- **A second real course is kept as a fixture** (SCRUM-895):
+  `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx`, the Round the County day 1 course built
+  from the owner's condensed NOR/SI table, with its provenance and checksum beside the other import
+  fixtures.
+
+## 0.1.1
+
+Built from `develop` as `0.1.1-<sha>`. Not released yet: the release that tags it adds the date and the
+`Review:` line.
+
+## Rules
+
+- **Every merge into `develop` moves the patch digit** (SCRUM-894). The pull request sets `VERSION`,
+  `apps/api/pyproject.toml` and `apps/web/package.json`, and writes the notes for that version in the
+  same pull request, so the number in the top bar names the merge on screen. A release tags the
+  version `develop` carries and bumps nothing.
+
+## 0.1.0
+
+Released on `master` as `v0.1.0-<sha>`.
+
+## Features
+
+- **Full-bleed chart shell** — the page opens on a MapLibre chart with the wind, current and wave
+  overlay; Route planning opens the setup modal and Panels opens the results drawer, and the two are
+  never open at the same time (SCRUM-707).
+- **Route planning modal and results drawer** — course, boat, polar and conditions are set up in a
+  modal; the computed schedule, its per-leg warnings and the three exports live in the drawer
+  (SCRUM-706).
+- **Fixed-track evaluator** — posts a confirmed course, a polar and conditions; returns a leg-by-leg
+  schedule with wind direction, current, TWA and sail at each mark (SCRUM-645).
+- **Isochrone router** — solves the same course mark-to-mark and stores the result as a run whose
+  pins carry the grid, the path and every warning (SCRUM-665).
+- **GPX, CSV and PDF exports** — the same request body produces the cockpit sheet, a track file and
+  a data file; `route: true` sends the solved line in place of the chord (SCRUM-665).
+- **SI/NOR intake** — paste a JSON document or upload a PDF; every mark is confirmed before the
+  course is routable; unplaced marks are reported, not silently dropped (SCRUM-681).
+- **Nautical chart layers** — NOAA paper chart, Open Waters vector style, CHS NONNA depth shading
+  and OpenSeaMap seamarks; the base and the overlays are chosen from the top bar (SCRUM-698).
+- **Weather glyphs on the chart** — the plan's sampled wind and current are drawn on the solved legs
+  (SCRUM-697).
+- **Route validation** — crossing land (GLOBE 1 km grid), wrong rounding side, missed marks and line
+  crossings are each a finding with its position (SCRUM-694).
+- **Units preference** — nautical, metric or imperial; the API stays in SI, only the display
+  converts (SCRUM-708).
+- **Build stamp in the top bar** — `<VERSION>-<short sha>`, or the warning colour when the build
+  cannot name its commit; a feedback link files a Jira ticket with the stamp pre-filled (SCRUM-645,
+  SCRUM-650).
+- **Place library** — captured mark positions are stored and offered to later races (SCRUM-690).
+- **Polar import** — CSV or Excel workbook, bilinear interpolation inside the grid, clamped with a
+  warning outside it (SCRUM-660).
+- **Generic J/120 and parametric estimate** seeded at first run (SCRUM-660).
+
+## Fixes
+
+- **`VERSION` was `0.0.0`** — the top bar showed `v0.0.0-unknown` on every dev and stack build.
+  `VERSION`, `apps/api/pyproject.toml` and `apps/web/package.json` are all bumped to `0.1.0`
+  (SCRUM-715).
+- **`-dirty` for tracked changes only** — an untracked scratch folder no longer marks a clean build
+  as edited (SCRUM-714).
+- **SHA from `.git` files without the CLI** — a container that mounts `.git` read-only names its
+  commit even without a git binary (SCRUM-713).
+
+## Rules
+
+- Stack profile `python-react` adopted at ai-rules v0.2.4; gates match `.github/workflows/gates.yml`
+  verbatim.
+- Backend coverage gate: 100 % (`uv --directory apps/api run pytest --cov=app --cov-fail-under=100`).
+
+Review: 2026-12-06 — clean

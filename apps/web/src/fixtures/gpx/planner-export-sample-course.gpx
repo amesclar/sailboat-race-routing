@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="sailboat-race-routing">
+  <metadata>
+    <name>Margaret II - Winter Vashon sample</name>
+    <time>2026-11-07T16:00:00Z</time>
+  </metadata>
+  <wpt lat="47.280500" lon="-122.441500">
+    <name>WP01</name>
+    <desc>Start</desc>
+  </wpt>
+  <wpt lat="47.341200" lon="-122.512700">
+    <name>WP02</name>
+    <desc>Peapod Rocks</desc>
+  </wpt>
+  <wpt lat="47.309800" lon="-122.387200">
+    <name>WP03</name>
+    <desc>Finish</desc>
+  </wpt>
+  <trk>
+    <name>Margaret II - Winter Vashon sample</name>
+    <desc>boat: Margaret II; course: Winter Vashon sample (verified); track: the marks joined straight; sail-change margin: 2.0%; warnings: none</desc>
+    <trkseg>
+      <trkpt lat="47.280500" lon="-122.441500">
+        <time>2026-11-07T16:00:00Z</time>
+        <name>WP01</name>
+      </trkpt>
+      <trkpt lat="47.341200" lon="-122.512700">
+        <time>2026-11-07T16:31:39Z</time>
+        <name>WP02</name>
+      </trkpt>
+      <trkpt lat="47.309800" lon="-122.387200">
+        <time>2026-11-07T17:11:49Z</time>
+        <name>WP03</name>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

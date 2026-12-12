@@ -1,0 +1,673 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
+
+import App from "./App";
+import { RECORDED_CONDITIONS } from "./conditionsFixture";
+import { APP_VERSION } from "./version";
+
+// The shell carries the run page and the polar panel, both of which read the API on mount. A stub
+// that answers with no boats and no races keeps the page test about the shell. It also answers the
+// feedback capability probe with `[]`, so the stamp stays the copyable badge rather than the dialog's
+// trigger unless a test asks for it (SCRUM-650).
+beforeEach(() => {
+  // The chart's readout asks for conditions as soon as the page mounts (SCRUM-738), so the stub
+  // answers it with the recorded weekend; every other endpoint still answers with nothing.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const body = String(input).startsWith("/api/v1/conditions") ? RECORDED_CONDITIONS : [];
+      return { ok: true, status: 200, json: async () => body } as Response;
+    }),
+  );
+  // The stored choice outlives a test otherwise, and the next one opens on the wrong unit.
+  window.localStorage.clear();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  // The phone test installs `matchMedia` itself, because jsdom has none.
+  Reflect.deleteProperty(window, "matchMedia");
+  // So does the badge test, for the clipboard.
+  Reflect.deleteProperty(navigator, "clipboard");
+});
+
+/** The `MediaQueryList` shape the shell reads, with the answer the test wants. */
+function phoneViewport(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: () => ({
+      matches,
+      media: "(max-width: 767px)",
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
+/** The chart is the landing page (SCRUM-706), so a test that needs the planner opens it first. */
+async function openPlanning() {
+  fireEvent.click(screen.getByTestId("open-planning"));
+  return screen.findByTestId("create-boat");
+}
+
+describe("App", () => {
+  it("greets the crew with the NOAA paper chart and its credit (SCRUM-698)", async () => {
+    render(<App />);
+    // The picker opens on the paper chart; CHS draws through the planner's tile route (SCRUM-712).
+    const picker = screen.getByTestId("chart-source") as HTMLSelectElement;
+    expect(picker.value).toBe("paper_chart");
+    const chs = within(picker).getByRole("option", { name: "CHS" }) as HTMLOptionElement;
+    expect(chs.disabled).toBe(false);
+    expect(chs.title).toMatch(/Canadian waters/);
+
+    // Seamarks are on by default and the depth shading is not; flipping one flips the bar's credit.
+    expect((screen.getByTestId("overlay-seamarks") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId("overlay-depth") as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByTestId("chart-attribution")).toHaveTextContent(
+      "© NOAA Office of Coast Survey · Seamarks © OpenSeaMap contributors · Not for navigation",
+    );
+    fireEvent.click(screen.getByTestId("overlay-depth"));
+    expect(screen.getByTestId("chart-attribution")).toHaveTextContent(
+      "Bathymetry © CHS NONNA",
+    );
+  });
+
+  it("serves the planner shell with the run page", async () => {
+    render(<App />);
+    // The polar panel settles its first fetch, so the assertions below are not racing it.
+    await openPlanning();
+
+    expect(screen.getByRole("heading", { name: /sailboat race routing/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
+  });
+
+  it("carries the polar sets inside the boat card", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // One card holds the boat and its polar (SCRUM-955): the polar is a group in it, not a panel.
+    const card = screen.getByRole("region", { name: /^boat$/i });
+    expect(within(card).getByRole("group", { name: /polar sets/i })).toBeInTheDocument();
+    expect(within(card).getByRole("heading", { name: /polar sets/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
+  });
+
+  it("links to the API health endpoint", async () => {
+    render(<App />);
+    await openPlanning();
+
+    expect(screen.getByRole("link", { name: /api health/i })).toHaveAttribute("href", "/health");
+  });
+
+  it("names the way in the bar, and says so where the endpoint cannot file", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // The bar carries a word for the way in (SCRUM-863), and the version is the footer's alone
+    // (SCRUM-1020): the reporter files from the link, and the bar names no build.
+    expect(within(screen.getByRole("banner")).queryByTestId("app-version")).toBeNull();
+    expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`);
+    const link = within(screen.getByRole("banner")).getByRole("button", { name: /^feedback$/i });
+    expect(link).toHaveAttribute("aria-haspopup", "dialog");
+    expect(link).toHaveAttribute("aria-expanded", "false");
+    // The control is wind-map's mark, not a word (SCRUM-948). The name and the title still tell a
+    // reader what a press does, and the glyph stays out of the name.
+    expect(link).toHaveAttribute("aria-label", "Feedback");
+    expect(link).toHaveAttribute("title", "Send feedback: the report carries this build");
+    expect(link.textContent).toBe("");
+    const mark = link.querySelector("svg");
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+
+    fireEvent.click(link);
+    const panel = screen.getByTestId("feedback-unavailable");
+    expect(panel).toHaveTextContent(/cannot file a report/i);
+    expect(screen.getByText(/copy for chat or a ticket/i)).toBeInTheDocument();
+    expect(within(panel).queryByRole("form")).toBeNull();
+
+    // Closing returns the focus to the control that opened it, and Escape closes it too.
+    fireEvent.click(within(panel).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
+    expect(link).toHaveFocus();
+    fireEvent.click(link);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
+
+    // The focused mark takes the press, and the close returns the focus to it.
+    link.focus();
+    expect(link).toHaveFocus();
+    fireEvent.click(link);
+    fireEvent.click(within(screen.getByTestId("feedback-unavailable")).getByRole("button", { name: /^close$/i }));
+    expect(link).toHaveFocus();
+  });
+
+  it("opens the copied dialog from the build stamp and files a report against the mocked endpoint", async () => {
+    const posts: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/feedback") {
+          if ((init?.method ?? "GET") === "GET") {
+            return { ok: true, status: 200, json: async () => ({ enabled: true, missing: [] }) } as Response;
+          }
+          posts.push(String(init?.body ?? ""));
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ issue_key: "SCRUM-1", issue_url: "https://example.test/SCRUM-1" }),
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+
+    // The link is the trigger (SCRUM-863): one control, and the report names the build the footer
+    // carries (SCRUM-1020).
+    const trigger = await screen.findByTestId("feedback-link");
+    expect(trigger).toHaveAccessibleName("Feedback");
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(trigger);
+    const dialog = screen.getByTestId("feedback-dialog");
+    expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
+
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /subject/i }), {
+      target: { value: "The chart does not draw" },
+    });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /what happened/i }), {
+      target: { value: "Nothing renders on the map after a reload." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^send$/i }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(JSON.parse(posts[0])).toMatchObject({
+      type: "bug",
+      subject: "The chart does not draw",
+      app_version: APP_VERSION,
+    });
+    // The app answers the send itself (SCRUM-777): the form goes and a plain acknowledgement takes
+    // its place, with no issue key — the sender is not a reader of the tracker.
+    const filed = await screen.findByTestId("feedback-filed");
+    expect(filed).toHaveTextContent(/thank you/i);
+    expect(filed).toHaveTextContent(/your feedback has been logged/i);
+    expect(filed).not.toHaveTextContent(/SCRUM-1/);
+    expect(screen.queryByTestId("feedback-dialog")).toBeNull();
+
+    // The breadcrumbs the pinned copy does not gather itself travel with the report.
+    const extra = JSON.parse(JSON.parse(posts[0]).extra);
+    expect(extra.page).toContain("http");
+    expect(extra.timezone).toEqual(expect.any(String));
+    expect(extra.useragent.length).toBeLessThanOrEqual(200);
+    expect(extra.viewport).toMatch(/^\d+x\d+$/);
+
+    // Closing puts the focus back on the stamp, so a keyboard reader is where they left off.
+    fireEvent.click(within(filed).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("feedback-filed")).toBeNull();
+    expect(screen.getByTestId("feedback-link")).toHaveFocus();
+
+    // The next open starts at the form again, not at the acknowledgement.
+    fireEvent.click(screen.getByTestId("feedback-link"));
+    expect(screen.getByTestId("feedback-dialog")).toBeTruthy();
+  });
+
+  it("dismisses the acknowledgement on Escape", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/feedback" && (init?.method ?? "GET") !== "GET") {
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ issue_key: "SCRUM-1", issue_url: "https://example.test/SCRUM-1" }),
+          } as Response;
+        }
+        if (url === "/api/feedback") {
+          return { ok: true, status: 200, json: async () => ({ enabled: true, missing: [] }) } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+    fireEvent.click(await screen.findByTestId("feedback-link"));
+    const dialog = screen.getByTestId("feedback-dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /subject/i }), {
+      target: { value: "Waves are blank" },
+    });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /what happened/i }), {
+      target: { value: "The overlay draws nothing." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^send$/i }));
+    await screen.findByTestId("feedback-filed");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("feedback-filed")).toBeNull();
+    expect(screen.getByTestId("feedback-link")).toHaveFocus();
+  });
+
+  it("copies the version and the page's details from the footer (SCRUM-680)", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    render(<App />);
+    await openPlanning();
+
+    const button = screen.getByTestId("copy-version");
+    expect(button).toHaveTextContent(`v${APP_VERSION}`);
+    fireEvent.click(button);
+
+    // The label and the live region both acknowledge it, and the block is the built text.
+    await waitFor(() => expect(button).toHaveTextContent("version info copied to clipboard"));
+    expect(screen.getByTestId("copy-version-status")).toHaveTextContent(
+      "version info copied to clipboard",
+    );
+    const lines = written[0].split("\n");
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe(`Sailboat race routing: v${APP_VERSION}`);
+    expect(lines[1]).toBe("Page: the run page");
+    expect(lines[2]).toMatch(/^Timezone: /);
+    expect(lines[3]).toMatch(/^Browser: /);
+  });
+
+  it("copies the build from inside the feedback dialog, where the stamp only opens it (SCRUM-817)", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/feedback") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ enabled: true, missing: [] }),
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+
+    // The bar has no version now (SCRUM-1020), so the link is the one way in.
+    const trigger = await screen.findByTestId("feedback-link");
+    expect(screen.queryByTestId("app-version")).toBeNull();
+    fireEvent.click(trigger);
+
+    // The version the dialog prints and the copy beside it name the same build.
+    const dialog = screen.getByTestId("feedback-dialog");
+    expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
+    fireEvent.click(screen.getByTestId("app-version"));
+
+    expect(await screen.findByTestId("version-copy-status")).toHaveTextContent(
+      /copied to clipboard/i,
+    );
+    expect(written[0]).toContain(`Sailboat race routing v${APP_VERSION}`);
+    expect(written[0]).toContain("Page: http");
+    expect(written[0]).toContain("Browser:");
+
+    // Closing takes the copy with it: the overlay is the only place it was offered.
+    fireEvent.click(within(dialog).getByRole("button", { name: /^close$/i }));
+    expect(screen.queryByTestId("app-version")).toBeNull();
+  });
+
+  it("shows the version once, in the footer (SCRUM-1020)", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // The bar names the page; the build is the footer's, so a crew reads one version on screen.
+    expect(within(screen.getByRole("banner")).queryByTestId("app-version")).toBeNull();
+    expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`);
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+-[0-9a-z]/);
+    const stamped = [...document.querySelectorAll("body *")].filter(
+      (element) => element.children.length === 0 && element.textContent === `v${APP_VERSION}`,
+    );
+    expect(stamped).toHaveLength(1);
+  });
+
+  it("prints the stamp the running API reports, not only the baked one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const body = String(input) === "/health" ? { version: "0.0.0-feed123" } : [];
+        return { ok: true, status: 200, json: async () => body } as Response;
+      }),
+    );
+    render(<App />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("copy-version")).toHaveTextContent("v0.0.0-feed123"),
+    );
+  });
+
+  it("keeps the baked stamp when the API cannot be asked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    render(<App />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`),
+    );
+  });
+
+  it("clears a searched place, and a new search replaces the old one (SCRUM-1023)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith("/api/v1/place-lookup")) {
+          const name = url.toLowerCase().includes("blaine") ? "Blaine" : "Bellingham";
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                name,
+                region: "Washington",
+                country: "United States",
+                latitude: name === "Blaine" ? 48.99 : 48.75,
+                longitude: -122.48,
+              },
+            ],
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+
+    const field = screen.getByLabelText("Location search");
+    fireEvent.change(field, { target: { value: "Bellingham" } });
+    fireEvent.click(
+      await screen.findByRole("option", { name: /Bellingham/ }, { timeout: 3_000 }),
+    );
+    const clear = await screen.findByTestId("clear-place");
+    expect(clear).toHaveAccessibleName("Clear Bellingham");
+
+    // A second search leaves one place marked, and the control names that one.
+    fireEvent.change(field, { target: { value: "Blaine" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Blaine/ }));
+    expect(screen.getAllByTestId("clear-place")).toHaveLength(1);
+    expect(screen.getByTestId("clear-place")).toHaveAccessibleName("Clear Blaine");
+
+    fireEvent.click(screen.getByTestId("clear-place"));
+    expect(screen.queryByTestId("clear-place")).toBeNull();
+  });
+
+  it("puts the settings gear in the top bar and keeps the unit chosen", async () => {
+    render(<App />);
+    await openPlanning();
+
+    fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+    const dialog = screen.getByRole("dialog", { name: /settings/i });
+    expect(within(dialog).getByRole("radio", { name: /^nautical/i })).toBeChecked();
+    expect(within(dialog).getByTestId("units-in-force")).toHaveTextContent(
+      "lengths m, speeds kn, distances nm, depths m",
+    );
+
+    fireEvent.click(within(dialog).getByRole("radio", { name: /^imperial/i }));
+    expect(within(dialog).getByRole("radio", { name: /^imperial/i })).toBeChecked();
+    expect(within(dialog).getByTestId("units-in-force")).toHaveTextContent(
+      "lengths ft, speeds kn, distances nm, depths ft",
+    );
+    expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
+      '{"version":3,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees"}',
+    );
+
+    // How a direction reads is the same dialog's second choice (SCRUM-874), kept beside the units.
+    fireEvent.click(within(dialog).getByRole("radio", { name: /^cardinal/i }));
+    expect(within(dialog).getByRole("radio", { name: /^cardinal/i })).toBeChecked();
+    expect(window.localStorage.getItem("sailboat-race-routing.settings")).toContain(
+      '"bearings":"cardinal"',
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+  });
+
+  it("closes the settings dialog from inside it, and keeps the units", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // Done closes it, and the choice survives: the boat form reads feet (SCRUM-679).
+    fireEvent.click(screen.getByTestId("open-settings"));
+    fireEvent.click(screen.getByRole("radio", { name: /^imperial/i }));
+    fireEvent.click(screen.getByTestId("settings-done"));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+
+    // The × does the same, and both name themselves for a screen reader.
+    fireEvent.click(screen.getByTestId("open-settings"));
+    expect(screen.getByTestId("settings-done")).toHaveTextContent("Done");
+    expect(screen.getByTestId("settings-close")).toHaveAccessibleName("Close settings");
+    fireEvent.click(screen.getByTestId("settings-close"));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+  });
+
+  it("puts the inert weather controls and the panels toggle in the top bar", async () => {
+    render(<App />);
+    await openPlanning();
+
+    const bar = screen.getByRole("banner");
+    // The bar carries no stamp (SCRUM-1020): the footer is where the build is read.
+    expect(within(bar).queryByTestId("app-version")).toBeNull();
+    // The place search works over the saved library (SCRUM-737), and its title names no ticket
+    // that is done: a control that does something carries no "not wired" note.
+    const search = within(bar).getByLabelText(/location search/i);
+    expect(search).toBeEnabled();
+    expect(search.getAttribute("title") ?? "").not.toMatch(/SCRUM-\d+/);
+    expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
+    // One overlay control, not a Wind/Currents pair (SCRUM-709): every layer is in its list, and
+    // the line a screen reader reads says what the chart draws already (SCRUM-740).
+    const layer = within(bar).getByLabelText(/weather overlay/i) as HTMLSelectElement;
+    expect(layer.value).toBe("wind");
+    expect([...layer.options].map((option) => option.textContent)).toEqual([
+      "Wind",
+      "Current",
+      "Waves",
+    ]);
+    // The reason names no ticket: a Done ticket's key reads as a promise that already landed.
+    expect(within(bar).getByTestId("weather-overlay-note").textContent).not.toMatch(/SCRUM-\d+/);
+    expect(within(bar).queryByRole("button", { name: "Wind" })).toBeNull();
+    expect(within(bar).queryByRole("button", { name: "Currents" })).toBeNull();
+    expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
+    expect(within(bar).getByTestId("open-planning")).toHaveAttribute("aria-expanded", "true");
+    // The legend is the chart's key and rides with the glyphs, so the bar carries no key region.
+    expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
+  });
+
+  it("closes and reopens the panels drawer from the top bar", async () => {
+    render(<App />);
+    await openPlanning();
+
+    const drawer = screen.getByTestId("drawer");
+    expect(drawer).toHaveAttribute("inert");
+
+    // Show panels opens the results and closes the planning modal: one surface over the chart.
+    // The button names the state it is in, so the way back is visible (SCRUM-873).
+    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Show panels");
+    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    expect(drawer).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Hide panels");
+    // The drawer's × hides it and says the plan is kept rather than sounding destructive (SCRUM-873).
+    expect(screen.getByTestId("close-drawer")).toHaveAttribute(
+      "title",
+      "Hides the schedule; the plan is kept",
+    );
+    expect(screen.getByTestId("close-drawer")).toHaveAccessibleName("Hide the schedule");
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+
+    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    expect(drawer).toHaveAttribute("inert");
+    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Show panels");
+
+    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    fireEvent.click(screen.getByTestId("close-drawer"));
+    expect(drawer).toHaveAttribute("inert");
+  });
+
+  it("greets the crew with the chart, with neither surface open", async () => {
+    render(<App />);
+    await screen.findByRole("group", { name: /weather layer/i });
+
+    // The map, its wind and current controls, and nothing over them: no readout and no route check
+    // before a course is set (SCRUM-906), not the conditions a chart centre used to invent.
+    expect(screen.queryByTestId("chart-readout")).toBeNull();
+    expect(screen.queryByTestId("route-check")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
+    expect(screen.getByLabelText(/weather overlay/i)).toHaveValue("wind");
+    expect(screen.getByTestId("open-planning")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the weather overlay chosen in the bar across a reload", async () => {
+    const first = render(<App />);
+    await screen.findByRole("group", { name: /weather layer/i });
+
+    fireEvent.change(screen.getByTestId("weather-overlay"), { target: { value: "current" } });
+    expect(window.localStorage.getItem("sailboat-race-routing.weather-overlay")).toBe("current");
+    expect(screen.getByTestId("weather-overlay-note").textContent).toContain(
+      "this picker does not change it yet",
+    );
+
+    first.unmount();
+    render(<App />);
+
+    expect((screen.getByTestId("weather-overlay") as HTMLSelectElement).value).toBe("current");
+  });
+
+  it("opens route planning from the top bar, and Escape puts the focus back on it", async () => {
+    render(<App />);
+    await screen.findByRole("group", { name: /weather layer/i });
+
+    const button = screen.getByTestId("open-planning");
+    button.focus();
+    fireEvent.click(button);
+
+    const dialog = screen.getByRole("dialog", { name: /route planning/i });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
+    expect(within(dialog).getByText(/click the water to add a mark/i)).toBeInTheDocument();
+    // The course comes first (SCRUM-767): with no boat and no race, the import is still there.
+    expect(within(dialog).getByLabelText(/import a GPX course/i)).toBeInTheDocument();
+    // The row is how a course is chosen, so no button repeats it (SCRUM-975).
+    expect(
+      within(dialog).queryByRole("button", { name: /start from this course/i }),
+    ).toBeNull();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("keeps the settings dialog on top of the planning modal", async () => {
+    render(<App />);
+    await openPlanning();
+
+    fireEvent.click(screen.getByTestId("open-settings"));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    // Escape answered the gear, not the planner underneath it.
+    expect(screen.getByRole("dialog", { name: /route planning/i })).toBeInTheDocument();
+  });
+
+  it("shows the not-supported notice on a phone instead of the planner", async () => {
+    phoneViewport(true);
+    render(<App />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/not currently supported/i);
+    expect(screen.queryByRole("region", { name: /run page/i })).toBeNull();
+    expect(screen.queryByRole("banner")).toBeNull();
+  });
+
+  it("keeps the planner on a tablet-sized viewport", async () => {
+    phoneViewport(false);
+    render(<App />);
+    await openPlanning();
+
+    expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows the forecast steps, and each one names the hour it reads (SCRUM-738)", async () => {
+    render(<App />);
+    await openPlanning();
+
+    const steps = screen.getByRole("group", { name: /forecast steps/i });
+    const buttons = within(steps).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "Now",
+      "+2h",
+      "+4h",
+      "+6h",
+      "+8h",
+      "+10h",
+    ]);
+    expect(within(steps).getByRole("button", { name: "Now" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByTestId("shown-hour")).toHaveTextContent("Showing now");
+
+    fireEvent.click(within(steps).getByRole("button", { name: "+2h" }));
+    expect(within(steps).getByRole("button", { name: "+2h" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(steps).getByRole("button", { name: "Now" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    // The footer names the hour, not only the step: the readout and the bar show the same time.
+    expect(screen.getByTestId("shown-hour")).toHaveTextContent("Showing +2h");
+    expect(screen.getByTestId("shown-hour")).toHaveTextContent(/\d{2}:\d{2} local/);
+    expect(screen.getByLabelText(/forecast time/i)).toBeInTheDocument();
+  });
+
+  it("closes the settings dialog from its Close button and the backdrop", async () => {
+    render(<App />);
+    await openPlanning();
+
+    fireEvent.click(screen.getByTestId("open-settings"));
+    const dialog = screen.getByRole("dialog", { name: /settings/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+
+    fireEvent.click(screen.getByTestId("open-settings"));
+    fireEvent.click(screen.getByTestId("settings-backdrop"));
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+  });
+});

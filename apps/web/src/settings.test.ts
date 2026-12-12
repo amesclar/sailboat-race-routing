@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  DEFAULT_SETTINGS,
+  PRESET_UNITS,
+  loadSettings,
+  presetOf,
+  saveSettings,
+} from "./settings";
+
+const KEY = "sailboat-race-routing.settings";
+
+afterEach(() => {
+  window.localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe("settings", () => {
+  it("reads today's units until a choice is stored: metres, knots, nautical miles, metres", () => {
+    expect(DEFAULT_SETTINGS).toEqual({
+      units: { length: "m", speed: "kn", distance: "nm", depth: "m" },
+      bearings: "degrees",
+    });
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("keeps the choice a reload would read, with the version that shaped it", () => {
+    saveSettings({ units: PRESET_UNITS.imperial, bearings: "cardinal" });
+    expect(window.localStorage.getItem(KEY)).toBe(
+      '{"version":3,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal"}',
+    );
+    expect(loadSettings()).toEqual({ units: PRESET_UNITS.imperial, bearings: "cardinal" });
+  });
+
+  it("opens a stored record from before the bearings choice in degrees", () => {
+    window.localStorage.setItem(
+      KEY,
+      '{"version":2,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"}}',
+    );
+    expect(loadSettings()).toEqual({ units: PRESET_UNITS.imperial, bearings: "degrees" });
+  });
+
+  it("falls back to degrees for a bearings value it does not know", () => {
+    window.localStorage.setItem(
+      KEY,
+      '{"version":3,"units":{"length":"m","speed":"kn","distance":"nm","depth":"m"},"bearings":"rhumbs"}',
+    );
+    expect(loadSettings().bearings).toBe("degrees");
+  });
+
+  it("opens a v1 imperial choice as feet and knots instead of resetting to metres", () => {
+    window.localStorage.setItem(KEY, '{"units":"imperial"}');
+    const settings = loadSettings();
+    expect(settings.units).toEqual({ length: "ft", speed: "kn", distance: "nm", depth: "ft" });
+    expect(presetOf(settings.units)).toBe("imperial");
+  });
+
+  it("opens a v1 metric choice as the nautical preset", () => {
+    window.localStorage.setItem(KEY, '{"units":"metric"}');
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("falls back to the default for a stored value it cannot read", () => {
+    window.localStorage.setItem(KEY, "not json");
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+
+    window.localStorage.setItem(KEY, '{"units":"fathoms"}');
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+
+    window.localStorage.setItem(KEY, '{"version":2,"units":{"length":"fathoms"}}');
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("names the preset a record is, and none for a record that is no preset", () => {
+    expect(presetOf(PRESET_UNITS.nautical)).toBe("nautical");
+    expect(presetOf(PRESET_UNITS.metric)).toBe("metric");
+    expect(presetOf(PRESET_UNITS.imperial)).toBe("imperial");
+    expect(presetOf({ length: "ft", speed: "mph", distance: "mi", depth: "ft" })).toBeNull();
+  });
+
+  it("keeps the page working when the browser blocks storage", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(() => saveSettings({ units: PRESET_UNITS.imperial, bearings: "degrees" })).not.toThrow();
+  });
+});

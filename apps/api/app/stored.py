@@ -1,0 +1,159 @@
+"""A saved plan as a document: the schedule frozen, and what the exports need to render it.
+
+A saved plan keeps the numbers it was computed with (SCRUM-839). Nothing here fetches or
+evaluates: `plan_document` writes the evaluation down, `plan_from_document` reads it back, and the
+exports render that copy, so a polar edited or a course renamed after the save cannot rewrite a
+plan somebody kept. The inputs document carries the same provenance `Run.pins` records, plus the
+start, the conditions and their source, the margin, the step and whether the leg was routed.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from app.evaluate import Plan, PlannedLeg, TrackPoint
+from app.models import SavedPlan
+from app.pdf import PlanSource
+from app.schemas import PlanLegOut
+
+
+def plan_document(plan: Plan) -> dict[str, Any]:
+    """The schedule as JSON: every leg's numbers, and the line a routed leg was sailed along."""
+    return {
+        "course_kind": plan.course_kind,
+        "legs": [
+            {
+                **PlanLegOut.model_validate(leg).model_dump(mode="json"),
+                "points": [
+                    {
+                        "latitude": point.latitude,
+                        "longitude": point.longitude,
+                        "arrived_at": point.arrived_at.isoformat(),
+                    }
+                    for point in leg.points
+                ],
+            }
+            for leg in plan.legs
+        ],
+        "distance_nm": plan.distance_nm,
+        "duration_seconds": plan.duration_seconds,
+        "arrived_at": plan.arrived_at.isoformat(),
+        "warnings": list(plan.warnings),
+    }
+
+
+def plan_from_document(document: dict[str, Any]) -> Plan:
+    """The schedule a saved plan holds, rebuilt as the type the exports render."""
+    return Plan(
+        course_kind=str(document["course_kind"]),
+        legs=tuple(_leg_from(leg) for leg in document["legs"]),
+        distance_nm=float(document["distance_nm"]),
+        duration_seconds=float(document["duration_seconds"]),
+        arrived_at=datetime.fromisoformat(document["arrived_at"]),
+        warnings=tuple(str(warning) for warning in document["warnings"]),
+    )
+
+
+def _leg_from(leg: dict[str, Any]) -> PlannedLeg:
+    """One leg, with its own warnings and the track points a routed line carries."""
+    return PlannedLeg(
+        index=int(leg["index"]),
+        from_waypoint=str(leg["from_waypoint"]),
+        to_waypoint=str(leg["to_waypoint"]),
+        from_mark=str(leg["from_mark"]),
+        to_mark=str(leg["to_mark"]),
+        bearing_deg=float(leg["bearing_deg"]),
+        distance_nm=float(leg["distance_nm"]),
+        twa_deg=float(leg["twa_deg"]),
+        tws_knots=float(leg["tws_knots"]),
+        wind_from_deg=float(leg["wind_from_deg"]),
+        current_set_deg=float(leg["current_set_deg"]),
+        current_drift_knots=float(leg["current_drift_knots"]),
+        boat_speed_knots=float(leg["boat_speed_knots"]),
+        ground_speed_knots=float(leg["ground_speed_knots"]),
+        sail=str(leg["sail"]),
+        outside_range=bool(leg["outside_range"]),
+        started_at=datetime.fromisoformat(leg["started_at"]),
+        arrived_at=datetime.fromisoformat(leg["arrived_at"]),
+        warnings=tuple(str(warning) for warning in leg.get("warnings", ())),
+        points=tuple(
+            TrackPoint(
+                latitude=float(point["latitude"]),
+                longitude=float(point["longitude"]),
+                arrived_at=datetime.fromisoformat(point["arrived_at"]),
+            )
+            for point in leg.get("points", ())
+        ),
+    )
+
+
+def mark_rows(inputs: dict[str, Any]) -> list[tuple[str, float, float]]:
+    """The course's marks as the exports name them: label source, latitude, longitude."""
+    return [
+        (str(mark["name"]), float(mark["latitude"]), float(mark["longitude"]))
+        for mark in inputs["marks"]
+    ]
+
+
+def sheet_source(inputs: dict[str, Any], *, generated_at: datetime) -> PlanSource:
+    """What the PDF's sheet prints about where the numbers came from, read from the snapshot.
+
+    A saved plan's sheet is a rendering of the plan's own records, not of today's database: the
+    polar name, the course version and the conditions belong to the save, not to whatever the boat
+    or the course says now.
+    """
+    pins = inputs["pins"]
+    boat = pins["boat"]
+    polars = pins["polars"]
+    course = pins["course"]
+    conditions = inputs["conditions"]
+    source = inputs.get("conditions_source")
+    request = inputs.get("request") or {}
+    return PlanSource(
+        boat_name=str(boat["name"]),
+        boat_dimensions=str(inputs["boat_dimensions"]),
+        course_name=str(inputs["course_name"]),
+        course_kind=str(course["kind"]),
+        course_version=int(course["version"]),
+        polar_name=str(polars["name"]),
+        polar_source=str(polars["source"]),
+        polar_confidence=str(polars["confidence"]),
+        wind_from_deg=float(conditions["wind_from_deg"]),
+        wind_knots=float(conditions["wind_knots"]),
+        current_set_deg=float(conditions["current_set_deg"]),
+        current_drift_knots=float(conditions["current_drift_knots"]),
+        time_zone=str(inputs["time_zone"]),
+        change_margin=float(inputs["change_margin"]),
+        generated_at=generated_at,
+        rounding=tuple(mark.get("rounding") for mark in inputs["marks"]),
+        conditions_source=None if source is None else str(source["source"]),
+        conditions_mode=None if source is None else str(source["mode"]),
+        conditions_detail=None if source is None else source.get("detail"),
+        conditions_retrieved_at=(
+            None
+            if source is None or source.get("retrieved_at") is None
+            else datetime.fromisoformat(source["retrieved_at"])
+        ),
+        conditions_resolution_km=None if source is None else source.get("resolution_km"),
+        conditions_per_leg=request.get("conditions_series") is not None,
+    )
+
+
+def summary(saved: SavedPlan) -> dict[str, Any]:
+    """One row for the list: enough to choose a plan without reading its schedule."""
+    document = saved.plan
+    inputs = saved.inputs
+    return {
+        "id": saved.id,
+        "leg_id": saved.leg_id,
+        "name": saved.name,
+        "created_at": saved.created_at,
+        "starts_at": datetime.fromisoformat(inputs["request"]["starts_at"]),
+        "course_kind": str(document["course_kind"]),
+        "legs": len(document["legs"]),
+        "distance_nm": float(document["distance_nm"]),
+        "duration_seconds": float(document["duration_seconds"]),
+        "arrived_at": datetime.fromisoformat(document["arrived_at"]),
+        "warnings": len(document["warnings"]),
+    }

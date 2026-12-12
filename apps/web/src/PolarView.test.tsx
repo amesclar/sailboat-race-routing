@@ -1,0 +1,421 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { DEFAULT_SETTINGS } from "./settings";
+import { PolarView } from "./PolarView";
+
+const BOAT = { id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13, version: 1, sails: [] };
+
+const POINTS = [
+  { twa_deg: 60, tws_knots: 12, speed_knots: 7.87 },
+  { twa_deg: 90, tws_knots: 12, speed_knots: 8.12 },
+  { twa_deg: 60, tws_knots: 16, speed_knots: 8.09 },
+  { twa_deg: 90, tws_knots: 16, speed_knots: 8.62 },
+];
+
+const LEARNED = "WindRegatta J/120 page, imported 2026-12-05";
+
+const GENERIC = {
+  id: 7,
+  name: "J/120 generic",
+  source: LEARNED,
+  confidence: "generic" as const,
+  points: POINTS,
+};
+
+const MEASURED = {
+  id: 9,
+  name: "ORC certificate",
+  source: "boat certificate, 2026",
+  confidence: "measured" as const,
+  points: POINTS,
+};
+
+type Reply = { status?: number; body?: unknown };
+type Handler = (method: string, url: string) => Reply;
+
+/** Answer fetch from a route table, so each test describes the API it expects. */
+function mockApi(handler: Handler) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { status = 200, body = null } = handler(init?.method ?? "GET", String(input));
+    return { ok: status < 400, status, json: async () => body } as Response;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("PolarView", () => {
+  it("carries the planning-only sentence and no confidence badge (SCRUM-1042)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-disclaimer")).toHaveTextContent(
+      /planning purposes only and are not certified to be correct/i,
+    );
+    expect(screen.queryByTestId("polar-confidence")).toBeNull();
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(LEARNED);
+    // The curve waits for a press (SCRUM-964): the card is short until the crew asks for it.
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+    expect(screen.getByTestId("show-polar-chart")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("names the source and the day the table was loaded (SCRUM-1040)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets")
+        return { body: [{ ...GENERIC, imported_at: "2026-12-05T21:30:00Z" }] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const provenance = await screen.findByTestId("polar-provenance");
+    expect(provenance).toHaveTextContent(LEARNED);
+    expect(provenance).toHaveTextContent(/loaded/i);
+  });
+
+  it("says source not given when the crew left the line empty (SCRUM-1040)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [{ ...GENERIC, source: "" }] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(
+      /source: source not given/i,
+    );
+  });
+
+  it("says the same for a measured set, and calls it uncertified (SCRUM-1042)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [MEASURED] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-disclaimer")).toHaveTextContent(/not certified/i);
+    expect(screen.getByTestId("polar-sets")).toHaveTextContent(/measured/);
+  });
+
+  it("offers the upload, and no seed, when the boat has no polar", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    // Nothing ships (SCRUM-960): the only way in is the upload form.
+    expect(await screen.findByTestId("polar-missing")).toBeInTheDocument();
+    expect(screen.queryByTestId("seed-polar")).toBeNull();
+    expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
+  });
+
+  it("creates the boat when the deployment has none, then offers the upload", async () => {
+    let created = false;
+    mockApi((method, url) => {
+      if (method === "POST" && url === "/api/v1/boats") {
+        created = true;
+        return { status: 201, body: BOAT };
+      }
+      if (url === "/api/v1/boats") return { body: created ? [BOAT] : [] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    fireEvent.click(await screen.findByTestId("create-boat"));
+
+    expect(await screen.findByTestId("polar-missing")).toBeInTheDocument();
+  });
+
+  it("reports a predicted speed with its label and the out-of-range warning", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      if (url.startsWith("/api/v1/boats/1/polar-sets/7/speed")) {
+        return {
+          body: {
+            speed_knots: 6.42,
+            twa_deg: 90,
+            tws_knots: 24,
+            outside_range: true,
+            confidence: "generic",
+            source: LEARNED,
+          },
+        };
+      }
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    await screen.findByTestId("show-polar-chart");
+    fireEvent.change(screen.getByLabelText(/tws, kn/i), { target: { value: "24" } });
+    fireEvent.click(screen.getByRole("button", { name: /predict speed/i }));
+
+    const readout = await screen.findByTestId("polar-speed");
+    expect(readout).toHaveTextContent("6.42");
+    expect(readout).toHaveTextContent(/outside the table's range/i);
+    expect(screen.getByTestId("polar-speed-confidence")).toHaveTextContent(/generic/i);
+  });
+
+  it("lets the crew switch between the sets on the boat", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC, MEASURED] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(LEARNED);
+    fireEvent.click(screen.getByTestId("polar-set-9"));
+
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/boat certificate/i);
+  });
+
+  it("lists every set as a row, and Add polar opens the form until Cancel", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC, MEASURED] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    // A boat with sets shows them, one row each, and starts with the import form closed.
+    const rows = await screen.findByTestId("polar-sets");
+    expect(rows).toHaveTextContent("J/120 generic");
+    expect(rows).toHaveTextContent("ORC certificate");
+    expect(rows).toHaveTextContent("source: boat certificate, 2026");
+    expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+
+    fireEvent.click(screen.getByTestId("show-polar-form"));
+    expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("cancel-polar"));
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+    expect(screen.getByTestId("show-polar-form")).toBeInTheDocument();
+  });
+
+  it("offers the sample with the form closed, because a boat already holds a table", async () => {
+    // SCRUM-1013: the link lived inside the form, so the card showed no way to get a sample.
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    await screen.findByTestId("polar-sets");
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+    const link = screen.getByTestId("download-polar-sample");
+    expect(link).toHaveAttribute("href", "/api/v1/polar-sets/sample");
+    expect(link).toHaveAttribute("download", "polar-sample.csv");
+  });
+
+  it("draws the chosen hull's table, and titles the chart with the hull (SCRUM-1015)", async () => {
+    const other = {
+      id: 21,
+      name: "Olson 25 generic",
+      source: LEARNED,
+      confidence: "generic" as const,
+      points: [
+        { twa_deg: 60, tws_knots: 8, speed_knots: 5.1 },
+        { twa_deg: 90, tws_knots: 8, speed_knots: 5.6 },
+      ],
+    };
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT, { id: 2, name: "Olson 25" }] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [other] };
+      return { status: 404 };
+    });
+
+    const { rerender } = render(
+      <PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={1} hull="J/120" />,
+    );
+
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("J/120 · J/120 generic");
+    expect(screen.getByTestId("polar-curve-12")).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-curve-8")).toBeNull();
+
+    // The card says which type's table it reads, not only the chart title (SCRUM-1041).
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: J\/120/);
+
+    // The other hull's table is a different series, and the title names that hull.
+    rerender(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={2} hull="Olson 25" />);
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("Olson 25 · Olson 25 generic");
+    expect(screen.getByTestId("polar-curve-8")).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-curve-12")).toBeNull();
+  });
+
+  it("opens the import form when the boat has no set", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByLabelText(/polar file/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("show-polar-form")).toBeNull();
+  });
+
+  it("adds an imported set to the list and selects it", async () => {
+    let imported = false;
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") {
+        return { body: imported ? [GENERIC, MEASURED] : [GENERIC] };
+      }
+      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/import") {
+        imported = true;
+        return { status: 201, body: MEASURED };
+      }
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    fireEvent.click(await screen.findByTestId("show-polar-form"));
+    const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "j120.csv", { type: "text/csv" });
+    fireEvent.change(screen.getByLabelText(/polar file/i), { target: { files: [file] } });
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+
+    // The row arrives selected, beside the one it was imported next to, and the form closes.
+    expect(await screen.findByTestId("polar-set-9")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+  });
+
+  it("says where a saved polar comes from, behind the i beside the heading", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    await screen.findByTestId("polar-provenance");
+    const info = screen.getByTestId("polar-info");
+    expect(info).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("polar-source-note")).toBeNull();
+
+    fireEvent.click(info);
+
+    expect(info).toHaveAttribute("aria-expanded", "true");
+    const note = screen.getByTestId("polar-source-note");
+    // The owner's words (SCRUM-943): upload only, ORC for the boat's own table, no PHRF source.
+    expect(note).toHaveTextContent(/If your boat is not listed, please locate ORC or PHRF polar data and upload it/i);
+    expect(note).toHaveTextContent(/No official PHRF polar data is known at this time/i);
+    expect(screen.getByRole("link", { name: /ORC Sailor Services/i })).toHaveAttribute(
+      "href",
+      "https://sas.orc.org/",
+    );
+
+    fireEvent.click(info);
+    expect(screen.queryByTestId("polar-source-note")).toBeNull();
+  });
+
+  it("draws the curve for the chosen table when the button is pressed", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const button = await screen.findByTestId("show-polar-chart");
+    // Nothing is drawn on load: no SVG sits in the card until the press.
+    expect(screen.queryAllByTestId("polar-chart")).toHaveLength(0);
+    expect(document.querySelector("svg.polar-chart") ?? null).toBeNull();
+    expect(button).toHaveTextContent("Show polar chart");
+
+    fireEvent.click(button);
+
+    expect(screen.getByTestId("polar-chart")).toBeInTheDocument();
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveTextContent("Hide polar chart");
+    // The picture is the table's: the chart's own SVG, drawn from the set it names.
+    expect(screen.getByTestId("polar-chart").tagName.toLowerCase()).toBe("svg");
+
+    fireEvent.click(button);
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+  });
+
+  it("shows an error instead of an empty chart when the API fails", async () => {
+    mockApi(() => ({ status: 500 }));
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /GET \/api\/v1\/boats answered 500/i,
+    );
+    expect(screen.queryByTestId("polar-chart")).not.toBeInTheDocument();
+  });
+
+});
+
+describe("a type with no polar (SCRUM-1041)", () => {
+  it("names the type, offers both ways out and draws no curve", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={1} hull="Olson 25" />);
+
+    const missing = await screen.findByTestId("polar-missing");
+    expect(missing).toHaveTextContent(/The type Olson 25 has no polar\./);
+    expect(missing).toHaveTextContent(/Load a table below/);
+    expect(missing).toHaveTextContent(/choose a boat of a type that has one/);
+    // Nothing stands in for the missing table: no curve and no press that would draw one.
+    expect(screen.queryByTestId("show-polar-chart")).toBeNull();
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+  });
+});
+
+describe("a boat with no polar (SCRUM-943)", () => {
+  it("says what is missing and leaves the upload form open", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-missing")).toHaveTextContent(
+      /has no polar.*Load a table below.*no plan can be made/is,
+    );
+    // The form is the way out, so it is on screen beside the sentence.
+    expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();
+  });
+});

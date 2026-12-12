@@ -1,0 +1,169 @@
+{
+ "source": "NOAA CO-OPS current-prediction station metadata, /mdapi/prod/webapi/stations",
+ "licence": "public domain (17 U.S.C. 105)",
+ "retrieved_at": "2026-12-10T20:45:41Z",
+ "units": "depth in metres below the surface",
+ "stations": [
+  {
+   "id": "PUG1701",
+   "name": "Deception Pass (Narrows)",
+   "latitude": 48.40619,
+   "longitude": -122.64312,
+   "bins": [
+    [
+     18,
+     20.36
+    ],
+    [
+     24,
+     14.36
+    ],
+    [
+     33,
+     5.36
+    ]
+   ]
+  },
+  {
+   "id": "PUG1721",
+   "name": "Wasp Passage narrows",
+   "latitude": 48.59247,
+   "longitude": -122.98957,
+   "bins": [
+    [
+     2,
+     18.35
+    ],
+    [
+     11,
+     9.33
+    ],
+    [
+     17,
+     3.35
+    ]
+   ]
+  },
+  {
+   "id": "PUG1742",
+   "name": "Cattle Point, 1.2 nm SE of",
+   "latitude": 48.43437,
+   "longitude": -122.94661,
+   "bins": [
+    [
+     15,
+     35.78
+    ],
+    [
+     18,
+     23.77
+    ],
+    [
+     21,
+     11.77
+    ]
+   ]
+  },
+  {
+   "id": "PUG1703",
+   "name": "San Juan Channel, south entrance",
+   "latitude": 48.46101,
+   "longitude": -122.95203,
+   "bins": [
+    [
+     13,
+     42.98
+    ],
+    [
+     16,
+     27.98
+    ],
+    [
+     17,
+     22.98
+    ]
+   ]
+  },
+  {
+   "id": "PUG1743",
+   "name": "Cattle Point, 4.6 nm SW of",
+   "latitude": 48.38401,
+   "longitude": -123.01567,
+   "bins": [
+    [
+     14,
+     56.88
+    ],
+    [
+     19,
+     31.88
+    ],
+    [
+     22,
+     16.89
+    ]
+   ]
+  },
+  {
+   "id": "PUG1717",
+   "name": "Turn Point, Boundary Pass",
+   "latitude": 48.69121,
+   "longitude": -123.24501,
+   "bins": [
+    [
+     28,
+     63.25
+    ],
+    [
+     31,
+     51.24
+    ],
+    [
+     35,
+     35.24
+    ]
+   ]
+  },
+  {
+   "id": "PUG1718",
+   "name": "Haro Strait, 1.2 nm west of Kellett Bluff",
+   "latitude": 48.58872,
+   "longitude": -123.22583,
+   "bins": [
+    [
+     29,
+     62.24
+    ],
+    [
+     34,
+     32.25
+    ],
+    [
+     36,
+     20.24
+    ]
+   ]
+  },
+  {
+   "id": "PUG1724",
+   "name": "South Haro Strait, south of Lime Kiln Light",
+   "latitude": 48.49797,
+   "longitude": -123.1599,
+   "bins": [
+    [
+     27,
+     64.56
+    ],
+    [
+     29,
+     48.59
+    ],
+    [
+     31,
+     32.58
+    ]
+   ]
+  }
+ ],
+ "note": "Only the bins CO-OPS publishes are listed, three per station: a bin the service does not serve is refused at fetch time (SCRUM-969)."
+}

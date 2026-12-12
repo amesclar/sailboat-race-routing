@@ -1,0 +1,997 @@
+{
+  "latitude": 48.53,
+  "longitude": -122.95,
+  "start": "2026-11-07T10:00:00Z",
+  "end": "2026-11-08T18:00:00Z",
+  "wind": {
+    "source": "NOAA HRRR (3 km) via Open-Meteo",
+    "mode": "archived",
+    "detail": "an archived model forecast \u2014 a reconstruction, not an observation of the wind",
+    "resolution_km": 3.0,
+    "retrieved_at": "2026-12-05T21:30:00Z",
+    "model_run_at": null,
+    "age_hours": 0.0,
+    "samples": [
+      {
+        "at": "2026-11-07T00:00:00Z",
+        "from_deg": 192.0,
+        "knots": 4.6
+      },
+      {
+        "at": "2026-11-07T01:00:00Z",
+        "from_deg": 172.0,
+        "knots": 4.5
+      },
+      {
+        "at": "2026-11-07T02:00:00Z",
+        "from_deg": 204.0,
+        "knots": 7.6
+      },
+      {
+        "at": "2026-11-07T03:00:00Z",
+        "from_deg": 121.0,
+        "knots": 7.4
+      },
+      {
+        "at": "2026-11-07T04:00:00Z",
+        "from_deg": 150.0,
+        "knots": 5.6
+      },
+      {
+        "at": "2026-11-07T05:00:00Z",
+        "from_deg": 126.0,
+        "knots": 4.4
+      },
+      {
+        "at": "2026-11-07T06:00:00Z",
+        "from_deg": 204.0,
+        "knots": 4.8
+      },
+      {
+        "at": "2026-11-07T07:00:00Z",
+        "from_deg": 124.0,
+        "knots": 1.8
+      },
+      {
+        "at": "2026-11-07T08:00:00Z",
+        "from_deg": 180.0,
+        "knots": 2.8
+      },
+      {
+        "at": "2026-11-07T09:00:00Z",
+        "from_deg": 6.0,
+        "knots": 4.6
+      },
+      {
+        "at": "2026-11-07T10:00:00Z",
+        "from_deg": 33.0,
+        "knots": 2.1
+      },
+      {
+        "at": "2026-11-07T11:00:00Z",
+        "from_deg": 44.0,
+        "knots": 4.7
+      },
+      {
+        "at": "2026-11-07T12:00:00Z",
+        "from_deg": 74.0,
+        "knots": 2.9
+      },
+      {
+        "at": "2026-11-07T13:00:00Z",
+        "from_deg": 15.0,
+        "knots": 3.4
+      },
+      {
+        "at": "2026-11-07T14:00:00Z",
+        "from_deg": 48.0,
+        "knots": 1.7
+      },
+      {
+        "at": "2026-11-07T15:00:00Z",
+        "from_deg": 51.0,
+        "knots": 3.4
+      },
+      {
+        "at": "2026-11-07T16:00:00Z",
+        "from_deg": 58.0,
+        "knots": 3.4
+      },
+      {
+        "at": "2026-11-07T17:00:00Z",
+        "from_deg": 74.0,
+        "knots": 4.1
+      },
+      {
+        "at": "2026-11-07T18:00:00Z",
+        "from_deg": 83.0,
+        "knots": 5.1
+      },
+      {
+        "at": "2026-11-07T19:00:00Z",
+        "from_deg": 91.0,
+        "knots": 5.5
+      },
+      {
+        "at": "2026-11-07T20:00:00Z",
+        "from_deg": 90.0,
+        "knots": 6.3
+      },
+      {
+        "at": "2026-11-07T21:00:00Z",
+        "from_deg": 85.0,
+        "knots": 6.3
+      },
+      {
+        "at": "2026-11-07T22:00:00Z",
+        "from_deg": 83.0,
+        "knots": 5.1
+      },
+      {
+        "at": "2026-11-07T23:00:00Z",
+        "from_deg": 157.0,
+        "knots": 1.6
+      },
+      {
+        "at": "2026-11-08T00:00:00Z",
+        "from_deg": 146.0,
+        "knots": 5.1
+      },
+      {
+        "at": "2026-11-08T01:00:00Z",
+        "from_deg": 154.0,
+        "knots": 14.8
+      },
+      {
+        "at": "2026-11-08T02:00:00Z",
+        "from_deg": 148.0,
+        "knots": 21.6
+      },
+      {
+        "at": "2026-11-08T03:00:00Z",
+        "from_deg": 147.0,
+        "knots": 23.2
+      },
+      {
+        "at": "2026-11-08T04:00:00Z",
+        "from_deg": 209.0,
+        "knots": 8.0
+      },
+      {
+        "at": "2026-11-08T05:00:00Z",
+        "from_deg": 212.0,
+        "knots": 6.3
+      },
+      {
+        "at": "2026-11-08T06:00:00Z",
+        "from_deg": 207.0,
+        "knots": 8.9
+      },
+      {
+        "at": "2026-11-08T07:00:00Z",
+        "from_deg": 200.0,
+        "knots": 6.0
+      },
+      {
+        "at": "2026-11-08T08:00:00Z",
+        "from_deg": 151.0,
+        "knots": 10.2
+      },
+      {
+        "at": "2026-11-08T09:00:00Z",
+        "from_deg": 160.0,
+        "knots": 8.2
+      },
+      {
+        "at": "2026-11-08T10:00:00Z",
+        "from_deg": 160.0,
+        "knots": 9.8
+      },
+      {
+        "at": "2026-11-08T11:00:00Z",
+        "from_deg": 174.0,
+        "knots": 8.7
+      },
+      {
+        "at": "2026-11-08T12:00:00Z",
+        "from_deg": 173.0,
+        "knots": 8.7
+      },
+      {
+        "at": "2026-11-08T13:00:00Z",
+        "from_deg": 174.0,
+        "knots": 5.5
+      },
+      {
+        "at": "2026-11-08T14:00:00Z",
+        "from_deg": 212.0,
+        "knots": 7.3
+      },
+      {
+        "at": "2026-11-08T15:00:00Z",
+        "from_deg": 183.0,
+        "knots": 7.4
+      },
+      {
+        "at": "2026-11-08T16:00:00Z",
+        "from_deg": 188.0,
+        "knots": 10.2
+      },
+      {
+        "at": "2026-11-08T17:00:00Z",
+        "from_deg": 142.0,
+        "knots": 5.7
+      },
+      {
+        "at": "2026-11-08T18:00:00Z",
+        "from_deg": 158.0,
+        "knots": 5.3
+      },
+      {
+        "at": "2026-11-08T19:00:00Z",
+        "from_deg": 211.0,
+        "knots": 7.4
+      },
+      {
+        "at": "2026-11-08T20:00:00Z",
+        "from_deg": 208.0,
+        "knots": 7.8
+      },
+      {
+        "at": "2026-11-08T21:00:00Z",
+        "from_deg": 208.0,
+        "knots": 8.4
+      },
+      {
+        "at": "2026-11-08T22:00:00Z",
+        "from_deg": 229.0,
+        "knots": 4.5
+      },
+      {
+        "at": "2026-11-08T23:00:00Z",
+        "from_deg": 236.0,
+        "knots": 5.7
+      }
+    ]
+  },
+  "current": {
+    "source": "Wasp Passage narrows, San Juan Channel, south entrance",
+    "mode": "prediction",
+    "detail": "harmonic current predictions from NOAA CO-OPS, not measurements; each station's set is its published mean flood or ebb direction, and the stations within 20 nm of a point are blended as vectors",
+    "resolution_km": null,
+    "retrieved_at": "2026-12-05T21:30:00Z",
+    "model_run_at": null,
+    "age_hours": 0.0,
+    "stations": [
+      "Wasp Passage narrows",
+      "San Juan Channel, south entrance"
+    ],
+    "samples": [
+      {
+        "at": "2026-11-07T10:00:00Z",
+        "set_deg": 310.7,
+        "drift_knots": 1.88
+      },
+      {
+        "at": "2026-11-07T11:00:00Z",
+        "set_deg": 302.02,
+        "drift_knots": 0.96
+      },
+      {
+        "at": "2026-11-07T12:00:00Z",
+        "set_deg": 193.79,
+        "drift_knots": 0.32
+      },
+      {
+        "at": "2026-11-07T13:00:00Z",
+        "set_deg": 148.07,
+        "drift_knots": 1.03
+      },
+      {
+        "at": "2026-11-07T14:00:00Z",
+        "set_deg": 140.68,
+        "drift_knots": 1.54
+      },
+      {
+        "at": "2026-11-07T15:00:00Z",
+        "set_deg": 138.03,
+        "drift_knots": 1.77
+      },
+      {
+        "at": "2026-11-07T16:00:00Z",
+        "set_deg": 137.23,
+        "drift_knots": 1.61
+      },
+      {
+        "at": "2026-11-07T17:00:00Z",
+        "set_deg": 141.84,
+        "drift_knots": 1.1
+      },
+      {
+        "at": "2026-11-07T18:00:00Z",
+        "set_deg": 169.96,
+        "drift_knots": 0.44
+      },
+      {
+        "at": "2026-11-07T19:00:00Z",
+        "set_deg": 290.9,
+        "drift_knots": 0.57
+      },
+      {
+        "at": "2026-11-07T20:00:00Z",
+        "set_deg": 306.38,
+        "drift_knots": 1.17
+      },
+      {
+        "at": "2026-11-07T21:00:00Z",
+        "set_deg": 308.76,
+        "drift_knots": 1.29
+      },
+      {
+        "at": "2026-11-07T22:00:00Z",
+        "set_deg": 307.59,
+        "drift_knots": 0.83
+      },
+      {
+        "at": "2026-11-07T23:00:00Z",
+        "set_deg": 199.9,
+        "drift_knots": 0.1
+      },
+      {
+        "at": "2026-11-08T00:00:00Z",
+        "set_deg": 138.73,
+        "drift_knots": 0.9
+      },
+      {
+        "at": "2026-11-08T01:00:00Z",
+        "set_deg": 134.76,
+        "drift_knots": 1.52
+      },
+      {
+        "at": "2026-11-08T02:00:00Z",
+        "set_deg": 132.07,
+        "drift_knots": 1.81
+      },
+      {
+        "at": "2026-11-08T03:00:00Z",
+        "set_deg": 130.71,
+        "drift_knots": 1.82
+      },
+      {
+        "at": "2026-11-08T04:00:00Z",
+        "set_deg": 129.19,
+        "drift_knots": 1.58
+      },
+      {
+        "at": "2026-11-08T05:00:00Z",
+        "set_deg": 128.56,
+        "drift_knots": 1.01
+      },
+      {
+        "at": "2026-11-08T06:00:00Z",
+        "set_deg": 140.08,
+        "drift_knots": 0.22
+      },
+      {
+        "at": "2026-11-08T07:00:00Z",
+        "set_deg": 310.37,
+        "drift_knots": 0.83
+      },
+      {
+        "at": "2026-11-08T08:00:00Z",
+        "set_deg": 314.18,
+        "drift_knots": 1.82
+      },
+      {
+        "at": "2026-11-08T09:00:00Z",
+        "set_deg": 314.67,
+        "drift_knots": 2.45
+      },
+      {
+        "at": "2026-11-08T10:00:00Z",
+        "set_deg": 313.93,
+        "drift_knots": 2.48
+      },
+      {
+        "at": "2026-11-08T11:00:00Z",
+        "set_deg": 312.12,
+        "drift_knots": 1.88
+      },
+      {
+        "at": "2026-11-08T12:00:00Z",
+        "set_deg": 302.65,
+        "drift_knots": 0.84
+      },
+      {
+        "at": "2026-11-08T13:00:00Z",
+        "set_deg": 173.65,
+        "drift_knots": 0.41
+      },
+      {
+        "at": "2026-11-08T14:00:00Z",
+        "set_deg": 145.77,
+        "drift_knots": 1.13
+      },
+      {
+        "at": "2026-11-08T15:00:00Z",
+        "set_deg": 140.29,
+        "drift_knots": 1.62
+      },
+      {
+        "at": "2026-11-08T16:00:00Z",
+        "set_deg": 138.42,
+        "drift_knots": 1.81
+      },
+      {
+        "at": "2026-11-08T17:00:00Z",
+        "set_deg": 138.73,
+        "drift_knots": 1.59
+      },
+      {
+        "at": "2026-11-08T18:00:00Z",
+        "set_deg": 145.92,
+        "drift_knots": 1.03
+      }
+    ]
+  },
+  "tide": {
+    "station": "9449880",
+    "station_name": "Friday Harbor",
+    "datum": "MLLW",
+    "provenance": {
+      "source": "NOAA CO-OPS tide predictions, Friday Harbor",
+      "mode": "prediction",
+      "detail": "harmonic tide predictions above mean lower low water, not a measured level",
+      "resolution_km": null,
+      "retrieved_at": "2026-12-05T21:30:00Z",
+      "model_run_at": null,
+      "age_hours": 0.0
+    },
+    "samples": [
+      {
+        "at": "2026-11-07T00:00:00Z",
+        "height_m": 2.057,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T01:00:00Z",
+        "height_m": 1.654,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T02:00:00Z",
+        "height_m": 1.15,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T03:00:00Z",
+        "height_m": 0.663,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T04:00:00Z",
+        "height_m": 0.306,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T05:00:00Z",
+        "height_m": 0.139,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T06:00:00Z",
+        "height_m": 0.175,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T07:00:00Z",
+        "height_m": 0.393,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T08:00:00Z",
+        "height_m": 0.733,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T09:00:00Z",
+        "height_m": 1.121,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T10:00:00Z",
+        "height_m": 1.498,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T11:00:00Z",
+        "height_m": 1.808,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T12:00:00Z",
+        "height_m": 1.994,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T13:00:00Z",
+        "height_m": 2.023,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T14:00:00Z",
+        "height_m": 1.911,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T15:00:00Z",
+        "height_m": 1.734,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T16:00:00Z",
+        "height_m": 1.59,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T17:00:00Z",
+        "height_m": 1.546,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T18:00:00Z",
+        "height_m": 1.614,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T19:00:00Z",
+        "height_m": 1.776,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T20:00:00Z",
+        "height_m": 1.987,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T21:00:00Z",
+        "height_m": 2.179,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T22:00:00Z",
+        "height_m": 2.292,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-07T23:00:00Z",
+        "height_m": 2.281,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T00:00:00Z",
+        "height_m": 2.108,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T01:00:00Z",
+        "height_m": 1.757,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T02:00:00Z",
+        "height_m": 1.26,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T03:00:00Z",
+        "height_m": 0.708,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T04:00:00Z",
+        "height_m": 0.234,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T05:00:00Z",
+        "height_m": -0.053,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T06:00:00Z",
+        "height_m": -0.114,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T07:00:00Z",
+        "height_m": 0.041,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T08:00:00Z",
+        "height_m": 0.369,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T09:00:00Z",
+        "height_m": 0.804,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T10:00:00Z",
+        "height_m": 1.266,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T11:00:00Z",
+        "height_m": 1.695,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T12:00:00Z",
+        "height_m": 2.031,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T13:00:00Z",
+        "height_m": 2.223,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T14:00:00Z",
+        "height_m": 2.245,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T15:00:00Z",
+        "height_m": 2.125,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T16:00:00Z",
+        "height_m": 1.953,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T17:00:00Z",
+        "height_m": 1.827,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T18:00:00Z",
+        "height_m": 1.799,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T19:00:00Z",
+        "height_m": 1.864,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T20:00:00Z",
+        "height_m": 1.997,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T21:00:00Z",
+        "height_m": 2.152,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T22:00:00Z",
+        "height_m": 2.262,
+        "datum": "MLLW"
+      },
+      {
+        "at": "2026-11-08T23:00:00Z",
+        "height_m": 2.269,
+        "datum": "MLLW"
+      }
+    ]
+  },
+  "waves": {
+    "source": "NOAA GFS Wave (0.25\u00b0) via Open-Meteo",
+    "mode": "archived",
+    "detail": "a model wave field on a 0.25\u00b0 grid, not a measurement at this spot",
+    "resolution_km": 25.0,
+    "retrieved_at": "2026-12-05T21:30:00Z",
+    "model_run_at": null,
+    "age_hours": 0.0,
+    "samples": [
+      {
+        "at": "2026-11-07T00:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T01:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T02:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T03:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T04:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T05:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T06:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T07:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T08:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T09:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T10:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T11:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T12:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T13:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T14:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T15:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T16:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T17:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T18:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T19:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T20:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T21:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T22:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-07T23:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T00:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T01:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T02:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T03:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T04:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T05:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T06:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T07:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T08:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T09:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T10:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T11:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T12:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T13:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T14:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T15:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T16:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T17:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T18:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T19:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T20:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T21:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T22:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      },
+      {
+        "at": "2026-11-08T23:00:00Z",
+        "height_m": 0.0,
+        "period_s": 0.0,
+        "direction_deg": 0.0
+      }
+    ]
+  },
+  "warnings": [
+    "NOAA HRRR (3 km) via Open-Meteo does not publish its model run or issue time through this interface; the retrieval time is recorded instead",
+    "waves: the 0.25\u00b0 wave model reports 0 m at every hour here \u2014 that is a land cell with no sea point, not calm water",
+    "waves are shown for reference only: the plan does not use them, and this grid is too coarse to resolve a pass"
+  ]
+}

@@ -1,0 +1,272 @@
+"""The plan as a file: labels, formatting, and the two renderers on their own."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.evaluate import Plan, PlannedLeg, TrackPoint
+from app.exports import (
+    CSV_COLUMNS,
+    MAX_GPX_WAYPOINTS,
+    MAX_ROUTE_POINTS,
+    NOT_A_NAVIGATION_INSTRUCTION,
+    csv_document,
+    format_number,
+    format_time,
+    gpx_document,
+    polar_line,
+    route_gpx_document,
+    waypoint_labels,
+)
+
+START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
+MARKS = (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8), ("Finish", 48.55, -122.75))
+
+
+def _leg(index: int, *, outside: bool = False) -> PlannedLeg:
+    """One leg of a two-leg plan, with the numbers a real one carries."""
+    return PlannedLeg(
+        index=index,
+        from_waypoint=f"WP0{index}",
+        to_waypoint=f"WP0{index + 1}",
+        from_mark=MARKS[index - 1][0],
+        to_mark=MARKS[index][0],
+        bearing_deg=55.0,
+        distance_nm=7.29,
+        twa_deg=155.0,
+        tws_knots=12.0,
+        wind_from_deg=205.0,
+        current_set_deg=14.0,
+        current_drift_knots=0.58,
+        boat_speed_knots=8.13,
+        ground_speed_knots=8.59,
+        sail="Spinnaker light",
+        outside_range=outside,
+        started_at=START + timedelta(hours=index - 1),
+        arrived_at=START + timedelta(minutes=50 * index),
+    )
+
+
+def _plan(*legs: PlannedLeg, warnings: tuple[str, ...] = ()) -> Plan:
+    """A plan built from the given legs, with totals that follow from them."""
+    return Plan(
+        course_kind="verified",
+        legs=legs,
+        distance_nm=sum(leg.distance_nm for leg in legs),
+        duration_seconds=(legs[-1].arrived_at - legs[0].started_at).total_seconds(),
+        arrived_at=legs[-1].arrived_at,
+        warnings=warnings,
+    )
+
+
+def test_two_digit_labels_are_the_default() -> None:
+    """Three marks read WP01..WP03: a cockpit sheet wants two digits, not one."""
+    assert waypoint_labels(["Start", "Peapod", "Finish"]) == ["WP01", "WP02", "WP03"]
+
+
+def test_a_hundred_marks_widen_to_three_digits() -> None:
+    """`WP100` must not sort between `WP10` and `WP11`, so the width follows the count."""
+    labels = waypoint_labels([f"mark {index}" for index in range(101)])
+    assert labels[0] == "WP001"
+    assert labels[99] == "WP100"
+    assert labels[100] == "WP101"
+
+
+def test_times_are_iso_utc_with_a_z() -> None:
+    """One format for every file: the same instant written the same way."""
+    assert format_time(START) == "2026-11-07T16:00:00Z"
+    pacific = datetime(2026, 11, 7, 8, 0, tzinfo=UTC).astimezone()
+    assert format_time(pacific) == "2026-11-07T08:00:00Z"
+
+
+def test_numbers_take_the_precision_asked_for() -> None:
+    """Speeds read as knots to two places; an angle to one."""
+    assert format_number(8.129) == "8.13"
+    assert format_number(155.04, 1) == "155.0"
+
+
+def test_the_csv_has_the_schedule_a_crew_reads() -> None:
+    """The gun, then each arrival: sail, conditions, and the flag when a leg is off the table."""
+    rows = csv_document(_plan(_leg(1, outside=True), _leg(2)), MARKS).splitlines()
+    assert rows[0] == ",".join(CSV_COLUMNS)
+    start = "2026-11-07T16:00:00Z,WP01,Start,start,Spinnaker light"
+    assert rows[1] == f"{start},TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,"
+    assert rows[2] == (
+        "2026-11-07T16:50:00Z,WP02,Peapod Rocks,arrive,Spinnaker light,"
+        "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,true"
+    )
+    assert rows[3].endswith(",false")
+
+
+def test_the_csv_names_the_polar_behind_the_schedule() -> None:
+    """SCRUM-1040: the last line says which table the numbers came from, or that nobody said."""
+    rows = csv_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        polar=polar_line("J/120 generic", "", "generic"),
+    ).splitlines()
+
+    assert rows[-1] == "# polar: J/120 generic, source: source not given (confidence: generic)"
+    # The schedule's own rows keep their places: a reader counting rows is not shifted.
+    assert rows[0] == ",".join(CSV_COLUMNS)
+
+
+def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:
+    """A plotter keeps no provenance, so the track's description has to."""
+    document = gpx_document(
+        _plan(_leg(1), _leg(2), warnings=("leg 1: needs a tack",)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.02,
+    )
+    assert document.startswith("<?xml version='1.0' encoding='utf-8'?>")
+    assert 'xmlns="http://www.topografix.com/GPX/1/1"' in document
+    assert document.count("<wpt ") == 3
+    assert "<name>WP01</name>" in document
+    assert "<desc>Start</desc>" in document
+    assert "sail-change margin: 2.0%" in document
+    assert "leg 1: needs a tack" in document
+    # The file says what it is not, as well as what it is (SCRUM-823).
+    assert NOT_A_NAVIGATION_INSTRUCTION in document
+
+
+def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:
+    """A routed plan's track is its points, and each mark's point still carries its label."""
+    routed = _plan(
+        replace(
+            _leg(1),
+            points=(
+                TrackPoint(latitude=48.5, longitude=-122.9, arrived_at=START),
+                TrackPoint(
+                    latitude=48.55, longitude=-122.86, arrived_at=START + timedelta(minutes=30)
+                ),
+                TrackPoint(
+                    latitude=48.6, longitude=-122.8, arrived_at=START + timedelta(minutes=50)
+                ),
+            ),
+        ),
+        replace(
+            _leg(2),
+            points=(
+                TrackPoint(
+                    latitude=48.6, longitude=-122.8, arrived_at=START + timedelta(minutes=50)
+                ),
+                TrackPoint(
+                    latitude=48.55, longitude=-122.75, arrived_at=START + timedelta(minutes=80)
+                ),
+            ),
+        ),
+    )
+    document = gpx_document(
+        routed, MARKS, boat_name="Margaret II", course_name="Day one", change_margin=0.02
+    )
+
+    assert "the line the planner found" in document
+    # The point a routed leg ends on is its mark, so the label the map uses names it.
+    assert "<name>WP02</name>" in document
+    assert "<name>WP03</name>" in document
+    assert document.count("<trkpt ") > len(MARKS)
+
+
+def test_a_route_file_says_what_it_is_not() -> None:
+    """A route handed to a plotter carries the warning its description has room for."""
+    document = route_gpx_document(
+        ((48.5, -122.9), (48.6, -122.8)),
+        name="Margaret II",
+        course_name="Day one",
+    )
+    assert "route: Margaret II; course: Day one; points: 2" in document
+    assert NOT_A_NAVIGATION_INSTRUCTION in document
+
+
+def test_a_plan_with_no_warnings_says_none() -> None:
+    """Silence in the description would read as a file nobody explained."""
+    document = gpx_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.035,
+    )
+    assert "warnings: none" in document
+    assert "sail-change margin: 3.5%" in document
+
+
+def test_a_course_past_the_gpx_limit_is_refused() -> None:
+    """The limit is enforced where the file is written, with the count in the message."""
+    marks = tuple((f"Mark {index}", 48.5, -122.9) for index in range(MAX_GPX_WAYPOINTS + 1))
+    legs = tuple(
+        replace(_leg(1), index=index, arrived_at=START + timedelta(minutes=index))
+        for index in range(1, MAX_GPX_WAYPOINTS + 1)
+    )
+    with pytest.raises(ValueError, match=f"at most {MAX_GPX_WAYPOINTS} waypoints"):
+        gpx_document(
+            _plan(*legs),
+            marks,
+            boat_name="Margaret II",
+            course_name="Day one",
+            change_margin=0.02,
+        )
+
+
+def test_a_label_a_plotter_cannot_hold_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future label longer than eight characters must fail here, not on the water."""
+    monkeypatch.setattr(
+        "app.exports.waypoint_labels",
+        lambda names: [f"WAYPOINT-NUMBER-{index}" for index in range(1, len(names) + 1)],
+    )
+    with pytest.raises(ValueError, match="8 characters"):
+        gpx_document(
+            _plan(_leg(1)),
+            MARKS,
+            boat_name="Margaret II",
+            course_name="Day one",
+            change_margin=0.02,
+        )
+
+
+def test_the_route_gpx_is_a_track_through_its_points() -> None:
+    """The route's file is the line that was solved, not the course the SI published."""
+    document = route_gpx_document(
+        [(48.5, -122.9), (48.55, -122.85), (48.6, -122.8)],
+        name="Sunday route",
+        course_name="Day one",
+        marks=MARKS,
+    )
+    assert document.startswith("<?xml version='1.0' encoding='utf-8'?>")
+    assert document.count("<trkpt ") == 3
+    # The course's marks stay visible even where the route does not pass them.
+    assert document.count("<wpt ") == len(MARKS)
+    # A point on a mark carries its label; a point between marks says which route point it is.
+    assert document.count("<name>WP01</name>") == 2
+    assert "route point 2" in document
+    assert "points: 3" in document
+
+
+def test_the_route_gpx_carries_the_note_it_is_given() -> None:
+    """A file that does not say which line it is invites the wrong one being loaded."""
+    document = route_gpx_document(
+        [(48.5, -122.9), (48.6, -122.8)],
+        name="Sunday route",
+        course_name="Day one",
+        note="the route the planner chose",
+    )
+    assert "the route the planner chose" in document
+    assert "course: Day one" in document
+
+
+def test_a_route_gpx_needs_two_points() -> None:
+    """One point is not a track, and a plotter would draw nothing from it."""
+    with pytest.raises(ValueError, match="at least two positions"):
+        route_gpx_document([(48.5, -122.9)], name="Route", course_name="Day one")
+
+
+def test_a_route_past_the_point_limit_is_refused() -> None:
+    """A track log pasted in whole is refused with the count, not truncated."""
+    positions = [(48.5, -122.9)] * (MAX_ROUTE_POINTS + 1)
+    with pytest.raises(ValueError, match=f"at most {MAX_ROUTE_POINTS} points"):
+        route_gpx_document(positions, name="Route", course_name="Day one")

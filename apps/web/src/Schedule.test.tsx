@@ -1,0 +1,258 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import type { Plan } from "./api";
+import { clock, courseWarnings, elapsed } from "./format";
+import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
+import { Schedule } from "./Schedule";
+
+const LEG_WARNING =
+  "leg 2 (Peapod Rocks -> Finish): no polar data at 37° TWA in 12.0 kn — a boat cannot hold 37° TWA, so this leg needs a tack as drawn";
+const COURSE_WARNING =
+  "the course is official, not verified by the crew; this plan follows a track nobody has confirmed";
+
+const PLAN: Plan = {
+  course_kind: "official",
+  distance_nm: 15.52,
+  duration_seconds: 7182,
+  arrived_at: "2026-11-07T17:59:42Z",
+  warnings: [LEG_WARNING, COURSE_WARNING],
+  legs: [
+    {
+      index: 1,
+      from_waypoint: "WP01",
+      to_waypoint: "WP02",
+      from_mark: "Start",
+      to_mark: "Peapod Rocks",
+      bearing_deg: 312.4,
+      distance_nm: 8.1,
+      twa_deg: 56.5,
+      tws_knots: 12,
+      wind_from_deg: 205,
+      current_set_deg: 14,
+      current_drift_knots: 0.58,
+      boat_speed_knots: 7.56,
+      ground_speed_knots: 7.98,
+      sail: "Genoa 4",
+      outside_range: false,
+      started_at: "2026-11-07T16:00:00Z",
+      arrived_at: "2026-11-07T16:54:08Z",
+      warnings: [],
+    },
+    {
+      index: 2,
+      from_waypoint: "WP02",
+      to_waypoint: "WP03",
+      from_mark: "Peapod Rocks",
+      to_mark: "Finish",
+      bearing_deg: 210.1,
+      distance_nm: 7.42,
+      twa_deg: 37,
+      tws_knots: 12,
+      wind_from_deg: 212,
+      current_set_deg: 20,
+      current_drift_knots: 0.82,
+      boat_speed_knots: 7.55,
+      ground_speed_knots: 7.25,
+      sail: "Mainsail",
+      outside_range: true,
+      started_at: "2026-11-07T16:54:08Z",
+      arrived_at: "2026-11-07T17:59:42Z",
+      warnings: [LEG_WARNING],
+    },
+  ],
+};
+
+describe("Schedule", () => {
+  it("puts each leg's warning under that leg, not in a footer", () => {
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+
+    const second = screen.getByTestId("leg-2");
+    expect(within(second).getByRole("note")).toHaveTextContent(LEG_WARNING);
+    // The clean leg carries nothing.
+    expect(within(screen.getByTestId("leg-1")).queryByRole("note")).not.toBeInTheDocument();
+    // The course-level warning appears once, above the table.
+    expect(screen.getByRole("list", { name: /course warnings/i })).toHaveTextContent(
+      COURSE_WARNING,
+    );
+    expect(within(second).queryByText(COURSE_WARNING)).not.toBeInTheDocument();
+  });
+
+  it("shows a long leg warning in full, so the drawer has every word to wrap (SCRUM-862)", () => {
+    const long =
+      `leg 3 (Finish -> Start): ${Array.from({ length: 12 }, () => "the reading is outside the posted series").join(", ")}`;
+    const plan: Plan = {
+      ...PLAN,
+      legs: [{ ...PLAN.legs[0], warnings: [long] }],
+    };
+    render(
+      <Schedule
+        plan={plan}
+        
+        units={DEFAULT_SETTINGS.units}
+        
+        onExport={() => undefined}
+      />,
+    );
+
+    // Nothing slices the sentence before the layout sees it: the wrap is the layout's job.
+    expect(within(screen.getByTestId("leg-1")).getByRole("note").textContent).toBe(long);
+  });
+
+  it("follows the page's time bar to the leg the boat is on (SCRUM-1024)", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        
+        units={DEFAULT_SETTINGS.units}
+        
+        onExport={() => undefined}
+        atSeconds={0}
+      />,
+    );
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("leg 1 of 2");
+    expect(screen.getByTestId("leg-1")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("leg-2")).not.toHaveAttribute("aria-current");
+
+    // Past the first leg's arrival the reading and the mark move to the second.
+    rerender(
+      <Schedule
+        plan={PLAN}
+        
+        units={DEFAULT_SETTINGS.units}
+        
+        onExport={() => undefined}
+        atSeconds={3600}
+      />,
+    );
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("leg 2 of 2");
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("WP02");
+    expect(screen.getByTestId("leg-2")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("leg-1")).not.toHaveAttribute("aria-current");
+  });
+
+  it("says what the print will carry: the map too, or the tables alone (SCRUM-872)", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        
+        units={DEFAULT_SETTINGS.units}
+        
+        onExport={() => undefined}
+        onPrint={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("print-plan")).toHaveTextContent("Print the plan (map and tables)");
+
+    // A chart licensed for display only is not copied onto the sheet, so the button stops promising it.
+    rerender(
+      <Schedule
+        plan={PLAN}
+        
+        units={DEFAULT_SETTINGS.units}
+        
+        onExport={() => undefined}
+        onPrint={() => undefined}
+        printsMap={false}
+      />,
+    );
+    expect(screen.getByTestId("print-plan")).toHaveTextContent("Print the plan (tables)");
+  });
+
+  it("names the waypoints the exports use and the sail per leg", () => {
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("WP01");
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("Genoa 4");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("WP02");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("WP03");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("Mainsail");
+  });
+
+  it("prints the sampled wind direction and current beside each leg", () => {
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°");
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("014° 0.58 kn");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("212°");
+    expect(screen.getByTestId("leg-2")).toHaveTextContent("020° 0.82 kn");
+  });
+
+  it("has no illustrative box and says the weather was hand-entered (SCRUM-1043)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.queryByTestId("illustrative")).toBeNull();
+    expect(screen.getByTestId("conditions-line")).toHaveTextContent(
+      "Wind and current: entered by hand for this plan.",
+    );
+    // The polar and the margin are read on their own cards, not here.
+    expect(screen.queryByTestId("schedule-polar")).toBeNull();
+    expect(screen.queryByText(/speed gain/i)).toBeNull();
+  });
+
+  it("names the fetched weather and the hour it was read (SCRUM-1043)", () => {
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December"
+        onExport={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("conditions-line")).toHaveTextContent(
+      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December.",
+    );
+  });
+
+  it("shows the totals that the CSV repeats", () => {
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+    expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
+  });
+
+  it("offers the printable plan beside the two data exports", () => {
+    const onExport = vi.fn();
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={onExport} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /printable plan \(pdf\)/i }));
+
+    expect(onExport).toHaveBeenCalledWith("pdf");
+    // The data exports keep their own buttons: the sheet is beside them, not instead of them.
+    expect(screen.getByTestId("export-gpx")).toBeEnabled();
+    expect(screen.getByTestId("export-csv")).toBeEnabled();
+  });
+});
+
+describe("formatting", () => {
+  it("reads a duration as hours and minutes", () => {
+    expect(elapsed(7182)).toBe("2 h 0 min");
+    expect(elapsed(2520)).toBe("42 min");
+    expect(elapsed(59)).toBe("1 min");
+  });
+
+  it("prints a clock time without seconds", () => {
+    expect(clock("2026-11-07T16:54:08Z")).toMatch(/^\d{2}:\d{2}$/);
+  });
+
+  it("keeps only the warnings no leg carries", () => {
+    expect(courseWarnings(PLAN)).toEqual([COURSE_WARNING]);
+  });
+
+  it("reads speeds and distances in the units in force", () => {
+    render(
+      <Schedule
+        plan={PLAN}
+        
+        units={PRESET_UNITS.metric}
+        
+        onExport={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "TWS km/h" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "km" })).toBeInTheDocument();
+    // The plan's own values read in the chosen unit: one conversion, in the shared module.
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("22.2");
+    expect(screen.getByTestId("schedule")).toHaveTextContent("km");
+  });
+});

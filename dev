@@ -1,0 +1,408 @@
+#!/usr/bin/env sh
+# The local loop, in one place, so the fast path is also the easy one to type.
+#
+#   ./dev api      the API on the host, reloading on save (needs uv)
+#   ./dev web      the Vite dev server on the host, proxying to ./dev api (needs npm install)
+#   ./dev up       the API and Vite in containers, source mounted, no rebuild per edit
+#   ./dev watch    the same, syncing edits into the running containers
+#   ./dev verify   every gate CI runs, with the same command strings
+#   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
+#   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
+#   ./dev logs     follow the development containers
+#   ./dev stack    the production-shaped stack (nginx on 8080) in the background
+#   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
+#   ./dev deploy   build this commit and deploy it to the development Cloud Run service
+#   ./dev reset    pull develop and restart, and name the build the page serves
+#   ./dev version  the version in VERSION against the version the page serves
+#   ./dev down     stop the stack
+#
+# Only `./dev stack` needs a rebuild when the source changes; the others reload.
+set -eu
+
+overlay="docker compose -f compose.yaml -f compose.dev.yaml"
+
+# The stamp the images bake and the API reports: one VERSION, one commit, so the page and
+# /health cannot disagree. On the host each half computes this itself; containers have no
+# repository, so the value is passed in.
+stamp() {
+	APP_VERSION=$(cat VERSION)
+	# One implementation for the page, /health and this shell (SCRUM-713): a container that mounts the
+	# repository but carries no git CLI still names its commit, and a typo here cannot start an app
+	# with an empty stamp.
+	APP_BUILD_SHA=$(python3 scripts/stamp.py --sha)
+	export APP_VERSION APP_BUILD_SHA
+}
+
+# A port something else already holds is the failure that looks like a broken app. Compose prints
+# "port is already allocated" and stops, but the browser keeps loading whichever server was there
+# first -- a host `./dev web` left running reads exactly like the container's Vite, on the tree it
+# started from (SCRUM-831). The probe binds, which is the question compose is about to ask.
+port_free() {
+	python3 - "$1" <<'PY'
+import socket
+import sys
+
+probe = socket.socket()
+probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+try:
+    probe.bind(("0.0.0.0", int(sys.argv[1])))
+except OSError:
+    sys.exit(1)
+finally:
+    probe.close()
+PY
+}
+
+# `lsof` is not on every host. Where it is, it names the process to stop instead of the port alone.
+port_holder() {
+	command -v lsof >/dev/null 2>&1 || return 0
+	lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR > 1 { print "    " $1 " (pid " $2 ")" }' | sort -u
+}
+
+require_ports() {
+	busy=""
+	for port in "$@"; do
+		port_free "$port" || busy="$busy $port"
+	done
+	[ -n "$busy" ] || return 0
+	echo "dev: port$busy already in use; nothing was started" >&2
+	for port in $busy; do
+		holder=$(port_holder "$port")
+		if [ -n "$holder" ]; then
+			printf '  %s:\n%s\n' "$port" "$holder" >&2
+		fi
+	done
+	echo "  find the holder with: lsof -nP -iTCP:<port> -sTCP:LISTEN" >&2
+	echo "  the containers this repository runs: docker compose ps" >&2
+	exit 1
+}
+
+# The stack plans with live weather by default (SCRUM-974): the common use is the coming race, so
+# `./dev up` asks Open-Meteo. `--recorded` passes the committed weekend instead, for a round that must
+# be reproducible and needs no network; `--live` is still accepted and does nothing, so the habit from
+# the last round is not an error.
+recorded_weather() {
+	case "${1:-}" in
+	--recorded)
+		export CONDITIONS_RECORDINGS=/fixtures/weather
+		echo "dev: recorded weather — the API reads the committed weekend, 7-8 November 2026" >&2
+		;;
+	--live) ;;
+	esac
+}
+
+usage() {
+	cat <<'TEXT'
+usage: ./dev <command>
+
+  api      run the API on the host with reload (uv, port 8000)
+  web      run the Vite dev server on the host (port 5173, proxies to the API)
+  up       run the API and Vite in containers with the source mounted
+           up asks Open-Meteo for the weather; up --recorded reads the committed weekend instead
+  watch    the same, syncing edits into the running containers (compose 2.22+)
+  verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
+  checks   print a docs/manual-checks.md section with ✅ / ❌ / ⚠️ after every criterion
+           (./dev checks --list names the sections)
+  steps    put a section on a manual test ticket as a comment, and update it on a second run
+           (./dev steps SCRUM-1050 SCRUM-892)
+  logs     follow the development containers
+  	stack    build and run the production-shaped stack in the background
+	  	release  tag master with the release: v<version>-<sha>, notes as the message
+	deploy   build this commit and deploy it to the development Cloud Run service
+		reset    pull develop, restart the API and Vite, and name the build they serve
+	version  compare the version in VERSION with the one /health and the page serve
+down     stop everything this repository started
+
+The quickest loop is the first two, in two terminals: no build, no container, reload on save.
+TEXT
+}
+
+# The gates, in the order they fail fastest. Each command is the string `.rules/stack.md` documents
+# and `.github/workflows/gates.yml` runs: if this passes, the gate jobs have nothing left to find.
+verify() {
+	missing=""
+	command -v uv >/dev/null 2>&1 || missing="$missing uv"
+	command -v npm >/dev/null 2>&1 || missing="$missing npm"
+	[ -d apps/web/node_modules ] || missing="$missing apps/web/node_modules"
+	if [ -n "$missing" ]; then
+		echo "dev verify: missing$missing" >&2
+		echo "  install them with:" >&2
+		echo "    uv --directory apps/api sync --frozen" >&2
+		echo "    npm --prefix apps/web ci" >&2
+		exit 1
+	fi
+
+	# Every gate runs even when one fails: one pass should name everything that is wrong.
+	failed=""
+	gate() {
+		label=$1
+		shift
+		printf '\n=== %s\n' "$label"
+		"$@" || failed="$failed $label"
+	}
+
+	gate "rules check" python3 scripts/rules.py check
+	gate "ruff check" uv --directory apps/api run ruff check .
+	gate "ruff format" uv --directory apps/api run ruff format --check .
+	gate "mypy" uv --directory apps/api run mypy .
+	gate "pytest" uv --directory apps/api run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
+	# The vendored tool's own suite (SCRUM-650): the application gate does not reach into a copy, and
+	# the pin job that proves the copy is the tagged file needs the network and stays in CI.
+	gate "feedback tests" uv --directory apps/api run pytest feedback
+	# The pin against the copy, without the network (SCRUM-700); refetching the tag needs it and stays
+	# in the `tools pin` job.
+	gate "tools tests" python3 -m unittest discover -s scripts/tests
+	gate "eslint" npm --prefix apps/web run lint
+	gate "tsc" npm --prefix apps/web run typecheck
+	gate "vitest" npm --prefix apps/web run test:coverage
+
+	if [ -n "$failed" ]; then
+		printf '\nFAILED:%s\n' "$failed" >&2
+		echo "The audits and the image builds are CI-only; this check stops where they start." >&2
+		exit 1
+	fi
+	printf '\nAll gates passed. The audits and the image builds stay in CI.\n'
+}
+
+# The last step of a release (docs/release.md): the tag that names this build. VERSION and
+# docs/release-notes/<version>.md are already on the branch by then, so this refuses what a tag must not be
+# and creates v<version>-<short sha> with the notes as its message.
+release() {
+	version=$(cat VERSION)
+	notes="docs/release-notes.md"
+	sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+	tag="v$version-$sha"
+	ok=1
+
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	if [ "$branch" != "master" ]; then
+		echo "dev release: a release is cut on master, not '$branch'" >&2
+		ok=0
+	fi
+	if [ -n "$(git status --porcelain)" ]; then
+		echo "dev release: the tree has uncommitted changes; the tag's hash would not be the build's stamp" >&2
+		ok=0
+	fi
+	if [ "$version" = "0.0.0" ]; then
+		echo "dev release: VERSION is 0.0.0; bump it in the iteration's last pull request, with its notes" >&2
+		ok=0
+	fi
+	# The section for this version (SCRUM-922): from its heading to the next one, or the end of the
+	# document. It is the tag's message, so it is written once and read twice.
+	section=$(mktemp)
+	awk -v heading="## $version" '$0==heading{found=1;next} found&&/^## /{exit} found' \
+		"$notes" > "$section" 2>/dev/null
+	if [ ! -s "$notes" ] || [ ! -s "$section" ]; then
+		echo "dev release: $notes has no '## $version' section; a release whose notes are missing is not a release" >&2
+		ok=0
+	elif ! grep -q '^Review: ' "$section"; then
+		echo "dev release: the $version section of $notes has no 'Review: <date> — clean' line, or the follow-up tickets" >&2
+		ok=0
+	fi
+	if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+		echo "dev release: $tag already exists; a tag names one commit and is never moved" >&2
+		ok=0
+	fi
+	if [ "$ok" != 1 ]; then
+		rm -f "$section"
+		exit 1
+	fi
+
+	git tag -a "$tag" -F "$section" --cleanup=verbatim
+	rm -f "$section"
+	printf '\ntagged %s\n' "$tag"
+	printf 'push it with: git push origin %s\n' "$tag"
+	printf 'this build reports %s-%s at /health and in the top bar.\n' "$version" "$sha"
+}
+
+# The development deployment (SCRUM-774), for the one-off deploy a person makes by name. The hash is
+# the checkout's own, never an argument: the deploy that came before this one stamped `959dc60` on
+# code from `a60fbfe`, and the only symptom was the old failure in the log.
+deploy() {
+	project=${PLANNER_PROJECT:-route-planner-516903}
+	region=${PLANNER_REGION:-us-central1}
+	bucket=${PLANNER_BUCKET:-route-planner-516903-planner-dev-data}
+
+	missing=""
+	command -v gcloud >/dev/null 2>&1 || missing="$missing gcloud"
+	command -v curl >/dev/null 2>&1 || missing="$missing curl"
+	if [ -n "$missing" ]; then
+		echo "dev deploy: missing$missing" >&2
+		echo "  install the Google Cloud CLI: https://cloud.google.com/sdk/docs/install" >&2
+		exit 1
+	fi
+
+	# Tracked changes only: an untracked folder (`artifacts/`, a `.env`) is never committed and does
+	# not reach the image's build context, but a tracked file that differs from HEAD makes the stamp a
+	# claim about code the build does not contain (SCRUM-714).
+	if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+		echo "dev deploy: tracked files differ from the commit; commit or stash them first" >&2
+		git status --short --untracked-files=no >&2
+		exit 1
+	fi
+
+	version=$(cat VERSION)
+	sha=$(git rev-parse --short HEAD)
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	printf 'dev deploy: building %s-%s from %s\n' "$version" "$sha" "$branch"
+
+	gcloud builds submit --config deploy/cloudbuild.yaml --project="$project" \
+		--substitutions=_VERSION="$version",_SHA="$sha"
+
+	# `--command= --args=` clears an override a bisect or a person left on the service, so the image's
+	# own entrypoint starts Litestream and the API. `--update-env-vars` merges: the tracker settings
+	# added once by hand survive every later deploy.
+	gcloud run deploy planner --project="$project" --region="$region" \
+		--image="$region-docker.pkg.dev/$project/planner/planner:$sha" \
+		--service-account="planner-run@$project.iam.gserviceaccount.com" \
+		--port=8080 --memory=1Gi --cpu=1 --min-instances=0 --max-instances=1 \
+		--no-cpu-throttling --timeout=900 --allow-unauthenticated \
+		--command= --args= \
+		--update-env-vars="LITESTREAM_BUCKET=$bucket"
+
+	url=$(gcloud run services describe planner --project="$project" --region="$region" \
+		--format='value(status.url)')
+	# The check a person skips: the revision that just started names the commit this command built.
+	health=$(curl -fsS "$url/health") || {
+		echo "dev deploy: $url/health did not answer" >&2
+		exit 1
+	}
+	if ! printf '%s' "$health" | grep -qF "\"version\":\"$version-$sha\""; then
+		echo "dev deploy: /health does not name $version-$sha" >&2
+		echo "$health" >&2
+		exit 1
+	fi
+	if ! curl -fsS "$url/" | grep -q '<!doctype html>'; then
+		echo "dev deploy: $url/ did not answer with the page" >&2
+		exit 1
+	fi
+
+	printf '\n%s is serving %s-%s\n' "$url" "$version" "$sha"
+}
+
+# The page is the checkout, so a merge reaches it only after a pull and a restart: a restart without
+# the pull serves the commit the build baked, and the round runs on a build nobody named. One command
+# does both and then says whether the two agree (SCRUM-923).
+reset() {
+	# A reset may not throw away work: a change in the tree is the operator's, not the loop's.
+	if [ -n "$(git status --porcelain)" ]; then
+		echo "dev reset: the tree has uncommitted changes; commit or stash them first" >&2
+		git status --short >&2
+		exit 1
+	fi
+	git switch develop
+	git pull --ff-only
+	$overlay down --remove-orphans
+	docker compose down --remove-orphans
+	stamp
+	want=$(git rev-parse --short HEAD)
+	$overlay up -d --build --wait api web-dev
+	# /health asks the running API which commit it sees, so this is the container's answer and not
+	# the stamp this shell computed.
+	served=$(curl -fsS http://127.0.0.1:8000/health | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')
+	printf '\ncheckout: %s\nserved:   %s\n' "$want" "$served"
+	case "$served" in
+	*"-$want") printf 'dev reset: the page on http://localhost:5173/ is %s\n' "$want" ;;
+	*)
+		echo "dev reset: the API serves $served, not $want, so the page is not this checkout" >&2
+		exit 1
+		;;
+	esac
+}
+
+# The two numbers a tester compares by eye, compared here instead (SCRUM-982): the version in
+# `VERSION` and the version on the page. The footer asks `/health` through Vite, so 5173 answers what
+# the browser reads and 8000 is the API's own answer. It starts nothing: the stack is already up.
+health_version() {
+	curl -fsS --max-time 5 "http://127.0.0.1:$1/health" 2>/dev/null |
+		python3 -c 'import json, sys; print(json.load(sys.stdin).get("version", ""))' 2>/dev/null ||
+		true
+}
+
+version_check() {
+	file=$(cat VERSION)
+	sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+	api=$(health_version 8000)
+	page=$(health_version 5173)
+	ok=1
+
+	printf 'version file: %s\n' "$file"
+	if [ -n "$api" ]; then
+		printf 'version api:  %s (http://127.0.0.1:8000/health)\n' "$api"
+	else
+		printf 'version api:  no answer on http://127.0.0.1:8000/health; start the stack with ./dev up\n'
+		ok=0
+	fi
+	if [ -n "$page" ]; then
+		printf 'version page: %s (http://localhost:5173/health, the footer)\n' "$page"
+	else
+		printf 'version page: no answer on http://localhost:5173/health; start Vite with ./dev up\n'
+		ok=0
+	fi
+	printf 'checkout:     %s\n' "$sha"
+
+	case "$api" in
+	"$file-$sha" | "$file-$sha-dirty") ;;
+	"") ;;
+	*)
+		echo "dev version: /health says '$api', but VERSION and HEAD say '$file-$sha'" >&2
+		ok=0
+		;;
+	esac
+	if [ -n "$api" ] && [ -n "$page" ] && [ "$page" != "$api" ]; then
+		echo "dev version: the page's /health says '$page', the API says '$api'" >&2
+		ok=0
+	fi
+	if [ "$ok" != 1 ]; then
+		echo "  restart with ./dev reset; a running server keeps the code and stamp it started with" >&2
+		exit 1
+	fi
+	printf '\nthe page and VERSION agree: %s\n' "$file-$sha"
+}
+
+case "${1:-}" in
+	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
+	web)
+		# The host loop names its commit too, so the badge on 5173 says which merge is on screen.
+		stamp
+		# A tree that exists is not a tree that is current: after a dependency change Vite dies on
+		# the first CSS import naming a missing plugin instead of a stale install (SCRUM-711).
+		node apps/web/scripts/ensure-modules.mjs
+		exec npm --prefix apps/web run dev
+		;;
+	up)
+		require_ports 5173 8000
+		stamp
+		recorded_weather "${2:-}"
+		exec $overlay up --build api web-dev
+		;;
+	watch)
+		require_ports 5173 8000
+		stamp
+		recorded_weather "${2:-}"
+		exec $overlay watch api web-dev
+		;;
+	verify) verify ;;
+	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
+	steps) shift; exec python3 scripts/post_steps.py "$@" ;;
+	logs) exec $overlay logs -f api web-dev ;;
+	reset) reset ;;
+	version) version_check ;;
+	stack) stamp; exec docker compose up -d --build --wait ;;
+	release) release ;;
+	deploy) deploy ;;
+	down)
+		# The dev overlay's web is `web-dev`, a name only `compose.dev.yaml` defines. A down that
+		# loaded `compose.yaml` alone did not know it, left the container running and holding 5173, and
+		# the next `./dev up` stopped at the port guard (SCRUM-900). Both file sets go, so the
+		# production-shaped stack goes with it.
+		$overlay down --remove-orphans
+		exec docker compose down --remove-orphans
+		;;
+	"" | -h | --help | help) usage ;;
+	*)
+		echo "dev: unknown command '$1'" >&2
+		usage >&2
+		exit 2
+		;;
+esac

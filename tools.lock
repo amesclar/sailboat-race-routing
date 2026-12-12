@@ -1,0 +1,166 @@
+{
+  "groups": {
+    "chart-render": {
+      "files": {
+        "apps/web/src/vendor/chart-render/currentTiers.ts": {
+          "path": "packages/chart-render/src/currentTiers.ts",
+          "sha256": "8d46f951c1897f0a369263b9da77dcf799daa8e726cb16d1ed8bd5d5e4cc346d"
+        },
+        "apps/web/src/vendor/chart-render/units.ts": {
+          "path": "packages/chart-render/src/units.ts",
+          "sha256": "42fb63bf61c024db080f6bf10d3c4313a0c24d69c7151faf040d481be7cfb13e"
+        },
+        "apps/web/src/vendor/chart-render/waveTiers.ts": {
+          "path": "packages/chart-render/src/waveTiers.ts",
+          "sha256": "972287946c9a7f23e95b9a7502df940df190727bea0a50498288fdf2bdb3e47b"
+        },
+        "apps/web/src/vendor/chart-render/windBarb.ts": {
+          "path": "packages/chart-render/src/windBarb.ts",
+          "sha256": "bd855f9c8f4c607d1d01b74bcb1f4fa7c6aa69dee1aab3d640182d9de7006a58"
+        },
+        "apps/web/src/vendor/chart-render/windColorScale.ts": {
+          "path": "packages/chart-render/src/windColorScale.ts",
+          "sha256": "f2677b2c093dcf89cfb41d26e2a2c2ce5ec0af312e64756061cde212f3b90862"
+        }
+      },
+      "repo": "amesclar/wind-map",
+      "tag": "chart-render-v0.1.0"
+    },
+    "copyable-version": {
+      "files": {
+        "apps/web/src/vendor/copyable_version/VersionBadge.test.tsx": {
+          "path": "copyable_version/src/VersionBadge.test.tsx",
+          "sha256": "a235b9c8e0dec505d83144621991dcf39e7db239564094ff5b306516f149b7c0"
+        },
+        "apps/web/src/vendor/copyable_version/VersionBadge.tsx": {
+          "path": "copyable_version/src/VersionBadge.tsx",
+          "sha256": "ff8199f4cf8e0ffe73aad20d7597c5ce51499017f08e9d0d0223eb287ac37308"
+        },
+        "apps/web/src/vendor/copyable_version/report.test.ts": {
+          "path": "copyable_version/src/report.test.ts",
+          "sha256": "0c8fcaeda4c5235eb48fa307b38276ab368df56556469327d643096ccb540d50"
+        },
+        "apps/web/src/vendor/copyable_version/report.ts": {
+          "path": "copyable_version/src/report.ts",
+          "sha256": "c2ea76e2621dc4620b3e1ad7cfe57876346056a424585884dbac2d3c4545d741"
+        },
+        "apps/web/src/vendor/copyable_version/types.ts": {
+          "path": "copyable_version/src/types.ts",
+          "sha256": "7e70be04a31b64c6888e5407fd53bc21f819284951c42ca6227f6cb31baed066"
+        }
+      },
+      "repo": "amesclar/repo-tools",
+      "tag": "copyable-version-v0.1.0"
+    },
+    "feedback": {
+      "files": {
+        "apps/api/feedback/README.md": {
+          "path": "feedback/README.md",
+          "sha256": "0deb3b3904ae0084b5d934def59990317489c94b66ea126d09a61160b0f651c7"
+        },
+        "apps/api/feedback/api/__init__.py": {
+          "path": "feedback/api/__init__.py",
+          "sha256": "26d0e3dafa9c98aaa054ab7ed0ec52a7cb08376d122c8af5a7e6202bc7182fca"
+        },
+        "apps/api/feedback/api/attachments.py": {
+          "path": "feedback/api/attachments.py",
+          "sha256": "11b2c2e2215ac4e30ba8f760874deea299ba2da35bd9f3375d0d66a706edd356"
+        },
+        "apps/api/feedback/api/config.py": {
+          "path": "feedback/api/config.py",
+          "sha256": "c605d6277c911128f947ddcede0cd82c9e3364c667626f7696ec2eefa9e66aac"
+        },
+        "apps/api/feedback/api/jira.py": {
+          "path": "feedback/api/jira.py",
+          "sha256": "4b4326573ff39cefe38836a38bb192ca51812ff595184c2620417437334f1918"
+        },
+        "apps/api/feedback/api/limiter.py": {
+          "path": "feedback/api/limiter.py",
+          "sha256": "870add957abcd05a486b9cf0ab791d2813795fc3c04238d5795e2916d1462d55"
+        },
+        "apps/api/feedback/api/net.py": {
+          "path": "feedback/api/net.py",
+          "sha256": "6d5c945a96331216e89defcdb618246e2cc779513f569c3b193c875130c8468c"
+        },
+        "apps/api/feedback/api/requirements-dev.txt": {
+          "path": "feedback/api/requirements-dev.txt",
+          "sha256": "494d1eab58d5a2e4cca2f2b51d1f306213dce716d3779dcc46eadcc632580a87"
+        },
+        "apps/api/feedback/api/requirements.txt": {
+          "path": "feedback/api/requirements.txt",
+          "sha256": "394f9768d98523ec5a22889a64b709508c33d57b3843030c867f1bbc7557a40f"
+        },
+        "apps/api/feedback/api/router.py": {
+          "path": "feedback/api/router.py",
+          "sha256": "2213d07704aebc27e74d2b90270a530c348a7675d23ab422a42110283393f62a"
+        },
+        "apps/api/feedback/api/tests/conftest.py": {
+          "path": "feedback/api/tests/conftest.py",
+          "sha256": "255793d3306eb0d4907ed775977f64a74c20e3d4705e1aa7bcbdf58b7da54f16"
+        },
+        "apps/api/feedback/api/tests/test_attachments.py": {
+          "path": "feedback/api/tests/test_attachments.py",
+          "sha256": "f61f499786dd57b97cc0d3dc7119bbcd5ce52583dc91eb602b5c85b5721a4265"
+        },
+        "apps/api/feedback/api/tests/test_limiter.py": {
+          "path": "feedback/api/tests/test_limiter.py",
+          "sha256": "b2edc912a765eaa9489fb71911eb96d3485c7a8e3fc9eb6b02839a93c69b2e7a"
+        },
+        "apps/api/feedback/api/tests/test_net.py": {
+          "path": "feedback/api/tests/test_net.py",
+          "sha256": "f350c53430ac068f51444f895fb081a4dd3329c27ecacc4ca34d8dd4d93a9acf"
+        },
+        "apps/api/feedback/api/tests/test_router.py": {
+          "path": "feedback/api/tests/test_router.py",
+          "sha256": "3f5e2f410c06c1284e0f03a834c3da7519c425b623bd26346382cb40a62b6100"
+        },
+        "apps/web/src/vendor/feedback/FeedbackButton.tsx": {
+          "path": "feedback/web/src/FeedbackButton.tsx",
+          "sha256": "f15e6b7689214f2c7579b3caf72f1345e9de0d85524887dab50e8634374ac269"
+        },
+        "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx": {
+          "path": "feedback/web/src/FeedbackDialog.test.tsx",
+          "sha256": "14c0cc9fdf5f22debb4ff8e3ec7a063e1801e62261cd5668517f3f06cfb9d178"
+        },
+        "apps/web/src/vendor/feedback/FeedbackDialog.tsx": {
+          "path": "feedback/web/src/FeedbackDialog.tsx",
+          "sha256": "ec30b2ce20f6bc6ca67b21acdcaa848cb7e425e229e6cad3eae257cc3e36ab8f"
+        },
+        "apps/web/src/vendor/feedback/api.test.ts": {
+          "path": "feedback/web/src/api.test.ts",
+          "sha256": "4b9c1e45420c2f10d2cc0194898967a39bcb1151e126a4a3f5045428f6923449"
+        },
+        "apps/web/src/vendor/feedback/api.ts": {
+          "path": "feedback/web/src/api.ts",
+          "sha256": "7c9e8352f11f7e03006ccc0eaf1ff499ad625adc0318a18982edce2a5d824c1f"
+        },
+        "apps/web/src/vendor/feedback/attachments.test.ts": {
+          "path": "feedback/web/src/attachments.test.ts",
+          "sha256": "2865a11e72c63f213db5fe7b887b5045849d92412964514c63ea34e6dcbbba3f"
+        },
+        "apps/web/src/vendor/feedback/attachments.ts": {
+          "path": "feedback/web/src/attachments.ts",
+          "sha256": "b0ab80db3fc1dcba23b7ea35ae018b6d8bea602b5496198969e060d1c4542a9c"
+        },
+        "apps/web/src/vendor/feedback/report.test.ts": {
+          "path": "feedback/web/src/report.test.ts",
+          "sha256": "d4aaeea8e31da26cfd6ff24894c81e4a961558fda37c83e1aa6dd0d90c68b8ab"
+        },
+        "apps/web/src/vendor/feedback/report.ts": {
+          "path": "feedback/web/src/report.ts",
+          "sha256": "dfcca75e776fdb1f9c6d6bd796b6065d700a171cb6aeab4a76ef39fd0fbbed80"
+        },
+        "apps/web/src/vendor/feedback/screenshotPaste.test.ts": {
+          "path": "feedback/web/src/screenshotPaste.test.ts",
+          "sha256": "f2559b5928b4435a801869c1b3254c893421fddff6bd0ae131a7ca819b38d133"
+        },
+        "apps/web/src/vendor/feedback/screenshotPaste.ts": {
+          "path": "feedback/web/src/screenshotPaste.ts",
+          "sha256": "63612009200f7bcd357d8f377e6f57d594cb9ba349540fbce3f9b086c323e713"
+        }
+      },
+      "repo": "amesclar/repo-tools",
+      "tag": "feedback-v0.2.5"
+    }
+  }
+}

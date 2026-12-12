@@ -1,0 +1,224 @@
+"""The helper that puts a section on the round ticket (SCRUM-1052).
+
+The comment is the tester's worksheet, so the tests hold the places it must keep: the marker line a
+second run finds, one node per step, the start block unmarked, and code blocks that stay code. No test
+reaches Jira: the request is one function, and each case passes its own.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import post_steps  # noqa: E402 - the script is imported once its own directory is on the path
+
+ENV = {"JIRA_DOMAIN": "example", "JIRA_EMAIL": "sailor@example.com", "JIRA_API_TOKEN": "token"}
+
+PAGE = """# Page
+
+## Every test plan starts here
+
+```sh
+git switch develop
+```
+
+## SCRUM-900 — the box
+
+1. **Click a marker.** Expect:
+   - **edit, then Cancel**: nothing changes
+2. **A code step.**
+
+   ```sh
+   ./dev down
+   ```
+"""
+
+
+def temp_page(body: str) -> Path:
+    handle = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8")
+    handle.write(body)
+    handle.close()
+    return Path(handle.name)
+
+
+def text_of(node: dict) -> str:
+    """Return every word in an ADF node, in order."""
+    parts = [node.get("text", "")]
+    for child in node.get("content", []) or []:
+        parts.append(text_of(child))
+    return "".join(parts)
+
+
+def kinds(node: dict) -> list[str]:
+    """Return the node types under this one, in order."""
+    found = [node.get("type", "")]
+    for child in node.get("content", []) or []:
+        found.extend(kinds(child))
+    return found
+
+
+class TheKeys(unittest.TestCase):
+    def test_two_keys_in_any_case_are_upper_case(self) -> None:
+        self.assertEqual(post_steps.keys(["scrum-1050", "Scrum-892"]), ("SCRUM-1050", "SCRUM-892"))
+
+    def test_one_key_is_refused_with_the_usage(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.keys(["SCRUM-1050"])
+        self.assertIn("usage:", str(caught.exception))
+
+    def test_a_word_that_is_not_a_key_is_refused(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.keys(["SCRUM-1050", "892"])
+        self.assertIn("'892' is not a ticket key", str(caught.exception))
+
+
+class TheComment(unittest.TestCase):
+    def setUp(self) -> None:
+        self.page = temp_page(PAGE)
+        self.addCleanup(self.page.unlink)
+        self.body = post_steps.comment("SCRUM-900", self.page)
+
+    def test_the_comment_opens_with_its_marker(self) -> None:
+        first = self.body["content"][0]
+        self.assertEqual(first["type"], "heading")
+        self.assertEqual(text_of(first), "Test plan — SCRUM-900")
+
+    def test_the_start_block_carries_no_marker(self) -> None:
+        start = next(node for node in self.body["content"] if "git switch develop" in text_of(node))
+        self.assertEqual(start["type"], "codeBlock")
+        self.assertNotIn("✅", text_of(start))
+
+    def test_every_criterion_carries_the_three_markers(self) -> None:
+        said = text_of(self.body)
+        self.assertIn("nothing changes ✅ / ❌ / ⚠️", said)
+        self.assertIn("A code step. ✅ / ❌ / ⚠️", said)
+
+    def test_a_nested_item_sits_under_its_step(self) -> None:
+        ordered = next(node for node in self.body["content"] if node["type"] == "orderedList")
+        self.assertEqual(len(ordered["content"]), 2)
+        self.assertIn("bulletList", kinds(ordered["content"][0]))
+
+    def test_a_fenced_block_inside_a_step_stays_code(self) -> None:
+        ordered = next(node for node in self.body["content"] if node["type"] == "orderedList")
+        second = ordered["content"][1]
+        self.assertIn("codeBlock", kinds(second))
+        self.assertIn("./dev down", text_of(second))
+
+    def test_the_real_page_renders_a_section(self) -> None:
+        body = post_steps.comment("SCRUM-892")
+        said = text_of(body)
+        self.assertIn("the planning modal's one column", said)
+        self.assertIn("✅ / ❌ / ⚠️", said)
+
+    def test_an_unknown_section_names_the_headings(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.comment("SCRUM-9999", post_steps.PAGE)
+        self.assertIn("no section matches", str(caught.exception))
+
+
+class TheEarlierComment(unittest.TestCase):
+    def test_the_marker_finds_its_own_comment(self) -> None:
+        answer = {
+            "comments": [
+                {"id": "1", "body": {"content": [{"type": "paragraph", "content": [{"text": "hello"}]}]}},
+                {
+                    "id": "42",
+                    "body": {"content": [{"type": "heading", "content": [{"text": "Test plan — SCRUM-900"}]}]},
+                },
+            ]
+        }
+        self.assertEqual(post_steps.identify(answer, "Test plan — SCRUM-900"), "42")
+
+    def test_a_round_without_the_marker_has_none(self) -> None:
+        self.assertIsNone(post_steps.identify({"comments": []}, "Test plan — SCRUM-900"))
+
+    def test_a_body_that_is_text_is_skipped(self) -> None:
+        answer = {"comments": [{"id": "7", "body": "Test plan — SCRUM-900"}]}
+        self.assertIsNone(post_steps.identify(answer, "Test plan — SCRUM-900"))
+
+
+class TheRun(unittest.TestCase):
+    def setUp(self) -> None:
+        self.page = temp_page(PAGE)
+        self.addCleanup(self.page.unlink)
+        self.calls: list[tuple[str, str, dict | None]] = []
+
+    def send(self, answer: dict):
+        def call(method: str, url: str, payload: dict | None, env: dict) -> dict:
+            self.calls.append((method, url, payload))
+            return answer
+
+        return call
+
+    def run_it(self, send, env: dict = ENV, argv: list[str] | None = None) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = post_steps.main(argv or ["SCRUM-1050", "SCRUM-900"], self.page, env, send)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_a_new_section_is_added_as_one_comment(self) -> None:
+        code, out, _ = self.run_it(self.send({"comments": []}))
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-900 test steps added")
+        method, url, payload = self.calls[-1]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/rest/api/3/issue/SCRUM-1050/comment"))
+        self.assertEqual(text_of(payload["body"]["content"][0]), "Test plan — SCRUM-900")
+
+    def test_the_comment_is_looked_up_before_it_is_posted(self) -> None:
+        self.run_it(self.send({"comments": []}))
+        self.assertEqual(self.calls[0][0], "GET")
+        self.assertIn("/issue/SCRUM-1050/comment?maxResults=100", self.calls[0][1])
+
+    def test_a_second_run_updates_the_comment_it_posted(self) -> None:
+        answer = {
+            "comments": [
+                {
+                    "id": "42",
+                    "body": {"content": [{"type": "heading", "content": [{"text": "Test plan — SCRUM-900"}]}]},
+                }
+            ]
+        }
+        code, out, _ = self.run_it(self.send(answer))
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-900 test steps updated")
+        self.assertEqual(self.calls[1][0], "PUT")
+        self.assertTrue(self.calls[1][1].endswith("/comment/42"))
+
+    def test_a_missing_variable_stops_it_and_names_it(self) -> None:
+        partial = {"JIRA_DOMAIN": "example", "JIRA_EMAIL": "sailor@example.com"}
+        code, _, err = self.run_it(self.send({}), env=partial)
+        self.assertEqual(code, 2)
+        self.assertIn("JIRA_API_TOKEN", err)
+        self.assertEqual(self.calls, [])
+
+    def test_an_unknown_section_stops_it(self) -> None:
+        code, _, err = self.run_it(self.send({}), argv=["SCRUM-1050", "SCRUM-9999"])
+        self.assertEqual(code, 2)
+        self.assertIn("no section matches", err)
+
+    def test_one_key_prints_the_usage(self) -> None:
+        code, _, err = self.run_it(self.send({}), argv=["SCRUM-1050"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", err)
+
+
+class TheSite(unittest.TestCase):
+    def test_a_bare_host_is_accepted(self) -> None:
+        self.assertEqual(post_steps.site("example.atlassian.net"), "https://example.atlassian.net")
+
+    def test_a_scheme_and_a_trailing_slash_are_stripped(self) -> None:
+        self.assertEqual(post_steps.site("https://example.atlassian.net/"), "https://example.atlassian.net")
+
+    def test_a_suffix_is_not_doubled(self) -> None:
+        self.assertEqual(post_steps.site("https://example/"), "https://example.atlassian.net")
+
+
+if __name__ == "__main__":
+    unittest.main()

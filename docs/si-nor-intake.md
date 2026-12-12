@@ -5,13 +5,17 @@ chat, paste one prompt, and get back a JSON file the planner imports without han
 is that contract: the prompt, the ten questions behind it, the object to expect, and the rules the
 planner applies before it will route from one.
 
+The import contract is implemented by `apps/api/app/intake.py` and the two courses routes in
+`apps/api/app/api.py`.
+
 It is the operator-facing companion to the "SI and NOR extraction: questions and import format"
-section of
-[claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md).
+section of the Claude v0 architecture document, which is attached to epic
+[SCRUM-695](https://nehes.atlassian.net/browse/SCRUM-695) with the other architecture documents.
 The schema is the same one; this page adds what the earlier section assumed — what each answer has
 to look like to be usable, and what to ask the chat when it is not.
 
-Tracked by SCRUM-610, consumed by SCRUM-604.
+Tracked by SCRUM-610; the import and confirmation gate are SCRUM-640, the verification workspace
+is SCRUM-641 (split from SCRUM-604).
 
 ## Why the questions exist
 
@@ -32,7 +36,7 @@ Asking a fixed list of questions gives three things a free-form summary does not
 | Path | Who reads the documents | When it is used |
 | --- | --- | --- |
 | Chat paste-in | The crew's own AI chat, by hand | Always available. The first path to exist, the fallback for a scan, and the fallback when the API cap is reached |
-| App API call | The planner, one capped call per race | A later increment (SCRUM-611), free-tier budget permitting |
+| App API call | The planner, one call per race | Shipped with SCRUM-611: the PDFs go to `/api/v1/documents/extract` when the server has a key, against the monthly token cap |
 
 Both must emit the same object. Nothing downstream knows which path produced it.
 
@@ -215,19 +219,78 @@ made-up rounding sides. It is not the official course of any race and must not b
 ## What the planner does with it
 
 1. Validates the object against the schema and refuses anything malformed, naming the field that
-   failed. A wrong type is not repaired by coercion: `"48.6"` where a number belongs is a refusal,
-   not a `48.6`.
-2. Checks that every coordinate lies inside the venue's bounding box, which catches a swapped
-   latitude and longitude, a dropped minus sign and a degrees-only answer.
-3. Matches each mark name against nearby seamarks and chart objects and flags a mark that is far
-   from its match, or that has no position at all.
-4. Draws the start, the legs, the finish and the restricted areas on the map with the quoted source
-   beside each one, so the crew confirms or drags them.
-5. Blocks routing until the crew confirms the course. An unconfirmed mark is never a routing input,
-   whatever its provenance.
+   failed. An unknown key or `schema_version` is refused, not ignored, and a wrong type is not
+   repaired by coercion: `"48.6"` where a number belongs is a refusal, not a `48.6`.
+2. Checks every printed coordinate: its range, and its distance from the start line. A point more
+   than 120 nm from the first printed point is refused by name, which catches a swapped latitude
+   and longitude, a dropped minus sign and the wrong ocean. The window is relative to the start
+   line, so no venue table is needed.
+3. Keeps each mark's quoted SI/NOR text with the mark (`mark_sources`) and the whole document
+   verbatim beside the course (`course_intakes`). A mark the documents do not position is reported
+   as unplaced, never guessed; the committed Southern Sound SI prints no coordinates for any of
+   its five points, so that is the normal case for this race, not an error.
+4. Refuses a duplicate mark name and a `signal` course with no marks, and refuses a division that
+   names a course the document does not describe.
+5. Imports the chosen course as `official`. `POST /v1/courses/<id>/confirm` turns the crew's
+   placed, named and rounded marks into a new `verified` version; a plan or export naming an
+   `official` course is refused with 409, so an unconfirmed mark is never a routing input.
 
-The importer is fail-closed: an object it cannot fully validate produces no course at all, rather
-than a partial course the crew might mistake for a complete one.
+The importer is fail-closed: an object it cannot validate produces no course at all, rather than a
+partial course the crew might mistake for a complete one.
+
+**On screen.** The workspace is `IntakePanel`: the prompt and the returned JSON are pasted in,
+every imported mark is listed beside the quote that named it with an editable name, latitude,
+longitude and rounding side, and a mark without a position is labelled "not placed". **Confirm
+course** posts the corrected list to `/v1/courses/<id>/confirm`, and a plan may name the course only
+after that. The pane repeats the import's own `checks` rather than validating again — the rules
+above are enforced by the server.
+
+The pane left the planning modal in SCRUM-892 (the reviewer asked for it, because SI/NOR parsing is
+deferred). Its module and tests stay as they were, so the ticket that returns the feature brings back
+the render without a rewrite.
+
+### Placing a mark the documents never locate
+
+Most of these documents name a mark and never print a position, so the workspace is also where a
+name becomes a coordinate. That is SCRUM-619.
+
+- **The place library.** `POST /v1/places` saves one captured position: a name, a short ASCII code
+  (at most eight characters, unique per venue, and the name a GPX waypoint will carry), latitude and
+  longitude, the kind of thing it is, the method (`coordinate` or `click`), the zoom it was captured
+  at, the precision that implies, who captured it and its aliases. `GET /v1/places` searches the
+  library by venue, name, code or alias; `PATCH /v1/places/<id>` corrects one place for every race
+  that uses it, and drops it back to `captured` because a correction is a new capture.
+- **Two notations, one parser.** A position is typed the way the chart prints it — `47 24.0 N 122
+  30.0 W`, with seconds allowed, or `47.4, -122.5` with a sign — and the server parses it
+  (`app/coordinates.py`). A position with neither a hemisphere letter nor a sign is refused rather
+  than assumed; so is a swapped pair, a minute or second of 60 or more, and a value outside its
+  range. The stored place reads back in both notations, rendered from the one pair.
+- **Every mark is placed or declared unplaceable.** The confirmation payload may also carry
+  `unplaceable: [{name, reason}]`, and the server compares the two lists with the marks the stored
+  document names. A documented mark that is in neither list is refused with 422 and named, so a
+  mark cannot disappear between the import and the verified course. That is the gate, enforced
+  server-side rather than only by a disabled button.
+- **Correct the library, or override this race.** A mark records the place it came from
+  (`mark_places`), with `override` set when this race moved it. Correcting the place changes the
+  library; moving the mark changes only the course. The two stay distinguishable afterwards.
+- **The library offers, it does not apply.** A name or alias a saved place already answers to is
+  offered beside the row; the crew clicks **Use this place**. Two places at one venue cannot answer
+  to the same name or alias (409), because a shared handle is how the wrong buoy gets placed.
+- **Honesty.** A place saved here is `captured` and says so, with its precision in metres or
+  "precision unknown"; a capture below zoom 12 is flagged for review. Nothing captured this way is
+  ever presented as document-supplied, and the document itself is never rewritten.
+- **On the map.** Selecting a mark's **Place on the map** arms the map: the next click fills that
+  row instead of appending a waypoint. The click path is not covered by a test — jsdom has no
+  WebGL, so the map is never instantiated there — and is checked by a person in a browser.
+
+**Not implemented: seamark and chart matching.** There is no seamark or chart dataset in the
+repository or its stack, and the map draws no base-map labels: its style is a single water
+background with no tile or vector source, so there is nothing to search a mark's name against. The
+name search is therefore against the place library this change adds, not against the chart. A real
+seamark cross-check needs a chosen source first. The 2025 Round the County documents are also not
+available (the ticket records that the site serves 2025 results but not the documents, and the 2026
+SI/NOR are offline), so the committed fixture is the Southern Sound SI 7.1 Winter Vashon course:
+names, order, roundings and quotes, with the positions the crew must place.
 
 ## When the reply is wrong
 
@@ -243,8 +306,14 @@ than a partial course the crew might mistake for a complete one.
 
 ## Where this goes next
 
-- **SCRUM-604** implements the importer, the five checks and the verification workspace that this
-  contract feeds.
-- **SCRUM-611** adds the capped API path, so a paid call can replace the paste-in step for a crew
-  that has a key.
+- **SCRUM-640** implemented the importer, the five checks and the confirmation gate; **SCRUM-641**
+  added the verification workspace on the run page that this contract feeds.
+- **SCRUM-619** added the place library, the two coordinate notations, the capture flow on the map
+  and the server-side rule that every documented mark is placed or declared unplaceable.
+- **SCRUM-611** added the capped API path, so a crew whose server holds a key reads the PDFs in the
+  page and the paste-in stays the fallback — for a scan, and for the month the token cap is spent.
+  [paid-extraction.md](paid-extraction.md) is the operator page for its settings, its caps and its
+  refusals.
+- **SCRUM-601** is unblocked by SCRUM-619: the router needs every mark placed, and a named-only
+  document had no other way to get there.
 - **SCRUM-607** uses the first imported race as a validation fixture, once its documents are in hand.

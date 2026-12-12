@@ -1,0 +1,161 @@
+# The route planning modal: two reviews answered (SCRUM-856, SCRUM-882)
+
+**Status:** built in SCRUM-892, and note 9's removals are built in SCRUM-891. One part waits: the
+class table behind **Search by class** is SCRUM-889.
+
+**What was read:** the four screenshots attached to SCRUM-856 (08 December 2026) — the course list,
+the boat, the conditions and the polar — the annotated screenshot read on 09 December 2026 — the
+wireframe of the first review with six notes on it — and the modal as `develop` renders it. The first
+version of this page did not read the screenshots, and it answered the wrong questions.
+
+## The first review: the fourteen notes (SCRUM-856)
+
+| # | The note | What it asks for | What I suggest | Size |
+| --- | --- | --- | --- | --- |
+| 1 | *Change text — we'll defer SI/NOR parsing* | The introduction promises SI/NOR parsing | "Import the course as a GPX file, or click the chart to place marks. The file is read in this browser and is never uploaded." Nothing about the SI/NOR pane. | copy |
+| 2 | *Import GPX file for course constraints* | The introduction should say what the file gives | Add "The marks take their course constraint and comments from the file when it has them." | copy |
+| 3 | *Available courses: make this a scrollable list with delete next to each row and row selectable* | A list that scrolls, a row that selects, a delete per row | A capped-height list with its own scrollbar; the whole row is the select control (radio behaviour), the selected row shows a check, Delete sits at the row's right and asks once. Selecting a row fits the chart to it (SCRUM-861). | small |
+| 4 | *Remove this* (the **Course** panel) | The panel under the list | Remove it. It repeats what the chart shows and holds **Add mark**. The count and the length move to the list's header line, the hint "click the water to add a mark" becomes one line under the list. Tests that press **Add mark** go with it. | small |
+| 5 | *Move this button below Available courses list* | **Start from the sample course** | It moves under the list, beside **Import a GPX course**. | small |
+| 6 | *Not sure what this means or how it's used* (the "With the marks on screen" choice) | The import's conflict choice is unclear | Remove the always-visible choice. Importing replaces the marks, and when marks exist the import asks once: "Replace the 4 marks on the chart?" — so the answer is asked at the moment it matters. | small |
+| 7 | *Selection list with type-ahead selection* | The boat select | A filter input above the existing option list; typing narrows it, arrows move, Enter picks. No new endpoint. | small |
+| 8 | *Remove this section — SI/NOR import not supported at this time* | The SI/NOR pane | Remove the pane from the modal and keep its module and tests for the ticket that returns it. The copy in note 1 moves with it. | small |
+| 9 | *Remove these fields — system should gather wind, current, wave data for start time and updated as boat proceeds along the path* | No manual wind and current boxes | Remove the four boxes and **Fetch wind and current**. The plan reads the forecast at the start and at every point along the route, at the time the boat is there — which the evaluator already does; what goes is the hand-entry. Keep the model choice and the provenance line, and say in one line: "Wind, current and waves are read at the start and at each point along the route." | medium |
+| 10 | *Move this closer to boat info/selector* | The sail-change margin | It moves into the boat card, under the polar, with its one-line explanation. | small |
+| 11 | *Not sure what this means* (the "Route the leg between its marks…" checkbox) | The checkbox is unclear | Rename it **Route along the water**, with: "Off — the plan follows straight lines between the marks. On — the plan follows the water, so the GPX and the CSV show the line found." | copy |
+| 12 | *This should be closer to the boat section* (the polar) | The polar stands apart | It becomes one row inside the boat card: the polar's label and source, then two buttons. | small |
+| 13 | *How to shrink the section; buttons for "Import polar graphic or table" and "Polar from Internet search"* | A small polar block with two entries | **Import a table** (CSV or Excel, as today) and **Search by class** (a shipped table of class polars, J/120 first). The second needs a source and a licence before it can ship. | medium |
+| 14 | *If we allowed import graphic — how to translate it to what the planner needs* | Could a picture of a polar be read | Not honestly. A picture has no machine-readable axes, units or grid; anything read from it is an estimate typed by eye. So: a table now, a class search next, and a graphic import as its own ticket whose output is labelled "estimate from a picture", never "measured". | none yet |
+
+## The second review: six notes (SCRUM-882)
+
+The screenshot of 09 December 2026 is the wireframe of the first review, marked up. Each note is
+answered in the wireframe, and the notes below give the reasons.
+
+| # | The note | What it asks for | What I suggest | Size |
+| --- | --- | --- | --- | --- |
+| 15 | *Where did this come from — I'd say leave it off* (the leg label "Day one · Round the County 2026" at the top right) | The heading carries no leg name | Remove it. The heading is "Route planning" alone. A reader who opened the modal from the leg already knows the leg, and the label names a shared date that stops being true when the start changes below. | copy |
+| 16 | *Change label -> Start from this course* | A clearer name for the button | The button read **Start from this course**; it is gone in SCRUM-975, because the ticked row is the choice. | copy |
+| 17 | *Mark count and distance not needed — shown in list* (the hint under the buttons) | The hint repeats what the list says | The hint is one line: "Click the water to add a mark." Every row carries its count and its length — "20 marks · 24.6 nm" — where a reader compares one course with another. | copy |
+| 18 | *Move these buttons above to align with field — there are three options; pick a boat, upload your data, search by class* | One row of three ways to give a boat | The boat field, **Import a table** and **Search by class** stand on one row. The field is the first option, not a separate idea. The hint under the row names the three: "Pick a boat above, import your own table, or search a class." | small |
+| 19 | *Move this button to align with check boxes — the button is grey until all boxes are checked* | The plan button belongs to the readiness line | **Plan the leg** moves into the bar at the row's right, level with the three ticks. It is disabled, and grey, until the three are set. One line says so: "Grey until all three ticks are set." | small |
+| 20 | (the **Start** card, from notes 9 and 19 together) | The card keeps only what a person types | The card holds the start date, the start time and the model line. It no longer holds the plan button. | copy |
+
+## The layout that follows
+
+One column, four parts, in the order the notes put them:
+
+1. **Available courses** — the heading, then the scrolling list: each row names the course with its
+   marks and its length ("20 marks · 24.6 nm"), selects on a click, and deletes at its right. Under
+   the list, **Import a GPX course**, then one line: "Click the water to add a mark." No **Course**
+   panel, no **Add mark**, no leg label in the heading, and no **Start from this course**: the row is
+   the choice and the button only repeated it (SCRUM-975).
+2. **Boat and polar** — one row of three: the boat field with its type-ahead, **Import a table**,
+   **Search by class**. **Add boat**, **Edit boat** and **Delete boat** sit at the card's title, and
+   Add boat stays after a save (SCRUM-966). Under the row, the polar's label and source as one strip,
+   then which other boats read the same hull's table; then the line about the curve; then the
+   sail-change margin. The three ways to give a boat read as one choice, not as a field plus a
+   detached toolbar.
+3. **Start** — start date, start time, and one line saying wind, current and waves are read at the
+   start and at each point along the route. No wind or current boxes, and no plan button.
+4. **The bar** — the three readiness ticks, **Plan the route** at the row's right and absent until
+   the three are set (SCRUM-937), and the depth notice under them.
+
+The wireframe is [the mockup](route-planner-mockup.svg). The earlier wireframe, which the marked-up
+screenshot was taken on, is at commit `9f31a36` in this file's history. The proposal is committed
+with this change, so the page and the picture that answers SCRUM-882 stay together.
+
+## What SCRUM-892 built
+
+The modal is one column. **Available courses** first: a scrolling list whose whole row selects and
+whose rows carry their marks and length and **Import a GPX course** under it, and one line about
+clicking the water. **Start from this course** left in SCRUM-975: the ticked row is the choice. Then **Boat and polar**: the boat field with its
+filter and **Import a table** and **Search by class** on one row, the polar's label and source as a
+strip, the line about the curve, and the sail-change margin. Then **Start**: the date, the time and
+the model line, and — until SCRUM-891 — the four wind and current boxes. Then the bar: the three
+ticks, **Plan the leg** at the row's right and grey until they are set, and the depth notice under
+them.
+
+Gone: the **Course** panel and its **Add mark**, the SI/NOR pane, the import's always-visible
+conflict choice (the import now asks once, when marks are drawn), and the leg label in the heading.
+The modal's own course edit is a GPX file; a mark is added and changed on the chart. **Search by
+class** is on the row and disabled, because no class table ships yet.
+
+## What SCRUM-917 changed
+
+The depth notice keeps its sentence and its place, and its button is now **Record water depth for
+this course**. Under the sentence it shows the box it will record and one time line, "About 1 to 3
+minutes. You can close this page; the recording continues." After the press a status line names the
+job's stage — asking NOAA, then building the grid — and the notice is replaced by one sentence naming
+the source and the day, with the deployment limit under it. A failure keeps the notice and says why
+in one sentence.
+
+## What SCRUM-891 built
+
+The **Start** card holds the forecast model, the start date, the start time, the line that names what
+the plan reads, and the line that says what the start hour holds. It holds no wind or current number
+and no fetch button: the API reads the series itself, at the start and along the route, so the
+screen and the files walk the hours one source answered (owner's answer, 9 December 2026: no
+override, in any form). The page still asks the conditions endpoint for one reading, to show the
+start hour, the tide and the waves; that reading is a preview, not an input.
+
+The plan body carries `starts_at`, `model` when one was chosen, `change_margin` and `route`. It no
+longer carries `conditions`, `conditions_source` or `conditions_series`. `change_margin` stays
+because the sail-change margin stays a control in the boat card (owner, 10 December 2026).
+
+## What SCRUM-911 pins
+
+The bar is no longer the last part of the column: it is pinned between the scrolling body and the
+footer, so the three ticks and **Plan the leg** stay on screen however long the panels grow. The body
+is the only part that scrolls. The depth notice stays in the scroll, directly above the bar, because
+it is about the course on the chart and not about the press. The hint under the course buttons reads
+"Click the water to add a mark." — the mark popover already says how a mark is edited.
+
+## What SCRUM-937 changes
+
+**Plan the route** is the one control, and it is absent rather than grey until the modal holds a
+course of two marks or more, a boat with a polar set and a start time (owner decision on SCRUM-913).
+Each missing piece is named in the bar, in the words of the panel it is chosen in. The press runs the
+route check first: a blocking finding stops the plan with the drawer closed, selects the mark's row
+in the Route check and flies the chart to the mark it names. The drawer's **Check the route** stays
+as the re-check of a plan that already exists; it is not a second way to plan.
+
+## What SCRUM-955 restored
+
+The owner read the modal on 2026-12-10 and asked for the mockup's layout again, with the app's own
+colours (SCRUM-942, SCRUM-955). The screen follows the mockup's three cards and one bar:
+
+- The introduction line above the courses is gone. The privacy sentence it carried — a GPX file is
+  read in this browser and is never uploaded — is now the line under the course buttons, beside
+  "Click the water to add a mark."
+- **Boat and polar** is one card. The boat field (its filter and its list) sits in one block, with
+  **Import a table** beside it. The polar's label and source, the **i**, **Show polar chart** (the
+  curve is drawn only on that press, SCRUM-964) and the speed form
+  are inside the card, under the sail-change margin. There is no second card.
+- The table belongs to the hull, not the boat (SCRUM-973): two boats of one J/120 read the same
+  numbers, and each keeps its own sails. A boat whose own table differs from its hull's becomes its
+  own hull, named `<Type> (boat name)`, so the boat list stays the place the two are told apart.
+- The margin's sentence sits beside the box rather than under it.
+- The colours and the type stay as the app has them; the light palette of the wireframe is not built.
+- The bar keeps SCRUM-937's one **Plan the route**, absent until the three are set, rather than the
+  mockup's grey **Plan the leg**.
+
+## What this costs, and what to decide
+
+- **Note 9 is not a layout change.** The request body loses four fields and the API's conditions
+  contract changes with it. Two things follow: the manual path goes, so a plan can no longer be made
+  from hand-entered numbers, and the tests that set those numbers change. Decide whether the boxes
+  return as an override inside the model choice ("Hand-entered") or stay gone.
+- **Note 13 needs a source.** A class search needs a table of class polars with a licence we can
+  ship. Without one, the button opens a paste field. Decide before the implementation ticket.
+- **Note 14 is the honest limit.** A polar picture gives an estimate, not a measurement. If a picture
+  import ships, its confidence must say "estimate", like the generic seed does.
+- **Note 8 keeps the code.** The SI/NOR module and its tests stay; only the render goes. The ticket
+  that returns the feature brings back the pane without a rewrite.
+- **Note 19 moves markup, not logic.** The button already waits for a chosen course, a boat with a
+  polar and a start time (SCRUM-878, SCRUM-861). The change is where it sits and that its disabled
+  state reads as grey rather than as a live button. Keep one source for "all three are set": the
+  ticks and the button read the same value.
+- **Note 18 does not shorten the polar row.** With the two buttons moved up, the strip below holds
+  the label and the source only; the buttons keep their own words, because "Import a table" beside a
+  boat field could be read as importing a boat.

@@ -1,30 +1,67 @@
-# Architecture documents
+# Documentation
 
-Three design conversations produced this application. Each exists twice: the first draft, and a
-`v0` revision written after the five discovery questions were answered. The `v0` pair is current;
-the earlier draft is kept for the reasoning trail.
+The pages here are the contracts, the reference race and the decisions the code is held to. None of
+them is a plan of record: the tracker is.
 
-| Page | Written by | What it decides |
-| --- | --- | --- |
-| [chatgpt-v0-sailing_race_planner_architecture.md](chatgpt-v0-sailing_race_planner_architecture.md) | ChatGPT | Modular monolith on React, FastAPI and PostgreSQL/PostGIS with MapLibre; requirements FR01–FR26; seven-stage roadmap; provenance and confidence on every input. **Current.** |
-| [chatgpt-sailing_race_planner_architecture.md](chatgpt-sailing_race_planner_architecture.md) | ChatGPT | Earlier draft of the same design, before the discovery answers. Superseded. |
-| [claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-v0-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md) | Claude | One free e2-micro VM with SQLite and no sign-in; four delivery phases; a fixed-track evaluator before the isochrone router; the ten-question SI/NOR extraction contract. **Current.** |
-| [claude-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md](claude-Sailboat%20Race%20Planner%20Requirements%20and%20Architecture.md) | Claude | Earlier draft of the same design. Superseded. |
-| [gemini-v0-sailboat_race_routing_sail_plan_architecture.md](gemini-v0-sailboat_race_routing_sail_plan_architecture.md) | Gemini | FastAPI with React and Leaflet over SQLite/SpatiaLite; waypoint create, move and delete with `WP01..WPn` re-indexing; GPX, CSV and PDF exports; sail-change markers. **Current.** |
-| [gemini-sailboat_race_routing_sail_plan_architecture.md](gemini-sailboat_race_routing_sail_plan_architecture.md) | Gemini | Earlier draft of the same design. Superseded. |
+## Architecture documents
+
+Not in this directory any more. All of them are attached to epic
+[SCRUM-695](https://nehes.atlassian.net/browse/SCRUM-695), together with
+`freebuff-architecture-refactor.md`, the review that produced it. Their conclusions live in the
+tracker, which is the plan of record; this directory keeps only what the code is held to.
 
 ## Contracts and reference pages
 
 | Page | What it fixes |
 | --- | --- |
-| [si-nor-intake.md](si-nor-intake.md) | The prompt, the ten questions and the JSON template a crew uses to turn a NOR and SI into an importable course, with the field rules, the post-import checks and the follow-up question to ask when a reply comes back wrong. |
+| [si-nor-intake.md](si-nor-intake.md) | The prompt, the ten questions and the JSON template a crew uses to turn a NOR and SI into an importable course, with the field rules, the post-import checks, the place library that turns a named mark into a captured coordinate, the server-side rule that every documented mark is placed or declared unplaceable, and the follow-up question to ask when a reply comes back wrong. |
+| [gpx-import.md](gpx-import.md) | The GPX course import (SCRUM-747 measured it, SCRUM-736 built it): what the five fixtures actually contain, which elements are read and in what precedence, how several segments and repeated points become one course, the naming and note rules, the 2 MiB and 100-point limits, every refusal, why the file is not schema-validated, the control beside the sample course, and the courses a leg keeps — listed in the modal with select and delete, stored from an upload or a confirmation (SCRUM-766) — with the fixtures and their checksums at `apps/web/src/fixtures/gpx`. |
+| [navigation-notice.md](navigation-notice.md) | The sentence the page and both GPX files carry about a plan (SCRUM-823): that a planned route is a suggestion and not a navigation instruction, both renderings of it and why they differ, and per source why public charts and forecast models cannot be sailed by. |
+| [manual-checks.md](manual-checks.md) | The checks only a person's eyes can make, and how to keep them honest: which port serves what (`./dev up` on 5173, `./dev stack` on 8080 and rebuilt after a pull), why the badge names the repository rather than the bundle, and   one section per recent change — the SCRUM-745, 788 and 819 pass over the map, SCRUM-735's zoom and compass, SCRUM-823's notice, SCRUM-843's time cursor, SCRUM-830's printed plan, SCRUM-738's chart readout, SCRUM-839's saved plans, SCRUM-817, SCRUM-812, the am-I-testing-this-commit checklist (SCRUM-868), `./dev checks` for a copy with `✅ / ❌ / ⚠️` prefilled (SCRUM-870, SCRUM-1053), and the standing pass before a release cut (SCRUM-826). The browser suite that takes them over is SCRUM-827. |
+| [saved-plans.md](saved-plans.md) | Saved plans (SCRUM-839): the decision that a plan freezes its numbers and its provenance together in one new `saved_plans` row rather than re-evaluating on open, the API's six routes and three exports, why an anonymous save is named for its start, why the work path counts against the planning budget, what opening one does to the chart and the form, why editing makes a new plan instead of rewriting this one, and what the ticket deliberately leaves out (accounts, sharing, comparison, version history). |
+| [route-validation.md](route-validation.md) | The route check on the chart (SCRUM-659): the panel beside the map that lists every blocking finding and warning with the waypoint it belongs to, the API's code and words and the evidence behind a `Why`, the markers at the positions the API names, the painted stretches of the drawn route (blocking red, warnings amber, blocking wins a stretch), the deliberate Check press that names a stored, confirmed course and sends the drawn marks, why `checked_against: null` prints the API's own sentence and never reads as clear, and what the screen deliberately does not do (gate an export, re-check in the background). |
+| [chart-readout.md](chart-readout.md) | The chart's conditions without a plan (SCRUM-738): the place it reads (the start mark once a course is drawn, the chart's centre while none is) and the hour the time bar names, the four values with their source, mode and age, why the nearest sample is shown rather than an interpolation, the six-hour window, what a refusal says and what Try again does, and what the readout is not — the plan's samples, the layer control (SCRUM-709) or the plan's clock (SCRUM-843). |
+| [paid-extraction.md](paid-extraction.md) | The capped API path from a race's PDFs to the same SI/NOR document: the provider settings, the cost per race, the document-hash cache, the two caps, every refusal and what is not verified yet. |
+| [reference-round-the-county-2026.md](reference-round-the-county-2026.md) | The reference race the planner is measured against: Margaret II's PHRF 2 and ORC 3 lines, the day scores, the scoring rules, the comparison caveats and the provenance of the results pages. |
+| [weather-core.md](weather-core.md) | The seam with the shared `weather-core` package (SCRUM-699): what the package owns and what a consumer may not put in it, what the planner still decides (models, stations, windows, provenance, cache and spend), how a pin bump is made and what `tools.lock` does not cover, the two-clients/two-budgets consequence, and where the source list is owned. |
+| [weather-sources.md](weather-sources.md) | Where wind, current, tide and waves come from, each source's resolution, archive depth and licence, the window rules, what the API refuses to call data, how the plan samples wind and current leg by leg, and what the shared `weather-core` package owns versus what the planner still decides (SCRUM-693) — with the 2026-11-03 model change, HRRR's survival and the archive boundaries re-checked live (SCRUM-688), and the crew's own choice of wind model — the list it comes from, the refusal that names a chosen model and where the choice is recorded (SCRUM-842). Checked 2026-12-07. |
+| [print-plan.md](print-plan.md) | The printed plan (SCRUM-830): the print view's picture — the chart canvas plus the marks, sail changes and weather glyphs projected onto it — the per-mark list and the schedule's own tables, why the copy is a licensed redistribution and so refuses Esri and Google by name, the picture's real resolution, and what the print deliberately is not (a server-side map, a vector chart, a page-size picker). |
+| [plan-timeline.md](plan-timeline.md) | The plan's clock (SCRUM-843): the time cursor over the shown plan, which reading comes from the leg's own sample and which from the fetched wave series, why nothing is interpolated between legs, how the boat walks the drawn track and what the ribbon draws, what a scrub deliberately does not fetch, and what it does not do at all (animation, grid overlay, model choice). |
+| [router.md](router.md) | The isochrone router: the time-stepped frontier, the cone of headings and the polar boatspeed with the current added as a ground vector, the cell that keeps the first arrival, the horizon and the caps that bound the search, the route solved mark to mark with a sail plan per leg (SCRUM-644, SCRUM-867), the route saved as a run, every refusal, and what is left to SCRUM-605. |
+| [backup.md](backup.md) | What copies the planner's database, by shape: the Litestream replica in the deployed Cloud Run service, whose restore lives in [deploy.md](deploy.md), and the dated copy `scripts/backup.py` makes on a long-lived host from SQLite's own backup API — with its cron entry, what a copy carries, and a restore drill that has not been run yet. |
+| [images/README.md](images/README.md) | The README's three pictures (SCRUM-933): the run page on load, Route planning on a confirmed course, and a solved route with its schedule — each with its build stamp, commit, date, browser, viewport, URL and course, and the steps to retake it. |
+| [fixtures/southern-sound-series-2026-2027/README.md](fixtures/southern-sound-series-2026-2027/README.md) | The first course fixtures: the 2026–2027 Southern Sound Series NOR and SI, with retrieval date, checksums, and what the SIs settle for the planner. |
+| [deploy.md](deploy.md) | Where the planner runs: one Cloud Run service in `route-planner-516903`, the one container that serves the page and the API, Litestream and its bucket, the project setup, the build and deploy commands, the restore drill, the cost to watch, and what is deliberately manual. |
+| [jira-attach.md](jira-attach.md) | The tester's helper that puts a screenshot on a ticket (SCRUM-1009): the three environment variables it reads and where they are set, the call and the one folder it uploads from, what a refusal prints, and what it deliberately leaves out — a type check, a comment, a note marker. |
+| [manual-test-steps.md](manual-test-steps.md) | The tester's helper that puts a manual check on the round ticket as a comment (SCRUM-1052): the two keys and what each names, the marker line a second run finds so it updates rather than repeats, the three environment variables it shares with the screenshot helper, what the comment carries, and that it writes no `[agent]` marker because the tester's account posts it. |
+| [rules/](rules/README.md) | The rule files, for a person: one generated page per rule file, each carrying the rules an agent reads plus the explanation kept out of the machine copy (SCRUM-751). The rule files themselves are `.rules/stack.md` and its layers; a page here is rebuilt by `python scripts/rules.py render` and `rules check` fails when one is stale. |
 
-## Where the three disagree
+## Releases
 
-The documents agree on the shape of the product and differ on the stack and the build order. The
+| Page | What it fixes |
+| --- | --- |
+| [release.md](release.md) | Where the notes live (`docs/release-notes.md`, one section per release), the rule that the last merge of an iteration moves the version and writes that section (SCRUM-922), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [release-notes.md](release-notes.md) | The release notes, newest first: one section per release from `0.1.0` to the current iteration, each saying what a crew can do that it could not before. |
+
+## Decisions of record
+
+| Page | What it settles |
+| --- | --- |
+| [boat-and-polar-mockup.html](boat-and-polar-mockup.html) | The Boat and Polar card as the owner described it (SCRUM-967): one static page with the heading and its line, the seven-field boat row, **Use existing polar**, the polar row with **Upload CSV** and **Download Sample**, the stored rows with Edit and Delete, the note that a polar can be shared, and the three questions the review settles — how new, edit and delete are reached, whether a polar is chosen or copied, and where the sail-change margin and the speed read-out live. No page code changes. |
+| [plan-window-mockup.html](plan-window-mockup.html) | The plan as a movable window over the chart, the warnings rail and the Plan data sources window (SCRUM-1034): one static page drawn at a 1440 × 900 window, with the short plan, the 19-hour Round Whidbey plan at 24 rows and its sticky heading, the rail's blocking finding, review line and acknowledged warning, the sources window closed and open with the tide's high and low marked, and the six numbered parts the owner marks accept or change. No page code changes. |
+| [adr/0001-v1-decisions.md](adr/0001-v1-decisions.md) | The version 1 stack and planning semantics: the epic's decision register as a table, the four answers of 2026-12-05 (elapsed time, one plan per leg, the crew confirms the start, UTC storage with the zone pinned per fixture), and the condition that reopens each call. Its Hosting row is superseded by ADR 0002. |
+| [adr/0002-cloud-run-hosting.md](adr/0002-cloud-run-hosting.md) | Hosting: one Cloud Run service in `route-planner-516903`, one container, SQLite replicated to a bucket by Litestream and restored on cold start — superseding ADR 0001's e2-micro with Caddy — with what it removes, what it adds and what would reopen it. |
+| [adr/0004-depth-against-draft.md](adr/0004-depth-against-draft.md) | Water depth against the boat's draft (SCRUM-845): the source (NOAA ENC DEPARE, public domain, MLLW, 1:12,000–1:22,000), the 1 km grid aligned with the land grid and the offline build from the committed recording, the threshold kept out of the file as draft × 3, the decision to fail closed inside the recording's box and to have no jurisdiction outside it, the three recorded boxes with their own days (SCRUM-914 adds Admiralty Inlet and Puget Sound), and the alternatives CUDEM, CHS NONNA and GEBCO with what each would cost. |
+| [route-planner-layout.md](route-planner-layout.md) | The route planning modal reviewed twice: the fourteen notes of the four screenshots on SCRUM-856 (SCRUM-881) and the six notes of the annotated wireframe read on 2026-12-09 (SCRUM-882), each with its answer and size — from the copy fixes and the removal of the SI/NOR pane and of the manual wind and current boxes to the boat row of three ways and the plan button in the readiness bar — the one-column layout those answers give, its [wireframe](route-planner-mockup.svg) and the commit that holds the earlier one, and what each change costs. Built in SCRUM-892, except note 9's removals (the wind and current boxes stay until SCRUM-891) and the class search of note 13, which is SCRUM-889. |
+| [adr/0003-two-repos-and-a-pinned-weather-package.md](adr/0003-two-repos-and-a-pinned-weather-package.md) | Where shared weather code lives: the package in wind-map, the planner consuming a tag pinned in `pyproject.toml`/`uv.lock`, each application keeping its own policy, and the alternatives weighed (monorepo, third repository, runtime call, copy-and-pin, shared store) with what would reopen each. |
+
+## What the earlier documents settled
+
+The attached documents agree on the shape of the product and differ on the stack and the build
+order. The
 decision register in epic [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597) records the call
-for version 1 and the condition that would reopen each one, so a reader does not have to re-derive
-it from three documents.
+for version 1, the four further answers given on 2026-12-05, and the condition that would reopen
+each one, so a reader does not have to re-derive it from three documents.
 
 ## Where the work is tracked
 

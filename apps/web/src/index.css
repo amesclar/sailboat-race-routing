@@ -1,0 +1,99 @@
+/* Tailwind v4 is configured in CSS, not in JavaScript (SCRUM-710): `@theme` holds the palette the
+   utilities read, and `apps/web/postcss.config.js` is the whole build wiring — the same shape
+   wind-map's `frontend/` uses, so the two repositories have one styling stack to learn. There is no
+   `tailwind.config.js`; a v4 theme is CSS. */
+@import "tailwindcss";
+
+/* The tokens. Each `--color-*` name generates its utilities — `bg-sea`, `text-muted`,
+   `border-hairline` — and is the only place that colour is written down. wind-map's `dark` ramp
+   comes along as the neutral scale the two apps share; the rest is this planner's dark chart
+   palette, including the translucent floating bars, the map list's overlay and the dialog's scrim.
+   The planner is dark-only (`color-scheme: dark`), so no `dark:` variant is introduced: the tokens
+   are the theme. A new utility class needs no ticket; a new token does (.rules/stack.md). */
+@theme {
+  --color-ink: #e8eef4;
+  --color-muted: #8fa6ba;
+  --color-sea: #0b1f2f;
+  --color-panel: #12293c;
+  --color-accent: #f4a259;
+  --color-hairline: #1d3d55;
+  --color-chart: #0d2233;
+  --color-chart-fixed: rgb(9 24 36 / 92%);
+  --color-chart-drawer: rgb(9 24 36 / 96%);
+  --color-chart-list: rgb(9 24 36 / 88%);
+  --color-scrim: rgb(3 12 20 / 72%);
+  --color-good: #7fd1a8;
+  --color-alert-edge: #7f2b2b;
+  --color-alert-bg: #3a1a1a;
+  --color-alert-ink: #ffd7d7;
+  --color-warn-bg: #2a2118;
+  --color-warn-ink: #ffd7a8;
+  --color-warn-edge: #d98b3a;
+  --color-leg-flagged: #1b2a25;
+  --color-dark-900: #0d1117;
+  --color-dark-800: #161b22;
+  --color-dark-700: #21262d;
+  --color-dark-600: #30363d;
+}
+
+/* The element defaults, and only those: everything a component looks like is a utility on it. Nothing
+   is left in `@layer components` — the 1059 semantic classes this file used to carry are ported, and
+   an exception belongs there, with its one-line reason, when a later change finds one. */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--color-sea);
+    color: var(--color-ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+}
+
+/* Paper (SCRUM-830). The app is a fixed, dark, one-viewport surface, which a printer renders as a
+   single clipped dark page. In print it becomes normal flow: the print view's own white sheet, the
+   tokens reduced to ink so the schedule's tables read on paper, and no controls — the print is a
+   copy, and a button has no place in it. Unlayered rules win over `@layer base`, which is why these
+   need no `!important` to undo the tokens. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+  }
+
+  #root,
+  #root * {
+    background: transparent !important;
+    color: #111 !important;
+    border-color: #9a9a9a !important;
+  }
+
+  #root img {
+    background: #fff !important;
+  }
+
+  #root button {
+    display: none !important;
+  }
+}

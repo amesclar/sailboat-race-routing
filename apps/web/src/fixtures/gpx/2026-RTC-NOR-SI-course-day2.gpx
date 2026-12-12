@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>NOR/SI course, day 2, San Juan Islands</name>
+    <desc>Built from a condensed day 2 NOR/SI reference table: start off the east side of Battleship Island, keep the group 1 and group 2 landmarks to starboard, the short-course line at Patos Lighthouse along 122 58.280 W, finish between the race committee boat and the Lydia Shoal buoy. Positions are reference or charted points, not race-day buoy or line deployments. Each mark's note names the side to leave it on, and the import reads that side into the mark's rounding constraint.</desc>
+  </metadata>
+  <rte>
+    <name>NOR/SI course, day 2</name>
+    <rtept lat="48.6238" lon="-123.1924">
+      <name>Start - Battleship Island</name>
+      <cmt>Start: off the east side of Battleship Island, between the race committee boat and a temporary orange pyramid buoy.</cmt>
+    </rtept>
+    <rtept lat="48.6367" lon="-123.1820">
+      <name>Danger Shoal buoy</name>
+      <cmt>Keep to starboard: floating mark west of Spieden Island.</cmt>
+    </rtept>
+    <rtept lat="48.6815" lon="-123.2044">
+      <name>Stuart Island</name>
+      <cmt>Keep to starboard, heading north toward Boundary Pass.</cmt>
+    </rtept>
+    <rtept lat="48.7029" lon="-123.0257">
+      <name>Waldron Island</name>
+      <cmt>Keep to starboard, across President Channel and Boundary Pass.</cmt>
+    </rtept>
+    <rtept lat="48.7324" lon="-123.0354">
+      <name>Skipjack Island</name>
+      <cmt>Keep to starboard: small island north of Waldron Island.</cmt>
+    </rtept>
+    <rtept lat="48.7844" lon="-122.9566">
+      <name>Patos Island</name>
+      <cmt>Keep to starboard: the northernmost island in the San Juans.</cmt>
+    </rtept>
+    <rtept lat="48.7891" lon="-122.9713">
+      <name>Patos Lighthouse</name>
+      <cmt>Short-course line: true north along 122 58.280 W. Log the time to the second when longitude becomes less than 122 58.280 W.</cmt>
+    </rtept>
+    <rtept lat="48.7795" lon="-122.8856">
+      <name>Clements Reef buoy</name>
+      <cmt>Keep to starboard: floating mark at the northern end of Clements Reef.</cmt>
+    </rtept>
+    <rtept lat="48.7712" lon="-122.8891">
+      <name>Clements Reef</name>
+      <cmt>Keep to starboard: reef complex northeast of Sucia Island.</cmt>
+    </rtept>
+    <rtept lat="48.7478" lon="-122.8385">
+      <name>Matia Island</name>
+      <cmt>Keep to starboard, heading southeast into Rosario Strait.</cmt>
+    </rtept>
+    <rtept lat="48.7058" lon="-122.7652">
+      <name>Clark Island</name>
+      <cmt>Keep to starboard, off the northeast side of Orcas Island.</cmt>
+    </rtept>
+    <rtept lat="48.6914" lon="-122.7582">
+      <name>Sisters Islands</name>
+      <cmt>Keep to starboard: small island group just south of Clark Island.</cmt>
+    </rtept>
+    <rtept lat="48.6542" lon="-122.8781">
+      <name>Orcas Island</name>
+      <cmt>Keep to starboard, down the eastern side along Rosario Strait toward the finish.</cmt>
+    </rtept>
+    <rtept lat="48.6012" lon="-122.7791">
+      <name>Finish - Lydia Shoal</name>
+      <cmt>Finish: between the race committee boat and the Lydia Shoal buoy; the committee boat is left on the starboard side.</cmt>
+    </rtept>
+  </rte>
+</gpx>
