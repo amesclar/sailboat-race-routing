@@ -123,6 +123,13 @@ def test_the_margin_printed_is_the_one_the_request_used() -> None:
     assert "2%" not in pages[0]
 
 
+def test_a_polar_with_no_source_is_printed_as_source_not_given() -> None:
+    """SCRUM-1040: an empty line reads in words, not as a gap after `source:`."""
+    text = _text(pdf_document(_plan(_leg(1), _leg(2)), MARKS, _source(polar_source="")))
+
+    assert "source: source not given" in text
+
+
 def test_the_default_margin_prints_as_two_per_cent() -> None:
     """The parameter's default is 0.02, and the sheet says 2%, not 0.02 or 2.0%."""
     pages = _pages(pdf_document(_plan(_leg(1), _leg(2)), MARKS, _source(change_margin=0.02)))

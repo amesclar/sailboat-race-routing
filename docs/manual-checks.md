@@ -1624,6 +1624,23 @@ The eyes settle the rows and the question; the label rule, the edit, the delete 
 covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
+## SCRUM-1040 — every polar says where its numbers come from
+
+**Start:** the run page on 5173, **Route planning** open, on a boat with a table, and a CSV to import.
+
+1. **The upload asks for the source.** Open **Add polar**: the Source field asks for one line, and its
+   placeholder names a designer's table, a measurement run or a rating office. ✅ / ❌
+2. **The card names it, with its day.** Import with `ORC 2026 certificate` in Source: the set's row
+   and the line above the chart read `source: ORC 2026 certificate · loaded <day>`. ✅ / ❌
+3. **An empty source reads in words.** Import a second table with Source left empty: the row reads
+   `source: source not given`, never a blank. ✅ / ❌
+4. **The plan's files carry the line.** Plan a leg with that table and export the CSV and the PDF: the
+   CSV's last line starts `# polar: ..., source: source not given`, and the PDF's summary prints the
+   same source. ✅ / ❌
+
+The storage, the empty line and the exports are covered by `apps/api/tests/test_api.py`,
+`apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py` and `apps/web/src/PolarView.test.tsx`.
+
 ## SCRUM-998 — security headers
 
 **Start:** the composed stack from `./dev up` (or `docker compose up --build`), the run page open at

@@ -154,7 +154,8 @@ export function PolarImport({
           name: name.trim() || upload.fileName,
           format: upload.format,
           data: upload.data,
-          source: source.trim() || `imported from ${upload.fileName}`,
+          // Emptied on purpose: the card then says no source was given (SCRUM-1040).
+          source: source.trim(),
           confidence,
           header_row: Number(headerRow),
           twa_column: Number(twaColumn),
@@ -229,7 +230,7 @@ export function PolarImport({
             className={INPUT}
             value={source}
             onChange={(event) => setSource(event.target.value)}
-            placeholder="where this table came from, and when"
+            placeholder="a designer's table, a measurement run, a rating office"
           />
         </label>
         <label className={LABEL}>
@@ -269,8 +270,10 @@ export function PolarImport({
       </div>
 
       <p className={NOTE}>
-        Row and column are counted from zero. Only the importer knows whether a table was measured,
-        so the confidence you pick is stored as-is and shown with every speed.
+        Say in one line where the numbers come from. You can leave it empty: the card then reads
+        “source not given” beside the day you loaded it. Row and column are counted from zero. Only
+        the importer knows whether a table was measured, so the confidence you pick is stored as-is
+        and shown with every speed.
       </p>
 
       <button

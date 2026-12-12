@@ -1046,7 +1046,8 @@ def test_the_waypoints_are_the_same_in_the_plan_the_gpx_and_the_csv(client: Test
         element.text
         for element in document.findall(f"{{{GPX_NAMESPACE}}}wpt/{{{GPX_NAMESPACE}}}name")
     ]
-    from_csv = [row.split(",")[1] for row in csv_rows[1:]]
+    # The CSV's last line names the polar (SCRUM-1040); it is not a waypoint row.
+    from_csv = [row.split(",")[1] for row in csv_rows[1:] if not row.startswith("#")]
     assert from_plan == from_gpx == from_csv == ["WP01", "WP02"]
 
 
@@ -1833,6 +1834,52 @@ def test_the_sample_polar_imports_as_it_downloads(client: TestClient) -> None:
 
     assert imported.status_code == 201, imported.text
     assert imported.json()["points"], "the sample's grid was read"
+
+
+def test_a_polar_keeps_its_source_and_the_day_it_was_loaded(client: TestClient) -> None:
+    """SCRUM-1040: the line the crew types is stored, and the table says when it arrived."""
+    boat = _boat(client)
+
+    imported = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Crew table",
+            "format": "csv",
+            "data": "TWA,6,10,14\n40,4.00,5.00,6.00\n90,5.00,6.00,7.00\n",
+            "source": "the sailmaker's measurement run, November 2026",
+            "confidence": "measured",
+        },
+    )
+
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["source"] == "the sailmaker's measurement run, November 2026"
+    assert imported.json()["imported_at"]
+    listed = client.get(f"/v1/boats/{boat['id']}/polar-sets").json()
+    assert listed[0]["source"] == "the sailmaker's measurement run, November 2026"
+
+
+def test_a_polar_with_no_source_reads_as_source_not_given(client: TestClient) -> None:
+    """SCRUM-1040: an empty line is accepted, and the plan's CSV says nobody gave one."""
+    boat = _boat(client)
+    imported = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Crew table",
+            "format": "csv",
+            "data": "TWA,6,10,14\n40,4.00,5.00,6.00\n90,5.00,6.00,7.00\n",
+            "source": "",
+            "confidence": "measured",
+        },
+    )
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["source"] == ""
+
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    body = _plan_body(course["id"], boat["id"], imported.json()["id"])
+    rows = _exported(client, leg["id"], body, ".csv").text.splitlines()
+
+    assert rows[-1].startswith("# polar: Crew table, source: source not given")
 
 
 def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestClient) -> None:

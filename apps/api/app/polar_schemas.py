@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -25,7 +26,9 @@ class PolarSetIn(BaseModel):
     """A performance table with where it came from and how much to trust it."""
 
     name: str = Field(min_length=1, max_length=120)
-    source: str = Field(min_length=1, max_length=240)
+    # An empty line is allowed and reads as "source not given" wherever the table is shown
+    # (SCRUM-1040): a crew may have no provenance to give, and refusing the upload would lose it.
+    source: str = Field(default="", max_length=240)
     confidence: Literal["measured", "estimated", "generic"]
     points: list[PolarPointIn] = Field(min_length=1)
 
@@ -41,6 +44,8 @@ class PolarSetOut(BaseModel):
     source: str
     confidence: str
     version: int
+    # The day the table was loaded, shown beside its source (SCRUM-1040).
+    imported_at: datetime
     points: list[PolarPointOut]
 
 

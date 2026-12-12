@@ -114,6 +114,20 @@ def format_number(value: float, digits: int = 2) -> str:
     return f"{value:.{digits}f}"
 
 
+def polar_source_text(source: str | None) -> str:
+    """Where a polar's numbers come from, or the words for nobody saying so (SCRUM-1040).
+
+    A table may arrive with the line left empty, and an empty cell would read as a blank. The
+    sheet and the CSV say in words that no source was given.
+    """
+    return (source or "").strip() or "source not given"
+
+
+def polar_line(name: str, source: str | None, confidence: str) -> str:
+    """One sentence naming the table behind a plan, for the CSV's last line (SCRUM-1040)."""
+    return f"polar: {name}, source: {polar_source_text(source)} (confidence: {confidence})"
+
+
 def gpx_document(
     plan: Plan,
     marks: Sequence[Mark],
@@ -283,11 +297,14 @@ def route_gpx_document(
     return document.decode("utf-8") + "\n"
 
 
-def csv_document(plan: Plan, marks: Sequence[Mark]) -> str:
+def csv_document(plan: Plan, marks: Sequence[Mark], *, polar: str | None = None) -> str:
     """Render the plan as a schedule: the gun, then one row per arrival.
 
     The start row carries the sail and conditions in force at the gun and an **empty** flag: a
     start is not measured against the polar, so calling it `false` would claim it had been checked.
+
+    `polar`, when given, is written as a final `#` line: the crew reads which table the numbers
+    came from, and a reader that stops at the last data row is not shifted by it (SCRUM-1040).
     """
     labels = waypoint_labels([name for name, _, _ in marks])
     buffer = io.StringIO()
@@ -318,6 +335,8 @@ def csv_document(plan: Plan, marks: Sequence[Mark]) -> str:
                 "true" if leg.outside_range else "false",
             ]
         )
+    if polar:
+        buffer.write(f"# {polar}\n")
     return buffer.getvalue()
 
 

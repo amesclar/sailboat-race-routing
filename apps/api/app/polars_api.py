@@ -31,6 +31,17 @@ from app.schemas import (
 router = APIRouter()
 
 
+def _source_of(payload: PolarImportIn) -> str:
+    """The crew's line, kept as typed; only a request that says nothing gets the route's words.
+
+    An empty line is a real answer — nobody knows where the table came from — so it is stored
+    empty and shown as "source not given" wherever the table is read (SCRUM-1040).
+    """
+    if payload.source is not None:
+        return payload.source
+    return f"{payload.format.upper()} upload through the JSON API"
+
+
 @router.post(
     "/boats/{boat_id}/polar-sets",
     response_model=PolarSetOut,
@@ -79,7 +90,7 @@ def import_hull_polar_set(type_id: int, payload: PolarImportIn, session: Session
     """Import a table on the hull itself, so every boat of it reads the new numbers."""
     hull = hull_of(session, type_id)
     cells = parsed_cells(payload)
-    source = payload.source or f"{payload.format.upper()} upload through the JSON API"
+    source = _source_of(payload)
     return write_table(session, hull, payload.name, source, payload.confidence, cells)
 
 
@@ -109,7 +120,7 @@ def import_polar_set(boat_id: int, payload: PolarImportIn, session: SessionDep) 
     """Import a CSV or Excel polar, refusing a malformed file with the cell that is wrong."""
     boat = boat_or_404(session, boat_id)
     cells = parsed_cells(payload)
-    source = payload.source or f"{payload.format.upper()} upload through the JSON API"
+    source = _source_of(payload)
     return store_on_hull(session, boat, payload.name, source, payload.confidence, cells)
 
 
