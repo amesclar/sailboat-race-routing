@@ -1679,6 +1679,26 @@ The eyes settle where the group sits; the drawer's width and the group's two off
 The eyes settle the pill, the ring and the bar's fit; the clear and the replacement are covered by
 `apps/web/src/App.test.tsx`.
 
+## SCRUM-1024 — the time bar moves the plan
+
+**Start:** the run page on 5173, with a plan and the schedule open in the drawer.
+
+1. **The bar names a leg.** Under the schedule's heading, one line reads `Reading at HH:MM — leg 1
+   of N: WP01 → WP02`, and that leg's row carries the lighter ground. ✅ / ❌
+2. **A drag moves it.** Drag the bar to the middle of the plan: the line names the leg the boat is on,
+   the marked row moves to it, and the warning under that leg stays with it. ✅ / ❌
+3. **The bar and the row agree.** The clock in the time bar and the clock in the schedule's line read
+   the same minute, and the sail in the bar is that row's Sail column. ✅ / ❌
+4. **The end of the plan.** Drag to the far end: the last leg is marked, and its arrival is the time
+   the line names. ✅ / ❌
+5. **The drawer keeps the hour.** Close the panels and press **Show panels** again: the line and the
+   marked row are the ones the bar still names. ✅ / ❌
+6. **The print carries none of it.** Print the plan: the sheet has no reading line and no marked row,
+   because paper has no clock. ✅ / ❌
+
+The eyes settle the marking and the fit; the leg the minute falls in and both states are covered by
+`apps/web/src/Schedule.test.tsx` and `apps/web/src/RunPage.test.tsx`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
