@@ -39,6 +39,7 @@ import { AddBoatType } from "./AddBoatType";
 import type { Bearings } from "./bearings";
 import { ORC_SEARCH_URL, boatLabels, boatType, classFirst, orcSearchNote } from "./boats";
 import { ChartReadout } from "./ChartReadout";
+import { publishE2E } from "./e2eMap";
 import {
   chartReading,
   conditionsWindow,
@@ -1084,6 +1085,11 @@ export function RunPage({
   // weather is doing where they are looking — and nothing here feeds the plan's maths.
   const [openedAt] = useState(() => stepHour(new Date(), 0).toISOString());
   const hour = shownAt ?? openedAt;
+  // The hour the chart asks about, for the browser suite's bridge (SCRUM-1062). It publishes
+  // nothing unless the page was opened with `?debug-map=1`.
+  useEffect(() => {
+    publishE2E({ hour });
+  }, [hour]);
   const [centre, setCentre] = useState<[number, number]>(START_CENTRE);
   const [chartAnswer, setChartAnswer] = useState<
     | { at: string; report: ConditionsReport; error: null }
