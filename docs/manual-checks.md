@@ -19,6 +19,11 @@ Each ticket that changes what the map does appends its own section here, in its 
 page is not rewritten wholesale. The plan itself lives in a ticket, under the change's epic; this page
 is what that ticket points at and `./dev checks <section>` is what prints it.
 
+A section that needs another section's steps copies them in full under a line that names where they
+come from: `>>> SCRUM-976 — a plan never stops for a sail the boat does not carry`. A reader never
+follows such a line to another ticket and never searches for the text. The tests hold every `>>>` line
+to a section that exists, and hold every step to the page: nothing sends a reader elsewhere.
+
 To turn a section into the checklist a test ticket carries, print it through `./dev checks <section>`
 (`./dev checks --list` names the sections). Every criterion comes back with `✅ / ❌` after it: keep
 the one that matches, delete the other, and file a ticket for a failure. The page itself stays unmarked,
@@ -664,24 +669,71 @@ that the upwind band names the biggest headsail carried is covered by
 
 ## SCRUM-976 — a plan never stops for a sail the boat does not carry
 
-Use a boat whose inventory has a main and the genoas but no kites at all, and plan a run in 26 kt.
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), and a course on the chart.
 
-1. **No refusal.** The plan is made. No leg is missing and no 422 names a sail.
-2. **The sail the leg flies.** The run's row reads `Main + Spinnaker medium` — the nearest kite the boat
+1. **Make the boat.** In the boat card, choose the J/120, press **Edit boat**, and change **Sail
+   inventory** to `Mainsail, J1, J2`. Press **Save the changes**: the row still reads `J/120 - Generic`
+   and the plan reads those three sails. ✅ / ❌
+2. **Pick the hour.** In **Start**, keep the date and set the start time to an hour the readout above
+   the chart shows at 26 kt or more. The readout names the hour's wind at the first mark, so the hour
+   is chosen on that number, not on a guess. ✅ / ❌
+
+3. **No refusal.** The plan is made. No leg is missing and no 422 names a sail.
+4. **The sail the leg flies.** The run's row reads `Main + Spinnaker medium` — the nearest kite the boat
    has, not the heavy one the wind calls for.
-3. **Both sentences.** The leg's warnings, in the schedule drawer and in the plan's list, read
+5. **Both sentences.** The leg's warnings, in the schedule drawer and in the plan's list, read
    `this leg flies Spinnaker medium instead of Spinnaker heavy, which is not in the boat's inventory`
    and `the wind is 26 kt, past the 20 kt design range of Spinnaker medium`.
-4. **The files.** The CSV's warnings strip, the GPX's description and both PDF tables carry the same
+6. **The files.** The CSV's warnings strip, the GPX's description and both PDF tables carry the same
    two sentences, and the cockpit sheet marks the leg with its `!`.
-5. **A crew table.** Paste a crossover table naming `Code zero` for a boat without one: the plan is
+7. **A crew table.** Paste a crossover table naming `Code zero` for a boat without one: the plan is
    made and the leg says `Code zero` is not in the boat's inventory.
-6. **No new noise.** A boat that does carry the heavy kite plans the same run as
+8. **No new noise.** A boat that does carry the heavy kite plans the same run as
    `Main + Spinnaker heavy` with neither sentence.
 
 The eyes check the two sentences on the screen and on the sheet; the choice of the nearest sail, the
 design range and the acceptance of a crew table are covered by `apps/api/tests/test_evaluate.py` and
 `apps/api/tests/test_api.py`.
+
+## SCRUM-973 — a store kept from before a change
+
+**Start:** the store the build before this one left, made on purpose.
+
+1. **Make the old store.** In a terminal, `git stash` anything you have, then `git switch develop`,
+   `git log --oneline -1`, and `./dev down -v` followed by `./dev up --recorded`: the run page opens on
+   a fresh store of the build before the change. Add a boat (`Margaret II`, `J/120`) and upload a table
+   on it, so the store holds a boat with its own numbers. Stop the stack with `./dev down`. ✅ / ❌
+2. **Come back to the change.** `git switch <branch-under-test>`, then `./dev up --recorded`. The
+   stack starts on the store the old build left, and the startup says nothing about a failure. ✅ / ❌
+3. **The boat is still there.** The boat list holds `Margaret II`, with the table you uploaded and its
+   own source line. Nothing was replaced by a shipped table. ✅ / ❌
+4. **A moved table names its hull.** If the boat's table differed from its class's, the boat now reads
+   `J/120 (Margaret II)` as its hull, and the class hull keeps the shipped table: **Add boat** still
+   offers `J/120`, and this boat keeps its own numbers. ✅ / ❌
+5. **The class's table is untouched.** Choose a J/120 you saved after the change and press **Plan the
+   route**: the plan reads the class table, not `Margaret II`'s. ✅ / ❌
+
+The migration itself is covered by `apps/api/tests/test_upgrade.py`; this section is the store a crew
+really keeps, which no test can hold.
+
+## SCRUM-969 — the station table's bins
+
+**Start:** the composed stack (`./dev up`) with a course on the chart, and a terminal in the
+repository.
+
+1. **The bins the service publishes.** In a terminal, `curl -s http://localhost:8000/v1/tide-stations |
+   head -c 400`, or read the API's own answer for the leg: every station in the table names a bin the
+   service lists, and `Deception Pass` carries the bin CO-OPS publishes for it, not a made-up one.
+   ✅ / ❌
+2. **A station the service does not offer is refused, not guessed.** Ask for an hour whose tide
+   station is not in the table: the plan names the station it could not read and makes the plan without
+   the tide, with one warning line. It never invents a bin. ✅ / ❌
+3. **The tide list is hourly and marked.** On the panel below **Start**, the tide rows are one per hour
+   and the high and low waters are marked. ✅ / ❌
+
+The table and the bins are covered by `apps/api/tests/test_tide.py`; this section is the answer the
+service really gives.
+
 
 ## SCRUM-680 — the version a report copies
 
@@ -1531,7 +1583,10 @@ service. On `./dev up --recorded` the recording answers instead, at all eight st
 1. **Three boats are there.** The boat list holds `J/120 - Generic`, `San Juan 24 - Generic` and
    `Olson 25 - Generic`, and the J/120 leads. ✅ / ❌
 2. **Each one plans without an upload.** Choose each boat in turn and press **Plan the route**: the
-   schedule appears, with no **Import a table** step first. ✅ / ❌
+   schedule appears, with no **Import a table** step first. A pass reads three things for each boat:
+   the schedule's heading names that boat, its first row names a sail (the main plus a headsail or a
+   kite), and no leg carries a sail warning. A boat that shows an empty schedule, a `422` or a sail
+   warning has failed this step. ✅ / ❌
 3. **Each table says what it is.** Under the polar, the J/120's source names WindRegatta; the other
    two name the owner's estimate and say they are not an ORC or ORR certificate. The confidence
    reads `generic` for the J/120 and `estimated` for the other two. ✅ / ❌
