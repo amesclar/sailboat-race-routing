@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>San Juan Islands offshore course, 7 November 2026</name>
+    <desc>Test data for the 0.2.4 round (SCRUM-1074). Four marks in the water south and west of San Juan Island, on the depth chart the repository ships and inside the recorded weekend of 7-8 November 2026. Every chord between two marks stays in open water: the app's route check names no land and no shallow water. The legs run south, west and north, so a plan on 7 November 2026 changes sail at two marks. Built by this project from charted positions; not a race-day deployment.</desc>
+  </metadata>
+  <wpt lat="48.4600" lon="-123.0500"><name>Start — off Cattle Point</name><cmt>start</cmt></wpt>
+  <wpt lat="48.3800" lon="-123.0500"><name>South — off Salmon Bank</name><cmt>no rounding</cmt></wpt>
+  <wpt lat="48.3800" lon="-123.2000"><name>West — Haro Strait</name><cmt>no rounding</cmt></wpt>
+  <wpt lat="48.5200" lon="-123.1700"><name>Finish — off Lime Kiln</name><cmt>finish</cmt></wpt>
+  <rte>
+    <name>San Juan Islands offshore course, 7 November 2026</name>
+    <rtept lat="48.4600" lon="-123.0500"><name>Start — off Cattle Point</name><cmt>start</cmt></rtept>
+    <rtept lat="48.3800" lon="-123.0500"><name>South — off Salmon Bank</name><cmt>no rounding</cmt></rtept>
+    <rtept lat="48.3800" lon="-123.2000"><name>West — Haro Strait</name><cmt>no rounding</cmt></rtept>
+    <rtept lat="48.5200" lon="-123.1700"><name>Finish — off Lime Kiln</name><cmt>finish</cmt></rtept>
+  </rte>
+</gpx>

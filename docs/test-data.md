@@ -46,10 +46,10 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | Set | What it holds | Ticket |
 | --- | --- | --- |
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
-| `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
+| `san-juan-offshore` | A GPX course of four marks in open water south and west of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every chord stays in water, so the route check names no land, and the legs run south, west and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025 |
 
 To use the course: start the stack with `./dev up --recorded`, press **Import a GPX course** on the run
-page, choose `fixtures/data/courses/san-juan-6-marks.gpx`, add a J/120 (it carries the one seeded polar),
+page, choose `fixtures/data/courses/san-juan-offshore.gpx`, add a J/120 (it carries the one seeded polar),
 start the plan on 7 November 2026 and plan.
 
 The recordings live in `fixtures/weather/`, and their own manifest stays there because

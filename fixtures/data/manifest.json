@@ -26,15 +26,15 @@
    "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
   },
   {
-   "id": "san-juan-6-marks",
+   "id": "san-juan-offshore",
    "kind": "course",
    "water": "San Juan Islands",
    "day": "2026-11-07",
-   "files": ["fixtures/data/courses/san-juan-6-marks.gpx"],
+   "files": ["fixtures/data/courses/san-juan-offshore.gpx"],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-offshore.gpx",
    "tickets": ["SCRUM-1074", "SCRUM-1025"],
-   "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark."
+   "proves": "Four marks in open water south and west of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every chord stays in water, so the route check names no land, and the legs run south, west and north, so a plan on 7 November 2026 changes sail at two marks."
   }
  ]
 }
