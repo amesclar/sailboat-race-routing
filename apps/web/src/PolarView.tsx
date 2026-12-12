@@ -4,7 +4,10 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import { describe, request } from "./api";
 import { ORC_SEARCH_URL } from "./boats";
+import { CONFIDENCE_NOTE, POLAR_SOURCE_NOTE } from "./polarCopy";
+import { ACCENT_BUTTON, INPUT, LABEL, NOTE, PANEL, PANEL_HEADING } from "./polarStyles";
 import { PolarChart, type PolarPoint } from "./PolarChart";
 import { PolarImport } from "./PolarImport";
 import { type Units, formatSpeed, formatSpeedCompact } from "./units";
@@ -32,46 +35,6 @@ type Reading = {
   source: string;
 };
 
-/**
- * What the **i** beside the heading says (SCRUM-942, reworded by SCRUM-943). The owner's words, in
- * one place: polar data arrives by upload, ORC is where a boat's own table is found, and PHRF has
- * no official source. A second copy in the panel's body would drift from this one.
- */
-export const POLAR_SOURCE_NOTE = {
-  upload:
-    "If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data can be found",
-  phrf: "No official PHRF polar data is known at this time.",
-};
-
-/** How a confidence level reads next to a number. Only one of them is a measurement. */
-const CONFIDENCE_NOTE: Record<Confidence, string> = {
-  measured: "measured",
-  generic: "generic seed — not verified",
-  estimated: "estimate — not verified",
-};
-
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
-  if (!response.ok) {
-    throw new Error(`${init?.method ?? "GET"} ${url} answered ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-function describe(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason);
-}
-
-// A panel, its headings and its two kinds of button: the shapes every panel on the page shares.
-const PANEL = "flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5";
-const PANEL_HEADING = "m-0 text-xl font-bold";
-const NOTE = "m-0 max-w-[60ch] text-sm text-muted";
-const ACCENT_BUTTON =
-  "cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] " +
-  "font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
-const LABEL = "flex flex-col gap-1 text-sm text-muted";
-const INPUT =
-  "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
 
 export function PolarView({
   units,
