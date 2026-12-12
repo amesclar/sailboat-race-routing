@@ -153,6 +153,9 @@ verify() {
 	# The pin against the copy, without the network (SCRUM-700); refetching the tag needs it and stays
 	# in the `tools pin` job.
 	gate "tools tests" python3 -m unittest discover -s scripts/tests
+	# The test data against its manifest (SCRUM-1073): a listed file that went, or a data file nobody
+	# listed, fails here rather than in a round.
+	gate "data check" python3 scripts/testdata.py check
 	gate "eslint" npm --prefix apps/web run lint
 	gate "tsc" npm --prefix apps/web run typecheck
 	gate "vitest" npm --prefix apps/web run test:coverage

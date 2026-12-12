@@ -65,4 +65,7 @@ The recordings live in `fixtures/weather/`, and their own manifest stays there b
    repository is the live one; the attachment is a snapshot, and the step says which set it is.
 
 Every new test case adds its data beside it. A case that needs state built by hand is the one that
-goes wrong in a round.
+goes wrong in a round. That is a rule now (SCRUM-1077): a ticket that adds or changes a screen, a plan,
+a course or a step either adds its set here or names the set that already gives the state, and the same
+set serves the automated test. The rule is in `AGENTS.md`, under quality gates, and the check that holds
+it runs in `./dev verify`.
