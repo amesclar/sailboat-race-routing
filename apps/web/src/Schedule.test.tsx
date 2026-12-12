@@ -107,6 +107,38 @@ describe("Schedule", () => {
     expect(within(screen.getByTestId("leg-1")).getByRole("note").textContent).toBe(long);
   });
 
+  it("follows the page's time bar to the leg the boat is on (SCRUM-1024)", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        polar={POLAR}
+        units={DEFAULT_SETTINGS.units}
+        marginPercent="2"
+        onExport={() => undefined}
+        atSeconds={0}
+      />,
+    );
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("leg 1 of 2");
+    expect(screen.getByTestId("leg-1")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("leg-2")).not.toHaveAttribute("aria-current");
+
+    // Past the first leg's arrival the reading and the mark move to the second.
+    rerender(
+      <Schedule
+        plan={PLAN}
+        polar={POLAR}
+        units={DEFAULT_SETTINGS.units}
+        marginPercent="2"
+        onExport={() => undefined}
+        atSeconds={3600}
+      />,
+    );
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("leg 2 of 2");
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("WP02");
+    expect(screen.getByTestId("leg-2")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("leg-1")).not.toHaveAttribute("aria-current");
+  });
+
   it("says what the print will carry: the map too, or the tables alone (SCRUM-872)", () => {
     const { rerender } = render(
       <Schedule

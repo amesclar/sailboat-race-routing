@@ -279,9 +279,15 @@ describe("RunPage", () => {
     const calls = fetchMock.mock.calls.length;
     fireEvent.change(slider, { target: { value: "2700" } });
     expect(screen.getByTestId("cursor-sail")).toHaveTextContent("Genoa 2");
+    // The schedule follows the bar: its reading names the leg and that leg's row is marked
+    // (SCRUM-1024).
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("leg 2 of 2");
+    expect(screen.getByTestId("leg-2")).toHaveAttribute("aria-current", "step");
 
     fireEvent.change(slider, { target: { value: "60" } });
     expect(screen.getByTestId("cursor-sail")).toHaveTextContent("Spinnaker light");
+    expect(screen.getByTestId("schedule-cursor")).toHaveTextContent("leg 1 of 2");
+    expect(screen.getByTestId("leg-1")).toHaveAttribute("aria-current", "step");
 
     // Every number in the readout came with the plan: a scrub is arithmetic, not a fetch.
     expect(fetchMock.mock.calls.length).toBe(calls);

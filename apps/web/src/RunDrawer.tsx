@@ -24,6 +24,7 @@ export function RunDrawer({
   plannedWith,
   openSavedId,
   onOpenSaved,
+  atSeconds = null,
 }: {
   /** Whether the drawer is on screen; hidden, it is inert and keeps the plan. */
   open: boolean;
@@ -44,6 +45,8 @@ export function RunDrawer({
   plannedWith: PlanRequest | null;
   openSavedId: number | null;
   onOpenSaved: (saved: SavedPlan) => void;
+  /** The minute the page's time bar names, so the schedule follows it (SCRUM-1024). */
+  atSeconds?: number | null;
 }) {
   return (
     <aside
@@ -75,6 +78,7 @@ export function RunDrawer({
           units={units}
           conditionsNote={conditionsNote}
           marginPercent={marginPercent}
+          atSeconds={atSeconds}
           exporting={busy}
           onExport={onExport}
           onPrint={onPrint}

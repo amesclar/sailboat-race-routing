@@ -1945,6 +1945,7 @@ export function RunPage({
         plannedWith={plannedWith}
         openSavedId={openSavedId}
         onOpenSaved={openSavedPlan}
+        atSeconds={cursor}
       />
 
       {/* The paper copy, mounted only while printing (SCRUM-830). */}

@@ -39,6 +39,7 @@ export function Schedule({
   exporting = false,
   onPrint,
   printsMap = true,
+  atSeconds = null,
 }: {
   plan: Plan;
   polar: PolarSet | null;
@@ -58,8 +59,31 @@ export function Schedule({
    * display but not copy prints the tables alone, and the button says so instead of promising a map.
    */
   printsMap?: boolean;
+  /**
+   * The minute the page's time bar names, in seconds from the plan's start, or null when no bar is
+   * on screen (SCRUM-1024). The row the boat is on — and the warnings under it — follow the bar, so
+   * a scrub changes the schedule rather than only the bar's own readout.
+   */
+  atSeconds?: number | null;
 }) {
   const course = courseWarnings(plan);
+  // A leg's span is its arrival minus the plan's start, which is the first leg's start.
+  const startMs = plan.legs.length === 0 ? null : Date.parse(plan.legs[0].started_at);
+  const atISO =
+    atSeconds === null || startMs === null || Number.isNaN(startMs)
+      ? null
+      : new Date(startMs + atSeconds * 1000).toISOString();
+  const within =
+    atSeconds === null || startMs === null || Number.isNaN(startMs)
+      ? -1
+      : plan.legs.findIndex(
+          // A leg's arrival is the next leg's first minute, so the boundary belongs to the leg
+          // ahead: the boat leaves a mark the moment it reaches it.
+          (leg) => atSeconds < (Date.parse(leg.arrived_at) - startMs) / 1000,
+        );
+  // Past the last arrival the boat is at the finish, which is the last leg's minute.
+  const current = within === -1 && atSeconds !== null ? plan.legs.length - 1 : within;
+  const currentLeg = current === -1 ? null : plan.legs[current];
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
@@ -83,6 +107,12 @@ export function Schedule({
           ) : null}{" "}
           Sail changes need a {(Number(marginPercent) || 0).toFixed(1)} % speed gain to take effect.
         </p>
+        {atISO === null || currentLeg === null ? null : (
+          <p className="m-0 text-[0.8rem] text-muted tabular-nums" data-testid="schedule-cursor">
+            Reading at {clock(atISO)} — leg {currentLeg.index} of {plan.legs.length}:{" "}
+            {currentLeg.from_waypoint} → {currentLeg.to_waypoint}.
+          </p>
+        )}
       </div>
 
       {course.length > 0 ? (
@@ -111,11 +141,21 @@ export function Schedule({
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Arrive</th>
             </tr>
           </thead>
-          {plan.legs.map((leg) => (
+          {plan.legs.map((leg) => {
+            const marked = currentLeg !== null && leg.index === currentLeg.index;
+            return (
             <tbody
               key={leg.index}
               data-testid={`leg-${leg.index}`}
-              className={leg.outside_range ? "[&_th]:bg-leg-flagged [&_td]:bg-leg-flagged" : undefined}
+              aria-current={marked ? "step" : undefined}
+              className={
+                [
+                  leg.outside_range ? "[&_th]:bg-leg-flagged [&_td]:bg-leg-flagged" : "",
+                  marked ? "[&_th]:bg-sea [&_td]:bg-sea" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             >
               <tr>
                 <th scope="row" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
@@ -151,7 +191,8 @@ export function Schedule({
                 </tr>
               ))}
             </tbody>
-          ))}
+            );
+          })}
         </table>
       </div>
 
