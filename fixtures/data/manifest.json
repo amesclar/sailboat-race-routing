@@ -79,6 +79,17 @@
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
    "tickets": ["SCRUM-1078"],
    "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm."
+  },
+  {
+   "id": "round-whidbey-2026",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": ["fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx",
+   "tickets": ["SCRUM-1079"],
+   "proves": "The 65 nm Round Whidbey course: 18 marks round Whidbey Island counterclockwise, four green buoys kept to port, the Scatchet Head halfway line marked as a time to log, and a finish on latitude 48 15.44 N. The depth chart records every chord as water; the 1 km land grid counts shore cells as land, so a route check names land where the course hugs the shore."
   }
  ]
 }

@@ -1847,6 +1847,33 @@ The marks, their order, the rounding sides and the length are covered by the che
 [fixtures/data/courses/round-the-county-2026/README.md](../fixtures/data/courses/round-the-county-2026/README.md);
 the eyes settle that the chart draws what the file says.
 
+## SCRUM-1079 — the Round Whidbey course
+
+**Start:** the run page on 5173 with a leg open, and `./dev data list` naming `round-whidbey-2026`.
+
+1. **The import.** Run `./dev data load round-whidbey-2026`, then **Import a GPX course** with the
+   path it printed and **Replace them with the file**: the status line reads `Read 18 marks from the
+   route. 4 marks took their rounding side from their note`, and the chart fits the course. ✅ / ❌
+2. **The four buoys are roundings.** `WP03` (Partridge Point buoy), `WP05` (Double Bluff buoy),
+   `WP06` (Scatchet Head buoy) and `WP08` (Possession Point buoy) are **P** diamonds; open one and it
+   reads as keep to port. The other fourteen marks are neutral circles. ✅ / ❌
+3. **The two lines are times.** Open `WP07` (Scatchet Head line): a circle, and its comment names
+   longitude 122 26.00 W and the time to log. Open `WP18` (Finish - Oak Harbor line): a circle, and
+   its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose
+   about the buoy. ✅ / ❌
+4. **The water and the grid.** With a 2 m draft and **Route along the water** ticked, plan the leg: the
+   line runs round Whidbey Island, and the course lies inside the recorded box, Admiralty Inlet and
+   Puget Sound. The check names land where a chord hugs the shore, because the 1 km land grid counts a
+   shore cell as land; that is the grid's limit, not a grounding. ✅ / ❌
+5. **The distance.** The course row in **Available courses** names the drawn chords, about 64 nm, not
+   the 65 nm the SI scores. A plan on 30 May 2026 asks the forecast service and needs the network;
+   `./dev up --recorded` answers for the San Juan weekend only. ✅ / ❌
+
+The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
+the check in
+[fixtures/data/courses/round-whidbey-2026/README.md](../fixtures/data/courses/round-whidbey-2026/README.md);
+the eyes settle that the chart draws what the file says.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

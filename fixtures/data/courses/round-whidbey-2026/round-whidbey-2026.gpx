@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Round Whidbey 2026</name>
+    <desc>Round Whidbey, 30 May 2026, the 65 nm course as the SI and the NOR state it: start off West Beach at Deception Pass, sail the west side of Whidbey Island south with Whidbey kept to port, leave the green buoys at Partridge Point, Double Bluff, Scatchet Head and Possession Point to port, log the time on the 122 26.00 W halfway line, sail north up the east side and finish on latitude 48 15.44 N west of Coast Guard buoy R-2. Positions are the crew's own Navionics export of this course, already in this repository; the halfway line sits on the crew's leg at the SI meridian and the finish sits on the SI latitude. No race-day buoy or committee-boat position is known (SCRUM-1079).</desc>
+  </metadata>
+  <rte>
+    <name>Round Whidbey 2026</name>
+    <rtept lat="48.400198" lon="-122.672493">
+      <name>Start - Deception Pass</name>
+      <cmt>Start: the line lies between an orange flag on the race committee boat and an orange or yellow inflatable mark within 200 yards of it, in the water within 0.5 nm south of Deception Island. The whole course keeps Whidbey Island on the port side.</cmt>
+    </rtept>
+    <rtept lat="48.258760" lon="-122.762636">
+      <name>West of Whidbey 48 15 N</name>
+      <cmt>A bend on the west side, on the crew's own route. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="48.220056" lon="-122.785030">
+      <name>Partridge Point buoy</name>
+      <cmt>Keep to port: the green buoy off Partridge Point. The SI names it as a mark of the course.</cmt>
+    </rtept>
+    <rtept lat="48.131363" lon="-122.712062">
+      <name>West of Whidbey 48 08 N</name>
+      <cmt>A bend on the west side, on the crew's own route. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.964271" lon="-122.555870">
+      <name>Double Bluff buoy</name>
+      <cmt>Keep to port: the green buoy off Double Bluff.</cmt>
+    </rtept>
+    <rtept lat="47.905753" lon="-122.439839">
+      <name>Scatchet Head buoy</name>
+      <cmt>Keep to port: the green buoy off Scatchet Head.</cmt>
+    </rtept>
+    <rtept lat="47.904331" lon="-122.433333">
+      <name>Scatchet Head line</name>
+      <cmt>Halfway point: log the time to the second when the longitude becomes less than 122 26.00 W, after Scatchet Head. The SI uses it for the Whidbey Sprint and for a shortened result at 36 nm. This is a time to log, not a side to round.</cmt>
+    </rtept>
+    <rtept lat="47.894040" lon="-122.386166">
+      <name>Possession Point buoy</name>
+      <cmt>Keep to port: the green buoy off Possession Point, at the south tip of Whidbey Island.</cmt>
+    </rtept>
+    <rtept lat="47.937839" lon="-122.356514">
+      <name>Off Glendale</name>
+      <cmt>The turn north, off Glendale on the east side. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.951878" lon="-122.349957">
+      <name>East of Whidbey 1</name>
+      <cmt>A bend on the crew's own route, drawn to hold the leg off the drying shoal on the east side. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.954997" lon="-122.349283">
+      <name>East of Whidbey 2</name>
+      <cmt>A bend on the crew's own route, drawn to hold the leg off the drying shoal on the east side. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.956240" lon="-122.349014">
+      <name>East of Whidbey 3</name>
+      <cmt>A bend on the crew's own route, drawn to hold the leg off the drying shoal on the east side. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.957664" lon="-122.348861">
+      <name>East of Whidbey 4</name>
+      <cmt>A bend on the crew's own route, drawn to hold the leg off the drying shoal on the east side. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.974381" lon="-122.348502">
+      <name>East of Whidbey 5</name>
+      <cmt>A bend on the crew's own route, drawn to hold the leg off the drying shoal on the east side. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="47.976921" lon="-122.349005">
+      <name>East of Whidbey 6</name>
+      <cmt>A bend on the crew's own route, north of the shoal. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="48.035780" lon="-122.374085">
+      <name>East of Whidbey 48 02 N</name>
+      <cmt>A bend on the crew's own route, on the east side of Whidbey. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="48.131044" lon="-122.512492">
+      <name>East of Whidbey 48 08 N</name>
+      <cmt>A bend on the crew's own route, on the run north to Oak Harbor. No rounding side.</cmt>
+    </rtept>
+    <rtept lat="48.257333" lon="-122.634729">
+      <name>Finish - Oak Harbor line</name>
+      <cmt>Finish: log the time to the second when crossing latitude 48 15.44 N west of Coast Guard buoy R-2, and text it to the race committee. The SI leaves R-2 on the starboard side. This is a time to log, not a side to round.</cmt>
+    </rtept>
+  </rte>
+</gpx>
