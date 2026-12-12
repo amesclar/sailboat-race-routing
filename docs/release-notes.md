@@ -56,6 +56,8 @@ listed below beside them.
   the recorded weekend, and a line says when the panel appears.
 - **Every round step runs from the page alone** (SCRUM-1019): the steps that cited another ticket now
   carry them.
+- **A manual step can end with a warning** (SCRUM-1053). `./dev checks` prints `✅ / ❌ / ⚠️` after every
+  criterion, and `⚠️` says the step held but something needs a follow-up.
 
 ## 0.2.3
 

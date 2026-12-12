@@ -1,9 +1,9 @@
 """Print a manual check as the checklist a test ticket carries (SCRUM-870).
 
 A manual tester copies a section of `docs/manual-checks.md` into the ticket they test from, then types
-a ``✅`` or a ``❌`` after every inspection criterion and deletes the one that did not happen. This
-script does the typing: it prints the section with both markers already after each criterion, so the
-tester only removes the wrong one, and it opens the print with the start block every plan carries
+a ``✅``, a ``❌`` or a ``⚠️`` after every inspection criterion and deletes the ones that did not happen.
+This script does the typing: it prints the section with all three markers already after each
+criterion, so the tester only removes the wrong ones, and it opens the print with the start block every plan carries
 (SCRUM-899) — the commands to run and the traps to rule out — as written, with no markers.
 
     python scripts/manual_checks.py --list             # the section headings
@@ -25,7 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs" / "manual-checks.md"
-MARKER = " ✅ / ❌"
+MARKER = " ✅ / ❌ / ⚠️"
+# A line that carries any result already is done: the tester removes the ones that did not happen (SCRUM-1053).
+RESULTS = ("✅", "❌", "⚠️")
 PREAMBLE = "Every test plan starts here"
 USAGE = "usage: python scripts/manual_checks.py [--list | SECTION ...]"
 
@@ -104,7 +106,7 @@ def checklist(body: list[str]) -> list[str]:
             line = out[end].rstrip()
             # A colon at the end of the item is a lead-in only when criteria are nested under it.
             lead_in = line.endswith(":") and _nested_follows(body, start, indent)
-            if not lead_in and "✅" not in line and "❌" not in line:
+            if not lead_in and not any(result in line for result in RESULTS):
                 out[end] = line + MARKER
         end = None
         indent = 0
