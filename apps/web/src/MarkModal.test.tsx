@@ -66,6 +66,22 @@ describe("MarkModal", () => {
     expect(select.selectedOptions[0].textContent).toBe("Rounding (either side)");
   });
 
+  it("disables Delete while its own question is open (SCRUM-1022)", () => {
+    open();
+
+    const remove = screen.getByRole("button", { name: "Delete WP02" });
+    expect(remove).toBeEnabled();
+    fireEvent.click(remove);
+
+    // The question asks; the control that opened it cannot be pressed again until it is answered.
+    expect(screen.getByRole("button", { name: "Delete WP02" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Keep WP02" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Yes, delete WP02" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep WP02" }));
+    expect(screen.getByRole("button", { name: "Delete WP02" })).toBeEnabled();
+  });
+
   it("names the three mark symbols beside the mark it edits", () => {
     open();
 
