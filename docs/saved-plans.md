@@ -43,6 +43,9 @@ ships without one.
 | `DELETE /v1/saved-plans/{id}` | Delete it. The course, boat and polar it named are untouched. |
 | `GET /v1/saved-plans/{id}/gpx` · `/csv` · `/pdf` | The three exports, rendered from the stored schedule. |
 
+The CSV's last line names the polar the schedule came from — its source, or `source not given` when
+the crew left it empty (SCRUM-1040). The PDF prints the same line in its summary.
+
 Saving evaluates the leg, so it spends the same per-minute planning budget as `POST /plans`; reading
 and exporting a saved plan render stored JSON and do not.
 

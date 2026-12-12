@@ -68,6 +68,35 @@ describe("PolarView", () => {
     expect(screen.getByTestId("show-polar-chart")).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("names the source and the day the table was loaded (SCRUM-1040)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets")
+        return { body: [{ ...GENERIC, imported_at: "2026-12-05T21:30:00Z" }] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const provenance = await screen.findByTestId("polar-provenance");
+    expect(provenance).toHaveTextContent(LEARNED);
+    expect(provenance).toHaveTextContent(/loaded/i);
+  });
+
+  it("says source not given when the crew left the line empty (SCRUM-1040)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [{ ...GENERIC, source: "" }] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(
+      /source: source not given/i,
+    );
+  });
+
   it("calls a measured set measured, without the warning", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };

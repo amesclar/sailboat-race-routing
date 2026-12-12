@@ -6,7 +6,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { describe, request } from "./api";
 import { ORC_SEARCH_URL } from "./boats";
-import { CONFIDENCE_NOTE, POLAR_SOURCE_NOTE } from "./polarCopy";
+import { CONFIDENCE_NOTE, POLAR_SOURCE_NOTE, loadedNote, sourceNote } from "./polarCopy";
 import { ACCENT_BUTTON, INPUT, LABEL, NOTE, PANEL, PANEL_HEADING } from "./polarStyles";
 import { PolarChart, type PolarPoint } from "./PolarChart";
 import { PolarImport, SampleDownload } from "./PolarImport";
@@ -24,6 +24,8 @@ export type PolarSet = {
   source: string;
   confidence: Confidence;
   points: PolarPoint[];
+  /** The day the table was loaded, as the API returns it (SCRUM-1040). */
+  imported_at?: string;
 };
 
 type Reading = {
@@ -267,7 +269,8 @@ export function PolarView({
                 >
                   <span className="text-sm font-bold text-ink">{candidate.name}</span>
                   <span className="text-xs text-muted">
-                    {CONFIDENCE_NOTE[candidate.confidence]} · source: {candidate.source}
+                    {CONFIDENCE_NOTE[candidate.confidence]} · source: {sourceNote(candidate.source)}
+                    {loadedNote(candidate.imported_at)}
                   </span>
                 </button>
               </li>
@@ -323,7 +326,8 @@ export function PolarView({
             >
               {CONFIDENCE_NOTE[polar.confidence]}
             </span>{" "}
-            · {polar.name} · source: {polar.source}
+            · {polar.name} · source: {sourceNote(polar.source)}
+            {loadedNote(polar.imported_at)}
           </p>
 
           {/* The curve is a picture of the table below, not the table itself: it is drawn on a

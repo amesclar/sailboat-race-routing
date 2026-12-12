@@ -39,7 +39,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from app.exports import Mark, format_number, format_time, waypoint_labels
+from app.exports import Mark, format_number, format_time, polar_source_text, waypoint_labels
 
 if TYPE_CHECKING:
     from app.evaluate import Plan
@@ -280,7 +280,7 @@ def _summary(
         (
             "Polar",
             f"{_escape(source.polar_name)} — {_escape(source.polar_confidence)}, "
-            f"source: {_escape(source.polar_source)}",
+            f"source: {_escape(polar_source_text(source.polar_source))}",
         ),
         ("Sail-change margin", f"{format_margin(source.change_margin)} — printed as used"),
         ("Start", _clock(plan.legs[0].started_at, zone)),
@@ -399,7 +399,7 @@ def _sources(plan: Plan, source: PlanSource, labels: Sequence[str]) -> list[str]
         else " The crew has not confirmed this course: the plan follows a track nobody verified."
     )
     return [
-        f"Polar: {source.polar_name}, source: {source.polar_source} "
+        f"Polar: {source.polar_name}, source: {polar_source_text(source.polar_source)} "
         f"(confidence: {confidence}) — {measurement}.",
         f"Course: {source.course_name}, {source.course_kind} course, version "
         f"{source.course_version}.{course_note}"

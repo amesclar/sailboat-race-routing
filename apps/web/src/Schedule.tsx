@@ -4,6 +4,7 @@
 
 import type { Plan, PolarSet } from "./api";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
+import { sourceNote } from "./polarCopy";
 import {
   type Units,
   distanceLabel,
@@ -102,7 +103,7 @@ export function Schedule({
               <span className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent" data-testid="schedule-polar">
                 {CONFIDENCE_NOTE[polar.confidence]}
               </span>{" "}
-              · {polar.name}.
+              · {polar.name} · source: {sourceNote(polar.source)}.
             </>
           ) : null}{" "}
           Sail changes need a {(Number(marginPercent) || 0).toFixed(1)} % speed gain to take effect.

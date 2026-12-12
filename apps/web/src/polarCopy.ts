@@ -2,6 +2,7 @@
 // (SCRUM-1000). One copy, so the note and the labels cannot drift apart.
 
 import type { Confidence } from "./api";
+import { dateOf } from "./format";
 
 /**
  * What the **i** beside the heading says (SCRUM-942, reworded by SCRUM-943). The owner's words, in
@@ -13,6 +14,19 @@ export const POLAR_SOURCE_NOTE = {
     "If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data can be found",
   phrf: "No official PHRF polar data is known at this time.",
 };
+
+/**
+ * Where a table's numbers come from, or the words for nobody saying so (SCRUM-1040). An empty
+ * line is allowed at the upload, and a blank would read as a missing sentence.
+ */
+export function sourceNote(source: string | null | undefined): string {
+  return (source ?? "").trim() || "source not given";
+}
+
+/** The day a table was loaded, for the line beside its source; empty when the API gave none. */
+export function loadedNote(importedAt: string | undefined): string {
+  return importedAt ? ` · loaded ${dateOf(importedAt)}` : "";
+}
 
 /** How a confidence level reads next to a number. Only one of them is a measurement. */
 export const CONFIDENCE_NOTE: Record<Confidence, string> = {

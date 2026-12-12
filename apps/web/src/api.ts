@@ -40,6 +40,8 @@ export type PolarSet = {
   name: string;
   source: string;
   confidence: Confidence;
+  /** The day the table was loaded (SCRUM-1040); absent on a saved plan's pinned copy. */
+  imported_at?: string;
   points: PolarPoint[];
 };
 

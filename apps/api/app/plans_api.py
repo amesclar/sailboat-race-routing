@@ -11,7 +11,7 @@ from app.dependencies import SessionDep, leg_or_404, saved_plan_or_404
 from app.evaluate import (
     Plan,
 )
-from app.exports import csv_document, gpx_document
+from app.exports import csv_document, gpx_document, polar_line
 from app.gpxcheck import check_gpx
 from app.models import (
     SavedPlan,
@@ -176,8 +176,13 @@ def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
 def export_saved_plan_csv(saved_id: int, session: SessionDep) -> Response:
     """The saved plan as the cockpit's CSV, from the same stored schedule."""
     saved = saved_plan_or_404(session, saved_id)
+    source = sheet_source(saved.inputs, generated_at=saved.created_at)
     return Response(
-        content=csv_document(plan_from_document(saved.plan), mark_rows(saved.inputs)),
+        content=csv_document(
+            plan_from_document(saved.plan),
+            mark_rows(saved.inputs),
+            polar=polar_line(source.polar_name, source.polar_source, source.polar_confidence),
+        ),
         media_type="text/csv; charset=utf-8",
         headers={"content-disposition": f'attachment; filename="saved-plan-{saved.id}.csv"'},
     )
@@ -288,7 +293,15 @@ def export_plan_csv(
         session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
     )
     return Response(
-        content=csv_document(planning.plan, planning.marks),
+        content=csv_document(
+            planning.plan,
+            planning.marks,
+            polar=polar_line(
+                planning.polars.name,
+                planning.polars.source,
+                planning.polars.confidence,
+            ),
+        ),
         media_type="text/csv; charset=utf-8",
         headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.csv"'},
     )
