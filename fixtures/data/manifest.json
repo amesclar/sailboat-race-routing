@@ -35,6 +35,50 @@
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
    "tickets": ["SCRUM-1074", "SCRUM-1025"],
    "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark."
+  },
+  {
+   "id": "rtc-2026-day-1-long",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": ["fixtures/data/courses/round-the-county-2026/day-1-long.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-long.gpx",
+   "tickets": ["SCRUM-1078"],
+   "proves": "The Saturday full course: 12 marks in the SI's order, nine of them starboard roundings, the Iceberg Point line marked as a time to log and not a side to round, and the finish off Mosquito Pass. The SI scores it at 31.4 nm; its straight chords are 35.3 nm."
+  },
+  {
+   "id": "rtc-2026-day-1-short",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": ["fixtures/data/courses/round-the-county-2026/day-1-short.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
+   "tickets": ["SCRUM-1078"],
+   "proves": "The Saturday short course: the long course's first eight marks, then an end on the Iceberg Point line at 122 53.656 W, which is where the SI takes the short-course time. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm."
+  },
+  {
+   "id": "rtc-2026-day-2-long",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-08",
+   "files": ["fixtures/data/courses/round-the-county-2026/day-2-long.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-long.gpx",
+   "tickets": ["SCRUM-1078"],
+   "proves": "The Sunday full course: 14 marks in the SI's order, eleven of them starboard roundings, the Patos Lighthouse line marked as a time to log, and the finish at the Lydia Shoal buoy. The SI scores it at 34.3 nm; its straight chords are 39.2 nm."
+  },
+  {
+   "id": "rtc-2026-day-2-short",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-08",
+   "files": ["fixtures/data/courses/round-the-county-2026/day-2-short.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
+   "tickets": ["SCRUM-1078"],
+   "proves": "The Sunday short course: the long course's first six marks, then an end on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm."
   }
  ]
 }

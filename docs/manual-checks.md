@@ -1817,6 +1817,34 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 The eyes settle the note's wording and where it sits; the names, the folding and the suggestion are
 covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
+## SCRUM-1078 — the Round the County courses, long and short
+
+**Start:** the run page on 5173 with a leg open, and `./dev data list` naming the four sets.
+
+1. **The Saturday full course.** Run `./dev data load rtc-2026-day-1-long`, then **Import a GPX
+   course** with the path it printed and **Replace them with the file**: the status line reads
+   `Read 12 marks from the route. 9 marks took their rounding side from their note`, and the chart
+   fits the course. ✅ / ❌
+2. **The line is a time, not a side.** `WP01` (Start - Lydia Shoal), `WP09` (Iceberg Point) and
+   `WP12` (Finish - Mosquito Pass) are neutral circles; the other nine are **S** diamonds. Open
+   `WP09`: it reads as a plain mark, and its comment names the line at 122 53.656 W and the time to
+   log. ✅ / ❌
+3. **The Sunday full course.** Import `rtc-2026-day-2-long`: `Read 14 marks from the route. 11 marks
+   took their rounding side from their note`, and `WP01`, `WP07` (Patos Lighthouse) and `WP14`
+   (Finish - Lydia Shoal) are circles while the other eleven are **S** diamonds. ✅ / ❌
+4. **The short course stops on the line.** Import `rtc-2026-day-1-short`: `Read 9 marks from the
+   route. 7 marks took their rounding side from their note`, the last mark is named `Iceberg Point
+   line`, and the drawn course ends there. Do the same with `rtc-2026-day-2-short`: 7 marks, 5 side
+   notes, and the last mark is `Patos Lighthouse line`. ✅ / ❌
+5. **The distance is the file's, not the SI's.** With a boat and the leg's start set, the course
+   row in **Available courses** names the length of the drawn chords — about 35 nm for day 1 long,
+   not the 31.4 nm the SI scores. The round ticket's copy of the courses says which number scores.
+   ✅ / ❌
+
+The marks, their order, the rounding sides and the length are covered by the check in
+[fixtures/data/courses/round-the-county-2026/README.md](../fixtures/data/courses/round-the-county-2026/README.md);
+the eyes settle that the chart draws what the file says.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
