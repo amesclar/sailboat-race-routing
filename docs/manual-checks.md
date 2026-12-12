@@ -31,6 +31,10 @@ and the print opens with the block below, so the ticket starts with the setup it
 
 A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 SCRUM-892` posts that
 section, markers and all, to the round, and a second run updates that comment (SCRUM-1052).
+
+The data a step needs is in `fixtures/data`: `./dev data list` names every set, and `./dev data load
+<id>` puts one on the running stack, stopping if it is already there (SCRUM-1073,
+[test-data.md](test-data.md)).
 [manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
 
 The start block goes on the round one time, with `./dev add-startup SCRUM-1050`, so a round with
@@ -1774,7 +1778,10 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 ## SCRUM-1025 — the sail-change chip sits off the line
 
 **Start:** the run page on 5173, with a plan whose schedule changes sail at a mark, so the chart's
-**Sail changes** box is offered at the top left.
+**Sail changes** box is offered at the top left. The plan is built from `san-juan-6-marks` in
+`fixtures/data` (SCRUM-1074): `./dev up --recorded`, **Import a GPX course** with
+`fixtures/data/courses/san-juan-6-marks.gpx`, a J/120, a start on 7 November 2026, then plan. Its legs
+turn from south to west to north-west, which is what makes the schedule change sail at a mark.
 
 1. **The chip clears the line.** Turn **Sail changes** on: each chip sits above its point, and the
    track's line runs unbroken under it. ✅ / ❌

@@ -1,0 +1,40 @@
+{
+ "comment": "Every set of test data, what it is, and which ticket it serves (SCRUM-1073). Paths are from the repository root. Run ./dev data check after a change.",
+ "sets": [
+  {
+   "id": "san-juan-conditions-2026-11-07",
+   "kind": "conditions",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-gfs.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/tide-9449880.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1701.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1703.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1717.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1718.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1721.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1724.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1742.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1743.json"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "CONDITIONS_RECORDINGS=fixtures/weather ./dev up",
+   "tickets": ["SCRUM-1074"],
+   "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
+  },
+  {
+   "id": "san-juan-6-marks",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": ["fixtures/data/courses/san-juan-6-marks.gpx"],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
+   "tickets": ["SCRUM-1074", "SCRUM-1025"],
+   "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark."
+  }
+ ]
+}
