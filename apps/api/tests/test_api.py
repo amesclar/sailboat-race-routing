@@ -19,12 +19,12 @@ from openpyxl import Workbook
 from pypdf import PdfReader
 from weather_core.providers.open_meteo import QuotaExceededError
 
-from app.api import _plan_window, _sampled_conditions
 from app.config import Settings
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
+from app.planning import plan_window, sampled_conditions
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
 from app.schemas import PlanIn
 from app.weather import ConditionsError, ConditionsService, Mode, RecordedSource
@@ -1688,10 +1688,10 @@ def test_a_plan_without_conditions_names_the_window_it_could_not_reach(
 
 def test_the_plan_window_is_sized_from_the_course() -> None:
     """The hours a plan asks for reach its last mark, and never run past a day."""
-    short = _plan_window(datetime(2026, 11, 7, 16, tzinfo=UTC), [("A", 48.5, -122.9)])
+    short = plan_window(datetime(2026, 11, 7, 16, tzinfo=UTC), [("A", 48.5, -122.9)])
     assert short[1] - short[0] == timedelta(hours=3)
 
-    far = _plan_window(
+    far = plan_window(
         datetime(2026, 11, 7, 16, tzinfo=UTC),
         [("A", 48.0, -122.9), ("B", 49.5, -122.9)],
     )
@@ -1701,7 +1701,7 @@ def test_the_plan_window_is_sized_from_the_course() -> None:
 def test_a_plan_without_conditions_and_without_a_source_is_refused() -> None:
     """An API with no weather source says so, rather than inventing a wind."""
     with pytest.raises(ConditionsError, match="no weather source"):
-        _sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
+        sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
 
 
 class _SpentQuota(RecordedSource):
