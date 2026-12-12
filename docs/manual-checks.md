@@ -25,20 +25,21 @@ follows such a line to another ticket and never searches for the text. The tests
 to a section that exists, and hold every step to the page: nothing sends a reader elsewhere.
 
 To turn a section into the checklist a test ticket carries, print it through `./dev checks <section>`
-(`./dev checks --list` names the sections). Every criterion comes back with `✅ / ❌` after it: keep
-the one that matches, delete the other, and file a ticket for a failure. The page itself stays unmarked,
+(`./dev checks --list` names the sections). Every criterion comes back with `✅ / ❌ / ⚠️` after it: keep
+the one that matches, delete the others, and file a ticket for a failure. The page itself stays unmarked,
 and the print opens with the block below, so the ticket starts with the setup it needs.
 
 ## Every test plan starts here
 
 `./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy
-it whole, then paste the steps under it. It carries no `✅ / ❌`, because it is not a result to report.
+it whole, then paste the steps under it. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report.
 A fail here is a test setup problem: fix it, then start again.
 
 **How a section reads.** Every section of the current round, from SCRUM-928 down, names its **Start**
 — the screen and the state the first step needs — then numbers its steps, and ends each one with a
-marker. Write `✅` when the step holds and `❌` when it does not, and report a `❌` with the section,
-the step number and a screenshot. A section whose screen changed says which ticket replaced it. The
+marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
+needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open
+a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
 sections above SCRUM-928 keep the wording of the round that added them.
 
 ```sh

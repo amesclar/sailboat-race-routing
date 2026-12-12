@@ -28,17 +28,20 @@ class TheChecklist(unittest.TestCase):
         return manual_checks.checklist(list(lines))
 
     def test_a_one_line_criterion_is_marked(self) -> None:
-        self.assertEqual(self.render("1. **The panel.** It shows.", ""), ["1. **The panel.** It shows. ✅ / ❌", ""])
+        self.assertEqual(
+            self.render("1. **The panel.** It shows.", ""),
+            ["1. **The panel.** It shows. ✅ / ❌ / ⚠️", ""],
+        )
 
     def test_a_wrapped_criterion_is_marked_once_at_its_end(self) -> None:
         rendered = self.render("1. **The copy.** The title with the leg,", "   the times and the tables.")
         self.assertEqual(rendered[0], "1. **The copy.** The title with the leg,")
-        self.assertEqual(rendered[1], "   the times and the tables. ✅ / ❌")
+        self.assertEqual(rendered[1], "   the times and the tables. ✅ / ❌ / ⚠️")
 
     def test_a_lead_in_to_nested_criteria_is_left_alone(self) -> None:
         rendered = self.render("1. **Click a marker.** Expect:", "   - **edit, then Cancel**: nothing changes")
         self.assertEqual(rendered[0], "1. **Click a marker.** Expect:")
-        self.assertEqual(rendered[1], "   - **edit, then Cancel**: nothing changes ✅ / ❌")
+        self.assertEqual(rendered[1], "   - **edit, then Cancel**: nothing changes ✅ / ❌ / ⚠️")
 
     def test_a_wrapped_lead_in_is_left_alone(self) -> None:
         rendered = self.render(
@@ -46,15 +49,18 @@ class TheChecklist(unittest.TestCase):
             "   - **Use the stored course** — the marks stay",
         )
         self.assertEqual(rendered[0], "2. **Import it again.** Expect the question, and then:")
-        self.assertEqual(rendered[1], "   - **Use the stored course** — the marks stay ✅ / ❌")
+        self.assertEqual(rendered[1], "   - **Use the stored course** — the marks stay ✅ / ❌ / ⚠️")
 
     def test_a_fenced_code_block_is_not_marked(self) -> None:
         rendered = self.render("1. **Start clean.**", "   ```sh", "   git switch develop", "   ```", "")
         self.assertEqual(rendered[1:4], ["   ```sh", "   git switch develop", "   ```"])
-        self.assertEqual(rendered[0], "1. **Start clean.** ✅ / ❌")
+        self.assertEqual(rendered[0], "1. **Start clean.** ✅ / ❌ / ⚠️")
 
     def test_a_marker_already_there_is_not_doubled(self) -> None:
         self.assertEqual(self.render("- it passed ✅"), ["- it passed ✅"])
+
+    def test_a_warning_already_there_is_not_doubled(self) -> None:
+        self.assertEqual(self.render("- it held, with a caveat ⚠️"), ["- it held, with a caveat ⚠️"])
 
     def test_prose_between_items_is_not_marked(self) -> None:
         rendered = self.render("1. **One.** Done.", "", "What the eyes settle here is the placement.")
@@ -62,7 +68,7 @@ class TheChecklist(unittest.TestCase):
 
     def test_a_lead_in_before_a_code_block_is_marked(self) -> None:
         rendered = self.render("3. **Restart it:**", "", "   ```sh", "   docker compose restart web-dev", "   ```")
-        self.assertEqual(rendered[0], "3. **Restart it:** ✅ / ❌")
+        self.assertEqual(rendered[0], "3. **Restart it:** ✅ / ❌ / ⚠️")
 
 
 class TheSections(unittest.TestCase):
@@ -124,7 +130,7 @@ class TheStartBlock(unittest.TestCase):
         text = self.printed(self.page(self.PAGE), ["SCRUM-830"])
         block, steps = text.split("## SCRUM-830")
         self.assertNotIn("✅", block)
-        self.assertIn("1. **Print it.** ✅ / ❌", steps)
+        self.assertIn("1. **Print it.** ✅ / ❌ / ⚠️", steps)
 
     def test_the_start_block_asked_for_alone_prints_once(self) -> None:
         text = self.printed(self.page(self.PAGE), ["every test plan"])
@@ -185,7 +191,7 @@ class TheCommand(unittest.TestCase):
         text = output.getvalue()
         self.assertTrue(text.startswith("## Every test plan starts here"))
         self.assertIn("## SCRUM-830 — the printed plan", text)
-        self.assertIn("✅ / ❌", text)
+        self.assertIn("✅ / ❌ / ⚠️", text)
 
     def test_the_real_page_marks_no_code_line(self) -> None:
         section = manual_checks.select(manual_checks.sections(PAGE.read_text(encoding="utf-8")), [
@@ -202,7 +208,7 @@ class TheCommand(unittest.TestCase):
             "SCRUM-738"
         ])[0]
         rendered = "\n".join(manual_checks.checklist(section.body))
-        self.assertGreaterEqual(rendered.count("✅ / ❌"), 5)
+        self.assertGreaterEqual(rendered.count("✅ / ❌ / ⚠️"), 5)
 
     def test_no_arguments_prints_the_usage(self) -> None:
         error = io.StringIO()

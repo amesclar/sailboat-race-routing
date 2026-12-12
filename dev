@@ -6,7 +6,7 @@
 #   ./dev up       the API and Vite in containers, source mounted, no rebuild per edit
 #   ./dev watch    the same, syncing edits into the running containers
 #   ./dev verify   every gate CI runs, with the same command strings
-#   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ already filled in
+#   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
@@ -100,7 +100,7 @@ usage: ./dev <command>
            up asks Open-Meteo for the weather; up --recorded reads the committed weekend instead
   watch    the same, syncing edits into the running containers (compose 2.22+)
   verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
-  checks   print a docs/manual-checks.md section with ✅ / ❌ after every criterion
+  checks   print a docs/manual-checks.md section with ✅ / ❌ / ⚠️ after every criterion
            (./dev checks --list names the sections)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
