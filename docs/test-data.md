@@ -1,0 +1,63 @@
+# Test data
+
+The files a manual round or an automated test loads into a stack, in one folder, with one command
+that lists them, checks them and loads them (SCRUM-1073).
+
+## What a set is
+
+A set is one thing a test needs: the conditions for a weekend, a course, a plan, a boat. Each set is
+a file or a folder in the repository, plus one entry in `fixtures/data/manifest.json`:
+
+```json
+{
+ "id": "san-juan-conditions-2026-11-07",
+ "kind": "conditions",
+ "water": "San Juan Islands",
+ "day": "2026-11-07",
+ "files": ["fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json"],
+ "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+ "tickets": ["SCRUM-1074"],
+ "proves": "The stack answers the weekend with no network, over water that has a depth chart."
+}
+```
+
+`kind` is one of `conditions`, `course`, `plan`, `boat` or `document`. `tickets` names the ticket
+that added the set, and `proves` says what a tester sees if the set is right.
+
+## The command
+
+```
+./dev data list              # every set, its kind and its ticket
+./dev data check             # fail if a listed file is missing, or a data file is unlisted
+./dev data paths <id>        # the files a set is made of
+./dev data load <id>         # load it into the running stack, or stop if it is already there
+```
+
+`load` stops when the set is already on the stack. A plan is looked up by its name on the leg it
+names, and a second run exits non-zero without posting anything, so a reload cannot overwrite a plan
+a tester was reading. `check` runs in `./dev verify`: a missing file fails the gates, and a file in
+the folder that the manifest does not name fails them too.
+
+A course is the one kind that is not posted. The page parses a GPX in the browser and the file never
+leaves it, so `load` prints the path to choose in **Import a GPX course**.
+
+## What exists today
+
+| Set | What it holds | Ticket |
+| --- | --- | --- |
+| `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
+
+The recordings live in `fixtures/weather/`, and their own manifest stays there because
+`RecordedSource` reads it. The depth charts live in `apps/api/app/data/depth/`.
+
+## Adding a case
+
+1. Put the file in `fixtures/data/<kind>/`.
+2. Add one entry to the manifest, with its id, files, tickets and `proves` line.
+3. Run `./dev data check`.
+4. Name the set in the step that needs it in [manual-checks.md](manual-checks.md).
+5. Attach a copy to the ticket when a tester has to download it from the tracker. The copy in this
+   repository is the live one; the attachment is a snapshot, and the step says which set it is.
+
+Every new test case adds its data beside it. A case that needs state built by hand is the one that
+goes wrong in a round.
