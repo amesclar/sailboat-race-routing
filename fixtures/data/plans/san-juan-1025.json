@@ -1,5 +1,5 @@
 {
- "comment": "The plan SCRUM-1025's step needs: a course whose schedule changes sail at a mark (SCRUM-1075). Loaded with ./dev data load san-juan-1025-plan. The conditions are typed, so the plan is the same with or without the network.",
+ "comment": "The plan SCRUM-1025's step needs: a course whose schedule changes sail at a mark (SCRUM-1075). Loaded with ./dev data load san-juan-1025-plan. The request asks for the routed plan (SCRUM-1080), so its legs carry the line the router solved and the chart draws it instead of the chords. The conditions are typed, so the plan is the same with or without the network.",
  "name": "San Juan offshore — a sail change at a mark",
  "event": {
   "name": "Test data — San Juan, 7 November 2026",
@@ -21,30 +21,30 @@
   "source_quote": "fixtures/data/courses/san-juan-offshore.gpx",
   "marks": [
    {
-    "name": "Start — off Cattle Point",
-    "latitude": 48.46,
-    "longitude": -123.05,
+    "name": "Start — off South Beach",
+    "latitude": 48.455,
+    "longitude": -123.06,
     "rounding": "none",
     "position": 0
    },
    {
     "name": "South — off Salmon Bank",
-    "latitude": 48.38,
-    "longitude": -123.05,
+    "latitude": 48.435,
+    "longitude": -123.04,
     "rounding": "none",
     "position": 1
    },
    {
-    "name": "West — Haro Strait",
-    "latitude": 48.38,
-    "longitude": -123.2,
+    "name": "East — San Juan Channel",
+    "latitude": 48.445,
+    "longitude": -122.94,
     "rounding": "none",
     "position": 2
    },
    {
-    "name": "Finish — off Lime Kiln",
-    "latitude": 48.52,
-    "longitude": -123.17,
+    "name": "Finish — San Juan Channel north",
+    "latitude": 48.48,
+    "longitude": -122.975,
     "rounding": "none",
     "position": 3
    }
@@ -60,6 +60,6 @@
   },
   "step_seconds": 5,
   "change_margin": 0.02,
-  "route": false
+  "route": true
  }
 }

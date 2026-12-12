@@ -102,6 +102,7 @@ from app.route_geometry import (
     _path_nm,
     _twa,
     shortest_step_seconds,
+    step_for_speed,
 )
 
 __all__ = [
@@ -146,4 +147,5 @@ __all__ = [
     "route_course",
     "route_plan",
     "shortest_step_seconds",
+    "step_for_speed",
 ]

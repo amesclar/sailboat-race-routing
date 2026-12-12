@@ -27,6 +27,7 @@ from app.routing import (
     route_course,
     route_plan,
     shortest_step_seconds,
+    step_for_speed,
 )
 from app.weather import CurrentSample, WindSample, conditions_series
 
@@ -122,6 +123,38 @@ def test_a_polar_with_no_speed_cannot_be_stepped() -> None:
     still = PolarTable.from_points((twa, tws, 0.0) for twa in (45.0, 180.0) for tws in (5.0, 20.0))
     with pytest.raises(ValueError, match="no speed above 0 kn"):
         shortest_step_seconds(still)
+
+
+# A table that makes 10 kn on a reach and 4 kn on a run. Its fastest cell is 36 s, and the leg
+# below is sailed at 4 kn, which needs 90 s (SCRUM-1080).
+SLOW_RUN = PolarTable.from_points(
+    [(45.0, 20.0, 10.0), (90.0, 20.0, 10.0), (135.0, 20.0, 6.0), (180.0, 20.0, 4.0)]
+)
+SLOW_START = ("Start", 48.0, -122.0)
+SLOW_FINISH = ("Finish", 47.95, -122.0)
+
+
+def test_a_step_is_sized_by_the_speed_the_leg_is_sailed_at() -> None:
+    """The polar's fastest cell is the floor; the leg's own speed is what the step answers."""
+    assert step_for_speed(4.0) == 90.0
+    assert step_for_speed(5.811) == 62.0
+    with pytest.raises(ValueError, match="cannot plan a step"):
+        step_for_speed(0.0)
+
+
+def test_a_leg_slower_than_the_polars_fastest_cell_still_routes() -> None:
+    """At 36 s every arrival lands in a claimed cell, so the frontier ends on its second step.
+
+    The leg is sailed at 4 kn and needs a 90 s step for one 0.1 NM cell. A step sized by the polar's
+    fastest cell cannot move the search at all (SCRUM-1080).
+    """
+    assert shortest_step_seconds(SLOW_RUN) == 36.0
+    plan = route_plan(
+        [SLOW_START, SLOW_FINISH], SLOW_RUN, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    )
+    assert len(plan.legs) == 1
+    assert len(plan.legs[0].points) > 2
+    assert plan.legs[0].distance_nm > 3.0
 
 
 def test_a_step_that_cannot_leave_a_cell_is_refused_by_name() -> None:

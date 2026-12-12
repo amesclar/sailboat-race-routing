@@ -46,9 +46,8 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | Set | What it holds | Ticket |
 | --- | --- | --- |
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
-| `san-juan-offshore` | A GPX course of four marks in open water south and west of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every chord stays in water, so the route check names no land, and the legs run south, west and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025 |
-
-| `san-juan-1025-plan` | A saved plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes** | SCRUM-1075, SCRUM-1025 |
+| `san-juan-offshore` | A GPX course of four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and shoal, so the route check names nothing blocking and the plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025, SCRUM-1080 |
+| `san-juan-1025-plan` | A saved routed plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes**, and each leg carries the line the router solved | SCRUM-1075, SCRUM-1025, SCRUM-1080 |
 
 | `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
 | `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |

@@ -1841,6 +1841,28 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 The eyes settle the note's wording and where it sits; the names, the folding and the suggestion are
 covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
+## SCRUM-1080 — the plan on the box goes round the water
+
+**Start:** the run page on 5173, on the 7 November 2026 weekend, with the offshore course on the
+chart (`./dev data load san-juan-1025-plan`, then open it under **Saved plans**), a J/120 and a
+plan. The quickest way to see both plans is the set's own plan: it is loaded routed.
+
+1. **The box changes the plan.** Plan the course with **Route along the water** off: the chart draws
+the chords between the marks, and the schedule's legs carry no line of their own. ✅ / ❌
+2. **The box makes a plan.** Tick the box and press **Plan the route** again: a plan comes back with
+   no error over it, and the line on the chart is the one the router solved, not the chords. ✅ / ❌
+3. **The line stays in water.** Zoom in on each leg: the line crosses no land and no charted shoal,
+   and the depth notice names no gap under it. ✅ / ❌
+4. **A leg upwind shows its tacks.** Look at the second leg of the set's plan: it lies almost head
+   to wind, so the line turns back on itself several times instead of running straight, and each
+   turn is a tack. ✅ / ❌
+5. **The loaded plan is the routed one.** Open the set's plan under **Saved plans**: the chart draws
+   its solved line, the schedule has three legs, and the sail changes at two marks. ✅ / ❌
+
+Every step is a plan with a different body, so the eyes settle the line and the water, and the body
+is something the tests decide: `apps/api/tests/test_routing.py` holds the step a slow leg gets, and
+`apps/api/tests/test_routing_api.py` holds the same for a plan posted at the route switch.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

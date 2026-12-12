@@ -37,6 +37,16 @@ Measured on the fixtures: a 20 NM leg solves in about five seconds on the free V
 budget the tests hold, and the cell keeps the frontier at one node per place rather than filling the
 disc.
 
+**The step is sized by the leg, not by the polar's best heading** (SCRUM-1080). `route_course` takes
+the caller's step and the polar's fastest cell as the floor, then lifts it to the whole seconds one
+0.1 NM cell needs at the speed the leg is sailed at, with that leg's sail factor applied
+(`step_for_speed`). The cell is why: an arrival in a cell the frontier already claimed is dropped, so
+a step that covers less than a cell at the leg's own speed drops every candidate it makes. A J/120
+needs 34 s for a cell at its 10.75 kn best angle and 62 s at the 5.81 kn a light-air leg gives; with
+the 34 s step the frontier ended on the second step of a four-mile leg, and the refusal named a
+600-step horizon the search never used. A leg whose speed is unknown or zero keeps the floor, and
+`route` still refuses a step no heading can move.
+
 ## The leg-by-leg schedule (SCRUM-644)
 
 `route_course` walks the marks in order, one leg per pair, each solved by the same expansion from the

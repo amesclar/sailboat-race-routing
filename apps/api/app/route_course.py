@@ -37,6 +37,7 @@ from app.route_geometry import (
     RoutePoint,
     VectorField,
     _twa,
+    step_for_speed,
 )
 
 
@@ -120,6 +121,9 @@ def route_course(
     `land` and `depth` are handed to every leg unchanged, so one grid of each checks the whole
     course and the schedule cannot be part checked against one source and part against another.
 
+    `step_seconds` is a floor: each leg is stepped at the speed it is sailed at, because a step
+    shorter than a grid cell at that speed cannot move the search at all (SCRUM-1080).
+
     `rounding` is the side the course gives for each mark, in the marks' order, or `None` where it
     gives none. A mark between two others with `port` or `starboard` is not crossed: both legs that
     meet it end `ROUNDING_GAP_NM` away, on that side, so the trace passes it the way the course asks
@@ -161,16 +165,23 @@ def route_course(
             rules, twa, reading.wind_knots, in_force, change_margin, index, inventory=inventory
         )
         start_speed, outside = polar.speed(twa, reading.wind_knots)
+        # The step has to cross a grid cell at the speed this leg is sailed at, not at the speed
+        # of the polar's fastest cell: the sail's factor is part of that speed, and a light-air
+        # leg stepped at a fast leg's rate cannot move the frontier at all (SCRUM-1080).
+        sailed_knots = start_speed * in_force.factor
+        leg_step = (
+            max(step_seconds, step_for_speed(sailed_knots)) if sailed_knots > 0 else step_seconds
+        )
         # The horizon follows the leg rather than a fixed count of steps: a 12 NM beat in a
         # light breeze is hours, and a plan refused because its horizon was shorter than the
         # leg is a refusal a crew cannot act on. Three times the leg at the sail's own speed,
         # floored by whatever the caller asked for, is what is searched.
         reach = distance_nm((from_lat, from_lon), (to_lat, to_lon))
-        expected_seconds = reach / max(start_speed * in_force.factor, 1.0) * 3600.0
+        expected_seconds = reach / max(sailed_knots, 1.0) * 3600.0
         # The default is a horizon and an explicit count is a limit: a caller that passed its
         # own number meant it, and a caller that left the default asked for enough steps to sail
         # the leg it handed over.
-        derived = max(DEFAULT_MAX_STEPS, int(3.0 * expected_seconds / step_seconds) + 60)
+        derived = max(DEFAULT_MAX_STEPS, int(3.0 * expected_seconds / leg_step) + 60)
         horizon = derived if max_steps == DEFAULT_MAX_STEPS else max_steps
         result = route(
             points[index - 1],
@@ -178,7 +189,7 @@ def route_course(
             polar,
             field,
             starts_at=cursor,
-            step_seconds=step_seconds,
+            step_seconds=leg_step,
             heading_step_deg=heading_step_deg,
             max_turn_deg=max_turn_deg,
             cell_nm=cell_nm,

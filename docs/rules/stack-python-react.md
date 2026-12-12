@@ -203,7 +203,9 @@ Three promises, not details:
   first position to arrive, compared on arrival time rather than distance still to go, which keeps the
   frontier a wavefront instead of a filled disc; a 48 h horizon, the step horizon and the candidate
   budget are refused with their limit named, and a 20 NM leg solves in the measured seconds the
-  tests hold.
+  tests hold. The step itself is sized by the speed the leg is sailed at, never by the polar's
+  fastest cell alone (SCRUM-1080): a step under one cell at that speed drops every candidate it
+  makes, so `route_course` lifts each leg's step with `step_for_speed`.
 - **The field is held over the course, except the current.** `HeldField` is one reading everywhere;
   `SeriesField` samples a fetched forecast in time but not in place; `PlaceField` samples the current
   by place as well, blending the CO-OPS prediction stations within 20 nm of each point at the bin

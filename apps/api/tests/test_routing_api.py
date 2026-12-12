@@ -483,6 +483,54 @@ def test_a_routed_plan_steps_far_enough_to_leave_a_grid_cell(client: TestClient)
     assert len(response.json()["legs"][0]["points"]) > 2
 
 
+def test_a_routed_plan_on_a_slow_leg_carries_its_line(client: TestClient) -> None:
+    """A leg sailed below the polar's fastest cell needs a longer step, not a 422 (SCRUM-1080).
+
+    Stepped at the polar's fastest cell, every arrival lands in a cell the frontier already claimed,
+    so the search ends with nothing to expand.
+    """
+    leg_id = _leg(client)
+    boat = _boat(client)
+    slow = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets",
+        json={
+            "name": "Light-air table",
+            "source": "invented for this test, not a measurement",
+            "confidence": "generic",
+            "points": [
+                {"twa_deg": 45.0, "tws_knots": 20.0, "speed_knots": 10.0},
+                {"twa_deg": 90.0, "tws_knots": 20.0, "speed_knots": 10.0},
+                {"twa_deg": 180.0, "tws_knots": 20.0, "speed_knots": 4.0},
+            ],
+        },
+    )
+    assert slow.status_code == 201, slow.text
+    course = _course(
+        client,
+        leg_id,
+        marks=[
+            {"name": "Start", "latitude": 47.6, "longitude": -122.45, "position": 0},
+            {"name": "Finish", "latitude": 47.55, "longitude": -122.45, "position": 1},
+        ],
+    )
+    body = _payload(
+        course_id=course["id"],
+        boat_id=boat["id"],
+        polars_id=slow.json()["id"],
+        route=True,
+        conditions={
+            "wind_from_deg": 0.0,
+            "wind_knots": 20.0,
+            "current_set_deg": 90.0,
+            "current_drift_knots": 0.0,
+        },
+    )
+    body.pop("step_seconds", None)
+    response = client.post(f"/v1/legs/{leg_id}/plans", json=body)
+    assert response.status_code == 200, response.text
+    assert len(response.json()["legs"][0]["points"]) > 2
+
+
 def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     """The page draws the route, so the plan hands it the points (SCRUM-921)."""
     leg_id, boat, polars, course = _setup(client)

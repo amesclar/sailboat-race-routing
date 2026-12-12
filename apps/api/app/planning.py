@@ -247,6 +247,9 @@ def plan_for(
             # plan take this one unchanged, with the line the router found in each leg's points.
             # The walk's 5 s step is finer than the router's grid, and a step that short cannot
             # leave a cell, so the route gets the shortest step its grid can record (SCRUM-925).
+            # That is a floor only: `route_course` lifts each leg's step to the speed that leg is
+            # sailed at, because a slow leg stepped at the polar's fastest-cell rate cannot move
+            # the search at all (SCRUM-1080).
             step = max(payload.step_seconds, shortest_step_seconds(table))
             plan = route_plan(
                 marks,
