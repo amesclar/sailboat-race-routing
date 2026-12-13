@@ -29,22 +29,22 @@
    },
    {
     "name": "South — off Salmon Bank",
-    "latitude": 48.435,
+    "latitude": 48.42,
     "longitude": -123.04,
     "rounding": "none",
     "position": 1
    },
    {
-    "name": "East — San Juan Channel",
-    "latitude": 48.445,
-    "longitude": -122.94,
+    "name": "East — east of Salmon Bank",
+    "latitude": 48.42,
+    "longitude": -122.95,
     "rounding": "none",
     "position": 2
    },
    {
     "name": "Finish — San Juan Channel north",
     "latitude": 48.48,
-    "longitude": -122.975,
+    "longitude": -122.955,
     "rounding": "none",
     "position": 3
    }
