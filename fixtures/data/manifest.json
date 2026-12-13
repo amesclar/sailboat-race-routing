@@ -23,7 +23,9 @@
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "CONDITIONS_RECORDINGS=fixtures/weather ./dev up",
-   "tickets": ["SCRUM-1074"],
+   "tickets": [
+    "SCRUM-1074"
+   ],
    "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
   },
   {
@@ -32,10 +34,17 @@
    "label": "Imported from san-juan-offshore.gpx",
    "water": "San Juan Islands",
    "day": "2026-11-07",
-   "files": ["fixtures/data/courses/san-juan-offshore.gpx"],
+   "files": [
+    "fixtures/data/courses/san-juan-offshore.gpx"
+   ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-offshore.gpx",
-   "tickets": ["SCRUM-1074", "SCRUM-1025", "SCRUM-1080", "SCRUM-1085"],
+   "tickets": [
+    "SCRUM-1074",
+    "SCRUM-1025",
+    "SCRUM-1080",
+    "SCRUM-1085"
+   ],
    "proves": "Four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's 2.13 m draft needs, which apps/api/tests/test_course_fixtures.py holds against the two grids, so the route check names nothing blocking and a plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks."
   },
   {
@@ -45,9 +54,17 @@
    "water": "San Juan Islands",
    "day": "2026-11-07",
    "file": "fixtures/data/plans/san-juan-1025.json",
-   "files": ["fixtures/data/plans/san-juan-1025.json", "fixtures/data/courses/san-juan-offshore.gpx"],
+   "files": [
+    "fixtures/data/plans/san-juan-1025.json",
+    "fixtures/data/courses/san-juan-offshore.gpx"
+   ],
    "load": "./dev data load san-juan-1025-plan",
-   "tickets": ["SCRUM-1075", "SCRUM-1025", "SCRUM-1080", "SCRUM-1085"],
+   "tickets": [
+    "SCRUM-1075",
+    "SCRUM-1025",
+    "SCRUM-1080",
+    "SCRUM-1085"
+   ],
    "proves": "A saved routed plan on the four-mark offshore course, with a typed wind and current, so the schedule changes sail at two marks and every leg carries the line the router solved. The load makes the course and the plan, and stops if the plan is already saved."
   },
   {
@@ -55,8 +72,13 @@
    "kind": "course",
    "label": "Imported from small-clean-course.gpx",
    "water": "Whidbey Island, north end",
-   "files": ["apps/web/src/fixtures/gpx/small-clean-course.gpx"],
-   "tickets": ["SCRUM-1076", "SCRUM-926"],
+   "files": [
+    "apps/web/src/fixtures/gpx/small-clean-course.gpx"
+   ],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-926"
+   ],
    "proves": "Five marks over 3.4 nm with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs, so the route check passes and the chart draws without a finding."
   },
   {
@@ -64,8 +86,14 @@
    "kind": "course",
    "label": "Imported from round-whidbey-2026-navionics-rte.gpx",
    "water": "Whidbey Island, north end",
-   "files": ["apps/web/src/fixtures/gpx/round-whidbey-2026-navionics-rte.gpx"],
-   "tickets": ["SCRUM-745", "SCRUM-1022", "SCRUM-830"],
+   "files": [
+    "apps/web/src/fixtures/gpx/round-whidbey-2026-navionics-rte.gpx"
+   ],
+   "tickets": [
+    "SCRUM-745",
+    "SCRUM-1022",
+    "SCRUM-830"
+   ],
    "proves": "Twenty marks, more than one view holds, so the import that asks about an already-stored course, the mark modal's Delete and Move, and the printed plan's marks table have a full course to run on (SCRUM-1089)."
   },
   {
@@ -73,8 +101,13 @@
    "kind": "course",
    "label": "Imported from small-land-crossing-course.gpx",
    "water": "Whidbey Island, north end",
-   "files": ["apps/web/src/fixtures/gpx/small-land-crossing-course.gpx"],
-   "tickets": ["SCRUM-1076", "SCRUM-926"],
+   "files": [
+    "apps/web/src/fixtures/gpx/small-land-crossing-course.gpx"
+   ],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-926"
+   ],
    "proves": "Five marks over 4.3 nm with the leg from West mark to East mark drawn across an island, so the route check names land on one leg and the router has to go round."
   },
   {
@@ -82,9 +115,15 @@
    "kind": "course",
    "label": "Imported from small-rounding-course.gpx",
    "water": "San Francisco Bay",
-   "files": ["apps/web/src/fixtures/gpx/small-rounding-course.gpx"],
+   "files": [
+    "apps/web/src/fixtures/gpx/small-rounding-course.gpx"
+   ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-sf-bay-depth.geojson",
-   "tickets": ["SCRUM-1076", "SCRUM-916", "SCRUM-1030"],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-916",
+    "SCRUM-1030"
+   ],
    "proves": "Six marks over 4.79 nm with the second leg drawn straight across Alcatraz and a charted shoal, so the straight chords and the routed line can be compared in one sitting."
   },
   {
@@ -93,28 +132,124 @@
    "label": "Imported from 2026-RTC-NOR-SI-course-day1.gpx",
    "water": "San Juan Islands",
    "day": "2026-11-07",
-   "files": ["apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx"],
+   "files": [
+    "apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx"
+   ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "tickets": ["SCRUM-1076", "SCRUM-1030"],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-1030"
+   ],
    "proves": "Twelve marks whose notes name a rounding side for nine of them, so the rounding column and the review line have something with both sides on one course."
   },
   {
    "id": "polar-sample",
    "kind": "boat",
    "label": "polar-sample.csv",
-   "files": ["apps/api/app/data/polar/polar-sample.csv"],
+   "files": [
+    "apps/api/app/data/polar/polar-sample.csv"
+   ],
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample.csv",
-   "tickets": ["SCRUM-1076", "SCRUM-1043"],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-1043"
+   ],
    "proves": "A table in the shape the importer reads, so a section about polar import and provenance needs no hand-written CSV."
   },
   {
    "id": "polar-sample-broken",
    "kind": "boat",
    "label": "polar-sample-broken.csv",
-   "files": ["apps/api/app/data/polar/polar-sample-broken.csv"],
+   "files": [
+    "apps/api/app/data/polar/polar-sample-broken.csv"
+   ],
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample-broken.csv",
-   "tickets": ["SCRUM-1076", "SCRUM-1043"],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-1043"
+   ],
    "proves": "A table the importer must refuse, with the reason it gives, so a refusal is a step and not a guess."
+  },
+  {
+   "id": "san-juan-6-marks",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/san-juan-6-marks.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
+   "tickets": [
+    "SCRUM-1074",
+    "SCRUM-1025"
+   ],
+   "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark.",
+   "label": "Imported from san-juan-6-marks.gpx"
+  },
+  {
+   "id": "rtc-2026-day-1-long",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-1-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-long.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Saturday full course: 12 marks in the SI's order, nine of them starboard roundings, the Iceberg Point line marked as a time to log and not a side to round, and the finish off Mosquito Pass. The SI scores it at 31.4 nm; its straight chords are 35.3 nm.",
+   "label": "Imported from day-1-long.gpx"
+  },
+  {
+   "id": "rtc-2026-day-1-short",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-1-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm.",
+   "label": "Imported from day-1-short.gpx"
+  },
+  {
+   "id": "rtc-2026-day-2-long",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-08",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-2-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-long.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Sunday full course: 14 marks in the SI's order, eleven of them starboard roundings, the Patos Lighthouse line marked as a time to log, and the finish at the Lydia Shoal buoy. The SI scores it at 34.3 nm; its straight chords are 39.2 nm.",
+   "label": "Imported from day-2-long.gpx"
+  },
+  {
+   "id": "rtc-2026-day-2-short",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-08",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-2-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm.",
+   "label": "Imported from day-2-short.gpx"
   }
  ]
 }

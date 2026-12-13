@@ -2661,6 +2661,20 @@ covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 5. **The sheet draws the same course.** Print the plan: the picture carries the course, and no mark
    sits on land.
 
+## SCRUM-1078 — the four Round the County courses
+
+**Start:** the run page on 5173 on `./dev up --recorded`, **Plan Setup** open, with a J/120 and the recorded weekend served.
+
+**Data:** `Imported from day-1-long.gpx`: `./dev data load rtc-2026-day-1-long`.
+
+1. **The Saturday course, full.** The command prints the file's path; **Import a GPX course** takes it and the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
+2. **The Saturday course, short.** Import `day-1-short.gpx`: nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
+3. **The Sunday pair.** Import `day-2-long.gpx`: 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy. Import `day-2-short.gpx`: seven marks, five of them starboard, finishing on the Patos Lighthouse line.
+4. **A plan runs on the weekend.** Plan each course with a start on 7 November 2026: the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
+5. **The sides read on the chart.** At chart size each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
+
+The eyes settle the letters, the finish lines and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
