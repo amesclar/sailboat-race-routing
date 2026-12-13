@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from app.depth_mask import DepthGrid
 from app.evaluate import (
+    CHANGE_MARGIN,
+    SailRule,
     bearing_deg,
+    choose_sail,
     round_to_second,
 )
 from app.geo import distance_nm
@@ -63,6 +67,11 @@ def route(
     depth: DepthGrid | None = None,
     course_kind: str = "verified",
     conditions_note: str | None = None,
+    rules: Sequence[SailRule] | None = None,
+    in_force: SailRule | None = None,
+    change_margin: float = CHANGE_MARGIN,
+    inventory: Sequence[str] | None = None,
+    leg: int = 1,
 ) -> Route:
     """Expand a frontier from `start` until it reaches `finish`, and return the path it came by.
 
@@ -70,8 +79,20 @@ def route(
     returns a route it could not sail is worse than one that stops: the crew cannot tell the two
     apart from the output.
 
-    `sail_factor` scales the polar by the sail the leg is sailed with: `route_course` chooses one
-    sail per leg and passes its factor here, so the line found is the line that sail gives.
+    `sail_factor` scales the polar by one sail held over the search: a caller with no table passes
+    the factor it wants, and the line found is the line that sail gives.
+
+    `rules` makes the search choose a sail at every step, not once a leg (SCRUM-1082). A step is
+    priced with the sail its own reading and course call for, keeping the sail in force unless
+    another beats it by `change_margin`: a boat carried into water where the wind pays can fly the
+    kite inside a leg, and one that is headed can drop it again. `in_force` is the sail the leg
+    starts with, `inventory` the sails the boat carries, and `leg` is the number the refusal names.
+    The route reports the sails it flew in `sails`, in order of first use, so a plan never claims
+    one sail for a leg that changed.
+
+    The choice is per step rather than per heading on purpose: a step is two minutes, so a boat
+    still changes sail inside a leg as the wind it reads by place changes, and the loop that tries
+    five headings stays as cheap as it is without a table.
 
     `land` is the grid every admitted step is sampled against: a candidate that enters a cell it
     calls land is dropped, counted, and named in the warnings with the grid and the point, so a
@@ -115,6 +136,10 @@ def route(
         raise ValueError(f"max evaluations {max_evaluations} must be at least 1")
     if not math.isfinite(sail_factor) or sail_factor <= 0:
         raise ValueError(f"sail factor {sail_factor!r} must be a positive number")
+    if rules is not None and not rules:
+        raise ValueError("the crossover table is empty; a heading cannot be given a sail")
+    if not math.isfinite(change_margin) or not 0 <= change_margin < 1:
+        raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
 
     start_lat, start_lon = start[1], start[2]
     finish_lat, finish_lon = finish[1], finish[2]
@@ -152,6 +177,7 @@ def route(
             boat_speed_knots=round(opening_speed, 3),
             ground_speed_knots=round(opening_speed, 3),
             outside_range=opening_outside,
+            sail=in_force,
         )
     ]
     frontier: list[int] = [0]
@@ -182,6 +208,21 @@ def route(
             here = nodes[parent]
             towards = bearing_deg((here.latitude, here.longitude), (finish_lat, finish_lon))
             reading = field.at(here.latitude, here.longitude, moment)
+            sail = in_force
+            factor = sail_factor
+            if rules is not None:
+                # One choice a step, from the reading where the boat is and the course it is making
+                # towards the mark, measured against the sail this position was reached with.
+                sail = choose_sail(
+                    rules,
+                    _twa(towards, reading.wind_from_deg),
+                    reading.wind_knots,
+                    here.sail,
+                    change_margin,
+                    leg,
+                    inventory,
+                )
+                factor = sail.factor
             for offset, heading in enumerate(_fan(towards, heading_step_deg, max_turn_deg)):
                 candidates += 1
                 if candidates > max_evaluations:
@@ -190,7 +231,7 @@ def route(
                         "reaching the finish; the candidate cap is the job budget, and a bigger "
                         "one is a different question"
                     )
-                east, north = _ground_vector(heading, polar, reading, sail_factor)
+                east, north = _ground_vector(heading, polar, reading, factor)
                 ground = math.hypot(east, north)
                 if ground < MIN_GROUND_SPEED_KNOTS:
                     refused += 1
@@ -256,6 +297,7 @@ def route(
                                 boat_speed_knots=round(boat, 3),
                                 ground_speed_knots=round(ground, 3),
                                 outside_range=outside,
+                                sail=sail,
                             ),
                         )
                     continue
@@ -273,6 +315,7 @@ def route(
                     boat_speed_knots=round(boat, 3),
                     ground_speed_knots=round(ground, 3),
                     outside_range=outside,
+                    sail=sail,
                 )
                 key = _cell(latitude, longitude, start_lat, start_lon, cell_nm)
                 record = reached.get(key)
@@ -342,6 +385,13 @@ def route(
         cursor = node.parent
     selected.reverse()
 
+    # The sails the line was sailed with, in the order they first appear. Taken from the selected
+    # path rather than from the search, so a candidate that was dropped names nothing.
+    sails: list[str] = []
+    for node in selected:
+        if node.sail is not None and node.sail.sail not in sails:
+            sails.append(node.sail.sail)
+
     points = route_points(selected)
 
     warnings: list[str] = []
@@ -381,6 +431,11 @@ def route(
             f"{dominated} candidate positions were dominated — another position reached their cell "
             "no later, so they were dropped before the next step rather than expanded"
         )
+    if rules is not None and len(sails) > 1:
+        warnings.append(
+            f"the sail was re-chosen at each step with a {change_margin:g} margin, so this leg "
+            f"flew {', '.join(sails)} rather than one sail throughout"
+        )
     if conditions_note:
         warnings.append(conditions_note)
 
@@ -395,4 +450,5 @@ def route(
         candidates=candidates,
         refused=refused,
         warnings=tuple(warnings),
+        sails=tuple(sails),
     )

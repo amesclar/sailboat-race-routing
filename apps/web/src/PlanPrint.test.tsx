@@ -145,6 +145,17 @@ function show({
 }
 
 describe("PlanPrint", () => {
+  it("lays its widest table out inside the page it sets (SCRUM-1048)", () => {
+    show();
+
+    // The marks table is the widest at six columns. It takes the sheet's width and sets no minimum,
+    // so a narrower page wraps rather than pushing a column onto a second sheet.
+    expect(screen.getByTestId("print-marks")).toHaveClass("w-full");
+    for (const table of screen.getAllByRole("table")) {
+      expect(table.className).not.toMatch(/min-w-/);
+    }
+  });
+
   it("carries the planning-only sentence at its foot (SCRUM-1042)", () => {
     show();
 

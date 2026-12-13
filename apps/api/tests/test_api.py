@@ -20,14 +20,33 @@ from pypdf import PdfReader
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app.config import Settings
+from app.evaluate import Conditions
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
-from app.planning import plan_window, sampled_conditions
+from app.planning import (
+    ProbeReadings,
+    _probe_readings,
+    plan_field,
+    plan_window,
+    sampled_conditions,
+)
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
-from app.schemas import PlanIn
-from app.weather import ConditionsError, ConditionsService, Mode, RecordedSource
+from app.routing import HeldField, PlaceField, ProbeField, SeriesField, WindProbe
+from app.schemas import ConditionsIn, PlanIn
+from app.weather import (
+    ConditionsError,
+    ConditionsService,
+    CurrentSample,
+    Mode,
+    PlaceCurrent,
+    Provenance,
+    RecordedSource,
+    Wind,
+    WindSample,
+    conditions_series,
+)
 from tests.support import upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
@@ -1742,6 +1761,104 @@ def test_a_plan_without_conditions_and_without_a_source_is_refused() -> None:
     """An API with no weather source says so, rather than inventing a wind."""
     with pytest.raises(ConditionsError, match="no weather source"):
         sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
+
+
+def test_the_sampled_plan_reads_the_wind_at_its_probes() -> None:
+    """SCRUM-1082: a plan that fetches its own conditions reads the wind around each leg."""
+    service = ConditionsService(RecordedSource(FIXTURES))
+    marks = [("A", 48.5, -122.9), ("B", 48.55, -122.9)]
+
+    series, _, _, places, readings = sampled_conditions(
+        PlanIn(**_plan_body(1, 1, 1)), marks, service
+    )
+
+    assert places is not None
+    assert readings.missing == 0
+    # Five places a leg, and a one-leg course: the first is the mark the report already answered.
+    assert len(readings.probes) == 5
+    assert (readings.probes[0].latitude, readings.probes[0].longitude) == (48.5, -122.9)
+    assert readings.probes[0].samples == series.wind
+
+
+class _Headland(RecordedSource):
+    """The recording, with no wind anywhere east of the fixture's water."""
+
+    def wind(
+        self, model: str, latitude: float, longitude: float, start: date, end: date, mode: Mode
+    ) -> object:
+        if longitude > -121.99:
+            raise ConditionsError("no wind over the headland")
+        return super().wind(model, latitude, longitude, start, end, mode)
+
+
+def test_a_probe_that_cannot_answer_is_counted_and_left_out() -> None:
+    """One land cell must not refuse the course: the probe is dropped, and the count is kept."""
+    at_start = (WindSample(at=datetime(2026, 11, 7, 16, tzinfo=UTC), from_deg=0.0, knots=10.0),)
+    marks = [("A", 48.0, -122.0), ("B", 48.0, -121.95)]
+    service = ConditionsService(
+        _Headland(FIXTURES), clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC)
+    )
+
+    readings = _probe_readings(
+        service,
+        marks,
+        at_start,
+        datetime(2026, 11, 7, 16, tzinfo=UTC),
+        datetime(2026, 11, 7, 19, tzinfo=UTC),
+        None,
+    )
+
+    # The gun's own series answers its probe, so a one-probe field is still a real reading.
+    assert readings.probes[0].samples is at_start
+    assert len(readings.probes) == 1
+    assert readings.missing == 4
+
+
+def _probe_wind(from_deg: float, knots: float) -> Wind:
+    """One probe's answer, with the provenance a real fetch would carry."""
+    return Wind(
+        provenance=Provenance(
+            source="NOAA HRRR",
+            mode="forecast",
+            detail="a test probe",
+            resolution_km=3.0,
+            retrieved_at=datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+        samples=(
+            WindSample(at=datetime(2026, 11, 7, 16, tzinfo=UTC), from_deg=from_deg, knots=knots),
+        ),
+    )
+
+
+def test_a_plan_reads_the_probes_it_fetched_and_holds_what_was_posted() -> None:
+    """The four fields a plan can hand the router, and which one each set of inputs gets."""
+    at = datetime(2026, 11, 7, 16, tzinfo=UTC)
+    series = conditions_series(
+        [WindSample(at=at, from_deg=90.0, knots=8.0)],
+        [CurrentSample(at=at, set_deg=0.0, drift_knots=0.5)],
+    )
+    held = ConditionsIn(
+        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
+    empty = PlaceCurrent(places=(), radius_nm=20.0)
+    readings = ProbeReadings(
+        probes=(
+            WindProbe(latitude=48.5, longitude=-122.9, samples=_probe_wind(90.0, 8.0).samples),
+        ),
+        missing=2,
+    )
+
+    pressed = Conditions(
+        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
+    assert isinstance(plan_field(pressed, None, None, held), HeldField)
+    assert isinstance(plan_field(series, empty, None, held), PlaceField)
+    assert isinstance(plan_field(series, None, None, held), SeriesField)
+
+    probes = plan_field(series, empty, readings, held)
+    assert isinstance(probes, ProbeField)
+    assert probes.missing == 2
+    assert probes.held.wind_knots == 8.0
 
 
 class _SpentQuota(RecordedSource):

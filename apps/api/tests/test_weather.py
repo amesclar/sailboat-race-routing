@@ -984,3 +984,16 @@ def test_a_series_is_ordered_and_refuses_what_cannot_be_walked() -> None:
             (early,),
             (CurrentSample(at=datetime(2026, 11, 7), set_deg=0.0, drift_knots=0.5),),
         )
+
+
+def test_a_probe_reads_the_wind_alone_and_splits_a_window_that_spans_now() -> None:
+    """SCRUM-1082: a probe asks for wind only, over the same hours the report would read."""
+    service = ConditionsService(FakeSource(), clock=lambda: datetime(2026, 11, 7, 12, tzinfo=UTC))
+
+    wind = service.wind_series(48.5, -122.9, START, END)
+
+    assert wind.samples[0].at == datetime(2026, 11, 7, tzinfo=UTC)
+    assert wind.samples[-1].at == datetime(2026, 11, 8, 23, tzinfo=UTC)
+    # The window spans this moment, so its wind is the archive joined to the forecast, exactly as
+    # the report's own wind is: a probe cannot read a different hour than the gun's reading.
+    assert "reconstruction" in wind.provenance.detail
