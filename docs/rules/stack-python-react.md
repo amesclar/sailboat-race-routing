@@ -203,18 +203,27 @@ Three promises, not details:
   first position to arrive, compared on arrival time rather than distance still to go, which keeps the
   frontier a wavefront instead of a filled disc; a 48 h horizon, the step horizon and the candidate
   budget are refused with their limit named, and a 20 NM leg solves in the measured seconds the
-  tests hold.
-- **The field is held over the course, except the current.** `HeldField` is one reading everywhere;
-  `SeriesField` samples a fetched forecast in time but not in place; `PlaceField` samples the current
-  by place as well, blending the CO-OPS prediction stations within 20 nm of each point at the bin
-  nearest the boat's draft (SCRUM-958), and holds the wind, because no gridded wind product is
-  built. Each says which it is, in `field` and in the warnings, and a point no station reaches is
-  named rather than given a vector from somewhere else.
+  tests hold. The step itself is sized by the speed the leg is sailed at, never by the polar's
+  fastest cell alone (SCRUM-1080): a step under one cell at that speed drops every candidate it
+  makes, so `route_course` lifts each leg's step with `step_for_speed`.
+- **The wind is read around the boat, and the current by place.** `ProbeField` reads the wind at the
+  probes around each leg — the start mark, 3 NM ahead, 3 NM at 30° either side and 6 NM dead ahead —
+  and blends the nearest two by distance (SCRUM-1082); `PlaceField` samples the current by place as
+  well, blending the CO-OPS prediction stations within 20 nm of each point at the bin nearest the
+  boat's draft (SCRUM-958). `HeldField` is one reading everywhere and `SeriesField` samples a fetched
+  forecast in time but not in place, which is what a plan with posted conditions still reads. Each
+  says which it is, in `field` and in the warnings, and a probe or a station that does not answer is
+  counted rather than given a vector from somewhere else.
+- **The sail follows the boat's place inside a leg** (SCRUM-1082). The sail for the leg's bearing
+  sets the plan and the sheet, and the search then re-chooses it at every step with the same change
+  penalty, so a boat carried into better air flies the sail that air earns. A step is two minutes, so
+  a leg can change sail several times, and the route reports the sails it flew in order with the
+  leg's warning naming them.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
-to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan per leg
-from the crossover table and its change penalty, the main named with the headsail or kite it flies
-with (SCRUM-867) — and stores the answer as a run whose `pins` carry
+to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan from the
+crossover table and its change penalty that the search re-chooses at each heading, the main named
+with the headsail or kite it flies with (SCRUM-867) — and stores the answer as a run whose `pins` carry
 the grid, the path, the sail of each leg and every warning. The legs carry the plan's `WP01..WPn`
 labels, so a mark is named the same way on the map and in the files. The router does not check
 legality —
@@ -357,9 +366,9 @@ this grid rather than just "land" and why the chart extracts are a second, finer
 
 **Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
 message and the position on the chart it is about, so a screen can mark the place rather than print
-a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_rounding_side`,
-`mark_not_rounded`, `line_not_crossed`, `line_already_passed`, `line_crossed_backwards`,
-`line_without_course`, and the warnings `rounding_not_stated`, `shoals_not_checked` and
+a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `mark_not_rounded`,
+`line_not_crossed`, `line_already_passed`, `line_crossed_backwards`, `line_without_course`, and the
+warnings `rounding_side_mismatch`, `shoals_not_checked` and
 `land_not_checked`. A mark is
 rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
 named side, computed as the sign of the cross product of the nearest segment and the mark.
@@ -440,10 +449,10 @@ down instead of covering it. The level and the two ends are read from the map's 
 a pinch moves the same numbers the buttons do.
 
 **The chart is the landing page.** Both surfaces start closed: the crew lands on the map with its
-wind, current and waves, and chooses from there — **Route planning** opens the modal where a plan is
-set up, **Show panels** opens the results drawer and **Hide panels** closes it again, the button naming
-the state it holds so the way back is visible; the drawer's own × says it hides the schedule and keeps
-the plan (SCRUM-873). Both are `inert` while closed, so a keyboard cannot
+wind, current and waves, and chooses from there — **Plan Setup** opens the modal where a plan is
+set up, and the **Plan Results** glyph opens the results drawer and closes it again, its `aria-expanded`
+saying the state it holds so the way back is visible (SCRUM-1035); the drawer's own × says it hides the
+schedule and keeps the plan (SCRUM-873). Both are `inert` while closed, so a keyboard cannot
 reach a surface nobody can see, and each has its own close control. The two are never open together.
 
 **The top bar mirrors wind-map's** (SCRUM-709): the weather layers are one overlay control, not a
@@ -486,8 +495,8 @@ the chart opens on Puget Sound; **Got it** dismisses it and
 `sailboat-race-routing.crew-location-dismissed` keeps the prompt from coming back. A browser with
 no geolocation API is not asked, and no position is stored or sent.
 The legend under the glyphs is the chart's own key (SCRUM-697), drawn only while the glyphs are. A phone gets one notice instead of the planner: a viewport under 768 px
-(`viewport.ts`) reads "Route planning on phones is not currently supported. Please use a tablet or
-laptop", and no phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
+(`viewport.ts`) reads "This app does not support a phone. Please use a tablet or laptop", and no
+phone layout is built for the page. The chrome is dark. SCRUM-706 landed the redrawn shell: the modal holds the
 setup and the drawer the results, so the drawer is no longer temporary — what it carries is the
 schedule, its warnings and the three exports.
 
@@ -551,7 +560,7 @@ this change (`{units: "imperial"}`) opens as feet and knots through the storage 
 than resetting to metres.
 
 Nothing is open when the page loads: the chart greets the crew, and setting a plan up is a deliberate
-step into the **Route planning** modal (SCRUM-706), opened from the top bar: the course, the boat,
+step into the **Plan Setup** modal (SCRUM-706), opened from the top bar: the course, the boat,
 the polar, and the conditions the plan is posted with. Escape closes the
 topmost dialog — the gear opens over the modal without dismissing it — and the focus goes back to
 the control that opened it. The confirmation gate is unchanged: nothing is routable before a
@@ -580,7 +589,7 @@ every leg at a quarter mile and asks the depth recording whether it covers the p
 uncovered point of a leg becomes a `depth_gap` warning at that place, so the marker sits on the hole
 and the row names the leg. A gap is never blocking: the owner's rule is that the planner says where
 it has no data and plans through it, and the crew decides whether to move a waypoint. The panel
-prints the gaps as one live region — `Route planning had insufficient data in WP03 along the course.`
+prints the gaps as one live region — `The plan had insufficient data in WP03 along the course.`
 — and names the sources the page itself knows are missing for the tested hour (wind and current
 series) under it. The line clears with the course, because the panel goes with it.
 
@@ -781,7 +790,9 @@ and the dialog's stamp come from the same code the other app runs. The badge is 
 (SCRUM-1020): the footer carries the build the page reports and the top bar names the page, so the
 version appears once on screen, and `App.tsx` gives the badge the same build the footer reads. The
 report travels with the page URL, the timezone, the browser and the viewport as `extra` breadcrumbs,
-the ones the copy does not gather itself. Where the endpoint is unconfigured the dialog is not
+the ones the copy does not gather itself; the viewport states the window's size in CSS pixels, its
+pixel ratio and the screen it sat on — `1491x1012 @1.25, screen 1920x1080` — because a display fault
+cannot be reproduced from a size alone (SCRUM-1047). Where the endpoint is unconfigured the dialog is not
 offered: the link opens the copyable block instead, because a form that cannot send is worse than
 none.
 
