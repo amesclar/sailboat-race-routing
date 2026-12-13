@@ -1,0 +1,51 @@
+{
+ "comment": "The pools a manual round runs, in the order they run (SCRUM-1089). The round ticket in Jira holds the same list; this file is what ./dev round reads, because a tester has no Jira while they test. A key is not listed with a section: ./dev round finds the one heading in docs/manual-checks.md that names it, so a missing heading is a problem it names. Run ./dev round after a change.",
+ "rounds": [
+  {
+   "key": "SCRUM-1088",
+   "title": "Manual test round for 0.2.5",
+   "groups": [
+    {
+     "name": "Round 1 - 4 screens",
+     "items": [
+      {"key": "SCRUM-1012", "priority": "Highest", "why": "the shared boat data changed, so every section starts from it"},
+      {"key": "SCRUM-1011", "priority": "High", "why": "the sail list a user sees"},
+      {"key": "SCRUM-1017", "priority": "High", "why": "the rounding letter on a mark"},
+      {"key": "SCRUM-1022", "priority": "High", "why": "the waypoint modal's Delete"},
+      {"key": "SCRUM-1039", "priority": "High", "why": "a fitted course clear of the drawer"}
+     ]
+    },
+    {
+     "name": "Round 2",
+     "items": [
+      {"key": "SCRUM-997", "priority": "Medium"},
+      {"key": "SCRUM-991", "priority": "Medium"},
+      {"key": "SCRUM-999", "priority": "Medium"},
+      {"key": "SCRUM-1016", "priority": "Medium"},
+      {"key": "SCRUM-1004", "priority": "Medium"}
+     ]
+    },
+    {
+     "name": "Round 3",
+     "items": [
+      {"key": "SCRUM-992", "priority": "Medium"},
+      {"key": "SCRUM-996", "priority": "Medium"},
+      {"key": "SCRUM-1018", "priority": "Medium"},
+      {"key": "SCRUM-993", "priority": "Medium"}
+     ]
+    },
+    {
+     "name": "Round 4",
+     "items": [
+      {"key": "SCRUM-1000", "priority": "Medium"},
+      {"key": "SCRUM-1013", "priority": "Medium"},
+      {"key": "SCRUM-1014", "priority": "Medium"},
+      {"key": "SCRUM-1015", "priority": "Medium"},
+      {"key": "SCRUM-1002", "priority": "Medium"},
+      {"key": "SCRUM-1020", "priority": "Medium"}
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -43,13 +43,17 @@ class Set:
         self.raw = raw
         self.id = str(raw.get("id", ""))
         self.kind = str(raw.get("kind", ""))
+        # The words a tester reads to find the set: the row a course makes, the plan's own name, or
+        # the file a boat set brings (SCRUM-1087). The set id is a handle, so the label says where.
+        self.label = str(raw.get("label", ""))
         self.files = [ROOT / str(name) for name in raw.get("files", [])]
         self.tickets = [str(ticket) for ticket in raw.get("tickets", [])]
         self.proves = str(raw.get("proves", ""))
 
     def __str__(self) -> str:
         ticket = ", ".join(self.tickets) or "no ticket"
-        return f"{self.id:34} {self.kind:11} {ticket}"
+        line = f"{self.id:34} {self.kind:11} {ticket}"
+        return f"{line}\n{'':46}look for: {self.label}" if self.label else line
 
 
 def _show(path: Path) -> str:
@@ -58,6 +62,28 @@ def _show(path: Path) -> str:
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
+
+
+def _imported(quote: str) -> str:
+    """A file's provenance in the page's own words: `Imported from <file name>`.
+
+    The page stores that line when a tester imports a GPX (SCRUM-766), and a plan's file names the
+    course by its repository path. One shape for both, so one set reads one way (SCRUM-1087).
+    """
+    if not quote or quote.startswith("Imported from "):
+        return quote
+    return f"Imported from {Path(quote).name}"
+
+
+def _plan_name(entry: Set) -> str | None:
+    """The name the set's plan file loads, or None when the file cannot say."""
+    path = ROOT / str(entry.raw.get("file", ""))
+    if not path.is_file():
+        return None
+    try:
+        return str(json.loads(path.read_text(encoding="utf-8"))["name"])
+    except (KeyError, ValueError):
+        return None
 
 
 def sets() -> list[Set]:
@@ -96,6 +122,21 @@ def check() -> list[str]:
             problems.append(f"{entry.id}: names no file")
         if entry.kind == "plan" and not entry.raw.get("file"):
             problems.append(f"{entry.id}: a plan names the file it loads through 'file'")
+        if not entry.label:
+            problems.append(f"{entry.id}: has no label; a tester needs the words the app shows for it")
+        if entry.kind == "plan" and entry.raw.get("file") and (ROOT / str(entry.raw["file"])).is_file():
+            name = _plan_name(entry)
+            if name is None:
+                problems.append(f"{entry.id}: its plan file names no plan")
+            else:
+                if not name.startswith(entry.id):
+                    problems.append(
+                        f"{entry.id}: the plan is named '{name}', which does not start with the set id"
+                    )
+                if entry.label != name:
+                    problems.append(
+                        f"{entry.id}: the label '{entry.label}' is not the plan's name '{name}'"
+                    )
         for path in entry.files:
             listed.add(path.resolve())
             if not path.exists():
@@ -214,7 +255,10 @@ def load_plan(entry: Set, api: Api) -> str:
             )
     boat = _boat(api, plan["boat"]["type"])
     polar = _polar(api, boat["id"])
-    course = _course(api, leg_id, plan["course"])
+    # The row a tester looks for is the page's own line, not a repository path: the loader writes the
+    # same words the page writes when a GPX is imported (SCRUM-1087).
+    made = dict(plan["course"], source_quote=_imported(str(plan["course"].get("source_quote") or "")) or None)
+    course = _course(api, leg_id, made)
     request = dict(
         plan["request"], course_id=course["id"], boat_id=boat["id"], polar_set_id=polar["id"]
     )
@@ -235,9 +279,10 @@ def load(entry: Set, base: str = API, opener: Opener = urllib.request.urlopen) -
     if entry.kind == "plan":
         return load_plan(entry, Api(base, opener))
     if entry.kind == "course":
+        row = f"; the row then reads '{entry.label}'" if entry.label else ""
         return (
             f"{entry.id}: open the run page, press 'Import a GPX course', and choose "
-            f"{_show(entry.files[0])}"
+            f"{_show(entry.files[0])}{row}"
         )
     if entry.kind == "conditions":
         command = entry.raw.get("load") or "CONDITIONS_RECORDINGS=fixtures/weather ./dev up"

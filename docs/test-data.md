@@ -12,6 +12,7 @@ a file or a folder in the repository, plus one entry in `fixtures/data/manifest.
 {
  "id": "san-juan-conditions-2026-11-07",
  "kind": "conditions",
+ "label": "San Juan Islands, 7–8 November 2026, recorded",
  "water": "San Juan Islands",
  "day": "2026-11-07",
  "files": ["fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json"],
@@ -24,10 +25,16 @@ a file or a folder in the repository, plus one entry in `fixtures/data/manifest.
 `kind` is one of `conditions`, `course`, `plan`, `boat` or `document`. `tickets` names the ticket
 that added the set, and `proves` says what a tester sees if the set is right.
 
+`label` is the words a tester reads to find the set: a course row's `Imported from <file name>`, a
+plan's own name under **Saved plans**, or the file a boat set brings. The set id is only a handle,
+so the label is what the step and the screen share. A plan's name starts with its set id, and
+`./dev data check` fails when the manifest's label, the plan's name and the id part company
+(SCRUM-1087).
+
 ## The command
 
 ```
-./dev data list              # every set, its kind and its ticket
+./dev data list              # every set: its id, kind, ticket and the label the app shows
 ./dev data check             # fail if a listed file is missing, or a data file is unlisted
 ./dev data paths <id>        # the files a set is made of
 ./dev data load <id>         # load it into the running stack, or stop if it is already there
@@ -46,16 +53,20 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | Set | What it holds | Ticket |
 | --- | --- | --- |
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
-| `san-juan-offshore` | A GPX course of four marks in open water south and west of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every chord stays in water, so the route check names no land, and the legs run south, west and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025 |
-
-| `san-juan-1025-plan` | A saved plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes** | SCRUM-1075, SCRUM-1025 |
+| `san-juan-offshore` | A GPX course of four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's draft needs, which `apps/api/tests/test_course_fixtures.py` holds against the two grids, so the route check names nothing blocking and the plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025, SCRUM-1080, SCRUM-1085 |
+| `san-juan-1025-plan` | A saved routed plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes**, and each leg carries the line the router solved | SCRUM-1075, SCRUM-1025, SCRUM-1080 |
+| `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
 
 | `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
 | `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
 | `sf-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
 | `rtc-day1-course` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
-| `polar-sample` | The table the importer accepts, for the type form of SCRUM-951 and the upload that makes a boat plannable in SCRUM-960 | SCRUM-1076, SCRUM-951, SCRUM-960 |
-| `polar-sample-broken` | A table the importer must refuse, with the reason it gives, for the bad-file step of SCRUM-951 | SCRUM-1076, SCRUM-951 |
+| `rtc-2026-day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
+| `rtc-2026-day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
+| `rtc-2026-day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
+| `rtc-2026-day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
+| `polar-sample` | The table the pseudonym importer accepts, for a section about a polar upload | SCRUM-1076 |
+| `polar-sample-broken` | A table the importer must refuse, with the reason it gives | SCRUM-1076 |
 
 The four courses and the two polar files already existed as the import's own fixtures, under
 `apps/web/src/fixtures/gpx` and `apps/api/app/data/polar`. The manifest points at them rather than
@@ -66,8 +77,9 @@ page, choose `fixtures/data/courses/san-juan-offshore.gpx`, add a J/120 (it carr
 start the plan on 7 November 2026 and plan.
 
 To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and
-the saved plan on the running stack, and prints the name to open under **Saved plans**. Run it twice and
-the second run stops, because the plan is already there.
+the saved plan on the running stack, and prints the label to open under **Saved plans**,
+`san-juan-1025-plan — a sail change at a mark`. Run it twice and the second run stops, because the
+plan is already there.
 
 The page shows one leg — the first leg of the first event — so the plan is saved on that leg. A plan on
 any other leg never appears in the list, which reads as a load that failed (SCRUM-1075). A store with no

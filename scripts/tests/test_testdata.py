@@ -103,11 +103,11 @@ def a_plan_file(root: Path) -> Path:
     (root / "plans").mkdir(parents=True, exist_ok=True)
     path = root / "plans" / "p.json"
     path.write_text(json.dumps({
-        "name": "San Juan offshore — a sail change at a mark",
+        "name": "a-plan — a sail change at a mark",
         "event": {"name": EVENT, "starts_on": "2026-11-07", "time_zone": "America/Los_Angeles",
                   "legs": [{"number": 1, "name": "San Juan Islands", "starts_at": "2026-11-07T16:00:00Z"}]},
         "boat": {"type": "J/120"},
-        "course": {"kind": "verified", "marks": [{"name": "Start - Lydia Shoal", "latitude": 48.6,
+        "course": {"kind": "verified", "source_quote": "courses/p.gpx", "marks": [{"name": "Start - Lydia Shoal", "latitude": 48.6,
                                                   "longitude": -122.77, "rounding": "none", "position": 0},
                                                  {"name": "James Island", "latitude": 48.51,
                                                   "longitude": -122.77, "rounding": "starboard", "position": 1}]},
@@ -120,7 +120,8 @@ def a_plan_file(root: Path) -> Path:
 
 def a_plan_set(path: Path) -> testdata.Set:
     """One plan set pointing at that file."""
-    return testdata.Set({"id": "a-plan", "kind": "plan", "file": str(path), "files": [str(path)],
+    return testdata.Set({"id": "a-plan", "kind": "plan", "label": "a-plan — a sail change at a mark",
+                         "file": str(path), "files": [str(path)],
                          "tickets": ["SCRUM-1075"], "proves": "a chip sits at a mark"})
 
 
@@ -168,6 +169,37 @@ class TheManifestHoldsItself(unittest.TestCase):
                 problems = testdata.check()
         self.assertTrue(any("missing depth chart" in problem for problem in problems), problems)
 
+    def test_a_set_with_no_label_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = a_manifest(root, [{"id": "s", "kind": "course", "files": [], "tickets": ["SCRUM-1"],
+                                      "proves": "x"}])
+            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root):
+                problems = testdata.check()
+        self.assertTrue(any("has no label" in problem for problem in problems), problems)
+
+    def test_a_plan_name_that_does_not_start_with_its_set_id_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "p.json").write_text(json.dumps({"name": "Something else"}), encoding="utf-8")
+            path = a_manifest(root, [{"id": "a-plan", "kind": "plan", "file": str(root / "p.json"),
+                                      "files": [str(root / "p.json")], "label": "Something else",
+                                      "tickets": ["SCRUM-1"], "proves": "x"}])
+            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root):
+                problems = testdata.check()
+        self.assertTrue(any("does not start with the set id" in problem for problem in problems), problems)
+
+    def test_a_plan_label_that_is_not_its_files_name_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "p.json").write_text(json.dumps({"name": "a-plan — one thing"}), encoding="utf-8")
+            path = a_manifest(root, [{"id": "a-plan", "kind": "plan", "file": str(root / "p.json"),
+                                      "files": [str(root / "p.json")], "label": "a-plan — another thing",
+                                      "tickets": ["SCRUM-1"], "proves": "x"}])
+            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root):
+                problems = testdata.check()
+        self.assertTrue(any("is not the plan's name" in problem for problem in problems), problems)
+
     def test_a_plan_with_no_file_is_named(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -187,7 +219,7 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
             api = FakeAPI()
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, base="http://api", opener=api)
-        self.assertIn("saved plan 'San Juan offshore — a sail change at a mark' on leg 1", said)
+        self.assertIn("saved plan 'a-plan — a sail change at a mark' on leg 1", said)
         self.assertIn("6 legs", said)
         self.assertEqual(len(api.posted("/v1/legs/1/courses")), 1)
         request = api.posted("/v1/legs/1/plans/saved")[0]["request"]
@@ -221,7 +253,7 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
             root = Path(folder)
             entry = a_plan_set(a_plan_file(root))
             api = FakeAPI()
-            api.other_leg = [{"id": 4, "name": "San Juan offshore — a sail change at a mark"}]
+            api.other_leg = [{"id": 4, "name": "a-plan — a sail change at a mark"}]
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, base="http://api", opener=api)
         self.assertIn("on leg 1 of", said)
@@ -250,13 +282,22 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             entry = a_plan_set(a_plan_file(root))
-            api = FakeAPI(saved=[{"id": 4, "name": "San Juan offshore — a sail change at a mark"}])
+            api = FakeAPI(saved=[{"id": 4, "name": "a-plan — a sail change at a mark"}])
             with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
                 testdata.load(entry, base="http://api", opener=api)
-        self.assertIn("already loaded on leg 1 as 'San Juan offshore", str(stopped.exception))
+        self.assertIn("already loaded on leg 1 as 'a-plan", str(stopped.exception))
         self.assertEqual(api.posted("/v1/events"), [])
         self.assertEqual(api.posted("/v1/legs/1/courses"), [])
         self.assertEqual(api.posted("/v1/legs/1/plans/saved"), [])
+
+    def test_the_course_is_posted_with_the_page_s_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = a_plan_set(a_plan_file(root))
+            api = FakeAPI()
+            with mock.patch.object(testdata, "ROOT", root):
+                testdata.load(entry, base="http://api", opener=api)
+        self.assertEqual(api.posted("/v1/legs/1/courses")[0]["source_quote"], "Imported from p.gpx")
 
     def test_a_store_with_no_boat_of_the_hull_stops_the_run(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -330,6 +371,18 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
         self.assertIn("Import a GPX course", said)
         self.assertIn("courses/race.gpx", said)
 
+    def test_a_course_names_the_row_the_page_shows(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "courses").mkdir(parents=True, exist_ok=True)
+            course = root / "courses" / "race.gpx"
+            course.write_text("<gpx/>", encoding="utf-8")
+            entry = testdata.Set({"id": "c", "kind": "course", "label": "Imported from race.gpx",
+                                  "files": [str(course)], "tickets": ["SCRUM-1"], "proves": "x"})
+            with mock.patch.object(testdata, "ROOT", root):
+                said = testdata.load(entry, opener=FakeAPI())
+        self.assertIn("the row then reads 'Imported from race.gpx'", said)
+
     def test_conditions_name_the_command_that_serves_them(self) -> None:
         entry = testdata.Set({"id": "w", "kind": "conditions", "files": [], "tickets": ["SCRUM-1"],
                               "proves": "x"})
@@ -353,6 +406,20 @@ class TheCommandLine(unittest.TestCase):
 
     def test_list_names_every_set_with_its_ticket(self) -> None:
         self.assertEqual(testdata.main(["testdata.py", "list"]), 0)
+
+    def test_list_prints_the_label_under_each_set(self) -> None:
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = a_manifest(root, [{"id": "s", "kind": "course", "label": "Imported from s.gpx",
+                                      "files": [], "tickets": ["SCRUM-1"], "proves": "x"}])
+            said = io.StringIO()
+            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root), \
+                    contextlib.redirect_stdout(said):
+                testdata.main(["testdata.py", "list"])
+        self.assertIn("look for: Imported from s.gpx", said.getvalue())
 
     def test_paths_prints_the_repository_path_of_each_file(self) -> None:
         self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-offshore"]), 0)

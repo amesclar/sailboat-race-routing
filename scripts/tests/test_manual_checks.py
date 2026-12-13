@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import re
 import sys
 import tempfile
@@ -18,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import manual_checks  # noqa: E402 - the script is imported once its own directory is on the path
+import round as manual_round  # noqa: E402 - a round is printed by the page's own reader
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "manual-checks.md"
@@ -226,6 +228,151 @@ class TheCommand(unittest.TestCase):
         dev = (ROOT / "dev").read_text(encoding="utf-8")
         self.assertIn("checks)", dev)
         self.assertIn("scripts/manual_checks.py", dev)
+
+
+class TheKeys(unittest.TestCase):
+    """SCRUM-1089: one heading names every key a round lists, and every key a set serves."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
+        self.served = [key for entry in manifest["sets"] for key in entry["tickets"]]
+        self.pool = [
+            item["key"]
+            for entry in manual_round.rounds()
+            for item in manual_round.items(entry)
+        ]
+
+    def test_every_key_a_set_serves_has_a_heading(self) -> None:
+        self.assertEqual(manual_checks.untitled(self.served, self.found), [])
+
+    def test_every_key_the_round_lists_has_a_heading(self) -> None:
+        self.assertEqual(len(self.pool), 20)
+        self.assertEqual(manual_checks.untitled(self.pool, self.found), [])
+
+    def test_no_key_is_named_by_two_headings(self) -> None:
+        self.assertEqual(manual_checks.doubled(self.found), [])
+
+    def test_a_key_with_no_heading_is_named(self) -> None:
+        without = [section for section in self.found if "SCRUM-1012" not in section.title]
+        self.assertEqual(manual_checks.untitled(["SCRUM-1012"], without), ["SCRUM-1012"])
+
+    def test_a_key_with_two_headings_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n1. **A.**\n\n## SCRUM-1 — two\n\n1. **B.**\n")
+        self.assertIn("SCRUM-1 is named by 2 headings", manual_checks.doubled(found)[0])
+
+    def test_the_round_file_holds_the_pool_in_order(self) -> None:
+        self.assertEqual(self.pool[0], "SCRUM-1012")
+        self.assertEqual(self.pool[-1], "SCRUM-1020")
+        self.assertEqual(len(self.pool), len(set(self.pool)))
+
+
+class TheRoundCommand(unittest.TestCase):
+    """SCRUM-1089: ./dev round prints the pool in run order, and names a key with no section."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+
+    def run_round(self, argv: list[str], page: Path = PAGE, pool: Path = manual_round.POOL):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = manual_round.main(argv, page, pool)
+        return code, out.getvalue(), err.getvalue()
+
+    def temporary(self, body: str, suffix: str) -> Path:
+        handle = tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8")
+        handle.write(body)
+        handle.close()
+        self.addCleanup(Path(handle.name).unlink)
+        return Path(handle.name)
+
+    def test_the_round_prints_its_keys_in_order(self) -> None:
+        code, out, _ = self.run_round(["SCRUM-1088"])
+        self.assertEqual(code, 0)
+        keys = [item["key"] for entry in manual_round.rounds() for item in manual_round.items(entry)]
+        places = [out.index(key) for key in keys]
+        self.assertEqual(places, sorted(places))
+        self.assertIn("Start: ", out)
+        self.assertIn("Data: ", out)
+
+    def test_the_whole_pool_has_one_section_each(self) -> None:
+        entry = manual_round.rounds()[0]
+        self.assertEqual(manual_round.problems(entry, self.found), [])
+
+    def test_a_key_with_no_heading_is_named(self) -> None:
+        page = self.temporary("## SCRUM-1 — a section\n\n**Start:** it.\n\n**Data:** `one`\n\n1. **A.**\n", ".md")
+        pool = self.temporary(
+            '{"rounds": [{"key": "SCRUM-9", "title": "A round", "groups": '
+            '[{"name": "Round 1", "items": [{"key": "SCRUM-9", "priority": "High"}]}]}]}',
+            ".json",
+        )
+        code, out, err = self.run_round(["SCRUM-9"], page, pool)
+        self.assertEqual(code, 1)
+        self.assertIn("SCRUM-9 has no single heading", err)
+        self.assertIn("no heading names this key", out)
+
+    def test_a_round_the_file_does_not_hold_is_refused(self) -> None:
+        code, _, err = self.run_round(["SCRUM-9999"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", err)
+
+    def test_no_round_prints_every_key_with_its_section(self) -> None:
+        code, out, _ = self.run_round([])
+        self.assertEqual(code, 0)
+        self.assertIn("SCRUM-1012", out)
+        self.assertIn("Highest", out)
+
+    def test_dev_dispatches_round(self) -> None:
+        dev = (ROOT / "dev").read_text(encoding="utf-8")
+        self.assertIn("round)", dev)
+        self.assertIn("scripts/round.py", dev)
+
+
+class TheStartAndData(unittest.TestCase):
+    """SCRUM-1090: every check names the screen to start on and the set to load."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
+        self.sets = [entry["label"] for entry in manifest["sets"]]
+
+    def test_every_check_has_its_two_lines(self) -> None:
+        self.assertEqual(manual_checks.untagged(self.found), [])
+
+    def test_every_data_line_names_one_set(self) -> None:
+        for title, label in manual_checks.labels(self.found):
+            self.assertIn(label, self.sets, title)
+
+    def test_no_data_line_names_a_path(self) -> None:
+        self.assertEqual(manual_checks.paths(self.found), [])
+
+    def test_a_section_without_data_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Start:** the page.\n\n1. **A.**\n")
+        self.assertIn("no Data line", manual_checks.untagged(found)[0])
+
+    def test_a_section_without_start_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Data:** `a set`: `./dev data load a`.\n")
+        self.assertIn("no Start line", manual_checks.untagged(found)[0])
+
+    def test_a_data_line_with_a_path_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: choose apps/web/x.gpx\n"
+        )
+        self.assertIn("apps/web/x.gpx", manual_checks.paths(found)[0])
+
+    def test_the_dev_command_is_not_a_path(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: `./dev data load a`.\n"
+        )
+        self.assertEqual(manual_checks.paths(found), [])
+
+    def test_the_round_prints_both_lines_for_every_key(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(manual_round.main(["SCRUM-1088"], PAGE), 0)
+        printed = out.getvalue()
+        self.assertEqual(printed.count("   Start: "), 20)
+        self.assertEqual(printed.count("   Data: "), 20)
 
 
 if __name__ == "__main__":

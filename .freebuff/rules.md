@@ -295,9 +295,10 @@ in the change that lifts the number to 80, which means a real browser suite for 
   since the previous labelled ticket, key and summary, oldest first; then the startup block; then for
   each ticket its key, summary, the steps copied from `docs/manual-checks.md` at that cut, and one
   line of acceptance. The copy is a snapshot, and the document stays the live copy: a later change
-  writes a new section and does not rewrite an older one. The tester updates the ticket with pass,
+  writes a new section, never rewriting an older one. The tester updates the ticket with pass,
   fail or question per step and closes it; the agent never closes it, and says so when the previous
   one is still open at the cut.
+- **A regression ticket opens each round** (SCRUM-1065).
 - **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
   keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
 - **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per

@@ -8,6 +8,9 @@
 #   ./dev verify   every gate CI runs, with the same command strings
 #   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
 #   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
+#   ./dev add-startup put the start block on the round ticket once, for every section to share
+#   ./dev e2e      the browser suite, Chromium, against a stack it starts itself
+#   ./dev regression the browser suite as one line per ticket, posted with --post
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
@@ -105,7 +108,15 @@ usage: ./dev <command>
            (./dev checks --list names the sections)
   steps    put a section on a manual test ticket as a comment, and update it on a second run
            (./dev steps SCRUM-1050 SCRUM-892)
+  round    a round's pool in order: each key's section, its Start and its Data
+           (./dev round SCRUM-1088; no round names a pool key with no section)
+  add-startup put the start block on the round ticket once, for every section to share
+           (./dev add-startup SCRUM-1050)
   data     the test data in fixtures/data: list or check it, or load a set (./dev data load <id>)
+  e2e      run the browser suite; it starts the API and Vite itself, and extra Playwright
+           arguments pass through (./dev e2e --headed)
+  regression  run the suite once and print ticket - pass/fail/questionable
+           (./dev regression SCRUM-1050; --post adds the list to that ticket)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
@@ -367,6 +378,14 @@ version_check() {
 
 case "${1:-}" in
 	api) stamp; exec uv --directory apps/api run uvicorn app.main:app --reload --port 8000 ;;
+	e2e)
+		shift
+		# The suite starts its own servers (see apps/web/playwright.config.ts), so a running
+		# `./dev up` is reused instead of fought over. A tree without the browser binary says
+		# exactly one command to run, which is why the install is a script of its own.
+		node apps/web/scripts/ensure-modules.mjs
+		exec npm --prefix apps/web run e2e -- "$@"
+		;;
 	web)
 		# The host loop names its commit too, so the badge on 5173 says which merge is on screen.
 		stamp
@@ -390,7 +409,10 @@ case "${1:-}" in
 	verify) verify ;;
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
 	steps) shift; exec python3 scripts/post_steps.py "$@" ;;
+	round) shift; exec python3 scripts/round.py "$@" ;;
+	add-startup) shift; exec python3 scripts/post_steps.py --startup "$@" ;;
 	data) shift; exec python3 scripts/testdata.py "$@" ;;
+	regression) shift; exec python3 scripts/regression.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
 	version) version_check ;;

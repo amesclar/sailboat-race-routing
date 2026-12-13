@@ -67,8 +67,9 @@ weather models are also too coarse to see a pass, and no route has been compared
   sampled wind and current — **delivered**. The top bar's one **Overlay** control chooses wind,
   current or waves and keeps the choice across a reload; the chart does not draw those layers yet,
   and the control says so (SCRUM-709).
-- **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**; excluding
-  land and restricted areas is not (SCRUM-605 holds the check, not yet the steering).
+- **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**, each leg
+  stepped at the speed it is sailed at (SCRUM-1080); excluding land and restricted areas is not
+  (SCRUM-605 holds the check, not yet the steering).
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
   place — **delivered**, with the change margin as an input and printed on the sheet, each leg
   naming the main with the headsail or kite it flies with (SCRUM-867), and each change marked on the
@@ -257,6 +258,19 @@ declared frontend gate**: `apps/web/vite.config.ts` holds a local threshold at 6
 measured baseline rounded down, because `MapCanvas` cannot be exercised in jsdom — declaring the
 gate needs a real browser suite and the 80 the upstream manifest asks for. The audits and the image
 builds need the network and stay in CI.
+
+**The browser suite** (SCRUM-1060) covers what jsdom cannot: the WebGL chart, a pointer pick, layout
+at a window size, print and a downloaded file. It runs in Chromium only for now. `./dev e2e` starts
+the API on 8000 and Vite on 5173 itself, then runs `apps/web/e2e` with Playwright:
+
+```sh
+npm --prefix apps/web run e2e:install   # once per machine
+./dev e2e                              # or: npm --prefix apps/web run e2e
+```
+
+A failed spec keeps its trace under `apps/web/test-results/`, and `npx playwright show-trace` opens
+it. The suite is not a gate yet: it becomes an advisory CI job in the phase that adds it, and a
+required check only after ten green runs (SCRUM-1059).
 
 `Images` (`.github/workflows/images.yml`) builds every image shape on every pull request — the API,
 the bundle behind nginx and the deploy target — so a broken Dockerfile or base tag fails in CI
