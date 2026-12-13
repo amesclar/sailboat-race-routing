@@ -60,6 +60,15 @@
    "proves": "Five marks over 3.4 nm with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs, so the route check passes and the chart draws without a finding."
   },
   {
+   "id": "round-whidbey-course",
+   "kind": "course",
+   "label": "Imported from round-whidbey-2026-navionics-rte.gpx",
+   "water": "Whidbey Island, north end",
+   "files": ["apps/web/src/fixtures/gpx/round-whidbey-2026-navionics-rte.gpx"],
+   "tickets": ["SCRUM-745", "SCRUM-1022", "SCRUM-830"],
+   "proves": "Twenty marks, more than one view holds, so the import that asks about an already-stored course, the mark modal's Delete and Move, and the printed plan's marks table have a full course to run on (SCRUM-1089)."
+  },
+  {
    "id": "whidbey-land-crossing-course",
    "kind": "course",
    "label": "Imported from small-land-crossing-course.gpx",
