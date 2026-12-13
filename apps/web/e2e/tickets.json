@@ -1,0 +1,8 @@
+{
+  "tickets": [
+    { "ticket": "SCRUM-1060", "cover": "smoke.spec.ts" },
+    { "ticket": "SCRUM-1061", "cover": "seed.spec.ts" },
+    { "ticket": "SCRUM-1062", "cover": "map-bridge.spec.ts" },
+    { "ticket": "SCRUM-1063", "cover": "conditions.spec.ts" }
+  ]
+}
