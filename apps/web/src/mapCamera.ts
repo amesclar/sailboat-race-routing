@@ -36,6 +36,23 @@ function turned(bearing: number): boolean {
   return Math.abs(bearing % 360) > EPSILON;
 }
 
+/**
+ * A flight to a focused point (SCRUM-986): the centre moves and the level the crew set stays. The
+ * app used to close in to 12 whenever the view was wider, so accepting a location, or picking a
+ * place from the search, threw away the scale the crew was reading the chart at.
+ */
+export function flightTo({
+  latitude,
+  longitude,
+  zoom,
+}: {
+  latitude: number;
+  longitude: number;
+  zoom: number;
+}): { center: [number, number]; zoom: number } {
+  return { center: [longitude, latitude], zoom };
+}
+
 export function mapControlState({
   zoom,
   minZoom = MIN_ZOOM,
