@@ -207,7 +207,8 @@ describe("App", () => {
     expect(extra.page).toContain("http");
     expect(extra.timezone).toEqual(expect.any(String));
     expect(extra.useragent.length).toBeLessThanOrEqual(200);
-    expect(extra.viewport).toMatch(/^\d+x\d+$/);
+    // The size, its ratio and the screen (SCRUM-1047): one number alone cannot be reproduced from.
+    expect(extra.viewport).toMatch(/^\d+x\d+ @\d+(\.\d+)?, screen (\d+x\d+|unknown)$/);
 
     // Closing puts the focus back on the stamp, so a keyboard reader is where they left off.
     fireEvent.click(within(filed).getByRole("button", { name: /^close$/i }));
