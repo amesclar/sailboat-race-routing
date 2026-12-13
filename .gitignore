@@ -11,6 +11,11 @@ coverage/
 *.tsbuildinfo
 .coverage
 .coverage.*
+
+# The browser suite's artifacts (SCRUM-1060): traces, screenshots and the HTML report.
+test-results/
+playwright-report/
+blob-report/
 # The API's default SQLite file when it runs outside the container
 apps/api/data/
 

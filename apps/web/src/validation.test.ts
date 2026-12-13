@@ -186,7 +186,7 @@ describe("the pre-flight's gaps (SCRUM-944)", () => {
 
   it("names one place per gap, once, in the sentence the owner asked for", () => {
     expect(gapsLine(report([GAP, { ...GAP, waypoint: "WP03" }, { ...GAP, waypoint: "WP01" }]))).toBe(
-      "Route planning had insufficient data in WP01, WP03 along the course.",
+      "The plan had insufficient data in WP01, WP03 along the course.",
     );
   });
 
