@@ -40,6 +40,8 @@ export function RunChart({
   onCamera,
   glyphSource,
   report,
+  panelInset,
+  panelOpen,
 }: {
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
@@ -66,6 +68,10 @@ export function RunChart({
   glyphSource: string;
   /** The fetched report, for the clock's glyph legend. */
   report: ConditionsReport | null;
+  /** The drawer's width, so a fit keeps every mark clear of it (SCRUM-1039). */
+  panelInset: number;
+  /** Whether the drawer is open, so the check's list can step aside for it. */
+  panelOpen: boolean;
 }) {
   const marks = course.course;
   return (
@@ -79,6 +85,8 @@ export function RunChart({
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
           fitToken={course.fitToken}
+          panelInset={panelInset}
+          panelOpen={panelOpen}
           boat={planState.boat}
           ribbon={planState.ribbon}
           captureRef={capture}

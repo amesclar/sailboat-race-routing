@@ -128,6 +128,18 @@ export function RunPage({
   // Whether the next plan solves the legs between the marks instead of walking one fixed track.
   // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
   const [routed, setRouted] = useState(false);
+  // A fit keeps every mark clear of the schedule drawer, which covers the chart's right edge
+  // (SCRUM-1039). Its width is the browser's to say: the panel is measured, and read again when the
+  // window changes size, because that is when its share of the page changes.
+  const [panelWidth, setPanelWidth] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      setPanelWidth(document.getElementById("route-panels")?.clientWidth ?? 0);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   const clearPlan = useCallback(() => setPlan(null), []);
   const clearBoatPlan = useCallback(() => {
@@ -301,6 +313,8 @@ export function RunPage({
         onCamera={onCamera}
         glyphSource={glyphSource}
         report={conditions.report}
+        panelInset={drawerOpen ? panelWidth : 0}
+        panelOpen={drawerOpen}
       />
 
       {/*
