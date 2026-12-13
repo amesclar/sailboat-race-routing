@@ -15,14 +15,16 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.constraints import RoundMark, check
-from app.evaluate import DEFAULT_RULES, Conditions, ConditionsAt
+from app.evaluate import DEFAULT_RULES, Conditions, ConditionsAt, SailRule
 from app.polars import PolarTable
 from app.routing import (
     ROUNDING_GAP_NM,
     HeldField,
     PlaceField,
+    ProbeField,
     Route,
     SeriesField,
+    WindProbe,
     route,
     route_course,
     route_plan,
@@ -968,4 +970,123 @@ def test_a_rounding_list_belongs_to_one_mark_each() -> None:
             DEFAULT_RULES,
             starts_at=START_AT,
             rounding=["port", None],
+        )
+
+
+# --- the wind by place, and the sail by heading (SCRUM-1082) -------------------------------------
+
+# A wind that turns from north at the start to east at the finish, read at the two marks: the head
+# of the leg is a reach and its tail is a beat. No station reaches this fixture, so the current is
+# the gun's, held where a station would have answered.
+TURNING = ProbeField(
+    probes=(
+        WindProbe(
+            latitude=START[1],
+            longitude=START[2],
+            samples=(WindSample(at=START_AT, from_deg=0.0, knots=10.0),),
+        ),
+        WindProbe(
+            latitude=FINISH[1],
+            longitude=FINISH[2],
+            samples=(WindSample(at=START_AT, from_deg=90.0, knots=10.0),),
+        ),
+    ),
+    places=FakePlaces({}),
+    held=CALM,
+)
+
+# A reach pays on the kite and a beat pays on the jib, and neither band covers the other's angle:
+# when the wind turns far enough, the sail in force stops covering the course and the jib replaces
+# it at the table's own edge, without waiting for a faster sail to earn the change.
+REACH_AND_BEAT = (
+    SailRule("Jib", 0.0, 59.0, 0.0, 30.0, 0.6),
+    SailRule("Kite", 59.0, 180.0, 0.0, 30.0, 1.3),
+)
+
+
+def test_a_step_reads_the_wind_of_the_place_it_is_in() -> None:
+    """Acceptance: the readings change along the line because the line moves through them."""
+    result = route(START, FINISH, FLAT, TURNING, starts_at=START_AT)
+
+    # At the start the far probe still has a little weight, so the reading is nearly northerly
+    # rather than exactly the start's.
+    assert result.points[0].wind_from_deg == pytest.approx(0.0, abs=5.0)
+    assert result.points[-1].wind_from_deg == pytest.approx(90.0, abs=20.0)
+    assert "wind read at 2 probes" in result.field
+
+
+def test_the_sail_is_chosen_at_each_step_inside_a_leg() -> None:
+    """A leg that turns from a reach to a beat flies the kite at its head and the jib at its tail.
+
+    The search is held to the bearing so the wind, not the heading, is what changes: the same leg
+    with the wind held would fly one sail from end to end.
+    """
+    result = route(
+        START,
+        FINISH,
+        FLAT,
+        TURNING,
+        starts_at=START_AT,
+        max_turn_deg=0.0,
+        rules=REACH_AND_BEAT,
+    )
+
+    assert result.sails == ("Kite", "Jib")
+    # The sail scales the speed the polar gives, so the kite makes ground faster than the flat six
+    # knots and the jib in the beat at the end makes less.
+    assert result.points[1].ground_speed_knots > 6.0
+    assert result.points[-1].ground_speed_knots < 6.0
+    assert any(
+        "at each step" in warning and "flew Kite, Jib rather than one sail throughout" in warning
+        for warning in result.warnings
+    )
+
+
+def test_the_sail_in_force_is_the_one_the_change_penalty_is_measured_against() -> None:
+    """A leg that starts on the jib keeps it until the kite earns more than the margin."""
+    result = route(
+        START,
+        FINISH,
+        FLAT,
+        TURNING,
+        starts_at=START_AT,
+        max_turn_deg=0.0,
+        rules=REACH_AND_BEAT,
+        in_force=REACH_AND_BEAT[0],
+    )
+
+    assert result.sails[0] == "Jib"
+    assert "Kite" in result.sails
+
+
+def test_a_leg_that_keeps_one_sail_says_nothing_about_a_change() -> None:
+    """One sail over the whole leg is what the wind gave, and the route does not report a change."""
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, rules=REACH_AND_BEAT)
+
+    assert len(result.sails) == 1
+    assert not any("rather than one sail" in warning for warning in result.warnings)
+
+
+def test_a_routed_leg_names_the_sails_the_search_flew() -> None:
+    """The leg and the plan carry the sails, not one name held over a leg that changed."""
+    result = route_course([START, FINISH], FLAT, TURNING, REACH_AND_BEAT, starts_at=START_AT)
+
+    warning = next(item for item in result.legs[0].warnings if "re-chose it at each step" in item)
+    assert "Main + " in warning
+    assert result.plan.legs[0].sail == result.legs[0].sail
+
+
+def test_a_table_or_a_margin_that_cannot_choose_is_refused() -> None:
+    """A search with no sail to choose, or a penalty that is not a fraction, is refused by name."""
+    with pytest.raises(ValueError, match="crossover table is empty"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, rules=())
+    with pytest.raises(ValueError, match="change margin"):
+        route(
+            START,
+            FINISH,
+            FLAT,
+            HeldField(CALM),
+            starts_at=START_AT,
+            rules=DEFAULT_RULES,
+            change_margin=1.0,
         )

@@ -67,7 +67,7 @@ class RoutedLeg:
 
 @dataclass(frozen=True)
 class RoutedCourse:
-    """A confirmed course solved mark to mark: one route per leg, one sail per leg."""
+    """A confirmed course solved mark to mark: one route per leg, and the sails each leg flew."""
 
     course_kind: str
     field: str
@@ -114,9 +114,11 @@ def route_course(
     in the water the first one arrives in: a schedule that held the gun's reading for every leg
     would hide the build or the back between marks, which is what the crew plans around.
 
-    The sail is chosen for the leg's own bearing and the reading at its start, and then held for the
-    whole leg, because the polar is scaled by one factor per leg. That is the approximation this
-    makes, and the leg's own warnings say so instead of hiding it.
+    The sail is chosen for the leg's own bearing and the reading at its start, and then the search
+    re-chooses it at every step with the same change margin (SCRUM-1082): a boat carried into better
+    air flies the sail that air earns, and a header costs it that sail again. Each leg names the
+    sails it flew in order, so one sail held over a whole leg is what the warnings say when that is
+    what the wind gave.
 
     `land` and `depth` are handed to every leg unchanged, so one grid of each checks the whole
     course and the schedule cannot be part checked against one source and part against another.
@@ -198,6 +200,11 @@ def route_course(
             sail_factor=in_force.factor,
             land=land,
             depth=depth,
+            rules=rules,
+            in_force=in_force,
+            change_margin=change_margin,
+            inventory=inventory,
+            leg=index,
         )
         # A sail the boat lacks, or one past its design range, reaches the leg, the schedule, the
         # CSV, the GPX and both PDF tables through these two lists (SCRUM-976).
@@ -215,9 +222,9 @@ def route_course(
             *result.warnings,
             *sail_notes,
             f"leg {index} ({from_name} -> {to_name}): the plan '{sail_plan(in_force.sail)}' was "
-            f"chosen for the leg's course at {twa:.0f}° TWA in "
-            f"{reading.wind_knots:.1f} kn and held for the whole leg, so its factor is "
-            "the leg's rather than each heading's",
+            f"chosen for the leg's course at {twa:.0f}° TWA in {reading.wind_knots:.1f} kn; the "
+            f"search re-chose it at each step with a {change_margin:g} margin and flew "
+            f"{', '.join(sail_plan(name) for name in result.sails)}",
         )
         legs.append(
             RoutedLeg(
@@ -243,7 +250,18 @@ def route_course(
                 (before.latitude, before.longitude), (after.latitude, after.longitude)
             )
             angle = _twa(course_made_good, there.wind_from_deg)
-            polar_speeds.append(polar.speed(angle, there.wind_knots)[0] * in_force.factor)
+            # The speed of this point is the speed of the sail its own angle calls for, so the
+            # mean is not one leg-long factor applied to readings it was not chosen for.
+            sail_here = choose_sail(
+                rules,
+                angle,
+                there.wind_knots,
+                in_force,
+                change_margin,
+                index,
+                inventory=inventory,
+            )
+            polar_speeds.append(polar.speed(angle, there.wind_knots)[0] * sail_here.factor)
         planned.append(
             PlannedLeg(
                 index=index,

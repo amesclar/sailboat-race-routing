@@ -126,17 +126,24 @@ Three promises, not details:
   tests hold. The step itself is sized by the speed the leg is sailed at, never by the polar's
   fastest cell alone (SCRUM-1080): a step under one cell at that speed drops every candidate it
   makes, so `route_course` lifts each leg's step with `step_for_speed`.
-- **The field is held over the course, except the current.** `HeldField` is one reading everywhere;
-  `SeriesField` samples a fetched forecast in time but not in place; `PlaceField` samples the current
-  by place as well, blending the CO-OPS prediction stations within 20 nm of each point at the bin
-  nearest the boat's draft (SCRUM-958), and holds the wind, because no gridded wind product is
-  built. Each says which it is, in `field` and in the warnings, and a point no station reaches is
-  named rather than given a vector from somewhere else.
+- **The wind is read around the boat, and the current by place.** `ProbeField` reads the wind at the
+  probes around each leg — the start mark, 3 NM ahead, 3 NM at 30° either side and 6 NM dead ahead —
+  and blends the nearest two by distance (SCRUM-1082); `PlaceField` samples the current by place as
+  well, blending the CO-OPS prediction stations within 20 nm of each point at the bin nearest the
+  boat's draft (SCRUM-958). `HeldField` is one reading everywhere and `SeriesField` samples a fetched
+  forecast in time but not in place, which is what a plan with posted conditions still reads. Each
+  says which it is, in `field` and in the warnings, and a probe or a station that does not answer is
+  counted rather than given a vector from somewhere else.
+- **The sail follows the boat's place inside a leg** (SCRUM-1082). The sail for the leg's bearing
+  sets the plan and the sheet, and the search then re-chooses it at every step with the same change
+  penalty, so a boat carried into better air flies the sail that air earns. A step is two minutes, so
+  a leg can change sail several times, and the route reports the sails it flew in order with the
+  leg's warning naming them.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
-to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan per leg
-from the crossover table and its change penalty, the main named with the headsail or kite it flies
-with (SCRUM-867) — and stores the answer as a run whose `pins` carry
+to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan from the
+crossover table and its change penalty that the search re-chooses at each heading, the main named
+with the headsail or kite it flies with (SCRUM-867) — and stores the answer as a run whose `pins` carry
 the grid, the path, the sail of each leg and every warning. The legs carry the plan's `WP01..WPn`
 labels, so a mark is named the same way on the map and in the files. The router does not check
 legality —

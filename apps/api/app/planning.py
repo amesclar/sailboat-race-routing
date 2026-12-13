@@ -6,6 +6,7 @@ shares, and the small labels a saved plan carries.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
@@ -42,7 +43,16 @@ from app.models import (
 from app.polars import (
     PolarTable,
 )
-from app.routing import HeldField, PlaceField, SeriesField, route_plan, shortest_step_seconds
+from app.route_wind import WindProbe, probe_points
+from app.routing import (
+    HeldField,
+    PlaceField,
+    ProbeField,
+    SeriesField,
+    VectorField,
+    route_plan,
+    shortest_step_seconds,
+)
 from app.schemas import (
     ConditionsIn,
     ConditionsSourceIn,
@@ -118,12 +128,82 @@ def plan_window(
     return starts_at, starts_at + timedelta(hours=hours)
 
 
+@dataclass(frozen=True)
+class ProbeReadings:
+    """The wind a plan read around its legs, and how many probes could not answer (SCRUM-1082)."""
+
+    probes: tuple[WindProbe, ...]
+    missing: int
+
+
+def _probe_readings(
+    service: ConditionsService,
+    marks: list[tuple[str, float, float]],
+    at_start: tuple[WindSample, ...],
+    start: datetime,
+    end: datetime,
+    model: str | None,
+) -> ProbeReadings:
+    """Read the wind at the probes, one series each, before the search walks them (SCRUM-1082).
+
+    The first probe is the start mark, and the report that fetched the plan's conditions already
+    answered it: the plan spends four calls a leg rather than five. A probe the source cannot answer
+    is counted and left out, because one land cell on a headland must not refuse the crew's course;
+    the field's sentence says how many were left out.
+    """
+    probes: list[WindProbe] = []
+    missing = 0
+    for index, (latitude, longitude) in enumerate(probe_points(marks)):
+        try:
+            samples = (
+                at_start
+                if index == 0
+                else service.wind_series(latitude, longitude, start, end, model=model).samples
+            )
+        except ConditionsError:
+            missing += 1
+            continue
+        probes.append(WindProbe(latitude=latitude, longitude=longitude, samples=samples))
+    return ProbeReadings(probes=tuple(probes), missing=missing)
+
+
+def plan_field(
+    conditions: Conditions | ConditionsSeries,
+    places: PlaceCurrent | None,
+    readings: ProbeReadings | None,
+    held: ConditionsIn,
+) -> VectorField:
+    """The field the routed plan reads: the probes when they answered, else what was posted.
+
+    A plan that fetched its own conditions read them at the probes and at the current stations, so
+    both vary by place. A posted series has no probes to read, and holds the series or the typed
+    reading, in the words the route's own sentence uses (SCRUM-1082).
+    """
+    if readings is not None and places is not None and readings.probes:
+        return ProbeField(
+            probes=readings.probes,
+            places=places,
+            held=Conditions(
+                wind_from_deg=held.wind_from_deg,
+                wind_knots=held.wind_knots,
+                current_set_deg=held.current_set_deg,
+                current_drift_knots=held.current_drift_knots,
+            ),
+            missing=readings.missing,
+        )
+    if isinstance(conditions, Conditions):
+        return HeldField(conditions)
+    if places is not None:
+        return PlaceField(conditions, places)
+    return SeriesField(conditions)
+
+
 def sampled_conditions(
     payload: PlanIn,
     marks: list[tuple[str, float, float]],
     service: ConditionsService | None,
     draft_m: float | None = None,
-) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn, PlaceCurrent | None]:
+) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn, PlaceCurrent | None, ProbeReadings]:
     """Read the wind and current the plan walks, when the request carried none (SCRUM-891).
 
     The window is sized from the course and asked at the first mark, which is where the boat is when
@@ -131,6 +211,9 @@ def sampled_conditions(
     one plan fetches the stations near all of them and each leg reads its own pass (SCRUM-958). A
     source that cannot answer raises here, and the route turns it into the 422 or the 503 the
     conditions route gives for the same sentence.
+
+    The wind is then read at the probes around each leg (SCRUM-1082), so the search that follows
+    steers on the air ahead and to the side rather than on the gun's reading alone.
     """
     if service is None:
         raise ConditionsError("this API has no weather source, so it cannot read the plan's wind")
@@ -172,7 +255,8 @@ def sampled_conditions(
         detail=f"{provenance.detail}; current from {', '.join(report.current.stations)}",
         model=payload.model,
     )
-    return series, reading, source, report.current.places
+    readings = _probe_readings(service, marks, report.wind.samples, start, end, payload.model)
+    return series, reading, source, report.current.places, readings
 
 
 def plan_for(
@@ -216,15 +300,17 @@ def plan_for(
     conditions: Conditions | ConditionsSeries
     reading: ConditionsIn
     source: ConditionsSourceIn | None
-    # The current as a field, when this plan fetched its own conditions (SCRUM-958).
+    # The current as a field, when this plan fetched its own conditions (SCRUM-958), and the wind
+    # read at the probes around each leg (SCRUM-1082).
     places: PlaceCurrent | None = None
+    readings: ProbeReadings | None = None
     per_leg: bool
     try:
         if payload.conditions is None and posted is None:
             # No wind travelled with the request (SCRUM-891): the API reads the series itself, so
             # the screen, the GPX, the CSV and the sheet all walk the hours one source answered.
             # The current comes back as a field too, so each mark reads its own pass (SCRUM-958).
-            conditions, reading, source, places = sampled_conditions(
+            conditions, reading, source, places, readings = sampled_conditions(
                 payload, marks, service, boat.draft_m
             )
             per_leg = True
@@ -254,11 +340,7 @@ def plan_for(
             plan = route_plan(
                 marks,
                 table,
-                HeldField(conditions)
-                if isinstance(conditions, Conditions)
-                else PlaceField(conditions, places)
-                if places is not None
-                else SeriesField(conditions),
+                plan_field(conditions, places, readings, reading),
                 rules,
                 starts_at=payload.starts_at,
                 step_seconds=step,

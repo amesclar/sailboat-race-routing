@@ -12,6 +12,7 @@ from typing import Protocol
 from app.evaluate import (
     Conditions,
     ConditionsAt,
+    SailRule,
 )
 from app.geo import distance_nm
 from app.polars import PolarTable
@@ -258,6 +259,9 @@ class Route:
     candidates: int
     refused: int
     warnings: tuple[str, ...]
+    # The sails the line was sailed with, in the order they first appear. One entry when the sail
+    # was held, more when the search re-chose it at a heading (SCRUM-1082).
+    sails: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -295,6 +299,10 @@ class _Node:
     boat_speed_knots: float
     ground_speed_knots: float
     outside_range: bool
+    # The sail this position was reached with. The search carries it forward, so the next step's
+    # change penalty is measured against the sail actually in force (SCRUM-1082); the route takes
+    # the names from the selected path alone, so a dropped candidate never names a sail.
+    sail: SailRule | None = None
 
 
 def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:

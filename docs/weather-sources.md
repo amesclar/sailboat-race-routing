@@ -45,6 +45,13 @@ list of `warnings`:
   speed with a guessed direction. A plan blends the stations near **each mark** rather than at its
   first one (SCRUM-958), so Wasp Passage and Deception Pass are sampled from their own stations.
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
+
+**A routed plan reads the wind at several points** (SCRUM-1082). A plan that fetches its own
+conditions reads the wind at five places a leg — its start mark, 3 NM ahead, 3 NM at 30° either side
+and 6 NM dead ahead — one wind request each, with no current, tide or wave fetch behind them, so a
+one-leg course spends four extra calls and a six-leg course twenty-four. They are ordinary cache
+entries, held for the same 30 minutes as any other point, and a probe the source cannot answer is
+counted in the field's sentence rather than refusing the plan.
 - **waves** — the model's own answer, with a warning when the series is an all-zero land cell.
 
 **The current is the station's, not a model's** (SCRUM-959). NOAA's SSCOFS covers this water at

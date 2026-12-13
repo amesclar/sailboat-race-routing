@@ -207,13 +207,31 @@ walks that line. A plan that walks the marks carries no points, and the chart dr
 
 `route_plan` is the same schedule in the evaluator's shape. The router's horizon follows the leg
 (three times it at the sail's own speed) because a 12 NM beat is hours, and a fixed 600 steps would
-refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one. A gridded wind
-field is not built: `HeldField` is one reading held over the course and `SeriesField` samples a
-series in time but not in place, and both say which they are in the route's warnings. `PlaceField`
-is the third (SCRUM-958): the wind is still one series, but the current is sampled by place too,
-blended from the CO-OPS prediction stations within 20 nm of each step at the bin nearest the
-boat's draft, and a step no station reaches holds the series' current and is counted in the
-route's field sentence.
+refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one.
+
+**The wind is read around the boat** (SCRUM-1082). A plan that fetches its own conditions reads the
+wind at five places a leg — the leg's start mark, 3 NM ahead, 3 NM at 30° either side of the bearing
+and 6 NM dead ahead — and the points are deduplicated, so a mark two legs share is one call. The
+probes are fetched before the search, one wind series each, and the first is answered by the series
+the plan already read at its start mark, so a search never makes an upstream call. Each step reads
+the nearest two probes and blends them as vectors, the rule the current stations already use.
+`ProbeField` is the field behind that. `HeldField` is still one reading over the whole course and
+`SeriesField` still samples a series in time but not in place, which is what a posted body reads.
+`PlaceField` keeps the current by place (SCRUM-958): the CO-OPS prediction stations within 20 nm of
+each step, at the bin nearest the boat's draft, with the series' current held and counted where no
+station reaches. A probe the source cannot answer is left out and counted rather than refusing the
+course, and the field's own sentence — the count, the spacing, the blend, the model cell and any
+probe that went missing — travels in the route's warnings, so a blended step never reads as a
+measurement. What this is not: a grid. Five probes are five readings, and the water between them is
+interpolation.
+
+**The sail follows the boat's place inside a leg** (SCRUM-1082). The sail for the leg's bearing
+still sets the plan and the sheet, and the search then re-chooses it at every step with the same
+change margin: a boat carried into better air flies the sail that air earns, and a header costs it
+that sail again. A step is two minutes, so the sail can change many times in one leg, and it is
+chosen once a step rather than once a heading so the search's five-heading loop stays as cheap as it
+was. The route reports the sails it flew in order, and the leg's warning names them, so one sail held
+over a whole leg is a fact about the wind rather than an assumption the plan made.
 
 Not verified: no route has been compared with a sailed track — that replay is SCRUM-607 — and the
 tests exercise a flat polar and synthetic current bands rather than the class polar over a real

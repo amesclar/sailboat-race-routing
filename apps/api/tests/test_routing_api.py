@@ -267,7 +267,7 @@ def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
     assert legs[0]["arrived_at"] < legs[1]["arrived_at"]
     assert route["arrived_at"] == legs[-1]["arrived_at"]
     assert not any("does not visit" in warning for warning in route["warnings"])
-    assert any("held for the whole leg" in warning for leg in legs for warning in leg["warnings"])
+    assert any("re-chose it at each step" in warning for leg in legs for warning in leg["warnings"])
 
 
 def test_a_fetched_series_routes_on_the_field_it_describes(client: TestClient) -> None:
