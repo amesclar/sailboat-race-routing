@@ -328,5 +328,52 @@ class TheRoundCommand(unittest.TestCase):
         self.assertIn("scripts/round.py", dev)
 
 
+class TheStartAndData(unittest.TestCase):
+    """SCRUM-1090: every check names the screen to start on and the set to load."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
+        self.sets = [entry["label"] for entry in manifest["sets"]]
+
+    def test_every_check_has_its_two_lines(self) -> None:
+        self.assertEqual(manual_checks.untagged(self.found), [])
+
+    def test_every_data_line_names_one_set(self) -> None:
+        for title, label in manual_checks.labels(self.found):
+            self.assertIn(label, self.sets, title)
+
+    def test_no_data_line_names_a_path(self) -> None:
+        self.assertEqual(manual_checks.paths(self.found), [])
+
+    def test_a_section_without_data_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Start:** the page.\n\n1. **A.**\n")
+        self.assertIn("no Data line", manual_checks.untagged(found)[0])
+
+    def test_a_section_without_start_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Data:** `a set`: `./dev data load a`.\n")
+        self.assertIn("no Start line", manual_checks.untagged(found)[0])
+
+    def test_a_data_line_with_a_path_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: choose apps/web/x.gpx\n"
+        )
+        self.assertIn("apps/web/x.gpx", manual_checks.paths(found)[0])
+
+    def test_the_dev_command_is_not_a_path(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: `./dev data load a`.\n"
+        )
+        self.assertEqual(manual_checks.paths(found), [])
+
+    def test_the_round_prints_both_lines_for_every_key(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(manual_round.main(["SCRUM-1088"], PAGE), 0)
+        printed = out.getvalue()
+        self.assertEqual(printed.count("   Start: "), 20)
+        self.assertEqual(printed.count("   Data: "), 20)
+
+
 if __name__ == "__main__":
     unittest.main()
