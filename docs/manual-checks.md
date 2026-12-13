@@ -2320,7 +2320,17 @@ are covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 
 ## SCRUM-1043 — one line about the weather, and no box
 
-**Start:** the run page on 5173, **Plan Setup** open, with a course, a boat's polar and a start set. Plan the leg and open the schedule in the drawer.
+**Start:** the run page on 5173, **Plan Setup** open. Every input is already here:
+
+- **The boat and its polar are in the app.** `./dev up` seeds three boats, one per class table, and
+  `J/120 - Generic` reads the `J/120 class table`. Choose it in **Boat and polar**.
+- **The course is on disk.** `./dev data paths san-juan-offshore` prints
+  `fixtures/data/courses/san-juan-offshore.gpx`. Press **Import a GPX course**, choose that path, and
+  answer **Replace them with the file** when the chart already holds marks.
+- **The fetched weather is on disk.** `./dev up --recorded` serves the San Juan Islands for 7-8
+  November 2026. Set the start to 7 November 2026 and the conditions card reads that weekend with no
+  network.
+- **Nothing is made by hand.** This section needs no file that the repository does not hold.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -2364,6 +2374,8 @@ top right can be read, with the offshore course on the chart and a start on 7 No
 What the eyes settle is that the chart and the sheet show one weather; the line's words are covered
 by `apps/web/src/PlanPrint.test.tsx`.
 
+The two polar files, `polar-sample` and `polar-sample-broken`, belong to SCRUM-951 and SCRUM-960, not
+to this section: a polar is what makes a plan run, not what this line says.
 
 ## SCRUM-1042 — the polar's planning-only sentence
 
