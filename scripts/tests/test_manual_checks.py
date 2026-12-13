@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
+import re
 import sys
 import tempfile
 import unittest
@@ -17,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import manual_checks  # noqa: E402 - the script is imported once its own directory is on the path
+import round as manual_round  # noqa: E402 - a round is printed by the page's own reader
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "manual-checks.md"
@@ -27,17 +30,20 @@ class TheChecklist(unittest.TestCase):
         return manual_checks.checklist(list(lines))
 
     def test_a_one_line_criterion_is_marked(self) -> None:
-        self.assertEqual(self.render("1. **The panel.** It shows.", ""), ["1. **The panel.** It shows. ✅ / ❌", ""])
+        self.assertEqual(
+            self.render("1. **The panel.** It shows.", ""),
+            ["1. **The panel.** It shows. ✅ / ❌ / ⚠️", ""],
+        )
 
     def test_a_wrapped_criterion_is_marked_once_at_its_end(self) -> None:
         rendered = self.render("1. **The copy.** The title with the leg,", "   the times and the tables.")
         self.assertEqual(rendered[0], "1. **The copy.** The title with the leg,")
-        self.assertEqual(rendered[1], "   the times and the tables. ✅ / ❌")
+        self.assertEqual(rendered[1], "   the times and the tables. ✅ / ❌ / ⚠️")
 
     def test_a_lead_in_to_nested_criteria_is_left_alone(self) -> None:
         rendered = self.render("1. **Click a marker.** Expect:", "   - **edit, then Cancel**: nothing changes")
         self.assertEqual(rendered[0], "1. **Click a marker.** Expect:")
-        self.assertEqual(rendered[1], "   - **edit, then Cancel**: nothing changes ✅ / ❌")
+        self.assertEqual(rendered[1], "   - **edit, then Cancel**: nothing changes ✅ / ❌ / ⚠️")
 
     def test_a_wrapped_lead_in_is_left_alone(self) -> None:
         rendered = self.render(
@@ -45,15 +51,18 @@ class TheChecklist(unittest.TestCase):
             "   - **Use the stored course** — the marks stay",
         )
         self.assertEqual(rendered[0], "2. **Import it again.** Expect the question, and then:")
-        self.assertEqual(rendered[1], "   - **Use the stored course** — the marks stay ✅ / ❌")
+        self.assertEqual(rendered[1], "   - **Use the stored course** — the marks stay ✅ / ❌ / ⚠️")
 
     def test_a_fenced_code_block_is_not_marked(self) -> None:
         rendered = self.render("1. **Start clean.**", "   ```sh", "   git switch develop", "   ```", "")
         self.assertEqual(rendered[1:4], ["   ```sh", "   git switch develop", "   ```"])
-        self.assertEqual(rendered[0], "1. **Start clean.** ✅ / ❌")
+        self.assertEqual(rendered[0], "1. **Start clean.** ✅ / ❌ / ⚠️")
 
     def test_a_marker_already_there_is_not_doubled(self) -> None:
         self.assertEqual(self.render("- it passed ✅"), ["- it passed ✅"])
+
+    def test_a_warning_already_there_is_not_doubled(self) -> None:
+        self.assertEqual(self.render("- it held, with a caveat ⚠️"), ["- it held, with a caveat ⚠️"])
 
     def test_prose_between_items_is_not_marked(self) -> None:
         rendered = self.render("1. **One.** Done.", "", "What the eyes settle here is the placement.")
@@ -61,7 +70,7 @@ class TheChecklist(unittest.TestCase):
 
     def test_a_lead_in_before_a_code_block_is_marked(self) -> None:
         rendered = self.render("3. **Restart it:**", "", "   ```sh", "   docker compose restart web-dev", "   ```")
-        self.assertEqual(rendered[0], "3. **Restart it:** ✅ / ❌")
+        self.assertEqual(rendered[0], "3. **Restart it:** ✅ / ❌ / ⚠️")
 
 
 class TheSections(unittest.TestCase):
@@ -123,7 +132,7 @@ class TheStartBlock(unittest.TestCase):
         text = self.printed(self.page(self.PAGE), ["SCRUM-830"])
         block, steps = text.split("## SCRUM-830")
         self.assertNotIn("✅", block)
-        self.assertIn("1. **Print it.** ✅ / ❌", steps)
+        self.assertIn("1. **Print it.** ✅ / ❌ / ⚠️", steps)
 
     def test_the_start_block_asked_for_alone_prints_once(self) -> None:
         text = self.printed(self.page(self.PAGE), ["every test plan"])
@@ -138,6 +147,43 @@ class TheStartBlock(unittest.TestCase):
         self.assertIn("http://localhost:5173", text)
 
 
+class TheCopiedSteps(unittest.TestCase):
+    """SCRUM-1019: a step runs from the page alone, and a copy names a section that exists."""
+
+    COPY = re.compile(r"^>>> (?P<title>\S.*)$")
+    ELSEWHERE = re.compile(
+        r"(?:see|as in|the steps in|copy (?:it |them )?from) SCRUM-\d+",
+        re.IGNORECASE,
+    )
+
+    def setUp(self) -> None:
+        self.text = PAGE.read_text(encoding="utf-8")
+        self.found = manual_checks.sections(self.text)
+
+    def test_every_copy_names_a_section_that_exists(self) -> None:
+        copies = [match.group("title").strip() for match in map(self.COPY.match, self.text.splitlines()) if match]
+        for title in copies:
+            self.assertEqual(len(manual_checks.select(self.found, [title])), 1, title)
+
+    def test_no_step_sends_a_reader_to_another_ticket(self) -> None:
+        for section in self.found:
+            for line in section.body:
+                if self.COPY.match(line):
+                    continue  # a copy line is followed by the steps themselves
+                self.assertIsNone(self.ELSEWHERE.search(line), f"{section.title}: {line.strip()}")
+
+    def test_the_sections_that_needed_a_copy_carry_the_steps(self) -> None:
+        # The four steps the 0.2.3 round could not run (SCRUM-976, 973, 969, 972) now stand alone.
+        for query, wanted in (
+            ("SCRUM-976", "Mainsail, J1, J2"),
+            ("SCRUM-973", "Make the old store"),
+            ("SCRUM-969", "curl -s http://localhost:8000/v1/tide-stations"),
+            ("SCRUM-972", "A pass reads three things"),
+        ):
+            section = manual_checks.select(self.found, [query])[0]
+            self.assertIn(wanted, "\n".join(section.body), query)
+
+
 class TheCommand(unittest.TestCase):
     def test_the_real_page_renders_a_section_with_markers(self) -> None:
         output = io.StringIO()
@@ -147,7 +193,7 @@ class TheCommand(unittest.TestCase):
         text = output.getvalue()
         self.assertTrue(text.startswith("## Every test plan starts here"))
         self.assertIn("## SCRUM-830 — the printed plan", text)
-        self.assertIn("✅ / ❌", text)
+        self.assertIn("✅ / ❌ / ⚠️", text)
 
     def test_the_real_page_marks_no_code_line(self) -> None:
         section = manual_checks.select(manual_checks.sections(PAGE.read_text(encoding="utf-8")), [
@@ -164,7 +210,7 @@ class TheCommand(unittest.TestCase):
             "SCRUM-738"
         ])[0]
         rendered = "\n".join(manual_checks.checklist(section.body))
-        self.assertGreaterEqual(rendered.count("✅ / ❌"), 5)
+        self.assertGreaterEqual(rendered.count("✅ / ❌ / ⚠️"), 5)
 
     def test_no_arguments_prints_the_usage(self) -> None:
         error = io.StringIO()
@@ -182,6 +228,151 @@ class TheCommand(unittest.TestCase):
         dev = (ROOT / "dev").read_text(encoding="utf-8")
         self.assertIn("checks)", dev)
         self.assertIn("scripts/manual_checks.py", dev)
+
+
+class TheKeys(unittest.TestCase):
+    """SCRUM-1089: one heading names every key a round lists, and every key a set serves."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
+        self.served = [key for entry in manifest["sets"] for key in entry["tickets"]]
+        self.pool = [
+            item["key"]
+            for entry in manual_round.rounds()
+            for item in manual_round.items(entry)
+        ]
+
+    def test_every_key_a_set_serves_has_a_heading(self) -> None:
+        self.assertEqual(manual_checks.untitled(self.served, self.found), [])
+
+    def test_every_key_the_round_lists_has_a_heading(self) -> None:
+        self.assertEqual(len(self.pool), 20)
+        self.assertEqual(manual_checks.untitled(self.pool, self.found), [])
+
+    def test_no_key_is_named_by_two_headings(self) -> None:
+        self.assertEqual(manual_checks.doubled(self.found), [])
+
+    def test_a_key_with_no_heading_is_named(self) -> None:
+        without = [section for section in self.found if "SCRUM-1012" not in section.title]
+        self.assertEqual(manual_checks.untitled(["SCRUM-1012"], without), ["SCRUM-1012"])
+
+    def test_a_key_with_two_headings_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n1. **A.**\n\n## SCRUM-1 — two\n\n1. **B.**\n")
+        self.assertIn("SCRUM-1 is named by 2 headings", manual_checks.doubled(found)[0])
+
+    def test_the_round_file_holds_the_pool_in_order(self) -> None:
+        self.assertEqual(self.pool[0], "SCRUM-1012")
+        self.assertEqual(self.pool[-1], "SCRUM-1020")
+        self.assertEqual(len(self.pool), len(set(self.pool)))
+
+
+class TheRoundCommand(unittest.TestCase):
+    """SCRUM-1089: ./dev round prints the pool in run order, and names a key with no section."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+
+    def run_round(self, argv: list[str], page: Path = PAGE, pool: Path = manual_round.POOL):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = manual_round.main(argv, page, pool)
+        return code, out.getvalue(), err.getvalue()
+
+    def temporary(self, body: str, suffix: str) -> Path:
+        handle = tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8")
+        handle.write(body)
+        handle.close()
+        self.addCleanup(Path(handle.name).unlink)
+        return Path(handle.name)
+
+    def test_the_round_prints_its_keys_in_order(self) -> None:
+        code, out, _ = self.run_round(["SCRUM-1088"])
+        self.assertEqual(code, 0)
+        keys = [item["key"] for entry in manual_round.rounds() for item in manual_round.items(entry)]
+        places = [out.index(key) for key in keys]
+        self.assertEqual(places, sorted(places))
+        self.assertIn("Start: ", out)
+        self.assertIn("Data: ", out)
+
+    def test_the_whole_pool_has_one_section_each(self) -> None:
+        entry = manual_round.rounds()[0]
+        self.assertEqual(manual_round.problems(entry, self.found), [])
+
+    def test_a_key_with_no_heading_is_named(self) -> None:
+        page = self.temporary("## SCRUM-1 — a section\n\n**Start:** it.\n\n**Data:** `one`\n\n1. **A.**\n", ".md")
+        pool = self.temporary(
+            '{"rounds": [{"key": "SCRUM-9", "title": "A round", "groups": '
+            '[{"name": "Round 1", "items": [{"key": "SCRUM-9", "priority": "High"}]}]}]}',
+            ".json",
+        )
+        code, out, err = self.run_round(["SCRUM-9"], page, pool)
+        self.assertEqual(code, 1)
+        self.assertIn("SCRUM-9 has no single heading", err)
+        self.assertIn("no heading names this key", out)
+
+    def test_a_round_the_file_does_not_hold_is_refused(self) -> None:
+        code, _, err = self.run_round(["SCRUM-9999"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", err)
+
+    def test_no_round_prints_every_key_with_its_section(self) -> None:
+        code, out, _ = self.run_round([])
+        self.assertEqual(code, 0)
+        self.assertIn("SCRUM-1012", out)
+        self.assertIn("Highest", out)
+
+    def test_dev_dispatches_round(self) -> None:
+        dev = (ROOT / "dev").read_text(encoding="utf-8")
+        self.assertIn("round)", dev)
+        self.assertIn("scripts/round.py", dev)
+
+
+class TheStartAndData(unittest.TestCase):
+    """SCRUM-1090: every check names the screen to start on and the set to load."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
+        self.sets = [entry["label"] for entry in manifest["sets"]]
+
+    def test_every_check_has_its_two_lines(self) -> None:
+        self.assertEqual(manual_checks.untagged(self.found), [])
+
+    def test_every_data_line_names_one_set(self) -> None:
+        for title, label in manual_checks.labels(self.found):
+            self.assertIn(label, self.sets, title)
+
+    def test_no_data_line_names_a_path(self) -> None:
+        self.assertEqual(manual_checks.paths(self.found), [])
+
+    def test_a_section_without_data_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Start:** the page.\n\n1. **A.**\n")
+        self.assertIn("no Data line", manual_checks.untagged(found)[0])
+
+    def test_a_section_without_start_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Data:** `a set`: `./dev data load a`.\n")
+        self.assertIn("no Start line", manual_checks.untagged(found)[0])
+
+    def test_a_data_line_with_a_path_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: choose apps/web/x.gpx\n"
+        )
+        self.assertIn("apps/web/x.gpx", manual_checks.paths(found)[0])
+
+    def test_the_dev_command_is_not_a_path(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: `./dev data load a`.\n"
+        )
+        self.assertEqual(manual_checks.paths(found), [])
+
+    def test_the_round_prints_both_lines_for_every_key(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(manual_round.main(["SCRUM-1088"], PAGE), 0)
+        printed = out.getvalue()
+        self.assertEqual(printed.count("   Start: "), 20)
+        self.assertEqual(printed.count("   Data: "), 20)
 
 
 if __name__ == "__main__":

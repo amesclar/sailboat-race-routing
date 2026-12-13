@@ -2,10 +2,11 @@
 // form that adds or edits a boat. Its state lives in `useBoats`; the card draws it and reports the
 // chosen boat and polar to the page, which is all the plan needs from here.
 
-import type { ReactNode } from "react";
+import { type ReactElement, type ReactNode, cloneElement, isValidElement } from "react";
 
 import { AddBoatType } from "./AddBoatType";
 import { ORC_SEARCH_URL, boatType, orcSearchNote } from "./boats";
+import { KNOWN_SAILS, SAIL_CHOICES, nearestSail, sailNames, unknownSails } from "./sailNames";
 import { type Units, lengthLabel, lengthValue } from "./units";
 import type { useBoats } from "./useBoats";
 
@@ -60,6 +61,20 @@ export function BoatCard({
       ? boats
       : boats.filter((candidate) => candidate.name.toLowerCase().includes(boatQuery));
   const margin = Number(marginPercent);
+  // The names the plan can choose, and the ones this inventory holds that it cannot (SCRUM-1030):
+  // the field suggests the table's sails, and the note beside it names a typed name the plan will
+  // skip. Nothing is renamed: the crew's own words are kept until the crew accepts a suggestion.
+  const unknownSailNames = unknownSails(boatForm.sails);
+  const sailFixes = unknownSailNames
+    .map((typed) => ({ typed, suggestion: nearestSail(typed) }))
+    .filter((fix): fix is { typed: string; suggestion: string } => fix.suggestion !== null);
+  const acceptSail = (typed: string, suggestion: string) =>
+    setBoatForm((current) => ({
+      ...current,
+      sails: sailNames(current.sails)
+        .map((name) => (name === typed ? suggestion : name))
+        .join(", "),
+    }));
 
   /**
    * The polar import lives with the polar chart below; the button takes the crew to its file field.
@@ -220,16 +235,19 @@ export function BoatCard({
       {boats.length > 0 ? (
         <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
           {polar === null ? (
-            "No polar set for this boat yet."
+            // A polar belongs to a type, so the strip names it and both ways out (SCRUM-1041).
+            <>
+              {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
+              polar: load a table with <b>Import a table</b>, or choose a boat of a type that has
+              one. No plan can be made without it.
+            </>
           ) : (
             <>
               <span
                 className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent"
                 data-testid="run-polar"
               >
-                {polar.confidence === "measured"
-                  ? "measured polar"
-                  : `${polar.confidence} polar — not verified`}
+                {polar.confidence === "measured" ? "measured polar" : `${polar.confidence} polar`}
               </span>{" "}
               · {polar.name} · source: {polar.source}
             </>
@@ -321,15 +339,16 @@ export function BoatCard({
                     return;
                   }
                   // The hull's own dimensions replace the last class's, in the page's units. A
-                  // measurement the crew left blank keeps the value the form already shows.
-                  const field = (metres: string, unit: typeof units.length) =>
-                    lengthValue(Number(metres), unit).toFixed(2);
+                  // measurement the hull does not carry leaves its field empty rather than showing
+                  // the last class's number under this class's name (SCRUM-1014).
+                  const field = (metres: string | null, unit: typeof units.length) =>
+                    metres === null ? "" : lengthValue(Number(metres), unit).toFixed(2);
                   setBoatForm({
                     ...boatForm,
                     type: hull.type,
-                    loa: hull.loa === null ? boatForm.loa : field(hull.loa, units.length),
-                    beam: hull.beam === null ? boatForm.beam : field(hull.beam, units.length),
-                    draft: hull.draft === null ? boatForm.draft : field(hull.draft, units.depth),
+                    loa: field(hull.loa, units.length),
+                    beam: field(hull.beam, units.length),
+                    draft: field(hull.draft, units.depth),
                   });
                 }}
               >
@@ -378,6 +397,51 @@ export function BoatCard({
                 onChange={(event) => setBoatForm({ ...boatForm, draft: event.target.value })}
               />
             </label>
+            {/* The sails the boat carries, in the crew's order (SCRUM-1011). The plan reads this
+                list, so a leg that flies a sail the boat lacks says so in its warnings. It takes a
+                full row of the grid, because a list of sails is longer than a measurement. */}
+            <label className="col-span-full flex flex-col gap-1 text-[0.8rem] text-muted">
+              Sail inventory
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                value={boatForm.sails}
+                placeholder="Mainsail, Genoa 1, Genoa 3, Spinnaker medium"
+                list="sail-name-suggestions"
+                onChange={(event) => setBoatForm({ ...boatForm, sails: event.target.value })}
+                data-testid="boat-sails"
+              />
+              {/* The table's own spelling, offered as the crew types (SCRUM-1030). */}
+              <datalist id="sail-name-suggestions" data-testid="sail-name-suggestions">
+                {KNOWN_SAILS.map((sail) => (
+                  <option key={sail} value={sail} />
+                ))}
+              </datalist>
+              <span className="text-[0.75rem] text-muted">Comma separated list</span>
+            </label>
+            {unknownSailNames.length === 0 ? null : (
+              <p
+                className="col-span-full m-0 rounded-[0.4rem] border border-warn-edge bg-warn-bg px-2 py-1 text-[0.78rem] text-warn-ink"
+                data-testid="sail-name-note"
+              >
+                The plan cannot choose {unknownSailNames.join(", ")}: the table it reads holds no
+                sail by that name. It can choose {SAIL_CHOICES}. A name is kept as it is typed.
+                {sailFixes.length === 0 ? null : (
+                  <span className="mt-1 flex flex-wrap gap-2">
+                    {sailFixes.map((fix) => (
+                      <button
+                        key={fix.typed}
+                        type="button"
+                        className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.45rem] py-[0.1rem] font-[inherit] text-accent"
+                        data-testid={`use-sail-${fix.typed}`}
+                        onClick={() => acceptSail(fix.typed, fix.suggestion)}
+                      >
+                        Use {fix.suggestion} for {fix.typed}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -405,7 +469,14 @@ export function BoatCard({
           </div>
         </form>
       ) : null}
-      {children}
+      {/* The polar card is the page's child, and it follows the boat this card has chosen
+          (SCRUM-1015): the choice is handed to it here, so the curve is the chosen hull's. */}
+      {isValidElement(children)
+        ? cloneElement(children as ReactElement<{ chosenBoatId?: number | null; hull?: string | null }>, {
+            chosenBoatId: chosenBoat?.id ?? null,
+            hull: chosenBoat === null ? null : boatType(chosenBoat),
+          })
+        : children}
     </section>
   );
 }

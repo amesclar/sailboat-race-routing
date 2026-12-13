@@ -111,6 +111,29 @@ describe("fitting the chart to a course", () => {
     expect(map.fits).toHaveLength(2);
   });
 
+  it("keeps the panel's width free on the right, so no mark opens under it (SCRUM-1039)", () => {
+    const map = standIn(true);
+    courseFitter(map.target).fit(COURSE, 420);
+    expect(map.fits).toEqual([
+      {
+        bounds: COURSE_BOX,
+        options: {
+          ...FIT_OPTIONS,
+          padding: { top: 48, bottom: 48, left: 48, right: 468 },
+        },
+      },
+    ]);
+  });
+
+  it("holds the panel's width until a chart that has not drawn can take the fit", () => {
+    const map = standIn(false);
+    courseFitter(map.target).fit(COURSE, 300);
+    expect(map.fits).toHaveLength(0);
+    map.styleLoads();
+    expect(map.fits).toHaveLength(1);
+    expect(map.fits[0].options.padding).toEqual({ top: 48, bottom: 48, left: 48, right: 348 });
+  });
+
   it("asks nothing of a chart for an empty course", () => {
     const map = standIn(false);
     courseFitter(map.target).fit([]);

@@ -2,7 +2,7 @@
 // it belongs to — every reason not to trust the number. Warnings are not collected in a footer,
 // because a reader who sees "leg 2 is past the polar's edge" at the bottom has already read leg 2.
 
-import type { Plan, PolarSet } from "./api";
+import type { Plan } from "./api";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
 import {
   type Units,
@@ -13,12 +13,6 @@ import {
   speedLabel,
   speedValue,
 } from "./units";
-
-const CONFIDENCE_NOTE: Record<PolarSet["confidence"], string> = {
-  measured: "measured",
-  generic: "generic seed — not verified",
-  estimated: "estimate — not verified",
-};
 
 /** The three files a plan leaves as. All take the body that produced this table. */
 export type ExportFormat = "gpx" | "csv" | "pdf";
@@ -31,21 +25,19 @@ const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
 
 export function Schedule({
   plan,
-  polar,
   units,
   conditionsNote = null,
-  marginPercent,
   onExport,
   exporting = false,
   onPrint,
   printsMap = true,
+  atSeconds = null,
 }: {
   plan: Plan;
-  polar: PolarSet | null;
   /** The units the schedule's speeds and distances are read in (SCRUM-708). */
   units: Units;
+  /** Where the plan's weather came from, as the page fetched it; left out, it was hand-entered. */
   conditionsNote?: string | null;
-  marginPercent: string;
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
   /**
@@ -58,31 +50,47 @@ export function Schedule({
    * display but not copy prints the tables alone, and the button says so instead of promising a map.
    */
   printsMap?: boolean;
+  /**
+   * The minute the page's time bar names, in seconds from the plan's start, or null when no bar is
+   * on screen (SCRUM-1024). The row the boat is on — and the warnings under it — follow the bar, so
+   * a scrub changes the schedule rather than only the bar's own readout.
+   */
+  atSeconds?: number | null;
 }) {
   const course = courseWarnings(plan);
+  // A leg's span is its arrival minus the plan's start, which is the first leg's start.
+  const startMs = plan.legs.length === 0 ? null : Date.parse(plan.legs[0].started_at);
+  const atISO =
+    atSeconds === null || startMs === null || Number.isNaN(startMs)
+      ? null
+      : new Date(startMs + atSeconds * 1000).toISOString();
+  const within =
+    atSeconds === null || startMs === null || Number.isNaN(startMs)
+      ? -1
+      : plan.legs.findIndex(
+          // A leg's arrival is the next leg's first minute, so the boundary belongs to the leg
+          // ahead: the boat leaves a mark the moment it reaches it.
+          (leg) => atSeconds < (Date.parse(leg.arrived_at) - startMs) / 1000,
+        );
+  // Past the last arrival the boat is at the finish, which is the last leg's minute.
+  const current = within === -1 && atSeconds !== null ? plan.legs.length - 1 : within;
+  const currentLeg = current === -1 ? null : plan.legs[current];
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
       <div>
         <h2 className="m-0 text-xl font-bold">Schedule</h2>
-        <p className="m-0 rounded-lg border border-accent bg-warn-bg px-3 py-2 text-[0.8rem] text-ink" data-testid="illustrative">
-          {conditionsNote ? (
-            <>Conditions: {conditionsNote} </>
-          ) : (
-            <>Illustrative — hand-entered conditions. </>
-          )}
-          {polar ? (
-            <>
-              {" "}
-              Polar:{" "}
-              <span className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent" data-testid="schedule-polar">
-                {CONFIDENCE_NOTE[polar.confidence]}
-              </span>{" "}
-              · {polar.name}.
-            </>
-          ) : null}{" "}
-          Sail changes need a {(Number(marginPercent) || 0).toFixed(1)} % speed gain to take effect.
+        {/* One plain line about the weather (SCRUM-1043): the source and the hour it was read.
+            The polar and the margin are read on their own cards, not in a box here. */}
+        <p className="m-0 text-[0.8rem] text-muted" data-testid="conditions-line">
+          Wind and current: {conditionsNote ? `${conditionsNote}.` : "entered by hand for this plan."}
         </p>
+        {atISO === null || currentLeg === null ? null : (
+          <p className="m-0 text-[0.8rem] text-muted tabular-nums" data-testid="schedule-cursor">
+            Reading at {clock(atISO)} — leg {currentLeg.index} of {plan.legs.length}:{" "}
+            {currentLeg.from_waypoint} → {currentLeg.to_waypoint}.
+          </p>
+        )}
       </div>
 
       {course.length > 0 ? (
@@ -111,11 +119,21 @@ export function Schedule({
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Arrive</th>
             </tr>
           </thead>
-          {plan.legs.map((leg) => (
+          {plan.legs.map((leg) => {
+            const marked = currentLeg !== null && leg.index === currentLeg.index;
+            return (
             <tbody
               key={leg.index}
               data-testid={`leg-${leg.index}`}
-              className={leg.outside_range ? "[&_th]:bg-leg-flagged [&_td]:bg-leg-flagged" : undefined}
+              aria-current={marked ? "step" : undefined}
+              className={
+                [
+                  leg.outside_range ? "[&_th]:bg-leg-flagged [&_td]:bg-leg-flagged" : "",
+                  marked ? "[&_th]:bg-sea [&_td]:bg-sea" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             >
               <tr>
                 <th scope="row" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
@@ -151,7 +169,8 @@ export function Schedule({
                 </tr>
               ))}
             </tbody>
-          ))}
+            );
+          })}
         </table>
       </div>
 

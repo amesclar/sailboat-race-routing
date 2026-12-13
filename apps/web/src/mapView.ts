@@ -16,17 +16,49 @@ import { courseBounds, type CourseBounds, type Waypoint } from "./waypoints";
  */
 export const START_CENTRE: [number, number] = [-122.44, 47.28];
 
+/** The room a fit keeps between the outermost marks and the chart's edge, in pixels. */
+export const FIT_EDGE = 48;
+
+/** Padding on each side of the chart, as MapLibre's `fitBounds` takes it. */
+export type FitPadding = { top: number; bottom: number; left: number; right: number };
+
 /**
  * What a fit asks for: the outermost marks stay clear of the edges, and a course that would fit
  * inside a few streets of water stops short of the maximum zoom instead of racing to it.
  */
-export const FIT_OPTIONS = { padding: 48, maxZoom: 14, duration: 0 } as const;
+export type FitOptions = {
+  padding: number | FitPadding;
+  maxZoom: number;
+  duration: number;
+};
+
+export const FIT_OPTIONS: FitOptions = { padding: FIT_EDGE, maxZoom: 14, duration: 0 };
+
+/**
+ * The fit a panel asks for (SCRUM-1039): a drawer over the chart's right edge hides the last mark
+ * of a course fitted to the whole chart. The drawer's own width, in pixels, is added to the right
+ * edge so every mark stays on show; no panel keeps the plain fit, padding on all four sides.
+ */
+export function fitOptions(panelInset = 0): FitOptions {
+  if (panelInset <= 0) {
+    return FIT_OPTIONS;
+  }
+  return {
+    ...FIT_OPTIONS,
+    padding: {
+      top: FIT_EDGE,
+      bottom: FIT_EDGE,
+      left: FIT_EDGE,
+      right: FIT_EDGE + panelInset,
+    },
+  };
+}
 
 /** The part of a MapLibre map a fit needs, so anything with the same shape can stand in for it. */
 export interface FitTarget {
   /** True once the chart has drawn its style at least once: a camera move now is visible. */
   isReady(): boolean;
-  fitBounds(bounds: CourseBounds, options: typeof FIT_OPTIONS): void;
+  fitBounds(bounds: CourseBounds, options: FitOptions): void;
   /** Call the listener when the style has loaded; not called again afterwards. */
   whenReady(listener: () => void): void;
 }
@@ -44,8 +76,11 @@ export function isMarkClick(target: EventTarget | null): boolean {
 }
 
 export interface CourseFitter {
-  /** Fit the chart to the whole course, now or as soon as the chart can take the move. */
-  fit(course: Waypoint[]): void;
+  /**
+   * Fit the chart to the whole course, now or as soon as the chart can take the move. A panel over
+   * the chart's right edge leaves its width, in pixels, to keep clear (SCRUM-1039).
+   */
+  fit(course: Waypoint[], panelInset?: number): void;
 }
 
 /**
@@ -53,28 +88,31 @@ export interface CourseFitter {
  * replaces the first, because a fit is about the course that is drawn, and that is the later one.
  */
 export function courseFitter(map: FitTarget): CourseFitter {
-  let pending: CourseBounds | null = null;
+  // The fit waiting on the chart, with the room it was asked for: the panel's width is part of the
+  // answer, and a chart that is still loading must not lose it.
+  let pending: { bounds: CourseBounds; options: FitOptions } | null = null;
   let waiting = false;
 
   const apply = () => {
-    const bounds = pending;
+    const held = pending;
     pending = null;
-    if (bounds !== null) {
-      map.fitBounds(bounds, FIT_OPTIONS);
+    if (held !== null) {
+      map.fitBounds(held.bounds, held.options);
     }
   };
 
   return {
-    fit(course) {
+    fit(course, panelInset = 0) {
       const bounds = courseBounds(course);
       if (bounds === null) {
         return;
       }
+      const options = fitOptions(panelInset);
       if (map.isReady()) {
-        map.fitBounds(bounds, FIT_OPTIONS);
+        map.fitBounds(bounds, options);
         return;
       }
-      pending = bounds;
+      pending = { bounds, options };
       if (waiting) {
         return;
       }

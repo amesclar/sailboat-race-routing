@@ -78,6 +78,23 @@ def test_a_directory_that_is_not_a_bundle_leaves_the_api_alone(tmp_path: Path) -
     assert client.get("/").status_code == 404
 
 
+def test_the_page_the_assets_and_health_carry_the_security_headers(tmp_path: Path) -> None:
+    """One container sets them once, on every path, from one place (SCRUM-998)."""
+    client = client_for(bundle(tmp_path))
+    for path in ("/", "/assets/app.js", "/health"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert response.headers["x-content-type-options"] == "nosniff", path
+        assert response.headers["referrer-policy"] == "no-referrer", path
+        assert response.headers["x-frame-options"] == "DENY", path
+        policy = response.headers["content-security-policy"]
+        # The map keeps drawing under it: workers from blob:, and the chart's own origins.
+        assert "worker-src 'self' blob:" in policy, path
+        assert "https://tiles.openwaters.io" in policy, path
+        assert "frame-ancestors 'none'" in policy, path
+        assert "object-src 'none'" in policy, path
+
+
 def test_a_path_that_escapes_the_bundle_is_the_page_rather_than_a_file(
     tmp_path: Path,
 ) -> None:

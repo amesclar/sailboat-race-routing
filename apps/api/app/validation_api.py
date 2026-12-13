@@ -30,7 +30,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import chart_data, depth_mask, land_mask
-from app.api import SessionDep, _course_for, _leg
 from app.config import get_settings
 from app.constraints import (
     ConstraintRefusal,
@@ -42,6 +41,7 @@ from app.constraints import (
     check,
     load_obstacle_set,
 )
+from app.dependencies import SessionDep, course_for_leg, leg_or_404
 from app.exports import route_gpx_document, waypoint_labels
 from app.gaps import DepthCoverage
 from app.gpxcheck import check_gpx
@@ -152,8 +152,8 @@ def _finding_out(finding: Finding, positions: list[Position], labels: list[str])
 
 def _verified_course(session: Session, leg_id: int, course_id: int) -> Course:
     """The course, refused 404 when it is unknown and 409 when the crew has not confirmed it."""
-    leg = _leg(session, leg_id)
-    course = _course_for(session, course_id, leg)
+    leg = leg_or_404(session, leg_id)
+    course = course_for_leg(session, course_id, leg)
     if course.kind != "verified":
         raise HTTPException(
             status.HTTP_409_CONFLICT,

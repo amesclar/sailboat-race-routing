@@ -77,7 +77,8 @@ because a check that skipped land must never read like a clean one.
 | --- | --- |
 | `apps/web/src/validation.ts` | The API's shape, the finding order, `FINDING_STYLE`, `verdictOf`/`verdictLine`, the unchecked sentence, `nearestSegment` and `segmentsByLevel` |
 | `apps/web/src/ValidationPanel.tsx` | The list, the verdict, the error and the retry, the stale line, the waypoint-first row with its `Why`, the line naming why no check can be made |
-| `apps/web/src/CourseMap.tsx` | The markers and the two painted line layers; the flight to a finding |
+| `apps/web/src/CourseMap.tsx` | The component shell: the state the events report to, and the focus, fit and ribbon effects |
+| `apps/web/src/courseMarkDom.ts`, `courseLayers.ts` | The mark, finding and place markers; the course line, the boat's ribbon and the two painted check layers |
 | `apps/web/src/RunPage.tsx` | The request, storing the edited marks before it, the state, and when the answer reads as stale (SCRUM-885) |
 
 ## Tests

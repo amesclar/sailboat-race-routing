@@ -19,15 +19,34 @@ from openpyxl import Workbook
 from pypdf import PdfReader
 from weather_core.providers.open_meteo import QuotaExceededError
 
-from app.api import _plan_window, _sampled_conditions
 from app.config import Settings
+from app.evaluate import Conditions
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
 from app.models import SAIL_DEFAULTS
+from app.planning import (
+    ProbeReadings,
+    _probe_readings,
+    plan_field,
+    plan_window,
+    sampled_conditions,
+)
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
-from app.schemas import PlanIn
-from app.weather import ConditionsError, ConditionsService, Mode, RecordedSource
+from app.routing import HeldField, PlaceField, ProbeField, SeriesField, WindProbe
+from app.schemas import ConditionsIn, PlanIn
+from app.weather import (
+    ConditionsError,
+    ConditionsService,
+    CurrentSample,
+    Mode,
+    PlaceCurrent,
+    Provenance,
+    RecordedSource,
+    Wind,
+    WindSample,
+    conditions_series,
+)
 from tests.support import upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
@@ -175,6 +194,45 @@ def test_a_new_boat_starts_with_the_default_inventory(client: TestClient) -> Non
     boat = _boat(client)
     assert boat["version"] == 1
     assert [sail["name"] for sail in boat["sails"]] == list(SAIL_DEFAULTS)
+
+
+def test_a_boat_can_be_saved_with_its_own_inventory(client: TestClient) -> None:
+    """The form's list reaches the stored sails, in the order the crew typed (SCRUM-1011)."""
+    response = client.post(
+        "/v1/boats",
+        json={"name": "Ariel", "sails": ["Mainsail", "J1", "J2", "Spinnaker medium"]},
+    )
+    assert response.status_code == 201, response.text
+    sails = response.json()["sails"]
+    assert [sail["name"] for sail in sails] == ["Mainsail", "J1", "J2", "Spinnaker medium"]
+    assert [sail["position"] for sail in sails] == [0, 1, 2, 3]
+
+
+def test_a_blank_name_in_the_inventory_is_dropped(client: TestClient) -> None:
+    response = client.post("/v1/boats", json={"name": "Ariel", "sails": ["Mainsail", " "]})
+    assert [sail["name"] for sail in response.json()["sails"]] == ["Mainsail"]
+
+
+def test_an_edit_replaces_the_inventory_and_keeps_the_rest(client: TestClient) -> None:
+    boat = _boat(client)
+    changed = client.patch(f"/v1/boats/{boat['id']}", json={"sails": ["Mainsail", "J3"]})
+    assert changed.status_code == 200
+    assert [sail["name"] for sail in changed.json()["sails"]] == ["Mainsail", "J3"]
+    assert changed.json()["name"] == "Margaret II"
+    assert changed.json()["version"] == 2
+
+
+def test_an_edit_that_names_no_sails_keeps_the_inventory(client: TestClient) -> None:
+    boat = _boat(client)
+    changed = client.patch(f"/v1/boats/{boat['id']}", json={"name": "Ariel"})
+    assert [sail["name"] for sail in changed.json()["sails"]] == list(SAIL_DEFAULTS)
+
+
+def test_an_empty_inventory_is_refused(client: TestClient) -> None:
+    """A boat with no sails cannot be planned, so the request is refused rather than stored."""
+    assert client.post("/v1/boats", json={"name": "Ariel", "sails": []}).status_code == 422
+    boat = _boat(client)
+    assert client.patch(f"/v1/boats/{boat['id']}", json={"sails": []}).status_code == 422
 
 
 def test_a_boat_is_read_changed_and_deleted(client: TestClient) -> None:
@@ -1007,7 +1065,8 @@ def test_the_waypoints_are_the_same_in_the_plan_the_gpx_and_the_csv(client: Test
         element.text
         for element in document.findall(f"{{{GPX_NAMESPACE}}}wpt/{{{GPX_NAMESPACE}}}name")
     ]
-    from_csv = [row.split(",")[1] for row in csv_rows[1:]]
+    # The CSV's last line names the polar (SCRUM-1040); it is not a waypoint row.
+    from_csv = [row.split(",")[1] for row in csv_rows[1:] if not row.startswith("#")]
     assert from_plan == from_gpx == from_csv == ["WP01", "WP02"]
 
 
@@ -1688,10 +1747,10 @@ def test_a_plan_without_conditions_names_the_window_it_could_not_reach(
 
 def test_the_plan_window_is_sized_from_the_course() -> None:
     """The hours a plan asks for reach its last mark, and never run past a day."""
-    short = _plan_window(datetime(2026, 11, 7, 16, tzinfo=UTC), [("A", 48.5, -122.9)])
+    short = plan_window(datetime(2026, 11, 7, 16, tzinfo=UTC), [("A", 48.5, -122.9)])
     assert short[1] - short[0] == timedelta(hours=3)
 
-    far = _plan_window(
+    far = plan_window(
         datetime(2026, 11, 7, 16, tzinfo=UTC),
         [("A", 48.0, -122.9), ("B", 49.5, -122.9)],
     )
@@ -1701,7 +1760,105 @@ def test_the_plan_window_is_sized_from_the_course() -> None:
 def test_a_plan_without_conditions_and_without_a_source_is_refused() -> None:
     """An API with no weather source says so, rather than inventing a wind."""
     with pytest.raises(ConditionsError, match="no weather source"):
-        _sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
+        sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
+
+
+def test_the_sampled_plan_reads_the_wind_at_its_probes() -> None:
+    """SCRUM-1082: a plan that fetches its own conditions reads the wind around each leg."""
+    service = ConditionsService(RecordedSource(FIXTURES))
+    marks = [("A", 48.5, -122.9), ("B", 48.55, -122.9)]
+
+    series, _, _, places, readings = sampled_conditions(
+        PlanIn(**_plan_body(1, 1, 1)), marks, service
+    )
+
+    assert places is not None
+    assert readings.missing == 0
+    # Five places a leg, and a one-leg course: the first is the mark the report already answered.
+    assert len(readings.probes) == 5
+    assert (readings.probes[0].latitude, readings.probes[0].longitude) == (48.5, -122.9)
+    assert readings.probes[0].samples == series.wind
+
+
+class _Headland(RecordedSource):
+    """The recording, with no wind anywhere east of the fixture's water."""
+
+    def wind(
+        self, model: str, latitude: float, longitude: float, start: date, end: date, mode: Mode
+    ) -> object:
+        if longitude > -121.99:
+            raise ConditionsError("no wind over the headland")
+        return super().wind(model, latitude, longitude, start, end, mode)
+
+
+def test_a_probe_that_cannot_answer_is_counted_and_left_out() -> None:
+    """One land cell must not refuse the course: the probe is dropped, and the count is kept."""
+    at_start = (WindSample(at=datetime(2026, 11, 7, 16, tzinfo=UTC), from_deg=0.0, knots=10.0),)
+    marks = [("A", 48.0, -122.0), ("B", 48.0, -121.95)]
+    service = ConditionsService(
+        _Headland(FIXTURES), clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC)
+    )
+
+    readings = _probe_readings(
+        service,
+        marks,
+        at_start,
+        datetime(2026, 11, 7, 16, tzinfo=UTC),
+        datetime(2026, 11, 7, 19, tzinfo=UTC),
+        None,
+    )
+
+    # The gun's own series answers its probe, so a one-probe field is still a real reading.
+    assert readings.probes[0].samples is at_start
+    assert len(readings.probes) == 1
+    assert readings.missing == 4
+
+
+def _probe_wind(from_deg: float, knots: float) -> Wind:
+    """One probe's answer, with the provenance a real fetch would carry."""
+    return Wind(
+        provenance=Provenance(
+            source="NOAA HRRR",
+            mode="forecast",
+            detail="a test probe",
+            resolution_km=3.0,
+            retrieved_at=datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+        samples=(
+            WindSample(at=datetime(2026, 11, 7, 16, tzinfo=UTC), from_deg=from_deg, knots=knots),
+        ),
+    )
+
+
+def test_a_plan_reads_the_probes_it_fetched_and_holds_what_was_posted() -> None:
+    """The four fields a plan can hand the router, and which one each set of inputs gets."""
+    at = datetime(2026, 11, 7, 16, tzinfo=UTC)
+    series = conditions_series(
+        [WindSample(at=at, from_deg=90.0, knots=8.0)],
+        [CurrentSample(at=at, set_deg=0.0, drift_knots=0.5)],
+    )
+    held = ConditionsIn(
+        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
+    empty = PlaceCurrent(places=(), radius_nm=20.0)
+    readings = ProbeReadings(
+        probes=(
+            WindProbe(latitude=48.5, longitude=-122.9, samples=_probe_wind(90.0, 8.0).samples),
+        ),
+        missing=2,
+    )
+
+    pressed = Conditions(
+        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
+    assert isinstance(plan_field(pressed, None, None, held), HeldField)
+    assert isinstance(plan_field(series, empty, None, held), PlaceField)
+    assert isinstance(plan_field(series, None, None, held), SeriesField)
+
+    probes = plan_field(series, empty, readings, held)
+    assert isinstance(probes, ProbeField)
+    assert probes.missing == 2
+    assert probes.held.wind_knots == 8.0
 
 
 class _SpentQuota(RecordedSource):
@@ -1772,6 +1929,74 @@ def test_the_sample_polar_downloads_as_a_csv(client: TestClient) -> None:
     assert response.headers["content-type"].startswith("text/csv")
     assert "polar-sample.csv" in response.headers["content-disposition"]
     assert response.text.startswith("TWA,6,10,14")
+
+
+def test_the_sample_polar_imports_as_it_downloads(client: TestClient) -> None:
+    """SCRUM-1013: the file the card offers is the file the importer takes, with no edit."""
+    sample = client.get("/v1/polar-sets/sample")
+    boat = _boat(client)
+
+    imported = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Sample table",
+            "format": "csv",
+            "data": sample.text,
+            "source": "polar-sample.csv",
+            "confidence": "generic",
+            "header_row": 0,
+            "twa_column": 0,
+        },
+    )
+
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["points"], "the sample's grid was read"
+
+
+def test_a_polar_keeps_its_source_and_the_day_it_was_loaded(client: TestClient) -> None:
+    """SCRUM-1040: the line the crew types is stored, and the table says when it arrived."""
+    boat = _boat(client)
+
+    imported = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Crew table",
+            "format": "csv",
+            "data": "TWA,6,10,14\n40,4.00,5.00,6.00\n90,5.00,6.00,7.00\n",
+            "source": "the sailmaker's measurement run, November 2026",
+            "confidence": "measured",
+        },
+    )
+
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["source"] == "the sailmaker's measurement run, November 2026"
+    assert imported.json()["imported_at"]
+    listed = client.get(f"/v1/boats/{boat['id']}/polar-sets").json()
+    assert listed[0]["source"] == "the sailmaker's measurement run, November 2026"
+
+
+def test_a_polar_with_no_source_reads_as_source_not_given(client: TestClient) -> None:
+    """SCRUM-1040: an empty line is accepted, and the plan's CSV says nobody gave one."""
+    boat = _boat(client)
+    imported = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets/import",
+        json={
+            "name": "Crew table",
+            "format": "csv",
+            "data": "TWA,6,10,14\n40,4.00,5.00,6.00\n90,5.00,6.00,7.00\n",
+            "source": "",
+            "confidence": "measured",
+        },
+    )
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["source"] == ""
+
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    body = _plan_body(course["id"], boat["id"], imported.json()["id"])
+    rows = _exported(client, leg["id"], body, ".csv").text.splitlines()
+
+    assert rows[-1].startswith("# polar: Crew table, source: source not given")
 
 
 def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestClient) -> None:

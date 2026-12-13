@@ -17,6 +17,7 @@ from app.exports import (
     format_number,
     format_time,
     gpx_document,
+    polar_line,
     route_gpx_document,
     waypoint_labels,
 )
@@ -98,6 +99,19 @@ def test_the_csv_has_the_schedule_a_crew_reads() -> None:
         "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,true"
     )
     assert rows[3].endswith(",false")
+
+
+def test_the_csv_names_the_polar_behind_the_schedule() -> None:
+    """SCRUM-1040: the last line says which table the numbers came from, or that nobody said."""
+    rows = csv_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        polar=polar_line("J/120 generic", "", "generic"),
+    ).splitlines()
+
+    assert rows[-1] == "# polar: J/120 generic, source: source not given (confidence: generic)"
+    # The schedule's own rows keep their places: a reader counting rows is not shifted.
+    assert rows[0] == ",".join(CSV_COLUMNS)
 
 
 def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:

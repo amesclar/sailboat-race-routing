@@ -19,6 +19,7 @@ import {
 import { clock, dateOf, elapsed } from "./format";
 import { sidePlacement, type SymbolShape } from "./markSymbol";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
+import { POLAR_DISCLAIMER, sourceNote } from "./polarCopy";
 import type { ChartPicture } from "./printing";
 import { type MarkRow, markRows, sailChanges } from "./printing";
 import { Schedule } from "./Schedule";
@@ -99,7 +100,6 @@ export function PlanPrint({
   overlays,
   units,
   conditionsNote = null,
-  marginPercent,
   onPictureReady,
 }: {
   /** The leg's name, as the page names it above the schedule. */
@@ -116,7 +116,6 @@ export function PlanPrint({
   overlays: readonly ChartOverlayId[];
   units: Units;
   conditionsNote?: string | null;
-  marginPercent: string;
   /**
    * Called when the picture can be printed: its load, its error, or a fallback that assumes a
    * browser that never reports either (SCRUM-877). The page holds the print dialog until then —
@@ -153,10 +152,7 @@ export function PlanPrint({
         </p>
         <p className="m-0 mt-1 text-[0.75rem]">
           {boatName ?? "Boat not named"} ·{" "}
-          {polar
-            ? `${polar.name} (${polar.confidence === "measured" ? "measured" : "not verified"})`
-            : "No polar named"}{" "}
-          · {conditionsNote ? `Conditions: ${conditionsNote}` : "Conditions: hand-entered"}
+          {polar ? `${polar.name} (source: ${sourceNote(polar.source)})` : "No polar named"}
         </p>
       </header>
 
@@ -264,15 +260,22 @@ export function PlanPrint({
 
       <section className="break-before-page" aria-label="The plan's tables">
         <h2 className="mt-0 mb-1 text-[1rem]">The plan</h2>
+        {/* The sheet carries the same weather line the screen does (SCRUM-1043). */}
         <Schedule
           plan={plan}
-          polar={polar}
           units={units}
           conditionsNote={conditionsNote}
-          marginPercent={marginPercent}
           onExport={() => undefined}
         />
       </section>
+
+      {/* The sheet a crew carries says what its numbers are worth (SCRUM-1042). */}
+      <p
+        className="m-0 mt-4 border-t border-black pt-2 text-[0.7rem]"
+        data-testid="print-disclaimer"
+      >
+        {POLAR_DISCLAIMER}
+      </p>
     </section>
   );
 }

@@ -2,7 +2,7 @@
 
 One product, one version, one tag. The API and the web ship from one commit in one Compose stack, so
 there is no per-component version to keep in step: [`VERSION`](../VERSION) is the version, and the
-top bar, `/health`, the images and the tag all read it or derive from it.
+page's footer, `/health`, the images and the tag all read it or derive from it.
 
 ## Notes and tags
 
@@ -10,7 +10,7 @@ top bar, `/health`, the images and the tag all read it or derive from it.
   per release, newest first, named for the contents of `VERSION` and written in the pull request that
   sets it. A release whose section is missing is not a release, and `./dev release` refuses to tag one.
 - **The tag is `v<X.Y.Z>-<short sha>`** — `v0.1.0-2b0da1f`. The commit is part of the name because the
-  stamp in the top bar and at `/health` is `<version>-<sha>`: the tag and the build's own identity are
+  stamp in the page's footer and at `/health` is `<version>-<sha>`: the tag and the build's own identity are
   then the same string, and two builds of one version cannot share a tag. It is created on `master`
   from the release commit, with the notes file as its message, and it is never moved.
 - **Every release's notes end with a `Review:` line** — `Review: 2026-12-06 — clean`, or `— follow-ups
@@ -19,7 +19,7 @@ top bar, `/health`, the images and the tag all read it or derive from it.
 - **An iteration is the release unit** (SCRUM-922, replacing the per-merge bump of SCRUM-894). The
   last merge of an iteration sets `VERSION`, keeps `apps/api/pyproject.toml` and
   `apps/web/package.json` in step, and writes that version's section. Merges before it bump nothing,
-  so the number in the top bar names the iteration a crew tests, and the hash beside it names the
+  so the number in the footer names the iteration a crew tests, and the hash beside it names the
   exact build. `0.0.0` was handed to nobody.
 
 ## The first release: 0.1.0

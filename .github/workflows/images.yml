@@ -115,6 +115,28 @@ jobs:
           wait_for http://localhost:8080/health
           wait_for http://localhost:8080/
 
+          # Every response through nginx carries the four headers, on the page and on the proxied
+          # health route alike (SCRUM-998). One copy each: the proxied ones are hidden.
+          check_headers() {
+            url="$1"
+            headers=$(curl -fsS -D - -o /dev/null "$url" | tr -d '\r')
+            for name in content-security-policy x-content-type-options referrer-policy x-frame-options; do
+              if ! printf '%s\n' "$headers" | grep -qi "^$name:"; then
+                echo "::error::$url is missing $name"
+                return 1
+              fi
+            done
+            copies=$(printf '%s\n' "$headers" | grep -ci '^content-security-policy:')
+            if [ "$copies" != "1" ]; then
+              echo "::error::$url sends $copies content-security-policy headers"
+              return 1
+            fi
+            echo "$url carries one copy of each security header"
+          }
+
+          check_headers http://localhost:8080/
+          check_headers http://localhost:8080/health
+
           curl -fsS http://localhost:8080/ -o /tmp/index.html
           grep -qiE '<html' /tmp/index.html
           echo "index page is HTML"

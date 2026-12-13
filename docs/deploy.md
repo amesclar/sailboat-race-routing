@@ -434,6 +434,21 @@ whole service (`--max-instances=1`).
   counted separately, at `CHART_TILE_REQUESTS_PER_MINUTE` (600) per address, because a map asks for
   dozens as it settles and that minute must not spend a crew's planning budget.
 
+## Security headers (SCRUM-998)
+
+Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
+
+- **The single container sets them once,** in `app/security_headers.py`: the page, the JSON API and
+  `/health` all pass through it, and so does a 413 or a 429 from the work limiter.
+- **The composed stack's nginx sets its own copy** and hides the proxied one, so a response carries
+  one of each rather than two. Its `add_header` lines and the API's constant are the same policy,
+  kept in step by hand: each server is its own source.
+- **The policy admits what the map needs and nothing else:** the page's own script, the inline styles
+  MapLibre writes, its `blob:` workers, and the chart, imagery, sprite and glyph origins the rows in
+  `apps/web/src/chartSources.ts` give. A new chart row or a new asset origin is also a change to the
+  policy, and the stack smoke test fails when the headers go missing.
+
 ## Deliberately not here
 
 - **A tag-triggered deploy workflow.** It needs Workload Identity Federation in the project (a pool,

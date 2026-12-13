@@ -1,6 +1,6 @@
 [project]
 name = "sailboat-api"
-version = "0.2.3"
+version = "0.2.4"
 description = "Race planning API: course, conditions and route for one boat."
 # The minor is bounded, the patch is not: the image and CI pin the interpreter (3.12.16),
 # and the manifest only states which minor the code needs.
@@ -86,8 +86,13 @@ addopts = "-q"
 # from the project root, which is also how uvicorn and the container find it.
 pythonpath = ["."]
 
+# The sys.monitoring core, not the C tracer: the tracer is charged to the code it traces, and one
+# route test measures a 20 NM solve against a 30 s budget, so the tracer must not be what the test
+# times. Measured on this suite, the C tracer made that one test take 47 s where the solve takes
+# 2.3 s; sys.monitoring reports the same lines, so the gate is the same gate (SCRUM-1082).
 [tool.coverage.run]
 source = ["app"]
+core = "sysmon"
 
 [tool.coverage.report]
 show_missing = true

@@ -1,0 +1,36 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { MapToggles } from "./MapToggles";
+
+function toggles(hasSailChanges: boolean) {
+  render(
+    <MapToggles
+      showGlyphs={false}
+      onShowGlyphs={() => undefined}
+      showSails
+      onShowSails={() => undefined}
+      hasSailChanges={hasSailChanges}
+      glyphs={[]}
+      glyphSource="the plan's conditions"
+    />,
+  );
+}
+
+describe("the chart's toggles", () => {
+  it("draws the sail-chip key where the chart draws the chip (SCRUM-1025)", () => {
+    toggles(true);
+
+    const key = screen.getByTestId("sail-key");
+    expect(key).toHaveTextContent("▾ Genoa 2 · 1 h");
+    expect(key).toHaveTextContent("above the line");
+    // The key's swatch is the chip's own box, not a second style.
+    expect(key.querySelector("span")?.className).toContain("border-black");
+  });
+
+  it("offers the sail key only while the plan names a change", () => {
+    toggles(false);
+
+    expect(screen.queryByTestId("sail-key")).toBeNull();
+  });
+});

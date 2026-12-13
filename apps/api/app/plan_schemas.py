@@ -1,0 +1,302 @@
+"""The plan, the run and the route: what the planning routes accept and return (SCRUM-999)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.conditions_schemas import ConditionsIn, ConditionsSeriesIn, ConditionsSourceIn
+
+
+class SailRuleIn(BaseModel):
+    """One band of the crossover table: a sail, the angles and winds it is for, and its factor."""
+
+    sail: str = Field(min_length=1, max_length=120)
+    twa_min: float = Field(ge=0, le=180)
+    twa_max: float = Field(ge=0, le=180)
+    tws_min: float = Field(ge=0)
+    tws_max: float = Field(ge=0)
+    factor: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _ordered_band(self) -> SailRuleIn:
+        """Refuse a band whose ends are the wrong way round, before anything is planned."""
+        if self.twa_min > self.twa_max:
+            raise ValueError(f"{self.sail}: TWA band {self.twa_min}–{self.twa_max} is reversed")
+        if self.tws_min > self.tws_max:
+            raise ValueError(f"{self.sail}: TWS band {self.tws_min}–{self.tws_max} is reversed")
+        return self
+
+
+class PlanIn(BaseModel):
+    """A leg to plan from a posted course, one polar and the conditions it is walked with.
+
+    `conditions` is the vector at the start, when the caller has one; left out, the API reads the
+    series itself at the start and along the route (SCRUM-891), asking `model` when it is named and
+    its own chain otherwise. `conditions_series`, when sent, is the fetched wind and current the
+    plan samples at each leg's start instead of holding that one reading. `crossover` is optional:
+    left out, the evaluator's starting table is used and the plan says so through the sails it
+    names. `starts_at` must carry a timezone — every time in the plan follows from it.
+    """
+
+    course_id: int
+    boat_id: int
+    polar_set_id: int
+    starts_at: datetime
+    conditions: ConditionsIn | None = None
+    # The wind model to ask. Left out, the planner asks HRRR and then GFS, as the readout does.
+    model: str | None = None
+    conditions_source: ConditionsSourceIn | None = None
+    conditions_series: ConditionsSeriesIn | None = None
+    crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
+    step_seconds: float = Field(default=5.0, gt=0, le=3600)
+    change_margin: float = Field(default=0.02, ge=0, lt=1)
+    # One body, one evaluation: the same request either walks the marks or solves the legs
+    # between them (SCRUM-665), so the screen, the GPX and the CSV cannot disagree.
+    route: bool = False
+
+    @model_validator(mode="after")
+    def _series_needs_a_source(self) -> PlanIn:
+        """A series with no provenance is the hand-entered case the sheet must not mislabel."""
+        if self.conditions_series is not None and self.conditions_source is None:
+            raise ValueError("conditions_series must travel with conditions_source")
+        return self
+
+
+class SavedTrackPointOut(BaseModel):
+    """One point of a routed leg's solved line."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+
+
+class PlanLegOut(BaseModel):
+    """One leg of a schedule, from the numbers it was sailed on to when it arrives."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    from_mark: str
+    to_mark: str
+    bearing_deg: float
+    distance_nm: float
+    twa_deg: float
+    tws_knots: float
+    wind_from_deg: float
+    current_set_deg: float
+    current_drift_knots: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    sail: str
+    outside_range: bool
+    started_at: datetime
+    arrived_at: datetime
+    warnings: list[str] = []
+    # The line the router solved for this leg (SCRUM-921). Empty when the plan walked the marks, so
+    # a reader can tell a routed leg from a chord without asking how the plan was made.
+    points: list[SavedTrackPointOut] = []
+
+
+class PlanOut(BaseModel):
+    """A whole schedule, its totals, and every reason a reader should not trust a number."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    course_kind: str
+    legs: list[PlanLegOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: list[str]
+
+
+class SavedPlanIn(BaseModel):
+    """A plan to keep: an optional name, and the request that produces the numbers (SCRUM-839)."""
+
+    name: str | None = Field(default=None, max_length=120)
+    request: PlanIn
+
+
+class SavedPlanPatch(BaseModel):
+    """A saved plan's new name."""
+
+    name: str = Field(min_length=1, max_length=120)
+
+
+class SavedPlanSummaryOut(BaseModel):
+    """One line in a leg's list of saved plans: enough to choose one, not the schedule."""
+
+    id: int
+    leg_id: int
+    name: str
+    created_at: datetime
+    starts_at: datetime
+    course_kind: str
+    legs: int
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: int
+
+
+class SavedPlanLegOut(PlanLegOut):
+    """A saved leg: the numbers it froze, and the line a routed leg was sailed along."""
+
+
+class SavedPlanDocument(BaseModel):
+    """A saved plan's schedule, read back as it was written."""
+
+    course_kind: str
+    legs: list[SavedPlanLegOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    warnings: list[str]
+
+
+class SavedPlanOut(BaseModel):
+    """A saved plan: the schedule it froze, and the inputs it was computed from."""
+
+    id: int
+    leg_id: int
+    name: str
+    created_at: datetime
+    plan: SavedPlanDocument
+    inputs: dict[str, Any]
+
+
+class RunIn(BaseModel):
+    """A run to plan: which leg, and the boat, polars and course it is planned from."""
+
+    name: str = Field(min_length=1, max_length=120)
+    leg_id: int
+    boat_id: int
+    polar_set_id: int
+    course_id: int
+
+
+class RunOut(BaseModel):
+    """A saved run, with the snapshot it pinned."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    leg_id: int
+    name: str
+    created_at: datetime
+    pins: dict[str, Any]
+
+
+class RunDocument(BaseModel):
+    """A saved run as a file: what export writes, and what import must accept unchanged.
+
+    `pins` is carried verbatim. Import never re-reads the boat, the polars or the course — doing
+    so would let an edit since the export change what the imported run was planned from.
+    """
+
+    format: Literal["sailboat-run/v1"] = "sailboat-run/v1"
+    name: str = Field(min_length=1, max_length=120)
+    exported_at: datetime
+    pins: dict[str, Any]
+
+
+class RouteIn(BaseModel):
+    """A leg to route: a confirmed course, one polar, and the conditions to search in.
+
+    `conditions` is the reading at the gun; `conditions_series`, when sent, is the fetched series
+    the router samples at each step instead. The search settings are the caller's because the grid
+    is the answer's resolution: a coarser cell is a faster answer to a different question, and the
+    route says which one it gave. `change_margin` is the crossover table's change penalty, so the
+    sail a leg is given cannot flap between two rules a hundredth of a knot apart.
+    """
+
+    course_id: int
+    boat_id: int
+    polar_set_id: int
+    starts_at: datetime
+    conditions: ConditionsIn
+    conditions_source: ConditionsSourceIn | None = None
+    conditions_series: ConditionsSeriesIn | None = None
+    step_seconds: float = Field(default=120.0, gt=0, le=3600)
+    heading_step_deg: float = Field(default=15.0, gt=0, le=90)
+    max_turn_deg: float = Field(default=90.0, ge=0, le=180)
+    cell_nm: float = Field(default=0.1, gt=0, le=5)
+    max_steps: int = Field(default=600, ge=1, le=10000)
+    change_margin: float = Field(default=0.02, ge=0, lt=1)
+    name: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def _series_needs_a_source(self) -> RouteIn:
+        """A series with no provenance is the hand-entered case the screen must not mislabel."""
+        if self.conditions_series is not None and self.conditions_source is None:
+            raise ValueError("conditions_series must travel with conditions_source")
+        return self
+
+
+class RoutePointOut(BaseModel):
+    """One point of a route and the reading that put it there."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+    heading_deg: float
+    twa_deg: float
+    tws_knots: float
+    wind_from_deg: float
+    boat_speed_knots: float
+    ground_speed_knots: float
+    outside_range: bool
+
+
+class RouteLegOut(BaseModel):
+    """One leg of a routed course: the marks it joins, the sail, and the line it was found on.
+
+    `from_waypoint`/`to_waypoint` are the `WP01..WPn` labels of the course in order, the same ones
+    the map, the plan's GPX and the CSV use, so a leg cannot be named one way on screen and another
+    way in the file. `points` keep the reading that put each position there.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    sail: str
+    started_at: datetime
+    arrived_at: datetime
+    distance_nm: float
+    duration_seconds: float
+    points: list[RoutePointOut]
+    warnings: list[str]
+
+
+class RouteOut(BaseModel):
+    """The route, its totals, and every reason not to trust it as an exact answer."""
+
+    course_kind: str
+    field: str
+    legs: list[RouteLegOut]
+    distance_nm: float
+    duration_seconds: float
+    arrived_at: datetime
+    steps: int
+    candidates: int
+    refused: int
+    warnings: list[str]
+
+
+class RouteRunOut(BaseModel):
+    """A route and the run it was saved as, so the inputs and the answer stay together."""
+
+    run_id: int
+    route: RouteOut

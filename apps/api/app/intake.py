@@ -13,10 +13,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from math import asin, cos, radians, sin, sqrt
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.geo import distance_nm
 
 SCHEMA_VERSION = "1.0"
 
@@ -24,7 +25,6 @@ SCHEMA_VERSION = "1.0"
 # swapped pair, a dropped minus sign or the wrong ocean fails instead of importing a course in the
 # Atlantic. The check is against the start line, so it needs no venue table.
 VENUE_WINDOW_DEG = 2.0
-_EARTH_RADIUS_NM = 3440.065
 
 
 class IntakeRefusal(ValueError):
@@ -176,15 +176,6 @@ class IntakeDraft:
     checks: list[str]
 
 
-def _nm_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Great-circle distance in nautical miles; a sphere is plenty for a venue check."""
-    phi1, phi2 = radians(lat1), radians(lat2)
-    d_lat = phi2 - phi1
-    d_lon = radians(lon2 - lon1)
-    haversine = sin(d_lat / 2) ** 2 + cos(phi1) * cos(phi2) * sin(d_lon / 2) ** 2
-    return 2 * _EARTH_RADIUS_NM * asin(min(1.0, sqrt(haversine)))
-
-
 def _reference(document: SiNorDocument) -> tuple[float, float] | None:
     """The first printed point, used as the centre of the venue window; None if none is printed."""
     points: list[tuple[float, float]] = [
@@ -256,7 +247,7 @@ def draft(document: SiNorDocument, course_id: str | None = None) -> IntakeDraft:
             unplaced.append(name)
             continue
         if reference is not None:
-            away = _nm_between(reference[0], reference[1], leg.lat, leg.lon)
+            away = distance_nm((reference[0], reference[1]), (leg.lat, leg.lon))
             if away > VENUE_WINDOW_DEG * 60:
                 raise IntakeRefusal(
                     f"courses[{index}].legs[{position}].lat",

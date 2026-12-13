@@ -228,9 +228,13 @@ export function MarkModal({
             Move
           </button>
           <div className="flex flex-wrap items-center gap-2">
+            {/* Disabled while its own question is open (SCRUM-1022): a second press would do
+                nothing, and a control that does nothing must not look pressable. The question's own
+                two answers are the ones that act. */}
             <button
               type="button"
-              className="cursor-pointer rounded-[0.35rem] border border-alert-edge bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-alert-ink"
+              className="cursor-pointer rounded-[0.35rem] border border-alert-edge bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-alert-ink disabled:cursor-default disabled:opacity-40"
+              disabled={confirming}
               onClick={() => setConfirming(true)}
             >
               Delete {frame}

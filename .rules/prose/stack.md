@@ -104,7 +104,7 @@ on board, so a boat without kites still plans. Names are compared, not sail type
 
 ## The isochrone router
 
-`app/routing.py` answers a different question from the evaluator: not "when would this track
+`app/route_engine.py`, behind the `app/routing.py` barrel, answers a different question from the evaluator: not "when would this track
 arrive" but "where should the boat sail". From the start mark it holds a frontier of positions that
 share one instant and, for each, tries every heading within 90° of the bearing to the finish. A
 candidate moves along the vector sum of the polar's boatspeed at that heading's TWA and the current
@@ -123,18 +123,27 @@ Three promises, not details:
   first position to arrive, compared on arrival time rather than distance still to go, which keeps the
   frontier a wavefront instead of a filled disc; a 48 h horizon, the step horizon and the candidate
   budget are refused with their limit named, and a 20 NM leg solves in the measured seconds the
-  tests hold.
-- **The field is held over the course, except the current.** `HeldField` is one reading everywhere;
-  `SeriesField` samples a fetched forecast in time but not in place; `PlaceField` samples the current
-  by place as well, blending the CO-OPS prediction stations within 20 nm of each point at the bin
-  nearest the boat's draft (SCRUM-958), and holds the wind, because no gridded wind product is
-  built. Each says which it is, in `field` and in the warnings, and a point no station reaches is
-  named rather than given a vector from somewhere else.
+  tests hold. The step itself is sized by the speed the leg is sailed at, never by the polar's
+  fastest cell alone (SCRUM-1080): a step under one cell at that speed drops every candidate it
+  makes, so `route_course` lifts each leg's step with `step_for_speed`.
+- **The wind is read around the boat, and the current by place.** `ProbeField` reads the wind at the
+  probes around each leg — the start mark, 3 NM ahead, 3 NM at 30° either side and 6 NM dead ahead —
+  and blends the nearest two by distance (SCRUM-1082); `PlaceField` samples the current by place as
+  well, blending the CO-OPS prediction stations within 20 nm of each point at the bin nearest the
+  boat's draft (SCRUM-958). `HeldField` is one reading everywhere and `SeriesField` samples a fetched
+  forecast in time but not in place, which is what a plan with posted conditions still reads. Each
+  says which it is, in `field` and in the warnings, and a probe or a station that does not answer is
+  counted rather than given a vector from somewhere else.
+- **The sail follows the boat's place inside a leg** (SCRUM-1082). The sail for the leg's bearing
+  sets the plan and the sheet, and the search then re-chooses it at every step with the same change
+  penalty, so a boat carried into better air flies the sail that air earns. A step is two minutes, so
+  a leg can change sail several times, and the route reports the sails it flew in order with the
+  leg's warning naming them.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
-to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan per leg
-from the crossover table and its change penalty, the main named with the headsail or kite it flies
-with (SCRUM-867) — and stores the answer as a run whose `pins` carry
+to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan from the
+crossover table and its change penalty that the search re-chooses at each heading, the main named
+with the headsail or kite it flies with (SCRUM-867) — and stores the answer as a run whose `pins` carry
 the grid, the path, the sail of each leg and every warning. The legs carry the plan's `WP01..WPn`
 labels, so a mark is named the same way on the map and in the files. The router does not check
 legality —
@@ -303,7 +312,8 @@ route through the solved points, and each says in its track description which on
 
 ## Conditions
 
-`apps/api/app/weather.py` is the only place that talks to a weather service. `GET /v1/conditions`
+`apps/api/app/weather_sources.py`, re-exported by the `weather.py` barrel, is the only place that talks to a weather service.
+`GET /v1/conditions`
 asks Open-Meteo for hourly wind — HRRR at 3 km first, GFS at 0.11° when HRRR has no answer, and the
 switch is a warning rather than a silent fallback — and NOAA CO-OPS for harmonic current predictions
 (the two nearest stations within 20 nm, blended as vectors) and the tide at Friday Harbor above
@@ -347,9 +357,9 @@ and a 0.25° wave cell is not a sea state.
 ## The chart shell
 
 The page is one full-bleed MapLibre chart with the chrome floating over it (SCRUM-707): a top bar
-carrying the brand, the copied version badge, a location search, the weather overlay control, the
-model selector and the chart's own base and overlays; a time bar of forecast steps along the bottom;
-and a right-hand drawer holding the results — the schedule, its warnings and the exports.
+carrying the brand, a location search, the weather overlay control, the model selector and the
+chart's own base and overlays; a time bar of forecast steps along the bottom, with the build beside
+it; and a right-hand drawer holding the results — the schedule, its warnings and the exports.
 
 **The chart carries its own map controls** (SCRUM-735). A zoom group in wind-map's shape — `+`, the
 live level and `−` — sits on the chart's right edge above the credit, and a compass appears above it
@@ -619,7 +629,8 @@ exists to prevent.
 
 `./dev` is the entry point: `./dev api` and `./dev web` run on the host with reload, `./dev up` runs
 the same two in containers with the source mounted, and `./dev stack` builds and runs the
-production-shaped stack. `./dev deploy` builds this commit and deploys it to the development Cloud
+production-shaped stack. `./dev data` lists, checks and loads the test data in `fixtures/data`, and a
+load stops when the set is already on the stack (SCRUM-1073; `docs/test-data.md`). `./dev deploy` builds this commit and deploys it to the development Cloud
 Run service, taking the stamp from the checkout and refusing a tree whose tracked files differ from
 it, so a deploy cannot name a commit it is not building (SCRUM-774); `compose.dev.yaml` is loaded by name, never as `compose.override.yaml`, so
 neither `docker compose up` nor the CI smoke test changes because of it. The Vite dev server drops
@@ -694,20 +705,18 @@ hides a finding in this repository's own code — the suite and the pin are what
 The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds the tagged
 `feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
 `apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
-and the screen's stamp come from the same code the other app runs. `App.tsx` puts the badge where the
-build stamp used to be, beside the title (SCRUM-772), and the stamp is the way into the dialog
-(SCRUM-657): the copied toolbar button is not mounted at all, so the report and the stamp cannot
-disagree about the build. Where
-`GET /api/feedback` answers `enabled: true` the stamp is a button whose accessible name carries the
-build and **Send feedback**, and the report travels with the page URL, the timezone, the browser and
-the viewport as `extra` breadcrumbs, the ones the copy does not gather itself. Where the endpoint is
-unconfigured the stamp stays the copyable badge, because a form that cannot send is worse than none.
+and the dialog's stamp come from the same code the other app runs. The badge is the dialog's alone
+(SCRUM-1020): the footer carries the build the page reports and the top bar names the page, so the
+version appears once on screen, and `App.tsx` gives the badge the same build the footer reads. The
+report travels with the page URL, the timezone, the browser and the viewport as `extra` breadcrumbs,
+the ones the copy does not gather itself. Where the endpoint is unconfigured the dialog is not
+offered: the link opens the copyable block instead, because a form that cannot send is worse than
+none.
 
 The top bar also carries a named **Feedback** link at its right end (SCRUM-863): a crew looking for
 the way to report something reads a word, not a build number. Where the endpoint can file, the link
 opens the same dialog; where it cannot, it opens a panel that says filing is unavailable here and
-offers the copyable block, with no form to send. Closing returns the focus to whichever control
-opened it.
+offers the copyable block, with no form to send. Closing returns the focus to the link.
 Where it can file, the same copy is offered once more inside the overlay, under the panel
 (SCRUM-817): the header stamp is behind the scrim by then, and the crew should not have to close the
 report they are writing to copy the build they are reporting on.
@@ -717,7 +726,7 @@ files a real issue.
 They are copied, not adopted into this app's habits: their imports carry the `.ts` extension (that is
 what `allowImportingTsExtensions` in `apps/web/tsconfig.json` is for), they keep their own quoting, and
 `eslint.config.js` ignores `src/vendor` rather than reformatting them. They are unstyled as well — the
-dialog ships no classes — so `App.tsx`'s `FEEDBACK_PANE` dresses it from the outside with arbitrary
+dialog ships no classes — so `FeedbackPanes.tsx`'s `FEEDBACK_PANE` dresses it from the outside with arbitrary
 variants on one wrapper, and the stamp gets the app's class where the copy would get none. Their own suites run
 inside the app's `vitest` run, so there is no second job and no second copy of the tests: the pin
 proves the bytes and the suite proves the behaviour.
@@ -751,7 +760,7 @@ One gate is declared: `backend_coverage` at {backend_coverage}%, the API's measu
 2026-12-05. It is high because the skeleton is small, and it only ratchets up, so the first slice
 that adds code adds its tests in the same change.
 
-**No frontend coverage gate is declared.** The web's measured baseline is 67% — `App.tsx` is fully
+**No frontend coverage gate is declared.** The web's measured baseline is 67% — the shell and its bars are fully
 covered, and `MapCanvas.tsx` cannot be exercised in jsdom — and the upstream
 manifest's floor for `frontend_coverage` is 80. Declaring the gate at 67 would be the dishonesty
 this profile exists to prevent, so `apps/web/vite.config.ts` holds a local threshold at the measured

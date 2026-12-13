@@ -45,7 +45,7 @@ describe("the filed feedback pane", () => {
     fireEvent.click(screen.getByTestId("open-planning"));
     await screen.findByTestId("create-boat");
 
-    fireEvent.click(await screen.findByRole("button", { name: /send feedback/i }));
+    fireEvent.click(await screen.findByTestId("feedback-link"));
     const dialog = screen.getByTestId("feedback-dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: /subject/i }), {
       target: { value: "The chart does not draw" },

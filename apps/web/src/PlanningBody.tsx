@@ -79,7 +79,15 @@ export function PlanningBody({
       </BoatCard>
 
       {leg === null && boats.boats.length > 0 ? (
-        <RaceCard form={raceForm} busy={busy} onChange={setRaceForm} onCreate={onCreateRace} />
+        <>
+          <RaceCard form={raceForm} busy={busy} onChange={setRaceForm} onCreate={onCreateRace} />
+          {/* Said before a course exists, so a crew looking for the conditions panel knows what
+              it waits for (SCRUM-1018). */}
+          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="conditions-when">
+            The conditions panel appears once a course exists: it reads the wind and current for
+            that course's start.
+          </p>
+        </>
       ) : null}
 
       {leg !== null ? (

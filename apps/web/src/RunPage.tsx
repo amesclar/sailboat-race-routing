@@ -262,8 +262,12 @@ export function RunPage({
     if (boats.boatId === null) {
       planMissing.push("Choose the boat in Boat and polar before the leg can be planned.");
     } else if (boats.polarId === null) {
+      // A polar belongs to a type, so the sentence names it and both ways out (SCRUM-1041).
+      const hull = boats.chosenBoat?.type;
       planMissing.push(
-        "This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then plan.",
+        (hull ? `The type ${hull}` : "This boat's type") +
+          " has no polar set yet: load its table in Boat and polar, or choose a boat of a " +
+          "type that has one, then plan.",
       );
     }
     if (!startSet) {
@@ -349,10 +353,10 @@ export function RunPage({
         open={drawerOpen}
         onClose={onCloseDrawer}
         plan={plan}
-        polar={boats.polar}
         units={units}
         conditionsNote={conditions.fetched?.note ?? null}
-        marginPercent={conditions.conditions.marginPercent}
+        // The minute the time bar names, so the schedule follows it (SCRUM-1024).
+        atSeconds={cursor}
         busy={busy}
         onExport={(format) => void planState.exportPlan(format)}
         onPrint={print.printPlan}
@@ -377,7 +381,6 @@ export function RunPage({
           overlays={overlays}
           units={units}
           conditionsNote={conditions.fetched?.note ?? null}
-          marginPercent={conditions.conditions.marginPercent}
           onPictureReady={print.markPictureReady}
         />
       ) : null}

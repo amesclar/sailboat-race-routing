@@ -4,9 +4,18 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import { describe, request } from "./api";
 import { ORC_SEARCH_URL } from "./boats";
+import {
+  CONFIDENCE_NOTE,
+  POLAR_DISCLAIMER,
+  POLAR_SOURCE_NOTE,
+  loadedNote,
+  sourceNote,
+} from "./polarCopy";
+import { ACCENT_BUTTON, INPUT, LABEL, NOTE, PANEL, PANEL_HEADING } from "./polarStyles";
 import { PolarChart, type PolarPoint } from "./PolarChart";
-import { PolarImport } from "./PolarImport";
+import { PolarImport, SampleDownload } from "./PolarImport";
 import { type Units, formatSpeed, formatSpeedCompact } from "./units";
 
 // The server's three words, verbatim: `estimated` is the API's value for a parametric fallback,
@@ -21,6 +30,8 @@ export type PolarSet = {
   source: string;
   confidence: Confidence;
   points: PolarPoint[];
+  /** The day the table was loaded, as the API returns it (SCRUM-1040). */
+  imported_at?: string;
 };
 
 type Reading = {
@@ -32,50 +43,12 @@ type Reading = {
   source: string;
 };
 
-/**
- * What the **i** beside the heading says (SCRUM-942, reworded by SCRUM-943). The owner's words, in
- * one place: polar data arrives by upload, ORC is where a boat's own table is found, and PHRF has
- * no official source. A second copy in the panel's body would drift from this one.
- */
-export const POLAR_SOURCE_NOTE = {
-  upload:
-    "If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data can be found",
-  phrf: "No official PHRF polar data is known at this time.",
-};
-
-/** How a confidence level reads next to a number. Only one of them is a measurement. */
-const CONFIDENCE_NOTE: Record<Confidence, string> = {
-  measured: "measured",
-  generic: "generic seed — not verified",
-  estimated: "estimate — not verified",
-};
-
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
-  if (!response.ok) {
-    throw new Error(`${init?.method ?? "GET"} ${url} answered ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-function describe(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason);
-}
-
-// A panel, its headings and its two kinds of button: the shapes every panel on the page shares.
-const PANEL = "flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5";
-const PANEL_HEADING = "m-0 text-xl font-bold";
-const NOTE = "m-0 max-w-[60ch] text-sm text-muted";
-const ACCENT_BUTTON =
-  "cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] " +
-  "font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
-const LABEL = "flex flex-col gap-1 text-sm text-muted";
-const INPUT =
-  "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
 
 export function PolarView({
   units,
   insideCard = false,
+  chosenBoatId,
+  hull,
 }: {
   units: Units;
   /**
@@ -83,6 +56,13 @@ export function PolarView({
    * the i and the import form directly under the boat they belong to.
    */
   insideCard?: boolean;
+  /**
+   * The boat the card follows (SCRUM-1015): the one chosen in the boat card. Left out, the card
+   * reads the first boat, which is what a page with no boat choice shows.
+   */
+  chosenBoatId?: number | null;
+  /** The chosen boat's hull, which titles the chart (SCRUM-1015). */
+  hull?: string | null;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -115,7 +95,8 @@ export function PolarView({
   const loadBoats = useCallback(async () => {
     const loaded = await request<Boat[]>("/api/v1/boats");
     setBoats(loaded);
-    const first = loaded[0]?.id ?? null;
+    // The chosen boat when the card is told one, the first boat otherwise (SCRUM-1015).
+    const first = chosenBoatId ?? loaded[0]?.id ?? null;
     setBoatId(first);
     if (first === null) {
       setSets([]);
@@ -123,7 +104,7 @@ export function PolarView({
       return;
     }
     await loadSets(first);
-  }, [loadSets]);
+  }, [chosenBoatId, loadSets]);
 
   useEffect(() => {
     // Every state write below happens after an await, so the first render is never cascaded into.
@@ -261,11 +242,13 @@ export function PolarView({
         </button>
       ) : null}
 
-      {/* A boat with no table: the panel says what is missing and the form below is the way to fix
-          it, because a plan needs a polar and none ships for this hull (SCRUM-943). */}
+      {/* A type with no table: the panel says what is missing and names both ways out, because a
+          plan needs a polar and none ships for this hull (SCRUM-943, SCRUM-1041). No curve is
+          drawn: the upload below is the only way in, and a stand-in would read as data. */}
       {boats.length > 0 && sets.length === 0 ? (
         <p className="m-0 text-sm text-warn-ink" data-testid="polar-missing" role="status">
-          This boat has no polar set yet: upload its ORC or PHRF table to plan with it.
+          {hull ? `The type ${hull} has no polar.` : "This boat has no polar set yet."} Load a table
+          below, or choose a boat of a type that has one: without a polar no plan can be made.
         </p>
       ) : null}
 
@@ -294,7 +277,8 @@ export function PolarView({
                 >
                   <span className="text-sm font-bold text-ink">{candidate.name}</span>
                   <span className="text-xs text-muted">
-                    {CONFIDENCE_NOTE[candidate.confidence]} · source: {candidate.source}
+                    {CONFIDENCE_NOTE[candidate.confidence]} · source: {sourceNote(candidate.source)}
+                    {loadedNote(candidate.imported_at)}
                   </span>
                 </button>
               </li>
@@ -302,6 +286,10 @@ export function PolarView({
           })}
         </ul>
       ) : null}
+
+      {/* The sample is offered whether the form is open or closed (SCRUM-1013): a crew that has no
+          table of its own needs it before it can fill the form in. */}
+      {boats.length > 0 ? <SampleDownload /> : null}
 
       {boats.length > 0 && showForm ? (
         <>
@@ -339,14 +327,12 @@ export function PolarView({
 
       {polar ? (
         <>
+          {/* The confidence badge is gone (SCRUM-1042): nobody certifies the numbers, measured or
+              not, so the sentence below the chart says what they are worth. */}
           <p className="m-0 text-sm text-muted" data-testid="polar-provenance">
-            <span
-              className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-xs tracking-[0.02em] text-accent"
-              data-testid="polar-confidence"
-            >
-              {CONFIDENCE_NOTE[polar.confidence]}
-            </span>{" "}
-            · {polar.name} · source: {polar.source}
+            {polar.name} · source: {sourceNote(polar.source)}
+            {loadedNote(polar.imported_at)}
+            {hull ? ` · type: ${hull}` : ""}
           </p>
 
           {/* The curve is a picture of the table below, not the table itself: it is drawn on a
@@ -364,7 +350,12 @@ export function PolarView({
           </button>
 
           {chartOpen ? (
-            <div id="polar-chart">
+            <div id="polar-chart" className="flex flex-col gap-2">
+              {/* The title names the hull the curve belongs to, so a crew reading two hulls in turn
+                  can tell which table is on screen (SCRUM-1015). */}
+              <p className="m-0 text-sm font-bold" data-testid="polar-chart-title">
+                {hull ?? polar.name} · {polar.name}
+              </p>
               <PolarChart
                 points={polar.points}
                 units={units}
@@ -376,6 +367,10 @@ export function PolarView({
               />
             </div>
           ) : null}
+
+          <p className="m-0 text-sm text-muted" data-testid="polar-disclaimer">
+            {POLAR_DISCLAIMER}
+          </p>
 
           <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
             <label className={LABEL}>

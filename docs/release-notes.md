@@ -4,6 +4,66 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.4
+
+Built from `develop` as `0.2.4-<sha>`. Released 2026-12-12 on `master` as `v0.2.4-<sha>`.
+
+This is the build for the manual test round after 0.2.3. It opens with twelve refactors that put each
+piece of code in one place, so the round tests the screens 0.2.3 shipped and shows any refactor that
+changed something it should not have. The fixes found after the cut are listed below.
+
+## Features
+
+- **Nothing new on screen.** The plan, the chart, the boat card and the files read as they did in 0.2.3.
+  What changed is underneath: one distance formula in `app/geo.py` (SCRUM-991), one API module per
+  resource (SCRUM-993, SCRUM-999), one module per job in weather and routing (SCRUM-996), the route
+  check split into its geometry and its check (SCRUM-1004), the run page split into its request, forms
+  and drawer (SCRUM-997), the course map split into builders, layers, mount and effects (SCRUM-992),
+  the app shell split from the feedback panes (SCRUM-1002), the intake panel's prompt and row mapping
+  apart (SCRUM-1001), and the shared request helper in the polar view (SCRUM-1000).
+- **Security headers on every response** (SCRUM-998), not only on the page's.
+- **A manual check goes on the round ticket as a comment** (SCRUM-1052): `./dev steps SCRUM-1050 SCRUM-892`
+  posts that section with its markers, and a second run updates the same comment.
+
+## Fixes
+
+- The README's missing-legality paragraph says what the code does now (SCRUM-994).
+- The build appears once on screen, in the footer: the top bar names the page alone (SCRUM-1020).
+- The chart's zoom and compass stay clear of the open panels (SCRUM-1021).
+- The waypoint modal's Delete control is disabled while its own question is open (SCRUM-1022).
+- A place the top bar's search found carries a clear control, and a second search replaces it rather
+  than adding a mark (SCRUM-1023).
+- The time bar moves the plan: the schedule names the minute and marks the leg the boat is on, and
+  that leg's warnings travel with it (SCRUM-1024).
+- The sail-change chip sits above its point, so the track's line runs unbroken under it, and the
+  chart's key draws the same chip (SCRUM-1025).
+- The boat's sail inventory offers the eight names the plan can choose, and names a typed name it
+  cannot, with one press to take the nearest (SCRUM-1030).
+- **A boat's sail inventory is set on the boat card** (SCRUM-1011). The form carries a comma separated
+  list after the dimensions, and both a new boat and an edit send it.
+- **A fresh store lists three boats, not six** (SCRUM-1012). A boat that took a crew's own table still
+  counts as its class's generic boat, so an upload never grows the list.
+- **Download sample is on the polar card** (SCRUM-1013), not only inside the import form.
+- **The boat form's dimensions follow the type and the units** (SCRUM-1014). A hull with no measurement
+  of its own leaves an empty field rather than the last class's number.
+- **The polar chart draws the hull chosen, and names it** (SCRUM-1015). The card follows the boat card's
+  choice, and the chart's title names the hull.
+- **The line under the course list names the click** (SCRUM-1016), and the GPX note sits with the Import
+  control.
+- **The rounding sign keeps its letter** (SCRUM-1017). The side's letter is painted over the shape, and
+  the symbol key carries the same letter.
+- **The conditions panel names its source and the reading's time** (SCRUM-1018), for the live default and
+  the recorded weekend, and a line says when the panel appears.
+- **Every round step runs from the page alone** (SCRUM-1019): the steps that cited another ticket now
+  carry them.
+- **A manual step can end with a warning** (SCRUM-1053). `./dev checks` prints `✅ / ❌ / ⚠️` after every
+  criterion, and `⚠️` says the step held but something needs a follow-up.
+
+- `./dev release` reads a version's section to the next version heading, so the notes' own
+  `## Features` no longer ends it and the tag finds its `Review:` line (SCRUM-1057).
+
+Review: 2026-12-12 — follow-ups SCRUM-1054, SCRUM-1055, SCRUM-1056
+
 ## 0.2.3
 
 Built from `develop` as `0.2.3-<sha>`. Not released yet: the release that tags it adds the date and the

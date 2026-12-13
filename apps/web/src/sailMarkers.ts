@@ -25,6 +25,26 @@ export function sailChipTitle(change: SailChange): string {
 export const SAIL_CHIP_CLASS =
   "whitespace-nowrap border border-black bg-white px-[0.18rem] text-[0.68rem] leading-[1.25] text-black";
 
+/**
+ * The gap between the chip and the point it marks (SCRUM-1025): the chip used to be centred on the
+ * track, which broke the line it named. The holder's bottom padding is the gap, and the marker's
+ * `bottom` anchor puts the chip that far above the water it happens on.
+ */
+export const SAIL_MARKER_GAP_CLASS = "pb-[0.45rem]";
+
+/**
+ * One change as the chart's marker (SCRUM-840, SCRUM-1025): the chip, in a holder whose padding
+ * keeps it above the track. The map anchors the holder's bottom edge at the change's point, so the
+ * line runs unbroken underneath and the chip clears the rounding glyph and the leg label.
+ */
+export function sailMarkerElement(change: SailChange): HTMLElement {
+  const holder = document.createElement("div");
+  holder.className = SAIL_MARKER_GAP_CLASS;
+  holder.dataset.sailMarker = change.sail;
+  holder.append(sailElement(change));
+  return holder;
+}
+
 /** One change as the chart's marker: a DOM element, like the marks and the weather glyphs. */
 export function sailElement(change: SailChange): HTMLElement {
   const element = document.createElement("div");

@@ -15,7 +15,6 @@ from app.evaluate import (
     called_for_sail,
     carried_rules,
     default_rules_for,
-    distance_nm,
     evaluate,
     headsail_for,
     nearest_sail,
@@ -23,6 +22,7 @@ from app.evaluate import (
     sail_plan,
     sail_warnings,
 )
+from app.geo import distance_nm
 from app.polars import PolarTable, generic_j120
 from app.weather import CurrentSample, WindSample, conditions_series
 
@@ -311,10 +311,11 @@ def test_a_leg_that_cannot_be_made_good_is_refused() -> None:
 @pytest.mark.parametrize(
     ("keyword", "value", "message"),
     [
-        ("wind_from_deg", 360.0, "wind direction"),
+        ("wind_from_deg", 360.1, "wind direction"),
         ("wind_from_deg", math.nan, "wind direction"),
         ("wind_knots", 0.0, "wind speed"),
         ("current_set_deg", -1.0, "current set"),
+        ("current_set_deg", 360.1, "current set"),
         ("current_drift_knots", -0.5, "current drift"),
     ],
 )
@@ -329,6 +330,19 @@ def test_conditions_are_validated(keyword: str, value: float, message: str) -> N
     }
     with pytest.raises(ValueError, match=message):
         Conditions(**arguments)
+
+
+def test_north_given_as_360_is_the_same_direction_as_0() -> None:
+    """A source that calls due north 360° is read, not refused (SCRUM-1083)."""
+    conditions = Conditions(
+        wind_from_deg=360.0, wind_knots=12.0, current_set_deg=360.0, current_drift_knots=0.5
+    )
+    assert conditions.wind_from_deg == 0.0
+    assert conditions.current_set_deg == 0.0
+    # The plan reads the same numbers, so a refusal is not moved into the walk.
+    plan = evaluate(NORTH_COURSE, POLAR, conditions, starts_at=START)
+    assert plan.legs[0].current_set_deg == 0.0
+    assert plan.legs[0].wind_from_deg == 0.0
 
 
 def test_a_rule_that_cannot_match_is_refused() -> None:

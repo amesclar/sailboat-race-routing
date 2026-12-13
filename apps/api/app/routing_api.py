@@ -25,16 +25,16 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, status
 
 from app import depth_mask, land_mask
-from app.api import (
-    SessionDep,
-    _boat,
-    _conditions_for,
-    _conditions_note,
-    _course_for,
-    _leg,
-    _polars_for,
-)
 from app.config import get_settings
+from app.dependencies import (
+    SessionDep,
+    boat_or_404,
+    conditions_for,
+    conditions_note,
+    course_for_leg,
+    leg_or_404,
+    polars_for_boat,
+)
 from app.evaluate import Conditions, default_rules_for
 from app.exports import format_time
 from app.models import Run, snapshot
@@ -187,10 +187,10 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     checked, and a leg with no sail in the boat's inventory is refused rather than given one it
     does not carry (SCRUM-632).
     """
-    leg = _leg(session, leg_id)
-    boat = _boat(session, payload.boat_id)
-    polars = _polars_for(session, payload.polar_set_id, boat)
-    course = _course_for(session, payload.course_id, leg)
+    leg = leg_or_404(session, leg_id)
+    boat = boat_or_404(session, payload.boat_id)
+    polars = polars_for_boat(session, payload.polar_set_id, boat)
+    course = course_for_leg(session, payload.course_id, leg)
     if course.kind != "verified":
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -207,7 +207,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
         (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
     )
     posted = payload.conditions_series
-    block = _conditions_for(payload.conditions, posted)
+    block = conditions_for(payload.conditions, posted)
     field = HeldField(block) if isinstance(block, Conditions) else SeriesField(block)
     try:
         # The class table goes in whole and the inventory beside it (SCRUM-976): a leg the boat
@@ -241,7 +241,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             # not crossed, so the line is one the route check can pass (SCRUM-759).
             rounding=tuple(mark.rounding for mark in course.marks),
             course_kind=course.kind,
-            conditions_note=_conditions_note(payload.conditions_source, posted is not None),
+            conditions_note=conditions_note(payload.conditions_source, posted is not None),
             inventory=sails_on_board,
         )
     except ValueError as error:

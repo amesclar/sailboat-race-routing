@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("PolarView", () => {
-  it("shows a generic seed as not verified beside its provenance", async () => {
+  it("carries the planning-only sentence and no confidence badge (SCRUM-1042)", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
       if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
@@ -59,16 +59,46 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    expect(await screen.findByTestId("polar-confidence")).toHaveTextContent(
-      /generic seed . not verified/i,
+    expect(await screen.findByTestId("polar-disclaimer")).toHaveTextContent(
+      /planning purposes only and are not certified to be correct/i,
     );
+    expect(screen.queryByTestId("polar-confidence")).toBeNull();
     expect(screen.getByTestId("polar-provenance")).toHaveTextContent(LEARNED);
     // The curve waits for a press (SCRUM-964): the card is short until the crew asks for it.
     expect(screen.queryByTestId("polar-chart")).toBeNull();
     expect(screen.getByTestId("show-polar-chart")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("calls a measured set measured, without the warning", async () => {
+  it("names the source and the day the table was loaded (SCRUM-1040)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets")
+        return { body: [{ ...GENERIC, imported_at: "2026-12-05T21:30:00Z" }] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const provenance = await screen.findByTestId("polar-provenance");
+    expect(provenance).toHaveTextContent(LEARNED);
+    expect(provenance).toHaveTextContent(/loaded/i);
+  });
+
+  it("says source not given when the crew left the line empty (SCRUM-1040)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [{ ...GENERIC, source: "" }] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(
+      /source: source not given/i,
+    );
+  });
+
+  it("says the same for a measured set, and calls it uncertified (SCRUM-1042)", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
       if (url === "/api/v1/boats/1/polar-sets") return { body: [MEASURED] };
@@ -77,9 +107,8 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    const badge = await screen.findByTestId("polar-confidence");
-    expect(badge).toHaveTextContent(/^measured$/);
-    expect(badge).not.toHaveTextContent(/not verified/i);
+    expect(await screen.findByTestId("polar-disclaimer")).toHaveTextContent(/not certified/i);
+    expect(screen.getByTestId("polar-sets")).toHaveTextContent(/measured/);
   });
 
   it("offers the upload, and no seed, when the boat has no polar", async () => {
@@ -144,7 +173,7 @@ describe("PolarView", () => {
     const readout = await screen.findByTestId("polar-speed");
     expect(readout).toHaveTextContent("6.42");
     expect(readout).toHaveTextContent(/outside the table's range/i);
-    expect(screen.getByTestId("polar-speed-confidence")).toHaveTextContent(/not verified/i);
+    expect(screen.getByTestId("polar-speed-confidence")).toHaveTextContent(/generic/i);
   });
 
   it("lets the crew switch between the sets on the boat", async () => {
@@ -156,10 +185,9 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    expect(await screen.findByTestId("polar-confidence")).toHaveTextContent(/not verified/i);
+    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(LEARNED);
     fireEvent.click(screen.getByTestId("polar-set-9"));
 
-    expect(screen.getByTestId("polar-confidence")).toHaveTextContent(/^measured$/);
     expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/boat certificate/i);
   });
 
@@ -186,6 +214,61 @@ describe("PolarView", () => {
     fireEvent.click(screen.getByTestId("cancel-polar"));
     expect(screen.queryByLabelText(/polar file/i)).toBeNull();
     expect(screen.getByTestId("show-polar-form")).toBeInTheDocument();
+  });
+
+  it("offers the sample with the form closed, because a boat already holds a table", async () => {
+    // SCRUM-1013: the link lived inside the form, so the card showed no way to get a sample.
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    await screen.findByTestId("polar-sets");
+    expect(screen.queryByLabelText(/polar file/i)).toBeNull();
+    const link = screen.getByTestId("download-polar-sample");
+    expect(link).toHaveAttribute("href", "/api/v1/polar-sets/sample");
+    expect(link).toHaveAttribute("download", "polar-sample.csv");
+  });
+
+  it("draws the chosen hull's table, and titles the chart with the hull (SCRUM-1015)", async () => {
+    const other = {
+      id: 21,
+      name: "Olson 25 generic",
+      source: LEARNED,
+      confidence: "generic" as const,
+      points: [
+        { twa_deg: 60, tws_knots: 8, speed_knots: 5.1 },
+        { twa_deg: 90, tws_knots: 8, speed_knots: 5.6 },
+      ],
+    };
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT, { id: 2, name: "Olson 25" }] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [other] };
+      return { status: 404 };
+    });
+
+    const { rerender } = render(
+      <PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={1} hull="J/120" />,
+    );
+
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("J/120 · J/120 generic");
+    expect(screen.getByTestId("polar-curve-12")).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-curve-8")).toBeNull();
+
+    // The card says which type's table it reads, not only the chart title (SCRUM-1041).
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: J\/120/);
+
+    // The other hull's table is a different series, and the title names that hull.
+    rerender(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={2} hull="Olson 25" />);
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("Olson 25 · Olson 25 generic");
+    expect(screen.getByTestId("polar-curve-8")).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-curve-12")).toBeNull();
   });
 
   it("opens the import form when the boat has no set", async () => {
@@ -226,7 +309,6 @@ describe("PolarView", () => {
     // The row arrives selected, beside the one it was imported next to, and the form closes.
     expect(await screen.findByTestId("polar-set-9")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByTestId("polar-confidence")).toHaveTextContent(/^measured$/);
     expect(screen.queryByLabelText(/polar file/i)).toBeNull();
   });
 
@@ -300,6 +382,26 @@ describe("PolarView", () => {
 
 });
 
+describe("a type with no polar (SCRUM-1041)", () => {
+  it("names the type, offers both ways out and draws no curve", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={1} hull="Olson 25" />);
+
+    const missing = await screen.findByTestId("polar-missing");
+    expect(missing).toHaveTextContent(/The type Olson 25 has no polar\./);
+    expect(missing).toHaveTextContent(/Load a table below/);
+    expect(missing).toHaveTextContent(/choose a boat of a type that has one/);
+    // Nothing stands in for the missing table: no curve and no press that would draw one.
+    expect(screen.queryByTestId("show-polar-chart")).toBeNull();
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+  });
+});
+
 describe("a boat with no polar (SCRUM-943)", () => {
   it("says what is missing and leaves the upload form open", async () => {
     mockApi((_method, url) => {
@@ -311,7 +413,7 @@ describe("a boat with no polar (SCRUM-943)", () => {
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByTestId("polar-missing")).toHaveTextContent(
-      /This boat has no polar set yet: upload its ORC or PHRF table to plan with it\./,
+      /has no polar.*Load a table below.*no plan can be made/is,
     );
     // The form is the way out, so it is on screen beside the sentence.
     expect(screen.getByLabelText(/polar file/i)).toBeInTheDocument();

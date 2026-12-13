@@ -14,6 +14,7 @@ export function MapControls({
   onZoomIn,
   onZoomOut,
   onResetBearing,
+  panelOpen = false,
 }: {
   /** What the camera is doing now: the level, the two ends and whether it has been turned. */
   view: MapControlState;
@@ -21,9 +22,19 @@ export function MapControls({
   onZoomOut: () => void;
   /** North-up and flat again in one move, as MapLibre's own compass does. */
   onResetBearing: () => void;
+  /**
+   * Whether the results drawer covers the chart's right edge (SCRUM-1021). The drawer is
+   * `min(30rem, 46vw)` wide, so the group steps left by that much and stays pressable; closed, it
+   * returns to the same edge, so a crew's hand finds it in the same place twice.
+   */
+  panelOpen?: boolean;
 }) {
   return (
-    <div className="absolute right-[0.9rem] bottom-[7rem] z-[2] flex flex-col items-end gap-2 print:hidden">
+    <div
+      className="absolute bottom-[7rem] z-[2] flex flex-col items-end gap-2 print:hidden"
+      data-testid="map-controls"
+      style={{ right: panelOpen ? "calc(min(30rem, 46vw) + 0.9rem)" : "0.9rem" }}
+    >
       {view.rotated ? (
         <button
           type="button"

@@ -6,7 +6,9 @@
 #   ./dev up       the API and Vite in containers, source mounted, no rebuild per edit
 #   ./dev watch    the same, syncing edits into the running containers
 #   ./dev verify   every gate CI runs, with the same command strings
-#   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ already filled in
+#   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
+#   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
+#   ./dev add-startup put the start block on the round ticket once, for every section to share
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
@@ -100,8 +102,15 @@ usage: ./dev <command>
            up asks Open-Meteo for the weather; up --recorded reads the committed weekend instead
   watch    the same, syncing edits into the running containers (compose 2.22+)
   verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
-  checks   print a docs/manual-checks.md section with ✅ / ❌ after every criterion
+  checks   print a docs/manual-checks.md section with ✅ / ❌ / ⚠️ after every criterion
            (./dev checks --list names the sections)
+  steps    put a section on a manual test ticket as a comment, and update it on a second run
+           (./dev steps SCRUM-1050 SCRUM-892)
+  round    a round's pool in order: each key's section, its Start and its Data
+           (./dev round SCRUM-1088; no round names a pool key with no section)
+  add-startup put the start block on the round ticket once, for every section to share
+           (./dev add-startup SCRUM-1050)
+  data     the test data in fixtures/data: list or check it, or load a set (./dev data load <id>)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
@@ -149,6 +158,9 @@ verify() {
 	# The pin against the copy, without the network (SCRUM-700); refetching the tag needs it and stays
 	# in the `tools pin` job.
 	gate "tools tests" python3 -m unittest discover -s scripts/tests
+	# The test data against its manifest (SCRUM-1073): a listed file that went, or a data file nobody
+	# listed, fails here rather than in a round.
+	gate "data check" python3 scripts/testdata.py check
 	gate "eslint" npm --prefix apps/web run lint
 	gate "tsc" npm --prefix apps/web run typecheck
 	gate "vitest" npm --prefix apps/web run test:coverage
@@ -184,10 +196,11 @@ release() {
 		echo "dev release: VERSION is 0.0.0; bump it in the iteration's last pull request, with its notes" >&2
 		ok=0
 	fi
-	# The section for this version (SCRUM-922): from its heading to the next one, or the end of the
-	# document. It is the tag's message, so it is written once and read twice.
+	# The section for this version (SCRUM-922): from its heading to the next version's, or the end of
+	# the document. It is the tag's message, so it is written once and read twice. A version heading
+	# starts with a digit, so the notes' own `## Features` does not end the section (SCRUM-1057).
 	section=$(mktemp)
-	awk -v heading="## $version" '$0==heading{found=1;next} found&&/^## /{exit} found' \
+	awk -v heading="## $version" '$0==heading{found=1;next} found&&/^## [0-9]/{exit} found' \
 		"$notes" > "$section" 2>/dev/null
 	if [ ! -s "$notes" ] || [ ! -s "$section" ]; then
 		echo "dev release: $notes has no '## $version' section; a release whose notes are missing is not a release" >&2
@@ -381,6 +394,10 @@ case "${1:-}" in
 		;;
 	verify) verify ;;
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
+	steps) shift; exec python3 scripts/post_steps.py "$@" ;;
+	round) shift; exec python3 scripts/round.py "$@" ;;
+	add-startup) shift; exec python3 scripts/post_steps.py --startup "$@" ;;
+	data) shift; exec python3 scripts/testdata.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
 	version) version_check ;;

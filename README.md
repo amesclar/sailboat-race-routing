@@ -21,8 +21,11 @@ The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the S
 Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
 held in San Juan County over 7–8 November 2026.
 
-**Status: a working slice, not a release.** `VERSION` names the integrated build and moves with every
-merge into `develop`; `docs/release.md` says how a version is tagged on `master`. The application already runs end to end on one screen. The API holds the domain model — boats
+**Status: a working slice, not a release.** `VERSION` names the iteration: the last merge of an
+iteration sets it, keeps both manifests in step and writes that version's section of
+`docs/release-notes.md`, while the hash beside it in the top bar names the exact build;
+`docs/release.md` says how a version is tagged on `master` (SCRUM-922). The application already runs
+end to end on one screen. The API holds the domain model — boats
 and their sails, polar sets, events with legs, courses, places and the runs pinned to the values
 they were planned from — and it plans a leg from a track and wind and current typed in or fetched
 by the page, which stamps the source, mode, resolution and retrieval time onto the schedule and into
@@ -31,15 +34,16 @@ places and confirms; a name the document never locates can be captured from the 
 isochrone router solves the course mark to mark and the page offers it as one checkbox; the schedule
 and its GPX, CSV and printable PDF all follow that choice.
 
-What is missing is the legality the route still assumes. `POST /v1/legs/<leg>/validation` answers
-about land, shoals, restricted areas, rounding sides and the start and finish lines, but only from
-an operator's polygon file — **no chart data ships** — the page does not call it, and the map does
-not draw its findings (SCRUM-605, [SCRUM-658](https://nehes.atlassian.net/browse/SCRUM-658),
-[SCRUM-659](https://nehes.atlassian.net/browse/SCRUM-659)). So the route the router returns is
-optimised for speed and may cross a headland. The free weather models are also too coarse to see a
-pass, no route has been compared with a sailed track (SCRUM-607), and the public hostname and TLS
-are still to come (SCRUM-668). The prioritised increments, their estimates and their dependencies
-live in epic
+What is missing is the legality the route still assumes. The page's one press checks the route
+before it plans it: `POST /v1/legs/<leg>/validation` answers about land, shoals, restricted areas,
+rounding sides and the start and finish lines from the chart extracts that ship in
+`apps/api/app/data/chart`, a blocking finding stops the plan, and its findings are drawn where they
+happen ([docs/route-validation.md](docs/route-validation.md), SCRUM-605, SCRUM-658, SCRUM-659). The
+router itself keeps its line off land from a 1 km grid and out of water shallower than three times
+the draft, and it obeys a stated rounding side ([docs/router.md](docs/router.md), SCRUM-841,
+SCRUM-845); restricted areas and the two lines are checked, not steered (SCRUM-1010). The free
+weather models are also too coarse to see a pass, and no route has been compared with a sailed track
+(SCRUM-607). The prioritised increments, their estimates and their dependencies live in epic
 [SCRUM-597](https://nehes.atlassian.net/browse/SCRUM-597).
 
 ## What it does, and what is missing
@@ -63,8 +67,9 @@ live in epic
   sampled wind and current — **delivered**. The top bar's one **Overlay** control chooses wind,
   current or waves and keeps the choice across a reload; the chart does not draw those layers yet,
   and the control says so (SCRUM-709).
-- **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**; excluding
-  land and restricted areas is not (SCRUM-605 holds the check, not yet the steering).
+- **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**, each leg
+  stepped at the speed it is sailed at (SCRUM-1080); excluding land and restricted areas is not
+  (SCRUM-605 holds the check, not yet the steering).
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
   place — **delivered**, with the change margin as an input and printed on the sheet, each leg
   naming the main with the headsail or kite it flies with (SCRUM-867), and each change marked on the
@@ -73,6 +78,9 @@ live in epic
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
+- **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
+  the map's tiles, sprites and `blob:` workers, with `nosniff`, `no-referrer` and frame denial beside
+  it ([docs/deploy.md](docs/deploy.md#security-headers-scrum-998)).
 
 ## Architecture, in one screen
 
@@ -161,8 +169,9 @@ docker compose up --build
 - the fixtures service serves the race documents at <http://localhost:8001/documents/> and the
   recorded weather at <http://localhost:8001/weather/>.
 
-Nothing in the stack calls the internet: the map has no tile source, and the fixtures
-service stands in for the documents and the weather archive.
+The API calls nothing on the internet while a recorded source is named: the fixtures service stands
+in for the documents and the weather archive. The page's map is the one part that loads from
+outside, from the chart and imagery services its picker names.
 
 ## The development loop
 

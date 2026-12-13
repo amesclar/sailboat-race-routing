@@ -81,6 +81,29 @@ const ACCENT_BUTTON =
   "cursor-pointer self-start rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] " +
   "py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
 
+/**
+ * The sample table, offered wherever the polar card is (SCRUM-1013).
+ *
+ * It sits outside the import form on purpose: the form is closed while a boat already holds a
+ * table, and a crew with no file of its own needs the sample before it opens the form.
+ */
+export function SampleDownload() {
+  return (
+    <p className={NOTE}>
+      No table yet?{" "}
+      <a
+        className="text-accent"
+        href="/api/v1/polar-sets/sample"
+        download="polar-sample.csv"
+        data-testid="download-polar-sample"
+      >
+        Download a sample
+      </a>{" "}
+      — a four-row CSV the importer accepts as it stands.
+    </p>
+  );
+}
+
 export function PolarImport({
   boatId,
   disabled = false,
@@ -131,7 +154,8 @@ export function PolarImport({
           name: name.trim() || upload.fileName,
           format: upload.format,
           data: upload.data,
-          source: source.trim() || `imported from ${upload.fileName}`,
+          // Emptied on purpose: the card then says no source was given (SCRUM-1040).
+          source: source.trim(),
           confidence,
           header_row: Number(headerRow),
           twa_column: Number(twaColumn),
@@ -172,19 +196,6 @@ export function PolarImport({
         />
       </label>
 
-      <p className={NOTE}>
-        No table yet?{" "}
-        <a
-          className="text-accent"
-          href="/api/v1/polar-sets/sample"
-          download="polar-sample.csv"
-          data-testid="download-polar-sample"
-        >
-          Download a sample
-        </a>{" "}
-        — a four-row CSV the importer accepts as it stands.
-      </p>
-
       {upload?.preview.length ? (
         <ol
           className="m-0 list-none overflow-x-auto rounded-lg bg-chart px-3 py-2 text-xs"
@@ -219,7 +230,7 @@ export function PolarImport({
             className={INPUT}
             value={source}
             onChange={(event) => setSource(event.target.value)}
-            placeholder="where this table came from, and when"
+            placeholder="a designer's table, a measurement run, a rating office"
           />
         </label>
         <label className={LABEL}>
@@ -259,8 +270,10 @@ export function PolarImport({
       </div>
 
       <p className={NOTE}>
-        Row and column are counted from zero. Only the importer knows whether a table was measured,
-        so the confidence you pick is stored as-is and shown with every speed.
+        Say in one line where the numbers come from. You can leave it empty: the card then reads
+        “source not given” beside the day you loaded it. Row and column are counted from zero. Only
+        the importer knows whether a table was measured, so the confidence you pick is stored as-is
+        and shown with every speed.
       </p>
 
       <button
