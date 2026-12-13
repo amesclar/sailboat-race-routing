@@ -2687,6 +2687,40 @@ covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
 The eyes settle the letters, the finish lines and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
 
+## SCRUM-1079 — the Round Whidbey courses
+
+**Start:** the run page on 5173 with a leg open, and `./dev data list` naming the three sets.
+
+**Data:** `Imported from round-whidbey-2026.gpx`: `./dev data load round-whidbey-2026`.
+
+1. **The import.** Run `./dev data load round-whidbey-2026`, then **Import a GPX course** with the
+   path it printed and **Replace them with the file**: the status line reads `Read 7 marks from the
+   route. 4 marks took their rounding side from their note`, and the chart fits the course. ✅ / ❌
+2. **The four buoys are roundings.** `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy),
+   `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds; open one and it
+   reads as keep to port. The start, the halfway line and the finish are neutral circles. ✅ / ❌
+3. **The two lines are times.** Open `WP05` (Scatchet Head line): a circle, and its comment names
+   longitude 122 26.00 W and the time to log. Open `WP07` (Finish - Oak Harbor line): a circle, and
+   its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose
+   about the buoy. ✅ / ❌
+4. **The sprint ends on the line.** Import `round-whidbey-2026-sprint`: `Read 5 marks from the route.
+   3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet
+   Head line`. This is the course the SI scores at 36 nm, not the first part of the 65 nm one. ✅ / ❌
+5. **The alternate has no side at Gedney.** Import `round-whidbey-2026-along-whidbey`: `Read 3 marks
+   from the route.` and no rounding side at all. `WP02` (Gedney Island mark) is a neutral circle, and
+   a plan may pass either side of it; the finish is the same Oak Harbor line. ✅ / ❌
+6. **The water, the grid and the distance.** With a 2 m draft and **Route along the water** ticked,
+   plan each leg: the line runs round Whidbey Island, and no mark sits on a shore cell of the 1 km
+   land grid. The chords between the seven marks cut the island on the last leg; the plan goes round
+   the water instead. The course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65,
+   36 and about 54 in the SI. A plan on 30 May 2026 asks the forecast service and needs the network;
+   `./dev up --recorded` answers for the San Juan weekend only. ✅ / ❌
+
+The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
+the check in
+[fixtures/data/courses/round-whidbey-2026/README.md](../fixtures/data/courses/round-whidbey-2026/README.md);
+the eyes settle that the chart draws what the file says.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

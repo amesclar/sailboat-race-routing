@@ -250,6 +250,54 @@
    ],
    "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm.",
    "label": "Imported from day-2-short.gpx"
+  },
+  {
+   "id": "round-whidbey-2026",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": [
+    "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx",
+   "tickets": [
+    "SCRUM-1079"
+   ],
+   "proves": "The 65 nm Round Whidbey course in the SI's own seven marks: the start off West Beach, the four green buoys kept to port, the Scatchet Head halfway line marked as a time to log, and a finish on latitude 48 15.44 N. No bend is drawn between them, and no mark sits in a cell the 1 km land grid calls shore. The SI scores it at 65 nm; its chords are 62.0 nm.",
+   "label": "Imported from round-whidbey-2026.gpx"
+  },
+  {
+   "id": "round-whidbey-2026-sprint",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": [
+    "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx",
+   "tickets": [
+    "SCRUM-1079"
+   ],
+   "proves": "The shortened course SI 10 scores at 36 nm: the 65 nm course's first four marks, three green buoys kept to port, ending on the 122 26.00 W line where SI 7 logs the Whidbey Sprint time. Five marks, and its chords are 35.9 nm.",
+   "label": "Imported from round-whidbey-2026-sprint.gpx"
+  },
+  {
+   "id": "round-whidbey-2026-along-whidbey",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": [
+    "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx",
+   "tickets": [
+    "SCRUM-1079"
+   ],
+   "proves": "The alternate Along Whidbey course: three marks from the water off Hoypus Point, down the east side of Whidbey Island, round Gedney Island with no rounding side so a plan can try both, and the same finish on latitude 48 15.44 N west of R-2. The SI says about 54 nm; its chords are 45.4 nm.",
+   "label": "Imported from round-whidbey-2026-along-whidbey.gpx"
   }
  ]
 }
