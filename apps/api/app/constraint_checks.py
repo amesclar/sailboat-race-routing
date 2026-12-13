@@ -77,17 +77,23 @@ def _obstacle_findings(positions: list[Position], obstacles: ObstacleSet) -> lis
 
 
 def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) -> list[Finding]:
-    """The side each stated mark was passed on, and the marks the route never came near."""
+    """The side each stated mark was passed on, and the marks the route never came near.
+
+    A mark is named by its number when the course gives it one (SCRUM-1031): the check, the plan
+    and the files then name the same mark the same way. `subject` keeps the mark's own name, so a
+    screen can still group the findings by the mark the crew typed in.
+    """
     findings: list[Finding] = []
     for mark in marks:
         latitude, longitude = mark.position
+        named = mark.label or mark.name
         if mark.rounding not in ("port", "starboard"):
             findings.append(
                 Finding(
                     level="warning",
                     code="rounding_not_stated",
                     message=(
-                        f"no rounding side is recorded for {mark.name}, so the route was not "
+                        f"no rounding side is recorded for {named}, so the route was not "
                         "checked against it"
                     ),
                     latitude=latitude,
@@ -109,7 +115,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
                     level="blocking",
                     code="mark_not_rounded",
                     message=(
-                        f"the route never came within {ROUNDING_RADIUS_NM:g} NM of {mark.name}; "
+                        f"the route never came within {ROUNDING_RADIUS_NM:g} NM of {named}; "
                         "a mark that is not rounded is not a pass"
                     ),
                     latitude=latitude,
@@ -127,7 +133,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
         passed = "port" if cross > 0 else "starboard"
         if _sign(cross) == 0 or passed != mark.rounding:
             side = "the wrong side: straight through it" if _sign(cross) == 0 else f"to {passed}"
-            required = f"{mark.name} must be left to {mark.rounding}"
+            required = f"{named} must be left to {mark.rounding}"
             findings.append(
                 Finding(
                     level="blocking",

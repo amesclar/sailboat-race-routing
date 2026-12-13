@@ -55,7 +55,9 @@ def _rounding_points(
         name = marks[index][0]
         gate = _gate(marks[index - 1], marks[index], marks[index + 1], side)
         points[index] = (name, gate[0], gate[1])
-        roundings.append(Rounding(name=name, side=side, latitude=gate[0], longitude=gate[1]))
+        roundings.append(
+            Rounding(name=name, side=side, latitude=gate[0], longitude=gate[1], index=index)
+        )
     return tuple(points), tuple(roundings)
 
 
@@ -106,10 +108,15 @@ def _rounding_warnings(
     marks: Sequence[tuple[str, float, float]],
     sides: Sequence[str | None],
     roundings: tuple[Rounding, ...],
+    labels: Sequence[str],
 ) -> list[str]:
-    """What the route says about the marks whose side it was and was not given."""
+    """What the route says about the marks whose side it was and was not given.
+
+    A mark is named by its number, `WPnn`, the way the schedule, the CSV, the GPX and both PDF
+    tables name it, so one warning and the file about the same mark read the same (SCRUM-1031).
+    """
     messages = [
-        f"the rounding side on '{marks[index][0]}' is not sailed: a route begins and ends on the "
+        f"the rounding side on '{labels[index]}' is not sailed: a route begins and ends on the "
         "mark it is planned from, so that mark's side is the route check's finding, not this "
         "route's"
         for index in (0, len(marks) - 1)
@@ -117,15 +124,13 @@ def _rounding_warnings(
     ]
     for rounding in roundings:
         messages.append(
-            f"{rounding.name} must be left to {rounding.side}: the route rounds it "
+            f"{labels[rounding.index]} must be left to {rounding.side}: the route rounds it "
             f"{ROUNDING_GAP_NM:g} NM off the mark on that side, so the line passes it rather than "
             "through it"
         )
     if roundings:
         unstated = [
-            name
-            for (name, _, _), side in zip(marks, sides, strict=True)
-            if side not in ("port", "starboard")
+            labels[index] for index, side in enumerate(sides) if side not in ("port", "starboard")
         ]
         if unstated:
             pronoun = "it" if len(unstated) == 1 else "them"
