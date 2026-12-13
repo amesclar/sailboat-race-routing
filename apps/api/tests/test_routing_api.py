@@ -159,7 +159,7 @@ def test_a_run_pins_the_rounding_sides_that_steered_the_route(client: TestClient
     # The point the mark was rounded at is a few metres off it, not the mark itself.
     assert abs(pins["roundings"][0]["latitude"] - 47.62) < 0.001
     assert abs(pins["roundings"][0]["longitude"] + 122.45) < 0.001
-    assert any("Mid mark must be left to starboard" in item for item in pins["warnings"])
+    assert any("WP02 must be left to starboard" in item for item in pins["warnings"])
 
 
 def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
@@ -267,7 +267,7 @@ def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
     assert legs[0]["arrived_at"] < legs[1]["arrived_at"]
     assert route["arrived_at"] == legs[-1]["arrived_at"]
     assert not any("does not visit" in warning for warning in route["warnings"])
-    assert any("held for the whole leg" in warning for leg in legs for warning in leg["warnings"])
+    assert any("re-chose it at each step" in warning for leg in legs for warning in leg["warnings"])
 
 
 def test_a_fetched_series_routes_on_the_field_it_describes(client: TestClient) -> None:
@@ -477,6 +477,54 @@ def test_a_routed_plan_steps_far_enough_to_leave_a_grid_cell(client: TestClient)
     """
     leg_id, boat, polars, course = _setup(client)
     body = _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"], route=True)
+    body.pop("step_seconds", None)
+    response = client.post(f"/v1/legs/{leg_id}/plans", json=body)
+    assert response.status_code == 200, response.text
+    assert len(response.json()["legs"][0]["points"]) > 2
+
+
+def test_a_routed_plan_on_a_slow_leg_carries_its_line(client: TestClient) -> None:
+    """A leg sailed below the polar's fastest cell needs a longer step, not a 422 (SCRUM-1080).
+
+    Stepped at the polar's fastest cell, every arrival lands in a cell the frontier already claimed,
+    so the search ends with nothing to expand.
+    """
+    leg_id = _leg(client)
+    boat = _boat(client)
+    slow = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets",
+        json={
+            "name": "Light-air table",
+            "source": "invented for this test, not a measurement",
+            "confidence": "generic",
+            "points": [
+                {"twa_deg": 45.0, "tws_knots": 20.0, "speed_knots": 10.0},
+                {"twa_deg": 90.0, "tws_knots": 20.0, "speed_knots": 10.0},
+                {"twa_deg": 180.0, "tws_knots": 20.0, "speed_knots": 4.0},
+            ],
+        },
+    )
+    assert slow.status_code == 201, slow.text
+    course = _course(
+        client,
+        leg_id,
+        marks=[
+            {"name": "Start", "latitude": 47.6, "longitude": -122.45, "position": 0},
+            {"name": "Finish", "latitude": 47.55, "longitude": -122.45, "position": 1},
+        ],
+    )
+    body = _payload(
+        course_id=course["id"],
+        boat_id=boat["id"],
+        polars_id=slow.json()["id"],
+        route=True,
+        conditions={
+            "wind_from_deg": 0.0,
+            "wind_knots": 20.0,
+            "current_set_deg": 90.0,
+            "current_drift_knots": 0.0,
+        },
+    )
     body.pop("step_seconds", None)
     response = client.post(f"/v1/legs/{leg_id}/plans", json=body)
     assert response.status_code == 200, response.text

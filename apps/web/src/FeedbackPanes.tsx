@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
+import { viewportReport } from "./viewport";
 
 /**
  * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
@@ -45,6 +46,26 @@ export function FeedbackIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M7 11h10 M7 15h6 M7 7h8"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The results drawer's mark (SCRUM-1035): a panel with the schedule's lines. The words that used to
+ * change with the state leave the bar, as the feedback and settings controls' did; the button's name
+ * and `aria-expanded` still say what it opens and whether it is open.
+ */
+export function ResultsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h5"
       />
     </svg>
   );
@@ -173,7 +194,7 @@ export function FeedbackLayer({
             page: window.location.href,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             useragent: navigator.userAgent.slice(0, 200),
-            viewport: `${window.innerWidth}x${window.innerHeight}`,
+            viewport: viewportReport(),
           }}
         />
       ) : (
@@ -191,7 +212,7 @@ export function FeedbackLayer({
             className={stampClass}
             extra={{
               page: window.location.href,
-              viewport: `${window.innerWidth}x${window.innerHeight}`,
+              viewport: viewportReport(),
             }}
           />
         </div>

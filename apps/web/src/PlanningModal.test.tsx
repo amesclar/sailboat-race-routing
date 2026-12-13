@@ -13,7 +13,7 @@ function Harness() {
         Open the planner
       </button>
       {open ? (
-        <PlanningModal title="Route planning" onClose={() => setOpen(false)}>
+        <PlanningModal title="Plan Setup" onClose={() => setOpen(false)}>
           <p>Available courses</p>
         </PlanningModal>
       ) : null}
@@ -24,7 +24,7 @@ function Harness() {
 describe("PlanningModal", () => {
   it("moves the focus to the heading and keeps Tab inside it", () => {
     render(
-      <PlanningModal title="Route planning" onClose={() => undefined}>
+      <PlanningModal title="Plan Setup" onClose={() => undefined}>
         <button type="button">Only control</button>
       </PlanningModal>,
     );
@@ -73,7 +73,7 @@ describe("PlanningModal", () => {
     const onCancel = vi.fn();
     const onDone = vi.fn();
     render(
-      <PlanningModal title="Route planning" onClose={onClose} onCancel={onCancel} onDone={onDone}>
+      <PlanningModal title="Plan Setup" onClose={onClose} onCancel={onCancel} onDone={onDone}>
         <p>Course</p>
       </PlanningModal>,
     );
@@ -98,7 +98,7 @@ describe("PlanningModal", () => {
   it("pins the bar between the scrolling body and the footer (SCRUM-911)", () => {
     render(
       <PlanningModal
-        title="Route planning"
+        title="Plan Setup"
         onClose={() => undefined}
         bar={<button type="button">Plan the leg</button>}
       >
@@ -120,7 +120,7 @@ describe("PlanningModal", () => {
 
   it("draws no bar when the page gives it none", () => {
     render(
-      <PlanningModal title="Route planning" onClose={() => undefined}>
+      <PlanningModal title="Plan Setup" onClose={() => undefined}>
         <p>Course</p>
       </PlanningModal>,
     );
@@ -131,7 +131,7 @@ describe("PlanningModal", () => {
   it("closes when the page gives the footer no handlers of its own", () => {
     const onClose = vi.fn();
     render(
-      <PlanningModal title="Route planning" onClose={onClose}>
+      <PlanningModal title="Plan Setup" onClose={onClose}>
         <p>Course</p>
       </PlanningModal>,
     );

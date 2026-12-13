@@ -37,21 +37,22 @@ Determinism is a promise, not a coincidence: no wall clock is read, headings are
 fixed order, and a tie is broken by that order. The same inputs give the same route, which is what
 makes a saved run reproducible.
 
-**The field is held over the course.** `HeldField` is one reading everywhere, `SeriesField` samples
-the forecast in time but not in place, because no gridded wind or current product is built yet.
-Both say so through `describe`, and the route carries that sentence in its warnings rather than
-letting a one-point forecast look like a modelled field. `PlaceField` samples the current in place
+**The field is held over the course, or read around it.** `HeldField` is one reading everywhere and
+`SeriesField` samples a forecast in time but not in place. `PlaceField` samples the current in place
 as well (SCRUM-958): the CO-OPS prediction stations are near enough to a course to give each pass
-its own water, so a step reads the station that covers it and the wind stays a series.
+its own water. `ProbeField` is the wind by place too (SCRUM-1082): each leg reads the wind at its
+start, ahead and to either side, and each step reads the nearest two probes blended by distance. All
+four say what they sampled through `describe`, and the route carries that sentence in its warnings
+rather than letting a one-point forecast look like a modelled field.
 
 **`route_course` is the leg-by-leg schedule** (SCRUM-644): the confirmed marks in order, each leg
 solved by `route` from the arrival of the leg before it, so the second leg is searched in the water
 the first one arrives in rather than at the gun — a plan that held the gun's reading for every
 leg would hide the build or the back between marks, which is what the crew plans around. Each
-leg carries one sail from the crossover table, chosen for the leg's own bearing and the reading at
-its start, with the change penalty between legs, and the polar is scaled by that sail's factor for
-the whole leg. That factor is this module's one approximation: the sail is held along the leg
-rather than re-chosen at each heading, and the leg's warnings say so.
+leg starts on the sail the crossover table gives for its bearing and the reading at its start, and
+the search then re-chooses it at every step with the same change penalty, so the polar is scaled by
+the sail that step's own wind and course call for (SCRUM-1082). The leg and the plan name the sails
+they flew, so a change inside a leg is reported rather than averaged away.
 """
 
 from app.route_checks import (
@@ -102,6 +103,12 @@ from app.route_geometry import (
     _path_nm,
     _twa,
     shortest_step_seconds,
+    step_for_speed,
+)
+from app.route_wind import (
+    ProbeField,
+    WindProbe,
+    probe_points,
 )
 
 __all__ = [
@@ -120,6 +127,7 @@ __all__ = [
     "MAX_HORIZON_SECONDS",
     "MIN_GROUND_SPEED_KNOTS",
     "PlaceField",
+    "ProbeField",
     "ROUNDING_GAP_NM",
     "Rounding",
     "Route",
@@ -128,6 +136,7 @@ __all__ = [
     "RoutedLeg",
     "SeriesField",
     "VectorField",
+    "WindProbe",
     "_Node",
     "_Shallow",
     "_advance",
@@ -142,8 +151,10 @@ __all__ = [
     "_rounding_points",
     "_rounding_warnings",
     "_twa",
+    "probe_points",
     "route",
     "route_course",
     "route_plan",
     "shortest_step_seconds",
+    "step_for_speed",
 ]
