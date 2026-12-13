@@ -87,16 +87,16 @@
    "kind": "boat",
    "files": ["apps/api/app/data/polar/polar-sample.csv"],
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample.csv",
-   "tickets": ["SCRUM-1076", "SCRUM-1043"],
-   "proves": "A table in the shape the importer reads, so a section about polar import and provenance needs no hand-written CSV."
+   "tickets": ["SCRUM-1076", "SCRUM-951", "SCRUM-960"],
+   "proves": "A table in the shape the importer reads, so SCRUM-951's type form and SCRUM-960's upload need no hand-written CSV."
   },
   {
    "id": "polar-sample-broken",
    "kind": "boat",
    "files": ["apps/api/app/data/polar/polar-sample-broken.csv"],
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample-broken.csv",
-   "tickets": ["SCRUM-1076", "SCRUM-1043"],
-   "proves": "A table the importer must refuse, with the reason it gives, so a refusal is a step and not a guess."
+   "tickets": ["SCRUM-1076", "SCRUM-951"],
+   "proves": "A table the importer must refuse, with the reason it gives, so SCRUM-951's bad-file step is a step and not a guess."
   }
  ]
 }

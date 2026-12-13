@@ -54,8 +54,8 @@ leaves it, so `load` prints the path to choose in **Import a GPX course**.
 | `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
 | `sf-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
 | `rtc-day1-course` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
-| `polar-sample` | The table the pseudonym importer accepts, for a section about a polar upload | SCRUM-1076 |
-| `polar-sample-broken` | A table the importer must refuse, with the reason it gives | SCRUM-1076 |
+| `polar-sample` | The table the importer accepts, for the type form of SCRUM-951 and the upload that makes a boat plannable in SCRUM-960 | SCRUM-1076, SCRUM-951, SCRUM-960 |
+| `polar-sample-broken` | A table the importer must refuse, with the reason it gives, for the bad-file step of SCRUM-951 | SCRUM-1076, SCRUM-951 |
 
 The four courses and the two polar files already existed as the import's own fixtures, under
 `apps/web/src/fixtures/gpx` and `apps/api/app/data/polar`. The manifest points at them rather than
