@@ -211,7 +211,7 @@ describe("the panel's pre-flight gaps (SCRUM-944)", () => {
     const line = screen.getByTestId("route-check-gaps");
     expect(line).toHaveAttribute("role", "status");
     expect(line.textContent).toBe(
-      "Route planning had insufficient data in WP03 along the course.",
+      "The plan had insufficient data in WP03 along the course.",
     );
     // The gap is still a row in the list, so the chart marker and the sentence agree.
     expect(screen.getAllByTestId(/^finding-/)[1].textContent).toContain("depth_gap");
@@ -228,7 +228,7 @@ describe("the panel's pre-flight gaps (SCRUM-944)", () => {
     );
 
     expect(screen.getByTestId("route-check-gaps").textContent).toBe(
-      "Route planning had insufficient data in WP03 along the course. No data for: wind and current series.",
+      "The plan had insufficient data in WP03 along the course. No data for: wind and current series.",
     );
   });
 

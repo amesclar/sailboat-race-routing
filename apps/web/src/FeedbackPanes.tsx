@@ -50,6 +50,26 @@ export function FeedbackIcon() {
   );
 }
 
+/**
+ * The results drawer's mark (SCRUM-1035): a panel with the schedule's lines. The words that used to
+ * change with the state leave the bar, as the feedback and settings controls' did; the button's name
+ * and `aria-expanded` still say what it opens and whether it is open.
+ */
+export function ResultsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h5"
+      />
+    </svg>
+  );
+}
+
 /** The gear: a plain inline icon, so the top bar needs no image file or icon font. */
 export function GearIcon() {
   return (
