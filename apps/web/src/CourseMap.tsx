@@ -15,11 +15,12 @@ import {
   chartStyle,
 } from "./chartSources";
 import { ChartTilesNotice } from "./ChartTilesNotice";
+import { publishE2E } from "./e2eMap";
 import { MapControls } from "./MapControls";
 import { MapToggles } from "./MapToggles";
 import { ChartCredit, MapMoving, MapPicking } from "./MapNotices";
 import { MarkModalHost } from "./MarkModalHost";
-import { mapControlState } from "./mapCamera";
+import { flightTo, mapControlState } from "./mapCamera";
 import { trace } from "./mapTrace";
 import type { CourseFitter } from "./mapView";
 import { mountCourseMap, requestGoogleTile, watchChartResize } from "./courseMount";
@@ -151,6 +152,19 @@ export function CourseMap({
     selectFinding.current = onSelectFinding;
     centreAt.current = onCentre;
   });
+
+  // The browser suite's read path (SCRUM-1062): the marks the chart draws and the one the crew
+  // selected. Nothing is published unless the page was opened with `?debug-map=1`, and nothing
+  // reads a value back from it.
+  useEffect(() => {
+    publishE2E({
+      course: course.map(({ latitude, longitude }) => ({ latitude, longitude })),
+      selected:
+        selected !== null && course[selected]
+          ? { latitude: course[selected].latitude, longitude: course[selected].longitude }
+          : null,
+    });
+  }, [course, selected]);
 
   useEffect(() => {
     if (!container.current || import.meta.env.MODE === "test") {
@@ -293,10 +307,13 @@ export function CourseMap({
     if (!instance || focus === null) {
       return;
     }
-    instance.flyTo({
-      center: [focus.longitude, focus.latitude],
-      zoom: Math.max(instance.getZoom(), 12),
-    });
+    instance.flyTo(
+      flightTo({
+        latitude: focus.latitude,
+        longitude: focus.longitude,
+        zoom: instance.getZoom(),
+      }),
+    );
     if (focus.label) {
       placeMarker.current = new maplibregl.Marker({
         element: placeMarkerElement(focus.label, focus.detail ?? ""),

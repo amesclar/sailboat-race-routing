@@ -19,6 +19,20 @@ export function isPhoneViewport(): boolean {
 }
 
 /**
+ * The viewport as a feedback report states it (SCRUM-1047): the window's inner size in CSS pixels,
+ * its pixel ratio and the screen it sat on — `1491x1012 @1.25, screen 1920x1080`. A display problem
+ * cannot be reproduced from the size alone, and the ratio against the screen says what the browser
+ * was doing. Mouse zoom cannot be read reliably, so it is not invented. A browser that reports no
+ * ratio gives `@1` rather than a gap, which is the default the report tool applies.
+ */
+export function viewportReport(): string {
+  const ratio = window.devicePixelRatio || 1;
+  const screen = window.screen;
+  const size = screen ? `${screen.width}x${screen.height}` : "unknown";
+  return `${window.innerWidth}x${window.innerHeight} @${ratio}, screen ${size}`;
+}
+
+/**
  * Calls `onChange` whenever the viewport crosses the phone boundary, and returns the unsubscribe.
  * A browser without `matchMedia` reports nothing and needs no cleanup, because the shell keeps the
  * answer it started with.

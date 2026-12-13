@@ -66,6 +66,9 @@ export default function App() {
     detail: string;
     token: number;
   } | null>(null);
+  // Goes up on every clear, so the search field drops the words that named a place the chart no
+  // longer marks (SCRUM-1095).
+  const [placeReset, setPlaceReset] = useState(0);
   const shownAt = stepHour(openedAt, shownStep).toISOString();
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
@@ -177,7 +180,7 @@ export default function App() {
       <main className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-sea px-6 py-8 text-center">
         <h1 className="m-0 text-[1.4rem] font-bold tracking-[-0.01em]">Sailboat race routing</h1>
         <p className="m-0 max-w-[26rem] text-ink" role="status">
-          Route planning on phones is not currently supported. Please use a tablet or laptop.
+          This app does not support a phone. Please use a tablet or laptop.
         </p>
       </main>
     );
@@ -207,7 +210,11 @@ export default function App() {
         feedbackLinkRef={feedbackLink}
         onPickPlace={pickPlace}
         placeName={placeFocus?.label ?? null}
-        onClearPlace={() => setPlaceFocus(null)}
+        placeReset={placeReset}
+        onClearPlace={() => {
+          setPlaceFocus(null);
+          setPlaceReset((count) => count + 1);
+        }}
         googleEnabled={googleEnabled}
         chart={chart}
         onChart={setChart}

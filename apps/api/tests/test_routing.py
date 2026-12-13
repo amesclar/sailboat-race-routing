@@ -15,18 +15,21 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.constraints import RoundMark, check
-from app.evaluate import DEFAULT_RULES, Conditions, ConditionsAt
-from app.polars import PolarTable
+from app.evaluate import DEFAULT_RULES, Conditions, ConditionsAt, SailRule
+from app.polars import PolarTable, generic_j120
 from app.routing import (
     ROUNDING_GAP_NM,
     HeldField,
     PlaceField,
+    ProbeField,
     Route,
     SeriesField,
+    WindProbe,
     route,
     route_course,
     route_plan,
     shortest_step_seconds,
+    step_for_speed,
 )
 from app.weather import CurrentSample, WindSample, conditions_series
 
@@ -122,6 +125,123 @@ def test_a_polar_with_no_speed_cannot_be_stepped() -> None:
     still = PolarTable.from_points((twa, tws, 0.0) for twa in (45.0, 180.0) for tws in (5.0, 20.0))
     with pytest.raises(ValueError, match="no speed above 0 kn"):
         shortest_step_seconds(still)
+
+
+# A table that makes 10 kn on a reach and 4 kn on a run. Its fastest cell is 36 s, and the leg
+# below is sailed at 4 kn, which needs 90 s (SCRUM-1080).
+SLOW_RUN = PolarTable.from_points(
+    [(45.0, 20.0, 10.0), (90.0, 20.0, 10.0), (135.0, 20.0, 6.0), (180.0, 20.0, 4.0)]
+)
+SLOW_START = ("Start", 48.0, -122.0)
+SLOW_FINISH = ("Finish", 47.95, -122.0)
+
+
+def test_a_step_is_sized_by_the_speed_the_leg_is_sailed_at() -> None:
+    """The polar's fastest cell is the floor; the leg's own speed is what the step answers."""
+    assert step_for_speed(4.0) == 90.0
+    assert step_for_speed(5.811) == 62.0
+    with pytest.raises(ValueError, match="cannot plan a step"):
+        step_for_speed(0.0)
+
+
+def test_a_leg_slower_than_the_polars_fastest_cell_still_routes() -> None:
+    """At 36 s every arrival lands in a claimed cell, so the frontier ends on its second step.
+
+    The leg is sailed at 4 kn and needs a 90 s step for one 0.1 NM cell. A step sized by the polar's
+    fastest cell cannot move the search at all (SCRUM-1080).
+    """
+    assert shortest_step_seconds(SLOW_RUN) == 36.0
+    plan = route_plan(
+        [SLOW_START, SLOW_FINISH], SLOW_RUN, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    )
+    assert len(plan.legs) == 1
+    assert len(plan.legs[0].points) > 2
+    assert plan.legs[0].distance_nm > 3.0
+
+
+# A leg due north against a south-setting current: the table's 52° edge makes 7.4 kn in 10 kn of
+# wind, so the boat makes 7.3 and 4.3 over the ground — 0.06 NM of a 0.1 NM cell in a 50 s step.
+FOUL_START = ("Start", 48.0, -122.0)
+FOUL_FINISH = ("Finish", 48.03, -122.0)
+FOUL = Conditions(
+    wind_from_deg=0.0, wind_knots=10.0, current_set_deg=180.0, current_drift_knots=3.0
+)
+J120 = PolarTable.from_points(generic_j120())
+
+
+def test_a_leg_sailed_into_the_current_still_routes() -> None:
+    """The step answers for the ground speed, not the boat's speed through the water (SCRUM-1084).
+
+    A heading that fights the current covers 0.06 NM of a cell in a step sized at the boat's speed.
+    The search drops such a candidate as dominated, the frontier ends and the leg is refused — which
+    refused every leg that sails up-current, the climb north off Salmon Bank against a
+    south-setting tide among them.
+    """
+    assert step_for_speed(7.281) == 50.0
+    assert step_for_speed(4.281) == 85.0
+    # The step a plan asks for is the walk's 5 s; the route lifts it to what the grid can record.
+    plan = route_plan(
+        [FOUL_START, FOUL_FINISH],
+        J120,
+        HeldField(FOUL),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        step_seconds=5.0,
+    )
+    assert len(plan.legs) == 1
+    assert plan.legs[0].distance_nm > 1.8
+    assert plan.legs[0].points[-1].latitude == pytest.approx(FOUL_FINISH[1], abs=1e-6)
+    # The current is read, not assumed away: the same leg in slack water arrives sooner.
+    slack = route_plan(
+        [FOUL_START, FOUL_FINISH],
+        J120,
+        HeldField(Conditions(0.0, 10.0, 180.0, 0.0)),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        step_seconds=5.0,
+    )
+    assert slack.arrived_at < plan.arrived_at
+
+
+def test_a_current_that_cancels_the_beats_step_still_plans_the_leg() -> None:
+    """A current at least as fast as the boat's slowest heading leaves that heading no step.
+
+    No step moves a heading that makes no ground, so the leg is stepped at the boat's own speed and
+    searched on the headings that do make ground — here a run the current carries north — rather
+    than refusing a course a crew can sail (SCRUM-1084).
+    """
+    carried = Conditions(
+        wind_from_deg=180.0, wind_knots=10.0, current_set_deg=0.0, current_drift_knots=9.0
+    )
+    plan = route_plan(
+        [FOUL_START, FOUL_FINISH],
+        J120,
+        HeldField(carried),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        step_seconds=5.0,
+    )
+    assert plan.legs[0].distance_nm > 1.8
+    assert plan.legs[0].points[-1].latitude == pytest.approx(FOUL_FINISH[1], abs=1e-6)
+
+
+def test_a_leg_the_polar_gives_no_speed_to_is_refused_by_name() -> None:
+    """A table with nothing at the leg's angle cannot be stepped, and says so (SCRUM-1084)."""
+    standing = PolarTable.from_points(
+        (twa, tws, 0.0 if twa == 180.0 else 6.0)
+        for twa in (45.0, 90.0, 180.0)
+        for tws in (10.0, 20.0)
+    )
+    south = [("Start", 48.0, -122.0), ("Finish", 47.95, -122.0)]
+    with pytest.raises(ValueError, match="the frontier cannot advance"):
+        route_plan(
+            south,
+            standing,
+            HeldField(Conditions(0.0, 10.0, 180.0, 0.0)),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            step_seconds=5.0,
+        )
 
 
 def test_a_step_that_cannot_leave_a_cell_is_refused_by_name() -> None:
@@ -813,7 +933,7 @@ def test_the_route_check_agrees_with_the_rounded_route() -> None:
         validation = check(positions, obstacles=None, marks=marks)
 
         codes = [finding.code for finding in validation.findings]
-        assert "wrong_rounding_side" not in codes, side
+        assert "rounding_side_mismatch" not in codes, side
         assert "mark_not_rounded" not in codes, side
 
 
@@ -826,8 +946,8 @@ def test_a_course_with_no_stated_side_plans_as_it_did() -> None:
     assert not any("rounding" in warning for warning in result.plan.warnings)
 
 
-def test_a_course_with_one_stated_side_names_the_marks_it_could_not_check() -> None:
-    """The marks with no side are named in the route check's own words, not assumed either way."""
+def test_a_course_with_one_stated_side_names_only_that_mark() -> None:
+    """A mark with no side says nothing; the one the route rounds is the one named (SCRUM-1033)."""
     plan = route_plan(
         BENT,
         FLAT,
@@ -837,10 +957,8 @@ def test_a_course_with_one_stated_side_names_the_marks_it_could_not_check() -> N
         rounding=[None, "port", None],
     )
 
-    warning = next(item for item in plan.warnings if "no rounding side is recorded" in item)
-    assert warning.startswith("no rounding side is recorded for Start, North, ")
-    assert warning.endswith("so the route was not checked against them")
-    assert any("Middle must be left to port" in item for item in plan.warnings)
+    assert not any("no rounding side is recorded" in item for item in plan.warnings)
+    assert any("WP02 must be left to port" in item for item in plan.warnings)
 
 
 def test_a_side_on_the_first_or_last_mark_is_reported_rather_than_sailed() -> None:
@@ -856,8 +974,8 @@ def test_a_side_on_the_first_or_last_mark_is_reported_rather_than_sailed() -> No
 
     assert result.roundings == ()
     assert result.legs[0].points[-1].latitude == pytest.approx(MIDDLE[1], abs=1e-6)
-    assert any("'Start' is not sailed" in item for item in result.warnings)
-    assert any("'North' is not sailed" in item for item in result.warnings)
+    assert any("'WP01' is not sailed" in item for item in result.warnings)
+    assert any("'WP03' is not sailed" in item for item in result.warnings)
 
 
 def test_the_same_sides_give_the_same_route() -> None:
@@ -935,4 +1053,123 @@ def test_a_rounding_list_belongs_to_one_mark_each() -> None:
             DEFAULT_RULES,
             starts_at=START_AT,
             rounding=["port", None],
+        )
+
+
+# --- the wind by place, and the sail by heading (SCRUM-1082) -------------------------------------
+
+# A wind that turns from north at the start to east at the finish, read at the two marks: the head
+# of the leg is a reach and its tail is a beat. No station reaches this fixture, so the current is
+# the gun's, held where a station would have answered.
+TURNING = ProbeField(
+    probes=(
+        WindProbe(
+            latitude=START[1],
+            longitude=START[2],
+            samples=(WindSample(at=START_AT, from_deg=0.0, knots=10.0),),
+        ),
+        WindProbe(
+            latitude=FINISH[1],
+            longitude=FINISH[2],
+            samples=(WindSample(at=START_AT, from_deg=90.0, knots=10.0),),
+        ),
+    ),
+    places=FakePlaces({}),
+    held=CALM,
+)
+
+# A reach pays on the kite and a beat pays on the jib, and neither band covers the other's angle:
+# when the wind turns far enough, the sail in force stops covering the course and the jib replaces
+# it at the table's own edge, without waiting for a faster sail to earn the change.
+REACH_AND_BEAT = (
+    SailRule("Jib", 0.0, 59.0, 0.0, 30.0, 0.6),
+    SailRule("Kite", 59.0, 180.0, 0.0, 30.0, 1.3),
+)
+
+
+def test_a_step_reads_the_wind_of_the_place_it_is_in() -> None:
+    """Acceptance: the readings change along the line because the line moves through them."""
+    result = route(START, FINISH, FLAT, TURNING, starts_at=START_AT)
+
+    # At the start the far probe still has a little weight, so the reading is nearly northerly
+    # rather than exactly the start's.
+    assert result.points[0].wind_from_deg == pytest.approx(0.0, abs=5.0)
+    assert result.points[-1].wind_from_deg == pytest.approx(90.0, abs=20.0)
+    assert "wind read at 2 probes" in result.field
+
+
+def test_the_sail_is_chosen_at_each_step_inside_a_leg() -> None:
+    """A leg that turns from a reach to a beat flies the kite at its head and the jib at its tail.
+
+    The search is held to the bearing so the wind, not the heading, is what changes: the same leg
+    with the wind held would fly one sail from end to end.
+    """
+    result = route(
+        START,
+        FINISH,
+        FLAT,
+        TURNING,
+        starts_at=START_AT,
+        max_turn_deg=0.0,
+        rules=REACH_AND_BEAT,
+    )
+
+    assert result.sails == ("Kite", "Jib")
+    # The sail scales the speed the polar gives, so the kite makes ground faster than the flat six
+    # knots and the jib in the beat at the end makes less.
+    assert result.points[1].ground_speed_knots > 6.0
+    assert result.points[-1].ground_speed_knots < 6.0
+    assert any(
+        "at each step" in warning and "flew Kite, Jib rather than one sail throughout" in warning
+        for warning in result.warnings
+    )
+
+
+def test_the_sail_in_force_is_the_one_the_change_penalty_is_measured_against() -> None:
+    """A leg that starts on the jib keeps it until the kite earns more than the margin."""
+    result = route(
+        START,
+        FINISH,
+        FLAT,
+        TURNING,
+        starts_at=START_AT,
+        max_turn_deg=0.0,
+        rules=REACH_AND_BEAT,
+        in_force=REACH_AND_BEAT[0],
+    )
+
+    assert result.sails[0] == "Jib"
+    assert "Kite" in result.sails
+
+
+def test_a_leg_that_keeps_one_sail_says_nothing_about_a_change() -> None:
+    """One sail over the whole leg is what the wind gave, and the route does not report a change."""
+    result = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, rules=REACH_AND_BEAT)
+
+    assert len(result.sails) == 1
+    assert not any("rather than one sail" in warning for warning in result.warnings)
+
+
+def test_a_routed_leg_names_the_sails_the_search_flew() -> None:
+    """The leg and the plan carry the sails, not one name held over a leg that changed."""
+    result = route_course([START, FINISH], FLAT, TURNING, REACH_AND_BEAT, starts_at=START_AT)
+
+    warning = next(item for item in result.legs[0].warnings if "re-chose it at each step" in item)
+    assert "Main + " in warning
+    assert result.plan.legs[0].sail == result.legs[0].sail
+
+
+def test_a_table_or_a_margin_that_cannot_choose_is_refused() -> None:
+    """A search with no sail to choose, or a penalty that is not a fraction, is refused by name."""
+    with pytest.raises(ValueError, match="crossover table is empty"):
+        route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, rules=())
+    with pytest.raises(ValueError, match="change margin"):
+        route(
+            START,
+            FINISH,
+            FLAT,
+            HeldField(CALM),
+            starts_at=START_AT,
+            rules=DEFAULT_RULES,
+            change_margin=1.0,
         )
