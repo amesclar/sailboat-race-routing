@@ -13,6 +13,11 @@ import {
  * the crew types, through the API's Nominatim route, and a picked place is what the page flies the
  * chart to. Nothing is saved and no library is searched: the app keeps no notion of a saved place
  * in the bar. A failure says the lookup failed rather than sitting on `Looking…`.
+ *
+ * The bar's clear control takes the place off the chart, and the words that found it go with it, or
+ * the field still names a place the chart no longer marks (SCRUM-1095). The bar remounts this field
+ * for a clear, which is the one reset that needs no effect: a fresh field holds no words and asks
+ * nothing until the crew types.
  */
 export function PlaceSearch({ onPick }: { onPick: (place: PlaceLookup) => void }) {
   const [query, setQuery] = useState("");

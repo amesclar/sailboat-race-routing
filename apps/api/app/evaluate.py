@@ -66,14 +66,22 @@ class Conditions:
         ):
             if not math.isfinite(value):
                 raise ValueError(f"{name} {value!r} is not a finite number")
-        if not 0 <= self.wind_from_deg < 360:
+        if not 0 <= self.wind_from_deg <= 360:
             raise ValueError(f"wind direction {self.wind_from_deg} is outside 0–360°")
         if self.wind_knots <= 0:
             raise ValueError(f"wind speed {self.wind_knots} kn must be positive")
-        if not 0 <= self.current_set_deg < 360:
+        if not 0 <= self.current_set_deg <= 360:
             raise ValueError(f"current set {self.current_set_deg} is outside 0–360°")
         if self.current_drift_knots < 0:
             raise ValueError(f"current drift {self.current_drift_knots} kn cannot be negative")
+        # 360° is due north, the same direction as 0°, and a source may give a north-setting
+        # current that way: the CO-OPS prediction feed did on 2026-12-11, and refusing it stopped a
+        # plan that had nothing wrong with it (SCRUM-1083). Fold it rather than refuse a reading a
+        # source gave, and only that value — 360.1 and -0.1 stay off the compass.
+        if self.wind_from_deg == 360.0:
+            object.__setattr__(self, "wind_from_deg", 0.0)
+        if self.current_set_deg == 360.0:
+            object.__setattr__(self, "current_set_deg", 0.0)
 
 
 class ConditionsAt(Protocol):
