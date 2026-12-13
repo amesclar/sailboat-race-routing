@@ -67,8 +67,9 @@ weather models are also too coarse to see a pass, and no route has been compared
   sampled wind and current — **delivered**. The top bar's one **Overlay** control chooses wind,
   current or waves and keeps the choice across a reload; the chart does not draw those layers yet,
   and the control says so (SCRUM-709).
-- **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**; excluding
-  land and restricted areas is not (SCRUM-605 holds the check, not yet the steering).
+- **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**, each leg
+  stepped at the speed it is sailed at (SCRUM-1080); excluding land and restricted areas is not
+  (SCRUM-605 holds the check, not yet the steering).
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
   place — **delivered**, with the change margin as an input and printed on the sheet, each leg
   naming the main with the headsail or kite it flies with (SCRUM-867), and each change marked on the

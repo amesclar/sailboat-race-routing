@@ -12,6 +12,7 @@ from typing import Protocol
 from app.evaluate import (
     Conditions,
     ConditionsAt,
+    SailRule,
 )
 from app.geo import distance_nm
 from app.polars import PolarTable
@@ -37,18 +38,34 @@ DEFAULT_MAX_EVALUATIONS = 3_000_000
 DEFAULT_CELL_NM = 0.1
 
 
-def shortest_step_seconds(polar: PolarTable, cell_nm: float = DEFAULT_CELL_NM) -> float:
-    """The shortest step that can leave a grid cell, in whole seconds.
+def step_for_speed(speed_knots: float, cell_nm: float = DEFAULT_CELL_NM) -> float:
+    """The shortest step that leaves a grid cell at this speed, in whole seconds.
 
     An arrival in the cell it started in is discarded as already reached, so a step shorter than
-    the distance the boat covers in it cannot move the frontier at all and the search spends its
-    whole horizon in one cell (SCRUM-925). The fastest cell of the polar is the one that answers,
-    because a slower heading is the caller's choice and not a reason to refuse.
+    the distance the boat covers in it cannot move the frontier at all: every candidate lands in a
+    cell another candidate claimed, and the search ends having sailed nowhere (SCRUM-925).
+
+    The speed that answers is the one the leg is actually sailed at, never the polar's fastest
+    (SCRUM-1080). A J/120 makes 10.75 kn at its best angle and 5.81 kn on a light-air leg: a step
+    sized by the first is 34 s, and at the second the boat covers 0.055 NM of a 0.1 NM cell, so the
+    frontier dies on the second step of a four-mile leg.
+    """
+    if not math.isfinite(speed_knots) or speed_knots <= 0:
+        raise ValueError(f"a speed of {speed_knots!r} kn cannot plan a step")
+    return math.ceil(cell_nm / speed_knots * 3600.0)
+
+
+def shortest_step_seconds(polar: PolarTable, cell_nm: float = DEFAULT_CELL_NM) -> float:
+    """The shortest step the polar can sail and still leave a grid cell, in whole seconds.
+
+    A floor, not the step a leg is given: `step_for_speed` answers for the speed the leg is sailed
+    at, which is what the search needs (SCRUM-1080). The fastest cell is the guard that keeps a
+    caller from asking for a step no heading can move.
     """
     fastest = max(speed for row in polar.speeds for speed in row)
     if fastest <= 0:
         raise ValueError("a polar with no speed above 0 kn cannot plan a step")
-    return math.ceil(cell_nm / fastest * 3600.0)
+    return step_for_speed(fastest, cell_nm)
 
 
 # How far off a mark the route passes when the course says which side to leave it on: 0.02 NM,
@@ -242,6 +259,9 @@ class Route:
     candidates: int
     refused: int
     warnings: tuple[str, ...]
+    # The sails the line was sailed with, in the order they first appear. One entry when the sail
+    # was held, more when the search re-chose it at a heading (SCRUM-1082).
+    sails: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -279,6 +299,10 @@ class _Node:
     boat_speed_knots: float
     ground_speed_knots: float
     outside_range: bool
+    # The sail this position was reached with. The search carries it forward, so the next step's
+    # change penalty is measured against the sail actually in force (SCRUM-1082); the route takes
+    # the names from the selected path alone, so a dropped candidate never names a sail.
+    sail: SailRule | None = None
 
 
 def _fan(centre_deg: float, heading_step_deg: float, max_turn_deg: float) -> tuple[float, ...]:

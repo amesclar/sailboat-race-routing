@@ -80,6 +80,33 @@ def select(found: list[Section], wanted: list[str]) -> list[Section]:
     return picked
 
 
+KEY = re.compile(r"SCRUM-\d+")
+
+
+def keys(section: Section) -> list[str]:
+    """The ticket keys a heading names, so a round can look one up without guessing (SCRUM-1089)."""
+    return KEY.findall(section.title)
+
+
+def doubled(found: list[Section]) -> list[str]:
+    """Every key that two headings name, as a sentence a person can act on."""
+    named: dict[str, list[str]] = {}
+    for section in found:
+        for key in keys(section):
+            named.setdefault(key, []).append(section.title)
+    return [
+        f"{key} is named by {len(titles)} headings: {'; '.join(titles)}"
+        for key, titles in named.items()
+        if len(titles) > 1
+    ]
+
+
+def untitled(wanted: list[str], found: list[Section]) -> list[str]:
+    """Every key that no heading names, in the order it was asked for."""
+    named = {key for section in found for key in keys(section)}
+    return [key for key in wanted if key not in named]
+
+
 def _nested_follows(body: list[str], start: int, indent: int) -> bool:
     """Return whether the next thing after `start` is a list item indented under `indent`."""
     for line in body[start:]:
