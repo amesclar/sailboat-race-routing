@@ -16,7 +16,7 @@ import pytest
 
 from app.constraints import RoundMark, check
 from app.evaluate import DEFAULT_RULES, Conditions, ConditionsAt, SailRule
-from app.polars import PolarTable
+from app.polars import PolarTable, generic_j120
 from app.routing import (
     ROUNDING_GAP_NM,
     HeldField,
@@ -157,6 +157,91 @@ def test_a_leg_slower_than_the_polars_fastest_cell_still_routes() -> None:
     assert len(plan.legs) == 1
     assert len(plan.legs[0].points) > 2
     assert plan.legs[0].distance_nm > 3.0
+
+
+# A leg due north against a south-setting current: the table's 52° edge makes 7.4 kn in 10 kn of
+# wind, so the boat makes 7.3 and 4.3 over the ground — 0.06 NM of a 0.1 NM cell in a 50 s step.
+FOUL_START = ("Start", 48.0, -122.0)
+FOUL_FINISH = ("Finish", 48.03, -122.0)
+FOUL = Conditions(
+    wind_from_deg=0.0, wind_knots=10.0, current_set_deg=180.0, current_drift_knots=3.0
+)
+J120 = PolarTable.from_points(generic_j120())
+
+
+def test_a_leg_sailed_into_the_current_still_routes() -> None:
+    """The step answers for the ground speed, not the boat's speed through the water (SCRUM-1084).
+
+    A heading that fights the current covers 0.06 NM of a cell in a step sized at the boat's speed.
+    The search drops such a candidate as dominated, the frontier ends and the leg is refused — which
+    refused every leg that sails up-current, the climb north off Salmon Bank against a
+    south-setting tide among them.
+    """
+    assert step_for_speed(7.281) == 50.0
+    assert step_for_speed(4.281) == 85.0
+    # The step a plan asks for is the walk's 5 s; the route lifts it to what the grid can record.
+    plan = route_plan(
+        [FOUL_START, FOUL_FINISH],
+        J120,
+        HeldField(FOUL),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        step_seconds=5.0,
+    )
+    assert len(plan.legs) == 1
+    assert plan.legs[0].distance_nm > 1.8
+    assert plan.legs[0].points[-1].latitude == pytest.approx(FOUL_FINISH[1], abs=1e-6)
+    # The current is read, not assumed away: the same leg in slack water arrives sooner.
+    slack = route_plan(
+        [FOUL_START, FOUL_FINISH],
+        J120,
+        HeldField(Conditions(0.0, 10.0, 180.0, 0.0)),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        step_seconds=5.0,
+    )
+    assert slack.arrived_at < plan.arrived_at
+
+
+def test_a_current_that_cancels_the_beats_step_still_plans_the_leg() -> None:
+    """A current at least as fast as the boat's slowest heading leaves that heading no step.
+
+    No step moves a heading that makes no ground, so the leg is stepped at the boat's own speed and
+    searched on the headings that do make ground — here a run the current carries north — rather
+    than refusing a course a crew can sail (SCRUM-1084).
+    """
+    carried = Conditions(
+        wind_from_deg=180.0, wind_knots=10.0, current_set_deg=0.0, current_drift_knots=9.0
+    )
+    plan = route_plan(
+        [FOUL_START, FOUL_FINISH],
+        J120,
+        HeldField(carried),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        step_seconds=5.0,
+    )
+    assert plan.legs[0].distance_nm > 1.8
+    assert plan.legs[0].points[-1].latitude == pytest.approx(FOUL_FINISH[1], abs=1e-6)
+
+
+def test_a_leg_the_polar_gives_no_speed_to_is_refused_by_name() -> None:
+    """A table with nothing at the leg's angle cannot be stepped, and says so (SCRUM-1084)."""
+    standing = PolarTable.from_points(
+        (twa, tws, 0.0 if twa == 180.0 else 6.0)
+        for twa in (45.0, 90.0, 180.0)
+        for tws in (10.0, 20.0)
+    )
+    south = [("Start", 48.0, -122.0), ("Finish", 47.95, -122.0)]
+    with pytest.raises(ValueError, match="the frontier cannot advance"):
+        route_plan(
+            south,
+            standing,
+            HeldField(Conditions(0.0, 10.0, 180.0, 0.0)),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            step_seconds=5.0,
+        )
 
 
 def test_a_step_that_cannot_leave_a_cell_is_refused_by_name() -> None:

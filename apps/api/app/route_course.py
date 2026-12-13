@@ -33,6 +33,7 @@ from app.route_geometry import (
     DEFAULT_MAX_STEPS,
     DEFAULT_MAX_TURN_DEG,
     DEFAULT_STEP_SECONDS,
+    MAX_HORIZON_SECONDS,
     Rounding,
     RoutePoint,
     VectorField,
@@ -124,7 +125,10 @@ def route_course(
     course and the schedule cannot be part checked against one source and part against another.
 
     `step_seconds` is a floor: each leg is stepped at the speed it is sailed at, because a step
-    shorter than a grid cell at that speed cannot move the search at all (SCRUM-1080).
+    shorter than a grid cell at that speed cannot move the search at all (SCRUM-1080). That speed
+    is the ground speed the slowest heading makes, so the current is part of it: a leg sailed into
+    the current makes less over the ground than through the water, and a step sized without it
+    could not sail up-current at all (SCRUM-1084).
 
     `rounding` is the side the course gives for each mark, in the marks' order, or `None` where it
     gives none. A mark between two others with `port` or `starboard` is not crossed: both legs that
@@ -171,9 +175,28 @@ def route_course(
         # of the polar's fastest cell: the sail's factor is part of that speed, and a light-air
         # leg stepped at a fast leg's rate cannot move the frontier at all (SCRUM-1080).
         sailed_knots = start_speed * in_force.factor
-        leg_step = (
-            max(step_seconds, step_for_speed(sailed_knots)) if sailed_knots > 0 else step_seconds
-        )
+        # The step has to cross a grid cell at the speed every heading makes good, not only the
+        # boat's speed through the water: the current is added to the boat's vector, and a heading
+        # that fights it makes less. A step sized from the boat speed alone leaves that heading
+        # inside the cell it started in, where the search drops it as dominated, so the frontier
+        # dies and the leg is refused — which meant a boat could not sail up-current at all, and
+        # the line could not climb north off Salmon Bank against a south-setting tide
+        # (SCRUM-1084). The polar's speed at the leg's bearing is an upper bound on that heading's
+        # ground speed, so subtracting the drift is the safe side of it.
+        slowest_knots = sailed_knots - reading.current_drift_knots
+        if slowest_knots > 0:
+            wanted_step = step_for_speed(slowest_knots)
+        elif sailed_knots > 0:
+            # The current can cancel the boat on its slowest heading, and no step moves a heading
+            # that makes no ground. The leg is then stepped at the boat's own speed and searched
+            # on the headings that do make ground, which is what it did before this fix.
+            wanted_step = step_for_speed(sailed_knots)
+        else:
+            wanted_step = step_seconds
+        # A step longer than the plan's horizon can carry is refused by `route`, so the slowest
+        # heading takes the longest step the default count allows rather than a horizon the plan
+        # would not look along.
+        leg_step = max(step_seconds, min(wanted_step, MAX_HORIZON_SECONDS / DEFAULT_MAX_STEPS))
         # The horizon follows the leg rather than a fixed count of steps: a 12 NM beat in a
         # light breeze is hours, and a plan refused because its horizon was shorter than the
         # leg is a refusal a crew cannot act on. Three times the leg at the sail's own speed,

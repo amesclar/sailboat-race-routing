@@ -44,8 +44,18 @@ the caller's step and the polar's fastest cell as the floor, then lifts it to th
 a step that covers less than a cell at the leg's own speed drops every candidate it makes. A J/120
 needs 34 s for a cell at its 10.75 kn best angle and 62 s at the 5.81 kn a light-air leg gives; with
 the 34 s step the frontier ended on the second step of a four-mile leg, and the refusal named a
-600-step horizon the search never used. A leg whose speed is unknown or zero keeps the floor, and
-`route` still refuses a step no heading can move.
+600-step horizon the search never used.
+
+**The step answers for the ground, not the water** (SCRUM-1084). The current is added to the boat's
+vector, so a heading that fights it makes less than the boat's own speed: a leg beating north into a
+3 kn south-setting tide covers 0.06 NM of the cell in the 50 s its 7.3 kn asks for. The leg's step is
+therefore sized at `sailed − drift`, the worst ground speed any heading can make, and capped at the
+longest step the 48 h horizon carries (288 s at 600 steps). Without it every candidate that fought
+the current was dropped as dominated, and no plan could sail up-current — the line could not climb
+north off Salmon Bank against a south-setting tide. When the current is at least as fast as the boat,
+the slowest heading makes no ground at all, so the leg is stepped at the boat's own speed and searched
+on the headings that do make ground. A leg whose speed is unknown or zero keeps the floor, and `route`
+still refuses a step no heading can move.
 
 ## The leg-by-leg schedule (SCRUM-644)
 
