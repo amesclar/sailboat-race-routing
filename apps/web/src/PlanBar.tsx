@@ -1,0 +1,71 @@
+// The bar the planning modal pins under its body (SCRUM-1008): what the plan still needs, and the
+// one press that checks the route and plans it (SCRUM-906, SCRUM-937).
+
+export function PlanBar({
+  courseCount,
+  courseSet,
+  boatSet,
+  startSet,
+  ready,
+  missing,
+  busy,
+  onPlan,
+}: {
+  courseCount: number;
+  courseSet: boolean;
+  boatSet: boolean;
+  startSet: boolean;
+  /** Every piece the plan needs is set, so the one control is offered. */
+  ready: boolean;
+  /** Every piece the plan needs and has not got, in the words of its control. */
+  missing: string[];
+  busy: boolean;
+  onPlan: () => void;
+}) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ul
+          className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm"
+          aria-label="What the plan needs"
+        >
+          <li data-testid="tick-course" data-set={courseSet}>
+            <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course chosen
+            {courseCount > 0 ? ` · ${courseCount} mark${courseCount === 1 ? "" : "s"}` : ""}
+          </li>
+          <li data-testid="tick-boat" data-set={boatSet}>
+            <span aria-hidden="true">{boatSet ? "✓" : "○"}</span> Boat and polar
+          </li>
+          <li data-testid="tick-start" data-set={startSet}>
+            <span aria-hidden="true">{startSet ? "✓" : "○"}</span> Start time
+          </li>
+        </ul>
+        {/* One press plans the route (SCRUM-906, decision in SCRUM-913): the check runs
+            first and a refused route stops before the plan. The one control is absent,
+            not grey, until the three inputs are set (SCRUM-937), and the list below names
+            each missing piece and the panel it is chosen in. */}
+        {ready ? (
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+            disabled={busy}
+            data-testid="plan-leg"
+            onClick={onPlan}
+          >
+            Plan the route
+          </button>
+        ) : null}
+      </div>
+      {!busy && missing.length > 0 ? (
+        <ul
+          className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-muted"
+          data-testid="plan-blocked"
+        >
+          {missing.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
