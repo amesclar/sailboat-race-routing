@@ -18,7 +18,7 @@ over `scripts/rules.py`, then running `sync` for that tag; the tag vendored here
 | [core-review.md](core-review.md) | `.rules/core/04-review.md` | review | 2487 |
 | [core-release.md](core-release.md) | `.rules/core/05-release.md` | release | 2559 |
 | [stack-python-react.md](stack-python-react.md) | `.rules/stack.md` | stack | 67959 |
-| [local-agents.md](local-agents.md) | `.rules/local/agents.md` | agents | 2157 |
+| [local-agents.md](local-agents.md) | `.rules/local/agents.md` | agents | 2210 |
 | [local-quality-gates.md](local-quality-gates.md) | `.rules/local/quality-gates.md` | quality-gates | 4185 |
 | [local-release.md](local-release.md) | `.rules/local/release.md` | release | 1777 |
 | [local-trunk.md](local-trunk.md) | `.rules/local/trunk.md` | trunk | 1121 |

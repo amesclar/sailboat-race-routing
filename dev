@@ -10,6 +10,7 @@
 #   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
 #   ./dev add-startup put the start block on the round ticket once, for every section to share
 #   ./dev e2e      the browser suite, Chromium, against a stack it starts itself
+#   ./dev regression the browser suite as one line per ticket, posted with --post
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
 #   ./dev release  tag master as v<version>-<sha>, with the release notes as the message
@@ -114,6 +115,8 @@ usage: ./dev <command>
   data     the test data in fixtures/data: list or check it, or load a set (./dev data load <id>)
   e2e      run the browser suite; it starts the API and Vite itself, and extra Playwright
            arguments pass through (./dev e2e --headed)
+  regression  run the suite once and print ticket - pass/fail/questionable
+           (./dev regression SCRUM-1050; --post adds the list to that ticket)
   logs     follow the development containers
   	stack    build and run the production-shaped stack in the background
 	  	release  tag master with the release: v<version>-<sha>, notes as the message
@@ -409,6 +412,7 @@ case "${1:-}" in
 	round) shift; exec python3 scripts/round.py "$@" ;;
 	add-startup) shift; exec python3 scripts/post_steps.py --startup "$@" ;;
 	data) shift; exec python3 scripts/testdata.py "$@" ;;
+	regression) shift; exec python3 scripts/regression.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
 	version) version_check ;;
