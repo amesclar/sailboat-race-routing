@@ -193,10 +193,10 @@ def test_each_finding_names_the_route_point_nearest_it(
     assert shoal["waypoint"] == "WP02"
 
 
-def test_a_clean_route_keeps_only_its_warnings(
+def test_a_clean_route_carries_no_finding(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Rounded correctly, clear of the polygons: nothing blocking, and the unstated side said.
+    """Rounded correctly, clear of the polygons: nothing blocking, and no rounding warning.
 
     The land grid is switched off for this one on purpose: the route rounds a real rock inside
     ninety metres, and a 1 km cell over a rock is land, so leaving the grid on would test the
@@ -211,30 +211,56 @@ def test_a_clean_route_keeps_only_its_warnings(
 
     assert body["ok"] is True
     assert body["blocking"] == []
-    assert [finding["code"] for finding in body["warnings"]] == ["rounding_not_stated"]
+    assert body["warnings"] == []
     assert body["checked_against"] is not None
 
 
-def test_a_warning_names_a_mark_by_its_number(client: TestClient) -> None:
-    """The check names a mark as `WP01`, the label the plan, the CSV, the GPX and the PDF use.
+def test_the_review_line_names_a_mark_by_its_number(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A side the chart disagrees with is one review line, naming the mark as `WP02`.
 
     The owner's finding (SCRUM-969): a warning that read `North mark` says nothing on a course of
-    twenty marks, and the files already number them (SCRUM-1031).
+    twenty marks, and the files already number them (SCRUM-1031). The line does not block, and it
+    is one line for every mark it names (SCRUM-1033).
     """
+    monkeypatch.setenv("CONSTRAINTS_PATH", str(OBSTACLES))
+    monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "no-grid.bin.z"))
     leg = _leg(client)
-    course = _course(client, leg["id"])
+    response = client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {
+                    "name": "Peapod Rocks",
+                    "latitude": 48.6,
+                    "longitude": -122.8,
+                    "rounding": "port",
+                    "position": 1,
+                },
+            ],
+        },
+    )
+    assert response.status_code == 201, response.text
+    course = response.json()
 
     body = _validation(client, leg["id"], course["id"]).json()
 
-    unstated = next(
-        finding for finding in body["warnings"] if finding["code"] == "rounding_not_stated"
+    review = next(
+        finding for finding in body["warnings"] if finding["code"] == "rounding_side_mismatch"
     )
-    assert "no rounding side is recorded for WP01," in unstated["message"]
-    assert "Start" not in unstated["message"]
+    assert review["message"] == "Please review WP02 — the rounding side does not match the chart"
+    assert body["ok"] is True
 
 
-def test_two_marks_with_no_side_carry_two_numbers(client: TestClient) -> None:
-    """Two warnings for two marks name two different labels, so a crew can tell them apart."""
+def test_marks_with_no_side_cost_no_warning(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A course whose marks state no side is silent: most marks carry none (SCRUM-1033)."""
+    monkeypatch.setenv("CONSTRAINTS_PATH", str(OBSTACLES))
+    monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "no-grid.bin.z"))
     leg = _leg(client)
     first, second = CLEAR_OF_EVERYTHING
     response = client.post(
@@ -262,13 +288,8 @@ def test_two_marks_with_no_side_carry_two_numbers(client: TestClient) -> None:
 
     body = _validation(client, leg["id"], course["id"]).json()
 
-    named = [
-        finding["message"]
-        for finding in body["warnings"]
-        if finding["code"] == "rounding_not_stated"
-    ]
-    assert ["WP01" in message for message in named] == [True, False]
-    assert ["WP02" in message for message in named] == [False, True]
+    assert body["ok"] is True
+    assert body["warnings"] == []
 
 
 def test_without_a_polygon_file_land_is_still_checked_by_the_grid(
@@ -284,7 +305,7 @@ def test_without_a_polygon_file_land_is_still_checked_by_the_grid(
 
     assert body["checked_against"]["source"].startswith("GLOBE v1.0")
     codes = [finding["code"] for finding in body["warnings"]]
-    assert codes == ["shoals_not_checked", "rounding_not_stated"]
+    assert codes == ["shoals_not_checked"]
     assert "no obstacle file is configured" in body["warnings"][0]["message"]
 
 
@@ -302,7 +323,7 @@ def test_with_no_grid_and_no_file_the_answer_says_land_was_not_checked(
 
     assert body["checked_against"] is None
     codes = [finding["code"] for finding in body["warnings"]]
-    assert codes == ["land_not_checked", "rounding_not_stated"]
+    assert codes == ["land_not_checked"]
     assert "land and shoal boundaries were not checked" in body["warnings"][0]["message"]
 
 

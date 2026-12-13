@@ -110,10 +110,12 @@ def _rounding_warnings(
     roundings: tuple[Rounding, ...],
     labels: Sequence[str],
 ) -> list[str]:
-    """What the route says about the marks whose side it was and was not given.
+    """What the route says about the marks whose side it was given.
 
-    A mark is named by its number, `WPnn`, the way the schedule, the CSV, the GPX and both PDF
-    tables name it, so one warning and the file about the same mark read the same (SCRUM-1031).
+    A mark with no stated side says nothing (SCRUM-1033): most marks in a race carry none, and a
+    sentence listing them buried the marks that matter. A mark is named by its number, `WPnn`, the
+    way the schedule, the CSV, the GPX and both PDF tables name it, so one warning and the file
+    about the same mark read the same (SCRUM-1031).
     """
     messages = [
         f"the rounding side on '{labels[index]}' is not sailed: a route begins and ends on the "
@@ -128,16 +130,6 @@ def _rounding_warnings(
             f"{ROUNDING_GAP_NM:g} NM off the mark on that side, so the line passes it rather than "
             "through it"
         )
-    if roundings:
-        unstated = [
-            labels[index] for index, side in enumerate(sides) if side not in ("port", "starboard")
-        ]
-        if unstated:
-            pronoun = "it" if len(unstated) == 1 else "them"
-            messages.append(
-                f"no rounding side is recorded for {', '.join(unstated)}, so the route was not "
-                f"checked against {pronoun}"
-            )
     return messages
 
 
