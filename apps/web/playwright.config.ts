@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -11,16 +13,23 @@ import { defineConfig, devices } from "@playwright/test";
  * recorded one the suite is supposed to use.
  *
  * Weather comes from the committed recording of 7–8 November 2026, so the chart shows the same
- * wind, current and tide on every run and needs no network. `app/fixtures/recorded.ts` names the
+ * wind, current and tide on every run and needs no network. `e2e/fixtures/recorded.ts` names the
  * place and the window.
+ *
+ * The database is a throwaway file in the system temp folder (SCRUM-1061), named for this run and
+ * removed by `e2e/global-teardown.ts`, so a seed never touches `apps/api/data/app.db`.
  */
 const WEB_PORT = 5180;
 const API_PORT = 8010;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const API = `http://127.0.0.1:${API_PORT}`;
+const DATABASE = `${tmpdir()}/sailboat-e2e-${process.pid}.db`;
+
+process.env.E2E_DATABASE = DATABASE;
 
 export default defineConfig({
   testDir: "./e2e",
+  globalTeardown: "./e2e/global-teardown.ts",
   // A spec that passes on the second try is a flake to fix, not a pass to keep. CI hears it out
   // once and keeps the trace of the first, failed try.
   retries: process.env.CI ? 1 : 0,
@@ -40,9 +49,12 @@ export default defineConfig({
       command: `CONDITIONS_RECORDINGS="$PWD/fixtures/weather" uv --directory apps/api run uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../..",
       url: `${API}/health`,
-      reuseExistingServer: !process.env.CI,
+      // Always started here, never reused: the server carries the database, so a leftover process
+      // from an interrupted run is a different database, and a silent reuse is a mystery failure.
+      reuseExistingServer: false,
       timeout: 180_000,
       stdout: "ignore",
+      env: { DATABASE_URL: `sqlite:///${DATABASE}` },
     },
     {
       // The Vite server the browser reads, pointed at the suite's own API.
