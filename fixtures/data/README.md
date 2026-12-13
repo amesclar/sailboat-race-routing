@@ -20,7 +20,7 @@ repository holds elsewhere, so nothing is copied:
 ## The one command
 
 ```
-./dev data list              # every set, its kind and its ticket
+./dev data list              # every set: id, kind, ticket and the label the app shows
 ./dev data check             # fail if a listed file is missing, or a data file is unlisted
 ./dev data paths <id>        # the files a set is made of
 ./dev data load <id>         # load it, or stop if it is already there
@@ -32,8 +32,8 @@ cannot copy a plan over the one a tester was reading.
 ## Adding a case
 
 1. Put the file in the folder for its kind.
-2. Add one entry to `manifest.json` with an `id`, a `kind`, the `files`, the `tickets` it serves
-   and a `proves` line saying what a tester sees if it is right.
+2. Add one entry to `manifest.json` with an `id`, a `kind`, the `label` the app shows for it, the
+   `files`, the `tickets` it serves and a `proves` line saying what a tester sees if it is right.
 3. Run `./dev data check`.
 4. Name the set in the step that needs it, in `docs/manual-checks.md`, and attach a copy to the
    ticket if a tester has to download it from there. The copy in this folder is the live one.
