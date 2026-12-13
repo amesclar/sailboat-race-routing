@@ -123,18 +123,27 @@ Three promises, not details:
   first position to arrive, compared on arrival time rather than distance still to go, which keeps the
   frontier a wavefront instead of a filled disc; a 48 h horizon, the step horizon and the candidate
   budget are refused with their limit named, and a 20 NM leg solves in the measured seconds the
-  tests hold.
-- **The field is held over the course, except the current.** `HeldField` is one reading everywhere;
-  `SeriesField` samples a fetched forecast in time but not in place; `PlaceField` samples the current
-  by place as well, blending the CO-OPS prediction stations within 20 nm of each point at the bin
-  nearest the boat's draft (SCRUM-958), and holds the wind, because no gridded wind product is
-  built. Each says which it is, in `field` and in the warnings, and a point no station reaches is
-  named rather than given a vector from somewhere else.
+  tests hold. The step itself is sized by the speed the leg is sailed at, never by the polar's
+  fastest cell alone (SCRUM-1080): a step under one cell at that speed drops every candidate it
+  makes, so `route_course` lifts each leg's step with `step_for_speed`.
+- **The wind is read around the boat, and the current by place.** `ProbeField` reads the wind at the
+  probes around each leg — the start mark, 3 NM ahead, 3 NM at 30° either side and 6 NM dead ahead —
+  and blends the nearest two by distance (SCRUM-1082); `PlaceField` samples the current by place as
+  well, blending the CO-OPS prediction stations within 20 nm of each point at the bin nearest the
+  boat's draft (SCRUM-958). `HeldField` is one reading everywhere and `SeriesField` samples a fetched
+  forecast in time but not in place, which is what a plan with posted conditions still reads. Each
+  says which it is, in `field` and in the warnings, and a probe or a station that does not answer is
+  counted rather than given a vector from somewhere else.
+- **The sail follows the boat's place inside a leg** (SCRUM-1082). The sail for the leg's bearing
+  sets the plan and the sheet, and the search then re-chooses it at every step with the same change
+  penalty, so a boat carried into better air flies the sail that air earns. A step is two minutes, so
+  a leg can change sail several times, and the route reports the sails it flew in order with the
+  leg's warning naming them.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
-to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan per leg
-from the crossover table and its change penalty, the main named with the headsail or kite it flies
-with (SCRUM-867) — and stores the answer as a run whose `pins` carry
+to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan from the
+crossover table and its change penalty that the search re-chooses at each heading, the main named
+with the headsail or kite it flies with (SCRUM-867) — and stores the answer as a run whose `pins` carry
 the grid, the path, the sail of each leg and every warning. The legs carry the plan's `WP01..WPn`
 labels, so a mark is named the same way on the map and in the files. The router does not check
 legality —
@@ -277,9 +286,9 @@ this grid rather than just "land" and why the chart extracts are a second, finer
 
 **Findings, not a verdict.** Each finding carries `level` (`blocking` or `warning`), a code, a
 message and the position on the chart it is about, so a screen can mark the place rather than print
-a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `wrong_rounding_side`,
-`mark_not_rounded`, `line_not_crossed`, `line_already_passed`, `line_crossed_backwards`,
-`line_without_course`, and the warnings `rounding_not_stated`, `shoals_not_checked` and
+a paragraph: `crosses_land`, `crosses_shoal`, `enters_restricted_area`, `mark_not_rounded`,
+`line_not_crossed`, `line_already_passed`, `line_crossed_backwards`, `line_without_course`, and the
+warnings `rounding_side_mismatch`, `shoals_not_checked` and
 `land_not_checked`. A mark is
 rounded when the route passes within `ROUNDING_RADIUS_NM` (0.05 NM, about 90 m) of it and on the
 named side, computed as the sign of the cross product of the nearest segment and the mark.
@@ -620,7 +629,8 @@ exists to prevent.
 
 `./dev` is the entry point: `./dev api` and `./dev web` run on the host with reload, `./dev up` runs
 the same two in containers with the source mounted, and `./dev stack` builds and runs the
-production-shaped stack. `./dev deploy` builds this commit and deploys it to the development Cloud
+production-shaped stack. `./dev data` lists, checks and loads the test data in `fixtures/data`, and a
+load stops when the set is already on the stack (SCRUM-1073; `docs/test-data.md`). `./dev deploy` builds this commit and deploys it to the development Cloud
 Run service, taking the stamp from the checkout and refusing a tree whose tracked files differ from
 it, so a deploy cannot name a commit it is not building (SCRUM-774); `compose.dev.yaml` is loaded by name, never as `compose.override.yaml`, so
 neither `docker compose up` nor the CI smoke test changes because of it. The Vite dev server drops

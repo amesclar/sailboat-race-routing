@@ -28,6 +28,7 @@ export function TopBar({
   feedbackLinkRef,
   onPickPlace,
   placeName,
+  placeReset,
   onClearPlace,
   googleEnabled,
   chart,
@@ -49,6 +50,9 @@ export function TopBar({
   onPickPlace: (place: PlaceLookup) => void;
   /** The place the search picked, while the chart still marks it (SCRUM-1023), or null. */
   placeName: string | null;
+  /** Goes up when the clear control is pressed: the search field is remounted on it, so the words
+   * that found the place go with it (SCRUM-1095). */
+  placeReset: number;
   /** Removes that place's label and marker; the course and the plan are untouched. */
   onClearPlace: () => void;
   googleEnabled: boolean;
@@ -73,7 +77,7 @@ export function TopBar({
       </h1>
       {/* Any place, looked up by name as the crew types (SCRUM-954). A picked place is what the
           chart flies to; nothing is stored, and the bar keeps no library of its own. */}
-      <PlaceSearch onPick={onPickPlace} />
+      <PlaceSearch key={placeReset} onPick={onPickPlace} />
       {/* A found place leaves a label on the chart, and nothing used to clear it (SCRUM-1023).
           The control names the place it removes, so a crew reads what a press will do. */}
       {placeName === null ? null : (

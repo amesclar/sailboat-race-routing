@@ -15,6 +15,7 @@ import {
   chartStyle,
 } from "./chartSources";
 import { ChartTilesNotice } from "./ChartTilesNotice";
+import { publishE2E } from "./e2eMap";
 import { MapControls } from "./MapControls";
 import { MapToggles } from "./MapToggles";
 import { ChartCredit, MapMoving, MapPicking } from "./MapNotices";
@@ -151,6 +152,19 @@ export function CourseMap({
     selectFinding.current = onSelectFinding;
     centreAt.current = onCentre;
   });
+
+  // The browser suite's read path (SCRUM-1062): the marks the chart draws and the one the crew
+  // selected. Nothing is published unless the page was opened with `?debug-map=1`, and nothing
+  // reads a value back from it.
+  useEffect(() => {
+    publishE2E({
+      course: course.map(({ latitude, longitude }) => ({ latitude, longitude })),
+      selected:
+        selected !== null && course[selected]
+          ? { latitude: course[selected].latitude, longitude: course[selected].longitude }
+          : null,
+    });
+  }, [course, selected]);
 
   useEffect(() => {
     if (!container.current || import.meta.env.MODE === "test") {

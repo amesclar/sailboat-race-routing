@@ -80,6 +80,84 @@ def select(found: list[Section], wanted: list[str]) -> list[Section]:
     return picked
 
 
+KEY = re.compile(r"SCRUM-\d+")
+START = "**Start:**"
+DATA = "**Data:**"
+# Setup and prose, not a check: these carry no Start and no Data (SCRUM-1090).
+NOT_A_CHECK = (
+    "Every test plan starts here",
+    "Before you start: which port is which",
+    "Am I testing this commit?",
+    "Why some of this is not automated",
+)
+LABEL = re.compile(r"^\*\*Data:\*\* `(?P<label>[^`]+)`")
+
+
+def keys(section: Section) -> list[str]:
+    """The ticket keys a heading names, so a round can look one up without guessing (SCRUM-1089)."""
+    return KEY.findall(section.title)
+
+
+def doubled(found: list[Section]) -> list[str]:
+    """Every key that two headings name, as a sentence a person can act on."""
+    named: dict[str, list[str]] = {}
+    for section in found:
+        for key in keys(section):
+            named.setdefault(key, []).append(section.title)
+    return [
+        f"{key} is named by {len(titles)} headings: {'; '.join(titles)}"
+        for key, titles in named.items()
+        if len(titles) > 1
+    ]
+
+
+def untitled(wanted: list[str], found: list[Section]) -> list[str]:
+    """Every key that no heading names, in the order it was asked for."""
+    named = {key for section in found for key in keys(section)}
+    return [key for key in wanted if key not in named]
+
+
+def checks(found: list[Section]) -> list[Section]:
+    """The sections a tester runs, with the setup and prose sections left out."""
+    return [section for section in found if not section.title.startswith(NOT_A_CHECK)]
+
+
+def untagged(found: list[Section]) -> list[str]:
+    """Every check that leaves out its Start or its Data line (SCRUM-1090)."""
+    said: list[str] = []
+    for section in checks(found):
+        for prefix, name in ((START, "Start"), (DATA, "Data")):
+            if not any(line.startswith(prefix) for line in section.body):
+                said.append(f"{section.title}: no {name} line")
+    return said
+
+
+def labels(found: list[Section]) -> list[tuple[str, str]]:
+    """Each check's Data label, as (heading, the set label it names or '')."""
+    found_labels: list[tuple[str, str]] = []
+    for section in checks(found):
+        label = ""
+        for line in section.body:
+            matched = LABEL.match(line)
+            if matched:
+                label = matched.group("label")
+                break
+        found_labels.append((section.title, label))
+    return found_labels
+
+
+def paths(found: list[Section]) -> list[str]:
+    """Every Data line that names a path, with the `./dev` command allowed (SCRUM-1090)."""
+    said: list[str] = []
+    for section in found:
+        for line in section.body:
+            if line.startswith(DATA):
+                for word in line.replace("./dev", "").split():
+                    if "/" in word:
+                        said.append(f"{section.title}: {word} is a path; name the set instead")
+    return said
+
+
 def _nested_follows(body: list[str], start: int, indent: int) -> bool:
     """Return whether the next thing after `start` is a list item indented under `indent`."""
     for line in body[start:]:
