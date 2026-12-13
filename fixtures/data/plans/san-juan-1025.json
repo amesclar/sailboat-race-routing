@@ -1,6 +1,6 @@
 {
- "comment": "The plan SCRUM-1025's step needs: a course whose schedule changes sail at a mark (SCRUM-1075). Loaded with ./dev data load san-juan-1025-plan. The request asks for the routed plan (SCRUM-1080), so its legs carry the line the router solved and the chart draws it instead of the chords. The conditions are typed, so the plan is the same with or without the network.",
- "name": "San Juan offshore — a sail change at a mark",
+ "comment": "The plan SCRUM-1025's step needs: a course whose schedule changes sail at a mark (SCRUM-1075). Loaded with ./dev data load san-juan-1025-plan, and the card under Saved plans carries the set id first (SCRUM-1087), so a tester finds it from the step. The request asks for the routed plan (SCRUM-1080), so its legs carry the line the router solved and the chart draws it instead of the chords. The conditions are typed, so the plan is the same with or without the network.",
+ "name": "san-juan-1025-plan — a sail change at a mark",
  "event": {
   "name": "Test data — San Juan, 7 November 2026",
   "starts_on": "2026-11-07",

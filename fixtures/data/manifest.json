@@ -1,9 +1,10 @@
 {
- "comment": "Every set of test data, what it is, and which ticket it serves (SCRUM-1073). Paths are from the repository root. Run ./dev data check after a change.",
+ "comment": "Every set of test data, what it is, and which ticket it serves (SCRUM-1073). Paths are from the repository root. 'label' is the words a tester reads to find the set (SCRUM-1087). Run ./dev data check after a change.",
  "sets": [
   {
    "id": "san-juan-conditions-2026-11-07",
    "kind": "conditions",
+   "label": "San Juan Islands, 7–8 November 2026, recorded",
    "water": "San Juan Islands",
    "day": "2026-11-07",
    "files": [
@@ -28,6 +29,7 @@
   {
    "id": "san-juan-offshore",
    "kind": "course",
+   "label": "Imported from san-juan-offshore.gpx",
    "water": "San Juan Islands",
    "day": "2026-11-07",
    "files": ["fixtures/data/courses/san-juan-offshore.gpx"],
@@ -39,6 +41,7 @@
   {
    "id": "san-juan-1025-plan",
    "kind": "plan",
+   "label": "san-juan-1025-plan — a sail change at a mark",
    "water": "San Juan Islands",
    "day": "2026-11-07",
    "file": "fixtures/data/plans/san-juan-1025.json",
@@ -50,6 +53,7 @@
   {
    "id": "whidbey-clean-course",
    "kind": "course",
+   "label": "Imported from small-clean-course.gpx",
    "water": "Whidbey Island, north end",
    "files": ["apps/web/src/fixtures/gpx/small-clean-course.gpx"],
    "tickets": ["SCRUM-1076", "SCRUM-926"],
@@ -58,6 +62,7 @@
   {
    "id": "whidbey-land-crossing-course",
    "kind": "course",
+   "label": "Imported from small-land-crossing-course.gpx",
    "water": "Whidbey Island, north end",
    "files": ["apps/web/src/fixtures/gpx/small-land-crossing-course.gpx"],
    "tickets": ["SCRUM-1076", "SCRUM-926"],
@@ -66,6 +71,7 @@
   {
    "id": "sf-rounding-course",
    "kind": "course",
+   "label": "Imported from small-rounding-course.gpx",
    "water": "San Francisco Bay",
    "files": ["apps/web/src/fixtures/gpx/small-rounding-course.gpx"],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-sf-bay-depth.geojson",
@@ -75,6 +81,7 @@
   {
    "id": "rtc-day1-course",
    "kind": "course",
+   "label": "Imported from 2026-RTC-NOR-SI-course-day1.gpx",
    "water": "San Juan Islands",
    "day": "2026-11-07",
    "files": ["apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx"],
@@ -85,6 +92,7 @@
   {
    "id": "polar-sample",
    "kind": "boat",
+   "label": "polar-sample.csv",
    "files": ["apps/api/app/data/polar/polar-sample.csv"],
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample.csv",
    "tickets": ["SCRUM-1076", "SCRUM-1043"],
@@ -93,6 +101,7 @@
   {
    "id": "polar-sample-broken",
    "kind": "boat",
+   "label": "polar-sample-broken.csv",
    "files": ["apps/api/app/data/polar/polar-sample-broken.csv"],
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample-broken.csv",
    "tickets": ["SCRUM-1076", "SCRUM-1043"],

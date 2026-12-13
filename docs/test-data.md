@@ -12,6 +12,7 @@ a file or a folder in the repository, plus one entry in `fixtures/data/manifest.
 {
  "id": "san-juan-conditions-2026-11-07",
  "kind": "conditions",
+ "label": "San Juan Islands, 7–8 November 2026, recorded",
  "water": "San Juan Islands",
  "day": "2026-11-07",
  "files": ["fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json"],
@@ -24,10 +25,16 @@ a file or a folder in the repository, plus one entry in `fixtures/data/manifest.
 `kind` is one of `conditions`, `course`, `plan`, `boat` or `document`. `tickets` names the ticket
 that added the set, and `proves` says what a tester sees if the set is right.
 
+`label` is the words a tester reads to find the set: a course row's `Imported from <file name>`, a
+plan's own name under **Saved plans**, or the file a boat set brings. The set id is only a handle,
+so the label is what the step and the screen share. A plan's name starts with its set id, and
+`./dev data check` fails when the manifest's label, the plan's name and the id part company
+(SCRUM-1087).
+
 ## The command
 
 ```
-./dev data list              # every set, its kind and its ticket
+./dev data list              # every set: its id, kind, ticket and the label the app shows
 ./dev data check             # fail if a listed file is missing, or a data file is unlisted
 ./dev data paths <id>        # the files a set is made of
 ./dev data load <id>         # load it into the running stack, or stop if it is already there
@@ -65,8 +72,9 @@ page, choose `fixtures/data/courses/san-juan-offshore.gpx`, add a J/120 (it carr
 start the plan on 7 November 2026 and plan.
 
 To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and
-the saved plan on the running stack, and prints the name to open under **Saved plans**. Run it twice and
-the second run stops, because the plan is already there.
+the saved plan on the running stack, and prints the label to open under **Saved plans**,
+`san-juan-1025-plan — a sail change at a mark`. Run it twice and the second run stops, because the
+plan is already there.
 
 The page shows one leg — the first leg of the first event — so the plan is saved on that leg. A plan on
 any other leg never appears in the list, which reads as a load that failed (SCRUM-1075). A store with no

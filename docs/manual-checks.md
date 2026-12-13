@@ -171,8 +171,8 @@ stamp, and 8080 serves a bundle baked when its image was built.
 
 ## SCRUM-735 — the chart's zoom and compass
 
-**Data:** `whidbey-clean-course`: import `apps/web/src/fixtures/gpx/small-clean-course.gpx`
-(SCRUM-1076).
+**Data:** `whidbey-clean-course`: import `apps/web/src/fixtures/gpx/small-clean-course.gpx`, and
+the row reads `Imported from small-clean-course.gpx` (SCRUM-1076).
 
 The map carries its own controls at the right edge, above the chart credit. wind-map's top-right
 corner is this page's conditions readout, so the group takes the same edge lower down rather than
@@ -203,7 +203,8 @@ breaks. Both wordings and why they differ are [navigation-notice.md](navigation-
 ## SCRUM-830 — the printed plan
 
 **Data:** `san-juan-1025-plan`, which has a rounding mark and a sail change, so the sheet carries
-both: `./dev data load san-juan-1025-plan` (SCRUM-1076).
+both: `./dev data load san-juan-1025-plan`, then open the card
+`san-juan-1025-plan — a sail change at a mark` under **Saved plans** (SCRUM-1076).
 
 Plan a leg, open **Panels**, and press **Print the plan (map and tables)** in the schedule. In the
 browser's print preview:
@@ -244,7 +245,8 @@ numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web
 
 ## SCRUM-843 — the time cursor
 
-**Data:** `san-juan-1025-plan`: `./dev data load san-juan-1025-plan` (SCRUM-1076).
+**Data:** `san-juan-1025-plan`: `./dev data load san-juan-1025-plan`, then the card
+`san-juan-1025-plan — a sail change at a mark` (SCRUM-1076).
 
 Plan a leg (the sample course is enough) and the bar appears at the chart's lower left: a **Time**
 slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
@@ -312,8 +314,9 @@ Open, and not this page's to report: a click outside the modal is swallowed rath
 
 ## SCRUM-738 — the chart's conditions
 
-**Data:** `san-juan-conditions-2026-11-07`. Start with `./dev up --recorded` and keep the chart over
-the San Juan Islands, or run `./dev up` for live weather (SCRUM-1076).
+**Data:** `san-juan-conditions-2026-11-07`, the recorded San Juan Islands weekend of 7–8 November
+2026. Start with `./dev up --recorded` and keep the chart over the San Juan Islands, or run `./dev
+up` for live weather (SCRUM-1076).
 
 The readout is the panel at the chart's **top right**, under the top bar. It reads the hour the
 footer names — the bar along the bottom of the page, with the steps `Now`, `+2h`, `+4h`, `+6h`,
@@ -374,8 +377,8 @@ shows failing; a machine with no connection can still draw the course with the c
 ## SCRUM-892 — the planning modal's one column
 
 **Data:** `whidbey-clean-course`, a course the route check passes: import
-`apps/web/src/fixtures/gpx/small-clean-course.gpx`, and plan with the **J/120** boat the store seeds
-(SCRUM-1076).
+`apps/web/src/fixtures/gpx/small-clean-course.gpx` (the row reads
+`Imported from small-clean-course.gpx`), and plan with the **J/120** boat the store seeds (SCRUM-1076).
 
 Open **Route planning** with the chart on screen; none of this needs a plan.
 
@@ -432,8 +435,9 @@ are covered by `apps/api/tests/test_routing.py` and `apps/api/tests/test_routing
 
 ## SCRUM-839 — saved plans
 
-**Data:** `san-juan-1025-plan`. The loader saves one copy; plan its course again and press **Save**
-for the step (SCRUM-1076).
+**Data:** `san-juan-1025-plan`: `./dev data load san-juan-1025-plan`, then the card
+`san-juan-1025-plan — a sail change at a mark`. The loader saves one copy; plan its course again and
+press **Save** for the step (SCRUM-1076).
 
 Plan the sample course, then with the schedule open in the drawer:
 
@@ -455,8 +459,9 @@ Plan the sample course, then with the schedule open in the drawer:
 ## SCRUM-659 — the route check on the chart
 
 **Data:** `whidbey-land-crossing-course` for a blocking land finding
-(`apps/web/src/fixtures/gpx/small-land-crossing-course.gpx`), or `whidbey-clean-course` for a course
-that passes (SCRUM-1076).
+(`apps/web/src/fixtures/gpx/small-land-crossing-course.gpx`, the row reads
+`Imported from small-land-crossing-course.gpx`), or `whidbey-clean-course` for a course that passes
+(SCRUM-1076).
 
 Plan a leg (the sample course is enough) and find `Route check` at the chart's upper left. Its
 `Check` button is the only thing that asks the API. Marks drawn but not stored are stored by the
