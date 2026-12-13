@@ -420,6 +420,8 @@ describe("App", () => {
 
     fireEvent.click(screen.getByTestId("clear-place"));
     expect(screen.queryByTestId("clear-place")).toBeNull();
+    // The words that found the place go with it, so the field names nothing unmarked (SCRUM-1095).
+    expect(screen.getByLabelText("Location search")).toHaveValue("");
   });
 
   it("puts the settings gear in the top bar and keeps the unit chosen", async () => {

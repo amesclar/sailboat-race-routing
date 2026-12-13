@@ -58,10 +58,12 @@ the exports keep their own confirmation gate.
 
 **A stated side is obeyed before it is checked.** Since SCRUM-759 a routed plan passes a mark whose
 side the course states on that side, 0.02 NM off it rather than through it ([router.md](router.md)), so
-this panel's `wrong_rounding_side` and `mark_not_rounded` rows are about a line the router did not
+this panel's `rounding_side_mismatch` and `mark_not_rounded` rows are about a line the router did not
 draw: the fixed-track plan, a route drawn by hand on the chart, or a mark whose side the router could
 not sail — the first and last marks are never rounded. The two agree by construction: the gap the
-router leaves is inside the 0.05 NM radius this check calls a rounding.
+router leaves is inside the 0.05 NM radius this check calls a rounding. A side the chart disagrees
+with is one amber line for every such mark, `Please review WP01, WP04 — the rounding side does not
+match the chart`, and it does not block (SCRUM-1033); a mark with no side costs no row at all.
 
 ## "Not checked" is not "clear"
 

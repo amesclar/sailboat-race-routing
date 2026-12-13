@@ -8,6 +8,7 @@
 #   ./dev verify   every gate CI runs, with the same command strings
 #   ./dev checks   a manual check as a ticket checklist, ✅ / ❌ / ⚠️ already filled in
 #   ./dev steps    put a manual check on the round ticket as the comment the tester fills in
+#   ./dev add-startup put the start block on the round ticket once, for every section to share
 #   ./dev e2e      the browser suite, Chromium, against a stack it starts itself
 #   ./dev logs     follow the development containers
 #   ./dev stack    the production-shaped stack (nginx on 8080) in the background
@@ -106,6 +107,11 @@ usage: ./dev <command>
            (./dev checks --list names the sections)
   steps    put a section on a manual test ticket as a comment, and update it on a second run
            (./dev steps SCRUM-1050 SCRUM-892)
+  round    a round's pool in order: each key's section, its Start and its Data
+           (./dev round SCRUM-1088; no round names a pool key with no section)
+  add-startup put the start block on the round ticket once, for every section to share
+           (./dev add-startup SCRUM-1050)
+  data     the test data in fixtures/data: list or check it, or load a set (./dev data load <id>)
   e2e      run the browser suite; it starts the API and Vite itself, and extra Playwright
            arguments pass through (./dev e2e --headed)
   logs     follow the development containers
@@ -155,6 +161,9 @@ verify() {
 	# The pin against the copy, without the network (SCRUM-700); refetching the tag needs it and stays
 	# in the `tools pin` job.
 	gate "tools tests" python3 -m unittest discover -s scripts/tests
+	# The test data against its manifest (SCRUM-1073): a listed file that went, or a data file nobody
+	# listed, fails here rather than in a round.
+	gate "data check" python3 scripts/testdata.py check
 	gate "eslint" npm --prefix apps/web run lint
 	gate "tsc" npm --prefix apps/web run typecheck
 	gate "vitest" npm --prefix apps/web run test:coverage
@@ -397,6 +406,9 @@ case "${1:-}" in
 	verify) verify ;;
 	checks) shift; exec python3 scripts/manual_checks.py "$@" ;;
 	steps) shift; exec python3 scripts/post_steps.py "$@" ;;
+	round) shift; exec python3 scripts/round.py "$@" ;;
+	add-startup) shift; exec python3 scripts/post_steps.py --startup "$@" ;;
+	data) shift; exec python3 scripts/testdata.py "$@" ;;
 	logs) exec $overlay logs -f api web-dev ;;
 	reset) reset ;;
 	version) version_check ;;
