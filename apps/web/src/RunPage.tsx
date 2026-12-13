@@ -28,6 +28,7 @@ import { PlanningBody } from "./PlanningBody";
 import { PlanningModal } from "./PlanningModal";
 import { PlanPrint } from "./PlanPrint";
 import type { RaceForm } from "./RaceCard";
+import { publishE2E } from "./e2eMap";
 import { RunChart } from "./RunChart";
 import { RunDrawer } from "./RunDrawer";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -140,6 +141,13 @@ export function RunPage({
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
+
+  // The hour the chart asks about, for the browser suite's bridge (SCRUM-1062). Nothing is
+  // published unless the page was opened with `?debug-map=1`.
+  const hour = shownAt ?? openedHour ?? null;
+  useEffect(() => {
+    publishE2E({ hour });
+  }, [hour]);
 
   const clearPlan = useCallback(() => setPlan(null), []);
   const clearBoatPlan = useCallback(() => {
