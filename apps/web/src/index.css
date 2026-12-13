@@ -97,3 +97,12 @@
     display: none !important;
   }
 }
+
+/* The sheet sets its own page (SCRUM-1048): letter portrait, a 12 mm margin, so a plan looks the
+   same on any printer rather than wherever the print dialog happens to be set. Letter because the
+   app reads in feet, miles and knots and the crew's water is Puget Sound; A4 is one line away. */
+@page {
+  size: letter portrait;
+  margin: 12mm;
+}
+

@@ -72,33 +72,7 @@ class ConditionsService:
         point being reported. `draft_m` picks the depth bin each station is read at.
         """
         now = self.clock()
-        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-            raise ConditionsError(f"{latitude}, {longitude} is not a point on earth")
-        if start.tzinfo is None or end.tzinfo is None:
-            raise ConditionsError("the window must carry a timezone; times are compared in UTC")
-        if end <= start:
-            raise ConditionsError("the window must end after it starts")
-        if end - start > timedelta(days=MAX_WINDOW_DAYS):
-            raise ConditionsError(f"one request covers at most {MAX_WINDOW_DAYS} days")
-        # A plan starts now, and a window that runs on from now lies in two series: the hours up
-        # to the moment come from the archive and the rest from the forecast. Asking one series for
-        # both refused the window a fresh page always asks for (SCRUM-924).
-        straddles = mode == "auto" and start <= now < end
-        chosen: Mode = "forecast"
-        if not straddles:
-            chosen = mode if mode != "auto" else _mode_for(start, end, now)
-            if chosen == "archived" and end > now:
-                raise ConditionsError("an archived request cannot end in the future")
-            if chosen == "forecast" and start <= now:
-                raise ConditionsError("a forecast request cannot start in the past")
-
-        warnings: list[str] = []
-        if straddles:
-            warnings.append(
-                f"the window spans this moment ({now:%Y-%m-%d %H:%M} UTC): its wind before that "
-                "hour is the archive's reconstruction and its wind after it is the forecast, so "
-                "the two halves come from different runs of the model"
-            )
+        chosen, straddles, warnings = self._window(latitude, longitude, start, end, mode, now)
         pick = wind_model(model)
         wind = (
             self._wind_split(latitude, longitude, start, end, now, warnings, pick)
@@ -128,6 +102,74 @@ class ConditionsService:
             waves=waves,
             warnings=tuple(warnings),
         )
+
+    def wind_series(
+        self,
+        latitude: float,
+        longitude: float,
+        start: datetime,
+        end: datetime,
+        mode: ModeChoice = "auto",
+        *,
+        model: str | None = None,
+    ) -> Wind:
+        """The wind alone at a point and a window: what one probe reads (SCRUM-1082).
+
+        A plan reads its wind at several probes, and each of them needs the wind and nothing else:
+        asking the full report would fetch a current, a tide and a wave series per probe, which is
+        quota spent on answers the step never reads. The window is validated and split exactly as
+        the report's is, so a probe and the reading at the gun cannot disagree about an hour.
+        """
+        now = self.clock()
+        chosen, straddles, warnings = self._window(latitude, longitude, start, end, mode, now)
+        pick = wind_model(model)
+        if straddles:
+            return self._wind_split(latitude, longitude, start, end, now, warnings, pick)
+        return self._wind(latitude, longitude, start, end, chosen, now, warnings, pick)
+
+    def _window(
+        self,
+        latitude: float,
+        longitude: float,
+        start: datetime,
+        end: datetime,
+        mode: ModeChoice,
+        now: datetime,
+    ) -> tuple[Mode, bool, list[str]]:
+        """Validate a point and its hours, and choose how the wind is read (SCRUM-1082).
+
+        One copy of the checks, because the report and a plan's probes ask the same question and a
+        window one of them refuses must be refused by both. `straddles` says the window lies on
+        both sides of this moment, so its wind is the archive joined to the forecast; otherwise
+        `chosen` names the one series it lies in.
+        """
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ConditionsError(f"{latitude}, {longitude} is not a point on earth")
+        if start.tzinfo is None or end.tzinfo is None:
+            raise ConditionsError("the window must carry a timezone; times are compared in UTC")
+        if end <= start:
+            raise ConditionsError("the window must end after it starts")
+        if end - start > timedelta(days=MAX_WINDOW_DAYS):
+            raise ConditionsError(f"one request covers at most {MAX_WINDOW_DAYS} days")
+        # A plan starts now, and a window that runs on from now lies in two series: the hours up
+        # to the moment come from the archive and the rest from the forecast. Asking one series for
+        # both refused the window a fresh page always asks for (SCRUM-924).
+        straddles = mode == "auto" and start <= now < end
+        chosen: Mode = "forecast"
+        if not straddles:
+            chosen = mode if mode != "auto" else _mode_for(start, end, now)
+            if chosen == "archived" and end > now:
+                raise ConditionsError("an archived request cannot end in the future")
+            if chosen == "forecast" and start <= now:
+                raise ConditionsError("a forecast request cannot start in the past")
+        warnings: list[str] = []
+        if straddles:
+            warnings.append(
+                f"the window spans this moment ({now:%Y-%m-%d %H:%M} UTC): its wind before that "
+                "hour is the archive's reconstruction and its wind after it is the forecast, so "
+                "the two halves come from different runs of the model"
+            )
+        return chosen, straddles, warnings
 
     def _wind(
         self,
