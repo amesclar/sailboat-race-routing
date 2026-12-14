@@ -1065,7 +1065,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 
 ## SCRUM-1017 — the P or S sits on the side it names
 
-**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size.
+**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size. These steps read the marks, not a plan: leave **Route the legs** as it is. This course is refused at one mark by design, because a straight chord past a headland crosses land.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
