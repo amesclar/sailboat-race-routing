@@ -112,8 +112,10 @@ export function Schedule({
         )}
       </div>
 
+      {/* A course warning is a sentence, not an item in a box (SCRUM-1096): no tinted panel and
+          no marker, which read as red squares rather than as words. */}
       {course.length > 0 ? (
-        <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] break-words whitespace-normal text-warn-ink" aria-label="Course warnings">
+        <ul className="m-0 flex list-none flex-col gap-[0.2rem] p-0 text-[0.8rem] break-words whitespace-normal text-ink" aria-label="Course warnings">
           {course.map((warning) => (
             <li key={warning} role="note">
               {warning}

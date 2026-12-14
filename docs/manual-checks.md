@@ -2359,8 +2359,7 @@ are covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
-1. **No box.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, and no
-   polar badge or margin sentence above the table. ✅ / ❌
+1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. A course warning is one plain sentence (SCRUM-1096). ✅ / ❌
 2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
    or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌
 3. **Where the rest is read.** The polar's name and source stand on the polar card, and the
