@@ -15,10 +15,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.evaluate import Plan, PlannedLeg, TrackPoint
+from app.evaluate import Conditions, Plan, PlannedLeg, TrackPoint, evaluate
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE
 from app.main import create_app
 from app.models import SavedPlan
+from app.polars import PolarTable, generic_j120
 from app.stored import plan_document, plan_from_document, sheet_source
 from tests.support import upload_generic_polar
 
@@ -313,6 +314,28 @@ PINNED_INPUTS: dict[str, Any] = {
     ],
     "request": {"conditions_series": {"wind": [], "current": []}},
 }
+
+
+def test_a_plan_saved_before_the_sampling_reads_without_end_figures() -> None:
+    """A schedule kept before SCRUM-1103 holds one reading per leg, so it has no far end."""
+    plan = evaluate(
+        (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8)),
+        PolarTable.from_points(generic_j120()),
+        Conditions(
+            wind_from_deg=124.0,
+            wind_knots=12.0,
+            current_set_deg=15.0,
+            current_drift_knots=0.5,
+        ),
+        starts_at=datetime(2026, 11, 7, 10, 0, tzinfo=UTC),
+    )
+    document = plan_document(plan)
+    for leg in document["legs"]:
+        leg.pop("end_wind_from_deg")
+        leg.pop("end_tws_knots")
+    read_back = plan_from_document(document)
+    assert read_back.legs[0].end_tws_knots is None
+    assert read_back.legs[0].end_wind_from_deg is None
 
 
 def test_a_plan_document_round_trips_a_routed_line() -> None:

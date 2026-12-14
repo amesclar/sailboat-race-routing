@@ -134,12 +134,20 @@ cell stay distinguishable. The recorded response is kept in
 ## How the plan uses them
 
 The run page shows all four series, but the plan walks only two. Wind and current travel with the
-plan body as `conditions_series`, and the evaluator samples both at each leg's start time, so a
-forecast that builds between marks changes the schedule at that leg instead of being averaged into
-one reading at the gun. A leg that starts outside the posted hours carries a warning saying the
-nearest hour is held rather than extrapolated. Each leg's sampled wind direction, current set and
-drift travel back in the plan JSON and print beside the leg on screen and on the sheet, so the
-numbers that moved that leg are visible rather than only the start reading.
+plan body as `conditions_series`, and the evaluator reads them at the boat's own place and time as it
+walks each leg (SCRUM-1103). It advances in steps; at each step it asks which model cell holds the
+boat and which two hours hold that moment, and the series interpolates between them — speed
+linearly, direction the short way round the compass, so 350° and 10° read as 0°. A leg longer than
+two model hours therefore reads a different wind at each end, and carries both: `tws_knots` and
+`wind_from_deg` at its start, `end_tws_knots` and `end_wind_from_deg` at its arrival. Past the last
+posted hour nothing is stood in as a zero, because a zero reads as calm: the leg warns that the
+forecast is short and the last hour is held instead.
+
+Space is an assumption worth naming. The series a plan walks is one point's series, so the nearest
+cell is the one it was fetched at and the plan does not read a neighbour cell mid-leg. The routed plan
+is the one that reads several places (SCRUM-1082). Each leg's sampled wind direction, current set and
+drift travel back in the plan JSON and print beside the leg on screen and on the sheet, so the numbers
+that moved that leg are visible rather than only the start reading.
 
 The plan names the model and its **data date**, the model's own run or data time rather than the
 moment the plan asked for it (SCRUM-1106). Open-Meteo does not publish a run time through this

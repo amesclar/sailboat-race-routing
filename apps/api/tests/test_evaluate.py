@@ -11,6 +11,7 @@ from app.evaluate import (
     DEFAULT_RULES,
     Conditions,
     SailRule,
+    _walk_series,
     bearing_deg,
     called_for_sail,
     carried_rules,
@@ -24,7 +25,7 @@ from app.evaluate import (
 )
 from app.geo import distance_nm
 from app.polars import PolarTable, generic_j120
-from app.weather import CurrentSample, WindSample, conditions_series
+from app.weather import ConditionsSeries, CurrentSample, WindSample, conditions_series
 
 START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
 POLAR = PolarTable.from_points(generic_j120())
@@ -427,6 +428,111 @@ def test_a_plan_samples_the_series_at_each_legs_start_time() -> None:
     assert held.legs[0].tws_knots == held.legs[1].tws_knots == 8.0
 
 
+# 0.5° of longitude at 48°N is about 20 nm, so this leg outlasts two model hours at 7 kn.
+LONG_COURSE = (("Start", 48.0, -122.0), ("Far east mark", 48.0, -121.5))
+
+
+def _building_series() -> ConditionsSeries:
+    """Three hours of wind that build from 8 to 20 kn at a steady heading (SCRUM-1103)."""
+    return conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=8.0),
+            WindSample(at=START + timedelta(hours=3), from_deg=90.0, knots=20.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=3), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+
+
+def test_a_leg_longer_than_a_model_hour_reads_a_different_wind_at_each_end() -> None:
+    """The boat reads the hours either side of its own moment, so the far end reads more wind."""
+    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
+    leg = plan.legs[0]
+    assert leg.tws_knots == pytest.approx(8.0)
+    assert leg.end_tws_knots is not None
+    assert leg.end_tws_knots > leg.tws_knots
+    # The hand-check: the two posted hours either side of the arrival, interpolated by time.
+    hours = (leg.arrived_at - START).total_seconds() / 3600.0
+    assert leg.end_tws_knots == pytest.approx(8.0 + hours / 3.0 * 12.0, abs=0.02)
+    # The end direction is the same posted heading at both ends.
+    assert leg.end_wind_from_deg == pytest.approx(90.0, abs=0.01)
+
+
+def test_the_arrival_follows_the_wind_that_builds_along_the_leg() -> None:
+    """A building wind is sailed, not averaged at the gun: the leg is quicker than 8 kn would be."""
+    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
+    steady = evaluate(LONG_COURSE, POLAR, _conditions(wind_from=90.0, wind=8.0), starts_at=START)
+    assert plan.duration_seconds < steady.duration_seconds
+    assert plan.legs[0].ground_speed_knots > steady.legs[0].ground_speed_knots
+    # A plan on one reading carries no end figures: there is only one reading.
+    assert steady.legs[0].end_tws_knots is None
+
+
+def test_the_direction_interpolates_the_short_way_round_the_compass() -> None:
+    """350° and 10° average to 0°, not 180°: the boat reads a northerly an hour in."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=350.0, knots=10.0),
+            WindSample(at=START + timedelta(hours=2), from_deg=10.0, knots=10.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=2), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    # 4 nm at 4 kn is one hour, which is halfway between the two posted hours.
+    walked = _walk_series(4.0, series, START, 5.0, lambda reading: 4.0)
+    assert walked.end.wind_from_deg == pytest.approx(0.0)
+    assert walked.end.wind_knots == pytest.approx(10.0)
+    assert walked.short_at is None
+
+
+def test_an_hour_into_the_plan_the_boat_reads_the_hours_after_the_start() -> None:
+    """The series' own clock: an hour in, the boat reads the two hours that hold that moment."""
+    series = _building_series()
+    one_hour_in = series.at(START + timedelta(hours=1))
+    assert one_hour_in.wind_knots == pytest.approx(12.0)
+
+
+def test_the_boat_past_the_end_of_the_series_is_told_the_forecast_is_short() -> None:
+    """Past the last hour the boat is told the forecast is short, and never given a zero."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=10.0),
+            WindSample(at=START + timedelta(hours=1), from_deg=90.0, knots=10.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    plan = evaluate(LONG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
+    leg = plan.legs[0]
+    assert any("forecast is short" in warning for warning in leg.warnings)
+    assert any("held rather than extrapolated" in warning for warning in leg.warnings)
+    # The last hour is held, so the boat still makes way rather than reading a dead calm.
+    assert leg.ground_speed_knots > 0
+    assert leg.end_tws_knots == pytest.approx(10.0)
+
+
+def test_a_current_that_stops_the_boat_mid_leg_is_refused_naming_the_leg() -> None:
+    """A leg the boat cannot make good halfway along is refused where it happens, with the leg."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=12.0),
+            WindSample(at=START + timedelta(hours=3), from_deg=90.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=270.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=3), set_deg=270.0, drift_knots=40.0),
+        ),
+    )
+    with pytest.raises(ValueError, match=r"leg 1: the leg cannot be made good"):
+        evaluate(LONG_COURSE, POLAR, series, starts_at=START)
+
+
 def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:
     """The nearest hour is used past the end, and the leg says that is what happened."""
     series = conditions_series(
@@ -434,7 +540,8 @@ def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:
         (CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),),
     )
     plan = evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
-    assert plan.legs[0].warnings == ()
+    # One posted hour is short for a leg of any length: the boat leaves it on the first step.
+    assert any("forecast is short" in warning for warning in plan.legs[0].warnings)
     assert any("outside the posted series" in warning for warning in plan.legs[1].warnings)
     assert any("nearest hour is held" in warning for warning in plan.legs[1].warnings)
 

@@ -298,6 +298,9 @@ export type PlannedLeg = {
   outside_range: boolean;
   started_at: string;
   arrived_at: string;
+  /** The wind at this leg's arrival (SCRUM-1103); absent on a plan saved before it. */
+  end_wind_from_deg?: number | null;
+  end_tws_knots?: number | null;
   /** This leg's own warnings; the server also repeats them in the plan's flat list. */
   warnings?: string[];
   /**

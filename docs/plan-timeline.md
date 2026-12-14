@@ -19,16 +19,22 @@ differently from the plan on screen.
 
 | Reading | Where it comes from | How it moves |
 | --- | --- | --- |
-| Wind direction and speed | The leg's own `wind_from_deg` and `tws_knots` | Holds for that leg; changes at the mark |
+| Wind direction and speed | The leg's own `wind_from_deg` and `tws_knots`, read at its start | Changes at the mark; the plan also carries the reading at the leg's arrival |
 | Current set and drift | The leg's own `current_set_deg` and `current_drift_knots` | Holds for that leg; changes at the mark |
 | Sail | The leg's own `sail`, a plan such as `Main + Genoa 1` (SCRUM-867) | Changes at the mark |
 | Speed over ground | The leg's own `ground_speed_knots` | Holds for that leg |
 | Wave height | The fetched conditions report's `waves.samples` | Interpolated between the samples, held at either end |
 
 The first four are the numbers the schedule prints for that leg, from the same plan body, so the
-readout and the row cannot disagree. That is why nothing is interpolated *between* legs: the plan
-sampled wind and current once per leg, and a readout that drifted from the schedule would be a second
-answer to the same question.
+readout and the row cannot disagree. That is why nothing is interpolated *between* legs: the row
+names one reading, and a readout that drifted from the schedule would be a second answer to the same
+question.
+
+Since SCRUM-1103 the plan reads the wind along each leg, step by step, so the row's `tws_knots` and
+`wind_from_deg` are the reading at the leg's start and `end_tws_knots` and `end_wind_from_deg` are the
+reading at its arrival. The slider still names the leg's start reading between the marks, because
+that is the number the row prints; a readout that follows the step is not built yet. The arrival time
+is now the one the building or backing wind gives, not the one a single hour would have given.
 
 Waves are the one exception the plan itself makes: it samples wind and current leg by leg and never
 uses the wave field (`docs/weather-sources.md`), and the wave grid is too coarse to resolve a pass.
