@@ -405,6 +405,8 @@ export function RunPage({
           chart={chart}
           overlays={overlays}
           units={units}
+          choice={print.choice}
+          onChoice={print.setChoice}
           conditionsNote={conditions.fetched?.note ?? null}
           onPictureReady={print.markPictureReady}
         />

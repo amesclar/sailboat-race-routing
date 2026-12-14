@@ -5,7 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ChartBaseId } from "./chartSources";
 import { chartPrintable } from "./chartSources";
-import { type CaptureChart, type ChartPicture, printFileName } from "./printing";
+import {
+  type CaptureChart,
+  type ChartPicture,
+  type PrintChoice,
+  printFileName,
+} from "./printing";
 
 export function usePrint({ chart, legName }: { chart: ChartBaseId; legName: string }) {
   const capture = useRef<CaptureChart | null>(null);
@@ -20,6 +25,9 @@ export function usePrint({ chart, legName }: { chart: ChartBaseId; legName: stri
   // Whether the print copy's chart image has finished decoding (SCRUM-877): the dialog is held
   // until it has, because a sheet taken before then carries no chart.
   const [pictureReady, setPictureReady] = useState(false);
+  // What the sheet shows when a mark is off the chart's view (SCRUM-1098). It lives here, beside the
+  // picture, so a crew that cancels the dialog and prints again keeps the choice it made.
+  const [choice, setChoice] = useState<PrintChoice>("view");
 
   /**
    * Print the plan: take the chart's picture now, mount the print view, and let the browser's own
@@ -63,5 +71,5 @@ export function usePrint({ chart, legName }: { chart: ChartBaseId; legName: stri
     return () => window.removeEventListener("afterprint", done);
   }, [printing, pictureReady, printJob]);
 
-  return { capture, picture, printing, printPlan, markPictureReady };
+  return { capture, picture, printing, printPlan, markPictureReady, choice, setChoice };
 }
