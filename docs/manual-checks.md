@@ -2434,6 +2434,24 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` and
 `apps/web/src/PolarView.test.tsx`.
 
+## SCRUM-1092 — the schedule card names the type with no polar too
+
+**Start:** the run page on 5173, **Plan Setup** open and the schedule drawer open, on a boat whose type holds no polar table.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The card says why it is empty.** With two marks drawn and a start set, the drawer reads
+   **No plan yet** and, under it, `The type <name> has no polar set yet: load its table in Boat and
+   polar, or choose a boat of a type that has one, then plan.` The sentence is in the same words as
+   the one under the ticks. ✅ / ❌
+2. **Nothing puts a plan on the chart.** **Plan the route** is absent, and reopening a saved plan
+   puts no track over the water: the card keeps its sentence. ✅ / ❌
+3. **A table clears it.** Load a table for that type: the sentence goes from the drawer and the
+   bar, and **Plan the route** appears. ✅ / ❌
+
+The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
+`apps/web/src/RunPage.test.tsx`; the eyes settle where the sentence sits in the card.
+
 ## SCRUM-1040 — every polar says where its numbers come from
 
 **Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with **Add polar** offered in **Boat and polar**.

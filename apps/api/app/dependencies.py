@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.boat_types import (
     hull_for,
+    table_of,
 )
 from app.db import session_scope
 from app.evaluate import (
@@ -100,12 +101,23 @@ def course_for_leg(session: Session, course_id: int, leg: Leg) -> Course:
 
 
 def polars_for_boat(session: Session, polar_set_id: int, boat: BoatProfile) -> PolarSet:
-    """The table a run names, refused unless it is the table of the boat's hull (SCRUM-973)."""
+    """The table a run names, refused unless it is the table of the boat's hull (SCRUM-973).
+
+    A hull with no table cannot be planned at all (SCRUM-1092): that refusal names the type and the
+    boat, so a crew reads which hull needs a table rather than a mismatch about a table they never
+    had. The mismatch sentence below stays for the hull that does have a table.
+    """
     polars = session.get(PolarSet, polar_set_id)
     if polars is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"polar set {polar_set_id} not found")
     hull = hull_for(session, boat)
-    if hull is None or polars.boat_type_id != hull.id:
+    if hull is None or table_of(hull) is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"The type {boat.type} has no polar, so {boat.name} cannot be planned: load a table "
+            "for the type in Boat and polar, or choose a boat of a type that has one.",
+        )
+    if polars.boat_type_id != hull.id:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             f"polar set {polars.id} is not the table of boat {boat.id}'s hull {boat.type}",
