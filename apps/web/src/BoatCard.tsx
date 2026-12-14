@@ -2,11 +2,11 @@
 // form that adds or edits a boat. Its state lives in `useBoats`; the card draws it and reports the
 // chosen boat and polar to the page, which is all the plan needs from here.
 
-import { type ReactElement, type ReactNode, cloneElement, isValidElement } from "react";
+import { type ReactElement, type ReactNode, cloneElement, isValidElement, useState } from "react";
 
 import { AddBoatType } from "./AddBoatType";
 import { ORC_SEARCH_URL, boatType, orcSearchNote } from "./boats";
-import { KNOWN_SAILS, SAIL_CHOICES, nearestSail, sailNames, unknownSails } from "./sailNames";
+import { KNOWN_SAILS, knownSail, nearestSail, sailNames, unknownSails } from "./sailNames";
 import { type Units, lengthLabel, lengthValue } from "./units";
 import type { useBoats } from "./useBoats";
 
@@ -74,6 +74,17 @@ export function BoatCard({
       sails: sailNames(current.sails)
         .map((name) => (name === typed ? suggestion : name))
         .join(", "),
+    }));
+  // The plan's names, listed on the page (SCRUM-1097). A browser's suggestion list filters to the
+  // text already typed, so a click on its arrow showed nothing when the field held a name. This
+  // pick holds all eight in the table's spelling, and the button adds the chosen one. Nothing is
+  // renamed: the crew's own words stay until the crew takes a suggestion.
+  const [sailToAdd, setSailToAdd] = useState<string>(KNOWN_SAILS[0]);
+  const sailListed = sailNames(boatForm.sails).some((name) => knownSail(name) === sailToAdd);
+  const addSail = () =>
+    setBoatForm((current) => ({
+      ...current,
+      sails: [...sailNames(current.sails), sailToAdd].join(", "),
     }));
 
   /**
@@ -402,29 +413,57 @@ export function BoatCard({
                 full row of the grid, because a list of sails is longer than a measurement. */}
             <label className="col-span-full flex flex-col gap-1 text-[0.8rem] text-muted">
               Sail inventory
-              <input
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+              {/* The field holds many names, so it is a box of two rows rather than one line,
+                  full width under the measurements (SCRUM-1097). */}
+              <textarea
+                className="min-h-[3.2rem] w-full resize-y rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 value={boatForm.sails}
                 placeholder="Mainsail, Genoa 1, Genoa 3, Spinnaker medium"
-                list="sail-name-suggestions"
+                rows={2}
                 onChange={(event) => setBoatForm({ ...boatForm, sails: event.target.value })}
                 data-testid="boat-sails"
               />
-              {/* The table's own spelling, offered as the crew types (SCRUM-1030). */}
-              <datalist id="sail-name-suggestions" data-testid="sail-name-suggestions">
-                {KNOWN_SAILS.map((sail) => (
-                  <option key={sail} value={sail} />
-                ))}
-              </datalist>
               <span className="text-[0.75rem] text-muted">Comma separated list</span>
             </label>
+            {/* The names the plan can choose, on the page (SCRUM-1097): the table's own spelling,
+                so a name taken from here is the name the plan uses. */}
+            <div className="col-span-full flex flex-wrap items-end gap-2">
+              <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
+                The sails the plan can choose
+                <select
+                  className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                  value={sailToAdd}
+                  onChange={(event) => setSailToAdd(event.target.value)}
+                  data-testid="sail-name-list"
+                >
+                  {KNOWN_SAILS.map((sail) => (
+                    <option key={sail} value={sail}>
+                      {sail}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+                disabled={busy || sailListed}
+                data-testid="add-sail"
+                onClick={addSail}
+              >
+                Add the sail
+              </button>
+              <span className="text-[0.75rem] text-muted">
+                {sailListed ? "The inventory already holds it." : "Adds it to the list above."}
+              </span>
+            </div>
             {unknownSailNames.length === 0 ? null : (
               <p
                 className="col-span-full m-0 rounded-[0.4rem] border border-warn-edge bg-warn-bg px-2 py-1 text-[0.78rem] text-warn-ink"
                 data-testid="sail-name-note"
               >
                 The plan cannot choose {unknownSailNames.join(", ")}: the table it reads holds no
-                sail by that name. It can choose {SAIL_CHOICES}. A name is kept as it is typed.
+                sail by that name. It can choose {KNOWN_SAILS.join(", ")}. A name is kept as it is
+                typed.
                 {sailFixes.length === 0 ? null : (
                   <span className="mt-1 flex flex-wrap gap-2">
                     {sailFixes.map((fix) => (

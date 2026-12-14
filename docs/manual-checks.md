@@ -2721,6 +2721,29 @@ the check in
 [fixtures/data/courses/round-whidbey-2026/README.md](../fixtures/data/courses/round-whidbey-2026/README.md);
 the eyes settle that the chart draws what the file says.
 
+## SCRUM-1097 — the sail field lists the names the plan can choose
+
+**Start:** the run page on 5173, **Plan Setup** open, with a boat card that offers **Add boat** and a course on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The names are on the page.** Press **Add boat**: under **Sail inventory** the pick **The sails
+   the plan can choose** holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
+   `Spinnaker medium` and `Spinnaker heavy`. The browser's own suggestion list is not needed.
+2. **Every name stays in the list.** Type `J1` in the field and open the pick: all eight names are
+   there, and the typed text hides none of them.
+3. **One press adds the name.** Choose `Genoa 1` and press **Add the sail**: the field reads
+   `J1, Genoa 1`, and the note still names `J1`.
+4. **A name is added once.** Choose `Genoa 1` again: **Add the sail** is off and the page reads **The
+   inventory already holds it.**, and the field holds one `Genoa 1`.
+5. **The note names the same sails.** The note under the field lists exactly the eight names, and no
+   name is spelled differently from the pick.
+6. **The saved boat keeps the plan's spelling.** Save the boat: the boat's row and its next edit show
+   `Mainsail, Genoa 1`, and a plan that flies `Genoa 1` names it so.
+
+The eyes settle the pick's place and the note's wording; the names, the adding and the note are
+covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
