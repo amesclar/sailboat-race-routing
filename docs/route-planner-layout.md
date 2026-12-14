@@ -61,6 +61,11 @@ One column, four parts, in the order the notes put them:
 4. **The bar** — the three readiness ticks, **Plan the route** at the row's right and absent until
    the three are set (SCRUM-937), and the depth notice under them.
 
+A boat whose type holds no polar table cannot be planned (SCRUM-1092): the bar names the type and
+both ways out, **Plan the route** stays absent, and the schedule card says the same sentence under
+"No plan yet", so an empty card is never a blank page beside a chart. The API refuses the same boat
+with the type's name, so a plan cannot reach the chart by another route.
+
 The wireframe is [the mockup](route-planner-mockup.svg). The earlier wireframe, which the marked-up
 screenshot was taken on, is at commit `9f31a36` in this file's history. The proposal is committed
 with this change, so the page and the picture that answers SCRUM-882 stay together.

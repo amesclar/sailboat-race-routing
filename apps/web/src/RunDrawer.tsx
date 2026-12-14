@@ -23,6 +23,7 @@ export function RunDrawer({
   openSavedId,
   onOpenSaved,
   atSeconds = null,
+  noPolar = null,
 }: {
   /** Whether the drawer is on screen; hidden, it is inert and keeps the plan. */
   open: boolean;
@@ -43,6 +44,8 @@ export function RunDrawer({
   onOpenSaved: (saved: SavedPlan) => void;
   /** The minute the page's time bar names, so the schedule follows it (SCRUM-1024). */
   atSeconds?: number | null;
+  /** Why this boat cannot be planned at all, when its type has no polar (SCRUM-1092). */
+  noPolar?: string | null;
 }) {
   return (
     <aside
@@ -79,10 +82,23 @@ export function RunDrawer({
           printsMap={printable}
         />
       ) : (
-        <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-          No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the GPX,
-          CSV and PDF exports appear here, and nothing is saved until then.
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
+            No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the GPX,
+            CSV and PDF exports appear here, and nothing is saved until then.
+          </p>
+          {/* The card says why there is nothing to plan (SCRUM-1092): a boat whose type has no
+              polar is not a boat with a plan waiting, and the reason names the type. */}
+          {noPolar === null ? null : (
+            <p
+              className="m-0 max-w-[60ch] rounded-[0.6rem] border border-warn-edge bg-warn-bg p-4 text-sm text-warn-ink"
+              role="status"
+              data-testid="plan-no-polar"
+            >
+              {noPolar}
+            </p>
+          )}
+        </div>
       )}
 
       {legId === null ? null : (

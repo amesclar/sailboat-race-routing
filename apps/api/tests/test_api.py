@@ -24,7 +24,7 @@ from app.evaluate import Conditions
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
-from app.models import SAIL_DEFAULTS
+from app.models import SAIL_DEFAULTS, BoatProfile, BoatType
 from app.planning import (
     ProbeReadings,
     _probe_readings,
@@ -414,6 +414,9 @@ def test_a_run_pins_the_values_it_was_planned_from(client: TestClient) -> None:
 
 def test_a_run_refuses_a_polar_set_from_another_boat(client: TestClient) -> None:
     mine = _boat(client, "Margaret II")
+    # Its own hull holds a table (SCRUM-1092): without one the refusal names the type instead of
+    # the mismatch this test is about.
+    _polars(client, mine["id"])
     other = _boat(client, "Neighbour", hull="Olson 30")
     polars = _polars(client, other["id"])
     event = _event(client)
@@ -2037,3 +2040,29 @@ def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestCli
     rows = [boat for boat in client.get("/v1/boats").json() if boat["name"] == "Margaret II"]
     assert len(rows) == 2
     assert all(row["created_at"] for row in rows)
+
+
+def test_a_hull_with_no_polar_cannot_be_planned_and_the_refusal_names_it(
+    client: TestClient,
+) -> None:
+    """A type with no table is refused by name, never planned on another hull (SCRUM-1092)."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        session.add(BoatType(name="Cape Dory 25", source="a hull nobody uploaded a table for"))
+        session.add(BoatProfile.create("Cape Dory 25", boat_type="Cape Dory 25"))
+        session.commit()
+    hull_less = next(row for row in client.get("/v1/boats").json() if row["type"] == "Cape Dory 25")
+
+    refused = client.post(
+        f"/v1/legs/{leg['id']}/plans",
+        json=_plan_body(course["id"], hull_less["id"], polars["id"]),
+    )
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "The type Cape Dory 25 has no polar, so Cape Dory 25 cannot be planned: load a table for "
+        "the type in Boat and polar, or choose a boat of a type that has one."
+    )

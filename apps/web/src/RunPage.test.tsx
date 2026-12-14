@@ -539,6 +539,22 @@ describe("RunPage", () => {
     // The card says the same in its own words, and offers no curve from a stand-in.
     expect(screen.getByTestId("polar-strip")).toHaveTextContent(/The type Olson 25 has no polar/);
     expect(screen.queryByTestId("show-polar-chart")).toBeNull();
+    // The schedule card says why it is empty, in the same words (SCRUM-1092), so a drawer with no
+    // plan is never a blank page beside a chart.
+    expect(screen.getByTestId("plan-no-polar")).toHaveTextContent(
+      /The type Olson 25 has no polar set yet/,
+    );
+    expect(screen.getByTestId("plan-no-polar")).toHaveTextContent(/Boat and polar/);
+  });
+
+  it("keeps the schedule card quiet on a boat whose type has a polar (SCRUM-1092)", async () => {
+    mockApi((method, url) => ROUTES(method, url, null));
+    render(<RunPage planningOpen drawerOpen />);
+
+    await screen.findByTestId("select-boat");
+
+    expect(screen.getByTestId("drawer")).toHaveTextContent(/No plan yet/);
+    expect(screen.queryByTestId("plan-no-polar")).toBeNull();
   });
 
   it("narrows the boat list as the crew types, and Enter picks the first match (SCRUM-892)", async () => {

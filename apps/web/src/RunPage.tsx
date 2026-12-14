@@ -272,6 +272,14 @@ export function RunPage({
   // Every piece the plan needs and has not got, each in the words of the control it is chosen with
   // (SCRUM-878, SCRUM-937): the control is absent while this list is not empty, so these sentences
   // are the whole answer to "where is Plan the route".
+  // The one sentence for a boat whose type holds no table (SCRUM-1041, SCRUM-1092): the readiness
+  // list and the schedule card both show it, so the page cannot say two things about one boat.
+  const noPolar =
+    boats.boatId !== null && boats.polarId === null
+      ? (boats.chosenBoat?.type ? `The type ${boats.chosenBoat.type}` : "This boat's type") +
+        " has no polar set yet: load its table in Boat and polar, or choose a boat of a " +
+        "type that has one, then plan."
+      : null;
   const planMissing: string[] = [];
   if (leg === null) {
     planMissing.push("Save the race before the leg can be planned.");
@@ -281,14 +289,8 @@ export function RunPage({
     }
     if (boats.boatId === null) {
       planMissing.push("Choose the boat in Boat and polar before the leg can be planned.");
-    } else if (boats.polarId === null) {
-      // A polar belongs to a type, so the sentence names it and both ways out (SCRUM-1041).
-      const hull = boats.chosenBoat?.type;
-      planMissing.push(
-        (hull ? `The type ${hull}` : "This boat's type") +
-          " has no polar set yet: load its table in Boat and polar, or choose a boat of a " +
-          "type that has one, then plan.",
-      );
+    } else if (noPolar !== null) {
+      planMissing.push(noPolar);
     }
     if (!startSet) {
       planMissing.push("Set the start date and the start time in Start before the leg can be planned.");
@@ -387,6 +389,7 @@ export function RunPage({
         plannedWith={plannedWith}
         openSavedId={openSavedId}
         onOpenSaved={planState.openSavedPlan}
+        noPolar={noPolar}
       />
 
       {/* The paper copy, mounted only while printing (SCRUM-830). */}
