@@ -242,6 +242,18 @@ describe("Schedule", () => {
     expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
   });
 
+  it("draws a course warning as a plain line, with no marker and no box (SCRUM-1096)", () => {
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+
+    // The marker in a tinted panel read as a red square rather than as a warning (SCRUM-1043).
+    const warnings = screen.getByRole("list", { name: /course warnings/i });
+    expect(warnings).toHaveClass("list-none");
+    expect(warnings).not.toHaveClass("list-disc");
+    expect(warnings).not.toHaveClass("bg-warn-bg");
+    // The weather is still one line of its own, above the table.
+    expect(screen.getByTestId("conditions-line")).not.toContainElement(warnings);
+  });
+
   it("offers the printable plan beside the two data exports", () => {
     const onExport = vi.fn();
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={onExport} />);
