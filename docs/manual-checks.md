@@ -2897,3 +2897,19 @@ The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, t
 the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does
 not draw the three states yet: the line and its labels are a later change, so this section covers the
 schedule, the sentence and the refusals.
+
+## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
+
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The class.** Type `ol` in the boat field: the list keeps the Olson 25 and drops the other
+   boats. Enter picks the first match. ✅ / ❌
+2. **A narrow window.** With `ol` still in the field, drag the window to the narrowest width the
+   planner accepts: the field, **Import a table**, **Find at ORC** and **Plan the route** are all on
+   screen and usable. ✅ / ❌
+3. **Both still work.** Pick the boat from the shortened list, set a start, and press **Plan the
+   route**: the plan is made from the boat the filter showed. ✅ / ❌
+
+Covered by `apps/web/src/BoatCard.test.tsx`.
