@@ -45,6 +45,10 @@ MIN_LEG_NM = 0.0005
 # The water under a leg is read this often: about 18 m, finer than the walk's own step at any speed
 # a keelboat makes, so a headland or a shoal narrower than that is the only thing it can miss.
 WATER_CHECK_NM = 0.01
+# A mark may sit on the shoreline, and the land grid's own cell is about 0.54 nm wide, so the water
+# this close to either mark is not the leg's to judge. The route check makes the same allowance: it
+# never samples a start mark (SCRUM-1107).
+MARK_CLEAR_NM = 0.6
 # A long leg costs a lookup per step, so the count is capped: past this the check is coarser rather
 # than the plan slower. Six hundred miles still reads every two hundred metres.
 MAX_WATER_CHECKS = 5_000
@@ -987,17 +991,21 @@ def _water_refusal(
 ) -> str | None:
     """The first point of the leg the boat cannot sail over, or `None` for open water (SCRUM-1107).
 
-    The two grids are the ones the route check reads, and the marks themselves are skipped: a mark
-    the course states sits at the shoreline, and a leg is judged by the water between them. Water a
-    grid does not cover is not a refusal — the depth recording has boxes, and outside them there is
-    no answer to give, which is not the same as a shoal.
+    The two grids are the ones the route check reads, and the water close to either mark is not
+    judged: a mark the course states may sit at the shoreline, and the leg is read between them.
+    Water a grid does not cover is not a refusal — the depth recording has boxes, and outside them
+    there is no answer to give, which is not the same as a shoal.
     """
     if land is None and depth is None:
         return None
     steps = min(MAX_WATER_CHECKS, max(1, math.ceil(leg_nm / WATER_CHECK_NM)))
     needed = None if depth is None else depth.required_m
+    clear = min(MARK_CLEAR_NM, leg_nm / 3)
     for step in range(1, steps):
         share = step / steps
+        # The marks' own water is left out, so a start on a rock is not a leg over land.
+        if share * leg_nm < clear or (1 - share) * leg_nm < clear:
+            continue
         latitude = start[0] + (end[0] - start[0]) * share
         longitude = start[1] + (end[1] - start[1]) * share
         if land is not None and land.is_land(latitude, longitude):

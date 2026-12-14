@@ -376,7 +376,7 @@ def test_a_leg_over_shallow_water_is_a_gap_and_says_what_the_boat_needs() -> Non
 
 
 def test_a_land_gap_leaves_the_leg_after_it_estimated() -> None:
-    """The plan goes on after land, as it does after a current: the next leg is a guess (SCRUM-1107)."""
+    """The plan goes on after land as after a current: the next leg is a guess (SCRUM-1107)."""
     course = (
         ("Start", 48.0, -122.0),
         ("North mark", 48.1, -122.0),
