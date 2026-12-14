@@ -378,6 +378,16 @@ def plan_for(
                 course_kind=course.kind,
                 conditions_note=note,
                 inventory=sails_on_board,
+                # The water the walk crosses is read from the same grids the route check reads
+                # (SCRUM-1107): a leg over land or over water shallower than the boat needs is a
+                # gap with its reason, not a schedule that quietly sails it. An asset that cannot
+                # be read gives no grid, and the leg is not refused for it.
+                land=land_mask.load(get_settings().land_mask_file),
+                depth=depth_mask.load_all(
+                    get_settings().depth_mask_file,
+                    get_settings().depth_overlay_dir,
+                    draft_m=boat.draft_m,
+                ),
             )
     except QuotaExceededError as error:
         # A spent upstream quota is a named 503, as the conditions route gives it.
