@@ -24,9 +24,11 @@ export function PlanBar({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* The ticks wrap and the button keeps its width, so both stay on screen in a narrow window
+          (SCRUM-1094). */}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <ul
-          className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm"
+          className="m-0 flex min-w-0 list-none flex-wrap items-center gap-4 p-0 text-sm"
           aria-label="What the plan needs"
         >
           <li data-testid="tick-course" data-set={courseSet}>
@@ -47,7 +49,7 @@ export function PlanBar({
         {ready ? (
           <button
             type="button"
-            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
+            className="shrink-0 cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] whitespace-nowrap text-accent disabled:cursor-default disabled:border-hairline disabled:text-muted disabled:opacity-50"
             disabled={busy}
             data-testid="plan-leg"
             onClick={onPlan}

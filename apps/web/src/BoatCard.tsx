@@ -56,10 +56,16 @@ export function BoatCard({
     deleteBoat,
   } = boat;
   const boatQuery = boatFilter.trim().toLowerCase();
+  // The filter reads the boat's name and its class (SCRUM-1094): a crew that types "ol" finds an
+  // Olson 25 whose own name holds no such letters, as the round expected of a search by class.
   const shownBoats =
     boatQuery === ""
       ? boats
-      : boats.filter((candidate) => candidate.name.toLowerCase().includes(boatQuery));
+      : boats.filter(
+          (candidate) =>
+            candidate.name.toLowerCase().includes(boatQuery) ||
+            boatType(candidate).toLowerCase().includes(boatQuery),
+        );
   const margin = Number(marginPercent);
   // The names the plan can choose, and the ones this inventory holds that it cannot (SCRUM-1030):
   // the field suggests the table's sails, and the note beside it names a typed name the plan will
@@ -160,8 +166,10 @@ export function BoatCard({
           {/* Three ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
               the crew's own table, then ORC. The filter and the list share one field, so the row
               reads as three ways rather than four (SCRUM-955). */}
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex min-w-[12rem] flex-1 flex-col gap-1 text-[0.8rem] text-muted">
+          {/* The row wraps and never grows past the card, so a narrow window keeps the field and
+              the two buttons in reach (SCRUM-1094). */}
+          <div className="flex min-w-0 flex-wrap items-end gap-3">
+            <div className="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1 text-[0.8rem] text-muted">
               Boat
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
