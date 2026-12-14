@@ -7,6 +7,9 @@ and the two lines that section opens with — its **Start:** and its **Data:**.
     python scripts/round.py               # every round: a key per line, and any key with no section
     python scripts/round.py SCRUM-1088    # that round's pool, in order, ready to copy
 
+A round's key is accepted in any case (SCRUM-1108), so `scrum-1088` and `Scrum-1088` print the same
+round, and the output always names the key in upper case.
+
 A key is never listed with a section. The command finds the section by the heading that names the key,
 so a heading that went is named here rather than guessed at, and the command exits 1. One key with two
 headings is a problem for the same reason: the lookup must not be a choice.
@@ -109,7 +112,9 @@ def report(entry: dict, found: list[manual_checks.Section]) -> list[str]:
 
 def main(argv: list[str] | None = None, page: Path = PAGE, pool: Path = POOL) -> int:
     """Print the round each argument names, or every round's key and section, with the problems."""
-    argv = list(sys.argv[1:] if argv is None else argv)
+    # A key arrives from a terminal line, a chat or a Jira address, in whatever case it was typed,
+    # so one form reaches every lookup below (SCRUM-1108).
+    argv = [argument.upper() for argument in (sys.argv[1:] if argv is None else argv)]
     found = manual_checks.sections(page.read_text(encoding="utf-8"))
     known = rounds(pool)
     if len(argv) > 1 or (argv and argv[0] not in [entry["key"] for entry in known]):
