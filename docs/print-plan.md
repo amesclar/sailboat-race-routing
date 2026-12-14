@@ -74,3 +74,8 @@ browser runner can measure.
 the dialog closes. `apps/web/src/chartSources.test.ts` holds the two unprintable rows. What only a
 person's eyes settle — whether the marks land on their marks, whether the page breaks fall between the
 picture and the tables — is in [manual-checks.md](manual-checks.md), under SCRUM-830.
+
+**A gap prints** (SCRUM-1105). The sheet prints the plan's warnings, so a plan with a gap carries the
+leg's sentence and the owner's line (`These legs are estimated. Please update the segment marked
+"Gap" and replan.`) under the schedule. The print is for reading; the exports are the files that
+refuse while the gap is open, because a chartplotter cannot sail a hole.

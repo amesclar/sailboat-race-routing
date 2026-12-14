@@ -108,6 +108,7 @@ MODELS = [
     "PlaceLookupOut",
     "PlaceOut",
     "PlacePatch",
+    "PlanGapOut",
     "PlanIn",
     "PlanLegOut",
     "PlanOut",

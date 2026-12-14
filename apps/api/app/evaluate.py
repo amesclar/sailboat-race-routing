@@ -235,6 +235,28 @@ class PlannedLeg:
     # saved before the wind was sampled along the leg, which held one hour for the whole leg.
     end_wind_from_deg: float | None = None
     end_tws_knots: float | None = None
+    # `planned`, `gap` or `provisional` (SCRUM-1105). A gap is a leg the water will not let the
+    # boat sail; the legs after it are estimated, and the plan says so.
+    state: str = "planned"
+
+
+@dataclass(frozen=True)
+class Gap:
+    """A leg the boat cannot sail as drawn: the step the water would not let it make.
+
+    The crew moves the marks either side of it; the plan still comes back, marked incomplete,
+    because a schedule with a hole named is more use than a refusal (SCRUM-1105).
+    """
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    reason: str
+
+
+# The owner's words for the legs after a gap (SCRUM-1105): a guess that is not labelled reads as a
+# schedule. Every plan and sheet that carries a gap carries this sentence.
+GAP_SENTENCE = 'These legs are estimated. Please update the segment marked "Gap" and replan.'
 
 
 @dataclass(frozen=True)
@@ -247,6 +269,8 @@ class Plan:
     duration_seconds: float
     arrived_at: datetime
     warnings: tuple[str, ...]
+    # The legs the water blocked, in order. Empty is a plan that can be sailed as drawn.
+    gaps: tuple[Gap, ...] = ()
 
 
 def _quoted(names: Sequence[str]) -> str:
@@ -429,7 +453,10 @@ def evaluate(
     cursor = starts_at
 
     labels = waypoint_labels([name for name, _, _ in marks])
+    gaps: list[Gap] = []
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
+        # A leg after a gap is a guess, and says so (SCRUM-1105).
+        provisional = bool(gaps)
         from_name, from_lat, from_lon = previous
         to_name, to_lat, to_lon = following
         leg_distance = distance_nm((from_lat, from_lon), (to_lat, to_lon))
@@ -472,10 +499,14 @@ def evaluate(
             math.radians(leg_conditions.current_set_deg - leg_bearing)
         )
         ground_speed = boat_speed + along
+        # A step the water will not let the boat make is a gap, not the end of the plan
+        # (SCRUM-1105): the marks either side are the ones the crew moves, and the legs after it
+        # are estimated. Nothing is invented to fill the hole.
+        gap_reason: str | None = None
         if ground_speed <= 0:
-            raise ValueError(
-                f"leg {index} ({from_name} -> {to_name}) cannot be made good: "
-                f"{boat_speed:.2f} kn through the water against {along:.2f} kn of current"
+            gap_reason = (
+                f"the boat makes {boat_speed:.2f} kn through the water against "
+                f"{along:.2f} kn of current"
             )
         if outside:
             if twa < polar.twa[0]:
@@ -496,9 +527,12 @@ def evaluate(
         # the leg is walked in steps, each reading the series at its own moment, so a forecast that
         # builds or backs between the marks moves the arrival instead of being held at the gun.
         end_reading: Conditions | None = None
-        if isinstance(conditions, Conditions):
-            elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
+        if gap_reason is not None:
+            elapsed = 0.0
             sail_changes: tuple[LegSailChange, ...] = ()
+        elif isinstance(conditions, Conditions):
+            elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
+            sail_changes = ()
         else:
             sailing = SailAlong(
                 leg_bearing,
@@ -519,7 +553,10 @@ def evaluate(
                     sailing.speed,
                 )
             except ValueError as error:
-                raise ValueError(f"leg {index}: {error}") from error
+                # The walk stopped: the water will not let the boat make a step. That is this
+                # leg's gap, and the legs after it are estimated (SCRUM-1105).
+                gap_reason = str(error)
+                walked = LegWalk(seconds=0.0, end=leg_conditions, short_at=None)
             walked = replace(
                 walked,
                 sail=sailing.in_force,
@@ -528,8 +565,9 @@ def evaluate(
             )
             elapsed = walked.seconds
             # The speed a reader sees is the one made good over the whole leg, because the wind
-            # moved under the boat; the leg's boat speed stays the reading at its start.
-            ground_speed = leg_distance / elapsed * 3600.0
+            # moved under the boat; the leg's boat speed stays the reading at its start. A walk
+            # that stopped has no time to divide by.
+            ground_speed = leg_distance / elapsed * 3600.0 if elapsed > 0 else 0.0
             end_reading = walked.end
             if walked.short_at is not None:
                 leg_warnings.append(
@@ -559,6 +597,37 @@ def evaluate(
                 )
                 for changed, seconds, at_nm in walked.changes
             )
+        if gap_reason is not None:
+            # The leg is recorded as a hole rather than sailed at zero knots, and the clock does
+            # not move: the boat is still at the mark before the gap (SCRUM-1105).
+            gaps.append(Gap(index, labels[index - 1], labels[index], gap_reason))
+            leg_warnings.append(f"leg {index} ({from_name} -> {to_name}) is a gap: {gap_reason}")
+            warnings.extend(leg_warnings)
+            legs.append(
+                PlannedLeg(
+                    index=index,
+                    from_waypoint=labels[index - 1],
+                    to_waypoint=labels[index],
+                    from_mark=from_name,
+                    to_mark=to_name,
+                    bearing_deg=round(leg_bearing, 2),
+                    distance_nm=round(leg_distance, 4),
+                    twa_deg=round(twa, 2),
+                    tws_knots=round(tws, 2),
+                    wind_from_deg=round(leg_conditions.wind_from_deg, 2),
+                    current_set_deg=round(leg_conditions.current_set_deg, 2),
+                    current_drift_knots=round(leg_conditions.current_drift_knots, 2),
+                    boat_speed_knots=round(boat_speed, 3),
+                    ground_speed_knots=0.0,
+                    sail=sail_plan(in_force.sail),
+                    outside_range=outside,
+                    started_at=cursor,
+                    arrived_at=cursor,
+                    warnings=tuple(leg_warnings),
+                    state="gap",
+                )
+            )
+            continue
         # The leg's own sentences go on the leg and on the plan's flat list in one step, so the
         # screen can put one beside its row while the GPX, CSV and JSON keep saying it once.
         warnings.extend(leg_warnings)
@@ -589,10 +658,15 @@ def evaluate(
                 ),
                 end_tws_knots=None if end_reading is None else round(end_reading.wind_knots, 2),
                 sail_changes=sail_changes,
+                state="provisional" if provisional else "planned",
             )
         )
         cursor = arrived
 
+    if gaps:
+        # The owner's words (SCRUM-1105): the crew moves the marks either side of the hole, and a
+        # plan with a hole in it reads as incomplete rather than as a schedule.
+        warnings.append(GAP_SENTENCE)
     if course_kind != "verified":
         warnings.append(
             f"the course is {course_kind}, not verified by the crew; "
@@ -611,6 +685,7 @@ def evaluate(
         duration_seconds=round((cursor - starts_at).total_seconds(), 3),
         arrived_at=cursor,
         warnings=tuple(warnings),
+        gaps=tuple(gaps),
     )
 
 
