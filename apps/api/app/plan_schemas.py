@@ -102,6 +102,10 @@ class PlanLegOut(BaseModel):
     # The line the router solved for this leg (SCRUM-921). Empty when the plan walked the marks, so
     # a reader can tell a routed leg from a chord without asking how the plan was made.
     points: list[SavedTrackPointOut] = []
+    # The wind at the leg's arrival (SCRUM-1103). A leg longer than a model hour reads a different
+    # wind at each end; a plan saved before that change, or a routed leg, carries none.
+    end_wind_from_deg: float | None = None
+    end_tws_knots: float | None = None
 
 
 class PlanOut(BaseModel):

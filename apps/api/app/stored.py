@@ -77,6 +77,12 @@ def _leg_from(leg: dict[str, Any]) -> PlannedLeg:
         started_at=datetime.fromisoformat(leg["started_at"]),
         arrived_at=datetime.fromisoformat(leg["arrived_at"]),
         warnings=tuple(str(warning) for warning in leg.get("warnings", ())),
+        # A saved plan from before SCRUM-1103 holds one reading per leg, so its end figures are
+        # absent rather than copied from the start.
+        end_wind_from_deg=(
+            None if leg.get("end_wind_from_deg") is None else float(leg["end_wind_from_deg"])
+        ),
+        end_tws_knots=None if leg.get("end_tws_knots") is None else float(leg["end_tws_knots"]),
         points=tuple(
             TrackPoint(
                 latitude=float(point["latitude"]),

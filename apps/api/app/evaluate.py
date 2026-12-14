@@ -21,9 +21,10 @@ and it settles three things later work has to live with:
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Protocol
 
 from app.exports import waypoint_labels
@@ -210,6 +211,11 @@ class PlannedLeg:
     arrived_at: datetime
     warnings: tuple[str, ...] = ()
     points: tuple[TrackPoint, ...] = ()
+    # The wind at the leg's arrival (SCRUM-1103): a leg longer than a model hour can read a
+    # different wind at each end, so both ends are carried. Absent on a routed leg and on a plan
+    # saved before the wind was sampled along the leg, which held one hour for the whole leg.
+    end_wind_from_deg: float | None = None
+    end_tws_knots: float | None = None
 
 
 @dataclass(frozen=True)
@@ -378,9 +384,10 @@ def evaluate(
     the water would allow, or with no sail in the crossover table — because a schedule with a hole
     in it is worse than a refusal that says which leg and why.
 
-    Conditions may be one vector for the whole plan or a series sampled at each leg's start. The
-    second is what a fetched forecast is: a plan walked on one reading hides the build or the back
-    that happens between marks, which is exactly what a crew is planning around.
+    Conditions may be one vector for the whole plan or a series read at the boat's own place and
+    time as it walks each leg (SCRUM-1103). The second is what a fetched forecast is: a plan walked
+    on one reading hides the build or the back that happens between marks, which is exactly what a
+    crew is planning around.
 
     `inventory` is the sails the boat carries. It never refuses a leg (SCRUM-976): the leg flies
     the nearest sail the boat has, and its warnings name the sail the conditions called for and
@@ -466,10 +473,42 @@ def evaluate(
                 f"leg {index} ({from_name} -> {to_name}): no polar data at "
                 f"{twa:.0f}° TWA in {tws:.1f} kn — {reason}"
             )
+        # The wind is read where and when the boat is, not once at the leg's start (SCRUM-1103):
+        # the leg is walked in steps, each reading the series at its own moment, so a forecast that
+        # builds or backs between the marks moves the arrival instead of being held at the gun.
+        end_reading: Conditions | None = None
+        if isinstance(conditions, Conditions):
+            elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
+        else:
+            try:
+                walked = _walk_series(
+                    leg_distance,
+                    conditions,
+                    cursor,
+                    step_seconds,
+                    partial(
+                        _ground_speed_for,
+                        leg_bearing=leg_bearing,
+                        polar=polar,
+                        factor=in_force.factor,
+                    ),
+                )
+            except ValueError as error:
+                raise ValueError(f"leg {index}: {error}") from error
+            elapsed = walked.seconds
+            # The speed a reader sees is the one made good over the whole leg, because the wind
+            # moved under the boat; the leg's boat speed stays the reading at its start.
+            ground_speed = leg_distance / elapsed * 3600.0
+            end_reading = walked.end
+            if walked.short_at is not None:
+                leg_warnings.append(
+                    f"leg {index} ({from_name} -> {to_name}): the boat runs past the posted series "
+                    f"at {walked.short_at:%H:%M} UTC, so the forecast is short there; the last "
+                    "hour is held rather than extrapolated"
+                )
         # The leg's own sentences go on the leg and on the plan's flat list in one step, so the
         # screen can put one beside its row while the GPX, CSV and JSON keep saying it once.
         warnings.extend(leg_warnings)
-        elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
         arrived = round_to_second(cursor + timedelta(seconds=elapsed))
         legs.append(
             PlannedLeg(
@@ -492,6 +531,10 @@ def evaluate(
                 started_at=cursor,
                 arrived_at=arrived,
                 warnings=tuple(leg_warnings),
+                end_wind_from_deg=(
+                    None if end_reading is None else round(end_reading.wind_from_deg, 2)
+                ),
+                end_tws_knots=None if end_reading is None else round(end_reading.wind_knots, 2),
             )
         )
         cursor = arrived
@@ -631,6 +674,66 @@ def choose_sail(
         # margin does not apply — there is nothing to compare it with.
         return best
     return best if best.factor > current.factor + change_margin else current
+
+
+@dataclass(frozen=True)
+class LegWalk:
+    """One leg walked step by step: how long it took, what the boat read at its end, and where the
+    series ran out under it (SCRUM-1103)."""
+
+    seconds: float
+    end: Conditions
+    short_at: datetime | None
+
+
+def _ground_speed_for(
+    reading: Conditions, leg_bearing: float, polar: PolarTable, factor: float
+) -> float:
+    """The speed made good on this heading with one reading: the polar, the sail and the drift."""
+    twa = abs(((leg_bearing - reading.wind_from_deg + 180.0) % 360.0) - 180.0)
+    boat_speed, _ = polar.speed(twa, reading.wind_knots)
+    along = reading.current_drift_knots * math.cos(
+        math.radians(reading.current_set_deg - leg_bearing)
+    )
+    return boat_speed * factor + along
+
+
+def _walk_series(
+    leg_nm: float,
+    series: ConditionsAt,
+    started_at: datetime,
+    step_seconds: float,
+    ground_speed: Callable[[Conditions], float],
+) -> LegWalk:
+    """Advance along a leg in steps, reading the series at the boat's own place and time each step.
+
+    A forecast is not one reading (SCRUM-1103): the boat's moment decides which hours hold it, and
+    the series interpolates between the two either side — speed linearly, direction the short way
+    round the compass — so a leg longer than a model hour is sailed on the wind that was there.
+    The space question is answered with the nearest cell the series has, which for a posted point
+    series is the one place it was fetched at.
+
+    `short_at` is the first moment the boat is past the series. Nothing is stood in as a zero
+    there: the series holds its nearest hour, and the leg says the forecast is short.
+    """
+    covered = 0.0
+    elapsed = 0.0
+    reading = series.at(started_at)
+    short_at: datetime | None = None
+    while covered < leg_nm:
+        speed = ground_speed(reading)
+        if not math.isfinite(speed) or speed <= 0:
+            raise ValueError(
+                f"the leg cannot be made good: {speed:.2f} kn over the ground where the boat is"
+            )
+        advance = min(speed * step_seconds / 3600.0, leg_nm - covered)
+        covered += advance
+        elapsed += advance / speed * 3600.0
+        moment = started_at + timedelta(seconds=elapsed)
+        reading = series.at(moment)
+        if short_at is None and not series.covers(moment):
+            short_at = moment
+    return LegWalk(seconds=elapsed, end=reading, short_at=short_at)
 
 
 def _walk_seconds(leg_nm: float, ground_speed_knots: float, step_seconds: float) -> float:

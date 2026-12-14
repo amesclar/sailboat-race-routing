@@ -2769,6 +2769,28 @@ the eyes settle that the chart draws what the file says.
 The eyes settle the pick's place and the note's wording; the names, the adding and the note are
 covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
+## SCRUM-1103 — the wind is read along the leg, at the boat's place and time
+
+**Start:** the run page on 5173, **Plan Setup** open, a course whose longest leg is longer than two
+model hours, with the recorded weekend's conditions loaded.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **A plan inside the recording reads quietly.** Plan the long leg at 7 November 10:00: the schedule
+   shows a wind and a speed, and the leg's note says nothing about a short forecast.
+2. **The leg carries both ends.** In the plan response (the browser's Network panel) the leg has
+   `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its
+   arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the
+   two posted hours either side of the arrival time.
+3. **The boat runs past the forecast.** Plan the same leg at 8 November 22:00: the leg's note says
+   the boat runs past the posted series, that the forecast is short there, and that the last hour is
+   held rather than extrapolated.
+4. **Nothing reads as a dead calm.** On that plan every leg still shows a speed above zero, and no
+   wind reads 0 kn because the series ended.
+
+The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is the
+wording of the short-forecast note and that a plan on the recording stays quiet.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
