@@ -87,6 +87,17 @@ class LegSailChangeOut(BaseModel):
     longitude: float
 
 
+class PlanGapOut(BaseModel):
+    """A leg the water will not let the boat sail, and why (SCRUM-1105)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    reason: str
+
+
 class PlanLegOut(BaseModel):
     """One leg of a schedule, from the numbers it was sailed on to when it arrives."""
 
@@ -114,6 +125,9 @@ class PlanLegOut(BaseModel):
     # The line the router solved for this leg (SCRUM-921). Empty when the plan walked the marks, so
     # a reader can tell a routed leg from a chord without asking how the plan was made.
     points: list[SavedTrackPointOut] = []
+    # `planned`, `gap` or `provisional` (SCRUM-1105). A gap is a hole the crew must move a mark to
+    # close; the legs after it are estimated.
+    state: str = "planned"
     # The wind at the leg's arrival (SCRUM-1103). A leg longer than a model hour reads a different
     # wind at each end; a plan saved before that change, or a routed leg, carries none.
     end_wind_from_deg: float | None = None
@@ -134,6 +148,8 @@ class PlanOut(BaseModel):
     duration_seconds: float
     arrived_at: datetime
     warnings: list[str]
+    # The gaps the plan carries, in order (SCRUM-1105). Empty is a plan that can be sailed as drawn.
+    gaps: list[PlanGapOut] = []
 
 
 class SavedPlanIn(BaseModel):

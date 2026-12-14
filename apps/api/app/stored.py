@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from app.evaluate import LegSailChange, Plan, PlannedLeg, TrackPoint
+from app.evaluate import Gap, LegSailChange, Plan, PlannedLeg, TrackPoint
 from app.models import SavedPlan
 from app.pdf import PlanSource
 from app.schemas import PlanLegOut
@@ -40,6 +40,17 @@ def plan_document(plan: Plan) -> dict[str, Any]:
         "duration_seconds": plan.duration_seconds,
         "arrived_at": plan.arrived_at.isoformat(),
         "warnings": list(plan.warnings),
+        # A saved plan keeps its gaps (SCRUM-1105), so a sheet rendered later still says where
+        # the water stopped the boat.
+        "gaps": [
+            {
+                "index": gap.index,
+                "from_waypoint": gap.from_waypoint,
+                "to_waypoint": gap.to_waypoint,
+                "reason": gap.reason,
+            }
+            for gap in plan.gaps
+        ],
     }
 
 
@@ -52,6 +63,16 @@ def plan_from_document(document: dict[str, Any]) -> Plan:
         duration_seconds=float(document["duration_seconds"]),
         arrived_at=datetime.fromisoformat(document["arrived_at"]),
         warnings=tuple(str(warning) for warning in document["warnings"]),
+        # A plan saved before SCRUM-1105 holds no gaps, and reads back as one that can be sailed.
+        gaps=tuple(
+            Gap(
+                index=int(gap["index"]),
+                from_waypoint=str(gap["from_waypoint"]),
+                to_waypoint=str(gap["to_waypoint"]),
+                reason=str(gap["reason"]),
+            )
+            for gap in document.get("gaps", ())
+        ),
     )
 
 
@@ -77,6 +98,8 @@ def _leg_from(leg: dict[str, Any]) -> PlannedLeg:
         started_at=datetime.fromisoformat(leg["started_at"]),
         arrived_at=datetime.fromisoformat(leg["arrived_at"]),
         warnings=tuple(str(warning) for warning in leg.get("warnings", ())),
+        # A plan saved before SCRUM-1105 holds only planned legs.
+        state=str(leg.get("state", "planned")),
         # A saved plan from before SCRUM-1103 holds one reading per leg, so its end figures are
         # absent rather than copied from the start.
         end_wind_from_deg=(

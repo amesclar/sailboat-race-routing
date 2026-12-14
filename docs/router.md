@@ -258,3 +258,9 @@ over a whole leg is a fact about the wind rather than an assumption the plan mad
 Not verified: no route has been compared with a sailed track — that replay is SCRUM-607 — and the
 tests exercise a flat polar and synthetic current bands rather than the class polar over a real
 course. The route is the fastest path found on a coarse grid, and it says so.
+
+**A gap is a state, not the end of the plan** (SCRUM-1105, ADR 0005 use case 4). When the water will
+not let the boat make a step — land, or water shallower than draft times three, or a current that
+beats the boat — the schedule records a gap on that leg and carries on. The legs after it are
+provisional: their times are a guess, the plan says so in the owner's words, and every export
+refuses while the hole is open. The crew closes it by moving a mark, not by editing the numbers.

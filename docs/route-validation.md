@@ -98,3 +98,20 @@ check keeps them (SCRUM-885).
 The canvas is not instantiated under vitest, so whether a marker lands on the water, the line reads
 red over a blocked leg and the flight arrives are browser facts: see the SCRUM-659 section of
 [manual-checks.md](manual-checks.md).
+
+## The plan's three states (SCRUM-1105)
+
+The route check reports what it found; the plan reports what it can sail. ADR 0005, use case 4, joins
+the two: a frozen schedule has three states, and the check's own words name them.
+
+- **Planned** — the boat can sail the leg with the wind, current and tide the plan read there.
+- **Gap** — land, or water shallower than the boat's draft times three, stops the step. The plan
+  keeps the course, names the leg as a gap with the reason, and the marks either side are the ones
+  the crew moves.
+- **Provisional** — every leg after a gap. Its time is a guess, and the plan says so in the owner's
+  words: `These legs are estimated. Please update the segment marked "Gap" and replan.`
+
+A gap does not stop the plan: the schedule comes back marked incomplete, because a hole with a name
+is more use than a refusal. Every export refuses while a gap is open and names it, so no file is
+written and no chartplotter is given a track with a hole in it. The plan page and the printed plan
+still show the gap, because they are for reading, not for sailing.

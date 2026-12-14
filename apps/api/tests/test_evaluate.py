@@ -9,6 +9,7 @@ import pytest
 
 from app.evaluate import (
     DEFAULT_RULES,
+    GAP_SENTENCE,
     Conditions,
     SailRule,
     _minutes,
@@ -304,10 +305,34 @@ def test_a_leg_with_no_covering_rule_is_refused_by_name() -> None:
         evaluate(NORTH_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
 
 
-def test_a_leg_that_cannot_be_made_good_is_refused() -> None:
-    """Nine knots of current against an eight-knot boat does not produce a negative arrival."""
-    with pytest.raises(ValueError, match="leg 1 .* cannot be made good"):
-        evaluate(NORTH_COURSE, POLAR, _conditions(set_to=180.0, drift=9.0), starts_at=START)
+def test_a_leg_that_cannot_be_made_good_is_a_gap_and_the_plan_goes_on() -> None:
+    """Nine knots of current against an eight-knot boat is a hole, not a refusal (SCRUM-1105)."""
+    course = (
+        ("Start", 48.0, -122.0),
+        ("North mark", 48.1, -122.0),
+        ("East finish", 48.1, -121.9),
+    )
+    plan = evaluate(course, POLAR, _conditions(set_to=180.0, drift=9.0), starts_at=START)
+
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert plan.gaps[0].from_waypoint == "WP01"
+    assert plan.gaps[0].to_waypoint == "WP02"
+    assert "through the water against" in plan.gaps[0].reason
+    # The hole itself is named as one, and the clock does not move across it.
+    assert plan.legs[0].state == "gap"
+    assert plan.legs[0].arrived_at == plan.legs[0].started_at
+    assert any("is a gap" in warning for warning in plan.legs[0].warnings)
+    # The leg after it can be sailed, so it is a guess, and says so in the owner's words.
+    assert plan.legs[1].state == "provisional"
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_a_plan_with_no_gap_says_nothing_about_estimates() -> None:
+    """A course the water lets the boat sail carries no gap and no estimate sentence."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(set_to=180.0, drift=0.5), starts_at=START)
+    assert plan.gaps == ()
+    assert all(leg.state == "planned" for leg in plan.legs)
+    assert GAP_SENTENCE not in plan.warnings
 
 
 @pytest.mark.parametrize(
@@ -623,8 +648,8 @@ def test_the_boat_past_the_end_of_the_series_is_told_the_forecast_is_short() -> 
     assert leg.end_tws_knots == pytest.approx(10.0)
 
 
-def test_a_current_that_stops_the_boat_mid_leg_is_refused_naming_the_leg() -> None:
-    """A leg the boat cannot make good halfway along is refused where it happens, with the leg."""
+def test_a_current_that_stops_the_boat_mid_leg_makes_a_gap() -> None:
+    """A leg the boat cannot make good halfway along is a gap, named with its leg (SCRUM-1105)."""
     series = conditions_series(
         (
             WindSample(at=START, from_deg=90.0, knots=12.0),
@@ -635,8 +660,51 @@ def test_a_current_that_stops_the_boat_mid_leg_is_refused_naming_the_leg() -> No
             CurrentSample(at=START + timedelta(hours=3), set_deg=270.0, drift_knots=40.0),
         ),
     )
-    with pytest.raises(ValueError, match=r"leg 1: the leg cannot be made good"):
-        evaluate(LONG_COURSE, POLAR, series, starts_at=START)
+    plan = evaluate(LONG_COURSE, POLAR, series, starts_at=START)
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert "cannot be made good" in plan.gaps[0].reason
+    assert plan.legs[0].state == "gap"
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_an_export_refuses_a_plan_with_a_gap_and_names_it() -> None:
+    """A chartplotter cannot sail a hole, so no file is written while a gap is open (SCRUM-1105)."""
+    from fastapi import HTTPException
+
+    from app.evaluate import Gap, Plan
+    from app.plans_api import refuse_a_gap
+
+    plan = Plan(
+        course_kind="verified",
+        legs=(),
+        distance_nm=0.0,
+        duration_seconds=0.0,
+        arrived_at=START,
+        warnings=(GAP_SENTENCE,),
+        gaps=(Gap(2, "WP02", "WP03", "the boat makes 2.00 kn through the water against 9.00 kn"),),
+    )
+    with pytest.raises(HTTPException) as raised:
+        refuse_a_gap(plan)
+    assert raised.value.status_code == 409
+    assert "WP02 -> WP03" in str(raised.value.detail)
+    assert "No file is written" in str(raised.value.detail)
+    assert GAP_SENTENCE in str(raised.value.detail)
+
+
+def test_an_export_of_a_sailable_plan_is_not_refused() -> None:
+    """A plan with no gap leaves the exports alone."""
+    from app.evaluate import Plan
+    from app.plans_api import refuse_a_gap
+
+    plan = Plan(
+        course_kind="verified",
+        legs=(),
+        distance_nm=0.0,
+        duration_seconds=0.0,
+        arrived_at=START,
+        warnings=(),
+    )
+    refuse_a_gap(plan)
 
 
 def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:

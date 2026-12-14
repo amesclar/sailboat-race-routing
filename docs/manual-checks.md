@@ -2871,3 +2871,27 @@ ticket is left out. The tester runs `./dev regression <ticket>`, reads the comme
 closes the ticket. The agent never closes it.
 
 Checked 2026-12-08 against `develop` at `16de769`.
+
+## SCRUM-1105 — a gap and the legs after it
+
+**Start:** the run page on 5173, a four-mark course on San Juan water, a boat with a polar, and the
+recorded weekend loaded so the plan reads a current at every mark.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **A blocked leg is a gap, not a refusal.** Plan the first leg with a current that sets against it,
+   hard enough to beat the boat's speed: the schedule still comes back, leg 1 reads **Gap**, and the
+   warnings say why the boat cannot make the step.
+2. **The plan goes on.** Every leg after the gap reads **Estimated**, and the card says `These legs
+   are estimated. Please update the segment marked "Gap" and replan.`
+3. **A plan with no gap says nothing.** Plan the same course with a slack current: no gap line, no
+   estimate sentence, and every leg reads planned.
+4. **No file leaves.** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**: each
+   is refused with a sentence that names the gap and says no file is written. Nothing downloads.
+5. **A saved plan keeps its gap.** Save the plan, open it again: its legs still read **Gap** and
+   **Estimated**, and its three downloads are still refused.
+
+The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does
+not draw the three states yet: the line and its labels are a later change, so this section covers the
+schedule, the sentence and the refusals.

@@ -310,6 +310,11 @@ export type PlannedLeg = {
   end_wind_from_deg?: number | null;
   end_tws_knots?: number | null;
   /**
+   * `planned`, `gap` or `provisional` (SCRUM-1105). A gap is a leg the water will not let the
+   * boat sail; the legs after it are estimated. Absent on a plan saved before it.
+   */
+  state?: "planned" | "gap" | "provisional";
+  /**
    * Sail changes the leg makes after it starts (SCRUM-1104), each with its point on the chord and
    * its moment counted from the leg's start. Empty when one sail lasts to the mark.
    */
@@ -323,6 +328,14 @@ export type PlannedLeg = {
   points?: SavedTrackPoint[];
 };
 
+/** A leg the water will not let the boat sail, and why (SCRUM-1105). */
+export type PlanGap = {
+  index: number;
+  from_waypoint: string;
+  to_waypoint: string;
+  reason: string;
+};
+
 export type Plan = {
   course_kind: string;
   legs: PlannedLeg[];
@@ -330,6 +343,8 @@ export type Plan = {
   duration_seconds: number;
   arrived_at: string;
   warnings: string[];
+  /** The gaps the plan carries, in order; absent on a plan saved before SCRUM-1105. */
+  gaps?: PlanGap[];
 };
 
 /** A saved plan's row in its leg's list: enough to choose one, not the schedule (SCRUM-839). */
