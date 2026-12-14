@@ -332,6 +332,11 @@ class _Land:
 
     source = "a test land grid"
 
+    @property
+    def retrieved_at(self) -> datetime:
+        """The day this invented grid was taken, so it answers the protocol the check reads."""
+        return START
+
     def is_land(self, latitude: float, longitude: float) -> bool:
         return 48.04 < latitude < 48.06
 

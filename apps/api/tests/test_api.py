@@ -140,12 +140,14 @@ def _course(client: TestClient, leg_id: int, kind: str = "verified") -> dict[str
         json={
             "kind": kind,
             "source_quote": "Leave Peapod Rocks to starboard",
+            # Water, not the island the first draft named: the plan now reads the land grid, and
+            # a course drawn over San Juan Island is a gap (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {
                     "name": "Peapod Rocks",
-                    "latitude": 48.6,
-                    "longitude": -122.8,
+                    "latitude": 48.35,
+                    "longitude": -123.0,
                     "rounding": "starboard",
                     "position": 1,
                 },
@@ -1105,8 +1107,9 @@ def test_a_flagged_leg_is_visible_in_both_files(client: TestClient) -> None:
             "kind": "verified",
             "source_quote": "Leave the bank to port",
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
-                {"name": "East mark", "latitude": 48.5, "longitude": -122.6, "position": 1},
+                # Water, not the island the first draft named (SCRUM-1107).
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "East mark", "latitude": 48.3, "longitude": -123.01, "position": 1},
             ],
         },
     ).json()
@@ -1336,9 +1339,10 @@ def test_the_printed_plan_shows_a_flagged_leg(client: TestClient) -> None:
         f"/v1/legs/{leg['id']}/courses",
         json={
             "kind": "verified",
+            # Water, not the island the first draft named (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
-                {"name": "East mark", "latitude": 48.5, "longitude": -122.6, "position": 1},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "East mark", "latitude": 48.3, "longitude": -123.01, "position": 1},
             ],
         },
     ).json()
@@ -1378,8 +1382,10 @@ def test_the_gpx_refuses_a_course_past_the_documented_limit(client: TestClient) 
     marks = [
         {
             "name": f"Mark {index}",
-            "latitude": 48.5 + index * 0.01,
-            "longitude": -122.9,
+            # A short step along the water corridor, so the walk reads water under every leg
+            # and the test is about the plotter's limit, not about land (SCRUM-1107).
+            "latitude": 48.3 + index * 0.0002,
+            "longitude": -123.05 + index * 0.0002,
             "position": index,
         }
         for index in range(MAX_GPX_WAYPOINTS + 1)
@@ -1661,10 +1667,11 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
         f"/v1/legs/{leg['id']}/courses",
         json={
             "kind": "verified",
+            # Water, not the island the first draft named (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
-                {"name": "Peapod Rocks", "latitude": 48.6, "longitude": -122.8, "position": 1},
-                {"name": "Finish", "latitude": 48.55, "longitude": -122.7, "position": 2},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "Peapod Rocks", "latitude": 48.35, "longitude": -123.0, "position": 1},
+                {"name": "Finish", "latitude": 48.33, "longitude": -122.97, "position": 2},
             ],
         },
     ).json()
@@ -1676,13 +1683,15 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
         "resolution_km": 3.0,
     }
     body["conditions_series"] = {
+        # An hour apart, so a half-hour leg still lands past the first sample: the point is that
+        # each leg reads its own moment (SCRUM-1103, SCRUM-1107).
         "wind": [
             {"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 8.0},
-            {"at": "2026-11-07T22:00:00Z", "from_deg": 90.0, "knots": 20.0},
+            {"at": "2026-11-07T17:00:00Z", "from_deg": 90.0, "knots": 20.0},
         ],
         "current": [
             {"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.2},
-            {"at": "2026-11-07T22:00:00Z", "set_deg": 90.0, "drift_knots": 0.8},
+            {"at": "2026-11-07T17:00:00Z", "set_deg": 90.0, "drift_knots": 0.8},
         ],
     }
 
