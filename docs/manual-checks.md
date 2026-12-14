@@ -1065,7 +1065,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 
 ## SCRUM-1017 — the P or S sits on the side it names
 
-**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size.
+**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size. These steps read the marks, not a plan: leave **Route the legs** as it is. This course is refused at one mark by design, because a straight chord past a headland crosses land.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -2669,35 +2669,41 @@ is something the tests decide: `apps/api/tests/test_routing.py` holds the step a
 
 ## SCRUM-1011 — the sail list a boat offers
 
-**Start:** the run page on 5173, **Plan Setup** open, with a boat card that offers **Add boat** and a course on the chart.
+**Start:** the run page on 5173, **Plan Setup** open, with the words **Add boat**, **Edit boat** and **Delete boat** at the right of the **Boat and polar** heading, and a course on the chart.
 
-**Data:** `polar-sample.csv`: `./dev data load polar-sample`.
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 >>> SCRUM-1030 — the sail names the plan can choose
 
-1. **The field suggests the table's names.** Press **Add boat** and put the cursor in **Sail
-   inventory**: the browser offers `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
-   `Spinnaker medium` and `Spinnaker heavy`.
-2. **A name the table lacks says so.** Type `Mainsail, J1`: one note appears under the field. It
-   names `J1`, says the plan cannot choose it, lists the sails it can choose, and ends by saying the
-   name is kept as typed.
-3. **One press fixes it.** Press **Use Genoa 1 for J1**: the field reads `Mainsail, Genoa 1`, and
-   the note goes.
-4. **A name that is not close is still kept.** Type `Code zero`: the note names it and offers no
-   button, and **Save the boat** keeps it in the inventory.
-5. **Nothing was renamed on its own.** Save a boat with `J1` still typed: the boat's row and its
-   next edit show `J1`, not a sail the crew did not choose.
-6. **The plan still runs.** Plan a leg with the saved boat: no leg is refused, and the leg that
-   cannot fly `J1` says which sail it flies instead.
+1. **The field sits at the foot of the form.** Press **Add boat** and scroll to the bottom of the
+   form: **Sail inventory** is a two-row box under the measurements, and `Comma separated list` sits
+   under it.
+2. **The page lists the names the plan can choose.** Under the box, the pick **The sails the plan
+   can choose** holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and
+   `Spinnaker heavy`, and the line beside **Add the sail** reads `Adds it to the list above.`
+3. **A name the table lacks says so.** Type `Mainsail, J1`: one note appears under the pick. It opens
+   `The plan cannot choose J1: the table it reads holds no sail by that name.`, lists the eight names
+   it can choose, and ends `A name is kept as it is typed.`
+4. **One press fixes it.** The note carries **Use Genoa 1 for J1**. Press it: the box reads
+   `Mainsail, Genoa 1` and the note goes.
+5. **A name that is not close is still kept.** Type `Code zero`: the note names it, offers no
+   **Use … for …** press, and **Save the boat** keeps it in the inventory.
+6. **Nothing was renamed on its own.** Save a boat with `J1` still typed: the boat's row and its next
+   edit show `J1`, not a sail the crew did not choose.
+7. **The plan still runs.** Click the stored course row once, set the start date and time in **Start**,
+   then read the foot of the panel: the three ticks read `✓ Course chosen · 6 marks`, `✓ Boat and
+   polar` and `✓ Start time`, and **Plan the route** sits at their right, beside **Cancel**. Press it:
+   no leg is refused, and the leg that cannot fly `J1` says which sail it flies instead. While a tick
+   is `○`, no button is shown and the line under the ticks names the piece that is missing.
 
 >>> SCRUM-966 — a stored boat, edited and removed
 
-7. **The edit keeps the list.** Press **Edit boat** on the saved boat: the form opens with its sail
+8. **The edit keeps the list.** Press **Edit boat** on the saved boat: the form opens with its sail
    inventory as the crew typed it, and **Save the changes** writes it back with no note under the
    field.
 
-The eyes settle the note's wording and where it sits; the names, the folding and the suggestion are
-covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
+The eyes settle the note's wording and where the pick sits; the names, the folding and the suggestion
+are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
 
 ## SCRUM-1085 — the offshore chords stay in water
@@ -2767,13 +2773,15 @@ the eyes settle that the chart draws what the file says.
 
 ## SCRUM-1097 — the sail field lists the names the plan can choose
 
-**Start:** the run page on 5173, **Plan Setup** open, with a boat card that offers **Add boat** and a course on the chart.
+**Start:** the run page on 5173, **Plan Setup** open, with **Add boat**, **Edit boat** and **Delete
+boat** at the right of the **Boat and polar** heading, and a course on the chart.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
-1. **The names are on the page.** Press **Add boat**: under **Sail inventory** the pick **The sails
-   the plan can choose** holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
-   `Spinnaker medium` and `Spinnaker heavy`. The browser's own suggestion list is not needed.
+1. **The names are on the page.** Press **Add boat** and scroll to the foot of the form: under
+   **Sail inventory**, the pick **The sails the plan can choose** holds `Mainsail`, `Genoa 1` to
+   `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and `Spinnaker heavy`. The browser's own
+   suggestion list is not needed.
 2. **Every name stays in the list.** Type `J1` in the field and open the pick: all eight names are
    there, and the typed text hides none of them.
 3. **One press adds the name.** Choose `Genoa 1` and press **Add the sail**: the field reads
@@ -2790,20 +2798,23 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 ## SCRUM-1103 — the wind is read along the leg, at the boat's place and time
 
-**Start:** the run page on 5173, **Plan Setup** open, a course whose longest leg is longer than two
-model hours, with the recorded weekend's conditions loaded.
+**Start:** the run page on 5173, **Plan Setup** open, the six-mark San Juan course on the chart, and
+the recorded weekend's conditions loaded. The last leg, `WP05 → WP06` (Iceberg Point to Finish -
+Mosquito Pass), is 14.5 nm, so the boat is under way longer than two model hours.
 
-**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+**Data:** `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
-1. **A plan inside the recording reads quietly.** Plan the long leg at 7 November 10:00: the schedule
-   shows a wind and a speed, and the leg's note says nothing about a short forecast.
-2. **The leg carries both ends.** In the plan response (the browser's Network panel) the leg has
-   `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its
-   arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the
-   two posted hours either side of the arrival time.
-3. **The boat runs past the forecast.** Plan the same leg at 8 November 22:00: the leg's note says
-   the boat runs past the posted series, that the forecast is short there, and that the last hour is
-   held rather than extrapolated.
+1. **A plan inside the recording reads quietly.** Set the start to 7 November 2026, 10:00, and press
+   **Plan the route**: the schedule opens in the drawer, and the row `WP05 → WP06` shows a wind and
+   a speed, with no note under it about a short forecast.
+2. **The leg carries both ends.** In the plan response (the Network panel, the `POST
+   /v1/legs/<id>/plans` call) the last leg has `tws_knots` and `wind_from_deg` for its start, and
+   `end_tws_knots` and `end_wind_from_deg` for its arrival. On a leg of more than two hours the two
+   ends differ, and the arrival reading matches the two posted hours either side of the arrival.
+3. **The boat runs past the forecast.** Plan the same course with the start at 8 November 2026,
+   22:00: the schedule still comes back, and the note under `WP05 → WP06` reads `leg 5 (Iceberg Point
+   -> Finish - Mosquito Pass): the boat runs past the posted series at <HH:MM> UTC, so the forecast is
+   short there; the last hour is held rather than extrapolated`.
 4. **Nothing reads as a dead calm.** On that plan every leg still shows a speed above zero, and no
    wind reads 0 kn because the series ended.
 
@@ -2812,26 +2823,28 @@ wording of the short-forecast note and that a plan on the recording stays quiet.
 
 ## SCRUM-1104 — the sail is chosen along the leg, and a change is named
 
-**Start:** the run page on 5173, **Plan Setup** open, a course whose legs are long, with the recorded
-weekend's conditions loaded.
+**Start:** the run page on 5173, **Plan Setup** open, the six-mark San Juan course on the chart, and
+the recorded weekend's conditions loaded. Its legs run from 2.6 nm to 14.5 nm, so a leg can outlast
+one model hour.
 
-**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+**Data:** `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
-1. **A change inside a leg is in the plan.** Plan at 7 November 09:00 and read the plan's warnings:
-   where the wind turns on a leg, one sentence says the leg **changes to** a sail, **at** a number of
-   nm, **after the leg starts** by a number of minutes. The leg's own row still shows the sail it
-   started with.
+1. **A change inside a leg is in the plan.** Set the start to 7 November 2026, 09:00, and press
+   **Plan the route**: where the wind turns on a leg, the note under that leg's row reads `leg n
+   (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The
+   leg's own **Sail** cell still shows the sail it started with.
 2. **The point is on the leg.** In the plan response the leg carries `sail_changes`, and each entry's
    latitude and longitude sit between that leg's two marks.
-3. **The chart marks it.** Tick **Sail changes** (if the chart offers it): a chip sits at that point
-   with the sail and the minute, between the two marks rather than on one.
+3. **The chart marks it.** Tick **Sail changes** in the legend at the chart's upper left: a chip sits
+   at that point with the sail and the distance, between the two marks rather than on one.
 4. **The print lists it.** Print the plan: the **Sail changes** table has the row with the leg's mark
    and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
 5. **A quiet leg says nothing.** A leg whose wind holds one sail to the mark carries no entry and no
    sentence, and the sheet's table lists only the changes that happened.
-6. **A refused change is named.** Plan the same course with a change margin of 5%: a sail that is
-   only a little faster inside the leg is not flown, and the leg says it **keeps** the sail and that
-   the other was inside the change margin.
+6. **A refused change is named.** Set **Sail-change margin, %** on the Boat and polar card to `5`
+   and press **Plan the route** again: a sail that is only a little faster inside the leg is not
+   flown, and the note reads `leg n (<from mark> -> <to mark>): keeps <sail> at <x.x> nm, where
+   <sail> was <p>% faster, inside the 5% change margin`.
 
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`; the eyes settle the chip's place
 between the marks and the wording of the printed row.
