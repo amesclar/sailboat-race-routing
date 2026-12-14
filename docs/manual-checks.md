@@ -537,6 +537,31 @@ shows failing; a machine with no connection can still draw the course with the c
    Friday Harbor and MLLW. An alert with no rows means there is nothing to compare yet: record its
    sentence, press **Try again**, and run this step only when the rows are back.
 
+## SCRUM-1106 — the model and its data date on the plan
+
+**Start:** the run page on 5173 with a confirmed course on the chart, the start set to 7 November 2026, 10:00, and a plan on screen that shows its conditions line.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+1. **The model is named.** Read the plan's conditions line: it names the model that answered, its
+   mode, its resolution and the time the copy was read. The model is the same one the
+   `/v1/conditions` response for those hours names.
+2. **The data date.** The same line carries one of two sentences: `Its data date is …` with the
+   model's own run or data time, or `The model gives no data date.` With the recorded weekend and
+   HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one
+   you see.
+3. **Not the time we asked.** The time after `retrieved` is when the copy was read. If step 2 named a
+   data date, it is a different time from that one, or it is the run the source published.
+4. **The print agrees.** Print the plan and find `Source of the conditions:`: it carries the same
+   sentence as the plan, beside the source, the mode and the resolution. No line on the sheet calls
+   the retrieval time a data date.
+5. **The conditions box agrees.** In **Tide and waves**, the line under the title names the same
+   model and then either `Data date …` or `The model gives no data date.`
+
+The eyes settle the place of the sentence in the conditions line; the words are covered by
+`apps/api/tests/test_api.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/conditions.test.ts` and
+`apps/web/src/RunPage.test.tsx`.
+
 ## SCRUM-892 — the planning modal's one column
 
 **Start:** the run page on 5173 with the chart on screen and **Plan Setup** open; none of this needs a plan.

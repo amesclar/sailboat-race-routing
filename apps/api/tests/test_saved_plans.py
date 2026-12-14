@@ -301,6 +301,7 @@ PINNED_INPUTS: dict[str, Any] = {
         "detail": "an archived model forecast",
         "resolution_km": 3,
         "retrieved_at": "2026-12-05T21:30:00+00:00",
+        "model_run_at": "2026-12-05T18:00:00+00:00",
     },
     "change_margin": 0.02,
     "time_zone": "America/Los_Angeles",
@@ -373,6 +374,8 @@ def test_a_sheet_prints_the_provenance_the_plan_was_saved_with() -> None:
     assert source.conditions_mode == "archived"
     assert source.conditions_resolution_km == 3
     assert source.conditions_retrieved_at == datetime(2026, 12, 5, 21, 30, tzinfo=UTC)
+    # The data date is the model's, kept as it was saved (SCRUM-1106).
+    assert source.conditions_model_run_at == datetime(2026, 12, 5, 18, 0, tzinfo=UTC)
     assert source.rounding == (None, "starboard")
     assert source.conditions_per_leg is True
     assert source.generated_at == MOMENT
@@ -387,6 +390,7 @@ def test_a_sheet_of_a_hand_entered_plan_says_so() -> None:
     assert typed.conditions_mode is None
     assert typed.conditions_detail is None
     assert typed.conditions_retrieved_at is None
+    assert typed.conditions_model_run_at is None
     assert typed.conditions_resolution_km is None
     assert typed.conditions_per_leg is False
 

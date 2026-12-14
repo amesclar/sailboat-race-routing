@@ -120,9 +120,16 @@ def conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) ->
     resolution = f", {source.resolution_km:g} km" if source.resolution_km else ""
     detail = f" {source.detail}" if source.detail else ""
     sampling = " Each leg is sampled from the series at its own start time." if per_leg else ""
+    # The data date is the model's own run or data time, not when we asked (SCRUM-1106). When the
+    # source publishes neither, the plan says so instead of passing the retrieval time off as one.
+    data_date = (
+        f" Its data date is {format_time(source.model_run_at)}."
+        if source.model_run_at is not None
+        else " The model gives no data date."
+    )
     return (
         f"conditions: {source.source} ({source.mode}{resolution}), retrieved "
-        f"{format_time(source.retrieved_at)}.{detail}{sampling}"
+        f"{format_time(source.retrieved_at)}.{data_date}{detail}{sampling}"
     )
 
 

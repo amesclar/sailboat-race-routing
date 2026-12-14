@@ -1141,6 +1141,37 @@ it("names the recorded fixtures and their reading time (SCRUM-1018)", async () =
   expect(source).toHaveTextContent(/read \d\d:\d\d/);
 });
 
+it("names the model's data date on the plan's conditions (SCRUM-1106)", async () => {
+  const dated = {
+    ...CONDITIONS,
+    wind: { ...CONDITIONS.wind, model_run_at: "2026-12-05T18:00:00Z" },
+  };
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: dated } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  await drawSampleCourse();
+
+  const panel = await screen.findByTestId("tide-waves");
+  expect(within(panel).getByTestId("conditions-source")).toHaveTextContent(/^.*Data date/);
+  expect(within(panel).getByTestId("conditions-source")).not.toHaveTextContent(/no data date/);
+});
+
+it("says the model gives no data date when it publishes none (SCRUM-1106)", async () => {
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  await drawSampleCourse();
+
+  const panel = await screen.findByTestId("tide-waves");
+  expect(within(panel).getByTestId("conditions-source")).toHaveTextContent(
+    /The model gives no data date/,
+  );
+});
+
 it("says when the conditions panel appears, before a course exists (SCRUM-1018)", async () => {
   // No event yet, so there is no leg and no course: the state a crew meets on a fresh store.
   mockApi((method, url) =>

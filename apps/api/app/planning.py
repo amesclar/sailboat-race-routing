@@ -251,6 +251,9 @@ def sampled_conditions(
         source=provenance.source,
         mode=provenance.mode,
         retrieved_at=provenance.retrieved_at,
+        # The series' own data date travels with the plan (SCRUM-1106); a source that publishes
+        # none leaves it unset, and the plan's note says so.
+        model_run_at=provenance.model_run_at,
         resolution_km=provenance.resolution_km,
         detail=f"{provenance.detail}; current from {', '.join(report.current.stations)}",
         model=payload.model,

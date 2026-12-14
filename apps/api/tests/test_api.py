@@ -1487,14 +1487,43 @@ def test_a_plan_carries_the_provenance_of_fetched_conditions_to_its_sheet(
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert any(warning.startswith("conditions: NOAA HRRR") for warning in plan["warnings"])
+    # No run time was posted, so the plan says the model gives none (SCRUM-1106).
+    assert any("The model gives no data date." in warning for warning in plan["warnings"])
 
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
     assert "Source of the conditions: NOAA HRRR" in text
     assert "archived" in text
     assert "model resolution 3 km" in text
     assert "retrieved 2026-12-05T21:30:00Z" in text
+    assert "gives no data date" in text
     assert "entered by hand" not in text
     assert "Conditions: NOAA HRRR" in text
+
+
+def test_a_plan_names_the_models_data_date_when_the_source_gives_one(
+    weather_client: TestClient,
+) -> None:
+    """The data date is the model's run, carried from the posted source to the plan (SCRUM-1106)."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_source"] = {
+        "source": "NOAA HRRR (3 km) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+        "model_run_at": "2026-12-05T18:00:00Z",
+        "resolution_km": 3.0,
+    }
+
+    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert any("data date is 2026-12-05T18:00:00Z" in warning for warning in plan["warnings"])
+    assert not any("gives no data date" in warning for warning in plan["warnings"])
+
+    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "data date 2026-12-05T18:00:00Z" in text
+    assert "gives no data date" not in text
 
 
 def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(

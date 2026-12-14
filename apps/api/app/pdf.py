@@ -87,6 +87,9 @@ class PlanSource:
     conditions_mode: str | None = None
     conditions_detail: str | None = None
     conditions_retrieved_at: datetime | None = None
+    # The model's own run or data time, when the source published one (SCRUM-1106). Left out, the
+    # sheet says the model gives no data date rather than printing the retrieval time as one.
+    conditions_model_run_at: datetime | None = None
     conditions_resolution_km: float | None = None
     # True when the plan sampled the series at each leg instead of holding one reading at the gun.
     conditions_per_leg: bool = False
@@ -463,9 +466,16 @@ def _conditions_note(source: PlanSource) -> str:
     return (
         f"<b>Source of the conditions: {_escape(source.conditions_source)} "
         f"({_escape(source.conditions_mode or 'unknown mode')}{resolution}), retrieved "
-        f"{format_time(source.conditions_retrieved_at)}.</b> "
+        f"{format_time(source.conditions_retrieved_at)}{_printed_data_date(source)}.</b> "
         f"{_escape(source.conditions_detail or '')} {sampling}"
     )
+
+
+def _printed_data_date(source: PlanSource) -> str:
+    """The model's data date on the sheet, or the clause that says there is none (SCRUM-1106)."""
+    if source.conditions_model_run_at is None:
+        return ", and the model gives no data date"
+    return f", data date {format_time(source.conditions_model_run_at)}"
 
 
 def _source_of_conditions(source: PlanSource) -> str:
@@ -475,7 +485,7 @@ def _source_of_conditions(source: PlanSource) -> str:
     sampling = ", sampled at each leg's start time" if source.conditions_per_leg else ""
     return (
         f"Conditions: {source.conditions_source} ({source.conditions_mode}), retrieved "
-        f"{format_time(source.conditions_retrieved_at)}{sampling}; "
+        f"{format_time(source.conditions_retrieved_at)}{_printed_data_date(source)}{sampling}; "
         f"{source.conditions_detail or 'no further detail given'}."
     )
 

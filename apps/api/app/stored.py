@@ -135,6 +135,12 @@ def sheet_source(inputs: dict[str, Any], *, generated_at: datetime) -> PlanSourc
             if source is None or source.get("retrieved_at") is None
             else datetime.fromisoformat(source["retrieved_at"])
         ),
+        # The data date is the model's, kept as posted; absent, the sheet says so (SCRUM-1106).
+        conditions_model_run_at=(
+            None
+            if source is None or source.get("model_run_at") is None
+            else datetime.fromisoformat(source["model_run_at"])
+        ),
         conditions_resolution_km=None if source is None else source.get("resolution_km"),
         conditions_per_leg=request.get("conditions_series") is not None,
     )
