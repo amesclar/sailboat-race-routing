@@ -56,6 +56,12 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | [route-planner-layout.md](route-planner-layout.md) | The route planning modal reviewed twice: the fourteen notes of the four screenshots on SCRUM-856 (SCRUM-881) and the six notes of the annotated wireframe read on 2026-12-09 (SCRUM-882), each with its answer and size — from the copy fixes and the removal of the SI/NOR pane and of the manual wind and current boxes to the boat row of three ways and the plan button in the readiness bar — the one-column layout those answers give, its [wireframe](route-planner-mockup.svg) and the commit that holds the earlier one, and what each change costs. Built in SCRUM-892, except note 9's removals (the wind and current boxes stay until SCRUM-891) and the class search of note 13, which is SCRUM-889. |
 | [adr/0003-two-repos-and-a-pinned-weather-package.md](adr/0003-two-repos-and-a-pinned-weather-package.md) | Where shared weather code lives: the package in wind-map, the planner consuming a tag pinned in `pyproject.toml`/`uv.lock`, each application keeping its own policy, and the alternatives weighed (monorepo, third repository, runtime call, copy-and-pin, shared store) with what would reopen each. |
 
+## Retrospectives
+
+| Page | What it records |
+| --- | --- |
+| [retro/2026-12-13.md](retro/2026-12-13.md) | The 0.2.4 round (SCRUM-1102): what the round covered and what went well, the three controls that carried assumptions nobody had written down with the shared lesson about them, the two corrections the check found (the sail is already chosen from the crossover table with a 2% penalty, and the plan already carries its source, mode, resolution and retrieval time), what changed with a pointer to the use cases, the weekly rhythm with one focus and no Jira sprints, why the record lives in git and not Confluence, and the open issues with their owner. |
+
 ## What the earlier documents settled
 
 The attached documents agree on the shape of the product and differ on the stack and the build
