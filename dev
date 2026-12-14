@@ -17,7 +17,7 @@
 #   ./dev deploy   build this commit and deploy it to the development Cloud Run service
 #   ./dev reset    pull develop and restart, and name the build the page serves
 #   ./dev version  the version in VERSION against the version the page serves
-#   ./dev down     stop the stack
+#   ./dev down     stop the stack; -v also removes the store, so the next up is a fresh one
 #
 # Only `./dev stack` needs a rebuild when the source changes; the others reload.
 set -eu
@@ -123,7 +123,7 @@ usage: ./dev <command>
 	deploy   build this commit and deploy it to the development Cloud Run service
 		reset    pull develop, restart the API and Vite, and name the build they serve
 	version  compare the version in VERSION with the one /health and the page serve
-down     stop everything this repository started
+down     stop everything this repository started; -v removes the store as well
 
 The quickest loop is the first two, in two terminals: no build, no container, reload on save.
 TEXT
@@ -424,8 +424,13 @@ case "${1:-}" in
 		# loaded `compose.yaml` alone did not know it, left the container running and holding 5173, and
 		# the next `./dev up` stopped at the port guard (SCRUM-900). Both file sets go, so the
 		# production-shaped stack goes with it.
-		$overlay down --remove-orphans
-		exec docker compose down --remove-orphans
+		#
+		# The rest of the line reaches compose (SCRUM-1111). `./dev down -v` is the fresh store every
+		# manual section starts from, and a down that kept the flag for itself left the volume behind:
+		# the round opened on the boats of earlier rounds and its first step failed on the count.
+		shift
+		$overlay down --remove-orphans "$@"
+		exec docker compose down --remove-orphans "$@"
 		;;
 	"" | -h | --help | help) usage ;;
 	*)
