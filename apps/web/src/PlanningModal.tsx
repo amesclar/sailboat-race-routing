@@ -106,7 +106,7 @@ export function PlanningModal({
         panels below grow.
       */}
       <section
-        className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,100%)] flex-col gap-4 rounded-xl border border-hairline bg-panel p-5"
+        className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,100%)] min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-panel p-3 sm:p-5"
         role="dialog"
         aria-modal="true"
         aria-label={title}

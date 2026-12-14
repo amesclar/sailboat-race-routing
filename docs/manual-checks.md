@@ -582,9 +582,10 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
-5. **The boat row.** The filter narrows the boat list as you type, and Enter picks the first match.
-   **Import a table** takes the focus to the polar import's file field. **Search by class** is
-   disabled, and its title says the planner ships no class table yet.
+5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
+   class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
+   focus to the polar import's file field. Narrow the window: the row wraps and the filter, **Import a
+   table** and **Find at ORC** stay in reach (SCRUM-1094).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
@@ -643,9 +644,10 @@ by `apps/web/src/RunPage.test.tsx` and `apps/web/src/validation.test.ts`.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
-5. **The boat row.** The filter narrows the boat list as you type, and Enter picks the first match.
-   **Import a table** takes the focus to the polar import's file field. **Search by class** is
-   disabled, and its title says the planner ships no class table yet.
+5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
+   class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
+   focus to the polar import's file field. Narrow the window: the row wraps and the filter, **Import a
+   table** and **Find at ORC** stay in reach (SCRUM-1094).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.

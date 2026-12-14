@@ -89,6 +89,24 @@ describe("BoatCard", () => {
     expect(select.value).toBe("2");
   });
 
+  it("finds a boat by its class as well as by its name (SCRUM-1094)", async () => {
+    const OLSON = { ...MARGARET, id: 3, name: "Windward", type: "Olson 25" };
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT, MARGARET, OLSON] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      if (url === "/api/v1/boats/3/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<BoatHarness />);
+
+    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
+    // "ol" is in the class, not in the boat's name: the round typed exactly this (round SCRUM-1050).
+    fireEvent.change(screen.getByTestId("boat-filter"), { target: { value: "ol" } });
+
+    expect([...select.options].map((option) => option.text)).toEqual(["Olson 25 - Windward"]);
+  });
+
   it("lists the saved boats with the class boat first and loads the chosen one", async () => {
     const { fetchMock } = mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
