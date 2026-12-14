@@ -2359,8 +2359,7 @@ are covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
-1. **No box.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, and no
-   polar badge or margin sentence above the table. ✅ / ❌
+1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. A course warning is one plain sentence (SCRUM-1096). ✅ / ❌
 2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
    or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌
 3. **Where the rest is read.** The polar's name and source stand on the polar card, and the
@@ -2894,6 +2893,20 @@ recorded weekend loaded so the plan reads a current at every mark.
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
 the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
 schedule, the sentence and the refusals.
+
+## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
+
+**Start:** the run page on 5173 with a plan on screen, and **Panels** open so the schedule is in the
+drawer.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **The schedule.** Read the area above the table: a course warning is one plain sentence, with no
+   tinted panel, no rounded box and no marker at its left. ✅ / ❌
+2. **The conditions.** In **Plan Setup**, the tide and waves card's notices read the same way: one
+   plain sentence each, with no box and no marker. ✅ / ❌
+
+Covered by `apps/web/src/Schedule.test.tsx`.
 
 ## SCRUM-1098 — the print warns when a mark is off the sheet
 

@@ -12,7 +12,11 @@ function Notices({ warnings, label }: { warnings: string[]; label: string }) {
     return null;
   }
   return (
-    <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] text-warn-ink" aria-label={label}>
+    <ul
+      // A notice is a sentence (SCRUM-1096): no tinted box and no marker, which read as red squares.
+      className="m-0 flex list-none flex-col gap-[0.2rem] p-0 text-[0.8rem] text-ink"
+      aria-label={label}
+    >
       {warnings.map((warning) => (
         <li key={warning} role="note">
           {warning}
