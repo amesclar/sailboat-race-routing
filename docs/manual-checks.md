@@ -2892,6 +2892,28 @@ recorded weekend loaded so the plan reads a current at every mark.
    **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
-the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does
-not draw the three states yet: the line and its labels are a later change, so this section covers the
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
 schedule, the sentence and the refusals.
+
+## SCRUM-1098 — the print warns when a mark is off the sheet
+
+**Start:** the run page on 5173, the saved plan open, Panels shown, and **Print the plan (map and
+tables)** in the drawer.
+
+**Data:** `san-juan-1025-plan`: `./dev data load san-juan-1025-plan`.
+
+1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. There is no
+   warning, and the picture is one page.
+2. **A mark off the sheet.** Zoom in until one mark leaves the chart, then print. The sheet says
+   `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
+3. **This view.** Print as the sheet stands: the picture is the chart on screen, one page, and the
+   marks table, the sail changes and the schedule read as before.
+4. **The course in parts.** Choose **Print the course in parts** and print again: the chart is cut
+   into parts at the chart's scale, one page each, and each part's caption reads `Part 1 of 2:` and
+   names its marks. A part shows the chart only where the picture had water: a mark the camera left
+   out stands on white.
+5. **The whole course, smaller.** Choose **Print the whole course, smaller** and print again: one
+   page holds all four marks, and the tables are the same as in step 3.
+
+The count, the three choices and the parts are read in `apps/web/src/printing.test.ts` and
+`apps/web/src/PlanPrint.test.tsx`. Where the marks land on the paper is the eye check above.

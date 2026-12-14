@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { type ComponentProps, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Plan, PolarSet } from "./api";
 import { clock, elapsed } from "./format";
-import type { ChartPicture } from "./printing";
+import type { ChartPicture, PrintChoice } from "./printing";
 import { markSymbol } from "./markSymbol";
 import { PlanPrint } from "./PlanPrint";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -111,6 +112,12 @@ const PICTURE: ChartPicture = {
   sails: [{ x: 0.5, y: 0.4, sail: "Genoa 2", waypoint: "WP02" }],
 };
 
+/** The print view with the choice its page keeps, as the app keeps it (SCRUM-1098). */
+function PrintSheet(props: Omit<ComponentProps<typeof PlanPrint>, "choice" | "onChoice">) {
+  const [choice, setChoice] = useState<PrintChoice>("view");
+  return <PlanPrint {...props} choice={choice} onChoice={setChoice} />;
+}
+
 function show({
   picture = PICTURE,
   chart = "paper_chart" as const,
@@ -127,7 +134,7 @@ function show({
   onPictureReady?: () => void;
 } = {}) {
   return render(
-    <PlanPrint
+    <PrintSheet
       legName="Day one"
       boatName="J/120"
       plan={plan}
@@ -272,5 +279,68 @@ describe("PlanPrint", () => {
     expect(screen.getByTestId("print-picture-missing")).toHaveTextContent(
       /could not be captured/i,
     );
+  });
+
+  describe("a mark off the sheet (SCRUM-1098)", () => {
+    // The finish is outside the picture: the camera did not have it in view.
+    const OFF_SHEET: ChartPicture = {
+      ...PICTURE,
+      marks: PICTURE.marks.map((mark, index) =>
+        index === 2 ? { ...mark, x: 1.4 } : mark,
+      ),
+    };
+
+    it("says how many marks are off the sheet, and offers the three choices", () => {
+      show({ picture: OFF_SHEET });
+
+      const warning = screen.getByTestId("print-off-sheet");
+      expect(warning).toHaveTextContent("1 of 3 marks is off the sheet.");
+      expect(within(warning).getAllByRole("radio")).toHaveLength(3);
+      // This view is the default, so a print that was fine stays one page.
+      expect(screen.getByTestId("print-choice-view")).toBeChecked();
+      expect(screen.getAllByTestId("print-picture")).toHaveLength(1);
+    });
+
+    it("says nothing, and prints one page, when every mark is on the picture", () => {
+      show();
+
+      expect(screen.queryByTestId("print-off-sheet")).toBeNull();
+      expect(screen.getAllByTestId("print-picture")).toHaveLength(1);
+    });
+
+    it("prints the course in parts, each part naming the marks it holds", () => {
+      show({ picture: OFF_SHEET });
+
+      fireEvent.click(screen.getByTestId("print-choice-parts"));
+
+      const pages = screen.getAllByTestId("print-picture");
+      expect(pages).toHaveLength(2);
+      expect(pages[0]).toHaveAttribute("data-part", "Part 1 of 2");
+      expect(pages[1]).toHaveAttribute("data-part", "Part 2 of 2");
+      expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/Part 2 of 2: WP03\./);
+      // The tables print once, whatever the picture takes.
+      expect(screen.getAllByTestId("print-marks")).toHaveLength(1);
+      expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/© NOAA Office of Coast Survey/);
+    });
+
+    it("makes the whole course smaller, so every mark is on one page", () => {
+      show({ picture: OFF_SHEET });
+
+      fireEvent.click(screen.getByTestId("print-choice-fit"));
+
+      expect(screen.getAllByTestId("print-picture")).toHaveLength(1);
+      expect(screen.getByTitle("WP01 Start")).toBeInTheDocument();
+      expect(screen.getByTitle("WP03 Finish")).toBeInTheDocument();
+    });
+
+    it("leaves the tables and the copy alone", () => {
+      show({ picture: OFF_SHEET });
+
+      fireEvent.click(screen.getByTestId("print-choice-parts"));
+
+      expect(within(screen.getByTestId("print-marks")).getAllByRole("row")).toHaveLength(4);
+      expect(within(screen.getByTestId("print-sail-changes")).getAllByRole("row")).toHaveLength(2);
+      expect(screen.getByTestId("print-notice")).toBeInTheDocument();
+    });
   });
 });
