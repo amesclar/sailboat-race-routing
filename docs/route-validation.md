@@ -111,6 +111,18 @@ the two: a frozen schedule has three states, and the check's own words name them
 - **Provisional** — every leg after a gap. Its time is a guess, and the plan says so in the owner's
   words: `These legs are estimated. Please update the segment marked "Gap" and replan.`
 
+The chart draws each state with a colour, a dash pattern and a word (SCRUM-1107): a planned leg is a
+solid line, a gap is short dashes, and the legs after it are long dashes. The key above the schedule
+names all three, so the chart reads without colour, on a phone, in sunlight.
+
+The walk reads the same two grids the check reads (SCRUM-1107): the 1 km land grid, and the depth
+recording with the boat's draft times three applied. A leg whose chord crosses land, or water
+shallower than the boat needs, is a gap with its reason, and the reason names the grid and the spot
+— `the track crosses land at 48.0512, -122.4830`, or `the water is 3.0 m deep at …, shallower than
+the 6.4 m this boat needs`. The marks themselves are not tested: a mark the course states sits at
+the shoreline, and a leg is judged by the water between them. Water no box records is not a refusal,
+because no answer is not the same as a shoal.
+
 A gap does not stop the plan: the schedule comes back marked incomplete, because a hole with a name
 is more use than a refusal. Every export refuses while a gap is open and names it, so no file is
 written and no chartplotter is given a track with a hole in it. The plan page and the printed plan

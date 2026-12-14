@@ -3,6 +3,7 @@
 // (SCRUM-873).
 
 import type { Plan, PlanRequest, SavedPlan } from "./api";
+import { PlanStateKey } from "./PlanStateKey";
 import type { ExportFormat } from "./Schedule";
 import { Schedule } from "./Schedule";
 import { SavedPlans } from "./SavedPlans";
@@ -71,16 +72,20 @@ export function RunDrawer({
       </div>
 
       {plan ? (
-        <Schedule
-          plan={plan}
-          units={units}
-          conditionsNote={conditionsNote}
-          atSeconds={atSeconds}
-          exporting={busy}
-          onExport={onExport}
-          onPrint={onPrint}
-          printsMap={printable}
-        />
+        <>
+          {/* What the chart's three line styles mean (SCRUM-1107), beside the plan they belong to. */}
+          <PlanStateKey plan={plan} />
+          <Schedule
+            plan={plan}
+            units={units}
+            conditionsNote={conditionsNote}
+            atSeconds={atSeconds}
+            exporting={busy}
+            onExport={onExport}
+            onPrint={onPrint}
+            printsMap={printable}
+          />
+        </>
       ) : (
         <div className="flex flex-col gap-2">
           <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
