@@ -2900,7 +2900,7 @@ schedule, the sentence and the refusals.
 **Start:** the run page on 5173, the saved plan open, Panels shown, and **Print the plan (map and
 tables)** in the drawer.
 
-**Data:** `san-juan-1025-plan`: `./dev data load san-juan-1025-plan`.
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. There is no
    warning, and the picture is one page.
