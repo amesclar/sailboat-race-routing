@@ -2690,8 +2690,11 @@ is something the tests decide: `apps/api/tests/test_routing.py` holds the step a
    **Use … for …** press, and **Save the boat** keeps it in the inventory.
 6. **Nothing was renamed on its own.** Save a boat with `J1` still typed: the boat's row and its next
    edit show `J1`, not a sail the crew did not choose.
-7. **The plan still runs.** Set a start and press **Plan the route** with the saved boat: no leg is
-   refused, and the leg that cannot fly `J1` says which sail it flies instead.
+7. **The plan still runs.** Click the stored course row once, set the start date and time in **Start**,
+   then read the foot of the panel: the three ticks read `✓ Course chosen · 6 marks`, `✓ Boat and
+   polar` and `✓ Start time`, and **Plan the route** sits at their right, beside **Cancel**. Press it:
+   no leg is refused, and the leg that cannot fly `J1` says which sail it flies instead. While a tick
+   is `○`, no button is shown and the line under the ticks names the piece that is missing.
 
 >>> SCRUM-966 — a stored boat, edited and removed
 
