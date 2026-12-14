@@ -86,7 +86,7 @@ carries three states:
 | --- | --- |
 | **Planned** | The boat can sail it, with wind, current and tide. |
 | **Gap** | Land or shallow water stops it. The plan goes on past it. |
-| **Provisional** | The legs after a gap. Their times are a guess, and the plan says so. |
+| **Provisional** | The legs after a gap. Their times are a guess, and the plan says so in words: *These legs are estimated. Please update the segment marked "Gap" and replan.* |
 
 Each state carries a colour, a line style and a label, so the chart reads without colour — on a
 phone, in sunlight, for a colour-blind reader too.
@@ -145,9 +145,10 @@ the mechanism, and elapsed time is what the search minimises.
 
 - **The shape of archived wind** for a replay is SCRUM-1099. The comparison itself waits for data
   and for a plan worth comparing (SCRUM-607).
-- **Provisional times after a gap:** how they are worded, and whether an export refuses them, is the
-  owner's call.
-- **The work this page implies** — sampling along the leg, the sail along the leg, the gap on the
-  chart, the model date on the plan — is planned, not ticketed, and lands after the 0.2.4 round.
+- **Whether an export refuses a plan with a gap** is the owner's call. The wording is settled: *These
+  legs are estimated. Please update the segment marked "Gap" and replan.*
+- **The work this page implies** is ticketed: the wind sampled along the leg (SCRUM-1103), the sail
+  along the leg (SCRUM-1104), the gap and the provisional legs on the plan (SCRUM-1105), and the model
+  with its data date on the plan (SCRUM-1106). It lands after the 0.2.4 round.
 - **Which model a plan compares across:** two plans made on different models are not comparable yet,
   and nothing here decides how one is chosen for a replay.
