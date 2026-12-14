@@ -185,8 +185,13 @@ same white box, dark edge and `▾` prefix with the sail's own name, at a size a
 sheet's copy is smaller because paper is. `sailMarkers.ts` holds the words and the element, and the
 print keeps its own smaller class, so the two cannot disagree about the sail's name or the prefix.
 
-The chips come from `sailChanges(readings)`, the same derivation the print uses, so a change on the
-screen and a change on the sheet are one fact. The markers are a MapLibre layer that jsdom cannot
+The chips come from `sailChanges(readings)` for a change at a mark, and from `planSailChanges` for the
+plan's own list: a leg can now change sail after it starts (SCRUM-1104), because the wind is read at
+every step and the crossover table is asked again there. A mid-leg change is carried as
+`sail_changes` on its leg — the sail, the miles along the leg, the seconds after its start and the
+point on the chord — and both the chart and the print read that one list, so a change drawn on the
+screen is a change on the sheet. Its chip and its printed row name the leg's mark and the miles past
+it, because a change inside a leg has no waypoint of its own. The markers are a MapLibre layer that jsdom cannot
 instantiate: the words and the element are under test, and the drawn chart is a browser check.
 
 ## Offline: the recording

@@ -100,6 +100,7 @@ MODELS = [
     "IntakeTimeLimits",
     "LegIn",
     "LegOut",
+    "LegSailChangeOut",
     "LineIn",
     "MarkIn",
     "MarkOut",

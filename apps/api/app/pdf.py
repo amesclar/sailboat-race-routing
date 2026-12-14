@@ -20,7 +20,7 @@ from __future__ import annotations
 import io
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -165,7 +165,11 @@ def _cockpit(
         else:
             leg = plan.legs[position - 1]
             arrival, sail = leg.arrived_at, leg.sail
-            changed = position > 1 and sail != plan.legs[position - 2].sail
+            # A leg that changes sail after it starts is a change too (SCRUM-1104), even though
+            # the row's sail is the one it started with.
+            changed = (position > 1 and sail != plan.legs[position - 2].sail) or bool(
+                leg.sail_changes
+            )
         flagged = leg.outside_range or bool(leg.warnings)
         rows.append(
             [
@@ -188,6 +192,15 @@ def _cockpit(
     story.append(table)
 
     notes = ["* sail changes on this leg"]
+    for leg in plan.legs:
+        for change in leg.sail_changes:
+            # A change inside a leg has no waypoint of its own, so the note names the leg's mark
+            # and the miles past it, and the clock is the one the sheet's times use.
+            at = leg.started_at + timedelta(seconds=change.from_seconds)
+            notes.append(
+                f"{labels[leg.index - 1]} +{change.distance_nm:.1f} nm: {change.sail} "
+                f"at {_clock(at, zone)}"
+            )
     if any(leg.warnings or leg.outside_range for leg in plan.legs):
         notes.append("! this leg is flagged; the reason is on the plan's warning page")
     story.append(Spacer(1, 3 * mm))
@@ -249,9 +262,10 @@ def _full_plan(
                     "A sail changes only when the next one beats the one in force by more than "
                     f"the change margin of {format_margin(source.change_margin)}.",
                     (
-                        "Wind and current are sampled from the series at each leg's start; "
-                        "within a leg they are held constant, so this plan does not vary with the "
-                        "weather along the track."
+                        "Wind and current are read at the boat's own place and time at every "
+                        "step of the walk (SCRUM-1103), and the sail is chosen at each step "
+                        "(SCRUM-1104), so a change inside a leg is on this sheet in the notes "
+                        "under the cockpit table."
                         if source.conditions_per_leg
                         else "One wind vector and one current vector apply to the whole plan; "
                         "the weather along the track varies and this plan does not vary with it."
@@ -457,8 +471,8 @@ def _conditions_note(source: PlanSource) -> str:
         else ""
     )
     sampling = (
-        "Wind and current were sampled from that series at each leg's start time, not held "
-        "constant for the whole plan."
+        "Wind and current were read from that series at the boat's own place and time as the "
+        "leg is walked, not held constant for the whole plan."
         if source.conditions_per_leg
         else "The two vectors below are one reading of that series at the start time, not a claim "
         "that the weather is constant."
@@ -482,7 +496,7 @@ def _source_of_conditions(source: PlanSource) -> str:
     """The same fact in one line, for the closing sources block."""
     if source.conditions_source is None or source.conditions_retrieved_at is None:
         return "Conditions: entered by hand for this plan; no source and no observation timestamp."
-    sampling = ", sampled at each leg's start time" if source.conditions_per_leg else ""
+    sampling = ", sampled at the boat's place and time" if source.conditions_per_leg else ""
     return (
         f"Conditions: {source.conditions_source} ({source.conditions_mode}), retrieved "
         f"{format_time(source.conditions_retrieved_at)}{_printed_data_date(source)}{sampling}; "

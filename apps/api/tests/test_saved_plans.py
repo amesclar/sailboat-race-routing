@@ -338,6 +338,47 @@ def test_a_plan_saved_before_the_sampling_reads_without_end_figures() -> None:
     assert read_back.legs[0].end_wind_from_deg is None
 
 
+def test_a_plan_document_round_trips_a_mid_leg_sail_change() -> None:
+    """A change after the start is part of the saved schedule, and an older one has none.
+
+    The chips and the printed list read the change from the saved plan, so a save that dropped it
+    would draw a leg differently from the schedule it was saved with (SCRUM-1104).
+    """
+    from datetime import timedelta
+
+    from app.weather import CurrentSample, WindSample, conditions_series
+
+    start = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
+    series = conditions_series(
+        (
+            WindSample(at=start, from_deg=90.0, knots=12.0),
+            WindSample(at=start + timedelta(hours=1), from_deg=160.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=start, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=start + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    plan = evaluate(
+        (("Start", 48.0, -122.0), ("North mark", 48.1, -122.0)),
+        PolarTable.from_points(generic_j120()),
+        series,
+        starts_at=start,
+        course_kind="verified",
+    )
+    assert plan.legs[0].sail_changes
+
+    document = plan_document(plan)
+    assert document["legs"][0]["sail_changes"][-1]["sail"] == "Main + Spinnaker light"
+    assert plan_from_document(document) == plan
+
+    # A plan saved before the sail was chosen along the leg holds no key at all, and reads back
+    # with no change rather than a refusal.
+    for leg in document["legs"]:
+        leg.pop("sail_changes")
+    assert plan_from_document(document).legs[0].sail_changes == ()
+
+
 def test_a_plan_document_round_trips_a_routed_line() -> None:
     """A routed leg keeps its solved line, not only the two marks its chord would join."""
     plan = Plan(

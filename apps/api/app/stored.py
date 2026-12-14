@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from app.evaluate import Plan, PlannedLeg, TrackPoint
+from app.evaluate import LegSailChange, Plan, PlannedLeg, TrackPoint
 from app.models import SavedPlan
 from app.pdf import PlanSource
 from app.schemas import PlanLegOut
@@ -83,6 +83,18 @@ def _leg_from(leg: dict[str, Any]) -> PlannedLeg:
             None if leg.get("end_wind_from_deg") is None else float(leg["end_wind_from_deg"])
         ),
         end_tws_knots=None if leg.get("end_tws_knots") is None else float(leg["end_tws_knots"]),
+        # A plan saved before SCRUM-1104 chose its sail once per leg, so it holds no mid-leg
+        # change and reads back with an empty list.
+        sail_changes=tuple(
+            LegSailChange(
+                sail=str(change["sail"]),
+                distance_nm=float(change["distance_nm"]),
+                from_seconds=float(change["from_seconds"]),
+                latitude=float(change["latitude"]),
+                longitude=float(change["longitude"]),
+            )
+            for change in leg.get("sail_changes", ())
+        ),
         points=tuple(
             TrackPoint(
                 latitude=float(point["latitude"]),
