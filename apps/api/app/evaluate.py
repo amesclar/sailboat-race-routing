@@ -24,7 +24,6 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from functools import partial
 from typing import Protocol
 
 from app.exports import waypoint_labels
@@ -169,6 +168,22 @@ DEFAULT_RULES: tuple[SailRule, ...] = (
 
 
 @dataclass(frozen=True)
+class LegSailChange:
+    """One sail change inside a leg (SCRUM-1104): what goes up, where, and how long after the start.
+
+    The point is on the chord between the leg's marks, because this evaluator walks a given track
+    and has no other line to put it on. `from_seconds` counts from the leg's start, not the plan's,
+    so a leg carries the same numbers whatever leg runs before it.
+    """
+
+    sail: str
+    distance_nm: float
+    from_seconds: float
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
 class TrackPoint:
     """One position on the track a leg was sailed along, and the moment it was reached.
 
@@ -211,6 +226,10 @@ class PlannedLeg:
     arrived_at: datetime
     warnings: tuple[str, ...] = ()
     points: tuple[TrackPoint, ...] = ()
+    # The sail changes the leg makes after it starts (SCRUM-1104): the wind turns under the boat
+    # and the table earns a change mid-leg. `sail` is still what the leg starts with, so a chip
+    # at a mark and a change after it read as two different facts.
+    sail_changes: tuple[LegSailChange, ...] = ()
     # The wind at the leg's arrival (SCRUM-1103): a leg longer than a model hour can read a
     # different wind at each end, so both ends are carried. Absent on a routed leg and on a plan
     # saved before the wind was sampled along the leg, which held one hour for the whole leg.
@@ -479,22 +498,34 @@ def evaluate(
         end_reading: Conditions | None = None
         if isinstance(conditions, Conditions):
             elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
+            sail_changes: tuple[LegSailChange, ...] = ()
         else:
+            sailing = SailAlong(
+                leg_bearing,
+                polar,
+                rules,
+                in_force,
+                change_margin,
+                index,
+                cursor,
+                inventory=inventory,
+            )
             try:
                 walked = _walk_series(
                     leg_distance,
                     conditions,
                     cursor,
                     step_seconds,
-                    partial(
-                        _ground_speed_for,
-                        leg_bearing=leg_bearing,
-                        polar=polar,
-                        factor=in_force.factor,
-                    ),
+                    sailing.speed,
                 )
             except ValueError as error:
                 raise ValueError(f"leg {index}: {error}") from error
+            walked = replace(
+                walked,
+                sail=sailing.in_force,
+                changes=tuple(sailing.changes),
+                suppressed=sailing.suppressed,
+            )
             elapsed = walked.seconds
             # The speed a reader sees is the one made good over the whole leg, because the wind
             # moved under the boat; the leg's boat speed stays the reading at its start.
@@ -506,6 +537,28 @@ def evaluate(
                     f"at {walked.short_at:%H:%M} UTC, so the forecast is short there; the last "
                     "hour is held rather than extrapolated"
                 )
+            for changed, seconds, at_nm in walked.changes:
+                leg_warnings.append(
+                    f"leg {index} ({from_name} -> {to_name}): changes to {sail_plan(changed.sail)} "
+                    f"at {at_nm:.1f} nm, {_minutes(seconds)} after the leg starts"
+                )
+            if walked.suppressed is not None:
+                better, held, gain, at_nm = walked.suppressed
+                leg_warnings.append(
+                    f"leg {index} ({from_name} -> {to_name}): keeps {sail_plan(held.sail)} "
+                    f"at {at_nm:.1f} nm, where {sail_plan(better.sail)} was {gain:.1%} "
+                    f"faster, inside the {change_margin:.0%} change margin"
+                )
+            sail_changes = tuple(
+                LegSailChange(
+                    sail=sail_plan(changed.sail),
+                    distance_nm=round(at_nm, 3),
+                    from_seconds=round(seconds, 1),
+                    latitude=round(from_lat + (to_lat - from_lat) * at_nm / leg_distance, 6),
+                    longitude=round(from_lon + (to_lon - from_lon) * at_nm / leg_distance, 6),
+                )
+                for changed, seconds, at_nm in walked.changes
+            )
         # The leg's own sentences go on the leg and on the plan's flat list in one step, so the
         # screen can put one beside its row while the GPX, CSV and JSON keep saying it once.
         warnings.extend(leg_warnings)
@@ -535,6 +588,7 @@ def evaluate(
                     None if end_reading is None else round(end_reading.wind_from_deg, 2)
                 ),
                 end_tws_knots=None if end_reading is None else round(end_reading.wind_knots, 2),
+                sail_changes=sail_changes,
             )
         )
         cursor = arrived
@@ -558,6 +612,14 @@ def evaluate(
         arrived_at=cursor,
         warnings=tuple(warnings),
     )
+
+
+def _minutes(seconds: float) -> str:
+    """A change's moment in the words the other sentences use: `45 min`, or `1 h 05 min`."""
+    total = max(0, round(seconds / 60))
+    if total < 60:
+        return f"{total} min"
+    return f"{total // 60} h {total % 60:02d} min"
 
 
 def round_to_second(moment: datetime) -> datetime:
@@ -633,6 +695,27 @@ def sail_warnings(
     return tuple(sentences)
 
 
+def preferred_sail(
+    rules: Sequence[SailRule],
+    twa_deg: float,
+    tws_knots: float,
+    inventory: Sequence[str] | None = None,
+) -> SailRule | None:
+    """The sail the conditions call for among the ones the boat carries, or None if none covers.
+
+    Shared by the leg's own choice and by the step-by-step walk (SCRUM-1104), so a leg's start and
+    a mid-leg step cannot disagree about which sail is best for the same wind.
+    """
+    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
+    if not covering:
+        return None
+    on_board = carried_rules(rules, inventory)
+    usable = [rule for rule in covering if rule in on_board]
+    if usable:
+        return max(usable, key=lambda rule: rule.factor)
+    return nearest_sail(on_board, twa_deg, tws_knots) or max(covering, key=lambda rule: rule.factor)
+
+
 def choose_sail(
     rules: Sequence[SailRule],
     twa_deg: float,
@@ -658,14 +741,9 @@ def choose_sail(
             f"leg {leg}: no crossover rule covers {twa_deg:.1f}° TWA in {tws_knots:.1f} kn, "
             "so the leg has no sail"
         )
-    on_board = carried_rules(rules, inventory)
-    usable = [rule for rule in covering if rule in on_board]
-    if usable:
-        best = max(usable, key=lambda rule: rule.factor)
-    else:
-        best = nearest_sail(on_board, twa_deg, tws_knots) or max(
-            covering, key=lambda rule: rule.factor
-        )
+    best = preferred_sail(rules, twa_deg, tws_knots, inventory)
+    if best is None:  # pragma: no cover - the covering list above is empty in that case
+        raise ValueError(f"leg {leg}: no crossover rule covers the conditions")
     if in_force is None:
         return best
     current = next((rule for rule in covering if rule.sail == in_force.sail), None)
@@ -678,12 +756,18 @@ def choose_sail(
 
 @dataclass(frozen=True)
 class LegWalk:
-    """One leg walked step by step: how long it took, what the boat read at its end, and where the
-    series ran out under it (SCRUM-1103)."""
+    """One leg walked step by step: how long it took, what the boat read at its end, where the
+    series ran out under it, and the sails it chose on the way (SCRUM-1103, SCRUM-1104)."""
 
     seconds: float
     end: Conditions
     short_at: datetime | None
+    # The sail in force when the leg ends, the changes made after it started — each with the rule,
+    # the seconds since the leg's start and the miles along it — and the first change the margin
+    # refused, if one was refused.
+    sail: SailRule | None = None
+    changes: tuple[tuple[SailRule, float, float], ...] = ()
+    suppressed: tuple[SailRule, SailRule, float, float] | None = None
 
 
 def _ground_speed_for(
@@ -698,12 +782,71 @@ def _ground_speed_for(
     return boat_speed * factor + along
 
 
+class SailAlong:
+    """The sail one leg flies, re-chosen at every step of the walk (SCRUM-1104).
+
+    ADR 0005, use case 2: the sail is assessed along the leg, not once at its start, and changes
+    when the next one beats the one in force by more than the change margin. The margin is the
+    change penalty, so a sail that is a hundredth of a knot faster than the one up does not come
+    down; a change the margin refused is remembered, with the gain and the place, so the plan can
+    say it happened.
+
+    One table lookup per step is the whole cost: the crossover table is nine bands and the polar is
+    already being read there, so a finer walk does not spend a second search.
+    """
+
+    def __init__(
+        self,
+        leg_bearing: float,
+        polar: PolarTable,
+        rules: Sequence[SailRule],
+        in_force: SailRule,
+        change_margin: float,
+        leg: int,
+        start_moment: datetime,
+        inventory: Sequence[str] | None = None,
+    ) -> None:
+        self.start_moment = start_moment
+        self.leg_bearing = leg_bearing
+        self.polar = polar
+        self.rules = rules
+        self.in_force = in_force
+        self.change_margin = change_margin
+        self.leg = leg
+        self.inventory = inventory
+        self.changes: list[tuple[SailRule, float, float]] = []
+        self.suppressed: tuple[SailRule, SailRule, float, float] | None = None
+
+    def speed(self, reading: Conditions, moment: datetime, covered_nm: float) -> float:
+        """The speed made good here, after choosing the sail this reading earns."""
+        twa = abs(((self.leg_bearing - reading.wind_from_deg + 180.0) % 360.0) - 180.0)
+        candidate = preferred_sail(self.rules, twa, reading.wind_knots, self.inventory)
+        if candidate is not None and candidate.sail != self.in_force.sail:
+            covering = [rule for rule in self.rules if rule.covers(twa, reading.wind_knots)]
+            current = next((rule for rule in covering if rule.sail == self.in_force.sail), None)
+            # A sail outside its own band is not worth keeping whatever the margin says, because
+            # there is nothing to compare it with; that is the leg's starting choice too.
+            if current is None or candidate.factor > current.factor + self.change_margin:
+                self.in_force = candidate
+                self.changes.append(
+                    (candidate, (moment - self.start_moment).total_seconds(), covered_nm)
+                )
+            elif candidate.factor > current.factor and self.suppressed is None:
+                self.suppressed = (
+                    candidate,
+                    current,
+                    candidate.factor - current.factor,
+                    covered_nm,
+                )
+        return _ground_speed_for(reading, self.leg_bearing, self.polar, self.in_force.factor)
+
+
 def _walk_series(
     leg_nm: float,
     series: ConditionsAt,
     started_at: datetime,
     step_seconds: float,
-    ground_speed: Callable[[Conditions], float],
+    speed_for: Callable[[Conditions, datetime, float], float],
 ) -> LegWalk:
     """Advance along a leg in steps, reading the series at the boat's own place and time each step.
 
@@ -713,15 +856,18 @@ def _walk_series(
     The space question is answered with the nearest cell the series has, which for a posted point
     series is the one place it was fetched at.
 
-    `short_at` is the first moment the boat is past the series. Nothing is stood in as a zero
-    there: the series holds its nearest hour, and the leg says the forecast is short.
+    `speed_for` answers with the speed the boat makes on the reading it is given, and may choose a
+    new sail as it goes (SCRUM-1104). `short_at` is the first moment the boat is past the series.
+    Nothing is stood in as a zero there: the series holds its nearest hour, and the leg says the
+    forecast is short.
     """
     covered = 0.0
     elapsed = 0.0
-    reading = series.at(started_at)
+    moment = started_at
+    reading = series.at(moment)
     short_at: datetime | None = None
     while covered < leg_nm:
-        speed = ground_speed(reading)
+        speed = speed_for(reading, moment, covered)
         if not math.isfinite(speed) or speed <= 0:
             raise ValueError(
                 f"the leg cannot be made good: {speed:.2f} kn over the ground where the boat is"

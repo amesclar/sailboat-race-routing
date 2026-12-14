@@ -77,6 +77,16 @@ Spinnaker medium". A boat whose locker names none of the table's sails keeps the
 and is told the sail is not on board. The crew accepted the risk; the plan states it rather than
 stopping.
 
+**The schedule chooses its sail along the leg too** (SCRUM-1104). The fixed-track plan walks each
+leg in steps and reads the series at each step's own moment (SCRUM-1103), so the sail is re-chosen
+there as well: the table's best sail on board at that reading, kept unless the next one beats it by
+more than the change margin. A leg whose wind backs from a beam reach to a run therefore changes
+sail inside the leg, and the plan names the sail, the mile along the leg and the minute. A change the
+margin refused is named too, with the gain and the place, so a quiet leg reads as a decision rather
+than a missing one. The leg's `sail` is still what it starts with; `sail_changes` holds the changes
+after that, and the chart's chips and the printed list read them from there. The cost is one table
+lookup per step, which the walk was already making room for.
+
 ## What it refuses
 
 - A start or finish outside ±80° or outside −180–180° of longitude, a start without a timezone, a

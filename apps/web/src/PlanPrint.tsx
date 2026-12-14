@@ -21,7 +21,7 @@ import { sidePlacement, type SymbolShape } from "./markSymbol";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { POLAR_DISCLAIMER, sourceNote } from "./polarCopy";
 import type { ChartPicture } from "./printing";
-import { type MarkRow, markRows, sailChanges } from "./printing";
+import { type MarkRow, markRows, planSailChanges } from "./printing";
 import { Schedule } from "./Schedule";
 import { type Reading, instantOf } from "./timeline";
 import { type Units, formatDistance } from "./units";
@@ -124,7 +124,7 @@ export function PlanPrint({
   onPictureReady?: () => void;
 }) {
   const start = instantOf(plan, 0);
-  const changes = sailChanges(readings);
+  const changes = planSailChanges(plan, readings);
   const licence = chartPrintable(chart);
   // The image and its overlays are the chart on screen; a chart licensed for display only is not
   // captured at all, and the reason takes its place.

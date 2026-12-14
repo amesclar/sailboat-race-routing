@@ -1695,7 +1695,7 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
     assert any("Each leg is sampled from the series" in warning for warning in plan["warnings"])
 
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
-    assert "sampled from that series at each leg's start time" in text
+    assert "read from that series at the boat's own place and time" in text
 
 
 def test_a_plan_series_without_a_timezone_is_refused(weather_client: TestClient) -> None:

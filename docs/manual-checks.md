@@ -2791,6 +2791,32 @@ model hours, with the recorded weekend's conditions loaded.
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is the
 wording of the short-forecast note and that a plan on the recording stays quiet.
 
+## SCRUM-1104 — the sail is chosen along the leg, and a change is named
+
+**Start:** the run page on 5173, **Plan Setup** open, a course whose legs are long, with the recorded
+weekend's conditions loaded.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **A change inside a leg is in the plan.** Plan at 7 November 09:00 and read the plan's warnings:
+   where the wind turns on a leg, one sentence says the leg **changes to** a sail, **at** a number of
+   nm, **after the leg starts** by a number of minutes. The leg's own row still shows the sail it
+   started with.
+2. **The point is on the leg.** In the plan response the leg carries `sail_changes`, and each entry's
+   latitude and longitude sit between that leg's two marks.
+3. **The chart marks it.** Tick **Sail changes** (if the chart offers it): a chip sits at that point
+   with the sail and the minute, between the two marks rather than on one.
+4. **The print lists it.** Print the plan: the **Sail changes** table has the row with the leg's mark
+   and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
+5. **A quiet leg says nothing.** A leg whose wind holds one sail to the mark carries no entry and no
+   sentence, and the sheet's table lists only the changes that happened.
+6. **A refused change is named.** Plan the same course with a change margin of 5%: a sail that is
+   only a little faster inside the leg is not flown, and the leg says it **keeps** the sail and that
+   the other was inside the change margin.
+
+The arithmetic is under test in `apps/api/tests/test_evaluate.py`; the eyes settle the chip's place
+between the marks and the wording of the printed row.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click

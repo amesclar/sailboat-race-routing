@@ -276,6 +276,14 @@ export type PlanRequest = {
   route?: boolean;
 };
 
+export type LegSailChange = {
+  sail: string;
+  distance_nm: number;
+  from_seconds: number;
+  latitude: number;
+  longitude: number;
+};
+
 export type PlannedLeg = {
   index: number;
   from_waypoint: string;
@@ -301,6 +309,11 @@ export type PlannedLeg = {
   /** The wind at this leg's arrival (SCRUM-1103); absent on a plan saved before it. */
   end_wind_from_deg?: number | null;
   end_tws_knots?: number | null;
+  /**
+   * Sail changes the leg makes after it starts (SCRUM-1104), each with its point on the chord and
+   * its moment counted from the leg's start. Empty when one sail lasts to the mark.
+   */
+  sail_changes?: LegSailChange[];
   /** This leg's own warnings; the server also repeats them in the plan's flat list. */
   warnings?: string[];
   /**

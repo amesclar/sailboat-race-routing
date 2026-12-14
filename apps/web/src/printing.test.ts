@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { constraintLabel, markRows, printFileName, sailChanges } from "./printing";
+import { constraintLabel, markRows, planSailChanges, printFileName, sailChanges } from "./printing";
 import { timelineOf } from "./timeline";
 import { sampleCourse, type Waypoint } from "./waypoints";
 
@@ -111,6 +111,47 @@ describe("what the printed plan reads", () => {
     expect(changes[0]?.latitude).toBeCloseTo(readings[1].latitude, 6);
     expect(changes[0]?.longitude).toBeCloseTo(readings[1].longitude, 6);
     expect(sailChanges([])).toEqual([]);
+  });
+
+  it("lists a change a leg makes after it starts, at the point it happens (SCRUM-1104)", () => {
+    const readings = timelineOf(PLAN, COURSE);
+    const plan = {
+      ...PLAN,
+      legs: PLAN.legs.map((leg, position) =>
+        position === 1
+          ? {
+              ...leg,
+              sail_changes: [
+                {
+                  sail: "Main + Spinnaker light",
+                  distance_nm: 2.4,
+                  from_seconds: 1200,
+                  latitude: 48.11,
+                  longitude: -122.79,
+                },
+              ],
+            }
+          : leg,
+      ),
+    };
+
+    const changes = planSailChanges(plan, readings);
+
+    // The leg's own change comes first, then the one inside the second leg: the list is the
+    // order a crew meets them in.
+    expect(changes.map((change) => change.sail)).toEqual([
+      "Genoa 2",
+      "Main + Spinnaker light",
+    ]);
+    expect(changes[1]).toMatchObject({
+      waypoint: "WP02",
+      mark: "Peapod Rocks +2.4 nm",
+      from: readings[1].from + 1200,
+      latitude: 48.11,
+      longitude: -122.79,
+    });
+    // A plan whose legs carry no change still lists only the leg changes.
+    expect(planSailChanges(PLAN, readings)).toHaveLength(changes.length - 1);
   });
 
   it("reads a constraint in the chart key's words", () => {

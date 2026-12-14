@@ -75,6 +75,18 @@ class SavedTrackPointOut(BaseModel):
     arrived_at: datetime
 
 
+class LegSailChangeOut(BaseModel):
+    """A sail change inside one leg: what goes up, how far along, and how long after the start."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    sail: str
+    distance_nm: float
+    from_seconds: float
+    latitude: float
+    longitude: float
+
+
 class PlanLegOut(BaseModel):
     """One leg of a schedule, from the numbers it was sailed on to when it arrives."""
 
@@ -106,6 +118,9 @@ class PlanLegOut(BaseModel):
     # wind at each end; a plan saved before that change, or a routed leg, carries none.
     end_wind_from_deg: float | None = None
     end_tws_knots: float | None = None
+    # The changes the leg makes after it starts (SCRUM-1104). Empty when the sail it starts with
+    # lasts to the mark, and on a plan saved before the sail was chosen along the leg.
+    sail_changes: list[LegSailChangeOut] = []
 
 
 class PlanOut(BaseModel):

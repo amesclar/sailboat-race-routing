@@ -4,6 +4,7 @@
 // directly, without a browser or a canvas.
 
 import type { SymbolShape, SymbolTone } from "./markSymbol";
+import type { PlannedLeg } from "./api";
 import type { Reading } from "./timeline";
 import { labels, type Waypoint } from "./waypoints";
 
@@ -89,6 +90,32 @@ export function sailChanges(readings: readonly Reading[]): SailChange[] {
     }
   }
   return changes;
+}
+
+/**
+ * Every sail change the plan makes, in the order they happen (SCRUM-1104): the legs that start on
+ * a different sail from the one before, and the changes each leg makes after it starts. One list
+ * for the chart's chips and the printed table, so a change drawn on the water is a change on paper.
+ */
+export function planSailChanges(plan: { legs: readonly PlannedLeg[] }, readings: readonly Reading[]): SailChange[] {
+  const changes = [...sailChanges(readings)];
+  plan.legs.forEach((leg, position) => {
+    const reading = readings[position];
+    if (reading === undefined) {
+      return;
+    }
+    for (const change of leg.sail_changes ?? []) {
+      changes.push({
+        waypoint: leg.from_waypoint,
+        mark: `${leg.from_mark} +${change.distance_nm.toFixed(1)} nm`,
+        sail: change.sail,
+        from: Math.round(reading.from + change.from_seconds),
+        latitude: change.latitude,
+        longitude: change.longitude,
+      });
+    }
+  });
+  return changes.sort((left, right) => left.from - right.from);
 }
 
 export type MarkRow = {

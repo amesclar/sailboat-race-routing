@@ -17,7 +17,7 @@ import {
 } from "./api";
 import type { ConditionInputs } from "./conditions";
 import { planRequestFor, savePlanExport, saveSavedPlanExport } from "./planRequest";
-import { sailChanges } from "./printing";
+import { planSailChanges } from "./printing";
 import type { ExportFormat } from "./Schedule";
 import { boatAt, ribbonAt, timelineOf, trackOf } from "./timeline";
 import type { Act } from "./useAct";
@@ -232,7 +232,10 @@ export function usePlan({
     [readings, cursor],
   );
   // The legs where the sail changes, for the printed picture and its list.
-  const printChanges = useMemo(() => sailChanges(readings), [readings]);
+  const printChanges = useMemo(
+    () => (plan === null ? [] : planSailChanges(plan, readings)),
+    [plan, readings],
+  );
 
   // Why Check cannot be pressed, in the words of what is missing. Marks that are drawn but not yet
   // stored are no longer a reason: Check stores them, so a crew can fix a finding and re-check.

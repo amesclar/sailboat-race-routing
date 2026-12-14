@@ -11,6 +11,7 @@ from app.evaluate import (
     DEFAULT_RULES,
     Conditions,
     SailRule,
+    _minutes,
     _walk_series,
     bearing_deg,
     called_for_sail,
@@ -460,6 +461,111 @@ def test_a_leg_longer_than_a_model_hour_reads_a_different_wind_at_each_end() -> 
     assert leg.end_wind_from_deg == pytest.approx(90.0, abs=0.01)
 
 
+def _backing_series() -> ConditionsSeries:
+    """An hour of wind that backs from a beam reach to a run (SCRUM-1104)."""
+    return conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=12.0),
+            WindSample(at=START + timedelta(hours=1), from_deg=160.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+
+
+def test_a_leg_whose_wind_backs_changes_sail_inside_the_leg_and_names_the_point() -> None:
+    """The sail is assessed at every step: a beam reach that backs to a run earns the kite."""
+    plan = evaluate(NORTH_COURSE, POLAR, _backing_series(), starts_at=START, course_kind="verified")
+    leg = plan.legs[0]
+    assert leg.sail == "Main + Genoa 2"
+    # The wind sweeps through the table, so the leg changes twice: to the big headsail, then to
+    # the kite. Each change is placed where it happens, in order.
+    assert [change.sail for change in leg.sail_changes] == [
+        "Main + Genoa 1",
+        "Main + Spinnaker light",
+    ]
+    previous = 0.0
+    for change in leg.sail_changes:
+        assert 0.0 < change.distance_nm < leg.distance_nm
+        assert change.from_seconds > 0.0
+        assert change.distance_nm > previous
+        previous = change.distance_nm
+        # Its point is on the leg's chord, at the fraction of the leg it was reached.
+        assert change.latitude == pytest.approx(
+            NORTH_COURSE[0][1]
+            + (NORTH_COURSE[1][1] - NORTH_COURSE[0][1]) * change.distance_nm / leg.distance_nm,
+            abs=1e-5,
+        )
+    # The schedule says it in words as well, so a reader of the JSON and a reader of the screen
+    # are told the same thing about the same leg.
+    assert any("changes to Main + Spinnaker light" in warning for warning in leg.warnings), (
+        leg.warnings
+    )
+
+
+def test_a_change_more_than_an_hour_in_reads_in_hours_and_minutes() -> None:
+    """A long leg's change reads `1 h 05 min`, not `65 min`."""
+    assert _minutes(45 * 60) == "45 min"
+    assert _minutes(65 * 60) == "1 h 05 min"
+
+
+def test_a_wind_no_rule_covers_keeps_the_sail_in_force() -> None:
+    """Past every band the leg still sails: it holds the sail it has rather than refusing."""
+    rules = (SailRule("Genoa 3", 0.0, 180.0, 0.0, 10.0, 1.00),)
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _building_series(),
+        rules,
+        starts_at=START,
+        course_kind="verified",
+    )
+    assert plan.legs[0].sail == "Main + Genoa 3"
+    assert plan.legs[0].sail_changes == ()
+
+
+def test_a_steady_wind_keeps_one_sail_to_the_mark() -> None:
+    """No change is invented: the sail the leg starts with lasts to its end."""
+    steady = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=12.0),
+            WindSample(at=START + timedelta(hours=1), from_deg=90.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    plan = evaluate(NORTH_COURSE, POLAR, steady, starts_at=START, course_kind="verified")
+    assert plan.legs[0].sail_changes == ()
+    assert not any("changes to" in warning for warning in plan.legs[0].warnings)
+
+
+def test_a_change_inside_the_margin_is_refused_and_the_plan_says_so() -> None:
+    """The margin is the change penalty: a 1% gain does not bring the sail down, and is named."""
+    rules = (
+        SailRule("Genoa 3", 0.0, 180.0, 0.0, 60.0, 1.00),
+        SailRule("Spinnaker heavy", 120.0, 180.0, 10.0, 60.0, 1.01),
+    )
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _backing_series(),
+        rules,
+        starts_at=START,
+        course_kind="verified",
+    )
+    leg = plan.legs[0]
+    assert leg.sail == "Main + Genoa 3"
+    assert leg.sail_changes == ()
+    assert any(
+        "keeps Main + Genoa 3" in warning and "inside the 2% change margin" in warning
+        for warning in leg.warnings
+    ), leg.warnings
+
+
 def test_the_arrival_follows_the_wind_that_builds_along_the_leg() -> None:
     """A building wind is sailed, not averaged at the gun: the leg is quicker than 8 kn would be."""
     plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
@@ -483,7 +589,7 @@ def test_the_direction_interpolates_the_short_way_round_the_compass() -> None:
         ),
     )
     # 4 nm at 4 kn is one hour, which is halfway between the two posted hours.
-    walked = _walk_series(4.0, series, START, 5.0, lambda reading: 4.0)
+    walked = _walk_series(4.0, series, START, 5.0, lambda reading, moment, covered: 4.0)
     assert walked.end.wind_from_deg == pytest.approx(0.0)
     assert walked.end.wind_knots == pytest.approx(10.0)
     assert walked.short_at is None
