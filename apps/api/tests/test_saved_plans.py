@@ -51,12 +51,14 @@ def _rig(client: TestClient) -> dict[str, Any]:
         f"/v1/legs/{leg['id']}/courses",
         json={
             "kind": "verified",
+            # Water, not the island the first draft named: the plan now reads the land grid, and
+            # a course drawn over San Juan Island is a gap (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {
                     "name": "Peapod Rocks",
-                    "latitude": 48.6,
-                    "longitude": -122.8,
+                    "latitude": 48.35,
+                    "longitude": -123.0,
                     "rounding": "starboard",
                     "position": 1,
                 },

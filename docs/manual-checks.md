@@ -2894,7 +2894,7 @@ recorded weekend loaded so the plan reads a current at every mark.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
 the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
-schedule, the sentence and the refusals.
+schedule, the sentence and the refusals. The chart's three states are SCRUM-1107's section, below.
 
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
@@ -2948,3 +2948,29 @@ The count, the three choices and the parts are read in `apps/web/src/printing.te
    route**: the plan is made from the boat the filter showed. ✅ / ❌
 
 Covered by `apps/web/src/BoatCard.test.tsx`.
+
+## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
+
+**Start:** the run page on 5173 with the rounding course on the chart, a boat with a polar, and a
+start set.
+
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
+1. **Land is a gap.** Plan the route with **Route along the water** off: the leg drawn across
+   Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where
+   it calls the water shore. ✅ / ❌
+2. **The plan goes on.** The legs after the gap read **Estimated**, and the owner's sentence is on
+   the card. The plan is not refused. ✅ / ❌
+3. **The chart's three states.** On the chart, a planned leg is a solid line, the gap is short
+   dashes and the estimated legs are long dashes. ✅ / ❌
+4. **The key.** Above the schedule, the key names all three: Planned, Gap, Estimated, each with its
+   own line sample. ✅ / ❌
+5. **Without colour.** At arm's length, and with the screen's colour turned down, the three legs are
+   still told apart by their dashes and by the key's words. ✅ / ❌
+6. **No file leaves.** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**: each is
+   refused with a sentence that names the gap. ✅ / ❌
+
+The land grid and the depth grid, with the boat's draft times three, are read by
+`apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
+`apps/web/src/planStates.test.ts` and `apps/web/src/PlanStateKey.test.tsx`. Where the dashes land on
+the water is the eye check above.

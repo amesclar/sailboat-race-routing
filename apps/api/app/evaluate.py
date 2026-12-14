@@ -26,8 +26,10 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from app.depth_mask import DepthGrid
 from app.exports import waypoint_labels
 from app.geo import distance_nm
+from app.land_mask import LandGrid
 from app.polars import PolarTable
 
 # A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
@@ -39,6 +41,17 @@ DEFAULT_STEP_SECONDS = 5.0
 
 # About a metre: two marks closer than this are the same mark entered twice, not a leg to sail.
 MIN_LEG_NM = 0.0005
+
+# The water under a leg is read this often: about 18 m, finer than the walk's own step at any speed
+# a keelboat makes, so a headland or a shoal narrower than that is the only thing it can miss.
+WATER_CHECK_NM = 0.01
+# A mark may sit on the shoreline, and the land grid's own cell is about 0.54 nm wide, so the water
+# this close to either mark is not the leg's to judge. The route check makes the same allowance: it
+# never samples a start mark (SCRUM-1107).
+MARK_CLEAR_NM = 0.6
+# A long leg costs a lookup per step, so the count is capped: past this the check is coarser rather
+# than the plan slower. Six hundred miles still reads every two hundred metres.
+MAX_WATER_CHECKS = 5_000
 
 LatLon = tuple[float, float]
 
@@ -420,6 +433,8 @@ def evaluate(
     course_kind: str = "official",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
+    land: LandGrid | None = None,
+    depth: DepthGrid | None = None,
 ) -> Plan:
     """Walk a course in order and return the schedule, or refuse with a message naming the leg.
 
@@ -435,6 +450,11 @@ def evaluate(
     `inventory` is the sails the boat carries. It never refuses a leg (SCRUM-976): the leg flies
     the nearest sail the boat has, and its warnings name the sail the conditions called for and
     the wind past the chosen sail's design range. Without it, the table is taken as the boat's.
+
+    `land` and `depth` are the grids the route check reads (SCRUM-1107). A leg that crosses land,
+    or water shallower than the boat needs, is a gap like one the wind cannot make, with a reason
+    that names which of the three stopped it. A grid not given is not checked: an asset that
+    cannot be read must not turn every leg into a gap.
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -502,8 +522,13 @@ def evaluate(
         # A step the water will not let the boat make is a gap, not the end of the plan
         # (SCRUM-1105): the marks either side are the ones the crew moves, and the legs after it
         # are estimated. Nothing is invented to fill the hole.
-        gap_reason: str | None = None
-        if ground_speed <= 0:
+        # Land and shallow water stop a leg the same way a current the boat cannot beat does
+        # (SCRUM-1107): the water is read along the chord at the grids the route check uses, so a
+        # plan and a check of the same course cannot disagree about what is sailable.
+        gap_reason: str | None = _water_refusal(
+            land, depth, (from_lat, from_lon), (to_lat, to_lon), leg_distance
+        )
+        if gap_reason is None and ground_speed <= 0:
             gap_reason = (
                 f"the boat makes {boat_speed:.2f} kn through the water against "
                 f"{along:.2f} kn of current"
@@ -955,6 +980,47 @@ def _walk_series(
         if short_at is None and not series.covers(moment):
             short_at = moment
     return LegWalk(seconds=elapsed, end=reading, short_at=short_at)
+
+
+def _water_refusal(
+    land: LandGrid | None,
+    depth: DepthGrid | None,
+    start: LatLon,
+    end: LatLon,
+    leg_nm: float,
+) -> str | None:
+    """The first point of the leg the boat cannot sail over, or `None` for open water (SCRUM-1107).
+
+    The two grids are the ones the route check reads, and the water close to either mark is not
+    judged: a mark the course states may sit at the shoreline, and the leg is read between them.
+    Water a grid does not cover is not a refusal — the depth recording has boxes, and outside them
+    there is no answer to give, which is not the same as a shoal.
+    """
+    if land is None and depth is None:
+        return None
+    steps = min(MAX_WATER_CHECKS, max(1, math.ceil(leg_nm / WATER_CHECK_NM)))
+    needed = None if depth is None else depth.required_m
+    clear = min(MARK_CLEAR_NM, leg_nm / 3)
+    for step in range(1, steps):
+        share = step / steps
+        # The marks' own water is left out, so a start on a rock is not a leg over land.
+        if share * leg_nm < clear or (1 - share) * leg_nm < clear:
+            continue
+        latitude = start[0] + (end[0] - start[0]) * share
+        longitude = start[1] + (end[1] - start[1]) * share
+        if land is not None and land.is_land(latitude, longitude):
+            return (
+                f"the track crosses land at {latitude:.4f}, {longitude:.4f}, "
+                f"where the {land.source} calls it shore"
+            )
+        if depth is not None and needed is not None and depth.covers(latitude, longitude):
+            found = depth.shallow(latitude, longitude)
+            if found is not None and found < needed:
+                return (
+                    f"the water is {found:.1f} m deep at {latitude:.4f}, {longitude:.4f}, "
+                    f"shallower than the {needed:.1f} m this boat needs"
+                )
+    return None
 
 
 def _walk_seconds(leg_nm: float, ground_speed_knots: float, step_seconds: float) -> float:

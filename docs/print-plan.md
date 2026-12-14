@@ -100,6 +100,11 @@ choices and the parts are proved by `apps/web/src/printing.test.ts` and
 person's eyes settle — whether the marks land on their marks, whether the page breaks fall between the
 picture and the tables — is in [manual-checks.md](manual-checks.md), under SCRUM-830.
 
+**The three states are on the picture** (SCRUM-1107). The picture is the chart's own canvas, so a
+planned leg prints as a solid line, a gap as short dashes and the legs after it as long dashes. The
+key that names them is a screen control and does not print; the schedule on the sheet names the same
+states beside their legs.
+
 **A gap prints** (SCRUM-1105). The sheet prints the plan's warnings, so a plan with a gap carries the
 leg's sentence and the owner's line (`These legs are estimated. Please update the segment marked
 "Gap" and replan.`) under the schedule. The print is for reading; the exports are the files that

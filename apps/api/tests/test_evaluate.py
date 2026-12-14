@@ -327,6 +327,81 @@ def test_a_leg_that_cannot_be_made_good_is_a_gap_and_the_plan_goes_on() -> None:
     assert GAP_SENTENCE in plan.warnings
 
 
+class _Land:
+    """A land grid with a strip of coast across the middle of a northward leg (SCRUM-1107)."""
+
+    source = "a test land grid"
+
+    @property
+    def retrieved_at(self) -> datetime:
+        """The day this invented grid was taken, so it answers the protocol the check reads."""
+        return START
+
+    def is_land(self, latitude: float, longitude: float) -> bool:
+        return 48.04 < latitude < 48.06
+
+
+class _Shallow:
+    """A depth grid that records 3 m everywhere, where this boat needs 6 m (SCRUM-1107)."""
+
+    source = "a test depth grid"
+    draft_m = 2.0
+
+    @property
+    def required_m(self) -> float:
+        return self.draft_m * 3.0
+
+    def covers(self, latitude: float, longitude: float) -> bool:
+        return True
+
+    def shallow(self, latitude: float, longitude: float) -> float | None:
+        return 3.0
+
+
+def test_a_leg_that_crosses_land_is_a_gap_and_names_the_grid() -> None:
+    """A track over a coast is a hole like a current the boat cannot beat (SCRUM-1107)."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(), starts_at=START, land=_Land())
+
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert "crosses land" in plan.gaps[0].reason
+    assert "a test land grid" in plan.gaps[0].reason
+    assert plan.legs[0].state == "gap"
+    assert any("is a gap" in warning for warning in plan.legs[0].warnings)
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_a_leg_over_shallow_water_is_a_gap_and_says_what_the_boat_needs() -> None:
+    """Three metres under a boat that needs six is a hole, not a pleasant afternoon (SCRUM-1107)."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(), starts_at=START, depth=_Shallow())
+
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert "shallower than the 6.0 m this boat needs" in plan.gaps[0].reason
+    assert plan.legs[0].state == "gap"
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_a_land_gap_leaves_the_leg_after_it_estimated() -> None:
+    """The plan goes on after land as after a current: the next leg is a guess (SCRUM-1107)."""
+    course = (
+        ("Start", 48.0, -122.0),
+        ("North mark", 48.1, -122.0),
+        ("East finish", 48.1, -121.9),
+    )
+    plan = evaluate(course, POLAR, _conditions(), starts_at=START, land=_Land())
+
+    assert plan.legs[0].state == "gap"
+    assert plan.legs[1].state == "provisional"
+    assert plan.arrived_at > plan.legs[1].started_at
+
+
+def test_no_grids_means_no_water_refusal() -> None:
+    """An API with no grid to read plans the water it cannot see, unchanged (SCRUM-1107)."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(), starts_at=START)
+
+    assert plan.gaps == ()
+    assert plan.legs[0].state == "planned"
+
+
 def test_a_plan_with_no_gap_says_nothing_about_estimates() -> None:
     """A course the water lets the boat sail carries no gap and no estimate sentence."""
     plan = evaluate(NORTH_COURSE, POLAR, _conditions(set_to=180.0, drift=0.5), starts_at=START)

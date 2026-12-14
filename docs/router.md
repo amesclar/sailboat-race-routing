@@ -259,6 +259,11 @@ Not verified: no route has been compared with a sailed track — that replay is 
 tests exercise a flat polar and synthetic current bands rather than the class polar over a real
 course. The route is the fastest path found on a coarse grid, and it says so.
 
+**The fixed track reads the same water** (SCRUM-1107). A plan that walks the marks checks its chord
+against the land grid and the depth recording, so a leg over land or over water shallower than the
+boat needs is a gap with the grid's reason. The routed plan does not need that: it searches for a
+line in the water both grids call sailable, and the water it cannot cross is why it goes round.
+
 **A gap is a state, not the end of the plan** (SCRUM-1105, ADR 0005 use case 4). When the water will
 not let the boat make a step — land, or water shallower than draft times three, or a current that
 beats the boat — the schedule records a gap on that leg and carries on. The legs after it are
