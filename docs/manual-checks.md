@@ -2361,8 +2361,7 @@ are covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
-1. **No box.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, and no
-   polar badge or margin sentence above the table. ✅ / ❌
+1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. A course warning is one plain sentence (SCRUM-1096). ✅ / ❌
 2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
    or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌
 3. **Where the rest is read.** The polar's name and source stand on the polar card, and the
@@ -2894,9 +2893,45 @@ recorded weekend loaded so the plan reads a current at every mark.
    **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
-the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does
-not draw the three states yet: the line and its labels are a later change, so this section covers the
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
 schedule, the sentence and the refusals.
+
+## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
+
+**Start:** the run page on 5173 with a plan on screen, and **Panels** open so the schedule is in the
+drawer.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **The schedule.** Read the area above the table: a course warning is one plain sentence, with no
+   tinted panel, no rounded box and no marker at its left. ✅ / ❌
+2. **The conditions.** In **Plan Setup**, the tide and waves card's notices read the same way: one
+   plain sentence each, with no box and no marker. ✅ / ❌
+
+Covered by `apps/web/src/Schedule.test.tsx`.
+
+## SCRUM-1098 — the print warns when a mark is off the sheet
+
+**Start:** the run page on 5173, the saved plan open, Panels shown, and **Print the plan (map and
+tables)** in the drawer.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. There is no
+   warning, and the picture is one page.
+2. **A mark off the sheet.** Zoom in until one mark leaves the chart, then print. The sheet says
+   `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
+3. **This view.** Print as the sheet stands: the picture is the chart on screen, one page, and the
+   marks table, the sail changes and the schedule read as before.
+4. **The course in parts.** Choose **Print the course in parts** and print again: the chart is cut
+   into parts at the chart's scale, one page each, and each part's caption reads `Part 1 of 2:` and
+   names its marks. A part shows the chart only where the picture had water: a mark the camera left
+   out stands on white.
+5. **The whole course, smaller.** Choose **Print the whole course, smaller** and print again: one
+   page holds all four marks, and the tables are the same as in step 3.
+
+The count, the three choices and the parts are read in `apps/web/src/printing.test.ts` and
+`apps/web/src/PlanPrint.test.tsx`. Where the marks land on the paper is the eye check above.
 
 ## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
 

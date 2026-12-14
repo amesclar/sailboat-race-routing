@@ -28,7 +28,8 @@
     "SCRUM-1106",
     "SCRUM-1103",
     "SCRUM-1104",
-    "SCRUM-1105"
+    "SCRUM-1105",
+    "SCRUM-1096"
    ],
    "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
   },
@@ -67,7 +68,8 @@
     "SCRUM-1075",
     "SCRUM-1025",
     "SCRUM-1080",
-    "SCRUM-1085"
+    "SCRUM-1085",
+    "SCRUM-1098"
    ],
    "proves": "A saved routed plan on the four-mark offshore course, with a typed wind and current, so the schedule changes sail at two marks and every leg carries the line the router solved. The load makes the course and the plan, and stops if the plan is already saved."
   },
