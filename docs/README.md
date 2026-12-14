@@ -57,6 +57,12 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | [adr/0003-two-repos-and-a-pinned-weather-package.md](adr/0003-two-repos-and-a-pinned-weather-package.md) | Where shared weather code lives: the package in wind-map, the planner consuming a tag pinned in `pyproject.toml`/`uv.lock`, each application keeping its own policy, and the alternatives weighed (monorepo, third repository, runtime call, copy-and-pin, shared store) with what would reopen each. |
 | [adr/0005-use-cases.md](adr/0005-use-cases.md) | The use cases the model must serve (SCRUM-1100): the wind sampled where and when the boat is there, with interpolation in time, circular direction and "short" at the edge; the sail chosen along the leg; a user waypoint as an override where the data cannot answer; a refusal that makes a gap and lets planning go on, with the three track states planned, gap and provisional; the start the user enters; and elapsed time and VMG as the objective, with corrected time out of scope until a rating arrives — each with the condition that reopens it, beside the assumptions the model still makes. |
 
+## Retrospectives
+
+| Page | What it records |
+| --- | --- |
+| [retro/2026-12-13.md](retro/2026-12-13.md) | The 0.2.4 round (SCRUM-1102): what the round covered and what went well, the three controls that carried assumptions nobody had written down with the shared lesson about them, the two corrections the check found (the sail is already chosen from the crossover table with a 2% penalty, and the plan already carries its source, mode, resolution and retrieval time), what changed with a pointer to the use cases, the weekly rhythm with one focus and no Jira sprints, why the record lives in git and not Confluence, and the open issues with their owner. |
+
 ## What the earlier documents settled
 
 The attached documents agree on the shape of the product and differ on the stack and the build
