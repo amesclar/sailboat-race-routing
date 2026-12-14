@@ -182,6 +182,13 @@ export function drawLegStates(
   course: readonly Waypoint[],
   legs: readonly PlannedLeg[],
 ) {
+  // A map whose style is still loading cannot take a source, and MapLibre throws from `addSource`
+  // when it is asked to (SCRUM-1115). The page calls this as the map is built, so the throw landed
+  // in an effect and React took the whole page down. Nothing is lost by returning: the `style.load`
+  // handler draws the legs the page holds once the chart is ready.
+  if (!instance.isStyleLoaded()) {
+    return;
+  }
   const features = legStateFeatures(legPaths(course, legs));
   for (const state of LEG_STATES) {
     const style = LEG_STATE_STYLE[state];
