@@ -37,6 +37,9 @@ section, markers and all, to the round, and a second run updates that comment (S
 proves the key and the two lines it opens with; with no round named it lists every pool key and names
 any key that no heading covers (SCRUM-1089, SCRUM-1090).
 
+Every command here that takes a ticket key — `round`, `steps` and `add-startup` — takes it in upper,
+lower or mixed case, and prints it back in upper case (SCRUM-1108).
+
 The data a step needs is in `fixtures/data`: `./dev data list` names every set, and `./dev data load
 <id>` puts one on the running stack, stopping if it is already there (SCRUM-1073,
 [test-data.md](test-data.md)).

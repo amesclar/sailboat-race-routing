@@ -316,6 +316,18 @@ class TheRoundCommand(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("usage:", err)
 
+    def test_a_key_in_lower_or_mixed_case_prints_the_same_round(self) -> None:
+        """SCRUM-1108: a key arrives in whatever case it was typed, and finds its round."""
+        upper = self.run_round(["SCRUM-1088"])
+        self.assertEqual(upper[0], 0)
+        self.assertEqual(self.run_round(["scrum-1088"]), upper)
+        self.assertEqual(self.run_round(["Scrum-1088"]), upper)
+
+    def test_a_lower_case_key_that_names_no_round_is_refused(self) -> None:
+        code, _, err = self.run_round(["scrum-9999"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", err)
+
     def test_no_round_prints_every_key_with_its_section(self) -> None:
         code, out, _ = self.run_round([])
         self.assertEqual(code, 0)
