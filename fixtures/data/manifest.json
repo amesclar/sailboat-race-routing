@@ -24,7 +24,8 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "CONDITIONS_RECORDINGS=fixtures/weather ./dev up",
    "tickets": [
-    "SCRUM-1074"
+    "SCRUM-1074",
+    "SCRUM-1106"
    ],
    "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
   },

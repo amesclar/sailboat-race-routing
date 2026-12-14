@@ -141,6 +141,12 @@ nearest hour is held rather than extrapolated. Each leg's sampled wind direction
 drift travel back in the plan JSON and print beside the leg on screen and on the sheet, so the
 numbers that moved that leg are visible rather than only the start reading.
 
+The plan names the model and its **data date**, the model's own run or data time rather than the
+moment the plan asked for it (SCRUM-1106). Open-Meteo does not publish a run time through this
+interface, so today the data date is absent and the plan and its print say the model gives no data
+date; when a source does publish one, it travels with the plan and prints beside the source, the
+mode and the resolution.
+
 The tide is shown at Friday Harbor above MLLW, and the waves as the model's own field — with the
 reference-only warning, or the warning that says the cell is land. Neither is a plan input: a tide
 height is not steering, and a 0.25° wave cell is not a sea state inside the islands.

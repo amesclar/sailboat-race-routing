@@ -78,10 +78,13 @@ describe("noteOf", () => {
   it("carries the source, the mode, the age and the resolution the line must print", () => {
     const got = noteOf(REPORT, "2026-11-07T10:00:00Z");
     expect(got.source.source).toBe("NOAA HRRR (3 km) via Open-Meteo");
+    expect(got.note).toContain("from 205°");
     expect(got.source.mode).toBe("archived");
     expect(got.source.retrieved_at).toBe("2026-12-05T21:30:00Z");
     expect(got.source.resolution_km).toBe(3);
     expect(got.source.detail).toContain("current from Wasp Passage narrows");
+    // The block carries the model's data date, null here because this source gives none (SCRUM-1106).
+    expect(got.source.model_run_at).toBeNull();
     expect(got.note).toContain("archived, 3 km");
     expect(got.note).toContain("wind 13.2 kn from 205°");
     expect(got.note).toContain("Tide at Friday Harbor: 1.23 m");
@@ -94,6 +97,18 @@ describe("noteOf", () => {
     );
     expect(got.note).not.toContain("Tide at");
     expect(got.note).toContain("(archived), retrieved");
+  });
+
+  it("names the model's data date, and says when the model gives none (SCRUM-1106)", () => {
+    const dated = noteOf(
+      { ...REPORT, wind: { ...REPORT.wind, model_run_at: "2026-12-05T18:00:00Z" } },
+      "2026-11-07T10:00:00Z",
+    );
+    expect(dated.source.model_run_at).toBe("2026-12-05T18:00:00Z");
+    expect(dated.note).toContain("Its data date is 2026-12-05T18:00:00Z.");
+
+    const undated = noteOf(REPORT, "2026-11-07T10:00:00Z");
+    expect(undated.note).toContain("The model gives no data date.");
   });
 });
 

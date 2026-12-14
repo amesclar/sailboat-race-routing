@@ -282,6 +282,39 @@ def test_a_plan_sampled_per_leg_says_so_instead_of_claiming_one_reading() -> Non
     assert "0.58 kn" in text
 
 
+def test_a_sheet_prints_the_models_data_date_or_says_there_is_none() -> None:
+    """The data date is the model's own run time, not when the plan asked (SCRUM-1106)."""
+    dated = _text(
+        pdf_document(
+            _plan(_leg(1), _leg(2)),
+            MARKS,
+            _source(
+                conditions_source="NOAA HRRR (3 km) via Open-Meteo",
+                conditions_mode="forecast",
+                conditions_retrieved_at=datetime(2026, 11, 6, 21, 30, tzinfo=UTC),
+                conditions_model_run_at=datetime(2026, 11, 6, 18, 0, tzinfo=UTC),
+            ),
+        )
+    )
+    assert "data date" in dated
+    assert "gives no data date" not in dated
+
+    undated = _text(
+        pdf_document(
+            _plan(_leg(1), _leg(2)),
+            MARKS,
+            _source(
+                conditions_source="NOAA HRRR (3 km) via Open-Meteo",
+                conditions_mode="forecast",
+                conditions_retrieved_at=datetime(2026, 11, 6, 21, 30, tzinfo=UTC),
+            ),
+        )
+    )
+    assert "gives no data date" in undated
+    # The retrieval time is not passed off as the model's own run.
+    assert "data date 2026-11-06T21:30:00Z" not in undated
+
+
 def test_a_hand_entered_plan_does_not_claim_a_start_reading() -> None:
     """With one typed vector there is no series to sample, and the sheet names it for the plan."""
     text = _text(pdf_document(_plan(_leg(1), _leg(2)), MARKS, _source()))

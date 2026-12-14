@@ -192,6 +192,11 @@ export type ConditionsSource = {
   source: string;
   mode: ProvenanceMode;
   retrieved_at: string;
+  /**
+   * The model's own run or data time, not when we asked (SCRUM-1106). Null when the source
+   * publishes neither, and the plan says so rather than printing `retrieved_at` as one.
+   */
+  model_run_at?: string | null;
   resolution_km?: number | null;
   detail?: string | null;
   /** The model the crew chose; absent when the planner's own chain answered (SCRUM-842). */

@@ -86,11 +86,16 @@ export function noteOf(
     ? ` Tide at ${report.tide.station_name}: ${nearest(report.tide.samples, at).height_m.toFixed(2)} m.`
     : "";
   const resolution = report.wind.resolution_km ? `, ${report.wind.resolution_km} km` : "";
+  // The data date is the model's own run time; when it has none the line says so (SCRUM-1106).
+  const dataDate = report.wind.model_run_at
+    ? ` Its data date is ${report.wind.model_run_at}.`
+    : " The model gives no data date.";
   return {
     source: {
       source: report.wind.source,
       mode: report.wind.mode,
       retrieved_at: report.wind.retrieved_at,
+      model_run_at: report.wind.model_run_at,
       resolution_km: report.wind.resolution_km,
       detail: `${report.wind.detail}; current from ${report.current.stations.join(", ")}`,
     },
@@ -98,6 +103,6 @@ export function noteOf(
       `${report.wind.source} (${report.wind.mode}${resolution}), retrieved ` +
       `${report.wind.retrieved_at}: wind ${wind.knots.toFixed(1)} kn from ` +
       `${Math.round(wind.from_deg)}°, current ${current.drift_knots.toFixed(2)} kn setting ` +
-      `${Math.round(current.set_deg)}°.${tide}`,
+      `${Math.round(current.set_deg)}°.${tide}${dataDate}`,
   };
 }

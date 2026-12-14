@@ -49,8 +49,12 @@ export function ConditionsPanel({
       <p className="m-0 max-w-[70ch] text-sm text-ink" data-testid="conditions-source">
         {report.wind.mode === "forecast" ? "Live forecast" : "Recorded reading"} ·{" "}
         {report.wind.source} · read {clock(report.wind.retrieved_at)}{" "}
-        {dateOf(report.wind.retrieved_at)} ({report.wind.age_hours} h old). Current:{" "}
-        {report.current.source}.
+        {dateOf(report.wind.retrieved_at)} ({report.wind.age_hours} h old).{" "}
+        {/* The model's own data date, or the words that say there is none (SCRUM-1106). */}
+        {report.wind.model_run_at
+          ? `Data date ${dateOf(report.wind.model_run_at)}. `
+          : "The model gives no data date. "}
+        Current: {report.current.source}.
       </p>
 
       <Notices warnings={notices} label="Conditions warnings" />

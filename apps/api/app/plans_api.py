@@ -272,6 +272,9 @@ def export_plan_pdf(
         conditions_retrieved_at=(
             planning.source.retrieved_at if planning.source is not None else None
         ),
+        conditions_model_run_at=(
+            planning.source.model_run_at if planning.source is not None else None
+        ),
         conditions_resolution_km=(
             planning.source.resolution_km if planning.source is not None else None
         ),
