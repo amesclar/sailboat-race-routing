@@ -57,6 +57,19 @@ class TheLocalLoop(unittest.TestCase):
         """`./dev stack` loads `compose.yaml` alone, so that file set is stopped too."""
         self.assertIn("docker compose down", the_case("down"))
 
+    def test_down_passes_its_flags_to_compose(self) -> None:
+        """SCRUM-1111: `./dev down -v` is the fresh store, so the flag must reach compose."""
+        down = the_case("down")
+        self.assertIn("shift", down)
+        self.assertEqual(down.count('"$@"'), 2, down)
+        self.assertIn('$overlay down --remove-orphans "$@"', down)
+        self.assertIn('docker compose down --remove-orphans "$@"', down)
+        self.assertLess(down.index("shift"), down.index('"$@"'))
+
+    def test_the_usage_says_what_the_flag_removes(self) -> None:
+        """A flag the help does not name is a flag nobody knows the store depends on (SCRUM-1111)."""
+        self.assertIn("-v removes the store", the_script())
+
     def test_reset_pulls_before_it_starts(self) -> None:
         """One command reaches the commit develop holds, then starts both services from it."""
         reset = the_function("reset")

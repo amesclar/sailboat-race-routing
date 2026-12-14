@@ -2974,3 +2974,25 @@ The land grid and the depth grid, with the boat's draft times three, are read by
 `apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
 `apps/web/src/planStates.test.ts` and `apps/web/src/PlanStateKey.test.tsx`. Where the dashes land on
 the water is the eye check above.
+
+## SCRUM-1111 — `./dev down -v` removes the store
+
+**Start:** a terminal in the repository root, the stack from `./dev up --recorded` running, and the
+run page on 5173.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+The boat you add is the mark that says whether the store survived; no set is loaded.
+
+1. **A down without the flag keeps the store.** Add a boat, then `./dev down`, then
+   `./dev up --recorded`: the run page still lists that boat. ✅ / ❌
+2. **The flag removes it.** Add a boat, then `./dev down -v`, then `./dev up --recorded`: the run
+   page lists three boats, `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, and
+   the boat you added is gone. ✅ / ❌
+3. **Another flag reaches compose too.** `./dev down -v --rmi local` stops the stack and removes
+   the store and the built images, and compose's own output names both. ✅ / ❌
+4. **A flag compose does not know.** `./dev down --nope` stops at compose's refusal, in compose's
+   words, and the stack is still up. ✅ / ❌
+
+The path the flag takes through the script is read by `scripts/tests/test_dev_down.py`; that the
+named volume goes is the eye check above, because the volume is Docker's.
