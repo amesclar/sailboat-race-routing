@@ -1645,9 +1645,10 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     const field = screen.getByTestId("boat-sails");
-    // The field offers the eight sails the crossover table holds.
-    expect(field).toHaveAttribute("list", "sail-name-suggestions");
-    const offered = [...screen.getByTestId("sail-name-suggestions").querySelectorAll("option")].map(
+    fireEvent.change(field, { target: { value: "Mainsail, J1" } });
+    // The page lists the eight sails the crossover table holds, whatever the field holds
+    // (SCRUM-1097): a browser's own suggestion list hid them once a name was typed.
+    const offered = [...screen.getByTestId("sail-name-list").querySelectorAll("option")].map(
       (option) => (option as HTMLOptionElement).value,
     );
     expect(offered).toEqual([
@@ -1661,15 +1662,31 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       "Spinnaker heavy",
     ]);
 
-    fireEvent.change(field, { target: { value: "Mainsail, J1" } });
     const note = await screen.findByTestId("sail-name-note");
     expect(note).toHaveTextContent("cannot choose J1");
-    expect(note).toHaveTextContent("Mainsail, Genoa 1 to 4");
+    expect(note).toHaveTextContent(
+      "It can choose Mainsail, Genoa 1, Genoa 2, Genoa 3, Genoa 4, Spinnaker light, Spinnaker medium, Spinnaker heavy.",
+    );
 
     // One press takes the nearest name; the crew's own word is only replaced when they say so.
     fireEvent.click(screen.getByTestId("use-sail-J1"));
     expect(screen.getByTestId("boat-sails")).toHaveValue("Mainsail, Genoa 1");
     expect(screen.queryByTestId("sail-name-note")).toBeNull();
+  });
+
+  it("adds a sail from the plan's list, and never twice (SCRUM-1097)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    expect(screen.getByTestId("boat-sails")).toHaveValue("");
+    fireEvent.change(screen.getByTestId("sail-name-list"), { target: { value: "Genoa 1" } });
+    fireEvent.click(screen.getByTestId("add-sail"));
+    expect(screen.getByTestId("boat-sails")).toHaveValue("Genoa 1");
+
+    // The same name does not enter the list twice, and the page says why the button is off.
+    expect(screen.getByTestId("add-sail")).toBeDisabled();
+    expect(screen.getByText("The inventory already holds it.")).toBeInTheDocument();
   });
 
   it("asks before it deletes, and the question says saved plans keep their numbers", async () => {
