@@ -192,9 +192,11 @@
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
    "tickets": [
     "SCRUM-1074",
-    "SCRUM-1025"
+    "SCRUM-1025",
+    "SCRUM-1103",
+    "SCRUM-1104"
    ],
-   "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark.",
+   "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark. The last leg, WP05 to WP06, is 14.5 nm, so a leg outlasts one model hour and its two ends can read a different wind.",
    "label": "Imported from san-juan-6-marks.gpx"
   },
   {
