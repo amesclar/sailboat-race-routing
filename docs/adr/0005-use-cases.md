@@ -93,6 +93,11 @@ phone, in sunlight, for a colour-blind reader too.
 
 The user fixes a gap by moving the waypoints on either side of it, and a banner names the reason.
 
+**Every export refuses while a gap is open,** and the message names the gap. No file is written, so
+no file can be mistaken for a sailable track: a chartplotter cannot sail a hole, and a spreadsheet row
+has no honest way to carry one. The plan page and the print still show the gap, because they are for
+reading, not for sailing.
+
 **Today:** a refusal stops the route, and the panel lists the finding (SCRUM-659).
 
 **Reopen when:** a second way of fixing a gap arrives, or a race is decided by how a gap was crossed.
@@ -145,8 +150,6 @@ the mechanism, and elapsed time is what the search minimises.
 
 - **The shape of archived wind** for a replay is SCRUM-1099. The comparison itself waits for data
   and for a plan worth comparing (SCRUM-607).
-- **Whether an export refuses a plan with a gap** is the owner's call. The wording is settled: *These
-  legs are estimated. Please update the segment marked "Gap" and replan.*
 - **The work this page implies** is ticketed: the wind sampled along the leg (SCRUM-1103), the sail
   along the leg (SCRUM-1104), the gap and the provisional legs on the plan (SCRUM-1105), and the model
   with its data date on the plan (SCRUM-1106). It lands after the 0.2.4 round.
