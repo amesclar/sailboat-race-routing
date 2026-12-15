@@ -204,7 +204,7 @@ class TheText(unittest.TestCase):
         body = post_steps.comment("SCRUM-1004")
         paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
         start = next(node for node in paragraphs if text_of(node).startswith("Start:"))
-        self.assertIn("a leg that holds a race, and Route check at the chart's upper left.", text_of(start))
+        self.assertIn("and DevTools open on its Network tab.", text_of(start))
 
 
 class TheEarlierComment(unittest.TestCase):
