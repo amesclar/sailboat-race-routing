@@ -51,7 +51,7 @@ A missing variable stops the script and names it. No value is in this repository
 - With `--startup` it posts the start block instead: one comment per round, with no markers, because
   setup is not a criterion.
 - It sends that text as a comment in Jira's own format, so the steps arrive as a list with its code
-  blocks, bold and inline code.
+  blocks, bold, italic, inline code and links.
 - It lists the round's comments first. A comment that opens with this section's marker is updated;
   otherwise a new one is posted.
 - It prints Jira's answer and exits non-zero when the request is refused, so a failed post does not

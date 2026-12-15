@@ -54,7 +54,11 @@ HEADING = re.compile(r"^(?P<hashes>#{1,6}) (?P<text>.*)$")
 ITEM = re.compile(r"^(?P<indent>[ \t]*)(?P<bullet>[-*] |\d+\. )(?P<text>.*)$")
 FENCE = re.compile(r"^[ \t]*(?P<fence>```|~~~)")
 INLINE = re.compile(
-    r"(?P<bold>\*\*.+?\*\*)|(?P<code>`[^`]+`)|(?P<link><https?://[^>\s]+>)"
+    r"(?P<bold>\*\*.+?\*\*)"
+    r"|(?P<italic>\*(?!\*)[^*\n]+\*(?!\*))"
+    r"|(?P<code>`[^`]+`)"
+    r"|(?P<link>\[(?P<label>[^\]]+)\]\((?P<href>[^)\s]+)\))"
+    r"|(?P<auto><https?://[^>\s]+>)"
 )
 
 
@@ -93,24 +97,53 @@ def setup_marker(round_key: str) -> str:
     return f"Start block — {round_key}"
 
 
-def inline(text: str) -> list[dict]:
-    """Return one line as ADF text nodes: bold, inline code and a bare URL keep their mark."""
+def _marked(node: dict, kind: str, attrs: dict | None = None) -> None:
+    """Give one text node a mark it does not carry yet."""
+    marks = node.setdefault("marks", [])
+    if not any(mark["type"] == kind for mark in marks):
+        marks.append({"type": kind, **({"attrs": attrs} if attrs else {})})
+
+
+def _inline(text: str) -> list[dict]:
+    """Return the nodes for a line, so one mark can hold another, like code inside bold."""
     nodes: list[dict] = []
     last = 0
     for match in INLINE.finditer(text):
         if match.start() > last:
             nodes.append({"type": "text", "text": text[last : match.start()]})
-        bold, code, link = match.group("bold"), match.group("code"), match.group("link")
+        bold, italic = match.group("bold"), match.group("italic")
+        code, link, auto = match.group("code"), match.group("link"), match.group("auto")
         if bold:
-            nodes.append({"type": "text", "text": bold[2:-2], "marks": [{"type": "strong"}]})
+            inner = _inline(bold[2:-2])
+            for node in inner:
+                _marked(node, "strong")
+            nodes.extend(inner)
+        elif italic:
+            inner = _inline(italic[1:-1])
+            for node in inner:
+                _marked(node, "em")
+            nodes.extend(inner)
         elif code:
             nodes.append({"type": "text", "text": code[1:-1], "marks": [{"type": "code"}]})
+        elif link:
+            label, href = match.group("label"), match.group("href")
+            inner = _inline(label)
+            if href.startswith(("http://", "https://", "mailto:")):
+                for node in inner:
+                    _marked(node, "link", {"href": href})
+            nodes.extend(inner)
         else:
-            url = link[1:-1]
+            url = auto[1:-1]
             nodes.append({"type": "text", "text": url, "marks": [{"type": "link", "attrs": {"href": url}}]})
         last = match.end()
     if last < len(text):
         nodes.append({"type": "text", "text": text[last:]})
+    return nodes
+
+
+def inline(text: str) -> list[dict]:
+    """Return one line as ADF text nodes: bold, italic, code, links and a bare URL keep their mark."""
+    nodes = _inline(text)
     return nodes or [{"type": "text", "text": text}]
 
 
@@ -179,6 +212,9 @@ def blocks(markdown: str) -> list[dict]:
             paragraph = [entry.group("text")]
             continue
         if line[:1].isspace() and item is not None:
+            paragraph.append(line)
+            continue
+        if paragraph and (item is not None or not lists):
             paragraph.append(line)
             continue
         close()
