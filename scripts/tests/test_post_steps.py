@@ -63,6 +63,14 @@ def kinds(node: dict) -> list[str]:
     return found
 
 
+def text_nodes(node: dict) -> list[dict]:
+    """Return every text node under this one, in order, with its marks."""
+    found = [node] if node.get("type") == "text" else []
+    for child in node.get("content", []) or []:
+        found.extend(text_nodes(child))
+    return found
+
+
 class TheKeys(unittest.TestCase):
     def test_two_keys_in_any_case_are_upper_case(self) -> None:
         self.assertEqual(post_steps.keys(["scrum-1050", "Scrum-892"]), ("SCRUM-1050", "SCRUM-892"))
@@ -150,6 +158,53 @@ class TheComment(unittest.TestCase):
         with self.assertRaises(post_steps.Refused) as caught:
             post_steps.comment("SCRUM-9999", post_steps.PAGE)
         self.assertIn("no section matches", str(caught.exception))
+
+
+class TheText(unittest.TestCase):
+    def comment(self, body: str) -> dict:
+        page = temp_page("# Page\n\n## SCRUM-900 — the box\n\n" + body)
+        self.addCleanup(page.unlink)
+        return post_steps.comment("SCRUM-900", page)
+
+    def test_a_wrapped_paragraph_stays_one_paragraph(self) -> None:
+        body = self.comment("**Start:** one line that\nwraps onto the next.\n")
+        paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
+        self.assertEqual(len(paragraphs), 1)
+        self.assertEqual(text_of(paragraphs[0]), "Start: one line that wraps onto the next.")
+
+    def test_bold_across_a_wrap_and_code_inside_bold_keep_their_marks(self) -> None:
+        body = self.comment("1. **`+10 min` is\noff.**\n")
+        code = next(node for node in text_nodes(body) if node["text"] == "+10 min")
+        self.assertEqual({mark["type"] for mark in code["marks"]}, {"strong", "code"})
+        said = text_of(body)
+        self.assertIn("+10 min is off. ✅ / ❌ / ⚠️", said)
+        self.assertNotIn("**", said)
+        self.assertNotIn("`", said)
+
+    def test_italic_keeps_its_mark_without_the_asterisks(self) -> None:
+        body = self.comment("1. The report says *These findings describe the marks as they were checked*.\n")
+        italic = next(node for node in text_nodes(body) if node["text"].startswith("These findings"))
+        self.assertEqual([mark["type"] for mark in italic["marks"]], ["em"])
+        self.assertNotIn("*", text_of(body))
+
+    def test_an_absolute_link_keeps_its_label_and_href(self) -> None:
+        body = self.comment("1. See [the guide](https://example.com/guide).\n")
+        link = next(node for node in text_nodes(body) if node["text"] == "the guide")
+        self.assertEqual(link["marks"], [{"type": "link", "attrs": {"href": "https://example.com/guide"}}])
+        self.assertNotIn("](", text_of(body))
+
+    def test_a_relative_link_becomes_its_label_text(self) -> None:
+        body = self.comment("1. See [notes](notes.md).\n")
+        said = text_of(body)
+        self.assertIn("See notes.", said)
+        self.assertNotIn("notes.md", said)
+        self.assertFalse(any("marks" in node for node in text_nodes(body) if node["text"] == "notes"))
+
+    def test_the_real_route_check_start_stays_in_one_paragraph(self) -> None:
+        body = post_steps.comment("SCRUM-1004")
+        paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
+        start = next(node for node in paragraphs if text_of(node).startswith("Start:"))
+        self.assertIn("a leg that holds a race, and Route check at the chart's upper left.", text_of(start))
 
 
 class TheEarlierComment(unittest.TestCase):
