@@ -223,9 +223,9 @@
 
     <main>
       <p class="banner">
-        Static mockup for SCRUM-1172. Nothing on this page is built. Mark any numbered part with
-        <code>accept</code> or <code>change — what</code>. No page code changes in this ticket; an
-        accepted mockup gets its own implementation ticket.
+        Static mockup for SCRUM-1172. Owner review 2026-12-16: <b>Accept track break</b> is the
+        agreed label, and <b>Move waypoint</b> goes to and selects the waypoint. Nothing on this
+        page is built. Page code changes in SCRUM-1173.
       </p>
 
       <section class="card" aria-label="The finding cards, one expanded">
@@ -403,49 +403,42 @@
         </p>
       </section>
 
-      <section class="card" aria-label="Action wording options">
+      <section class="card" aria-label="Accepted actions">
         <div>
-          <h1>The accept action: wording options<span class="bubble">3</span></h1>
+          <h1>The accept action: agreed label<span class="bubble">3</span></h1>
           <p class="summary">
-            The owner's meaning: accept the break in the track and the later legs that follow it.
-            The plan continues with a gap, and the legs after the gap are provisional. Pick one
-            label, or name another.
+            Owner review 2026-12-16: use <b>Accept track break</b>. The crew accepts the break in
+            the track and the later legs that follow it. The plan continues with a gap, and the
+            legs after the gap are provisional.
           </p>
         </div>
 
         <div class="options">
           <div class="option recommended">
-            <span class="tag">3a · recommended</span>
+            <span class="tag">accepted</span>
             <h3>Accept track break</h3>
             <span class="button-demo">Accept track break</span>
             <p class="plain">
-              Says what the crew accepts. A hint beside the action reads: "Plan continues with a gap;
-              later legs are provisional." Short and clear on a narrow card.
+              Hint beside the action: "Plan continues with a gap; later legs are provisional."
+              Short and clear on a narrow card. <b>Move waypoint</b> selects and centres the
+              waypoint on the chart.
             </p>
           </div>
           <div class="option">
-            <span class="tag">3b</span>
-            <h3>Accept gap</h3>
-            <span class="button-demo">Accept gap</span>
+            <span class="tag">open question</span>
+            <h3>Warning action</h3>
+            <span class="button-demo">Acknowledge</span>
             <p class="plain">
-              Matches the plan's three states (planned, gap, provisional). A crew who has not seen
-              "gap" may need the hint to explain it.
-            </p>
-          </div>
-          <div class="option">
-            <span class="tag">3c</span>
-            <h3>Accept track deviation</h3>
-            <span class="button-demo">Accept track deviation</span>
-            <p class="plain">
-              The owner's first wording. It is longer, and "deviation" can sound like a new heading
-              off the course rather than a break in the planned track.
+              The warning card still shows <b>Acknowledge</b>, as the plan-window mockup
+              (SCRUM-1034) drew it. Confirm whether warnings keep that action or use only
+              <b>Move waypoint</b>.
             </p>
           </div>
         </div>
         <p class="note">
-          For a warning such as <code>rounding_side_mismatch</code>, the second action is shown as
-          <b>Acknowledge</b>, matching the plan-window mockup (SCRUM-1034). Confirm whether warnings
-          keep that action, need only <b>Move waypoint</b>, or accept a different label.
+          The action naming is settled. Whether one <b>Accept track break</b> press accepts every
+          blocking finding on the route, or only that card, is still open; the implementation
+          ticket holds that question before code starts.
         </p>
       </section>
 
@@ -468,7 +461,7 @@
             </div>
           </div>
           <div>
-            <h2>After (proposed)</h2>
+            <h2>After (accepted)</h2>
             <div class="finding blocking" style="max-width: 24rem">
               <div class="finding-head">
                 <span class="waypoint">WP02</span>
@@ -533,9 +526,9 @@
               <td>3</td>
               <td><b>Corrective actions.</b></td>
               <td>
-                <b>Move waypoint</b> for a geometry problem. <b>Accept track break</b> for a crossing
-                the crew chooses to keep, with a gap and provisional legs after it. Options 3a–3c
-                give the wording choices.
+                <b>Move waypoint</b> goes to and selects the waypoint on the chart. <b>Accept track
+                break</b> is the agreed label for a crossing the crew chooses to keep, with a gap
+                and provisional legs after it.
               </td>
             </tr>
             <tr>
@@ -554,11 +547,11 @@
       <section class="card" aria-label="Not drawn here">
         <h1>Not drawn here</h1>
         <p class="note">
-          No action is wired in this mockup. <b>Move waypoint</b> will select the mark in the chart
-          editor. <b>Accept track break</b> needs a plan state that keeps the gap and marks later
-          legs as provisional; that behaviour is a later ticket. The chart markers and painted line
-          do not change in this mockup. The mockup shows no "checked against" line because the
-          screenshot starts below it.
+          No action is wired in this mockup. <b>Move waypoint</b> goes to and selects the waypoint
+          on the chart; it does not open the mark editor. <b>Accept track break</b> needs a plan
+          state that keeps the gap and marks later legs as provisional; that behaviour is in
+          SCRUM-1173. The chart markers and painted line do not change in this mockup. The mockup
+          shows no "checked against" line because the screenshot starts below it.
         </p>
       </section>
     </main>
