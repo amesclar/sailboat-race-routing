@@ -207,8 +207,8 @@ The map carries its own controls at the right edge, above the chart credit. wind
 corner is this page's conditions readout, so the group takes the same edge lower down rather than
 covering it.
 
-1. **Zoom in and out.** `+` and `−` step one level; the number between them follows the wheel and a
-   pinch too, and each button disables at the map's own minimum or maximum.
+1. **Zoom in and out.** `+` and `−` step one level; the number between them also follows the mouse
+   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum.
 2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
    is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
    it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
@@ -230,8 +230,8 @@ and a plan made on it, so the chart holds marks, a line and glyphs.
 
 >>> SCRUM-735 — the chart's zoom and compass
 
-1. **Zoom in and out.** `+` and `−` step one level; the number between them follows the wheel and a
-   pinch too, and each button disables at the map's own minimum or maximum.
+1. **Zoom in and out.** `+` and `−` step one level; the number between them also follows the mouse
+   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum.
 2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
    is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
    it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
@@ -1710,8 +1710,8 @@ are not drawn.
    the list and leaves the words in the field. ✅ / ❌
 4. **A pick flies the chart.** The chart centres on the place and a pill names it with its precision;
    picking a second place replaces the pill. The page does not reload. The chart keeps the zoom it
-   had: pinch or wheel out to a wide view first, then pick a place, and the level stays where it was
-   rather than closing in to 12 (SCRUM-986). ✅ / ❌
+   had: use the mouse wheel, trackpad scroll or a pinch to zoom out to a wide view first, then pick
+   a place, and the level stays where it was rather than closing in to 12 (SCRUM-986). ✅ / ❌
 5. **A failure is said.** Stop the API and type: the list says the search failed rather than sitting
    on `Reading the saved places…` for ever. ✅ / ❌
 
