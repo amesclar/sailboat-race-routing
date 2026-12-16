@@ -224,8 +224,10 @@
     <main>
       <p class="banner">
         Static mockup for SCRUM-1172. Owner review 2026-12-16: <b>Accept track break</b> is the
-        agreed label, and <b>Move waypoint</b> goes to and selects the waypoint. Nothing on this
-        page is built. Page code changes in SCRUM-1173.
+        agreed label, <b>Move waypoint</b> goes to and selects the waypoint, <b>Accept track
+        break</b> applies only to the card pressed, and a warning card keeps both <b>Move
+        waypoint</b> and <b>Acknowledge</b>. Nothing on this page is built. Page code changes in
+        SCRUM-1173.
       </p>
 
       <section class="card" aria-label="The finding cards, one expanded">
@@ -425,20 +427,21 @@
             </p>
           </div>
           <div class="option">
-            <span class="tag">open question</span>
-            <h3>Warning action</h3>
-            <span class="button-demo">Acknowledge</span>
+            <span class="tag">accepted</span>
+            <h3>Warning card actions</h3>
+            <span class="button-demo">Move waypoint · Acknowledge</span>
             <p class="plain">
-              The warning card still shows <b>Acknowledge</b>, as the plan-window mockup
-              (SCRUM-1034) drew it. Confirm whether warnings keep that action or use only
-              <b>Move waypoint</b>.
+              Accepted on 2026-12-16: a warning card keeps both <b>Move waypoint</b> and
+              <b>Acknowledge</b>, as drawn. <b>Accept track break</b> applies only to the card
+              pressed.
             </p>
           </div>
         </div>
         <p class="note">
-          The action naming is settled. Whether one <b>Accept track break</b> press accepts every
-          blocking finding on the route, or only that card, is still open; the implementation
-          ticket holds that question before code starts.
+          The next review round settles how long an <b>Accept track break</b> lasts. Option A: it
+          clears when the marks change or a new check runs, so the crew accepts again after Check
+          again. Option B: it stays while the marks and course stay the same, so a re-check of the
+          same marks keeps it.
         </p>
       </section>
 
