@@ -41,9 +41,9 @@ file wins.
    entries, so do this before any ticket must still receive the current version.
 7. **Propose the next manual test round.** The agent proposes 5 to 7 keys and at most 4 screens,
    carried keys first.
-8. **Owner input.** The owner gives input and confirms the round. After confirmation the agent
-   updates the new iteration's fix version on each ticket: add it to the tickets in the round and
-   remove it from the tickets not in the round. Earlier values stay.
+8. **Owner input.** The owner gives input and confirms the round. For each carried key that enters
+   the round, the agent adds the new iteration's fix version; earlier values stay. No other
+   candidate gets a fix version on Sunday.
 9. **Create the next manual test ticket.** At creation the ticket holds only the iteration goal and
    the list of manual test tickets. The agent adds the test steps, including the environment
    setup steps and the test execution steps, just before each test is run.
@@ -76,13 +76,16 @@ file wins.
 
 ## Fix version in Jira
 
-- **Fix version names the iteration** whose scope includes the ticket, for example `0.2.4`.
-- **The values are created once** by the owner: `0.2.4`, `0.2.5`, `0.2.6` and later.
-- **The agent sets it** on every agent ticket and on every ticket that needs manual testing.
-- **Carry-over adds the next iteration** value and keeps the older one, so the ticket shows each
-  iteration that carried it.
-- **A confirmed round can change the set:** the agent adds the new iteration's value to the tickets
-  in the round and removes it from the tickets not in the round, as step 8 says. Never remove an
-  earlier value.
-- **At the cut** the owner releases the current version in Jira and verifies that the next version
-  exists, as step 6 says. A released version takes no new fix version entries.
+- **Fix version names each iteration** whose scope includes the ticket, for example `0.2.4`.
+- **The values are created once** by the owner: the current and next iterations always exist. At the
+  cut the owner releases the current version in Jira and verifies that the next version exists, as
+  step 6 says. A released version takes no new fix version entries.
+- **The agent sets the current iteration's value when work starts:** when it cuts the branch or
+  moves the ticket to In Progress, not when it files a finding. A ticket added to an ongoing
+  iteration gets that iteration's value. The manual test ticket gets the iteration's value at
+  creation.
+- **A carried key** gets the new iteration's value when it enters the confirmed round. Earlier
+  values stay. No other candidate gets a fix version on Sunday.
+- **A completed ticket that does not merge on Sunday** gets the next iteration's value added, so it
+  names the iteration that will carry it.
+- **A ticket that needs manual testing** carries every iteration value whose round tests it.
