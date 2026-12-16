@@ -738,9 +738,11 @@ The eyes settle the row and the re-opened numbers; the store, the rename and the
 
 ## SCRUM-659 — the route check on the chart
 
-**Start:** the run page on 5173 with **Plan Setup** open, a race saved, the course from Data imported and selected in **Available courses**, a boat and its polar set chosen in **Boat and polar**, the start date and time set in **Start**, and DevTools open on its **Network** tab.
+**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
+**Setup:** in **Plan Setup**, under **Available courses**, press **Import a GPX course** and choose `apps/web/src/fixtures/gpx/small-rounding-course.gpx`. If the page asks "Replace the N marks on the chart?", press **Replace them**. The status line beside **Import a GPX course** reads `Read 6 marks from the route.` — it is not a dialog. In **Available courses**, the new row `Imported from small-rounding-course.gpx` is selected and marked **in use**; if it is not marked **in use**, click it once, and do not click a row already marked **in use** because that clears the choice. Press **Done** to close Plan Setup and count the 6 marks (`WP01` to `WP06`) on the chart; **Done** keeps the entries, while **Cancel** restores the old state. Reopen Plan Setup, choose the boat and polar in **Boat and polar**, set the start date and time in **Start**, and keep DevTools open on its **Network** tab.
 
 **Plan the route** runs the route check first: a blocking finding stops before the plan, so no schedule opens and no plan request follows. Once an answer is back, `Route check` sits at the chart's upper left (close Plan Setup with **Done** to reach it), and its button reads **Check again**. Marks drawn but not stored are stored by the check itself (SCRUM-885).
 
@@ -757,9 +759,11 @@ Only the markers' positions, the painted stretches and the flight are browser fa
 
 ## SCRUM-1004 — the route check names what blocks a leg
 
-**Start:** the run page on 5173 with **Plan Setup** open, a race saved, the course from Data imported and selected in **Available courses**, a boat and its polar set chosen in **Boat and polar**, the start date and time set in **Start**, and DevTools open on its **Network** tab.
+**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
+**Setup:** in **Plan Setup**, under **Available courses**, press **Import a GPX course** and choose `apps/web/src/fixtures/gpx/small-rounding-course.gpx`. If the page asks "Replace the N marks on the chart?", press **Replace them**. The status line beside **Import a GPX course** reads `Read 6 marks from the route.` — it is not a dialog. In **Available courses**, the new row `Imported from small-rounding-course.gpx` is selected and marked **in use**; if it is not marked **in use**, click it once, and do not click a row already marked **in use** because that clears the choice. Press **Done** to close Plan Setup and count the 6 marks (`WP01` to `WP06`) on the chart; **Done** keeps the entries, while **Cancel** restores the old state. Reopen Plan Setup, choose the boat and polar in **Boat and polar**, set the start date and time in **Start**, and keep DevTools open on its **Network** tab.
 
 >>> SCRUM-659 — the route check on the chart
 
