@@ -30,29 +30,33 @@ file wins.
    [Retrospective](#retrospective) below for what the notes carry and when the check-in happens.
 3. **Review held pull requests.** The owner and the agent review each held pull request. It stays
    open until the item is resolved.
-4. **Merge ready work.** The agent merges each ready pull request after the required checks pass.
+4. **Dependencies.** The agent checks GitHub Dependabot alerts and open Dependabot pull requests.
+   Green routine updates go to the merge step. For every other finding, the agent opens a Jira
+   ticket with the package, the severity and the owner. A finding that needs no code fix closes
+   with a link and needs no ticket.
+5. **Merge ready work.** The agent merges each ready pull request after the required checks pass.
    For each merge the agent records the merge hash, marks the ticket Done, deletes the merged branch
    and retargets stacked pull requests.
-5. **Release cut.** The agent writes the version and the release notes section, adds the `Review:`
+6. **Release cut.** The agent writes the version and the release notes section, adds the `Review:`
    line, merges `develop` into `master`, runs `./dev release`, pushes the tag and checks the build
    stamp as [release.md](release.md) says. Deploy stays separate and is asked for by name.
-6. **Release the Jira version.** The owner releases the current iteration's version in Jira and
+7. **Release the Jira version.** The owner releases the current iteration's version in Jira and
    verifies that the next iteration's version exists. A released version takes no new fix version
    entries, so do this before any ticket must still receive the current version.
-7. **Propose the next manual test round.** The agent proposes 5 to 7 keys and at most 4 screens,
+8. **Propose the next manual test round.** The agent proposes 5 to 7 keys and at most 4 screens,
    carried keys first.
-8. **Owner input.** The owner gives input and confirms the round. For each carried key that enters
+9. **Owner input.** The owner gives input and confirms the round. For each carried key that enters
    the round, the agent adds the new iteration's fix version; earlier values stay. No other
    candidate gets a fix version on Sunday.
-9. **Create the next manual test ticket.** At creation the ticket holds only the iteration goal and
-   the list of manual test tickets. The agent adds the test steps, including the environment
-   setup steps and the test execution steps, just before each test is run.
-10. **Close the current manual test ticket.** The owner closes it after testing. The agent never
+10. **Create the next manual test ticket.** At creation the ticket holds only the iteration goal and
+    the list of manual test tickets. The agent adds the test steps, including the environment
+    setup steps and the test execution steps, just before each test is run.
+11. **Close the current manual test ticket.** The owner closes it after testing. The agent never
     closes it.
-11. **Record the retrospective.** The agent creates `docs/retro/YYYY-MM-DD.md`, commits on a branch
+12. **Record the retrospective.** The agent creates `docs/retro/YYYY-MM-DD.md`, commits on a branch
     from `develop`, opens a pull request, merges it after the required checks pass, and lists it in
     [README.md](README.md).
-12. **Send the cut summary.** The agent sends the version and tag, the merge hashes, the new manual
+13. **Send the cut summary.** The agent sends the version and tag, the merge hashes, the new manual
     test ticket key, the carried keys, and each item that waits on the owner.
 
 ## Carry-over
@@ -68,7 +72,7 @@ file wins.
 - **One retrospective document** (`docs/retro/YYYY-MM-DD.md`), agreed in chat and kept in git.
 - **Timing:** the owner and the agent prepare notes before the Sunday chat, compare them at step 2
   of the Sunday order, and compile the net document. The agent writes and merges the document after
-  the cut, at step 11.
+  the cut, at step 12.
 - **Both prepare notes,** then compare them in chat and compile the net document with the agreed
   next steps and their owners.
 - **The document records** the round counts and the carried keys, not the full ticket list.
@@ -79,7 +83,7 @@ file wins.
 - **Fix version names each iteration** whose scope includes the ticket, for example `0.2.4`.
 - **The values are created once** by the owner: the current and next iterations always exist. At the
   cut the owner releases the current version in Jira and verifies that the next version exists, as
-  step 6 says. A released version takes no new fix version entries.
+  step 7 says. A released version takes no new fix version entries.
 - **The agent sets the current iteration's value when work starts:** when it cuts the branch or
   moves the ticket to In Progress, not when it files a finding. A ticket added to an ongoing
   iteration gets that iteration's value. The manual test ticket gets the iteration's value at
