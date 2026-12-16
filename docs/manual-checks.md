@@ -241,7 +241,8 @@ browser check.
 
 ## SCRUM-992 — the chart draws the same course after the split
 
-**Start:** the stack on `./dev up --recorded`, the run page on 5173, the twelve-mark course imported
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, the version check passes
+(`./dev version` agrees with the page footer and the checkout), the twelve-mark course imported
 and a plan made on it, so the chart holds marks, a line and glyphs and the conditions readout shows
 below the toolbar.
 
