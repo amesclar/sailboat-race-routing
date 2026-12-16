@@ -289,15 +289,18 @@ in the change that lifts the number to 80, which means a real browser suite for 
   who wrote the text, not which tool ran.
 - **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
   make old notes match is the one change that makes the record less honest.
-- **A manual test ticket is the iteration's plan.** When an iteration is cut, the agent opens it —
-  labelled `manual-test`, parented to the epic, `System` set to the repository, left unpointed, and
-  linked `Relates` to the previous manual test ticket. Its description opens with the tickets merged
-  since the previous labelled ticket, key and summary, oldest first; then the startup block; then for
-  each ticket its key, summary, the steps copied from `docs/manual-checks.md` at that cut, and one
-  line of acceptance. The copy is a snapshot, and the document stays the live copy: a later change
-  writes a new section, never rewriting an older one. The tester updates the ticket with pass,
-  fail or question per step and closes it; the agent never closes it, and says so when the previous
-  one is still open at the cut.
+- **A manual test ticket is the iteration's plan.** The agent opens it at the cut: labelled
+  `manual-test`, parented to the epic, `System` set to the repository, `Fix version` to the
+  iteration, unpointed, and linked `Relates` to the previous. At creation the description holds
+  only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent
+  adds the steps — environment setup and execution from `docs/manual-checks.md` — just before each
+  test runs. The copy is a snapshot; the document stays the live copy. The tester records pass, fail
+  or question per step and closes it; the agent never closes it and says so if the previous one is
+  open.
+- **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
+  it at the top of the priority list; a new finding's clock starts when its fix enters the pool.
+- **Fix version names each iteration in scope.** Set the current iteration at creation; add the next
+  on carry-over and keep earlier values; match the new value to the confirmed round.
 - **A regression ticket opens each round** (SCRUM-1065).
 - **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
   keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.

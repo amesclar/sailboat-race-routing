@@ -43,6 +43,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | Page | What it fixes |
 | --- | --- |
 | [release.md](release.md) | Where the notes live (`docs/release-notes.md`, one section per release), the rule that the last merge of an iteration moves the version and writes that section (SCRUM-922), why the tag is `v<X.Y.Z>-<hash>`, the steps from a `develop` slice to a tagged `master`, and the `Review:` line every release carries. |
+| [iteration-checklist.md](iteration-checklist.md) | The weekly Sunday rhythm (SCRUM-1167): the owner and agent roles, the one-week iteration rules, the Sunday order from the owner goal to the cut summary, carry-over, the retrospective document and the Jira fix version rules. |
 | [release-notes.md](release-notes.md) | The release notes, newest first: one section per release from `0.1.0` to the current iteration, each saying what a crew can do that it could not before. |
 
 ## Decisions of record
