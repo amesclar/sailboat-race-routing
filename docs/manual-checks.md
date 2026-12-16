@@ -279,19 +279,23 @@ chart has at least two marks.
 
 >>> SCRUM-843 — the time cursor
 
-4. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
+4. **Start from a plan on screen.** Open **Plan Setup**, press **Plan the route**, then press
+   **Done** so the plan covers the course now on the chart. Set the **Time** slider to its left end
+   (`start`): the bar sits at the chart's lower left, the clock reads the start time, and **−10 min**
+   is disabled.
+5. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
    and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
    reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
    disabled at the start.
 
 >>> SCRUM-830 — the printed plan
 
-5. **The wind and current glyphs.** The checkbox is at the chart's top left, labelled
+6. **The wind and current glyphs.** The checkbox is at the chart's top left, labelled
    **Weather glyphs**; turn it on and a key appears under it. The chart draws a wind and a current
    glyph at each sampled point of the plan. Print, and the same glyphs are in the picture, plus the
    key's sentence in the caption. Turn the box off and print again: the picture has none.
 
-6. **The marks keep their shapes.** The twelve markers run `WP01` to `WP12`, nine of them **S**
+7. **The marks keep their shapes.** The twelve markers run `WP01` to `WP12`, nine of them **S**
    diamonds with the letter on the side it names, and the rest neutral circles.
 
 That these come from one plan is covered by `apps/web/src/timeline.test.ts`; the camera and the
@@ -369,12 +373,16 @@ drawer, and a browser tab ready to print.
 
 >>> SCRUM-843 — the time cursor
 
-2. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
+2. **Start from the saved plan.** If the drawer is closed, press **Plan Results** to open it; then
+   press **Open** on `san-juan-1025-plan — a sail change at a mark` under **Saved plans**. Set the
+   **Time** slider to its left end (`start`): the bar sits at the chart's lower left, the clock reads
+   the start time, and **−10 min** is disabled.
+3. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
    and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
    reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
    disabled at the start.
 
-3. **One distance, three places.** Write down the distance and the duration in the printed title: the
+4. **One distance, three places.** Write down the distance and the duration in the printed title: the
    schedule's totals under the drawer name the same two numbers, and the leg lengths in the schedule's
    table add to that distance.
 
@@ -384,28 +392,35 @@ The eyes compare three views of one number; that the numbers come from one calcu
 
 ## SCRUM-843 — the time cursor
 
-**Start:** the run page on 5173 with a plan on screen, so the time bar appears at the chart's lower left.
+**Start:** the run page on 5173 with the saved plan `san-juan-1025-plan — a sail change at a mark` open
+and the schedule drawer open, so the time bar appears at the chart's lower left.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
-Plan a leg (the sample course is enough) and the bar appears at the chart's lower left: a **Time**
-slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
-waves and ground speed.
+The data command makes the course and saved plan on the running stack; if it says the plan is
+already loaded, the saved plan is still on the same leg.
 
-1. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
+1. **Open the saved plan and start at the beginning.** If the drawer is closed, press **Plan
+   Results** to open it; then press **Open** on `san-juan-1025-plan — a sail change at a mark`
+   under **Saved plans**, and set the **Time** slider to its left end (`start`). The chart fits the
+   plan, the schedule is in the drawer, and the bar appears at the chart's lower left: a **Time**
+   slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
+   waves and ground speed. The clock reads the start time, **−10 min** is disabled and **+10 min** is
+   enabled.
+2. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
    and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
    reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
    disabled at the start.
-2. **Match the row.** At any minute, the sail, wind, current and ground speed in the bar are the
+3. **Match the row.** At any minute, the sail, wind, current and ground speed in the bar are the
    numbers on that leg's row in the schedule. That is the point of the cursor: one answer, two views.
-3. **Waves.** Without fetching conditions the row says `not fetched`. Fetch them, then the height
+4. **Waves.** Without fetching conditions the row says `not fetched`. Fetch them, then the height
    walks between the report's hours and carries `ref. only`. A report whose cell was land shows `—`.
-4. **Keyboard.** Tab to the slider and press the arrow keys: a minute a press, and the boat follows.
-5. **The ribbon.** The last few readings are a faint dashed line with a dot at each sample, joined to
+5. **Keyboard.** Tab to the slider and press the arrow keys: a minute a press, and the boat follows.
+6. **The ribbon.** The last few readings are a faint dashed line with a dot at each sample, joined to
    the boat, so the trend along the leg is visible at a glance.
-6. **Network.** DevTools → Network, then drag: no request appears. The bar reads the plan
+7. **Network.** DevTools → Network, then drag: no request appears. The bar reads the plan
    (`docs/plan-timeline.md`), and a scrub must never fetch.
-7. **The chart still edits.** A marker still drags, and a click on open water still adds a mark —
+8. **The chart still edits.** A marker still drags, and a click on open water still adds a mark —
    the bar covers only the lower left.
 
 What the eyes settle here is the arrow's rotation, the ribbon's faintness and the bar's place over the
