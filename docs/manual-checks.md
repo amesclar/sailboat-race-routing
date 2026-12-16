@@ -775,7 +775,7 @@ Only the markers' positions, the painted stretches and the flight are browser fa
    and gets its own ring. Press the finding's own marker on the chart (the × or ! circle, not the
    waypoint mark): its row and the marker are ringed, and no waypoint is selected. Pressing a
    waypoint mark selects that waypoint and leaves the finding row as it was.
-4. **The blocker it names.** The four shoal rows name the chart shoal (`NOAA ENC US5OAKFG depth area 3.6-5.4 m` and `NOAA ENC US5OAKFG depth area 0-3.6 m`) and their message reads `the route crosses shoal at …`; the land row names the OpenStreetMap coastline way and its message reads `the route crosses land at …`. No other code or subject appears among the blocking rows.
+4. **The blocker it names.** The four shoal rows name one of the chart shoals (`NOAA ENC US5OAKFG depth area 3.6-5.4 m` or `NOAA ENC US5OAKFG depth area 0-3.6 m`) and their message reads `the route crosses shoal at …`; the land row names the OpenStreetMap coastline way and its message reads `the route crosses land at …`. No other code or subject appears among the blocking rows.
 
 The eyes settle the marker's place and the red stretch; the order, the codes and the segment mapping
 are covered by `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and `RunPage.test.tsx`.
