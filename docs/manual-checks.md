@@ -71,6 +71,10 @@ second area — the readout's step line against the hour the footer names, a pla
 chart, the printed sheet against the screen — it names both areas before the action, so the reader
 does not infer the second one (SCRUM-1194).
 
+**Open the Network tab before step 1.** A check that reads the browser's Network tab opens it in
+Initial app state: `Open DevTools on its **Network** tab.` Steps then refer to the open Network tab
+and do not tell the reader to open it again (SCRUM-1195).
+
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
@@ -358,7 +362,7 @@ already there.
 **Initial app state:** Open the run page on 5173 and press the **Plan Results** button at the top
 bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the card
 `san-juan-1025-plan — a sail change at a mark`, so the plan and the time bar at the chart's lower
-left are on screen.
+left are on screen. Open DevTools on its **Network** tab.
 
 Plan a leg (the sample course is enough) and the bar appears at the chart's lower left: a **Time**
 slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
@@ -375,7 +379,7 @@ waves and ground speed.
 4. **Keyboard.** Tab to the slider and press the arrow keys: a minute a press, and the boat follows.
 5. **The ribbon.** The last few readings are a faint dashed line with a dot at each sample, joined to
    the boat, so the trend along the leg is visible at a glance.
-6. **Network.** DevTools → Network, then drag: no request appears. The bar reads the plan
+6. **Network.** In the open Network tab, drag: no request appears. The bar reads the plan
    (`docs/plan-timeline.md`), and a scrub must never fetch.
 7. **The chart still edits.** A marker still drags, and a click on open water still adds a mark —
    the bar covers only the lower left.
@@ -394,12 +398,13 @@ shows, press **Save the race**. Press **Import a GPX course** and choose the pat
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
 **Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
+Open DevTools on its **Network** tab.
 
 >>> SCRUM-843 — the time cursor
 
 1. **Match the row.** At any minute, the sail, wind, current and ground speed in the bar are the
    numbers on that leg's row in the schedule. That is the point of the cursor: one answer, two views.
-2. **Network.** DevTools → Network, then drag: no request appears. The bar reads the plan
+2. **Network.** In the open Network tab, drag: no request appears. The bar reads the plan
    (`docs/plan-timeline.md`), and a scrub must never fetch.
 3. **The clock at the end.** Drag the slider to the last minute: the clock reads the arrival time the
    schedule prints.
@@ -498,7 +503,7 @@ needs live weather, which needs the network. Do not use `./dev up --recorded`: t
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course
 command printed (answer **Replace them** if asked), then close **Plan Setup**. Keep the
 **Schedule** drawer closed and wait for the conditions readout at the chart's top right to show its
-four rows. No plan is needed.
+four rows. No plan is needed. Open DevTools on its **Network** tab.
 
 The readout is the panel at the chart's **top right**, under the top bar. It reads the hour the
 footer names — the bar along the bottom of the page, with the steps `Now`, `+2h`, `+4h`, `+6h`,
@@ -530,21 +535,20 @@ shows failing; a machine with no connection can still draw the course with the c
    opened on, not the clock. On an evening start, `+10h` falls on the next day: read the day and date
    in front, `Tue 10 Dec · start 21:00 · +10h`, and check the readout's title hour against the hour
    the footer names. Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local,
-   at the chart's centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press
+   at the chart's centre.`, and the open Network tab shows one `/v1/conditions` call for that hour. Press
    `Now`: the button is pressed and the readout panel returns to the hour it opened in. (SCRUM-893)
 3. **The place.** The readout names the start mark and its coordinates are that mark's. Open
    **Plan Setup**, choose a stored San Juan course, and press **Done**: the place becomes that
    course's first mark and the coordinates are its own. The readout follows the first mark while a
    course is on the chart.
-4. **The values.** With the four rows showing in the readout, open the network tab, find the
+4. **The values.** With the four rows showing in the readout, in the open Network tab find the
    `/v1/conditions` response for the hour in the readout's title, and compare one row of the readout
    with it: the sample nearest that hour is the number shown, in the unit the settings name. The
    waves read `ref. only` and the tide names Friday Harbor and MLLW.
 5. **A refusal.** Stop the API alone: `docker compose -f compose.yaml -f compose.dev.yaml stop api`.
    The panel replaces the four rows with an alert that carries the sentence which answered, and
    **Try again**. Start it again with `docker compose -f compose.yaml -f compose.dev.yaml start api`,
-   press **Try again**: the values come back in the readout for the same hour, and the network tab
-   shows exactly one more `/v1/conditions` call.
+   press **Try again**: the values come back in the readout for the same hour, and the open Network tab shows exactly one more `/v1/conditions` call.
 6. **No overlap.** With the readout showing the four rows, check that it covers none of the
    **Weather glyphs** box at the top left or the attribution at the bottom right.
 7. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
@@ -562,7 +566,7 @@ needs live weather, which needs the network. Do not use `./dev up --recorded`: t
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course
 command printed (answer **Replace them** if asked), then close **Plan Setup**. Keep the
 **Schedule** drawer closed and wait for the conditions readout at the chart's top right to show its
-four rows. No plan is needed.
+four rows. No plan is needed. Open DevTools on its **Network** tab.
 
 >>> SCRUM-738 — the chart's conditions
 
@@ -578,9 +582,9 @@ four rows. No plan is needed.
    opened on, not the clock. On an evening start, `+10h` falls on the next day: read the day and date
    in front, `Tue 10 Dec · start 21:00 · +10h`, and check the readout's title hour against the hour
    the footer names. Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local,
-   at the chart's centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press
+   at the chart's centre.`, and the open Network tab shows one `/v1/conditions` call for that hour. Press
    `Now`: the button is pressed and the readout panel returns to the hour it opened in. (SCRUM-893)
-3. **The values.** With the four rows showing in the readout, open the network tab, find the
+3. **The values.** With the four rows showing in the readout, in the open Network tab find the
    `/v1/conditions` response for the hour in the readout's title, and compare one row of the readout
    with it: the sample nearest that hour is the number shown, in the unit the settings name. The
    waves read `ref. only` and the tide names Friday Harbor and MLLW.
@@ -594,11 +598,12 @@ san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course
 command printed (answer **Replace them** if asked), then close **Plan Setup**. Keep the
-**Schedule** drawer closed and wait for the alert at the chart's top right. No plan is needed.
+**Schedule** drawer closed and wait for the alert at the chart's top right. No plan is needed. Open
+DevTools on its **Network** tab.
 
 1. **The alert.** The chart's top-right readout shows an alert and **Try again** instead of the
    four rows: write down the sentence it shows.
-2. **Try again.** Press **Try again**: the network tab shows one more `/v1/conditions` call for the
+2. **Try again.** Press **Try again**: the open Network tab shows one more `/v1/conditions` call for the
    same hour and place, and the alert stays with the same sentence.
 
 The alert's sentence and the retry are covered by `apps/web/src/RunPage.test.tsx` and
@@ -614,10 +619,10 @@ committed weekend, no network). The course is `Imported from san-juan-offshore.g
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done** so the plan and its conditions line are on screen.
+**Done** so the plan and its conditions line are on screen. Open DevTools on its **Network** tab.
 
 1. **The model is named.** Read the plan's conditions line: it names the model that answered, its
-   mode, its resolution and the time the copy was read. The model is the same one the network tab's
+   mode, its resolution and the time the copy was read. The model is the same one the open Network tab's
    `/v1/conditions` response for those hours names.
 2. **The data date.** The same line carries one of two sentences: `Its data date is …` with the
    model's own run or data time, or `The model gives no data date.` With the recorded weekend and
@@ -677,6 +682,7 @@ shows, press **Save the race**. Press **Import a GPX course** and choose the pat
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
 **Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
+Open DevTools on its **Network** tab.
 
 >>> SCRUM-892 — the planning modal's one column
 
@@ -686,13 +692,13 @@ printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat
 
 >>> SCRUM-659 — the route check on the chart
 
-2. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
+2. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the open Network tab, naming the
    stored course and the drawn marks; the panel counts what came back. On this course it names
    nothing blocking.
 
 >>> SCRUM-839 — saved plans
 
-3. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the network tab
+3. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the open Network tab
    posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
    fetch the saved plan instead of re-posting it.
 4. **The three agree.** Reopen `Saturday` from **Saved plans**: its schedule holds the same marks and
@@ -745,7 +751,7 @@ before the load; the load command prints the GPX path to choose in the page.
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar** and set
 **Start date** to today and **Start time** a few hours ahead, so **Plan the route** is live; press
-**Done** to close **Plan Setup**. No plan has been made yet.
+**Done** to close **Plan Setup**. No plan has been made yet. Open DevTools on its **Network** tab.
 
 Plan a leg whose course has three or more marks. Open a middle mark on the chart, set **Course
 routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
@@ -766,7 +772,7 @@ routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
 5. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
    `rounding_side_mismatch` and no `mark_not_rounded` row for the constrained mark, and no red stretch
    at it.
-6. **The saved run.** Read the run in the network tab or in **Saved plans**: `pins.route.roundings`
+6. **The saved run.** Read the run in the open Network tab or in **Saved plans**: `pins.route.roundings`
    names the mark, its side and the point it was rounded at.
 7. **The export and the print.** The GPX, the CSV and the printed picture carry the same line, bent at
    the same point. The start and the finish mark are not bent round: a side stated for either appears
@@ -784,11 +790,11 @@ already there.
 **Initial app state:** Open the run page on 5173 and press the **Plan Results** button at the top
 bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the card
 `san-juan-1025-plan — a sail change at a mark`; keep the drawer open so the schedule and its
-**Save this plan** field are on screen.
+**Save this plan** field are on screen. Open DevTools on its **Network** tab.
 
 Plan the sample course, then with the schedule open in the drawer:
 
-1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the network tab
+1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the open Network tab
    posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
    fetch `/v1/saved-plans/<id>/gpx` instead of re-posting the plan.
 2. **A second save, unnamed.** Clear the name field and save again: the row is named `Plan <start>`
@@ -809,11 +815,12 @@ already there.
 
 **Initial app state:** Open the run page on 5173 and press the **Plan Results** button at the top
 bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the card
-`san-juan-1025-plan — a sail change at a mark`; keep the schedule drawer open.
+`san-juan-1025-plan — a sail change at a mark`; keep the schedule drawer open. Open DevTools on its
+**Network** tab.
 
 >>> SCRUM-839 — saved plans
 
-1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the network tab
+1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the open Network tab
    posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
    fetch `/v1/saved-plans/<id>/gpx` instead of re-posting the plan.
 2. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
@@ -837,14 +844,14 @@ shows, press **Save the race**. Press **Import a GPX course** and choose the pat
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
 **Done** so the course, the plan and the `Route check` panel at the chart's upper left are on
-screen.
+screen. Open DevTools on its **Network** tab.
 
 Plan a leg (the sample course is enough) and find `Route check` at the chart's upper left. Its
 `Check` button is the only thing that asks the API. Marks drawn but not stored are stored by the
 check itself (SCRUM-885), so the button is disabled only while the page has no race or fewer than two
 marks, and the panel says which of the two it needs.
 
-1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
+1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the open Network tab, naming the
    stored course and the drawn marks; the panel counts what came back, and a marker appears at each
    finding's own latitude and longitude. On the land-crossing course a blocking marker sits on the
    land the leg crosses, and the stretch of the line nearest it is red instead of the route's orange.
@@ -857,7 +864,7 @@ marks, and the panel says which of the two it needs.
    twice in a row is two flights, not one.
 5. **Edit a mark, after a check.** Press `Check` first and read the list; this step starts there.
    Then drag or edit a mark: the report stays, the panel says *These findings describe the marks as
-   they were checked*, and `Check` is still enabled. Press `Check again`: the network tab
+   they were checked*, and `Check` is still enabled. Press `Check again`: the open Network tab
    shows one `POST /api/v1/legs/<leg>/courses` and then one `POST /api/v1/legs/<leg>/validation` for
    the new course id, the new answer replaces the list, and the stale line goes (SCRUM-885).
 6. **The unchecked case.** Stop the stack, start the API with `CHART_DIR=/nonexistent` and
@@ -882,11 +889,12 @@ the network) before the load; the load command prints the GPX path to choose in 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Press **Done** so the land-crossing course is on the
-chart and `Route check` is at the chart's upper left. No plan is needed.
+chart and `Route check` is at the chart's upper left. No plan is needed. Open DevTools on its
+**Network** tab.
 
 >>> SCRUM-659 — the route check on the chart
 
-1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
+1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the open Network tab, naming the
    stored course and the drawn marks; the panel counts what came back, and a marker appears at each
    finding's own latitude and longitude. On the land-crossing course a blocking marker sits on the
    land the leg crosses, and the stretch of the line nearest it is red instead of the route's orange.
@@ -1683,13 +1691,13 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 **System setup:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`. Stack: `./dev up` (live weather, needs the network).
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Import a GPX course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), choose a boat in **Boat and polar**, and set a start date and time in **Start**. Leave **Plan Setup** open.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Import a GPX course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), choose a boat in **Boat and polar**, and set a start date and time in **Start**. Leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
 1. **No number boxes.** The Start card holds the forecast model, the date, the time and two lines of
    copy. There is no wind field, no current field and no **Fetch wind and current** button. ✅ / ❌
 2. **The line says what the hour holds.** Change the start time by an hour: within a moment the
    line under the model names the source, the hour, the wind and the current, without a press. ✅ / ❌
-3. **The plan has no hand-entered wind.** Press **Plan the route**, open the network tab, and read
+3. **The plan has no hand-entered wind.** Press **Plan the route**, and in the open Network tab read
    the POST to `/plans`: it carries `starts_at`, `change_margin` and the model when one is chosen, and
    no `conditions`, `conditions_source` or `conditions_series`. ✅ / ❌
 4. **Every leg uses its own hour.** The schedule's rows name different wind as the boat sails on, and
@@ -1887,14 +1895,15 @@ no course is stored and no position choice has been made yet.
 `./dev up` (live weather, needs the network). The readout needs a course, not only a plan.
 
 **Initial app state:** Open the run page on 5173. Press **Import a GPX course** and choose the path the load command
-printed (answer **Replace them** if asked). Leave the course on the chart with no plan.
+printed (answer **Replace them** if asked). Leave the course on the chart with no plan. Open DevTools
+on its **Network** tab.
 
 1. **The glyphs are there.** With no plan, the conditions readout shows a wind barb beside **Wind**
    and a chevron beside **Current**. The barb turns to the side the wind comes from; the chevron
    points where the water sets. ✅ / ❌
 2. **Degrees by default.** Wind and current read a speed and a three-digit bearing in degrees
    (`212°`, `020°`), with no compass point, and both match the `/v1/conditions` answer in the
-   network tab for the hour in the readout's title. ✅ / ❌
+   open Network tab for the hour in the readout's title. ✅ / ❌
 3. **Cardinal.** Settings → **Bearings** → Cardinal: the readout's Wind and Current rows read a
    compass point (`SSW`) and carry no padded degrees. ✅ / ❌
 4. **Barbs.** Settings → **Bearings** → Barbs: in the readout, the direction becomes the glyph, the
@@ -1911,14 +1920,14 @@ printed (answer **Replace them** if asked). Leave the course on the chart with n
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. Add a boat named `Margaret II` with class `J/120`
 if it is not in the list, choose `J/120 - Margaret II` in **Boat and polar**, and import
-`polar-sample.csv` in its polar view with **Import**.
+`polar-sample.csv` in its polar view with **Import**. Open DevTools on its **Network** tab.
 
 1. **The row has a working link.** Beside **Import a table** there is **Find at ORC**, and nothing
    in that row is disabled. A press opens ORC Sailor Services in a new tab; this page stays put. ✅ / ❌
 2. **The line names the boat.** With `J/120 - Margaret II` chosen, the line under the row says to
    search `J/120` and `Margaret II`, to bring back the certificate or the Speed Guide, and to import
    it with **Import a table**. With no boat chosen the line asks for one. ✅ / ❌
-3. **Nothing is fetched.** The browser's network panel shows no request to ORC from this app, and no
+3. **Nothing is fetched.** The open Network tab shows no request to ORC from this app, and no
    ORC table appears anywhere it was not imported by hand. ✅ / ❌
 4. **The import still confirms.** A certificate downloaded from ORC, imported with **Import a table**,
    asks for the grid, the confidence and the source before it is used. ✅ / ❌
@@ -2045,7 +2054,8 @@ course. For step 4, drag one mark well south of the recorded water, near 47.0 N,
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. The API answers on 8000, and
 its host can reach `nominatim.openstreetmap.org` (needs the network).
 
-**Initial app state:** none — a fresh run page on 5173 with the chart on screen; any course, or none.
+**Initial app state:** Open the run page on 5173 with the chart on screen; any course, or none. Open
+DevTools on its **Network** tab.
 
 1. **Any place is found.** Type `Portland` in **Search a place**: the list names two places, each
    `Portland · <region>, <country>`, and the licence line under them names OpenStreetMap and
@@ -2058,7 +2068,7 @@ its host can reach `nominatim.openstreetmap.org` (needs the network).
    country; picking a second place replaces the pill. The page does not reload. ✅ / ❌
 5. **A failure is said.** Stop the API (or block the host's internet) and type: the list says
    `The lookup failed: …` rather than sitting on `Looking the place up…` for ever. ✅ / ❌
-6. **One letter asks nothing.** With the network panel open, type `P` alone: no request goes out. ✅ / ❌
+6. **One letter asks nothing.** Type `P` alone in the place search: the open Network tab shows no request. ✅ / ❌
 ## SCRUM-948 — feedback is the mark, not the word
 
 **System setup:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`. Run the stack from
@@ -2386,7 +2396,8 @@ the load command prints the GPX path to choose in the page.
 **Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Import a GPX course**
 and choose the path the course command printed (answer **Replace them** if asked), choose
 `J/120 - Generic` in **Boat and polar**, and press **Done** so **Plan Setup** is closed and the
-conditions readout sits at the chart's top right. No plan is needed until step 2.
+conditions readout sits at the chart's top right. No plan is needed until step 2. Open DevTools on
+its **Network** tab.
 
 1. **The readout answers with no network.** The conditions readout at the chart's top right shows
    Wind, Current, Waves and Tide, each with its source line, and no alert. The waves read
@@ -2395,7 +2406,7 @@ conditions readout sits at the chart's top right. No plan is needed until step 2
    press **Plan the route**: the schedule appears, and every leg carries a wind and a current.
 3. **A day past the recording is refused.** Set the start to a day after 8 November 2026 and plan:
    the answer names the days the recording holds, and no plan is drawn.
-4. **No request leaves the machine.** With DevTools' Network tab open, the readout and the plan make
+4. **No request leaves the machine.** In the open Network tab, the readout and the plan make
    no request that leaves localhost: every call goes to 8000 or 5173.
 5. **The same numbers twice.** Reload and plan the same leg again: the wind and current are the same
    values, because the recording answers both times.
@@ -3020,11 +3031,11 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`. Start the stack with `./dev up --recorded` for the recorded weekend. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
-**Initial app state:** open the run page on 5173 and press **Import a GPX course**; choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and leave it open.
+**Initial app state:** open the run page on 5173 and press **Import a GPX course**; choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and leave it open. Open DevTools on its **Network** tab.
 
 1. **A plan inside the recording reads quietly.** Plan the long leg at 7 November 10:00: the schedule
    shows a wind and a speed, and the leg's note says nothing about a short forecast.
-2. **The leg carries both ends.** In the plan response (the browser's Network panel) the leg has
+2. **The leg carries both ends.** In the plan response in the open Network tab, the leg has
    `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its
    arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the
    two posted hours either side of the arrival time.

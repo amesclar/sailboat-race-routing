@@ -354,6 +354,26 @@ class TheSetupAndState(unittest.TestCase):
     def test_the_page_states_the_name_both_areas_rule(self) -> None:
         self.assertIn("**Name both areas.**", PAGE.read_text(encoding="utf-8"))
 
+    def test_the_page_states_the_network_tab_rule(self) -> None:
+        self.assertIn("**Open the Network tab before step 1.**", PAGE.read_text(encoding="utf-8"))
+
+    def test_every_check_that_reads_the_network_tab_opens_it_in_initial_state(self) -> None:
+        self.assertEqual(manual_checks.network_tabs(self.found), [])
+
+    def network_page(self, initial: str) -> list[manual_checks.Section]:
+        return manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            f"**Initial app state:** {initial}\n\n1. **Check.** The network tab shows one call.\n"
+        )
+
+    def test_a_check_that_reads_the_network_tab_needs_it_in_initial_state(self) -> None:
+        found = self.network_page("none — the run page.")
+        self.assertIn("Network tab is read", manual_checks.network_tabs(found)[0])
+
+    def test_a_check_that_opens_the_network_tab_in_initial_state_passes(self) -> None:
+        found = self.network_page("Open the run page on 5173. Open DevTools on its **Network** tab.")
+        self.assertEqual(manual_checks.network_tabs(found), [])
+
     def test_the_hour_step_names_the_readout_and_the_time_bar(self) -> None:
         # SCRUM-1194: the action is in the time bar and the start hour is checked in the readout.
         for query in ("SCRUM-738", "SCRUM-1018"):

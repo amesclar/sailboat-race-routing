@@ -161,6 +161,27 @@ def paths(found: list[Section]) -> list[str]:
     return said
 
 
+NETWORK = re.compile(r"network tab|network panel|devtools", re.IGNORECASE)
+
+
+def network_tabs(found: list[Section]) -> list[str]:
+    """Every check that reads the Network tab without opening it in Initial app state (SCRUM-1195)."""
+    said: list[str] = []
+    for section in checks(found):
+        body = section.body
+        start = next((i for i, line in enumerate(body) if line.startswith(INITIAL_STATE)), None)
+        if start is None:
+            continue  # untagged() names the missing Initial app state
+        end = start + 1
+        while end < len(body) and body[end].strip():
+            end += 1
+        initial = "\n".join(body[start:end])
+        rest = "\n".join(body[:start] + body[end:])
+        if NETWORK.search(rest) and "Network** tab" not in initial:
+            said.append(f"{section.title}: the Network tab is read but not opened in Initial app state")
+    return said
+
+
 def _nested_follows(body: list[str], start: int, indent: int) -> bool:
     """Return whether the next thing after `start` is a list item indented under `indent`."""
     for line in body[start:]:
