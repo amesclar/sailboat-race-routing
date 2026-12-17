@@ -357,6 +357,34 @@ class TheSetupAndState(unittest.TestCase):
     def test_the_page_states_the_network_tab_rule(self) -> None:
         self.assertIn("**Open the Network tab before step 1.**", PAGE.read_text(encoding="utf-8"))
 
+    def test_the_page_states_the_devtools_clicks_rule(self) -> None:
+        # SCRUM-1196: the reader does not have to know DevTools.
+        page = PAGE.read_text(encoding="utf-8")
+        self.assertIn("**Say which DevTools click.**", page)
+        rule = page.split("**Say which DevTools click.**", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("SCRUM-1196", rule)
+        self.assertIn("Fetch/XHR", rule)
+        self.assertIn("Payload", rule)
+
+    def test_saved_plan_steps_name_the_saved_plans_card_and_plan_name(self) -> None:
+        # SCRUM-1196: "Under the schedule" did not say where the name field is.
+        for query in ("SCRUM-993", "SCRUM-839", "SCRUM-999"):
+            body = "\n".join(manual_checks.select(self.found, [query])[0].body)
+            self.assertIn("**Saved plans** card", body, query)
+            self.assertIn("**Plan name**", body, query)
+            self.assertIn("**Payload**", body, query)
+            self.assertNotIn("Under the schedule, type", body, query)
+
+    def test_route_check_steps_do_not_say_the_panel_counts(self) -> None:
+        # SCRUM-1196: the panel shows a verdict and findings, not a count.
+        for query in ("SCRUM-993", "SCRUM-659", "SCRUM-1004"):
+            body = "\n".join(manual_checks.select(self.found, [query])[0].body)
+            self.assertNotIn("panel counts what came back", body, query)
+
+    def test_the_clean_course_check_names_the_verdict(self) -> None:
+        body = "\n".join(manual_checks.select(self.found, ["SCRUM-993"])[0].body)
+        self.assertIn("No blocking findings and no warnings.", body)
+
     def test_every_check_that_reads_the_network_tab_opens_it_in_initial_state(self) -> None:
         self.assertEqual(manual_checks.network_tabs(self.found), [])
 

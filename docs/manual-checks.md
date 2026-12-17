@@ -75,6 +75,11 @@ does not infer the second one (SCRUM-1194).
 Initial app state: `Open DevTools on its **Network** tab.` Steps then refer to the open Network tab
 and do not tell the reader to open it again (SCRUM-1195).
 
+**Say which DevTools click.** A step that reads the open Network tab names each click in DevTools:
+press **Fetch/XHR**, type the word in **Filter**, clear the list before the action, press the row it
+made, and open the tab it reads (**Payload** or **Headers**). It names the **Status** and **Method**
+columns it reads a value from. The reader does not have to know DevTools (SCRUM-1196).
+
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
@@ -681,8 +686,8 @@ prints the GPX path to choose in the page.
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
-**Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
-Open DevTools on its **Network** tab.
+**Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer with
+its **Saved plans** card. Open DevTools on its **Network** tab.
 
 >>> SCRUM-892 — the planning modal's one column
 
@@ -692,15 +697,21 @@ Open DevTools on its **Network** tab.
 
 >>> SCRUM-659 — the route check on the chart
 
-2. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the open Network tab, naming the
-   stored course and the drawn marks; the panel counts what came back. On this course it names
-   nothing blocking.
+2. **Press Check.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear network log**
+   (the circle with a slash), then press `Check`. One row appears with method `POST` and URL
+   `/api/v1/legs/<leg>/validation`. Press it and open its **Payload** tab: it names the stored course
+   (`course_id`) and the drawn marks (`positions`). On this course the `Route check` panel at the
+   chart's upper left shows the verdict `No blocking findings and no warnings.` and lists no finding.
 
 >>> SCRUM-839 — saved plans
 
-3. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the open Network tab
-   posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
-   fetch the saved plan instead of re-posting it.
+3. **Save.** In the **Saved plans** card, in the **Plan name** field beside **Save this plan**, type
+   `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
+   network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
+   with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
+   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
+   and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 4. **The three agree.** Reopen `Saturday` from **Saved plans**: its schedule holds the same marks and
    the same totals as the plan on screen, its check names the same verdict, and its export is the
    file it exported before the reopen.
@@ -794,9 +805,13 @@ bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the ca
 
 Plan the sample course, then with the schedule open in the drawer:
 
-1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the open Network tab
-   posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
-   fetch `/v1/saved-plans/<id>/gpx` instead of re-posting the plan.
+1. **Save.** In the **Saved plans** card, in the **Plan name** field beside **Save this plan**, type
+   `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
+   network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
+   with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
+   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
+   and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 2. **A second save, unnamed.** Clear the name field and save again: the row is named `Plan <start>`
    in UTC, and the list is newest first.
 3. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
@@ -820,9 +835,13 @@ bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the ca
 
 >>> SCRUM-839 — saved plans
 
-1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the open Network tab
-   posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
-   fetch `/v1/saved-plans/<id>/gpx` instead of re-posting the plan.
+1. **Save.** In the **Saved plans** card, in the **Plan name** field beside **Save this plan**, type
+   `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
+   network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
+   with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
+   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
+   and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 2. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
    first saved plan: its schedule and totals are the old numbers, its course is the one it was
    planned from, and its GPX is byte-identical to the file it exported before the edit.
@@ -851,10 +870,13 @@ Plan a leg (the sample course is enough) and find `Route check` at the chart's u
 check itself (SCRUM-885), so the button is disabled only while the page has no race or fewer than two
 marks, and the panel says which of the two it needs.
 
-1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the open Network tab, naming the
-   stored course and the drawn marks; the panel counts what came back, and a marker appears at each
-   finding's own latitude and longitude. On the land-crossing course a blocking marker sits on the
-   land the leg crosses, and the stretch of the line nearest it is red instead of the route's orange.
+1. **Press Check.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear network log**
+   (the circle with a slash), then press `Check`. One row appears with method `POST` and URL
+   `/api/v1/legs/<leg>/validation`. Press it and open its **Payload** tab: it names the stored course
+   (`course_id`) and the drawn marks (`positions`). In the `Route check` panel at the chart's upper
+   left, the verdict and each finding appear, and a marker appears at each finding's own latitude and
+   longitude. On the land-crossing course a blocking row appears, a blocking marker sits on the land
+   the leg crosses, and the stretch of the line nearest it is red instead of the route's orange.
 2. **Read the order.** Every blocking row comes before every warning, and each row names its level
    (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
 3. **Select from the list.** Press a warning row: the chart flies to that finding at zoom 12 or
@@ -894,10 +916,13 @@ chart and `Route check` is at the chart's upper left. No plan is needed. Open De
 
 >>> SCRUM-659 — the route check on the chart
 
-1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the open Network tab, naming the
-   stored course and the drawn marks; the panel counts what came back, and a marker appears at each
-   finding's own latitude and longitude. On the land-crossing course a blocking marker sits on the
-   land the leg crosses, and the stretch of the line nearest it is red instead of the route's orange.
+1. **Press Check.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear network log**
+   (the circle with a slash), then press `Check`. One row appears with method `POST` and URL
+   `/api/v1/legs/<leg>/validation`. Press it and open its **Payload** tab: it names the stored course
+   (`course_id`) and the drawn marks (`positions`). In the `Route check` panel at the chart's upper
+   left, the verdict and each finding appear, and a marker appears at each finding's own latitude and
+   longitude. On the land-crossing course a blocking row appears, a blocking marker sits on the land
+   the leg crosses, and the stretch of the line nearest it is red instead of the route's orange.
 2. **Read the order.** Every blocking row comes before every warning, and each row names its level
    (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
 3. **Select from the list.** Press a warning row: the chart flies to that finding at zoom 12 or
