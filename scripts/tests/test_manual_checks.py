@@ -348,6 +348,9 @@ class TheSetupAndState(unittest.TestCase):
     def test_every_check_has_its_two_lines(self) -> None:
         self.assertEqual(manual_checks.untagged(self.found), [])
 
+    def test_the_page_states_the_one_app_state_rule(self) -> None:
+        self.assertIn("**One app state.**", PAGE.read_text(encoding="utf-8"))
+
     def test_no_check_uses_the_old_start_or_data_lines(self) -> None:
         for section in manual_checks.checks(self.found):
             for line in section.body:
