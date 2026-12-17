@@ -66,6 +66,11 @@ changes it (restart the stack, stop the API, set the date or place) or is its ow
 two blocks. A failure the listed steps do not cause is its own section, never a conditional sentence in
 a healthy step (SCRUM-1193).
 
+**Name both areas.** A step says where to act and where to look. When a step checks a value in a
+second area — the readout's step line against the hour the footer names, a plan's table against the
+chart, the printed sheet against the screen — it names both areas before the action, so the reader
+does not infer the second one (SCRUM-1194).
+
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
@@ -292,9 +297,9 @@ schedule. In the browser's print preview:
 3. **A sail chip.** A chip is drawn beside the point where the plan changes sail, and it names the
    sail and the mark: `Jib at WP04`. The chip sits on the track, just off the line, at the mark the
    schedule's sail column changes at. No chip means the plan kept one sail.
-4. **The marks land on the water they mark.** Pan and zoom until WP02 sits on a feature you can name
-   — the tip of a point, the edge of a shoal. Print. In the picture WP02 sits on the same feature, at
-   the same distance from the page's edge. If it is not, the projection is wrong and the map is not:
+4. **The marks land on the water they mark.** On the chart, pan and zoom until WP02 sits on a feature
+   you can name — the tip of a point, the edge of a shoal. Print. In the picture WP02 sits on the
+   same feature, at the same distance from the page's edge. If it is not, the projection is wrong and the map is not:
    open the page with `?debug-map=1` and the console logs the camera on either side of every move.
 5. **The wind and current glyphs.** The checkbox is at the chart's top left, labelled
    **Weather glyphs**; turn it on and a key appears under it. The chart draws a wind and a current
@@ -513,31 +518,33 @@ shows failing; a machine with no connection can still draw the course with the c
    the top right nor the **Weather glyphs** box at the top left, and it goes when the chart has drawn.
    (SCRUM-890)
 
-1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
-   then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
-   many hours old the copy is. None of it needs a plan.
-2. **The hour.** The title names the clock rounded down to the whole hour plus the step, not the time
-   in the app bar: at 21:23, `Now` reads `Conditions at 21:00` and `+2h` reads `Conditions at 23:00`.
-   Under the title, one line says which step that hour comes from and the hour it counts from: at
-   `Now`, `Start 21:00 · now`; at `+2h`, `Start 21:00 · +2h`. Press every step in turn: each line
-   names the pressed button, and the start hour stays 21:00 — it is the hour the page opened on, not
-   the clock. On an evening start, `+10h` falls on the next day: read the day and date in front,
-   `Tue 10 Dec · start 21:00 · +10h`, and check the title's hour is the same hour the footer names.
-   Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local, at the chart's
-   centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
-   panel returns to the hour it opened in. (SCRUM-893)
+1. **The panel.** In the readout panel at the chart's top right, under the bar: `Conditions at HH:MM`,
+   the place and its coordinates, then Wind, Current, Waves and Tide — each with a line under it
+   naming the source, the mode and how many hours old the copy is. None of it needs a plan.
+2. **The hour.** In the readout panel at the top right, the title names the clock rounded down to the
+   whole hour plus the step, not the time in the app bar: at 21:23, `Now` reads `Conditions at 21:00`
+   and `+2h` reads `Conditions at 23:00`. Under the title, one line says which step that hour comes
+   from and the hour it counts from: at `Now`, `Start 21:00 · now`; at `+2h`, `Start 21:00 · +2h`.
+   Press every step in the time bar at the bottom in turn: the footer line names the pressed button,
+   and in the readout's line under the title, the start hour stays 21:00 — it is the hour the page
+   opened on, not the clock. On an evening start, `+10h` falls on the next day: read the day and date
+   in front, `Tue 10 Dec · start 21:00 · +10h`, and check the readout's title hour against the hour
+   the footer names. Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local,
+   at the chart's centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press
+   `Now`: the button is pressed and the readout panel returns to the hour it opened in. (SCRUM-893)
 3. **The place.** The readout names the start mark and its coordinates are that mark's. Open
    **Plan Setup**, choose a stored San Juan course, and press **Done**: the place becomes that
    course's first mark and the coordinates are its own. The readout follows the first mark while a
    course is on the chart.
-4. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
-   response for the hour in the title, and compare one row with it: the sample nearest that hour is
-   the number shown, in the unit the settings name. The waves read `ref. only` and the tide names
-   Friday Harbor and MLLW.
+4. **The values.** With the four rows showing in the readout, open the network tab, find the
+   `/v1/conditions` response for the hour in the readout's title, and compare one row of the readout
+   with it: the sample nearest that hour is the number shown, in the unit the settings name. The
+   waves read `ref. only` and the tide names Friday Harbor and MLLW.
 5. **A refusal.** Stop the API alone: `docker compose -f compose.yaml -f compose.dev.yaml stop api`.
    The panel replaces the four rows with an alert that carries the sentence which answered, and
    **Try again**. Start it again with `docker compose -f compose.yaml -f compose.dev.yaml start api`,
-   press **Try again**: the values come back for the same hour, with exactly one more fetch.
+   press **Try again**: the values come back in the readout for the same hour, and the network tab
+   shows exactly one more `/v1/conditions` call.
 6. **No overlap.** With the readout showing the four rows, check that it covers none of the
    **Weather glyphs** box at the top left or the attribution at the bottom right.
 7. **The layers stay off.** Wind, Currents and the model selector are still disabled, and their
@@ -559,23 +566,24 @@ four rows. No plan is needed.
 
 >>> SCRUM-738 — the chart's conditions
 
-1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
-   then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
-   many hours old the copy is. None of it needs a plan.
-2. **The hour.** The title names the clock rounded down to the whole hour plus the step, not the time
-   in the app bar: at 21:23, `Now` reads `Conditions at 21:00` and `+2h` reads `Conditions at 23:00`.
-   Under the title, one line says which step that hour comes from and the hour it counts from: at
-   `Now`, `Start 21:00 · now`; at `+2h`, `Start 21:00 · +2h`. Press every step in turn: each line
-   names the pressed button, and the start hour stays 21:00 — it is the hour the page opened on, not
-   the clock. On an evening start, `+10h` falls on the next day: read the day and date in front,
-   `Tue 10 Dec · start 21:00 · +10h`, and check the title's hour is the same hour the footer names.
-   Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local, at the chart's
-   centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
-   panel returns to the hour it opened in. (SCRUM-893)
-3. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
-   response for the hour in the title, and compare one row with it: the sample nearest that hour is
-   the number shown, in the unit the settings name. The waves read `ref. only` and the tide names
-   Friday Harbor and MLLW.
+1. **The panel.** In the readout panel at the chart's top right, under the bar: `Conditions at HH:MM`,
+   the place and its coordinates, then Wind, Current, Waves and Tide — each with a line under it
+   naming the source, the mode and how many hours old the copy is. None of it needs a plan.
+2. **The hour.** In the readout panel at the top right, the title names the clock rounded down to the
+   whole hour plus the step, not the time in the app bar: at 21:23, `Now` reads `Conditions at 21:00`
+   and `+2h` reads `Conditions at 23:00`. Under the title, one line says which step that hour comes
+   from and the hour it counts from: at `Now`, `Start 21:00 · now`; at `+2h`, `Start 21:00 · +2h`.
+   Press every step in the time bar at the bottom in turn: the footer line names the pressed button,
+   and in the readout's line under the title, the start hour stays 21:00 — it is the hour the page
+   opened on, not the clock. On an evening start, `+10h` falls on the next day: read the day and date
+   in front, `Tue 10 Dec · start 21:00 · +10h`, and check the readout's title hour against the hour
+   the footer names. Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local,
+   at the chart's centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press
+   `Now`: the button is pressed and the readout panel returns to the hour it opened in. (SCRUM-893)
+3. **The values.** With the four rows showing in the readout, open the network tab, find the
+   `/v1/conditions` response for the hour in the readout's title, and compare one row of the readout
+   with it: the sample nearest that hour is the number shown, in the unit the settings name. The
+   waves read `ref. only` and the tide names Friday Harbor and MLLW.
 
 ## SCRUM-1193 — the conditions readout when it cannot read
 
@@ -609,7 +617,7 @@ printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat
 **Done** so the plan and its conditions line are on screen.
 
 1. **The model is named.** Read the plan's conditions line: it names the model that answered, its
-   mode, its resolution and the time the copy was read. The model is the same one the
+   mode, its resolution and the time the copy was read. The model is the same one the network tab's
    `/v1/conditions` response for those hours names.
 2. **The data date.** The same line carries one of two sentences: `Its data date is …` with the
    model's own run or data time, or `The model gives no data date.` With the recorded weekend and
@@ -618,8 +626,8 @@ printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat
 3. **Not the time we asked.** The time after `retrieved` is when the copy was read. If step 2 named a
    data date, it is a different time from that one, or it is the run the source published.
 4. **The print agrees.** Print the plan and find `Source of the conditions:`: it carries the same
-   sentence as the plan, beside the source, the mode and the resolution. No line on the sheet calls
-   the retrieval time a data date.
+   sentence as the plan's conditions line, beside the source, the mode and the resolution. No line on
+   the sheet calls the retrieval time a data date.
 5. **The conditions box agrees.** In **Tide and waves**, the line under the title names the same
    model and then either `Data date …` or `The model gives no data date.`
 
@@ -1148,9 +1156,9 @@ and polar**, set **Start** to today's date, 10:00, press **Plan the route**, the
 
 Open a course with a few marks on the chart, at chart size.
 
-1. **The shapes are swapped.** Keep to port or Keep to starboard is now a **diamond** in that side's
-   colour with a **P** or **S** badge; a comment alone is an amber **square**; neither is the neutral
-   **circle**. The key in the mark's modal names the same three.
+1. **The shapes are swapped.** On the chart, Keep to port or Keep to starboard is now a **diamond**
+   in that side's colour with a **P** or **S** badge; a comment alone is an amber **square**; neither
+   is the neutral **circle**. Open a mark's modal: its key names the same three.
 2. **The band reads.** The colour band round each shape is visibly thicker than before, and the P or S
    badge is readable without zooming in.
 3. **The modal's order.** Open a mark: **Name**, then **Course routing constraint**, then **Latitude**
@@ -1738,7 +1746,7 @@ longer names its stage instead of counting down.
 1. **The chips are on the chart.** Each change draws a white chip with a dark edge, `▾`, the sail's
    name and the minutes from the start, at the point the leg starts. ✅ / ❌
 2. **The words match the sheet.** Print the plan: the sheet's chips name the same sails in the same
-   order, and the schedule's legs name the same sail at each change. ✅ / ❌
+   order as the chart's chips, and the schedule's legs name the same sail at each change. ✅ / ❌
 3. **The toggle clears them.** Untick **Sail changes** beside **Weather glyphs**: the chips go, the
    course and the track line stay. Tick it again: they return. ✅ / ❌
 4. **No plan, no control.** Clear the plan: the chips and the tick box both go, because there is no
@@ -1885,12 +1893,12 @@ printed (answer **Replace them** if asked). Leave the course on the chart with n
    and a chevron beside **Current**. The barb turns to the side the wind comes from; the chevron
    points where the water sets. ✅ / ❌
 2. **Degrees by default.** Wind and current read a speed and a three-digit bearing in degrees
-   (`212°`, `020°`), with no compass point, and both match the `/v1/conditions` answer for the hour
-   in the readout's title. ✅ / ❌
-3. **Cardinal.** Settings → **Bearings** → Cardinal: the same rows read a compass point (`SSW`) and
-   carry no padded degrees. ✅ / ❌
-4. **Barbs.** Settings → **Bearings** → Barbs: the direction becomes the glyph, the speed stays, and
-   a screen reader still reads the degrees and the compass point. ✅ / ❌
+   (`212°`, `020°`), with no compass point, and both match the `/v1/conditions` answer in the
+   network tab for the hour in the readout's title. ✅ / ❌
+3. **Cardinal.** Settings → **Bearings** → Cardinal: the readout's Wind and Current rows read a
+   compass point (`SSW`) and carry no padded degrees. ✅ / ❌
+4. **Barbs.** Settings → **Bearings** → Barbs: in the readout, the direction becomes the glyph, the
+   speed stays, and a screen reader still reads the degrees and the compass point. ✅ / ❌
 5. **The setting survives a reload,** and a page stored before this change opens in degrees. ✅ / ❌
 6. **The values do not move.** With the same course, open **Plan Setup**, choose the boat and set a
    start, press **Plan the route**, then **Done**; read the plan, the schedule and the exports in all
@@ -2148,7 +2156,8 @@ boat row and that a table file is to hand.
    and the source `express37.csv`, then press **Add the type**: the form closes and **Class** offers
    `Express 37` after the three hulls. ✅ / ❌
 3. **The choice seeds the measurements.** Choose `Express 37`: LOA reads `11.28` in the page's
-   units, and the same in feet when the page is set to feet. ✅ / ❌
+   units, and the same in feet when **Settings** → **Units** is set to `Imperial — feet, knots,
+   nautical miles`. ✅ / ❌
 4. **A boat of the type starts with its table.** Save a boat named `Margaret II` with Class
    `Express 37`: its polar sets hold one row, `Express 37 default polar`, with the generic confidence
    and a source naming `express37.csv` and the day. ✅ / ❌
@@ -2417,9 +2426,9 @@ place, or import a course and move its marks. Choose a boat whose draft is on fi
 1. **The field names its stations.** Plan the route: the plan's field line reads `current: the
    CO-OPS prediction stations within 20 nm of each point…`, and the source line names the stations
    near the course, not one station standing for all of it. ✅ / ❌
-2. **Two passes, two currents.** The current at a mark near Wasp Passage and the current at a mark
-   near Deception Pass are different vectors at the same hour, and each is the set its own station
-   publishes. The schedule's per-leg readings show it. ✅ / ❌
+2. **Two passes, two currents.** In the schedule's per-leg readings, the legs near Wasp Passage and
+   near Deception Pass show different current vectors at the same hour, and each is the set its own
+   station publishes. ✅ / ❌
 3. **A gap is named.** Plan a course well outside every station's 20 nm: the field line says no
    station was within range at N point(s) and that the series' current was held there, rather than
    showing a held vector as a sampled one. ✅ / ❌
@@ -3126,8 +3135,8 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 **Initial app state:** open the run page on 5173, press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark`, then press **Show panels** so **Print the plan (map and tables)** is in the drawer.
 
-1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. There is no
-   warning, and the picture is one page.
+1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. The printed
+   sheet has no warning, and the picture is one page.
 2. **A mark off the sheet.** Zoom in until one mark leaves the chart, then print. The sheet says
    `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
 3. **This view.** Print as the sheet stands: the picture is the chart on screen, one page, and the

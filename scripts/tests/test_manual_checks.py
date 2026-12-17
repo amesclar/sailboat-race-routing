@@ -351,6 +351,18 @@ class TheSetupAndState(unittest.TestCase):
     def test_the_page_states_the_one_app_state_rule(self) -> None:
         self.assertIn("**One app state.**", PAGE.read_text(encoding="utf-8"))
 
+    def test_the_page_states_the_name_both_areas_rule(self) -> None:
+        self.assertIn("**Name both areas.**", PAGE.read_text(encoding="utf-8"))
+
+    def test_the_hour_step_names_the_readout_and_the_time_bar(self) -> None:
+        # SCRUM-1194: the action is in the time bar and the start hour is checked in the readout.
+        for query in ("SCRUM-738", "SCRUM-1018"):
+            section = manual_checks.select(self.found, [query])[0]
+            body = "\n".join(section.body)
+            hour = body.split("2. **The hour.**", 1)[1].split("3.", 1)[0]
+            self.assertIn("readout panel", hour)
+            self.assertIn("time bar", hour)
+
     def test_no_check_uses_the_old_start_or_data_lines(self) -> None:
         for section in manual_checks.checks(self.found):
             for line in section.body:
