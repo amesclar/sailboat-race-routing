@@ -81,16 +81,16 @@ def select(found: list[Section], wanted: list[str]) -> list[Section]:
 
 
 KEY = re.compile(r"SCRUM-\d+")
-START = "**Start:**"
-DATA = "**Data:**"
-# Setup and prose, not a check: these carry no Start and no Data (SCRUM-1090).
+SYSTEM_SETUP = "**System setup:**"
+INITIAL_STATE = "**Initial app state:**"
+# Setup and prose, not a check: these carry no System setup and no Initial app state (SCRUM-1090, SCRUM-1192).
 NOT_A_CHECK = (
     "Every test plan starts here",
     "Before you start: which port is which",
     "Am I testing this commit?",
     "Why some of this is not automated",
 )
-LABEL = re.compile(r"^\*\*Data:\*\* `(?P<label>[^`]+)`")
+LABEL = re.compile(r"^\*\*System setup:\*\* `(?P<label>[^`]+)`")
 
 
 def keys(section: Section) -> list[str]:
@@ -123,17 +123,20 @@ def checks(found: list[Section]) -> list[Section]:
 
 
 def untagged(found: list[Section]) -> list[str]:
-    """Every check that leaves out its Start or its Data line (SCRUM-1090)."""
+    """Every check that leaves out its System setup or its Initial app state line (SCRUM-1090, SCRUM-1192)."""
     said: list[str] = []
     for section in checks(found):
-        for prefix, name in ((START, "Start"), (DATA, "Data")):
-            if not any(line.startswith(prefix) for line in section.body):
+        for prefix, name in ((SYSTEM_SETUP, "System setup"), (INITIAL_STATE, "Initial app state")):
+            lines = [line for line in section.body if line.startswith(prefix)]
+            if not lines:
                 said.append(f"{section.title}: no {name} line")
+            elif not any(line[len(prefix) :].strip() for line in lines):
+                said.append(f"{section.title}: no {name} text")
     return said
 
 
 def labels(found: list[Section]) -> list[tuple[str, str]]:
-    """Each check's Data label, as (heading, the set label it names or '')."""
+    """Each check's System setup data label, as (heading, the set label it names or '')."""
     found_labels: list[tuple[str, str]] = []
     for section in checks(found):
         label = ""
@@ -147,11 +150,11 @@ def labels(found: list[Section]) -> list[tuple[str, str]]:
 
 
 def paths(found: list[Section]) -> list[str]:
-    """Every Data line that names a path, with the `./dev` command allowed (SCRUM-1090)."""
+    """Every System setup line that names a path, with the `./dev` command allowed (SCRUM-1090)."""
     said: list[str] = []
     for section in found:
         for line in section.body:
-            if line.startswith(DATA):
+            if line.startswith(SYSTEM_SETUP):
                 for word in line.replace("./dev", "").split():
                     if "/" in word:
                         said.append(f"{section.title}: {word} is a path; name the set instead")

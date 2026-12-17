@@ -2,7 +2,7 @@
 
 A round ticket lives in Jira, and a tester has no Jira while they test. This file holds the same pool
 in the order it runs, so one command prints it: the key, its priority, the one section that proves it,
-and the two lines that section opens with — its **Start:** and its **Data:**.
+and the two blocks that section opens with — its **System setup:** and its **Initial app state:**.
 
     python scripts/round.py               # every round: a key per line, and any key with no section
     python scripts/round.py SCRUM-1088    # that round's pool, in order, ready to copy
@@ -48,7 +48,7 @@ def _section(key: str, found: list[manual_checks.Section]) -> manual_checks.Sect
 
 
 def _block(section: manual_checks.Section, prefix: str) -> list[str]:
-    """A section's Start or Data line with the lines it wraps over, and nothing after them."""
+    """A section's setup or state line with the lines it wraps over, and nothing after them."""
     out: list[str] = []
     for line in section.body:
         if out:
@@ -84,7 +84,7 @@ def outline(entry: dict, found: list[manual_checks.Section]) -> list[str]:
 
 
 def report(entry: dict, found: list[manual_checks.Section]) -> list[str]:
-    """The pool in order, each key with its priority, its section, its Start and its Data."""
+    """The pool in order, each key with its priority, its section, its setup and its app state."""
     pool = items(entry)
     lines = [f"{entry['key']} — {entry.get('title', '')}: {len(pool)} keys, ready to copy"]
     group = None
@@ -99,7 +99,10 @@ def report(entry: dict, found: list[manual_checks.Section]) -> list[str]:
             lines.append(f"   section: {MISSING}")
             continue
         lines.append(f"   section: {section.title}")
-        for prefix, label in (("**Start:**", "   Start: "), ("**Data:**", "   Data: ")):
+        for prefix, label in (
+            ("**System setup:**", "   System setup: "),
+            ("**Initial app state:**", "   Initial app state: "),
+        ):
             block = _block(section, prefix)
             if block:
                 block[0] = label + block[0][len(prefix):].strip()

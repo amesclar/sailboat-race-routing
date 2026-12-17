@@ -292,15 +292,19 @@ class TheRoundCommand(unittest.TestCase):
         keys = [item["key"] for entry in manual_round.rounds() for item in manual_round.items(entry)]
         places = [out.index(key) for key in keys]
         self.assertEqual(places, sorted(places))
-        self.assertIn("Start: ", out)
-        self.assertIn("Data: ", out)
+        self.assertIn("System setup: ", out)
+        self.assertIn("Initial app state: ", out)
 
     def test_the_whole_pool_has_one_section_each(self) -> None:
         entry = manual_round.rounds()[0]
         self.assertEqual(manual_round.problems(entry, self.found), [])
 
     def test_a_key_with_no_heading_is_named(self) -> None:
-        page = self.temporary("## SCRUM-1 — a section\n\n**Start:** it.\n\n**Data:** `one`\n\n1. **A.**\n", ".md")
+        page = self.temporary(
+            "## SCRUM-1 — a section\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            "**Initial app state:** none — the run page.\n\n1. **A.**\n",
+            ".md",
+        )
         pool = self.temporary(
             '{"rounds": [{"key": "SCRUM-9", "title": "A round", "groups": '
             '[{"name": "Round 1", "items": [{"key": "SCRUM-9", "priority": "High"}]}]}]}',
@@ -328,8 +332,13 @@ class TheRoundCommand(unittest.TestCase):
         self.assertIn("scripts/round.py", dev)
 
 
-class TheStartAndData(unittest.TestCase):
-    """SCRUM-1090: every check names the screen to start on and the set to load."""
+class TheSetupAndState(unittest.TestCase):
+    """SCRUM-1090, SCRUM-1192: every check names the setup and the page state to start on."""
+
+    PAGE_ONE = (
+        "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+        "**Initial app state:** none — the run page.\n\n1. **A.**\n"
+    )
 
     def setUp(self) -> None:
         self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
@@ -339,40 +348,56 @@ class TheStartAndData(unittest.TestCase):
     def test_every_check_has_its_two_lines(self) -> None:
         self.assertEqual(manual_checks.untagged(self.found), [])
 
-    def test_every_data_line_names_one_set(self) -> None:
+    def test_no_check_uses_the_old_start_or_data_lines(self) -> None:
+        for section in manual_checks.checks(self.found):
+            for line in section.body:
+                self.assertFalse(line.startswith("**Start:**"), section.title)
+                self.assertFalse(line.startswith("**Data:**"), section.title)
+
+    def test_every_setup_line_names_one_set(self) -> None:
         for title, label in manual_checks.labels(self.found):
             self.assertIn(label, self.sets, title)
 
-    def test_no_data_line_names_a_path(self) -> None:
+    def test_no_setup_line_names_a_path(self) -> None:
         self.assertEqual(manual_checks.paths(self.found), [])
 
-    def test_a_section_without_data_is_named(self) -> None:
-        found = manual_checks.sections("## SCRUM-1 — one\n\n**Start:** the page.\n\n1. **A.**\n")
-        self.assertIn("no Data line", manual_checks.untagged(found)[0])
-
-    def test_a_section_without_start_is_named(self) -> None:
-        found = manual_checks.sections("## SCRUM-1 — one\n\n**Data:** `a set`: `./dev data load a`.\n")
-        self.assertIn("no Start line", manual_checks.untagged(found)[0])
-
-    def test_a_data_line_with_a_path_is_named(self) -> None:
+    def test_a_section_without_setup_is_named(self) -> None:
         found = manual_checks.sections(
-            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: choose apps/web/x.gpx\n"
+            "## SCRUM-1 — one\n\n**Initial app state:** none — the run page.\n\n1. **A.**\n"
+        )
+        self.assertIn("no System setup line", manual_checks.untagged(found)[0])
+
+    def test_a_section_without_state_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n"
+        )
+        self.assertIn("no Initial app state line", manual_checks.untagged(found)[0])
+
+    def test_a_section_with_empty_state_text_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            "**Initial app state:**\n"
+        )
+        self.assertIn("no Initial app state text", manual_checks.untagged(found)[0])
+
+    def test_a_setup_line_with_a_path_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: choose apps/web/x.gpx\n\n"
+            "**Initial app state:** none.\n"
         )
         self.assertIn("apps/web/x.gpx", manual_checks.paths(found)[0])
 
     def test_the_dev_command_is_not_a_path(self) -> None:
-        found = manual_checks.sections(
-            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: `./dev data load a`.\n"
-        )
+        found = manual_checks.sections(self.PAGE_ONE)
         self.assertEqual(manual_checks.paths(found), [])
 
-    def test_the_round_prints_both_lines_for_every_key(self) -> None:
+    def test_the_round_prints_both_blocks_for_every_key(self) -> None:
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(manual_round.main(["SCRUM-1088"], PAGE), 0)
         printed = out.getvalue()
-        self.assertEqual(printed.count("   Start: "), 20)
-        self.assertEqual(printed.count("   Data: "), 20)
+        self.assertEqual(printed.count("   System setup: "), 20)
+        self.assertEqual(printed.count("   Initial app state: "), 20)
 
 
 if __name__ == "__main__":

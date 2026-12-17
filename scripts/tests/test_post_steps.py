@@ -167,10 +167,10 @@ class TheText(unittest.TestCase):
         return post_steps.comment("SCRUM-900", page)
 
     def test_a_wrapped_paragraph_stays_one_paragraph(self) -> None:
-        body = self.comment("**Start:** one line that\nwraps onto the next.\n")
+        body = self.comment("**System setup:** one line that\nwraps onto the next.\n")
         paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
         self.assertEqual(len(paragraphs), 1)
-        self.assertEqual(text_of(paragraphs[0]), "Start: one line that wraps onto the next.")
+        self.assertEqual(text_of(paragraphs[0]), "System setup: one line that wraps onto the next.")
 
     def test_bold_across_a_wrap_and_code_inside_bold_keep_their_marks(self) -> None:
         body = self.comment("1. **`+10 min` is\noff.**\n")
@@ -200,11 +200,13 @@ class TheText(unittest.TestCase):
         self.assertNotIn("notes.md", said)
         self.assertFalse(any("marks" in node for node in text_nodes(body) if node["text"] == "notes"))
 
-    def test_the_real_route_check_start_stays_in_one_paragraph(self) -> None:
+    def test_the_real_route_check_setup_stays_in_one_paragraph(self) -> None:
         body = post_steps.comment("SCRUM-1004")
         paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
-        start = next(node for node in paragraphs if text_of(node).startswith("Start:"))
-        self.assertIn("a leg that holds a race, and Route check at the chart's upper left.", text_of(start))
+        setup = next(node for node in paragraphs if text_of(node).startswith("System setup:"))
+        self.assertIn("./dev data load whidbey-land-crossing-course", text_of(setup))
+        state = next(node for node in paragraphs if text_of(node).startswith("Initial app state:"))
+        self.assertIn("Route check", text_of(state))
 
 
 class TheEarlierComment(unittest.TestCase):
