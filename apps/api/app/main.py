@@ -31,7 +31,7 @@ from app.models import Base
 from app.routing_api import router as routing_router
 from app.security_headers import SecurityHeaders
 from app.seed import seed_generic_boats
-from app.upgrade import add_missing_columns, move_polars_to_hulls
+from app.upgrade import add_missing_columns, move_polars_to_hulls, rewrite_estimated_sources
 from app.validation_api import router as validation_router
 from app.weather import (
     CachedSource,
@@ -96,6 +96,9 @@ def create_app(
     # A table stored against a boat in the build before this one moves to the boat's hull here
     # (SCRUM-973), keeping the boat's own numbers on a hull of its own.
     move_polars_to_hulls(engine)
+    # The seeded class-table source loses its old ORC/PHRF wording on a store from before
+    # SCRUM-1213; a fresh store is seeded with the neutral sentence below.
+    rewrite_estimated_sources(engine)
     application.state.session_factory = build_session_factory(engine)
     # The hulls this build holds a table for start as generic boats, so a fresh store offers a
     # boat to plan with (SCRUM-947). A hull the store already has is left alone.

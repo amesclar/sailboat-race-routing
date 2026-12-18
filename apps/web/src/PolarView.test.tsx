@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SETTINGS } from "./settings";
@@ -330,13 +330,11 @@ describe("PolarView", () => {
 
     expect(info).toHaveAttribute("aria-expanded", "true");
     const note = screen.getByTestId("polar-source-note");
-    // The owner's words (SCRUM-943): upload only, ORC for the boat's own table, no PHRF source.
-    expect(note).toHaveTextContent(/If your boat is not listed, please locate ORC or PHRF polar data and upload it/i);
-    expect(note).toHaveTextContent(/No official PHRF polar data is known at this time/i);
-    expect(screen.getByRole("link", { name: /ORC Sailor Services/i })).toHaveAttribute(
-      "href",
-      "https://sas.orc.org/",
-    );
+    // Neutral words (SCRUM-1213): no ORC, PHRF or rating source, and no link out.
+    expect(note).toHaveTextContent(/table the crew uploads/i);
+    expect(note).toHaveTextContent(/reads no table from another site/i);
+    expect(note).not.toHaveTextContent(/\b(ORC|PHRF)\b/i);
+    expect(within(note).queryByRole("link")).toBeNull();
 
     fireEvent.click(info);
     expect(screen.queryByTestId("polar-source-note")).toBeNull();
