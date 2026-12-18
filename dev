@@ -22,6 +22,9 @@
 # Only `./dev stack` needs a rebuild when the source changes; the others reload.
 set -eu
 
+# Paths inside this script are relative to the repository root, so it works from any folder.
+cd "$(dirname "$0")"
+
 overlay="docker compose -f compose.yaml -f compose.dev.yaml"
 
 # The stamp the images bake and the API reports: one VERSION, one commit, so the page and
