@@ -4,7 +4,7 @@
 exists. The store lives on a volume, so a deployment or a developer's stack carries a database from
 the build before this one, and a new column would make every query fail on it.
 
-Two conversions live here, each one safe to run on every boot:
+Three conversions live here, each one safe to run on every boot:
 
 - A boat's `type` (SCRUM-676) is added to a database made before it, with the class hull as the
   value for the rows already there.
@@ -12,6 +12,9 @@ Two conversions live here, each one safe to run on every boot:
   hull's joins the hull; a boat whose table differs becomes its own hull, named
   `<Type> (boat name)`, and keeps its numbers. A table the hull already holds is dropped,
   never duplicated.
+- The seeded class-table source sentence loses its old ORC/PHRF wording (SCRUM-1213); stored boat
+  types and polar tables carrying the exact old sentence are rewritten. Saved plan snapshots keep
+  their frozen copy.
 
 A migration tool arrives with the change that needs more than that; this file is the one place a
 startup conversion lives until it does.
@@ -23,6 +26,15 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import Connection, Engine, inspect, text
+
+from app.class_tables import ESTIMATED_SOURCE
+
+# The seeded class-table source sentence before SCRUM-1213 named PHRF, ORC and ORR.
+OLD_ESTIMATED_SOURCE = (
+    "Synthesised baseline for the {hull}, from published class dimensions, sail plan and PHRF "
+    "range (owner, 2026-12-10). Not a measurement and not an ORC or ORR certificate: an estimate "
+    "for planning, kept as data with no external service behind it."
+)
 
 # The column as SQLite writes it: the type, then the default every existing row takes.
 BOAT_TYPE_COLUMN = "ALTER TABLE boat_profiles ADD COLUMN type VARCHAR(40) NOT NULL DEFAULT 'J/120'"
@@ -72,6 +84,27 @@ def move_polars_to_hulls(engine: Engine) -> list[str]:
     with engine.begin() as connection:
         _move(connection)
     return ["polar_sets.boat_type_id"]
+
+
+def rewrite_estimated_sources(engine: Engine) -> list[str]:
+    """Replace the old class-table source sentence with neutral words (SCRUM-1213)."""
+    tables = set(inspect(engine).get_table_names())
+    if "boat_types" not in tables or "polar_sets" not in tables:
+        return []
+    statements = {
+        "boat_types.source": "UPDATE boat_types SET source = :new WHERE source = :old",
+        "polar_sets.source": "UPDATE polar_sets SET source = :new WHERE source = :old",
+    }
+    changed: list[str] = []
+    with engine.begin() as connection:
+        for hull in ("San Juan 24", "Olson 25"):
+            old = OLD_ESTIMATED_SOURCE.format(hull=hull)
+            new = ESTIMATED_SOURCE.format(hull=hull)
+            for key, statement in statements.items():
+                result = connection.execute(text(statement), {"new": new, "old": old})
+                if result.rowcount > 0 and key not in changed:
+                    changed.append(key)
+    return changed
 
 
 def _folded(name: str | None) -> str:

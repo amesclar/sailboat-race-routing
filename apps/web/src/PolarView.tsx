@@ -5,7 +5,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { describe, request } from "./api";
-import { ORC_SEARCH_URL } from "./boats";
 import {
   CONFIDENCE_NOTE,
   POLAR_DISCLAIMER,
@@ -211,13 +210,7 @@ export function PolarView({
           className="flex flex-col gap-1 rounded-lg border border-hairline bg-sea px-3 py-2 text-sm text-muted"
           data-testid="polar-source-note"
         >
-          <p className="m-0">
-            {POLAR_SOURCE_NOTE.upload}{" "}
-            <a href={ORC_SEARCH_URL} target="_blank" rel="noreferrer" className="text-accent">
-              ORC Sailor Services
-            </a>
-            . {POLAR_SOURCE_NOTE.phrf}
-          </p>
+          <p className="m-0">{POLAR_SOURCE_NOTE}</p>
         </div>
       ) : null}
 

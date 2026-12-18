@@ -1,10 +1,9 @@
 """The class tables a fresh store ships with, one per hull (SCRUM-972).
 
-A crew that races a class with no published certificate should not have to hunt for a file before
-the planner will draw a route. These three tables are the owner's own, modelled from the published
-hull, rig and handicap figures — not measurements, not ORC or ORR certificates, and not copied from
-anyone's database. Each carries the sentence that says so, and the table it seeds is stored with the
-confidence that sentence implies.
+A crew that races a class with no published table should not have to hunt for a file before the
+planner will draw a route. These three tables are the owner's own, modelled from the published hull,
+rig and handicap figures — not copied from anyone's database. Each carries the sentence that says
+so, and the table it seeds is stored with the confidence that sentence implies.
 
 Nothing here reaches the network: no key, no API and no licence sits between a crew and a plan. The
 honest limit is that the two small classes are estimates, and the panel says so.
@@ -24,12 +23,12 @@ J120_SOURCE = (
     "imported 2026-12-05; 24 kt column excluded as outside the validated range"
 )
 
-# The two smaller classes have no certificate to import, so their rows were drawn from the published
-# class dimensions, sail plan and PHRF range. The sentence travels with every number read from them.
+# The two smaller classes have no published table to import, so their rows were drawn from the
+# published class dimensions and sail plan. The sentence travels with every number read from them.
 ESTIMATED_SOURCE = (
-    "Synthesised baseline for the {hull}, from published class dimensions, sail plan and PHRF "
-    "range (owner, 2026-12-10). Not a measurement and not an ORC or ORR certificate: an estimate "
-    "for planning, kept as data with no external service behind it."
+    "Synthesised baseline for the {hull}, from published class dimensions and sail plan "
+    "(owner, 2026-12-10). An estimate for planning, kept as data with no external service "
+    "behind it."
 )
 
 # The angle rows and wind-speed columns the two estimated tables use: the class sheets' own axes.

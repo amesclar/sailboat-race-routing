@@ -131,7 +131,7 @@ No table ships any more (SCRUM-960). The **generic J/120** that the estimate bor
 WindRegatta's class page, imported 2026-12-05, sampled at its angular rows over 4–20 kt and 52–150°;
 its 24 kt column is left out on purpose — every value in it jumps by about two knots over the 20 kt
 column and its run angle steps back ten degrees, so it reads like a different run or an
-extrapolation. It is never presented as a certificate: a table only exists where the crew uploaded
+extrapolation. It is never presented as measured data: a table only exists where the crew uploaded
 one, and it carries the confidence and the source the upload gave it. The **parametric estimate**
 borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the first version multiplied
 hull speed by a hand-picked fraction per angle and came out 30–40% slow against the class polar, so it
@@ -141,11 +141,11 @@ was replaced rather than shipped slow. It is labelled `estimated` wherever it ap
 rule). `app/class_tables.py` holds the J/120 table and two estimated tables for the San Juan 24 and
 the Olson 25; each carries its source and the confidence it was stored with (`generic` for the
 J/120, `estimated` for the other two), and the two estimate rows say in the source that they are
-not an ORC or ORR certificate. A fresh store seeds one generic boat per hull, each with its hull's
-table, so a new crew can plan with any of the three at once. Nothing reaches the network: the app
-never reads ORC, PHRF or any official site. A boat a crew adds with no table still plans nothing:
-the panel says `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
-plan.` and the form is open under it.
+an estimate for planning, kept as data. A fresh store seeds one generic boat per hull, each with
+its hull's table, so a new crew can plan with any of the three at once. Nothing reaches the network:
+the app reads no table from another site. A boat a crew adds with no table still plans nothing: the
+polar panel says `The type <name> has no polar.` and names the upload below and the choice of a boat
+of a type that has one, and the form is open under it.
 
 **The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
 hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
@@ -609,20 +609,13 @@ beside the boat row opens a small form (`AddBoatType.tsx`, SCRUM-951): the type'
 measurements and its table, read as **Import a table** reads one. The type joins the Class list and
 the form starts on it, and a boat of it is saved with a copy of the table.
 
-Beside **Import a table** sits **Find at ORC** (SCRUM-935): a link to ORC Sailor Services, opened in
-a new tab, with the line under it naming the hull and the boat to search — `search J/120 and
-Margaret II` — and saying to bring back the boat's own certificate or its Speed Guide and import it
-with the confirmation the panel already asks for. It is a link, and the app fetches nothing from
-ORC: the service grants a crew their own certificate and sells the Speed Guide, and its terms do
-not let this repository keep or serve either. The service has no documented query string that
-preloads a boat, so the link lands on its front door and the line does the naming (`boats.ts`,
-`orcSearchNote`).
+The boat card carries no link to an outside source (SCRUM-1213): its row holds the boat field and
+**Import a table**, and polar data arrives only by upload or from the class tables the build ships.
 
-A small **i** beside the panel's heading opens the owner's answer (SCRUM-941, reworded by
-SCRUM-943): *If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data
-can be found* [ORC Sailor Services](https://sas.orc.org/)*. No official PHRF polar data is known at
-this time.* It is a button with `aria-expanded`, so the note is read as a note, and it fetches
-nothing.
+A small **i** beside the panel's heading opens the source note (SCRUM-942, reworded by SCRUM-1213):
+polar data comes from a table the crew uploads — a shared file, a class table, or an estimate — and
+the app reads no table from another site. It is a button with `aria-expanded`, so the note is read
+as a note, and it links nowhere and fetches nothing.
 
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence

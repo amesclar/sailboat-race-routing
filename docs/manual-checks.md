@@ -2996,3 +2996,25 @@ The boat you add is the mark that says whether the store survived; no set is loa
 
 The path the flag takes through the script is read by `scripts/tests/test_dev_down.py`; that the
 named volume goes is the eye check above, because the volume is Docker's.
+
+## SCRUM-1213 — no Find at ORC link or ORC/PHRF wording on the boat card
+
+**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type carries a table.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **No Find at ORC.** The boat row holds the boat field and **Import a table**; no **Find at ORC**
+   link and no ORC or PHRF sentence sits under the row. ✅ / ❌
+2. **The i note is neutral.** Press the **i** beside **Polar sets**: the note says polar data comes
+   from a table the crew uploads and the app reads no table from another site; it names no ORC,
+   PHRF or rating source and has no link. ✅ / ❌
+3. **The seeded source is neutral.** Choose `San Juan 24 - Generic`: its class table's source reads
+   `Synthesised baseline for the San Juan 24, from published class dimensions and sail plan (owner,
+   2026-12-10). An estimate for planning, kept as data with no external service behind it.` No ORC,
+   PHRF, ORR or certificate wording sits in the source. ✅ / ❌
+4. **An old store is rewritten too.** On a store from before this build, the `San Juan 24` and
+   `Olson 25` class-table sources read the new sentence; a saved plan keeps the source it froze.
+   ✅ / ❌
+
+Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
+`apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
