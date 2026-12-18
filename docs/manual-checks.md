@@ -2996,3 +2996,14 @@ The boat you add is the mark that says whether the store survived; no set is loa
 
 The path the flag takes through the script is read by `scripts/tests/test_dev_down.py`; that the
 named volume goes is the eye check above, because the volume is Docker's.
+
+## SCRUM-1211 — the card and readiness follow a polar import
+
+**Start:** the run page on 5173 with **Plan Setup** open, the clean course on the chart, the start set, and a boat whose type has no polar.
+
+**Data:** `polar-sample.csv` (`./dev data load polar-sample`), and a boat with type `J/105` made through the API (see SCRUM-1041).
+
+1. **No reload after the first upload.** Choose `J/105 - No polar test` in **Boat and polar**. The **Boat and polar** tick is empty and **Plan the route** is absent. Open the import form under **Polar sets**, choose `polar-sample.csv` and press **Import polar**: the tick fills, the sentence goes, the polar strip names `polar-sample`, and **Plan the route** appears without a reload. ✅ / ❌
+2. **A differing table makes the boat its own type at once.** On `San Juan 24 - Generic`, open the import form under **Polar sets**, import `polar-sample.csv` with Source empty: the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once, and **Plan the route** sends the new polar set id and runs. ✅ / ❌
+
+Covered by `apps/web/src/RunPage.test.tsx`.

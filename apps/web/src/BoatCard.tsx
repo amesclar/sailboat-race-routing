@@ -54,6 +54,7 @@ export function BoatCard({
     chooseBoat,
     startEditBoat,
     deleteBoat,
+    reloadAfterPolar,
   } = boat;
   const boatQuery = boatFilter.trim().toLowerCase();
   // The filter reads the boat's name and its class (SCRUM-1094): a crew that types "ol" finds an
@@ -519,10 +520,20 @@ export function BoatCard({
       {/* The polar card is the page's child, and it follows the boat this card has chosen
           (SCRUM-1015): the choice is handed to it here, so the curve is the chosen hull's. */}
       {isValidElement(children)
-        ? cloneElement(children as ReactElement<{ chosenBoatId?: number | null; hull?: string | null }>, {
-            chosenBoatId: chosenBoat?.id ?? null,
-            hull: chosenBoat === null ? null : boatType(chosenBoat),
-          })
+        ? cloneElement(
+            children as ReactElement<{
+              chosenBoatId?: number | null;
+              hull?: string | null;
+              onPolarImported?: (setId: number) => void | Promise<void>;
+            }>,
+            {
+              chosenBoatId: chosenBoat?.id ?? null,
+              hull: chosenBoat === null ? null : boatType(chosenBoat),
+              // The card and the readiness follow an upload at once (SCRUM-1211). Only a component
+              // child (the polar view) takes the callback; a DOM child would get an unknown prop.
+              ...(typeof children.type === "string" ? {} : { onPolarImported: reloadAfterPolar }),
+            },
+          )
         : children}
     </section>
   );

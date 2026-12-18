@@ -49,6 +49,7 @@ export function PolarView({
   insideCard = false,
   chosenBoatId,
   hull,
+  onPolarImported,
 }: {
   units: Units;
   /**
@@ -63,6 +64,11 @@ export function PolarView({
   chosenBoatId?: number | null;
   /** The chosen boat's hull, which titles the chart (SCRUM-1015). */
   hull?: string | null;
+  /**
+   * Told the id of the table just imported (SCRUM-1211): the boat card and the page's readiness
+   * read the boat and its polars from their own state, so they must load them again.
+   */
+  onPolarImported?: (setId: number) => void | Promise<void>;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -166,8 +172,10 @@ export function PolarView({
         await loadSets(boatId, set.id);
         setFormOpen(false);
       }
+      // The card and the page's readiness follow the import without a reload (SCRUM-1211).
+      await onPolarImported?.(set.id);
     },
-    [boatId, loadSets],
+    [boatId, loadSets, onPolarImported],
   );
 
   const polar = sets.find((candidate) => candidate.id === setId) ?? null;

@@ -284,6 +284,39 @@ export function useBoats({
   };
 
   /**
+   * Read the boats, the hulls and the chosen boat's polar sets again after a polar import
+   * (SCRUM-1211). An upload can move the boat to a new type, so the card's type label, the
+   * same-table line, the polar strip, the readiness ticks and the plan's polar id refresh together.
+   */
+  const reloadAfterPolar = useCallback(
+    async (polarSetId?: number) => {
+      const [loadedBoats, loadedTypes] = await Promise.all([
+        request<Boat[]>("/api/v1/boats"),
+        request<BoatType[]>("/api/v1/boat-types"),
+      ]);
+      setBoatTypes(loadedTypes);
+      const ordered = classFirst(loadedBoats);
+      setBoats(ordered);
+      const current = ordered.find((candidate) => candidate.id === boatId) ?? ordered[0] ?? null;
+      if (current === null) {
+        setBoatId(null);
+        setPolars([]);
+        setPolarId(null);
+        return;
+      }
+      setBoatId(current.id);
+      const loaded = await request<PolarSet[]>(`/api/v1/boats/${current.id}/polar-sets`);
+      setPolars(loaded);
+      setPolarId(
+        polarSetId !== undefined && loaded.some((candidate) => candidate.id === polarSetId)
+          ? polarSetId
+          : (loaded[0]?.id ?? null),
+      );
+    },
+    [boatId],
+  );
+
+  /**
    * Remove the chosen boat, after the question (SCRUM-966).
    *
    * A saved plan pins its own numbers, so it never changes with the boat it was made for: the
@@ -340,5 +373,6 @@ export function useBoats({
     chooseBoat,
     startEditBoat,
     deleteBoat,
+    reloadAfterPolar,
   };
 }
