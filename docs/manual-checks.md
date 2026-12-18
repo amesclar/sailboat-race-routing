@@ -2029,28 +2029,43 @@ shown beside the boat's copy; both wait for a later ticket.
    The command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
    localhost:8000/v1/boats/1/polar-sets/seed` (SCRUM-971). ✅ / ❌
 
-## SCRUM-1013 — a type with no table, and the two ways in
+## SCRUM-1013 — the sample download, and a type with no table
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with a course and a start time set.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, the clean course on the chart, a start time a few hours ahead, and `J/120 - Generic` chosen in **Boat and polar**.
 
-**Data:** `polar-sample.csv`: `./dev data load polar-sample`.
+**Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course`.
 
->>> SCRUM-960 — no polar ships
-
-1. **The boat starts with no table.** `J/120 - Generic` is in the boat list, and **Polar sets** is
-   empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.` The
-   bar under the cards says the same in its own words, `This boat has no polar set yet: upload its
-   ORC or PHRF table in Boat and polar, then plan.`
-2. **No seed button.** There is no **Seed the J/120 polar** button on the page, and the panel does
-   not draw a curve: there is no **Show polar chart** button either, because no set exists.
-3. **The route is refused by name.** With a course and a start set, **Plan the route** is absent or
-   the plan answers with the sentence naming the missing polar, not a plan on invented numbers.
-4. **The upload is the way in.** Import the file: the row appears with its confidence and source, and
-   the plan runs. Press **Show polar chart**: the curve draws.
+1. **The link is on the polar card.** `J/120 - Generic` reads its class table, so the import form is
+   closed. Under **Polar sets** the line `No table yet? Download a sample — a four-row CSV the
+   importer accepts as it stands.` is on screen. Press **Download a sample**: the browser saves
+   `polar-sample.csv`. Press **Add polar**: the same line is still on screen beside the open form.
+2. **The saved file imports without an edit.** In the import form choose the downloaded
+   `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
+   The set's row and the line above the chart read `source: shared class file · loaded <today>`,
+   the provenance line ends with `· type: J/120 (Generic)`, the polar strip names `polar-sample`,
+   and the same-table line reads `No other boat reads J/120 (Generic)'s table.` Press **Plan the
+   route**: the plan runs. Press **Show polar chart**: the curve draws.
+3. **A type with no table says so.** Create a boat whose type has no polar table through the API:
+   `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
+   Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set
+   **Start date** and **Start time** again, and press the clean course row in **Available courses**
+   if the marks are not on the chart. **Polar sets** reads `The type J/105 has no polar. Load a
+   table below, or choose a boat of a type that has one: without a polar no plan can be made.`
+   There is no **Show polar chart** button and no **Seed the J/120 polar** button. The sentence
+   under the ticks reads `The type J/105 has no polar set yet: load its table in Boat and polar, or
+   choose a boat of a type that has one, then plan.` and **Plan the route** is absent.
+4. **The upload is the way in.** On that boat the import form is already open under **Polar sets**.
+   Choose `polar-sample.csv`, type `shared class file` in **Source**, and press **Import polar**:
+   the row appears, the **Boat and polar** tick fills, the sentence goes and **Plan the route**
+   appears without a reload. Press **Plan the route**: the plan runs. Press **Show polar chart**:
+   the curve draws, and the line above the chart ends with `· type: J/105`.
 5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
    script written against the old build fails loudly rather than storing a table nobody brought. The
    command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
    localhost:8000/v1/boats/1/polar-sets/seed`.
+
+Steps 2 and 4 need SCRUM-1211 (PR #365): before it, a reload was needed for the card, the type
+label, the tick and **Plan the route** to follow the upload.
 
 ## SCRUM-955 — the modal's three cards
 
