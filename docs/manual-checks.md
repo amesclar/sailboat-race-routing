@@ -2031,19 +2031,21 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-1013 — the sample download, and a type with no table
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, and a start time a few hours ahead.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a start time a few hours ahead.
 
 **Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course` (prints the file to choose in **Import a GPX course**).
 
-1. **The course is on the chart, and the link is on the polar card.** Press **Import a GPX course**,
-   choose the file that `./dev data load whidbey-clean-course` printed
-   (`apps/web/src/fixtures/gpx/small-clean-course.gpx`), and select `Imported from small-clean-course.gpx`
-   in **Available courses**; wait for the marks to show on the chart. Open **Plan Setup**, choose
-   `J/120 - Generic` in **Boat and polar**, and set **Start date** and **Start time**.
-   `J/120 - Generic` reads its class table, so the import form is closed. Under **Polar sets** the
-   line `No table yet? Download a sample — a four-row CSV the
-   importer accepts it as it stands.` is on screen. Press **Download a sample**: the browser saves
-   `polar-sample.csv`. Press **Add polar**: the same line is still on screen beside the open form.
+1. **The course is on the chart, and the link is on the polar card.** A fresh store has no race, so
+   first press **Save the race** in the **Race** card below **Boat and polar** (the defaults are
+   fine); the **Available courses** list then appears. Press **Import a GPX course**, choose the file
+   that `./dev data load whidbey-clean-course` printed
+   (`apps/web/src/fixtures/gpx/small-clean-course.gpx`), and wait for the marks to show on the
+   chart: the new row `Imported from small-clean-course.gpx` is in **Available courses** and is
+   chosen. Choose `J/120 - Generic` in **Boat and polar** and set **Start date** and **Start
+   time**. `J/120 - Generic` reads its class table, so the import form is closed. Under **Polar
+   sets** the line `No table yet? Download a sample — a four-row CSV the importer accepts it as it
+   stands.` is on screen. Press **Download a sample**: the browser saves `polar-sample.csv`. Press
+   **Add polar**: the same line is still on screen beside the open form.
 2. **The saved file imports without an edit.** In the import form choose the downloaded
    `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
    The set's row and the line above the chart read `source: shared class file · loaded <today>`,
