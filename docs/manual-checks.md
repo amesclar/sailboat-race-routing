@@ -2031,13 +2031,18 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-1013 — the sample download, and a type with no table
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, the clean course on the chart, a start time a few hours ahead, and `J/120 - Generic` chosen in **Boat and polar**.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, and a start time a few hours ahead.
 
-**Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course`.
+**Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course` (prints the file to choose in **Import a GPX course**).
 
-1. **The link is on the polar card.** `J/120 - Generic` reads its class table, so the import form is
-   closed. Under **Polar sets** the line `No table yet? Download a sample — a four-row CSV the
-   importer accepts as it stands.` is on screen. Press **Download a sample**: the browser saves
+1. **The course is on the chart, and the link is on the polar card.** Press **Import a GPX course**,
+   choose the file that `./dev data load whidbey-clean-course` printed
+   (`apps/web/src/fixtures/gpx/small-clean-course.gpx`), and select `Imported from small-clean-course.gpx`
+   in **Available courses**; wait for the marks to show on the chart. Open **Plan Setup**, choose
+   `J/120 - Generic` in **Boat and polar**, and set **Start date** and **Start time**.
+   `J/120 - Generic` reads its class table, so the import form is closed. Under **Polar sets** the
+   line `No table yet? Download a sample — a four-row CSV the
+   importer accepts it as it stands.` is on screen. Press **Download a sample**: the browser saves
    `polar-sample.csv`. Press **Add polar**: the same line is still on screen beside the open form.
 2. **The saved file imports without an edit.** In the import form choose the downloaded
    `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
@@ -2048,8 +2053,8 @@ shown beside the boat's copy; both wait for a later ticket.
 3. **A type with no table says so.** Create a boat whose type has no polar table through the API:
    `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
    Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set
-   **Start date** and **Start time** again, and press the clean course row in **Available courses**
-   if the marks are not on the chart. **Polar sets** reads `The type J/105 has no polar. Load a
+   **Start date** and **Start time** again, and press `Imported from small-clean-course.gpx` in
+   **Available courses** if the marks are not on the chart. **Polar sets** reads `The type J/105 has no polar. Load a
    table below, or choose a boat of a type that has one: without a polar no plan can be made.`
    There is no **Show polar chart** button and no **Seed the J/120 polar** button. The sentence
    under the ticks reads `The type J/105 has no polar set yet: load its table in Boat and polar, or
