@@ -2131,7 +2131,10 @@ Add a boat whose type has no table:
 `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
 Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
 
-4. **A boat with no table.** With `J/105 - No polar test` chosen, **Polar sets** has no rows and
+4. **A boat with no table.** With `J/105 - No polar test` chosen, **Boat and polar** shows `The
+   type J/105 has no polar: load a table with Import a table, or choose a boat of a type that has
+   one. No plan can be made without it.` directly under the boat selector, above the ORC note
+   (SCRUM-1237). **Polar sets** has no rows and
    its import form is already open under `The type J/105 has no polar. Load a table below, or
    choose a boat of a type that has one: without a polar no plan can be made.` The bar under the
    cards says `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a
@@ -2495,9 +2498,11 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
-1. **The card names the type and both ways out.** **Polar sets** says `The type <name> has no polar.`
-   then names the upload below and the choice of a boat of a type that has one. No curve and no
-   **Show polar chart**. ✅ / ❌
+1. **The card names the type and both ways out.** In **Boat and polar**, directly under the boat
+   selector and above the ORC note, the card says `The type <name> has no polar: load a table with
+   Import a table, or choose a boat of a type that has one. No plan can be made without it.`
+   **Polar sets** says `The type <name> has no polar.` then names the upload below and the choice
+   of a boat of a type that has one (SCRUM-1237). No curve and no **Show polar chart**. ✅ / ❌
 2. **The tick stays empty.** With two marks drawn and a start set, **Boat and polar** stays an open
    circle, the list under it names the type with no polar, and **Plan the route** is absent. ✅ / ❌
 3. **A table makes it ready.** Load a table for that type: the circle fills, the sentence goes, and
