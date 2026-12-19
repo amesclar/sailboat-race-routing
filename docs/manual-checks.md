@@ -2366,18 +2366,23 @@ press **Save the race** in the **Race** card below **Boat and polar** (the defau
 **Import a GPX course**, choose the printed file, and wait for the marks. The row
 `Imported from small-clean-course.gpx` is in **Available courses** and is chosen.
 
+The boat form follows the unit in **Settings**. A fresh browser opens on Nautical (`m`); a browser
+that saved Imperial reads `ft`. A fresh store does not reset **Settings**.
+
 1. **The class fills the dimensions.** At the right of the **Boat and polar** heading, press **Add
    boat** (the underlined text; **Add a type** under the boat row opens a different form). With
-   Class `J/120` the fields read LOA `12.09`, Beam `3.65`, Draft `2.13`. Choose `San Juan 24`: the
-   fields read LOA `7.32`, Beam `2.13`, Draft `1.22`. Choose `Olson 25`: the fields read LOA `7.62`,
-   Beam `2.51`, Draft `1.37`. No number from the previous class stays. Choose `J/120` again, name
-   the boat `Margaret II`, and press **Save the boat**: the list holds four boats (the three seeded
-   boats and `J/120 - Margaret II`), and the new boat is chosen.
+   Class `J/120` the fields read LOA `12.09` m (`39.67` ft), Beam `3.65` m (`11.98` ft), Draft
+   `2.13` m (`6.99` ft). Choose `San Juan 24`: LOA `7.32` m (`24.02` ft), Beam `2.13` m (`6.99` ft),
+   Draft `1.22` m (`4.00` ft). Choose `Olson 25`: LOA `7.62` m (`25.00` ft), Beam `2.51` m
+   (`8.23` ft), Draft `1.37` m (`4.49` ft). No number from the previous class stays. Choose `J/120`
+   again, name the boat `Margaret II`, and press **Save the boat**: the list holds four boats (the
+   three seeded boats and `J/120 - Margaret II`), and the new boat is chosen.
 2. **The units follow the settings.** Press **Edit boat** on `J/120 - Margaret II`: the form opens on
-   its own values. Open **Settings** and choose **Imperial**, then return to the form: the labels
-   read `LOA, ft`, `Beam, ft` and `Draft, ft`, and the same hull reads in feet. Choose **Nautical**
-   or **Metric**: the labels read `m` and the values are in metres again. Press **Save the changes**
-   in one unit, then press **Edit boat** in another: the stored numbers are the same.
+   its own values. Open **Settings** and switch to the other system (choose **Imperial** when the
+   form reads `m`, or choose **Nautical** when it reads `ft`), then return to the form: the labels
+   switch between `LOA, m`, `Beam, m`, `Draft, m` and `LOA, ft`, `Beam, ft`, `Draft, ft`, and the
+   same hull reads in the chosen unit. Press **Save the changes** in one unit, then choose the other
+   system and press **Edit boat**: the stored numbers are the same.
 3. **A stored boat opens on its own numbers.** Press **Add boat** at the right of the heading and
    choose `San Juan 24` in Class; then press **Edit boat** on `J/120 - Margaret II`: the form opens
    on `Margaret II`'s own `J/120` values, not the class last chosen. Press **Cancel**.
