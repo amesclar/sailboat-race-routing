@@ -49,6 +49,13 @@ const BOAT_CLASSES = [
   { type: "Olson 25", loa: "7.62", beam: "2.51", draft: "1.37" },
 ] as const;
 
+/** A class name with case and spacing folded, so a seeded stored row matches its class. */
+function foldedName(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const COMPILED_CLASS_NAMES = new Set(BOAT_CLASSES.map((hull) => foldedName(hull.type)));
+
 const DEFAULT_BOAT: BoatForm = {
   type: CLASS_BOAT.type,
   name: CLASS_BOAT.type,
@@ -184,7 +191,11 @@ export function useBoats({
           .map((candidate) => candidate.name);
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
 
-  /** The Class list: the three compiled hulls, then every hull a crew added (SCRUM-951). */
+  /**
+   * The Class list: the three compiled hulls, then every hull a crew added (SCRUM-951).
+   * The seeded class tables are stored rows for the same three hulls, so they do not repeat them
+   * (SCRUM-1230).
+   */
   const classChoices: {
     type: string;
     loa: string | null;
@@ -193,12 +204,14 @@ export function useBoats({
   }[] = useMemo(
     () => [
       ...BOAT_CLASSES.map((hull) => ({ ...hull })),
-      ...boatTypes.map((stored) => ({
-        type: stored.name,
-        loa: stored.loa_m === null ? null : stored.loa_m.toFixed(2),
-        beam: stored.beam_m === null ? null : stored.beam_m.toFixed(2),
-        draft: stored.draft_m === null ? null : stored.draft_m.toFixed(2),
-      })),
+      ...boatTypes
+        .filter((stored) => !COMPILED_CLASS_NAMES.has(foldedName(stored.name)))
+        .map((stored) => ({
+          type: stored.name,
+          loa: stored.loa_m === null ? null : stored.loa_m.toFixed(2),
+          beam: stored.beam_m === null ? null : stored.beam_m.toFixed(2),
+          draft: stored.draft_m === null ? null : stored.draft_m.toFixed(2),
+        })),
     ],
     [boatTypes],
   );
