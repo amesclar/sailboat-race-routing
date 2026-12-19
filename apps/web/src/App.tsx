@@ -19,7 +19,7 @@ import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
 import { type Settings, loadSettings, saveSettings } from "./settings";
-import { TopBar } from "./TopBar";
+import { SettingsButton, TopBar } from "./TopBar";
 import { APP_VERSION, unnamedBuild } from "./version";
 import { copyVersionBlock, versionBlock } from "./versionInfo";
 import { probeFeedback } from "./vendor/feedback/api.ts";
@@ -271,6 +271,14 @@ export default function App() {
         onClose={() => setFeedbackOpen(false)}
         onFiled={() => setFeedbackFiled(true)}
       />
+
+      {/* The planner's backdrop covers the header's stacking context, so the gear is pinned above
+          the modal while it is open and the planner stays underneath (SCRUM-1231). */}
+      {planningOpen ? (
+        <div className="fixed top-2 right-[0.9rem] z-20">
+          <SettingsButton open={showSettings} onOpen={() => setShowSettings(true)} />
+        </div>
+      ) : null}
 
       {showSettings ? (
         <SettingsDialog
