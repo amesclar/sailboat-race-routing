@@ -2351,28 +2351,46 @@ covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
 
-## SCRUM-1014 — a stored boat, edited and then removed
+## SCRUM-1014 — the boat form's dimensions follow the class and the units
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, with one boat on it, one course on the chart and no plan yet.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open,
+and a desktop window.
 
-**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+**Data:** `Imported from small-clean-course.gpx`:
+```sh
+./dev data load whidbey-clean-course
+```
+
+The command prints the path of the clean course file. A fresh store has no race: in **Plan Setup**,
+press **Save the race** in the **Race** card below **Boat and polar** (the defaults are fine), press
+**Import a GPX course**, choose the printed file, and wait for the marks. The row
+`Imported from small-clean-course.gpx` is in **Available courses** and is chosen.
+
+1. **The class fills the dimensions.** In **Boat and polar**, press **Add boat**. With Class `J/120`
+   the fields read LOA `12.09`, Beam `3.65`, Draft `2.13`. Choose `San Juan 24`: the fields read LOA
+   `7.32`, Beam `2.13`, Draft `1.22`. Choose `Olson 25`: the fields read LOA `7.62`, Beam `2.51`,
+   Draft `1.37`. No number from the previous class stays. Choose `J/120` again, name the boat
+   `Margaret II`, and press **Save the boat**: the list holds four boats (the three seeded boats
+   and `J/120 - Margaret II`), and the new boat is chosen.
+2. **The units follow the settings.** Press **Edit boat** on `J/120 - Margaret II`: the form opens on
+   its own values. Open **Settings** and choose **Imperial**, then return to the form: the labels
+   read `LOA, ft`, `Beam, ft` and `Draft, ft`, and the same hull reads in feet. Choose **Nautical**
+   or **Metric**: the labels read `m` and the values are in metres again. Press **Save the changes**
+   in one unit, then press **Edit boat** in another: the stored numbers are the same.
+3. **A stored boat opens on its own numbers.** Press **Add boat** and choose `San Juan 24` in Class;
+   then press **Edit boat** on `J/120 - Margaret II`: the form opens on `Margaret II`'s own `J/120`
+   values, not the class last chosen. Press **Cancel**.
 
 >>> SCRUM-966 — a stored boat, edited and removed
 
-1. **Add boat after a save.** The card's **Add boat** is there with a boat chosen. Press it, name the
-   boat `Margaret II`, keep `J/120`, and press **Save the boat**: the list holds two boats and the
-   new one is chosen.
-2. **Edit.** Press **Edit boat**: the form opens on the chosen boat's own values. Change the draft to
-   `2.20` and press **Save the changes**: the row keeps its place, the polar is the same table, and
-   the depth notice reads the new draft.
-3. **Delete asks first.** Press **Delete boat**: the card asks `Delete J/120 - Margaret II? A saved
-   plan keeps its own numbers.` Nothing is removed until **Delete it**.
-4. **A saved plan is untouched.** Plan a leg with the boat, save the plan, then delete the boat: the
-   saved plan still opens with its own numbers and its own boat name.
+4. **Delete asks first, and a saved plan is untouched.** With **Start date** and **Start time** set,
+   choose `J/120 - Margaret II` in **Boat and polar**, press **Plan the route**, and save the plan
+   under the schedule. Press **Delete boat**: the card asks `Delete J/120 - Margaret II? A saved plan
+   keeps its own numbers.` Press **Delete it**: the boat goes from the list, the three seeded boats
+   remain, and the saved plan still opens with its own numbers and its own boat name.
 
-The eyes settle the rows and the question; the label rule, the edit, the delete and the empty store
-are covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
-`apps/api/tests/test_api.py`.
+Covered by `apps/web/src/RunPage.test.tsx` (the class values, the units and a stored boat's own
+values), `apps/web/src/boats.test.ts` and `apps/api/tests/test_api.py` (the edit and delete).
 
 ## SCRUM-1043 — one line about the weather, and no box
 
