@@ -2366,20 +2366,21 @@ press **Save the race** in the **Race** card below **Boat and polar** (the defau
 **Import a GPX course**, choose the printed file, and wait for the marks. The row
 `Imported from small-clean-course.gpx` is in **Available courses** and is chosen.
 
-1. **The class fills the dimensions.** In **Boat and polar**, press **Add boat**. With Class `J/120`
-   the fields read LOA `12.09`, Beam `3.65`, Draft `2.13`. Choose `San Juan 24`: the fields read LOA
-   `7.32`, Beam `2.13`, Draft `1.22`. Choose `Olson 25`: the fields read LOA `7.62`, Beam `2.51`,
-   Draft `1.37`. No number from the previous class stays. Choose `J/120` again, name the boat
-   `Margaret II`, and press **Save the boat**: the list holds four boats (the three seeded boats
-   and `J/120 - Margaret II`), and the new boat is chosen.
+1. **The class fills the dimensions.** At the right of the **Boat and polar** heading, press **Add
+   boat** (the underlined text; **Add a type** under the boat row opens a different form). With
+   Class `J/120` the fields read LOA `12.09`, Beam `3.65`, Draft `2.13`. Choose `San Juan 24`: the
+   fields read LOA `7.32`, Beam `2.13`, Draft `1.22`. Choose `Olson 25`: the fields read LOA `7.62`,
+   Beam `2.51`, Draft `1.37`. No number from the previous class stays. Choose `J/120` again, name
+   the boat `Margaret II`, and press **Save the boat**: the list holds four boats (the three seeded
+   boats and `J/120 - Margaret II`), and the new boat is chosen.
 2. **The units follow the settings.** Press **Edit boat** on `J/120 - Margaret II`: the form opens on
    its own values. Open **Settings** and choose **Imperial**, then return to the form: the labels
    read `LOA, ft`, `Beam, ft` and `Draft, ft`, and the same hull reads in feet. Choose **Nautical**
    or **Metric**: the labels read `m` and the values are in metres again. Press **Save the changes**
    in one unit, then press **Edit boat** in another: the stored numbers are the same.
-3. **A stored boat opens on its own numbers.** Press **Add boat** and choose `San Juan 24` in Class;
-   then press **Edit boat** on `J/120 - Margaret II`: the form opens on `Margaret II`'s own `J/120`
-   values, not the class last chosen. Press **Cancel**.
+3. **A stored boat opens on its own numbers.** Press **Add boat** at the right of the heading and
+   choose `San Juan 24` in Class; then press **Edit boat** on `J/120 - Margaret II`: the form opens
+   on `Margaret II`'s own `J/120` values, not the class last chosen. Press **Cancel**.
 
 >>> SCRUM-966 — a stored boat, edited and removed
 
