@@ -2048,10 +2048,10 @@ The commands print the file each set gives: `polar-sample.csv` is the table to c
    (`apps/web/src/fixtures/gpx/small-clean-course.gpx`), and wait for the marks to show on the
    chart: the new row `Imported from small-clean-course.gpx` is in **Available courses** and is
    chosen. Choose `J/120 - Generic` in **Boat and polar** and set **Start date** and **Start
-   time**. `J/120 - Generic` reads its class table, so the import form is closed. Under **Polar
-   sets** the line `No table yet? Download a sample — a four-row CSV the importer accepts it as it
-   stands.` is on screen. Press **Download a sample**: the browser saves `polar-sample.csv`. Press
-   **Add polar**: the same line is still on screen beside the open form.
+   time**. Under **Polar sets**, `J/120 class table` is shown and chosen, with the import form
+   closed. The line `No table yet? Download a sample — a four-row CSV the importer accepts it as
+   it stands.` is on screen. Press **Download a sample**: the browser saves `polar-sample.csv`.
+   Press **Add polar**: the same line is still on screen beside the open form.
 2. **The saved file imports without an edit.** In the import form choose the downloaded
    `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
    The set's row and the line above the chart read `source: shared class file · loaded <today>`,
