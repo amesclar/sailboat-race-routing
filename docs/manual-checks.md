@@ -832,19 +832,29 @@ stepper this check used to name is not in this app: SCRUM-852 removed the clause
 
 ## SCRUM-1002 — the copy button gives the served version
 
-**Start:** the run page on 5173, with a course on the chart so the report has a leg to carry, and
-**Feedback** open from the link in the top bar.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open,
+and a desktop window.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 >>> SCRUM-817 — the copyable version
 
-1. **The paste.** Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`.
+Run the command before the steps: it prints the path of the clean course file. A fresh store has no
+race and seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in
+the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+choose the printed file, and wait for the marks. Then press the speech-bubble icon at the right of the
+top bar to open **Feedback**.
+
+1. **The paste.** Press the version button (`v<version>-<hash>`) in the bar below the form, next to
+   **Copy for chat or a ticket:**, and paste somewhere: the first line reads `Sailboat race routing
+   v<version>-<hash>`, then Page, Viewport, Timezone and Browser lines; the version is the one in
+   `VERSION` and the hash is the served short hash.
 2. **The hash is the served one.** `./dev version` prints the version in `VERSION`, the one the page's
    footer reads on 5173 and the checkout's short hash; the paste names the same version and the same
    hash. A paste naming any other commit is the finding.
-3. **The bar goes with the form.** After filing, the copy bar is gone with the form, and the panel
-   shows the answer that replaced it.
+3. **The bar goes with the form.** Type a subject in **Subject** and a comment in **What happened?**,
+   press **Send**, and wait: the panel shows **Thank you** and `Your feedback has been logged.`, and
+   the copy bar is gone with the form.
 
 
 ## SCRUM-1020 — the version the copy button gives
