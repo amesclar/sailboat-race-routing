@@ -58,6 +58,22 @@ needs a follow-up. Report a `❌` or a `⚠️` with the section, the step numbe
 a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
 sections above SCRUM-928 keep the wording of the round that added them.
 
+**A step says its rule, then its Action and Expected.** A numbered step opens with a bold sentence
+naming the one thing it proves. Then **Action:** says where to start and what to choose or press, in
+order. Then **Expected:** says what to look for in the words the screen uses, including what must be
+absent. Keep the setup out of the step, use one app state per step (SCRUM-1193), and name a second
+area when the check reads it (SCRUM-1194).
+
+For example:
+
+```markdown
+1. **The speed form waits for the chart.**
+   **Action:** Choose `J/120 - Generic` in **Boat and polar** and look under **Polar sets**. Press
+   **Show polar chart**.
+   **Expected:** before the press the form is absent; after it, the TWA and TWS fields and
+   **Predict speed** sit at the top of the open graph, above the curve.
+```
+
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
@@ -3115,13 +3131,19 @@ Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line l
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
-1. **The form waits for the chart.** Choose `J/120 - Generic` in **Boat and polar** and confirm **Polar
-   sets** lists `J/120 class table`: no TWA or TWS field, **Predict speed** button or speed reading
-   shows while the chart is closed. Press **Show polar chart**: the TWA and TWS fields, **Predict
-   speed** button and the chart title sit at the top of the graph, above the curve. ✅ / ❌
-2. **The reading shows with the curve.** Enter TWA 90 and TWS 12 and press **Predict speed**: the speed
-   reading shows under the form, above the curve, and the point draws on the curve. Press **Hide
-   polar chart**: the form, the reading and the curve go; press **Show polar chart** again: they
-   return. ✅ / ❌
+1. **The form waits for the chart.**
+   **Action:** Choose `J/120 - Generic` in **Boat and polar** and look under **Polar sets**. Press
+   **Show polar chart**.
+   **Expected:** before the press there is no TWA or TWS field, **Predict speed** button or speed
+   reading. After the press, the chart title, the TWA and TWS fields and **Predict speed** sit at the
+   top of the graph, above the curve.
+2. **The reading shows with the curve.**
+   **Action:** With the chart open, enter TWA 90 and TWS 12 and press **Predict speed**.
+   **Expected:** the speed reading shows under the form, above the curve, and the point draws on the
+   curve.
+3. **Hiding the chart takes the form with it.**
+   **Action:** Press **Hide polar chart**, then press **Show polar chart** again.
+   **Expected:** when the chart closes, the form, the reading and the curve go; when it opens, they
+   return.
 
 Covered by `apps/web/src/PolarView.test.tsx`.
