@@ -2068,11 +2068,11 @@ The commands print the file each set gives: `polar-sample.csv` is the table to c
    There is no **Show polar chart** button and no **Seed the J/120 polar** button. The sentence
    under the ticks reads `The type J/105 has no polar set yet: load its table in Boat and polar, or
    choose a boat of a type that has one, then plan.` and **Plan the route** is absent.
-4. **The upload is the way in.** On that boat the import form is already open under **Polar sets**.
-   Choose `polar-sample.csv`, type `shared class file` in **Source**, and press **Import polar**:
-   the row appears, the **Boat and polar** tick fills, the sentence goes and **Plan the route**
-   appears without a reload. Press **Plan the route**: the plan runs. Press **Show polar chart**:
-   the curve draws, and the line above the chart ends with `· type: J/105`.
+4. **The upload is the way in.** On `J/105 - No polar test` the import form is already open under
+   **Polar sets**. Choose `polar-sample.csv`, type `shared class file` in **Source**, and press
+   **Import polar**: the row appears, the **Boat and polar** tick fills, the sentence goes and
+   **Plan the route** appears without a reload. Press **Plan the route**: the plan runs. Press
+   **Show polar chart**: the curve draws, and the line above the chart ends with `· type: J/105`.
 5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
    script written against the old build fails loudly rather than storing a table nobody brought. The
    command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
