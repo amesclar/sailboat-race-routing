@@ -2093,7 +2093,8 @@ label, the tick and **Plan the route** to follow the upload.
    no introduction line above the courses and no second polar card. ✅ / ❌
 2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, **Show
    polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
-   curve itself appears only after the press (SCRUM-964). ✅ / ❌
+   curve and the speed form appear only after the press, and the form sits at the top of the open
+   graph, above the curve (SCRUM-964, SCRUM-1236). ✅ / ❌
 3. **One row of three ways.** The boat field (with its filter), **Import a table** and **Find at ORC**
    stand on one row. ✅ / ❌
 
@@ -3102,3 +3103,20 @@ The command names the file to choose in **Import polar**. Press **Add polar** to
 4. **The error text and the success path stay as they were.** Press **Import polar** with Source empty: the set row and the line above the chart read `source: source not given · loaded <today>`, the import form closes, and the new table is chosen. ✅ / ❌ / ⚠️
 
 Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line limit, the blank and comment lines, the default `generic`, and the Excel note (`Preview is not shown for Excel files. The import reads the first sheet.`). Where the highlight and the hints sit on screen is the eye check above.
+
+## SCRUM-1236 — the speed form sits at the top of the open chart
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a desktop window.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The form waits for the chart.** Choose `J/120 - Generic` in **Boat and polar** and confirm **Polar
+   sets** lists `J/120 class table`: no TWA or TWS field, **Predict speed** button or speed reading
+   shows while the chart is closed. Press **Show polar chart**: the TWA and TWS fields, **Predict
+   speed** button and the chart title sit at the top of the graph, above the curve. ✅ / ❌
+2. **The reading shows with the curve.** Enter TWA 90 and TWS 12 and press **Predict speed**: the speed
+   reading shows under the form, above the curve, and the point draws on the curve. Press **Hide
+   polar chart**: the form, the reading and the curve go; press **Show polar chart** again: they
+   return. ✅ / ❌
+
+Covered by `apps/web/src/PolarView.test.tsx`.
