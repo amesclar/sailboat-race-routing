@@ -2056,8 +2056,9 @@ The commands print the file each set gives: `polar-sample.csv` is the table to c
    `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
    The set's row and the line above the chart read `source: shared class file · loaded <today>`,
    the provenance line ends with `· type: J/120 (Generic)`, the polar strip names `polar-sample`,
-   and the same-table line reads `No other boat reads J/120 (Generic)'s table.` Press **Plan the
-   route**: the plan runs. Press **Show polar chart**: the curve draws.
+   and the same-table line in the **Boat and polar** card, above `Sail-change margin, %`, reads
+   `No other boat reads J/120 (Generic)'s table.` Press **Plan the route**: the plan runs. Press
+   **Show polar chart**: the curve draws.
 3. **A type with no table says so.** Create a boat whose type has no polar table through the API:
    `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
    Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set
