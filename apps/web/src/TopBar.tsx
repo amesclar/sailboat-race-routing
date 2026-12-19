@@ -22,6 +22,23 @@ import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLa
 const MODEL_NOT_WIRED =
   "The bar's weather layer is the one switch for the chart; a plan's model is chosen on the Start card";
 
+/** The settings gear: the header's last control, and pinned above Plan Setup while it is open. */
+export function SettingsButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+      aria-label="Settings"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-testid="open-settings"
+      onClick={onOpen}
+    >
+      <GearIcon />
+    </button>
+  );
+}
+
 export function TopBar({
   feedbackOpen,
   onFeedback,
@@ -213,17 +230,9 @@ export function TopBar({
         >
           <FeedbackIcon />
         </button>
-        <button
-          type="button"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-          aria-label="Settings"
-          aria-haspopup="dialog"
-          aria-expanded={settingsOpen}
-          data-testid="open-settings"
-          onClick={onOpenSettings}
-        >
-          <GearIcon />
-        </button>
+        {/* While Plan Setup is open its backdrop covers the header, so the page pins this gear
+            above the modal instead (SCRUM-1231). */}
+        {planningOpen ? null : <SettingsButton open={settingsOpen} onOpen={onOpenSettings} />}
       </div>
     </header>
   );
