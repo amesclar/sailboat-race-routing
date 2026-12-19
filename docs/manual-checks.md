@@ -2033,7 +2033,13 @@ shown beside the boat's copy; both wait for a later ticket.
 
 **Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a start time a few hours ahead.
 
-**Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course` (prints the file to choose in **Import a GPX course**).
+**Data:** `polar-sample.csv` and the clean course:
+```sh
+./dev data load polar-sample
+./dev data load whidbey-clean-course
+```
+
+The commands print the file each set gives: `polar-sample.csv` is the table to choose in **Import polar**, and the clean course file is the one to choose in **Import a GPX course**.
 
 1. **The course is on the chart, and the link is on the polar card.** A fresh store has no race, so
    first press **Save the race** in the **Race** card below **Boat and polar** (the defaults are
