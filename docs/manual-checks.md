@@ -2098,29 +2098,45 @@ label, the tick and **Plan the route** to follow the upload.
 
 ## SCRUM-1015 — three cards, and no polar shipped
 
-**Start:** the run page on 5173 with a course on the chart, **Plan Setup** open on a desktop window, on a boat whose type ships no table.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup**
+open, and a desktop window.
 
-**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+**Data:** `Imported from small-clean-course.gpx`:
+```sh
+./dev data load whidbey-clean-course
+```
+
+The command prints the path of the clean course file. A fresh store has no race and seeds three
+boats, each with its class table: in **Plan Setup**, press **Save the race** in the **Race** card
+below **Boat and polar** (the defaults are fine), press **Import a GPX course**, choose the printed
+file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar** for steps 1 to 3; it
+has the `J/120 class table`.
+
+For steps 4 and 5, add a boat whose type has no table:
+`curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
+Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
 
 >>> SCRUM-955 — the modal's three cards
 
-1. **Three cards and one bar.** Open **Plan Setup**: **Available courses**, **Boat and polar** and
-   **Start** are three cards in that order, and the bar with the three ticks sits under them. There is
-   no introduction line above the courses and no second polar card.
-2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, **Show
-   polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
-   curve itself appears only after the press (SCRUM-964).
-3. **One row of three ways.** The boat field (with its filter), **Import a table** and **Find at ORC**
+1. **Three cards and one bar.** With `J/120 - Generic` chosen, **Available courses**, **Boat and
+   polar** and **Start** are three cards in that order, and the bar with the three ticks sits under
+   them. There is no introduction line above the courses and no second polar card.
+2. **The polar is inside the boat card.** **Polar sets** lists `J/120 class table`; **Add polar**,
+   the **i**, **Show polar chart** and the speed form sit inside **Boat and polar**, under the
+   sail-change margin. The curve itself appears only after the press (SCRUM-964).
+3. **One row of three ways.** The boat filter and boat list, **Import a table** and **Find at ORC**
    stand on one row.
 
 >>> SCRUM-960 — no polar ships
 
-4. **The boat starts with no table.** `J/120 - Generic` is in the boat list, and **Polar sets** is
-   empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.` The
-   bar under the cards says the same in its own words, `This boat has no polar set yet: upload its
-   ORC or PHRF table in Boat and polar, then plan.` (SCRUM-970)
-5. **No seed button.** There is no **Seed the J/120 polar** button on the page, and the panel does not
-   draw a curve: there is no **Show polar chart** button either, because no set exists.
+4. **A boat with no table.** With `J/105 - No polar test` chosen, **Polar sets** has no rows and
+   its import form is already open under `The type J/105 has no polar. Load a table below, or
+   choose a boat of a type that has one: without a polar no plan can be made.` The bar under the
+   cards says `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a
+   boat of a type that has one, then plan.` (SCRUM-1041)
+5. **No seed button, and no curve.** There is no **Seed the J/120 polar** button on the page, no
+   **Add polar** button while the import form is open, and no **Show polar chart** button: no set
+   exists and the panel does not draw a curve.
 
 ## The standing pass, before a release cut
 
