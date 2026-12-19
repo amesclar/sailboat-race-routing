@@ -51,8 +51,9 @@ it whole, then paste the steps under it. It carries no `✅ / ❌ / ⚠️`, bec
 A fail here is a test setup problem: fix it, then start again.
 
 **How a section reads.** Every section opens with its **Start** — the screen and the exact control the
-first step needs — and its **Data** — the one set to load, with the command that loads it — then
-numbers its steps, and ends each one with a marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
+first step needs — and its **Data** — the one set to load, with the command that loads it. The setup
+that loads the data sits below the `>>>` line that names the ticket under test, above the first step.
+Then the section numbers its steps, and ends each one with a marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
 needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open
 a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
 sections above SCRUM-928 keep the wording of the round that added them.
@@ -2106,17 +2107,13 @@ open, and a desktop window.
 ./dev data load whidbey-clean-course
 ```
 
-Run the command before the SCRUM-955 steps: it prints the path of the clean course file. A fresh
-store has no race and seeds three boats, each with its class table: in **Plan Setup**, press **Save
-the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a
-GPX course**, choose the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat
-and polar** for the SCRUM-955 steps; it has the `J/120 class table`.
-
-For the SCRUM-960 steps, add a boat whose type has no table:
-`curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
-Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
-
 >>> SCRUM-955 — the modal's three cards
+
+Run the command before step 1: it prints the path of the clean course file. A fresh store has no
+race and seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in
+the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+choose the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar**; it
+has the `J/120 class table`.
 
 1. **Three cards and one bar.** With `J/120 - Generic` chosen, **Available courses**, **Boat and
    polar** and **Start** are three cards in that order, and the bar with the three ticks sits under
@@ -2128,6 +2125,10 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
    stand on one row.
 
 >>> SCRUM-960 — no polar ships
+
+Add a boat whose type has no table:
+`curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
+Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
 
 4. **A boat with no table.** With `J/105 - No polar test` chosen, **Polar sets** has no rows and
    its import form is already open under `The type J/105 has no polar. Load a table below, or
