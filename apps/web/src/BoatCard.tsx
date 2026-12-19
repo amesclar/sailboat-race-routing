@@ -226,6 +226,15 @@ export function BoatCard({
               Find at ORC
             </a>
           </div>
+          {polar === null ? (
+            // The no-polar sentence sits directly under the boat selector, where the crew looks
+            // after choosing a boat, and above the ORC note (SCRUM-1041, SCRUM-1237).
+            <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
+              {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
+              polar: load a table with <b>Import a table</b>, or choose a boat of a type that has
+              one. No plan can be made without it.
+            </p>
+          ) : null}
           <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="orc-note">
             {chosenBoat === null
               ? "Pick a boat above, or import your own table."
@@ -252,26 +261,15 @@ export function BoatCard({
           ) : null}
         </div>
       ) : null}
-      {boats.length > 0 ? (
+      {boats.length > 0 && polar !== null ? (
         <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
-          {polar === null ? (
-            // A polar belongs to a type, so the strip names it and both ways out (SCRUM-1041).
-            <>
-              {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
-              polar: load a table with <b>Import a table</b>, or choose a boat of a type that has
-              one. No plan can be made without it.
-            </>
-          ) : (
-            <>
-              <span
-                className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent"
-                data-testid="run-polar"
-              >
-                {polar.confidence === "measured" ? "measured polar" : `${polar.confidence} polar`}
-              </span>{" "}
-              · {polar.name} · source: {polar.source}
-            </>
-          )}
+          <span
+            className="inline-block rounded-full border border-accent px-2 py-[0.1rem] text-[0.75rem] tracking-[0.02em] text-accent"
+            data-testid="run-polar"
+          >
+            {polar.confidence === "measured" ? "measured polar" : `${polar.confidence} polar`}
+          </span>{" "}
+          · {polar.name} · source: {polar.source}
         </p>
       ) : null}
       {/* The table is the hull's, so a crew reads which other boats plan from it (SCRUM-973,

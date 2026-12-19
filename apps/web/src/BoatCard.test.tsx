@@ -132,6 +132,31 @@ describe("BoatCard", () => {
     expect((select as HTMLSelectElement).value).toBe("2");
   });
 
+  it("puts the no-polar sentence under the boat selector, above the ORC note (SCRUM-1237)", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<BoatHarness />);
+
+    const select = await screen.findByTestId("select-boat");
+    fireEvent.change(select, { target: { value: "2" } });
+
+    const strip = await screen.findByTestId("polar-strip");
+    await waitFor(() => expect(strip).toHaveTextContent(/has no polar/));
+    const row = select.parentElement?.parentElement;
+    const note = screen.getByTestId("orc-note");
+    const addType = screen.getByTestId("add-boat-type");
+    expect(row?.parentElement).toContainElement(strip);
+    expect(row!.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      strip.compareDocumentPosition(addType) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("sends the crew to ORC with the chosen boat named, not to a dead Search by class", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
