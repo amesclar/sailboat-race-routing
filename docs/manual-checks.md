@@ -2106,13 +2106,13 @@ open, and a desktop window.
 ./dev data load whidbey-clean-course
 ```
 
-The command prints the path of the clean course file. A fresh store has no race and seeds three
-boats, each with its class table: in **Plan Setup**, press **Save the race** in the **Race** card
-below **Boat and polar** (the defaults are fine), press **Import a GPX course**, choose the printed
-file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar** for steps 1 to 3; it
-has the `J/120 class table`.
+Run the command before the SCRUM-955 steps: it prints the path of the clean course file. A fresh
+store has no race and seeds three boats, each with its class table: in **Plan Setup**, press **Save
+the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a
+GPX course**, choose the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat
+and polar** for the SCRUM-955 steps; it has the `J/120 class table`.
 
-For steps 4 and 5, add a boat whose type has no table:
+For the SCRUM-960 steps, add a boat whose type has no table:
 `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
 Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
 
