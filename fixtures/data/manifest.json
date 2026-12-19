@@ -162,7 +162,8 @@
    "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample.csv",
    "tickets": [
     "SCRUM-1076",
-    "SCRUM-1043"
+    "SCRUM-1043",
+    "SCRUM-1223"
    ],
    "proves": "A table in the shape the importer reads, so a section about polar import and provenance needs no hand-written CSV."
   },

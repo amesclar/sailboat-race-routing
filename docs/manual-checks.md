@@ -3042,3 +3042,21 @@ named volume goes is the eye check above, because the volume is Docker's.
 2. **A differing table makes the boat its own type at once.** On `San Juan 24 - Generic`, open the import form under **Polar sets**, import `polar-sample.csv` with Source empty: the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once, and **Plan the route** sends the new polar set id and runs. ✅ / ❌
 
 Covered by `apps/web/src/RunPage.test.tsx`.
+
+## SCRUM-1223 — the polar import form aligns its fields and previews the table
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with `J/120 - Generic` chosen in **Boat and polar**.
+
+**Data:** `polar-sample.csv`:
+```sh
+./dev data load polar-sample
+```
+
+The command names the file to choose in **Import polar**. Press **Add polar** to open the form under **Polar sets**.
+
+1. **The fields are grouped and the hints are short.** Open the import form: **Import a polar** has the File row, then Name and Source on one row, then Confidence, Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this whole table`, and `Starts at 0`. There is no long paragraph under the fields. ✅ / ❌ / ⚠️
+2. **The CSV preview is a table.** Choose `polar-sample.csv`: the preview shows four rows of cells, not comma-separated lines, with no row-number column. The legend reads Wind-speed row and Angle column. Row 0 is highlighted as the wind-speed row and column 0 as the angle column. ✅ / ❌ / ⚠️
+3. **The highlight follows the mapping.** Type `1` in **Wind-speed row** and `2` in **Angle column**: the highlight moves to row 1 and column 2. Type `9` in **Wind-speed row**: the hint under it reads `Out of range (0–3)` in the alert colour. Put `0` back in both fields. ✅ / ❌ / ⚠️
+4. **The error text and the success path stay as they were.** Press **Import polar** with Source empty: the set row and the line above the chart read `source: source not given · loaded <today>`, the import form closes, and the new table is chosen. ✅ / ❌ / ⚠️
+
+Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line limit, the blank and comment lines, the default `generic`, and the Excel note (`Preview is not shown for Excel files. The import reads the first sheet.`). Where the highlight and the hints sit on screen is the eye check above.

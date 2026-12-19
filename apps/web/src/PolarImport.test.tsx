@@ -96,8 +96,8 @@ describe("PolarImport", () => {
     fireEvent.change(screen.getByLabelText(/source/i), {
       target: { value: "certificate US6172, 2025" },
     });
-    fireEvent.change(screen.getByLabelText(/header row/i), { target: { value: "1" } });
-    fireEvent.change(screen.getByLabelText(/twa column/i), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(/angle column/i), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -107,7 +107,7 @@ describe("PolarImport", () => {
     expect(payload.format).toBe("csv");
     expect(payload.data).toBe(CSV);
     expect(payload.source).toBe("certificate US6172, 2025");
-    expect(payload.confidence).toBe("measured");
+    expect(payload.confidence).toBe("generic");
     expect(payload.header_row).toBe(1);
     expect(payload.twa_column).toBe(2);
   });
@@ -193,7 +193,18 @@ describe("PolarImport", () => {
     expect(payload.data).toBe(btoa("PK\u0003\u0004"));
   });
 
-  it("previews the first rows of a CSV and marks the chosen header row", async () => {
+  it("groups the fields and shows the short hints (SCRUM-1223)", () => {
+    mockApi(() => ({ status: 404 }));
+
+    render(<Harness />);
+
+    expect(screen.getByLabelText(/confidence/i)).toHaveValue("generic");
+    expect(screen.getByText("Blank shows “source not given”")).toBeInTheDocument();
+    expect(screen.getByText("Applies to this whole table")).toBeInTheDocument();
+    expect(screen.getAllByText("Starts at 0")).toHaveLength(2);
+  });
+
+  it("previews a CSV as a table and highlights the chosen row and column (SCRUM-1223)", async () => {
     mockApi(() => ({ status: 404 }));
 
     render(<Harness />);
@@ -201,16 +212,53 @@ describe("PolarImport", () => {
     chooseFile("j120.csv", CSV);
 
     const preview = await screen.findByTestId("polar-preview");
-    expect(preview).toHaveTextContent("TWA/TWS,4,6,8");
-    expect(preview.querySelectorAll("li")).toHaveLength(3);
-    expect(preview.querySelector('[data-testid="polar-preview-head"]')).toHaveTextContent(
-      "row 0",
-    );
+    const rows = preview.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent("TWA/TWS");
+    expect(rows[0]).toHaveTextContent("4");
+    expect(rows[0]).not.toHaveTextContent("row 0");
+    expect(preview.querySelector('[data-testid="polar-preview-head"]')).toBe(rows[0]);
+    expect(preview.querySelectorAll('[data-angle-column="true"]')).toHaveLength(3);
 
-    fireEvent.change(screen.getByLabelText(/header row/i), { target: { value: "1" } });
-    expect(preview.querySelector('[data-testid="polar-preview-head"]')).toHaveTextContent(
-      "row 1",
-    );
+    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(/angle column/i), { target: { value: "2" } });
+    expect(preview.querySelector('[data-testid="polar-preview-head"]')).toBe(rows[1]);
+    const marked = rows[1].querySelectorAll('[data-angle-column="true"]');
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveTextContent("5.76");
+
+    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "9" } });
+    expect(screen.getByText("Out of range (0–2)")).toBeInTheDocument();
+  });
+
+  it("previews at most fifteen rows and skips blank and comment lines (SCRUM-1223)", async () => {
+    mockApi(() => ({ status: 404 }));
+
+    render(<Harness />);
+
+    const lines = ["# a comment", "", ...Array.from({ length: 20 }, (_, i) => `${i},1,2`)];
+    chooseFile("long.csv", lines.join("\n"));
+
+    const preview = await screen.findByTestId("polar-preview");
+    expect(preview.querySelectorAll("tbody tr")).toHaveLength(15);
+    expect(preview.querySelector("tbody tr")).toHaveTextContent("0");
+
+    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "20" } });
+    expect(screen.getByText("Out of range (0–19)")).toBeInTheDocument();
+  });
+
+  it("shows a note instead of a preview for an Excel workbook (SCRUM-1223)", async () => {
+    mockApi(() => ({ status: 404 }));
+
+    render(<Harness />);
+
+    chooseFile("polars.xlsx", new Uint8Array([0x50, 0x4b, 0x03, 0x04]));
+
+    expect(
+      await screen.findByText("Preview is not shown for Excel files. The import reads the first sheet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("polar-preview")).toBeNull();
+    expect(screen.getAllByText("Starts at 0")).toHaveLength(2);
   });
 
   it("keeps the import disabled until a file is chosen", async () => {
