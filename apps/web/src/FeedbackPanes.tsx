@@ -13,8 +13,10 @@ import { viewportReport } from "./viewport";
  * field, button and text utilities mapped onto the plain controls it renders. Arbitrary variants on
  * this one element keep every rule inside the app, and the copy stays the tagged bytes (SCRUM-650).
  */
+// z-30 so the dialog, its scrim and the copy bar sit above the top bar controls pinned over Plan
+// Setup at z-20 (SCRUM-1242), like the Settings dialog.
 const FEEDBACK_PANE = [
-  "fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6 print:hidden",
+  "fixed inset-0 z-30 flex items-center justify-center bg-scrim p-6 print:hidden",
   "[&>[role=dialog]]:flex [&>[role=dialog]]:max-h-full [&>[role=dialog]]:w-[min(32rem,100%)] [&>[role=dialog]]:flex-col [&>[role=dialog]]:gap-3 [&>[role=dialog]]:overflow-y-auto [&>[role=dialog]]:rounded-xl [&>[role=dialog]]:border [&>[role=dialog]]:border-hairline [&>[role=dialog]]:bg-panel [&>[role=dialog]]:p-5",
   "[&_h2]:m-0 [&_h2]:text-xl [&_h2]:font-bold",
   "[&_form]:flex [&_form]:flex-col [&_form]:gap-3",
