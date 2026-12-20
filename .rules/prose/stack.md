@@ -382,7 +382,9 @@ line, read from `aria-describedby` and shown as a tooltip, naming no ticket key.
 page's only weather-layer switch. The way into feedback is wind-map's mark — a message square with
 lines, one inline SVG beside the gear, so the bar needs no image file or icon font (SCRUM-948). The
 button's name is `Feedback` and its title says the report carries this build; the glyph is
-`aria-hidden`, so a screen reader reads the name and never the shape.
+`aria-hidden`, so a screen reader reads the name and never the shape. The feedback button sits
+beside the gear and, like the gear, is pinned above the **Plan Setup** modal while it is open, so
+the modal's backdrop does not swallow the press (SCRUM-1242).
 
 **The place search looks any place up; the model selector is still a placeholder.** The search
 (`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/place-lookup` as the crew types —
@@ -482,8 +484,8 @@ than resetting to metres.
 Nothing is open when the page loads: the chart greets the crew, and setting a plan up is a deliberate
 step into the **Plan Setup** modal (SCRUM-706), opened from the top bar: the course, the boat,
 the polar, and the conditions the plan is posted with. Escape closes the
-topmost dialog — the gear opens over the modal without dismissing it — and the focus goes back to
-the control that opened it. The confirmation gate is unchanged: nothing is routable before a
+topmost dialog — the gear and the feedback button open over the modal without dismissing it — and
+the focus goes back to the control that opened it. The confirmation gate is unchanged: nothing is routable before a
 confirmed course, and an edit after the confirmation disables planning again. The schedule, the
 per-leg warnings and the GPX, CSV and PDF exports live in the results drawer, which **Plan** opens
 as it closes the modal; the modal and the drawer are never open together. One body still feeds both

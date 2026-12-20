@@ -19,7 +19,7 @@ import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
 import { type Settings, loadSettings, saveSettings } from "./settings";
-import { SettingsButton, TopBar } from "./TopBar";
+import { FeedbackButton, SettingsButton, TopBar } from "./TopBar";
 import { APP_VERSION, unnamedBuild } from "./version";
 import { copyVersionBlock, versionBlock } from "./versionInfo";
 import { probeFeedback } from "./vendor/feedback/api.ts";
@@ -272,10 +272,12 @@ export default function App() {
         onFiled={() => setFeedbackFiled(true)}
       />
 
-      {/* The planner's backdrop covers the header's stacking context, so the gear is pinned above
-          the modal while it is open and the planner stays underneath (SCRUM-1231). */}
+      {/* The planner's backdrop covers the header's stacking context, so the feedback button and
+          the gear are pinned above the modal while it is open and the planner stays underneath
+          (SCRUM-1231, SCRUM-1242). */}
       {planningOpen ? (
-        <div className="fixed top-2 right-[0.9rem] z-20">
+        <div className="fixed top-2 right-[0.9rem] z-20 flex items-center gap-3">
+          <FeedbackButton open={feedbackOpen} onOpen={openFeedback} buttonRef={feedbackLink} />
           <SettingsButton open={showSettings} onOpen={() => setShowSettings(true)} />
         </div>
       ) : null}
