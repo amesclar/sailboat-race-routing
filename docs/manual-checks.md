@@ -859,18 +859,29 @@ top bar to open **Feedback**.
 
 ## SCRUM-1020 — the version the copy button gives
 
-**Start:** the run page on 5173, with the **Feedback** panel open from the link in the top bar.
+**Start:** the run page on 5173 with **Plan Setup** open and a desktop window.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
-1. **The button copies the version.** Press **Copy version** and paste somewhere: the paste reads
-   `v0.1.0-<hash>`, the version in `VERSION` and the short hash the footer names.
-2. **The hash is the served one.** The pasted hash is the one `./dev version` prints as the served
-   stamp, so the copy names the build the page runs, not one the panel holds.
-3. **The copy bar goes with the form.** File the report: the copy bar goes with the form, and the
-   panel shows the answer that replaced it.
-4. **The footer still agrees.** After the answer, the footer's stamp and the pasted line name the
-   same version and the same hash.
+Run the command before the steps: it prints the path of the clean course file. On a fresh store there
+is no race and the store seeds three boats, each with its class table: in **Plan Setup**, press **Save
+the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX
+course**, choose the printed file, and wait for the marks. If the race and course are already on the
+chart, skip that setup. Then press the speech-bubble icon at the right of the top bar to open
+**Feedback**. Pressing **Send** files a real Jira feedback issue.
+
+1. **The button copies the version.** Press the version button (`v<version>-<hash>`) in the bar below
+   the form, next to **Copy for chat or a ticket:**, and paste somewhere: the first line reads
+   `Sailboat race routing v<version>-<hash>`, then Page, Viewport, Timezone and Browser lines; the
+   version is the one in `VERSION` and the hash is the served short hash.
+2. **The hash is the served one.** `./dev version` prints the version in `VERSION`, the one the page's
+   footer reads on 5173 and the checkout's short hash; the paste names the same version and the same
+   hash. A paste naming any other commit is the finding.
+3. **The copy bar goes with the form.** Type a subject in **Subject** and a comment in **What
+   happened?**, press **Send**, and wait: the panel shows **Thank you** and `Your feedback has been
+   logged.`, and the copy bar is gone with the form.
+4. **The footer still agrees.** Press **Close**, then compare the footer's version button
+   (`v<version>-<hash>`) with the pasted line: both name the same version and the same hash.
 
 ## SCRUM-812 — the chart's lower left
 
