@@ -5,7 +5,7 @@
 import { type ReactElement, type ReactNode, cloneElement, isValidElement, useState } from "react";
 
 import { AddBoatType } from "./AddBoatType";
-import { ORC_SEARCH_URL, boatType, orcSearchNote } from "./boats";
+import { boatType } from "./boats";
 import { KNOWN_SAILS, knownSail, nearestSail, sailNames, unknownSails } from "./sailNames";
 import { type Units, lengthLabel, lengthValue } from "./units";
 import type { useBoats } from "./useBoats";
@@ -164,11 +164,10 @@ export function BoatCard({
       </p>
       {boats.length > 0 ? (
         <div className="flex flex-col gap-2">
-          {/* Three ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
-              the crew's own table, then ORC. The filter and the list share one field, so the row
-              reads as three ways rather than four (SCRUM-955). */}
+          {/* Two ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
+              the crew's own table. The filter and the list share one field (SCRUM-955). */}
           {/* The row wraps and never grows past the card, so a narrow window keeps the field and
-              the two buttons in reach (SCRUM-1094). */}
+              the button in reach (SCRUM-1094). */}
           <div className="flex min-w-0 flex-wrap items-end gap-3">
             <div className="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1 text-[0.8rem] text-muted">
               Boat
@@ -213,33 +212,16 @@ export function BoatCard({
             >
               Import a table
             </button>
-            {/* The way to a boat's own certificate, where the source publishes one (SCRUM-935).
-                It is a link, not a button that does nothing: ORC grants a crew their certificate
-                and sells a Speed Guide, and neither may be fetched and kept by this app. */}
-            <a
-              className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent no-underline"
-              href={ORC_SEARCH_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="find-at-orc"
-            >
-              Find at ORC
-            </a>
           </div>
           {polar === null ? (
             // The no-polar sentence sits directly under the boat selector, where the crew looks
-            // after choosing a boat, and above the ORC note (SCRUM-1041, SCRUM-1237).
+            // after choosing a boat (SCRUM-1041, SCRUM-1237).
             <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
               {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
               polar: load a table with <b>Import a table</b>, or choose a boat of a type that has
               one. No plan can be made without it.
             </p>
           ) : null}
-          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="orc-note">
-            {chosenBoat === null
-              ? "Pick a boat above, or import your own table."
-              : orcSearchNote(chosenBoat)}
-          </p>
           {/* A hull the list does not hold: add it once, with the table its boats start from
               (SCRUM-951). The type is stored; each boat of it copies the table when saved. */}
           <div className="flex flex-wrap items-center gap-3">
