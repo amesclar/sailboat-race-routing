@@ -758,66 +758,44 @@ The eyes settle the row and the re-opened numbers; the store, the rename and the
 
 ## SCRUM-659 — the route check on the chart
 
-**Start:** the run page on 5173 with a leg that holds a race, a course on the chart, and the `Route check` panel at the chart's upper left.
+**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time.
 
-**Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
-Plan a leg (the sample course is enough) and find `Route check` at the chart's upper left. Its
-`Check` button is the only thing that asks the API. Marks drawn but not stored are stored by the
-check itself (SCRUM-885), so the button is disabled only while the page has no race or fewer than two
-marks, and the panel says which of the two it needs.
+**Setup:** in **Plan Setup**, under **Available courses**, press **Import a GPX course** and choose `apps/web/src/fixtures/gpx/small-rounding-course.gpx`. If the page asks "Replace the N marks on the chart?", press **Replace them**. The status line beside **Import a GPX course** reads `Read 6 marks from the route.` — it is not a dialog. In **Available courses**, the new row `Imported from small-rounding-course.gpx` is selected and marked **in use**; if it is not marked **in use**, click it once, and do not click a row already marked **in use** because that clears the choice. Press **Done** to close Plan Setup and count the 6 marks (`WP01` to `WP06`) on the chart; **Done** keeps the entries, while **Cancel** restores the old state. Reopen Plan Setup, choose the boat and polar in **Boat and polar**, set the start date and time in **Start**, and keep DevTools open on its **Network** tab. On this course the Start card shows the red warning `no current-prediction station within 20 nm of 37.821, -122.448`, and its bottom line reads `Illustrative — hand-entered, with no source and no timestamp.` This is expected: the current-station table covers Puget Sound and the San Juan Islands, not San Francisco Bay, so no start date or time clears it. It does not block **Plan the route**: the route check still runs first and stops on the blocking findings before a plan uses the conditions.
 
-1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
-   stored course and the drawn marks; the panel counts what came back, and a marker appears at each
-   finding's own latitude and longitude. On the Alcatraz course a blocking marker sits on the island,
-   and the stretch of the line nearest it is red instead of the route's orange.
-2. **Read the order.** Every blocking row comes before every warning, and each row names its level
-   (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
-3. **Select from the list.** Press a warning row: the chart flies to that finding at zoom 12 or
-   closer, its marker is ringed, and the row shows the ring. Press the marker itself: its row is
-   ringed instead — one selection, two controls.
-4. **Away and back.** Pan a mile away, then press the same row again: the chart returns. Pressing it
-   twice in a row is two flights, not one.
-5. **Edit a mark, after a check.** Press `Check` first and read the list; this step starts there.
-   Then drag or edit a mark: the report stays, the panel says *These findings describe the marks as
-   they were checked*, and `Check` is still enabled. Press `Check again`: the network tab
-   shows one `POST /api/v1/legs/<leg>/courses` and then one `POST /api/v1/legs/<leg>/validation` for
-   the new course id, the new answer replaces the list, and the stale line goes (SCRUM-885).
-6. **The unchecked case.** Stop the stack, start the API with `CHART_DIR=/nonexistent` and
-   `LAND_MASK_PATH=/nonexistent`, and check again: the verdict reads `Not checked against land`, the
-   API's `land and shoal boundaries were not checked…` sentence sits under it, and nothing on the
-   panel says the route is clear. `/health` names the chart as missing while that API runs.
-7. **A refused check.** Press `Check` first, so the list is on screen. Stop the API with
-   `./dev down` (or stop the host API). Press `Check again`: the panel shows the API's failure
-   sentence, and the findings you already had stay, so the list being worked from is not lost. Start
-   the API again (`./dev up`) and press `Check again`: a new answer replaces the list.
-8. **The print.** Print the plan: the panel is not on the sheet (it is `print:hidden`).
+**Plan the route** runs the route check first: a blocking finding stops before the plan, so no schedule opens and no plan request follows. Once an answer is back, `Route check` sits at the chart's upper left (close Plan Setup with **Done** to reach it), and its button reads **Check again**. Marks drawn but not stored are stored by the check itself (SCRUM-885).
 
-Only the markers' positions, the painted stretches and the flight are browser facts here; the order,
-colours, verdicts, the unchecked sentence and the segment mapping are covered by
-`apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and `RunPage.test.tsx`.
+1. **Press Plan the route.** With DevTools already open on the Network tab, press **Plan the route** once at the foot of Plan Setup: one `POST /api/v1/legs/<leg>/validation` appears, naming the stored course and all six marks. One press checks the whole course, not one mark per press, and each extra press adds one more validation request. Five blocking findings come back on the second leg across Alcatraz (four shoal crossings and one land crossing) and one warning. No `POST /api/v1/legs/<leg>/plans` follows and the schedule stays closed. Close Plan Setup with **Done**: the `Route check` panel is at the chart's upper left, reads `5 blocking findings, 1 warning`, with a red marker at each blocking finding, the stretch of the line nearest them red instead of the route's orange, and the button reading **Check again**.
+2. **Read the order.** Every blocking row comes before every warning, and each row names its waypoint, its level (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
+3. **Select from the list.** Press the warning row: the outline around the whole row in the panel gets an accent ring, the chart flies to that finding at zoom 12 or closer, and the finding's marker (× or !) gets the same ring. When the row names one waypoint, that mark is also selected and gets its own ring. Press the finding's own marker on the chart (the × or ! circle, not the waypoint mark): its row and the marker are ringed, and no waypoint is selected. Pressing a waypoint mark selects that waypoint and leaves the finding row as it was.
+4. **Away and back.** Pan a mile away, then press the same row again: the chart returns. Pressing it twice in a row is two flights, not one.
+5. **Edit a mark, after a check.** With the list on screen, drag or edit a mark: the report stays, the panel says *These findings describe the marks as they were checked*, and **Check again** is still enabled. Press **Check again**: the network tab shows one `POST /api/v1/legs/<leg>/courses` and then one `POST /api/v1/legs/<leg>/validation` for the new course id, the new answer replaces the list, and the stale line goes (SCRUM-885).
+6. **The unchecked case.** Stop the stack, start the API with `CHART_DIR=/nonexistent` and `LAND_MASK_PATH=/nonexistent`, and press **Check again**: the verdict reads `Not checked against land`, the API's `land and shoal boundaries were not checked…` sentence sits under it, and nothing on the panel says the route is clear. `/health` names the chart as missing while that API runs.
+7. **A refused check.** With the list on screen, stop the API with `./dev down` (or stop the host API). Press **Check again**: the panel shows the API's failure sentence, and the findings you already had stay, so the list being worked from is not lost. Start the API again (`./dev up`) and press **Check again**: a new answer replaces the list.
+8. **The print.** With a plan on screen (import `small-clean-course.gpx`, select it in **Available courses**, and press **Plan the route**), print the plan: the panel is not on the sheet (it is `print:hidden`).
+
+Only the markers' positions, the painted stretches and the flight are browser facts here; the order, colours, verdicts, the unchecked sentence and the segment mapping are covered by `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and `RunPage.test.tsx`.
 
 ## SCRUM-1004 — the route check names what blocks a leg
 
-**Start:** the run page on 5173, with the land-crossing course imported and stored on a leg that holds
-a race, and `Route check` at the chart's upper left.
+**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time.
 
-**Data:** `Imported from small-land-crossing-course.gpx`:
-`./dev data load whidbey-land-crossing-course`.
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
+**Setup:** in **Plan Setup**, under **Available courses**, press **Import a GPX course** and choose `apps/web/src/fixtures/gpx/small-rounding-course.gpx`. If the page asks "Replace the N marks on the chart?", press **Replace them**. The status line beside **Import a GPX course** reads `Read 6 marks from the route.` — it is not a dialog. In **Available courses**, the new row `Imported from small-rounding-course.gpx` is selected and marked **in use**; if it is not marked **in use**, click it once, and do not click a row already marked **in use** because that clears the choice. Press **Done** to close Plan Setup and count the 6 marks (`WP01` to `WP06`) on the chart; **Done** keeps the entries, while **Cancel** restores the old state. Reopen Plan Setup, choose the boat and polar in **Boat and polar**, set the start date and time in **Start**, and keep DevTools open on its **Network** tab. On this course the Start card shows the red warning `no current-prediction station within 20 nm of 37.821, -122.448`, and its bottom line reads `Illustrative — hand-entered, with no source and no timestamp.` This is expected: the current-station table covers Puget Sound and the San Juan Islands, not San Francisco Bay, so no start date or time clears it. It does not block **Plan the route**: the route check still runs first and stops on the blocking findings before a plan uses the conditions.
 
 >>> SCRUM-659 — the route check on the chart
 
-1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
-   stored course and the drawn marks; the panel counts what came back, and a marker appears at each
-   finding's own latitude and longitude. On the Alcatraz course a blocking marker sits on the island,
-   and the stretch of the line nearest it is red instead of the route's orange.
-2. **Read the order.** Every blocking row comes before every warning, and each row names its level
-   (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
-3. **Select from the list.** Press a warning row: the chart flies to that finding at zoom 12 or
-   closer, its marker is ringed, and the row shows the ring. Press the marker itself: its row is
-   ringed instead — one selection, two controls.
-4. **The leg it names.** On the land-crossing course the blocking row names West mark and East mark,
-   the two marks the leg runs between, and no other mark is blamed.
+1. **Press Plan the route.** With DevTools already open on the Network tab, press **Plan the route** once: one `POST /api/v1/legs/<leg>/validation` appears, naming the stored course and all six marks, and a marker appears at each finding's own latitude and longitude. One press checks the whole course, not one mark per press, and each extra press adds one more validation request. On the second leg across Alcatraz, five blocking findings come back (four shoal crossings and one land crossing), each with a red marker and the stretch of the line nearest it red instead of the route's orange, plus one warning; no `POST /api/v1/legs/<leg>/plans` follows and the schedule stays closed. Close Plan Setup with **Done**: the `Route check` panel is at the chart's upper left, reads `5 blocking findings, 1 warning`, and its button reads **Check again**.
+2. **Read the order.** Every blocking row comes before every warning, and each row names its waypoint, its level (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
+3. **Select the warning row.** Press the warning row: the outline around the whole row in the panel
+   gets an accent ring, the chart flies to that finding at zoom 12 or closer, and the finding's
+   marker (× or !) gets the same ring. When the row names one waypoint, that mark is also selected
+   and gets its own ring. Press the finding's own marker on the chart (the × or ! circle, not the
+   waypoint mark): its row and the marker are ringed, and no waypoint is selected. Pressing a
+   waypoint mark selects that waypoint and leaves the finding row as it was.
+4. **The blocker it names.** The four shoal rows name one of the chart shoals (`NOAA ENC US5OAKFG depth area 3.6-5.4 m` or `NOAA ENC US5OAKFG depth area 0-3.6 m`) and their message reads `the route crosses shoal at …`; the land row names the OpenStreetMap coastline way and its message reads `the route crosses land at …`. No other code or subject appears among the blocking rows.
 
 The eyes settle the marker's place and the red stretch; the order, the codes and the segment mapping
 are covered by `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and `RunPage.test.tsx`.
