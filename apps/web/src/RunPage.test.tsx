@@ -6,9 +6,10 @@ import type { Plan } from "./api";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
+import { PolarView } from "./PolarView";
 import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
-import { PRESET_UNITS } from "./settings";
+import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
 import { sampleCourse } from "./waypoints";
 
 import {
@@ -545,6 +546,118 @@ describe("RunPage", () => {
       /The type Olson 25 has no polar set yet/,
     );
     expect(screen.getByTestId("plan-no-polar")).toHaveTextContent(/Boat and polar/);
+  });
+
+  it("fills the tick and shows Plan the route after the first upload, with no reload (SCRUM-1211)", async () => {
+    const sample = {
+      id: 9,
+      name: "polar-sample",
+      source: "source not given",
+      confidence: "measured" as const,
+      points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
+    };
+    let imported = false;
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [{ ...BOAT, type: "J/105" }] };
+      if (url === "/api/v1/boat-types") return { body: [] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: imported ? [sample] : [] };
+      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/import") {
+        imported = true;
+        return { status: 201, body: sample };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(
+      <RunPage planningOpen drawerOpen>
+        <PolarView units={DEFAULT_SETTINGS.units} insideCard />
+      </RunPage>,
+    );
+
+    await drawSampleCourse();
+    expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/The type J\/105 has no polar set yet/);
+    expect(screen.queryByTestId("plan-leg")).toBeNull();
+
+    const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
+    fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "true"),
+    );
+    expect(screen.queryByTestId("plan-blocked")).toBeNull();
+    expect(screen.getByTestId("plan-leg")).toBeInTheDocument();
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/);
+  });
+
+  it("refreshes the type, the card and the plan's polar id after a differing upload (SCRUM-1211)", async () => {
+    const classPolar = { ...POLAR, name: "San Juan 24 class table", source: "class table" };
+    const sample = {
+      id: 9,
+      name: "polar-sample",
+      source: "source not given",
+      confidence: "measured" as const,
+      points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
+    };
+    let imported = false;
+    const { posted } = mockApi((method, url) => {
+      if (url === "/api/v1/boats") {
+        return { body: [{ ...BOAT, type: imported ? "San Juan 24 (Generic)" : "San Juan 24" }] };
+      }
+      if (url === "/api/v1/boat-types") {
+        return {
+          body: imported
+            ? [
+                {
+                  id: 10,
+                  name: "San Juan 24 (Generic)",
+                  loa_m: 7.32,
+                  beam_m: 2.13,
+                  draft_m: 1.22,
+                  source: "polar-sample",
+                },
+              ]
+            : [],
+        };
+      }
+      if (url === "/api/v1/boats/1/polar-sets") return { body: imported ? [sample] : [classPolar] };
+      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/import") {
+        imported = true;
+        return { status: 201, body: sample };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(
+      <RunPage planningOpen drawerOpen>
+        <PolarView units={DEFAULT_SETTINGS.units} insideCard />
+      </RunPage>,
+    );
+
+    await drawSampleCourse();
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/San Juan 24 class table/);
+
+    fireEvent.click(await screen.findByTestId("show-polar-form"));
+    const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
+    fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/),
+    );
+    expect(screen.getByTestId("polar-strip")).not.toHaveTextContent(/class table/);
+    expect(screen.getByTestId("boats-same-table")).toHaveTextContent(
+      /No other boat reads San Juan 24 \(Generic\)'s table\./,
+    );
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: San Juan 24 \(Generic\)/);
+
+    fireEvent.click(screen.getByTestId("plan-leg"));
+    await waitFor(() =>
+      expect(posted.some((call) => call.url === "/api/v1/legs/5/plans")).toBe(true),
+    );
+    const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+    expect((plan?.body as { polar_set_id: number }).polar_set_id).toBe(9);
   });
 
   it("keeps the schedule card quiet on a boat whose type has a polar (SCRUM-1092)", async () => {

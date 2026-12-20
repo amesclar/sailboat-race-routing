@@ -108,7 +108,7 @@ describe("App", () => {
 
   it("names the way in the bar, and says so where the endpoint cannot file", async () => {
     render(<App />);
-    await openPlanning();
+    await screen.findByTestId("feedback-link");
 
     // The bar carries a word for the way in (SCRUM-863), and the version is the footer's alone
     // (SCRUM-1020): the reporter files from the link, and the bar names no build.
@@ -608,6 +608,57 @@ describe("App", () => {
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
     // Escape answered the gear, not the planner underneath it.
     expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+  });
+
+  it("opens the settings gear over Plan Setup and returns to the boat form in the new units", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // The planner's backdrop covers the header, so the gear is pinned above it (SCRUM-1231): the
+    // gear is outside the banner while the planner is open, so the backdrop cannot dismiss it.
+    expect(within(screen.getByRole("banner")).queryByTestId("open-settings")).toBeNull();
+    fireEvent.click(screen.getByTestId("open-settings"));
+    expect(screen.getByRole("dialog", { name: /settings/i })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: /^imperial/i }));
+    fireEvent.click(screen.getByTestId("settings-done"));
+
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/loa, ft/i)).toHaveValue(39.67);
+    expect(screen.getByLabelText(/beam, ft/i)).toHaveValue(11.98);
+    expect(screen.getByLabelText(/draft, ft/i)).toHaveValue(6.99);
+
+    // Closing the planner puts the gear back in the header row.
+    fireEvent.click(screen.getByTestId("close-planning"));
+    expect(within(screen.getByRole("banner")).getByTestId("open-settings")).toBeInTheDocument();
+  });
+
+  it("opens the feedback button over Plan Setup without closing the planner (SCRUM-1242)", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // The planner's backdrop covers the header, so the feedback button is pinned above it: it is
+    // outside the banner while the planner is open, so the backdrop cannot dismiss the planner.
+    expect(within(screen.getByRole("banner")).queryByTestId("feedback-link")).toBeNull();
+    const pinned = screen.getByTestId("feedback-link");
+    fireEvent.click(pinned);
+
+    // The endpoint is unconfigured here, so the pane that says so is the feedback surface.
+    const panel = screen.getByTestId("feedback-unavailable");
+    expect(panel).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
+    // Escape answered Feedback, not the planner underneath it, and focus returns to its pinned button.
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+    expect(pinned).toHaveFocus();
+
+    // Closing the planner puts the feedback button back in the header row.
+    fireEvent.click(screen.getByTestId("close-planning"));
+    expect(within(screen.getByRole("banner")).getByTestId("feedback-link")).toBeInTheDocument();
   });
 
   it("shows the not-supported notice on a phone instead of the planner", async () => {

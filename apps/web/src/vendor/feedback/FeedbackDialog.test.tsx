@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackButton } from './FeedbackButton.tsx';
 import { FeedbackDialog } from './FeedbackDialog.tsx';
+import { attachmentHint } from './attachments.ts';
 import { SHRINK_FAILED_MESSAGE, shrinkScreenshot } from './screenshotPaste.ts';
 
 // The shrink loop itself is covered by screenshotPaste.test; here only the wiring matters.
@@ -112,6 +113,16 @@ describe('the dialog', () => {
     fireEvent.change(input, { target: { files: [good, bad] } });
     expect(screen.getByLabelText('Attachments').textContent).toContain('shot.png');
     expect(screen.getByRole('alert').textContent).toContain('run.svg');
+  });
+
+  it('states the accepted file types and limits under the file field (SCRUM-1245)', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const hint = screen.getByTestId('attachment-hint').textContent;
+    expect(hint).toBe(attachmentHint());
+    expect(hint).toBe(
+      'Images (PNG, JPG, JPEG, GIF, WEBP), PDF or plain text (.txt, .log, .csv, .json). ' +
+        'Up to 3 files, 4 MB each, 12 MB total.',
+    );
   });
 
   it('takes a file back off the list', () => {

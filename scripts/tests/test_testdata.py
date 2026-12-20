@@ -129,22 +129,26 @@ class TheManifestHoldsItself(unittest.TestCase):
     def test_the_repository_manifest_is_clean(self) -> None:
         self.assertEqual(testdata.check(), [])
 
-    def test_a_missing_file_is_named(self) -> None:
+    def test_a_missing_file_is_named_by_its_full_path(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            path = a_manifest(Path(folder), [{"id": "s", "kind": "course", "files": ["gone.gpx"],
-                                              "tickets": ["SCRUM-1"], "proves": "x"}])
-            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", Path(folder)):
+            root = Path(folder).resolve()
+            path = a_manifest(root, [{"id": "s", "kind": "course", "files": ["gone.gpx"],
+                                      "label": "gone", "tickets": ["SCRUM-1"], "proves": "x"}])
+            with mock.patch.object(testdata, "ROOT", root), mock.patch.object(testdata, "MANIFEST", path), \
+                    mock.patch.object(testdata, "DATA", root):
                 problems = testdata.check()
-        self.assertTrue(any("missing gone.gpx" in problem for problem in problems), problems)
+        self.assertEqual(problems, [f"s: missing {(root / 'gone.gpx').resolve()}"])
 
-    def test_a_file_in_the_tree_and_not_in_the_manifest_is_named(self) -> None:
+    def test_a_file_in_the_tree_and_not_in_the_manifest_is_named_by_its_full_path(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             path = a_manifest(root, [])
-            (root / "courses" / "stray.gpx").write_text("<gpx/>", encoding="utf-8")
-            with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root):
+            stray = root / "courses" / "stray.gpx"
+            stray.write_text("<gpx/>", encoding="utf-8")
+            with mock.patch.object(testdata, "ROOT", root), mock.patch.object(testdata, "MANIFEST", path), \
+                    mock.patch.object(testdata, "DATA", root):
                 problems = testdata.check()
-        self.assertTrue(any("stray.gpx is in the tree" in problem for problem in problems), problems)
+        self.assertTrue(any(f"{stray.resolve()} is in the tree" in problem for problem in problems), problems)
 
     def test_a_duplicate_id_an_unknown_kind_and_no_ticket_are_each_named(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -320,11 +324,11 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
 
     def test_a_set_file_that_went_stops_the_run(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             entry = a_plan_set(root / "plans" / "gone.json")
             with mock.patch.object(testdata, "ROOT", root), self.assertRaises(SystemExit) as stopped:
                 testdata.load(entry, base="http://api", opener=FakeAPI())
-        self.assertIn("missing plans/gone.json", str(stopped.exception))
+        self.assertIn(f"missing {(root / 'plans' / 'gone.json').resolve()}", str(stopped.exception))
 
     def test_an_api_that_is_not_running_says_how_to_start_it(self) -> None:
         import urllib.error
@@ -358,9 +362,9 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
 
 
 class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
-    def test_a_course_names_the_path_to_choose(self) -> None:
+    def test_a_course_names_the_absolute_path_to_choose(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             (root / "courses").mkdir(parents=True, exist_ok=True)
             course = root / "courses" / "race.gpx"
             course.write_text("<gpx/>", encoding="utf-8")
@@ -369,7 +373,8 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, opener=FakeAPI())
         self.assertIn("Import a GPX course", said)
-        self.assertIn("courses/race.gpx", said)
+        self.assertIn(f"and choose {course.resolve()}", said)
+        self.assertNotIn("choose courses/race.gpx", said)
 
     def test_a_course_names_the_row_the_page_shows(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -421,8 +426,34 @@ class TheCommandLine(unittest.TestCase):
                 testdata.main(["testdata.py", "list"])
         self.assertIn("look for: Imported from s.gpx", said.getvalue())
 
-    def test_paths_prints_the_repository_path_of_each_file(self) -> None:
-        self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-offshore"]), 0)
+    def test_paths_prints_the_absolute_path_of_each_file(self) -> None:
+        import contextlib
+        import io
+
+        entry = testdata.find("san-juan-offshore")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-offshore"]), 0)
+        lines = said.getvalue().splitlines()
+        self.assertEqual(lines, [str(path.resolve()) for path in entry.files])
+        self.assertTrue(all(Path(line).is_absolute() for line in lines))
+
+    def test_paths_prints_the_same_absolute_path_from_another_folder(self) -> None:
+        import contextlib
+        import io
+        import os
+
+        entry = testdata.find("san-juan-offshore")
+        said = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            previous = Path.cwd()
+            os.chdir(folder)
+            try:
+                with contextlib.redirect_stdout(said):
+                    self.assertEqual(testdata.main(["testdata.py", "paths", "san-juan-offshore"]), 0)
+            finally:
+                os.chdir(previous)
+        self.assertEqual(said.getvalue().splitlines(), [str(path.resolve()) for path in entry.files])
 
 
 if __name__ == "__main__":

@@ -132,6 +132,29 @@ describe("BoatCard", () => {
     expect((select as HTMLSelectElement).value).toBe("2");
   });
 
+  it("puts the no-polar sentence under the boat selector (SCRUM-1237)", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<BoatHarness />);
+
+    const select = await screen.findByTestId("select-boat");
+    fireEvent.change(select, { target: { value: "2" } });
+
+    const strip = await screen.findByTestId("polar-strip");
+    await waitFor(() => expect(strip).toHaveTextContent(/has no polar/));
+    const row = select.parentElement?.parentElement;
+    const addType = screen.getByTestId("add-boat-type");
+    expect(row?.parentElement).toContainElement(strip);
+    expect(row!.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      strip.compareDocumentPosition(addType) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("carries no Find at ORC link or ORC/PHRF wording on the boat row (SCRUM-1213)", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
@@ -167,6 +190,28 @@ describe("BoatCard", () => {
     expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
     expect(screen.getByLabelText(/^Beam/)).toHaveValue(2.51);
     expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
+  });
+
+  it("shows each seeded class once when the store returns its class rows (SCRUM-1230)", async () => {
+    const seededTypes = [
+      { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 },
+      { ...STORED_TYPE, id: 2, name: "San Juan 24", loa_m: 7.32, beam_m: 2.13, draft_m: 1.22 },
+      { ...STORED_TYPE, id: 3, name: "Olson 25", loa_m: 7.62, beam_m: 2.51, draft_m: 1.37 },
+      STORED_TYPE,
+    ];
+    mockApi((method, url, body) =>
+      url === "/api/v1/boat-types" ? { body: seededTypes } : ROUTES(method, url, body),
+    );
+    render(<BoatHarness />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "J/120",
+      "San Juan 24",
+      "Olson 25",
+      "Express 37",
+    ]);
   });
 
   it("offers a stored hull in the Class list, and Add a type opens its form (SCRUM-951)", async () => {

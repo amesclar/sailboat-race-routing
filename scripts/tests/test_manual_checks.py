@@ -247,7 +247,6 @@ class TheKeys(unittest.TestCase):
         self.assertEqual(manual_checks.untitled(self.served, self.found), [])
 
     def test_every_key_the_round_lists_has_a_heading(self) -> None:
-        self.assertEqual(len(self.pool), 20)
         self.assertEqual(manual_checks.untitled(self.pool, self.found), [])
 
     def test_no_key_is_named_by_two_headings(self) -> None:
@@ -261,10 +260,18 @@ class TheKeys(unittest.TestCase):
         found = manual_checks.sections("## SCRUM-1 — one\n\n1. **A.**\n\n## SCRUM-1 — two\n\n1. **B.**\n")
         self.assertIn("SCRUM-1 is named by 2 headings", manual_checks.doubled(found)[0])
 
-    def test_the_round_file_holds_the_pool_in_order(self) -> None:
-        self.assertEqual(self.pool[0], "SCRUM-1012")
-        self.assertEqual(self.pool[-1], "SCRUM-1020")
-        self.assertEqual(len(self.pool), len(set(self.pool)))
+    def test_the_round_file_holds_each_pool_in_order(self) -> None:
+        pools = {
+            entry["key"]: [item["key"] for item in manual_round.items(entry)]
+            for entry in manual_round.rounds()
+        }
+        self.assertEqual(pools["SCRUM-1088"][0], "SCRUM-1012")
+        self.assertEqual(pools["SCRUM-1088"][-1], "SCRUM-1020")
+        self.assertEqual(len(pools["SCRUM-1088"]), 20)
+        self.assertEqual(pools["SCRUM-1247"][0], "SCRUM-996")
+        self.assertEqual(len(pools["SCRUM-1247"]), 19)
+        for keys in pools.values():
+            self.assertEqual(len(keys), len(set(keys)))
 
 
 class TheRoundCommand(unittest.TestCase):
@@ -289,15 +296,16 @@ class TheRoundCommand(unittest.TestCase):
     def test_the_round_prints_its_keys_in_order(self) -> None:
         code, out, _ = self.run_round(["SCRUM-1088"])
         self.assertEqual(code, 0)
-        keys = [item["key"] for entry in manual_round.rounds() for item in manual_round.items(entry)]
+        entry = next(entry for entry in manual_round.rounds() if entry["key"] == "SCRUM-1088")
+        keys = [item["key"] for item in manual_round.items(entry)]
         places = [out.index(key) for key in keys]
         self.assertEqual(places, sorted(places))
         self.assertIn("Start: ", out)
         self.assertIn("Data: ", out)
 
     def test_the_whole_pool_has_one_section_each(self) -> None:
-        entry = manual_round.rounds()[0]
-        self.assertEqual(manual_round.problems(entry, self.found), [])
+        for entry in manual_round.rounds():
+            self.assertEqual(manual_round.problems(entry, self.found), [])
 
     def test_a_key_with_no_heading_is_named(self) -> None:
         page = self.temporary("## SCRUM-1 — a section\n\n**Start:** it.\n\n**Data:** `one`\n\n1. **A.**\n", ".md")
@@ -313,6 +321,18 @@ class TheRoundCommand(unittest.TestCase):
 
     def test_a_round_the_file_does_not_hold_is_refused(self) -> None:
         code, _, err = self.run_round(["SCRUM-9999"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", err)
+
+    def test_a_key_in_lower_or_mixed_case_prints_the_same_round(self) -> None:
+        """SCRUM-1108: a key arrives in whatever case it was typed, and finds its round."""
+        upper = self.run_round(["SCRUM-1088"])
+        self.assertEqual(upper[0], 0)
+        self.assertEqual(self.run_round(["scrum-1088"]), upper)
+        self.assertEqual(self.run_round(["Scrum-1088"]), upper)
+
+    def test_a_lower_case_key_that_names_no_round_is_refused(self) -> None:
+        code, _, err = self.run_round(["scrum-9999"])
         self.assertEqual(code, 2)
         self.assertIn("usage:", err)
 
