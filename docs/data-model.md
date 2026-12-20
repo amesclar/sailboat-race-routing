@@ -70,8 +70,10 @@ What each aggregate holds:
   vectors it used.
 - **Chart data** — the land and depth files under `apps/api/app/data`.
 - **Place library** — places a mark can be captured from, with the crew's own positions.
-- **Saved plan** — the computed schedule and per-leg track points, plus the frozen inputs: boat,
-  polar table, course, start, conditions, source, margin, step and route flag.
+- **Saved plan** — the results (the schedule: per-leg wind, current, boat and ground speed, sail,
+  times, warnings, sail changes, routed track points, gaps and totals) plus the frozen inputs
+  (boat, polar table, course, start, conditions, source, margin, step and route flag). Tacks and
+  gybes are not stored: the plan works at leg level.
 
 The screens:
 
@@ -210,10 +212,13 @@ erDiagram
 - **A Mark keeps its provenance.** `MarkSource` holds the quoted SI or NOR text, `MarkPlace` the
   library place it was captured from and whether this race overrides it, `CourseUnplaceable` a
   named mark that could not be placed, and `CourseIntake` the imported document.
-- **A SavedPlan holds JSON, not columns.** `plan` is the schedule with its per-leg track points;
-  `inputs` is the boat, polar set and course snapshot, the start, the conditions vectors and
-  their source, the margin, the step, whether the leg was routed, and the request that produced
-  it. A Run holds `pins` in the same way.
+- **A SavedPlan holds JSON, not columns.** `plan` is the schedule the plan screen shows: per
+  leg the bearing, distance, wind at departure and arrival, current, boat and ground speed, sail
+  and any sail change (place and time after the start), start and arrival times, warnings, state,
+  the routed track points; and the plan's totals, warnings and gaps. `inputs` is the boat, polar
+  set and course snapshot, the start, the conditions vectors and their source, the margin, the
+  step, whether the leg was routed, and the request that produced it. A Run holds `pins` in the
+  same way. No tack or gybe events are stored: a leg that needs a tack is only a warning.
 - **Weather is not stored as a table.** Wind, current and wave readings are fetched per request;
   only a saved plan's `inputs` keeps the vectors it used. Land, depth and chart data are files
   under `apps/api/app/data`.
