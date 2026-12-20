@@ -3160,3 +3160,53 @@ Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line l
    return.
 
 Covered by `apps/web/src/PolarView.test.tsx`.
+
+## SCRUM-1246 — feedback file uploads and the file-type hint
+
+**Start:** the run page on 5173 with the chart painted and the **Feedback** dialog open from the
+speech-bubble icon at the right of the top bar.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+Run the command before the steps: it prints the path of the clean course file. On a fresh store there
+is no race and the store seeds three boats, each with its class table: in **Plan Setup**, press **Save
+the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX
+course**, choose the printed file, and wait for the marks. If the race and course are already on the
+chart, skip that setup. If **Plan Setup** is still open, press **Done**. Then press the speech-bubble
+icon at the right of the top bar to open **Feedback**. Prepare four small files: a PNG or JPG
+screenshot; a plain `.txt` file; a `.md` file such as `README.md`; and a copy of a `.gpx` file renamed
+`course.txt` (rename it, do not convert it).
+
+1. **The hint names the accepted types and caps.**
+   **Action:** Look under **Screenshots or logs** in the open dialog.
+   **Expected:** the line reads `Images (PNG, JPG, JPEG, GIF, WEBP), PDF or plain text (.txt, .log, .csv, .json). Up to 3 files, 4 MB each, 12 MB total.` and the next line reads `You can also paste a screenshot.`
+2. **Allowed files attach.**
+   **Action:** In **Screenshots or logs**, choose the PNG and the TXT together.
+   **Expected:** the list under the field shows both file names with their sizes and a **Remove**
+   button each; in the picker, `.md` and `.gpx` files are greyed out.
+3. **Other file types are refused.**
+   **Action:** Drag the `.md` file and drop it on **Screenshots or logs**.
+   **Expected:** an alert reads `<name>: attach an image, a PDF or a plain-text file.` and the file is
+   not added to the list.
+4. **The server checks the bytes, not the name.**
+   **Action:** Drag `course.txt` (the renamed GPX copy) onto **Screenshots or logs**. Type a subject
+   such as `Attachment sniff test — delete me` and a comment, and press **Send**.
+   **Expected:** the form accepts `course.txt` into the list; after **Send**, the panel reads `The
+   report could not be filed (feedback_attachment_type).`, the form stays open, and no Jira issue is
+   filed.
+5. **Files reach the tracker.**
+   **Action:** Press **Remove** on `course.txt`. With the PNG and TXT in the list, type a subject such
+   as `Attachment upload test — delete me` and a comment, choose **A comment** in **What is this
+   about?**, and press **Send**. Open the newest issue in SCRUM.
+   **Expected:** the panel shows **Thank you** and `Your feedback has been logged.`; the issue has
+   your subject, both files in its attachments, and the usual Type, App version, Timezone, User
+   agent and Viewport lines.
+6. **A pasted screenshot joins the list.**
+   **Action:** Copy a screenshot and paste it into the dialog.
+   **Expected:** it appears in the list as `screenshot-<date>-<time>.png`; one over 4 MB is saved as
+   `.jpg` and shows `shrunk from <size> MB`.
+
+The caps, if you want to check them: a file over 4 MB reads `<name>: each file can be at most 4 MB.`;
+a fourth file reads `You can attach up to 3 files.`; an empty file reads `<name>: the file is empty.`
+One successful **Send** files a real Jira issue in SCRUM and counts toward the feedback limit of 5
+reports per hour.
