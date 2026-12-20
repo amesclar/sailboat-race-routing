@@ -4,6 +4,89 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.5
+
+Built from `develop` as `0.2.5-<sha>`. Released 2026-12-20 on `master` as `v0.2.5-<sha>`.
+
+This is the build for the manual test round after 0.2.4. It carries the planning model of
+[ADR 0005](adr/0005-use-cases.md) — wind and sail along the leg, gaps and provisional legs, and the
+model with its data date — plus the browser suite, the test-data library, the polar and Plan Setup
+fixes, and the manual-check tooling. The fixes found by the round are listed below.
+
+## Features
+
+- **The wind is sampled along the leg, at the boat's place and time** (SCRUM-1103, SCRUM-1082): the
+  plan reads the wind around the boat and lets the sail change inside a leg.
+- **The sail is chosen along the leg** (SCRUM-1104), and every change is named on the plan and its
+  print. The search is stepped at the ground speed, so a leg can sail up-current (SCRUM-1084). A
+  current that sets 360° is due north, not off the compass (SCRUM-1083).
+- **A leg over land or shallow water is a gap** (SCRUM-1105, SCRUM-1107): the plan marks the gap and
+  the estimated legs after it, the chart draws the three states with a key, and an export refuses a
+  plan with a gap (SCRUM-1100). A rounding warning names the waypoint number, not a cardinal mark
+  (SCRUM-1031), and lists only the marks the chart disagrees with (SCRUM-1033).
+- **The plan and its print name the wind model and its data date** (SCRUM-1106). The plan entry
+  reads Plan Setup and the results control carries a glyph (SCRUM-1035).
+- **The printed plan sets its own page and margin** (SCRUM-1048), and warns when the view leaves
+  marks off the sheet, with a choice of view (SCRUM-1098).
+- **The sail field lists the names the plan can choose** (SCRUM-1097), with the check and its data.
+- **A plan is refused for a type with no polar, and the card says so** (SCRUM-1092).
+- **The polar card follows the boat** (SCRUM-1211, SCRUM-1223, SCRUM-1230, SCRUM-1236, SCRUM-1237):
+  the card and readiness refresh after a polar import, the import form is aligned with a CSV table
+  preview, each seeded class appears once in the Class list, the speed form sits at the top of the
+  open chart, and the no-polar sentence sits under the boat selector.
+- **A browser suite** (SCRUM-1060 to SCRUM-1066): a Playwright harness in Chromium with a smoke spec,
+  a seed helper that creates and removes a boat and a course, a read-only map bridge behind
+  `?debug-map=1`, the suite on recorded conditions at a fixed hour on its own ports, a ticket
+  registry and a regression report posted as one comment, a regression-test ticket at each cut with
+  an automation section in the manual checks, and five 0.2.x cases backfilled as browser specs.
+- **Test data in one folder** (SCRUM-1073, SCRUM-1077): a manifest, one command (`./dev data`) and a
+  rule that a new ticket brings its data or names the set. New sets: a San Juan course that changes
+  sail (SCRUM-1074), a saved plan that changes sail at a mark (SCRUM-1075), the 2026 Round the County
+  courses, long and short (SCRUM-1078), and the Round Whidbey course (SCRUM-1079). Each set says the
+  words the app shows for it (SCRUM-1087), and the San Juan course stays in the water (SCRUM-1085).
+
+## Fixes
+
+- **The warning box is one plain sentence** (SCRUM-1096), not a tinted box with a marker.
+- **The planning modal keeps its filter and Plan the leg on a narrow window** (SCRUM-1094), and the
+  boat filter reads the class.
+- **A searched place clears from the chart** (SCRUM-1095): the search field empties.
+- **The chart keeps its zoom when it flies to a place** (SCRUM-986).
+- **The page stays on screen while the chart layers load** (SCRUM-1115).
+- **The feedback report names the window, its ratio and the screen** (SCRUM-1047).
+- **The settings gear opens over Plan Setup and the boat form keeps the new units** (SCRUM-1231);
+  the feedback button stays above Plan Setup like the gear (SCRUM-1242).
+- **The security-header step starts the stack that serves port 8080** (SCRUM-1071).
+
+## Rules
+
+- **A round's pool in one command:** every key a round lists has a section of its own (SCRUM-1089),
+  every section says where to start and which set to load (SCRUM-1090), the start block goes on the
+  round once (SCRUM-1070), `./dev round` takes a key in any case (SCRUM-1108), and `./dev steps`
+  keeps wrapped lines and inline formatting (SCRUM-1162). A test step names the control, the press
+  and what appears after it (SCRUM-1128), and steps have the rule, Action and Expected shape
+  (SCRUM-1238).
+- **The manual checks match the current store and wording:** SCRUM-1013 (SCRUM-1215, SCRUM-1216,
+  SCRUM-1217, SCRUM-1221, SCRUM-1222, SCRUM-1224, SCRUM-1225), SCRUM-1014 (SCRUM-1227, SCRUM-1228,
+  SCRUM-1229), SCRUM-1015 (SCRUM-1233, SCRUM-1234), SCRUM-1002 (SCRUM-1239), SCRUM-1020
+  (SCRUM-1241, SCRUM-1244), the data setup under the ticket heading (SCRUM-1235), the data each
+  section reads (SCRUM-1043, SCRUM-1076), and the missing headings their own ticket (SCRUM-1089).
+- **`./dev down -v` passes its flags to compose** (SCRUM-1111), and **`./dev data load` prints the
+  full path** from the folder it runs in (SCRUM-1198).
+- **feedback-v0.2.6 is pinned**, with the uploads manual check (SCRUM-1246).
+- **Every chat reply opens with the local time** (SCRUM-1101).
+- **The 0.2.6 manual test pool is recorded** (SCRUM-1249).
+
+## Docs
+
+- **ADR 0005 records the use cases the model must serve** (SCRUM-1100), including the export refusal
+  for a plan with a gap and the wording for a provisional leg.
+- **The 0.2.4 retrospective** (SCRUM-1102) and **the 0.2.5 retrospective** (SCRUM-1250) are in
+  `docs/retro/`, and the 0.2.5 page links to ADR 0005 (SCRUM-1109).
+- **The route planner mockup draws the Race section first** (SCRUM-1220).
+
+Review: 2026-12-20 — follow-ups SCRUM-1054, SCRUM-1055, SCRUM-1056
+
 ## 0.2.4
 
 Built from `develop` as `0.2.4-<sha>`. Released 2026-12-12 on `master` as `v0.2.4-<sha>`.
