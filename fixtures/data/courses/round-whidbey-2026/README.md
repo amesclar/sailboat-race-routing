@@ -120,7 +120,7 @@ The page parses a GPX in the browser, so a course is imported by hand and not po
 ```sh
 ./dev data list                                              # the three sets
 ./dev data paths round-whidbey-2026                          # the files behind one
-./dev data load round-whidbey-2026                           # prints the path to choose
+./dev data load round-whidbey-2026                           # prints the full path to choose
 ./dev data load round-whidbey-2026-sprint
 ./dev data load round-whidbey-2026-along-whidbey
 ```

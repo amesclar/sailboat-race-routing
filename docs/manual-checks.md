@@ -2457,7 +2457,7 @@ values), `apps/web/src/boats.test.ts` and `apps/api/tests/test_api.py` (the edit
 
 - **The boat and its polar are in the app.** `./dev up` seeds three boats, one per class table, and
   `J/120 - Generic` reads the `J/120 class table`. Choose it in **Boat and polar**.
-- **The course is on disk.** `./dev data paths san-juan-offshore` prints
+- **The course is on disk.** `./dev data paths san-juan-offshore` prints the full path ending in
   `fixtures/data/courses/san-juan-offshore.gpx`. Press **Import a GPX course**, choose that path, and
   answer **Replace them with the file** when the chart already holds marks.
 - **The fetched weather is on disk.** `./dev up --recorded` serves the San Juan Islands for 7-8
