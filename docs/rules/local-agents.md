@@ -17,13 +17,14 @@
   iteration, unpointed, and linked `Relates` to the previous. At creation the description holds
   only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent
   adds the steps — environment setup and execution from `docs/manual-checks.md` — just before each
-  test runs. The copy is a snapshot; the document stays the live copy. The tester records pass, fail
+  test runs. The copy is a snapshot; the document stays live. The tester records pass, fail
   or question per step and closes it; the agent never closes it and says so if the previous one is
   open.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
   it at the top of the priority list; a new finding's clock starts when its fix enters the pool.
-- **Fix version names each iteration in scope.** Set the current iteration at creation; add the next
-  on carry-over and keep earlier values; match the new value to the confirmed round.
+- **Fix version marks iteration scope.** Set the current iteration when work starts or the ticket
+  joins; add the next on carry-over and when a completed ticket misses Sunday's merge; keep
+  earlier values.
 - **A regression ticket opens each round** (SCRUM-1065).
 - **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
   keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
