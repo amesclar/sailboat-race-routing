@@ -61,6 +61,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 
 | Page | What it records |
 | --- | --- |
+| [retro/2026-12-20.md](retro/2026-12-20.md) | The 0.2.5 round (SCRUM-1250): the round result (20 keys: 3 pass, 12 pass with comments, 4 fail, 1 carried over; 93 follow-up tickets), what went well (the combined summary table and legend, `./dev round` and `./dev steps`, honest carry-over, smaller increments, the test-case template and Jira formatting), what slowed the round (test setup, steps or data that did not match the screen, screen assumptions that surfaced late, the size of the follow-up list, held pull requests and version drift), the questions for the next cycle (use cases earlier, testing changes during the iteration, screen review), the decisions taken, the weekly rhythm, and the open issues with their owner. |
 | [retro/2026-12-13.md](retro/2026-12-13.md) | The 0.2.4 round (SCRUM-1102): what the round covered and what went well, the three controls that carried assumptions nobody had written down with the shared lesson about them, the two corrections the check found (the sail is already chosen from the crossover table with a 2% penalty, and the plan already carries its source, mode, resolution and retrieval time), what changed with a pointer to the use cases, the weekly rhythm with one focus and no Jira sprints, why the record lives in git and not Confluence, and the open issues with their owner. |
 
 ## What the earlier documents settled
