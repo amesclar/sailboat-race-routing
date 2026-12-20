@@ -857,9 +857,9 @@ top bar to open **Feedback**.
    the copy bar is gone with the form.
 
 
-## SCRUM-1020 — the version the copy button gives
+## SCRUM-1020 — the version appears once, in the footer
 
-**Start:** the run page on 5173 with **Plan Setup** open and a desktop window.
+**Start:** the run page on 5173 with the chart painted and no panel open.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -867,21 +867,13 @@ Run the command before the steps: it prints the path of the clean course file. O
 is no race and the store seeds three boats, each with its class table: in **Plan Setup**, press **Save
 the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX
 course**, choose the printed file, and wait for the marks. If the race and course are already on the
-chart, skip that setup. Then press the speech-bubble icon at the right of the top bar to open
-**Feedback**. Pressing **Send** files a real Jira feedback issue.
+chart, skip that setup. If **Plan Setup** is still open, press **Done** before step 1.
 
-1. **The button copies the version.** Press the version button (`v<version>-<hash>`) in the bar below
-   the form, next to **Copy for chat or a ticket:**, and paste somewhere: the first line reads
-   `Sailboat race routing v<version>-<hash>`, then Page, Viewport, Timezone and Browser lines; the
-   version is the one in `VERSION` and the hash is the served short hash.
-2. **The hash is the served one.** `./dev version` prints the version in `VERSION`, the one the page's
-   footer reads on 5173 and the checkout's short hash; the paste names the same version and the same
-   hash. A paste naming any other commit is the finding.
-3. **The copy bar goes with the form.** Type a subject in **Subject** and a comment in **What
-   happened?**, press **Send**, and wait: the panel shows **Thank you** and `Your feedback has been
-   logged.`, and the copy bar is gone with the form.
-4. **The footer still agrees.** Press **Close**, then compare the footer's version button
-   (`v<version>-<hash>`) with the pasted line: both name the same version and the same hash.
+1. **One version on screen.** The top bar carries no version (`v<version>-<hash>` is absent), and the
+   footer shows one version button (`v<version>-<hash>`) that matches `./dev version`.
+2. **The feedback path keeps it.** Press the speech-bubble icon at the right of the top bar to open
+   **Feedback**, press **Close**, and the single version is still in the footer, with none in the top
+   bar.
 
 ## SCRUM-812 — the chart's lower left
 
