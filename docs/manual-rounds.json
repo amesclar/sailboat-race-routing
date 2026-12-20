@@ -46,6 +46,51 @@
      ]
     }
    ]
+  },
+  {
+   "key": "SCRUM-1247",
+   "title": "Manual test round for 0.2.6 — merged tickets since 0.2.5 and SCRUM-996 carried over",
+   "groups": [
+    {
+     "name": "Round 1 - carried over and the screens changed during 0.2.5",
+     "items": [
+      {"key": "SCRUM-996", "priority": "Highest", "why": "carried over from the 0.2.5 round"},
+      {"key": "SCRUM-1236", "priority": "High", "why": "the speed form moved to the top of the open polar chart"},
+      {"key": "SCRUM-1246", "priority": "High", "why": "the feedback dialog names the accepted files, and uploads are tested"},
+      {"key": "SCRUM-1094", "priority": "High", "why": "the boat filter reads the class and a narrow window keeps both controls"},
+      {"key": "SCRUM-1223", "priority": "High", "why": "the polar import form layout and CSV preview"}
+     ]
+    },
+    {
+     "name": "Round 2 - warnings, the polar and the print",
+     "items": [
+      {"key": "SCRUM-1092", "priority": "Medium", "why": "the schedule card names the type with no polar too"},
+      {"key": "SCRUM-1096", "priority": "Medium", "why": "a warning is a plain sentence"},
+      {"key": "SCRUM-1097", "priority": "Medium", "why": "the sail field lists the names the plan can choose"},
+      {"key": "SCRUM-1098", "priority": "Medium", "why": "the print warns when a mark is off the sheet"},
+      {"key": "SCRUM-1211", "priority": "Medium", "why": "the card and readiness follow a polar import"}
+     ]
+    },
+    {
+     "name": "Round 3 - the shared planning model",
+     "items": [
+      {"key": "SCRUM-1103", "priority": "High", "why": "the wind is read along the leg"},
+      {"key": "SCRUM-1104", "priority": "High", "why": "the sail is chosen along the leg"},
+      {"key": "SCRUM-1105", "priority": "High", "why": "a gap and the legs after it"},
+      {"key": "SCRUM-1106", "priority": "Medium", "why": "the wind model and its data date on the plan"},
+      {"key": "SCRUM-1107", "priority": "High", "why": "a gap for land and shallow water, and the three states on the chart"}
+     ]
+    },
+    {
+     "name": "Round 4 - test data and the dev command",
+     "items": [
+      {"key": "SCRUM-1076", "priority": "Medium", "why": "the small courses and the finding each one shows"},
+      {"key": "SCRUM-1078", "priority": "Medium", "why": "the four Round the County courses"},
+      {"key": "SCRUM-1079", "priority": "Medium", "why": "the Round Whidbey courses"},
+      {"key": "SCRUM-1111", "priority": "Low", "why": "./dev down -v removes the store"}
+     ]
+    }
+   ]
   }
  ]
 }
