@@ -48,6 +48,7 @@ graph LR
     S3 --> CN
     S3 --> SP
     S3 --> PL
+    S3 --> CH
     S4 --> CO
     S4 --> CH
     S5 --> SP
@@ -80,9 +81,9 @@ The screens:
 - **Plan Results** shows the plan and the inputs frozen with it (boat, course, start date and
   time, weather model and conditions), saves it as a saved plan, lists, opens, renames and
   deletes the leg's saved plans, and starts the exports and the print.
-- **Map** draws the course and its marks, a saved plan's track, the conditions and the place
-  library. Marks drawn or moved on the chart become a stored course through Plan Setup or the
-  route check; a captured place is stored in the place library.
+- **Map** draws the chart (land and depth), the course and its marks, a saved plan's track, the
+  conditions and the place library. Marks drawn or moved on the chart become a stored course
+  through Plan Setup or the route check; a captured place is stored in the place library.
 - **Route check** lists its findings from the course and the chart data. It writes no data.
 - **Print** reads a saved plan and the chart. It writes nothing.
 - **Feedback** sends a report (text, screenshot, build and window lines) to the feedback tool. It
