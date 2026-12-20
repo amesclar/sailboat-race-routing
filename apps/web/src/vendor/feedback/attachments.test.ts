@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCEPTED_EXTENSIONS,
   MAX_FILES,
   MAX_FILE_BYTES,
+  MAX_FILES_BYTES,
+  attachmentHint,
   attachmentProblem,
   extensionOf,
   formatFileSize,
@@ -33,6 +36,18 @@ describe('the attachment rules', () => {
     expect(attachmentProblem([], file('a.png', 'image/png', MAX_FILE_BYTES + 1))).toContain('at most 4 MB');
     const full = Array.from({ length: MAX_FILES }, (_, index) => file(`a${index}.png`, 'image/png', 10));
     expect(attachmentProblem(full, file('b.png', 'image/png', 10))).toContain('up to 3 files');
+  });
+
+  it('builds the hint from the same constants as the allow-list and the caps (SCRUM-1245)', () => {
+    const hint = attachmentHint();
+    expect(hint).toBe(
+      'Images (PNG, JPG, JPEG, GIF, WEBP), PDF or plain text (.txt, .log, .csv, .json). ' +
+        `Up to ${MAX_FILES} files, ${MAX_FILE_BYTES / (1024 * 1024)} MB each, ` +
+        `${MAX_FILES_BYTES / (1024 * 1024)} MB total.`,
+    );
+    for (const extension of ACCEPTED_EXTENSIONS) {
+      expect(hint.toLowerCase()).toContain(extension.slice(1));
+    }
   });
 
   it('adds up the bytes and formats a size', () => {

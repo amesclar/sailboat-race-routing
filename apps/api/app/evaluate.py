@@ -21,13 +21,15 @@ and it settles three things later work has to live with:
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from app.depth_mask import DepthGrid
 from app.exports import waypoint_labels
 from app.geo import distance_nm
+from app.land_mask import LandGrid
 from app.polars import PolarTable
 
 # A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
@@ -39,6 +41,17 @@ DEFAULT_STEP_SECONDS = 5.0
 
 # About a metre: two marks closer than this are the same mark entered twice, not a leg to sail.
 MIN_LEG_NM = 0.0005
+
+# The water under a leg is read this often: about 18 m, finer than the walk's own step at any speed
+# a keelboat makes, so a headland or a shoal narrower than that is the only thing it can miss.
+WATER_CHECK_NM = 0.01
+# A mark may sit on the shoreline, and the land grid's own cell is about 0.54 nm wide, so the water
+# this close to either mark is not the leg's to judge. The route check makes the same allowance: it
+# never samples a start mark (SCRUM-1107).
+MARK_CLEAR_NM = 0.6
+# A long leg costs a lookup per step, so the count is capped: past this the check is coarser rather
+# than the plan slower. Six hundred miles still reads every two hundred metres.
+MAX_WATER_CHECKS = 5_000
 
 LatLon = tuple[float, float]
 
@@ -66,14 +79,22 @@ class Conditions:
         ):
             if not math.isfinite(value):
                 raise ValueError(f"{name} {value!r} is not a finite number")
-        if not 0 <= self.wind_from_deg < 360:
+        if not 0 <= self.wind_from_deg <= 360:
             raise ValueError(f"wind direction {self.wind_from_deg} is outside 0–360°")
         if self.wind_knots <= 0:
             raise ValueError(f"wind speed {self.wind_knots} kn must be positive")
-        if not 0 <= self.current_set_deg < 360:
+        if not 0 <= self.current_set_deg <= 360:
             raise ValueError(f"current set {self.current_set_deg} is outside 0–360°")
         if self.current_drift_knots < 0:
             raise ValueError(f"current drift {self.current_drift_knots} kn cannot be negative")
+        # 360° is due north, the same direction as 0°, and a source may give a north-setting
+        # current that way: the CO-OPS prediction feed did on 2026-12-11, and refusing it stopped a
+        # plan that had nothing wrong with it (SCRUM-1083). Fold it rather than refuse a reading a
+        # source gave, and only that value — 360.1 and -0.1 stay off the compass.
+        if self.wind_from_deg == 360.0:
+            object.__setattr__(self, "wind_from_deg", 0.0)
+        if self.current_set_deg == 360.0:
+            object.__setattr__(self, "current_set_deg", 0.0)
 
 
 class ConditionsAt(Protocol):
@@ -160,6 +181,22 @@ DEFAULT_RULES: tuple[SailRule, ...] = (
 
 
 @dataclass(frozen=True)
+class LegSailChange:
+    """One sail change inside a leg (SCRUM-1104): what goes up, where, and how long after the start.
+
+    The point is on the chord between the leg's marks, because this evaluator walks a given track
+    and has no other line to put it on. `from_seconds` counts from the leg's start, not the plan's,
+    so a leg carries the same numbers whatever leg runs before it.
+    """
+
+    sail: str
+    distance_nm: float
+    from_seconds: float
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
 class TrackPoint:
     """One position on the track a leg was sailed along, and the moment it was reached.
 
@@ -202,6 +239,37 @@ class PlannedLeg:
     arrived_at: datetime
     warnings: tuple[str, ...] = ()
     points: tuple[TrackPoint, ...] = ()
+    # The sail changes the leg makes after it starts (SCRUM-1104): the wind turns under the boat
+    # and the table earns a change mid-leg. `sail` is still what the leg starts with, so a chip
+    # at a mark and a change after it read as two different facts.
+    sail_changes: tuple[LegSailChange, ...] = ()
+    # The wind at the leg's arrival (SCRUM-1103): a leg longer than a model hour can read a
+    # different wind at each end, so both ends are carried. Absent on a routed leg and on a plan
+    # saved before the wind was sampled along the leg, which held one hour for the whole leg.
+    end_wind_from_deg: float | None = None
+    end_tws_knots: float | None = None
+    # `planned`, `gap` or `provisional` (SCRUM-1105). A gap is a leg the water will not let the
+    # boat sail; the legs after it are estimated, and the plan says so.
+    state: str = "planned"
+
+
+@dataclass(frozen=True)
+class Gap:
+    """A leg the boat cannot sail as drawn: the step the water would not let it make.
+
+    The crew moves the marks either side of it; the plan still comes back, marked incomplete,
+    because a schedule with a hole named is more use than a refusal (SCRUM-1105).
+    """
+
+    index: int
+    from_waypoint: str
+    to_waypoint: str
+    reason: str
+
+
+# The owner's words for the legs after a gap (SCRUM-1105): a guess that is not labelled reads as a
+# schedule. Every plan and sheet that carries a gap carries this sentence.
+GAP_SENTENCE = 'These legs are estimated. Please update the segment marked "Gap" and replan.'
 
 
 @dataclass(frozen=True)
@@ -214,6 +282,8 @@ class Plan:
     duration_seconds: float
     arrived_at: datetime
     warnings: tuple[str, ...]
+    # The legs the water blocked, in order. Empty is a plan that can be sailed as drawn.
+    gaps: tuple[Gap, ...] = ()
 
 
 def _quoted(names: Sequence[str]) -> str:
@@ -363,6 +433,8 @@ def evaluate(
     course_kind: str = "official",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
+    land: LandGrid | None = None,
+    depth: DepthGrid | None = None,
 ) -> Plan:
     """Walk a course in order and return the schedule, or refuse with a message naming the leg.
 
@@ -370,13 +442,19 @@ def evaluate(
     the water would allow, or with no sail in the crossover table — because a schedule with a hole
     in it is worse than a refusal that says which leg and why.
 
-    Conditions may be one vector for the whole plan or a series sampled at each leg's start. The
-    second is what a fetched forecast is: a plan walked on one reading hides the build or the back
-    that happens between marks, which is exactly what a crew is planning around.
+    Conditions may be one vector for the whole plan or a series read at the boat's own place and
+    time as it walks each leg (SCRUM-1103). The second is what a fetched forecast is: a plan walked
+    on one reading hides the build or the back that happens between marks, which is exactly what a
+    crew is planning around.
 
     `inventory` is the sails the boat carries. It never refuses a leg (SCRUM-976): the leg flies
     the nearest sail the boat has, and its warnings name the sail the conditions called for and
     the wind past the chosen sail's design range. Without it, the table is taken as the boat's.
+
+    `land` and `depth` are the grids the route check reads (SCRUM-1107). A leg that crosses land,
+    or water shallower than the boat needs, is a gap like one the wind cannot make, with a reason
+    that names which of the three stopped it. A grid not given is not checked: an asset that
+    cannot be read must not turn every leg into a gap.
     """
     if len(marks) < 2:
         raise ValueError("a course needs at least two marks to have a leg")
@@ -395,7 +473,10 @@ def evaluate(
     cursor = starts_at
 
     labels = waypoint_labels([name for name, _, _ in marks])
+    gaps: list[Gap] = []
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
+        # A leg after a gap is a guess, and says so (SCRUM-1105).
+        provisional = bool(gaps)
         from_name, from_lat, from_lon = previous
         to_name, to_lat, to_lon = following
         leg_distance = distance_nm((from_lat, from_lon), (to_lat, to_lon))
@@ -438,10 +519,19 @@ def evaluate(
             math.radians(leg_conditions.current_set_deg - leg_bearing)
         )
         ground_speed = boat_speed + along
-        if ground_speed <= 0:
-            raise ValueError(
-                f"leg {index} ({from_name} -> {to_name}) cannot be made good: "
-                f"{boat_speed:.2f} kn through the water against {along:.2f} kn of current"
+        # A step the water will not let the boat make is a gap, not the end of the plan
+        # (SCRUM-1105): the marks either side are the ones the crew moves, and the legs after it
+        # are estimated. Nothing is invented to fill the hole.
+        # Land and shallow water stop a leg the same way a current the boat cannot beat does
+        # (SCRUM-1107): the water is read along the chord at the grids the route check uses, so a
+        # plan and a check of the same course cannot disagree about what is sailable.
+        gap_reason: str | None = _water_refusal(
+            land, depth, (from_lat, from_lon), (to_lat, to_lon), leg_distance
+        )
+        if gap_reason is None and ground_speed <= 0:
+            gap_reason = (
+                f"the boat makes {boat_speed:.2f} kn through the water against "
+                f"{along:.2f} kn of current"
             )
         if outside:
             if twa < polar.twa[0]:
@@ -458,10 +548,114 @@ def evaluate(
                 f"leg {index} ({from_name} -> {to_name}): no polar data at "
                 f"{twa:.0f}° TWA in {tws:.1f} kn — {reason}"
             )
+        # The wind is read where and when the boat is, not once at the leg's start (SCRUM-1103):
+        # the leg is walked in steps, each reading the series at its own moment, so a forecast that
+        # builds or backs between the marks moves the arrival instead of being held at the gun.
+        end_reading: Conditions | None = None
+        if gap_reason is not None:
+            elapsed = 0.0
+            sail_changes: tuple[LegSailChange, ...] = ()
+        elif isinstance(conditions, Conditions):
+            elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
+            sail_changes = ()
+        else:
+            sailing = SailAlong(
+                leg_bearing,
+                polar,
+                rules,
+                in_force,
+                change_margin,
+                index,
+                cursor,
+                inventory=inventory,
+            )
+            try:
+                walked = _walk_series(
+                    leg_distance,
+                    conditions,
+                    cursor,
+                    step_seconds,
+                    sailing.speed,
+                )
+            except ValueError as error:
+                # The walk stopped: the water will not let the boat make a step. That is this
+                # leg's gap, and the legs after it are estimated (SCRUM-1105).
+                gap_reason = str(error)
+                walked = LegWalk(seconds=0.0, end=leg_conditions, short_at=None)
+            walked = replace(
+                walked,
+                sail=sailing.in_force,
+                changes=tuple(sailing.changes),
+                suppressed=sailing.suppressed,
+            )
+            elapsed = walked.seconds
+            # The speed a reader sees is the one made good over the whole leg, because the wind
+            # moved under the boat; the leg's boat speed stays the reading at its start. A walk
+            # that stopped has no time to divide by.
+            ground_speed = leg_distance / elapsed * 3600.0 if elapsed > 0 else 0.0
+            end_reading = walked.end
+            if walked.short_at is not None:
+                leg_warnings.append(
+                    f"leg {index} ({from_name} -> {to_name}): the boat runs past the posted series "
+                    f"at {walked.short_at:%H:%M} UTC, so the forecast is short there; the last "
+                    "hour is held rather than extrapolated"
+                )
+            for changed, seconds, at_nm in walked.changes:
+                leg_warnings.append(
+                    f"leg {index} ({from_name} -> {to_name}): changes to {sail_plan(changed.sail)} "
+                    f"at {at_nm:.1f} nm, {_minutes(seconds)} after the leg starts"
+                )
+            if walked.suppressed is not None:
+                better, held, gain, at_nm = walked.suppressed
+                leg_warnings.append(
+                    f"leg {index} ({from_name} -> {to_name}): keeps {sail_plan(held.sail)} "
+                    f"at {at_nm:.1f} nm, where {sail_plan(better.sail)} was {gain:.1%} "
+                    f"faster, inside the {change_margin:.0%} change margin"
+                )
+            sail_changes = tuple(
+                LegSailChange(
+                    sail=sail_plan(changed.sail),
+                    distance_nm=round(at_nm, 3),
+                    from_seconds=round(seconds, 1),
+                    latitude=round(from_lat + (to_lat - from_lat) * at_nm / leg_distance, 6),
+                    longitude=round(from_lon + (to_lon - from_lon) * at_nm / leg_distance, 6),
+                )
+                for changed, seconds, at_nm in walked.changes
+            )
+        if gap_reason is not None:
+            # The leg is recorded as a hole rather than sailed at zero knots, and the clock does
+            # not move: the boat is still at the mark before the gap (SCRUM-1105).
+            gaps.append(Gap(index, labels[index - 1], labels[index], gap_reason))
+            leg_warnings.append(f"leg {index} ({from_name} -> {to_name}) is a gap: {gap_reason}")
+            warnings.extend(leg_warnings)
+            legs.append(
+                PlannedLeg(
+                    index=index,
+                    from_waypoint=labels[index - 1],
+                    to_waypoint=labels[index],
+                    from_mark=from_name,
+                    to_mark=to_name,
+                    bearing_deg=round(leg_bearing, 2),
+                    distance_nm=round(leg_distance, 4),
+                    twa_deg=round(twa, 2),
+                    tws_knots=round(tws, 2),
+                    wind_from_deg=round(leg_conditions.wind_from_deg, 2),
+                    current_set_deg=round(leg_conditions.current_set_deg, 2),
+                    current_drift_knots=round(leg_conditions.current_drift_knots, 2),
+                    boat_speed_knots=round(boat_speed, 3),
+                    ground_speed_knots=0.0,
+                    sail=sail_plan(in_force.sail),
+                    outside_range=outside,
+                    started_at=cursor,
+                    arrived_at=cursor,
+                    warnings=tuple(leg_warnings),
+                    state="gap",
+                )
+            )
+            continue
         # The leg's own sentences go on the leg and on the plan's flat list in one step, so the
         # screen can put one beside its row while the GPX, CSV and JSON keep saying it once.
         warnings.extend(leg_warnings)
-        elapsed = _walk_seconds(leg_distance, ground_speed, step_seconds)
         arrived = round_to_second(cursor + timedelta(seconds=elapsed))
         legs.append(
             PlannedLeg(
@@ -484,10 +678,20 @@ def evaluate(
                 started_at=cursor,
                 arrived_at=arrived,
                 warnings=tuple(leg_warnings),
+                end_wind_from_deg=(
+                    None if end_reading is None else round(end_reading.wind_from_deg, 2)
+                ),
+                end_tws_knots=None if end_reading is None else round(end_reading.wind_knots, 2),
+                sail_changes=sail_changes,
+                state="provisional" if provisional else "planned",
             )
         )
         cursor = arrived
 
+    if gaps:
+        # The owner's words (SCRUM-1105): the crew moves the marks either side of the hole, and a
+        # plan with a hole in it reads as incomplete rather than as a schedule.
+        warnings.append(GAP_SENTENCE)
     if course_kind != "verified":
         warnings.append(
             f"the course is {course_kind}, not verified by the crew; "
@@ -506,7 +710,16 @@ def evaluate(
         duration_seconds=round((cursor - starts_at).total_seconds(), 3),
         arrived_at=cursor,
         warnings=tuple(warnings),
+        gaps=tuple(gaps),
     )
+
+
+def _minutes(seconds: float) -> str:
+    """A change's moment in the words the other sentences use: `45 min`, or `1 h 05 min`."""
+    total = max(0, round(seconds / 60))
+    if total < 60:
+        return f"{total} min"
+    return f"{total // 60} h {total % 60:02d} min"
 
 
 def round_to_second(moment: datetime) -> datetime:
@@ -582,6 +795,27 @@ def sail_warnings(
     return tuple(sentences)
 
 
+def preferred_sail(
+    rules: Sequence[SailRule],
+    twa_deg: float,
+    tws_knots: float,
+    inventory: Sequence[str] | None = None,
+) -> SailRule | None:
+    """The sail the conditions call for among the ones the boat carries, or None if none covers.
+
+    Shared by the leg's own choice and by the step-by-step walk (SCRUM-1104), so a leg's start and
+    a mid-leg step cannot disagree about which sail is best for the same wind.
+    """
+    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
+    if not covering:
+        return None
+    on_board = carried_rules(rules, inventory)
+    usable = [rule for rule in covering if rule in on_board]
+    if usable:
+        return max(usable, key=lambda rule: rule.factor)
+    return nearest_sail(on_board, twa_deg, tws_knots) or max(covering, key=lambda rule: rule.factor)
+
+
 def choose_sail(
     rules: Sequence[SailRule],
     twa_deg: float,
@@ -607,14 +841,9 @@ def choose_sail(
             f"leg {leg}: no crossover rule covers {twa_deg:.1f}° TWA in {tws_knots:.1f} kn, "
             "so the leg has no sail"
         )
-    on_board = carried_rules(rules, inventory)
-    usable = [rule for rule in covering if rule in on_board]
-    if usable:
-        best = max(usable, key=lambda rule: rule.factor)
-    else:
-        best = nearest_sail(on_board, twa_deg, tws_knots) or max(
-            covering, key=lambda rule: rule.factor
-        )
+    best = preferred_sail(rules, twa_deg, tws_knots, inventory)
+    if best is None:  # pragma: no cover - the covering list above is empty in that case
+        raise ValueError(f"leg {leg}: no crossover rule covers the conditions")
     if in_force is None:
         return best
     current = next((rule for rule in covering if rule.sail == in_force.sail), None)
@@ -623,6 +852,175 @@ def choose_sail(
         # margin does not apply — there is nothing to compare it with.
         return best
     return best if best.factor > current.factor + change_margin else current
+
+
+@dataclass(frozen=True)
+class LegWalk:
+    """One leg walked step by step: how long it took, what the boat read at its end, where the
+    series ran out under it, and the sails it chose on the way (SCRUM-1103, SCRUM-1104)."""
+
+    seconds: float
+    end: Conditions
+    short_at: datetime | None
+    # The sail in force when the leg ends, the changes made after it started — each with the rule,
+    # the seconds since the leg's start and the miles along it — and the first change the margin
+    # refused, if one was refused.
+    sail: SailRule | None = None
+    changes: tuple[tuple[SailRule, float, float], ...] = ()
+    suppressed: tuple[SailRule, SailRule, float, float] | None = None
+
+
+def _ground_speed_for(
+    reading: Conditions, leg_bearing: float, polar: PolarTable, factor: float
+) -> float:
+    """The speed made good on this heading with one reading: the polar, the sail and the drift."""
+    twa = abs(((leg_bearing - reading.wind_from_deg + 180.0) % 360.0) - 180.0)
+    boat_speed, _ = polar.speed(twa, reading.wind_knots)
+    along = reading.current_drift_knots * math.cos(
+        math.radians(reading.current_set_deg - leg_bearing)
+    )
+    return boat_speed * factor + along
+
+
+class SailAlong:
+    """The sail one leg flies, re-chosen at every step of the walk (SCRUM-1104).
+
+    ADR 0005, use case 2: the sail is assessed along the leg, not once at its start, and changes
+    when the next one beats the one in force by more than the change margin. The margin is the
+    change penalty, so a sail that is a hundredth of a knot faster than the one up does not come
+    down; a change the margin refused is remembered, with the gain and the place, so the plan can
+    say it happened.
+
+    One table lookup per step is the whole cost: the crossover table is nine bands and the polar is
+    already being read there, so a finer walk does not spend a second search.
+    """
+
+    def __init__(
+        self,
+        leg_bearing: float,
+        polar: PolarTable,
+        rules: Sequence[SailRule],
+        in_force: SailRule,
+        change_margin: float,
+        leg: int,
+        start_moment: datetime,
+        inventory: Sequence[str] | None = None,
+    ) -> None:
+        self.start_moment = start_moment
+        self.leg_bearing = leg_bearing
+        self.polar = polar
+        self.rules = rules
+        self.in_force = in_force
+        self.change_margin = change_margin
+        self.leg = leg
+        self.inventory = inventory
+        self.changes: list[tuple[SailRule, float, float]] = []
+        self.suppressed: tuple[SailRule, SailRule, float, float] | None = None
+
+    def speed(self, reading: Conditions, moment: datetime, covered_nm: float) -> float:
+        """The speed made good here, after choosing the sail this reading earns."""
+        twa = abs(((self.leg_bearing - reading.wind_from_deg + 180.0) % 360.0) - 180.0)
+        candidate = preferred_sail(self.rules, twa, reading.wind_knots, self.inventory)
+        if candidate is not None and candidate.sail != self.in_force.sail:
+            covering = [rule for rule in self.rules if rule.covers(twa, reading.wind_knots)]
+            current = next((rule for rule in covering if rule.sail == self.in_force.sail), None)
+            # A sail outside its own band is not worth keeping whatever the margin says, because
+            # there is nothing to compare it with; that is the leg's starting choice too.
+            if current is None or candidate.factor > current.factor + self.change_margin:
+                self.in_force = candidate
+                self.changes.append(
+                    (candidate, (moment - self.start_moment).total_seconds(), covered_nm)
+                )
+            elif candidate.factor > current.factor and self.suppressed is None:
+                self.suppressed = (
+                    candidate,
+                    current,
+                    candidate.factor - current.factor,
+                    covered_nm,
+                )
+        return _ground_speed_for(reading, self.leg_bearing, self.polar, self.in_force.factor)
+
+
+def _walk_series(
+    leg_nm: float,
+    series: ConditionsAt,
+    started_at: datetime,
+    step_seconds: float,
+    speed_for: Callable[[Conditions, datetime, float], float],
+) -> LegWalk:
+    """Advance along a leg in steps, reading the series at the boat's own place and time each step.
+
+    A forecast is not one reading (SCRUM-1103): the boat's moment decides which hours hold it, and
+    the series interpolates between the two either side — speed linearly, direction the short way
+    round the compass — so a leg longer than a model hour is sailed on the wind that was there.
+    The space question is answered with the nearest cell the series has, which for a posted point
+    series is the one place it was fetched at.
+
+    `speed_for` answers with the speed the boat makes on the reading it is given, and may choose a
+    new sail as it goes (SCRUM-1104). `short_at` is the first moment the boat is past the series.
+    Nothing is stood in as a zero there: the series holds its nearest hour, and the leg says the
+    forecast is short.
+    """
+    covered = 0.0
+    elapsed = 0.0
+    moment = started_at
+    reading = series.at(moment)
+    short_at: datetime | None = None
+    while covered < leg_nm:
+        speed = speed_for(reading, moment, covered)
+        if not math.isfinite(speed) or speed <= 0:
+            raise ValueError(
+                f"the leg cannot be made good: {speed:.2f} kn over the ground where the boat is"
+            )
+        advance = min(speed * step_seconds / 3600.0, leg_nm - covered)
+        covered += advance
+        elapsed += advance / speed * 3600.0
+        moment = started_at + timedelta(seconds=elapsed)
+        reading = series.at(moment)
+        if short_at is None and not series.covers(moment):
+            short_at = moment
+    return LegWalk(seconds=elapsed, end=reading, short_at=short_at)
+
+
+def _water_refusal(
+    land: LandGrid | None,
+    depth: DepthGrid | None,
+    start: LatLon,
+    end: LatLon,
+    leg_nm: float,
+) -> str | None:
+    """The first point of the leg the boat cannot sail over, or `None` for open water (SCRUM-1107).
+
+    The two grids are the ones the route check reads, and the water close to either mark is not
+    judged: a mark the course states may sit at the shoreline, and the leg is read between them.
+    Water a grid does not cover is not a refusal — the depth recording has boxes, and outside them
+    there is no answer to give, which is not the same as a shoal.
+    """
+    if land is None and depth is None:
+        return None
+    steps = min(MAX_WATER_CHECKS, max(1, math.ceil(leg_nm / WATER_CHECK_NM)))
+    needed = None if depth is None else depth.required_m
+    clear = min(MARK_CLEAR_NM, leg_nm / 3)
+    for step in range(1, steps):
+        share = step / steps
+        # The marks' own water is left out, so a start on a rock is not a leg over land.
+        if share * leg_nm < clear or (1 - share) * leg_nm < clear:
+            continue
+        latitude = start[0] + (end[0] - start[0]) * share
+        longitude = start[1] + (end[1] - start[1]) * share
+        if land is not None and land.is_land(latitude, longitude):
+            return (
+                f"the track crosses land at {latitude:.4f}, {longitude:.4f}, "
+                f"where the {land.source} calls it shore"
+            )
+        if depth is not None and needed is not None and depth.covers(latitude, longitude):
+            found = depth.shallow(latitude, longitude)
+            if found is not None and found < needed:
+                return (
+                    f"the water is {found:.1f} m deep at {latitude:.4f}, {longitude:.4f}, "
+                    f"shallower than the {needed:.1f} m this boat needs"
+                )
+    return None
 
 
 def _walk_seconds(leg_nm: float, ground_speed_knots: float, step_seconds: float) -> float:

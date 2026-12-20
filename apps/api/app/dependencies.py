@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.boat_types import (
     hull_for,
+    table_of,
 )
 from app.db import session_scope
 from app.evaluate import (
@@ -100,12 +101,23 @@ def course_for_leg(session: Session, course_id: int, leg: Leg) -> Course:
 
 
 def polars_for_boat(session: Session, polar_set_id: int, boat: BoatProfile) -> PolarSet:
-    """The table a run names, refused unless it is the table of the boat's hull (SCRUM-973)."""
+    """The table a run names, refused unless it is the table of the boat's hull (SCRUM-973).
+
+    A hull with no table cannot be planned at all (SCRUM-1092): that refusal names the type and the
+    boat, so a crew reads which hull needs a table rather than a mismatch about a table they never
+    had. The mismatch sentence below stays for the hull that does have a table.
+    """
     polars = session.get(PolarSet, polar_set_id)
     if polars is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"polar set {polar_set_id} not found")
     hull = hull_for(session, boat)
-    if hull is None or polars.boat_type_id != hull.id:
+    if hull is None or table_of(hull) is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"The type {boat.type} has no polar, so {boat.name} cannot be planned: load a table "
+            "for the type in Boat and polar, or choose a boat of a type that has one.",
+        )
+    if polars.boat_type_id != hull.id:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             f"polar set {polars.id} is not the table of boat {boat.id}'s hull {boat.type}",
@@ -120,9 +132,16 @@ def conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) ->
     resolution = f", {source.resolution_km:g} km" if source.resolution_km else ""
     detail = f" {source.detail}" if source.detail else ""
     sampling = " Each leg is sampled from the series at its own start time." if per_leg else ""
+    # The data date is the model's own run or data time, not when we asked (SCRUM-1106). When the
+    # source publishes neither, the plan says so instead of passing the retrieval time off as one.
+    data_date = (
+        f" Its data date is {format_time(source.model_run_at)}."
+        if source.model_run_at is not None
+        else " The model gives no data date."
+    )
     return (
         f"conditions: {source.source} ({source.mode}{resolution}), retrieved "
-        f"{format_time(source.retrieved_at)}.{detail}{sampling}"
+        f"{format_time(source.retrieved_at)}.{data_date}{detail}{sampling}"
     )
 
 

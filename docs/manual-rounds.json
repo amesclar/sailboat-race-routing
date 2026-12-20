@@ -1,0 +1,96 @@
+{
+ "comment": "The pools a manual round runs, in the order they run (SCRUM-1089). The round ticket in Jira holds the same list; this file is what ./dev round reads, because a tester has no Jira while they test. A key is not listed with a section: ./dev round finds the one heading in docs/manual-checks.md that names it, so a missing heading is a problem it names. Run ./dev round after a change.",
+ "rounds": [
+  {
+   "key": "SCRUM-1088",
+   "title": "Manual test round for 0.2.5",
+   "groups": [
+    {
+     "name": "Round 1 - 4 screens",
+     "items": [
+      {"key": "SCRUM-1012", "priority": "Highest", "why": "the shared boat data changed, so every section starts from it"},
+      {"key": "SCRUM-1011", "priority": "High", "why": "the sail list a user sees"},
+      {"key": "SCRUM-1017", "priority": "High", "why": "the rounding letter on a mark"},
+      {"key": "SCRUM-1022", "priority": "High", "why": "the waypoint modal's Delete"},
+      {"key": "SCRUM-1039", "priority": "High", "why": "a fitted course clear of the drawer"}
+     ]
+    },
+    {
+     "name": "Round 2",
+     "items": [
+      {"key": "SCRUM-997", "priority": "Medium"},
+      {"key": "SCRUM-991", "priority": "Medium"},
+      {"key": "SCRUM-999", "priority": "Medium"},
+      {"key": "SCRUM-1016", "priority": "Medium"},
+      {"key": "SCRUM-1004", "priority": "Medium"}
+     ]
+    },
+    {
+     "name": "Round 3",
+     "items": [
+      {"key": "SCRUM-992", "priority": "Medium"},
+      {"key": "SCRUM-996", "priority": "Medium"},
+      {"key": "SCRUM-1018", "priority": "Medium"},
+      {"key": "SCRUM-993", "priority": "Medium"}
+     ]
+    },
+    {
+     "name": "Round 4",
+     "items": [
+      {"key": "SCRUM-1000", "priority": "Medium"},
+      {"key": "SCRUM-1013", "priority": "Medium"},
+      {"key": "SCRUM-1014", "priority": "Medium"},
+      {"key": "SCRUM-1015", "priority": "Medium"},
+      {"key": "SCRUM-1002", "priority": "Medium"},
+      {"key": "SCRUM-1020", "priority": "Medium"}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "SCRUM-1247",
+   "title": "Manual test round for 0.2.6 — merged tickets since 0.2.5 and SCRUM-996 carried over",
+   "groups": [
+    {
+     "name": "Round 1 - carried over and the screens changed during 0.2.5",
+     "items": [
+      {"key": "SCRUM-996", "priority": "Highest", "why": "carried over from the 0.2.5 round"},
+      {"key": "SCRUM-1236", "priority": "High", "why": "the speed form moved to the top of the open polar chart"},
+      {"key": "SCRUM-1246", "priority": "High", "why": "the feedback dialog names the accepted files, and uploads are tested"},
+      {"key": "SCRUM-1094", "priority": "High", "why": "the boat filter reads the class and a narrow window keeps both controls"},
+      {"key": "SCRUM-1223", "priority": "High", "why": "the polar import form layout and CSV preview"}
+     ]
+    },
+    {
+     "name": "Round 2 - warnings, the polar and the print",
+     "items": [
+      {"key": "SCRUM-1092", "priority": "Medium", "why": "the schedule card names the type with no polar too"},
+      {"key": "SCRUM-1096", "priority": "Medium", "why": "a warning is a plain sentence"},
+      {"key": "SCRUM-1097", "priority": "Medium", "why": "the sail field lists the names the plan can choose"},
+      {"key": "SCRUM-1098", "priority": "Medium", "why": "the print warns when a mark is off the sheet"},
+      {"key": "SCRUM-1211", "priority": "Medium", "why": "the card and readiness follow a polar import"}
+     ]
+    },
+    {
+     "name": "Round 3 - the shared planning model",
+     "items": [
+      {"key": "SCRUM-1103", "priority": "High", "why": "the wind is read along the leg"},
+      {"key": "SCRUM-1104", "priority": "High", "why": "the sail is chosen along the leg"},
+      {"key": "SCRUM-1105", "priority": "High", "why": "a gap and the legs after it"},
+      {"key": "SCRUM-1106", "priority": "Medium", "why": "the wind model and its data date on the plan"},
+      {"key": "SCRUM-1107", "priority": "High", "why": "a gap for land and shallow water, and the three states on the chart"}
+     ]
+    },
+    {
+     "name": "Round 4 - test data and the dev command",
+     "items": [
+      {"key": "SCRUM-1076", "priority": "Medium", "why": "the small courses and the finding each one shows"},
+      {"key": "SCRUM-1078", "priority": "Medium", "why": "the four Round the County courses"},
+      {"key": "SCRUM-1079", "priority": "Medium", "why": "the Round Whidbey courses"},
+      {"key": "SCRUM-1111", "priority": "Low", "why": "./dev down -v removes the store"}
+     ]
+    }
+   ]
+  }
+ ]
+}

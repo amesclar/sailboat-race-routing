@@ -50,12 +50,36 @@ Only the label and the picture follow the chart: **Print the plan (map and table
 licence lets the page copy, **Print the plan (tables)** on one it does not.
 The tables still print: the refusal is about the image, not the plan.
 
+## A mark off the sheet (SCRUM-1098)
+
+The picture is the chart's view, not the course. If a mark is outside that view the copy says so, with
+the count — `2 of 12 marks are off the sheet.` — and offers three choices:
+
+| Choice | The picture |
+| --- | --- |
+| Print this view (the default) | The chart as it is, one page |
+| Print the course in parts | The course cut into parts at the chart's scale, one page each, and each part's caption names the marks it holds |
+| Print the whole course, smaller | One page, with the picture made small enough to hold every mark |
+
+A plan whose marks are all in view prints as it did before: no warning, one page, no extra control.
+The choice is not printed, and it lives in `usePrint`, so a crew that cancels the dialog and prints
+again keeps the one it picked.
+
+The parts and the smaller picture are the same capture, moved and scaled. The chart is drawn only
+where the capture had water, so a mark the camera left out of the view stands on the white of the
+page. The tables, the copy, the caption and the sail chips do not change; only the picture may take
+more than one page.
+
 ## What it does not do
 
 - **No print-resolution re-render.** The picture is the canvas at its own size, captured once.
+- **No second capture for a mark off the view.** The parts and the smaller picture move and scale the
+  one capture; water the chart did not draw is white on the sheet.
 - **No server-side map.** The API's PDF stays tables; drawing and licensing tiles server-side is not
   part of this change.
-- **No page-size control.** The browser's print dialog owns paper size, margins and headers.
+- **No page-size control.** The sheet sets its own page (SCRUM-1048): an `@page` rule at the foot of
+  `index.css` names letter portrait and a 12 mm margin, so the plan looks the same on any printer.
+  The browser's print dialog still owns the headers.
 - **No vector chart export** and no change to the GPX or CSV.
 - **No new mark list on screen.** SCRUM-819 removed it; it returns here because a print is the one
   place it can be read without the map.
@@ -64,8 +88,24 @@ The tables still print: the refusal is about the image, not the plan.
 
 `apps/web/src/printing.test.ts` proves the sail-change rule, the constraint wording and the mark
 list, including a 20-mark course. `apps/web/src/PlanPrint.test.tsx` proves the copy's numbers, the
-picture and its overlays, the refusal for Esri, and the missing-picture case.
+picture and its overlays, the refusal for Esri, the missing-picture case, and that the widest table
+takes the page's width with no minimum. `scripts/tests/test_print_page.py` reads the stylesheet and
+holds the `@page` rule at its size and margin (SCRUM-1048), because a page size is not something the
+browser runner can measure.
 `apps/web/src/RunPage.test.tsx` proves the button prints once and the copy leaves the document when
-the dialog closes. `apps/web/src/chartSources.test.ts` holds the two unprintable rows. What only a
+the dialog closes. `apps/web/src/chartSources.test.ts` holds the two unprintable rows. The count, the wording, the three
+choices and the parts are proved by `apps/web/src/printing.test.ts` and
+`apps/web/src/PlanPrint.test.tsx` (SCRUM-1098); where the marks land on the paper is the eye check in
+[manual-checks.md](manual-checks.md). What only a
 person's eyes settle — whether the marks land on their marks, whether the page breaks fall between the
 picture and the tables — is in [manual-checks.md](manual-checks.md), under SCRUM-830.
+
+**The three states are on the picture** (SCRUM-1107). The picture is the chart's own canvas, so a
+planned leg prints as a solid line, a gap as short dashes and the legs after it as long dashes. The
+key that names them is a screen control and does not print; the schedule on the sheet names the same
+states beside their legs.
+
+**A gap prints** (SCRUM-1105). The sheet prints the plan's warnings, so a plan with a gap carries the
+leg's sentence and the owner's line (`These legs are estimated. Please update the segment marked
+"Gap" and replan.`) under the schedule. The print is for reading; the exports are the files that
+refuse while the gap is open, because a chartplotter cannot sail a hole.

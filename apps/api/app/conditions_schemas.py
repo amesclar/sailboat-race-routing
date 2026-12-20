@@ -36,6 +36,11 @@ class ConditionsSourceIn(BaseModel):
     source: str = Field(min_length=1, max_length=240)
     mode: Literal["forecast", "archived", "prediction"]
     retrieved_at: datetime
+    # The model's own run or data time, when the source publishes one (SCRUM-1106). Absent, the
+    # plan and its sheet say the model gives no data date rather than printing the retrieval time
+    # as if it were the run's. A caller that sends the field absent — an older page, a saved plan
+    # — is read exactly as before.
+    model_run_at: datetime | None = None
     resolution_km: float | None = Field(default=None, gt=0)
     detail: str | None = Field(default=None, max_length=480)
     # The wind model the crew chose, when they chose one (SCRUM-842). Absent means the planner's own

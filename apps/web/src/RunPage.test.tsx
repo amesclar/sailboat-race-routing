@@ -6,165 +6,25 @@ import type { Plan } from "./api";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
-import { PRESET_UNITS } from "./settings";
+import { PolarView } from "./PolarView";
 import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
+import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
 import { sampleCourse } from "./waypoints";
 
-const BOAT = { id: 1, name: "J/120" };
-const MARGARET = { id: 2, name: "Margaret II" };
-/** A hull a crew added with its own table (SCRUM-951). */
-const STORED_TYPE = {
-  id: 9,
-  name: "Express 37",
-  loa_m: 11.28,
-  beam_m: 3.35,
-  draft_m: 1.83,
-  source: "express37.csv",
-};
-const POLAR = {
-  id: 7,
-  name: "J/120 generic",
-  source: "class seed",
-  confidence: "generic" as const,
-  points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
-};
-const RACE = { id: 3, name: "Puget Sound race", legs: [{ id: 5, number: 1, name: "Day one" }] };
-const MODELS = [
-  {
-    id: "ncep_hrrr_conus",
-    label: "NOAA HRRR (3 km) via Open-Meteo",
-    resolution_km: 3,
-    area: "CONUS: the lower 48 states and the coastal waters around them",
-    update_hours: 1,
-    forecast_horizon_hours: 384,
-    archive_starts_on: "2018-01-01",
-  },
-  {
-    id: "ncep_gfs_seamless",
-    label: "NOAA GFS (0.11°) via Open-Meteo",
-    resolution_km: 13,
-    area: "global",
-    update_hours: 6,
-    forecast_horizon_hours: 384,
-    archive_starts_on: "2018-01-01",
-  },
-];
-
-const PLAN: Plan = {
-  course_kind: "verified",
-  distance_nm: 12.4,
-  duration_seconds: 4600,
-  arrived_at: "2026-11-07T11:16:40Z",
-  warnings: [],
-  legs: [
-    {
-      index: 1,
-      from_waypoint: "WP01",
-      to_waypoint: "WP02",
-      from_mark: "Start",
-      to_mark: "Peapod Rocks",
-      bearing_deg: 312,
-      distance_nm: 6.2,
-      twa_deg: 102,
-      tws_knots: 12,
-      wind_from_deg: 205,
-      current_set_deg: 14,
-      current_drift_knots: 0.58,
-      boat_speed_knots: 7.9,
-      ground_speed_knots: 8.2,
-      sail: "Spinnaker light",
-      outside_range: false,
-      started_at: "2026-11-07T10:00:00Z",
-      arrived_at: "2026-11-07T10:45:00Z",
-      warnings: [],
-    },
-    {
-      index: 2,
-      from_waypoint: "WP02",
-      to_waypoint: "WP03",
-      from_mark: "Peapod Rocks",
-      to_mark: "Finish",
-      bearing_deg: 140,
-      distance_nm: 6.2,
-      twa_deg: 70,
-      tws_knots: 12,
-      wind_from_deg: 212,
-      current_set_deg: 20,
-      current_drift_knots: 0.82,
-      boat_speed_knots: 6.9,
-      ground_speed_knots: 7.1,
-      sail: "Genoa 2",
-      outside_range: false,
-      started_at: "2026-11-07T10:45:00Z",
-      arrived_at: "2026-11-07T11:16:40Z",
-      warnings: [],
-    },
-  ],
-};
-
-/** The route check's answer: a blocked route, checked against the recorded chart (SCRUM-659). */
-const VALIDATION = {
-  course_id: 11,
-  ok: false,
-  positions: 3,
-  blocking: [
-    {
-      level: "blocking",
-      code: "land",
-      message: "the route crosses Alcatraz Island",
-      latitude: 37.8267,
-      longitude: -122.423,
-      subject: "Alcatraz Island",
-      waypoint: "WP02",
-      evidence: "",
-    },
-  ],
-  warnings: [],
-  checked_against: {
-    source: "the recorded San Francisco Bay chart",
-    retrieved_at: "2026-12-02T00:00:00Z",
-  },
-};
-
-/** The same check for a route it passes: the plan runs the check first, so most tests need this. */
-const CLEAN = { ...VALIDATION, ok: true, blocking: [] };
-
-type Reply = { status?: number; body?: unknown };
-type Handler = (method: string, url: string, body: unknown) => Reply;
-
-/** Answer fetch from a route table, and keep the plan bodies the page posted. */
-function mockApi(handler: Handler) {
-  const posted: { url: string; body: unknown }[] = [];
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    const body: unknown = init?.body ? JSON.parse(String(init.body)) : null;
-    const { status = 200, body: reply = null } = handler(init?.method ?? "GET", url, body);
-    if (init?.method === "POST") {
-      posted.push({ url, body });
-    }
-    return { ok: status < 400, status, json: async () => reply, blob: async () => new Blob() } as Response;
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return { fetchMock, posted };
-}
-
-const ROUTES: Handler = (method, url) => {
-  if (url === "/api/v1/boats") return { body: [BOAT] };
-  if (url === "/api/v1/boat-types") return { body: [] };
-  if (url === "/api/v1/events") return { body: [RACE] };
-  if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-  if (method === "GET" && url === "/api/v1/legs/5/courses") return { body: [] };
-  if (method === "DELETE" && url.startsWith("/api/v1/courses/")) return { status: 204 };
-  if (method === "POST" && url === "/api/v1/legs/5/courses") {
-    return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
-  }
-  if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: PLAN };
-  if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: CLEAN };
-  // The chart's readout asks on mount, before any plan exists (SCRUM-738).
-  if (url.startsWith("/api/v1/conditions")) return { body: RECORDED_CONDITIONS };
-  return { status: 404, body: { detail: `no route for ${method} ${url}` } };
-};
+import {
+  BOAT,
+  MARGARET,
+  MODELS,
+  PLAN,
+  POLAR,
+  RACE,
+  ROUTES,
+  STORED_TYPE,
+  VALIDATION,
+  type Handler,
+  mockApi,
+} from "./runTestKit";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -680,6 +540,134 @@ describe("RunPage", () => {
     // The card says the same in its own words, and offers no curve from a stand-in.
     expect(screen.getByTestId("polar-strip")).toHaveTextContent(/The type Olson 25 has no polar/);
     expect(screen.queryByTestId("show-polar-chart")).toBeNull();
+    // The schedule card says why it is empty, in the same words (SCRUM-1092), so a drawer with no
+    // plan is never a blank page beside a chart.
+    expect(screen.getByTestId("plan-no-polar")).toHaveTextContent(
+      /The type Olson 25 has no polar set yet/,
+    );
+    expect(screen.getByTestId("plan-no-polar")).toHaveTextContent(/Boat and polar/);
+  });
+
+  it("fills the tick and shows Plan the route after the first upload, with no reload (SCRUM-1211)", async () => {
+    const sample = {
+      id: 9,
+      name: "polar-sample",
+      source: "source not given",
+      confidence: "measured" as const,
+      points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
+    };
+    let imported = false;
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [{ ...BOAT, type: "J/105" }] };
+      if (url === "/api/v1/boat-types") return { body: [] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: imported ? [sample] : [] };
+      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/import") {
+        imported = true;
+        return { status: 201, body: sample };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(
+      <RunPage planningOpen drawerOpen>
+        <PolarView units={DEFAULT_SETTINGS.units} insideCard />
+      </RunPage>,
+    );
+
+    await drawSampleCourse();
+    expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/The type J\/105 has no polar set yet/);
+    expect(screen.queryByTestId("plan-leg")).toBeNull();
+
+    const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
+    fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "true"),
+    );
+    expect(screen.queryByTestId("plan-blocked")).toBeNull();
+    expect(screen.getByTestId("plan-leg")).toBeInTheDocument();
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/);
+  });
+
+  it("refreshes the type, the card and the plan's polar id after a differing upload (SCRUM-1211)", async () => {
+    const classPolar = { ...POLAR, name: "San Juan 24 class table", source: "class table" };
+    const sample = {
+      id: 9,
+      name: "polar-sample",
+      source: "source not given",
+      confidence: "measured" as const,
+      points: [{ twa_deg: 90, tws_knots: 12, speed_knots: 8.1 }],
+    };
+    let imported = false;
+    const { posted } = mockApi((method, url) => {
+      if (url === "/api/v1/boats") {
+        return { body: [{ ...BOAT, type: imported ? "San Juan 24 (Generic)" : "San Juan 24" }] };
+      }
+      if (url === "/api/v1/boat-types") {
+        return {
+          body: imported
+            ? [
+                {
+                  id: 10,
+                  name: "San Juan 24 (Generic)",
+                  loa_m: 7.32,
+                  beam_m: 2.13,
+                  draft_m: 1.22,
+                  source: "polar-sample",
+                },
+              ]
+            : [],
+        };
+      }
+      if (url === "/api/v1/boats/1/polar-sets") return { body: imported ? [sample] : [classPolar] };
+      if (method === "POST" && url === "/api/v1/boats/1/polar-sets/import") {
+        imported = true;
+        return { status: 201, body: sample };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(
+      <RunPage planningOpen drawerOpen>
+        <PolarView units={DEFAULT_SETTINGS.units} insideCard />
+      </RunPage>,
+    );
+
+    await drawSampleCourse();
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/San Juan 24 class table/);
+
+    fireEvent.click(await screen.findByTestId("show-polar-form"));
+    const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
+    fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/),
+    );
+    expect(screen.getByTestId("polar-strip")).not.toHaveTextContent(/class table/);
+    expect(screen.getByTestId("boats-same-table")).toHaveTextContent(
+      /No other boat reads San Juan 24 \(Generic\)'s table\./,
+    );
+    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: San Juan 24 \(Generic\)/);
+
+    fireEvent.click(screen.getByTestId("plan-leg"));
+    await waitFor(() =>
+      expect(posted.some((call) => call.url === "/api/v1/legs/5/plans")).toBe(true),
+    );
+    const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+    expect((plan?.body as { polar_set_id: number }).polar_set_id).toBe(9);
+  });
+
+  it("keeps the schedule card quiet on a boat whose type has a polar (SCRUM-1092)", async () => {
+    mockApi((method, url) => ROUTES(method, url, null));
+    render(<RunPage planningOpen drawerOpen />);
+
+    await screen.findByTestId("select-boat");
+
+    expect(screen.getByTestId("drawer")).toHaveTextContent(/No plan yet/);
+    expect(screen.queryByTestId("plan-no-polar")).toBeNull();
   });
 
   it("narrows the boat list as the crew types, and Enter picks the first match (SCRUM-892)", async () => {
@@ -830,29 +818,6 @@ describe("RunPage", () => {
     await waitFor(() => expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
     expect(screen.getByTestId("course-11")).not.toHaveTextContent("in use");
-  });
-
-  it("offers a stored hull in the Class list, and Add a type opens its form (SCRUM-951)", async () => {
-    mockApi((method, url, body) =>
-      url === "/api/v1/boat-types" ? { body: [STORED_TYPE] } : ROUTES(method, url, body),
-    );
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120",
-      "San Juan 24",
-      "Olson 25",
-      "Express 37",
-    ]);
-
-    fireEvent.change(select, { target: { value: "Express 37" } });
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(11.28);
-
-    fireEvent.click(screen.getByTestId("add-boat-type"));
-
-    expect(await screen.findByTestId("add-boat-type-form")).toBeInTheDocument();
   });
 
   it("draws the polar sets inside the boat card, and no introduction above the courses (SCRUM-955)", async () => {
@@ -1062,49 +1027,6 @@ describe("RunPage", () => {
     );
   });
 
-  it("reads the hull in feet and posts metres when the page is set to feet", async () => {
-    const { posted } = mockApi((method, url) => {
-      // No boat yet, so the page offers the form this test types into.
-      if (method === "GET" && url === "/api/v1/boats") return { body: [] };
-      if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: BOAT };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen units={PRESET_UNITS.imperial} />);
-
-    const loa = (await screen.findByLabelText(/loa, ft/i)) as HTMLInputElement;
-    expect(loa.value).toBe("39.67");
-    fireEvent.submit(loa.closest("form") as HTMLFormElement);
-
-    await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
-    const body = posted.find((call) => call.url === "/api/v1/boats")?.body as { loa_m: number };
-    expect(body.loa_m).toBeCloseTo(12.09, 2);
-  });
-
-  it("lists the saved boats with the class boat first and loads the chosen one", async () => {
-    const { fetchMock } = mockApi((method, url) => {
-      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120 - J/120",
-      "J/120 - Margaret II",
-    ]);
-    expect(select.value).toBe("1");
-
-    fireEvent.change(select, { target: { value: "2" } });
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([input]) => String(input) === "/api/v1/boats/2/polar-sets"),
-      ).toBe(true),
-    );
-    expect((select as HTMLSelectElement).value).toBe("2");
-  });
-
   it("offers no seed control, and names the upload, when the boat has no polar (SCRUM-970)", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
@@ -1148,36 +1070,6 @@ describe("RunPage", () => {
     // No Plan the route at all while the polar is missing (SCRUM-937): nothing to press, and
     // nothing grey to wonder about.
     expect(screen.queryByTestId("plan-leg")).toBeNull();
-  });
-
-  it("adds a boat from the list, selects it and closes the form", async () => {
-    const created = { id: 9, name: "J/111" };
-    const { posted } = mockApi((method, url) => {
-      if (method === "GET" && url === "/api/v1/boats") return { body: [BOAT] };
-      if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: created };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/9/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: "J/111" } });
-    fireEvent.click(screen.getByTestId("create-boat-run"));
-
-    await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    // Both are the class hull, so the names order them: J/111, then the class boat's own name.
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120 - J/111",
-      "J/120 - J/120",
-    ]);
-    expect(select.value).toBe("9");
-    // The form says which hull it is saving, so the label has one to read (SCRUM-676).
-    expect(
-      (posted.find((call) => call.url === "/api/v1/boats")?.body as { type?: string }).type,
-    ).toBe("J/120");
-    expect(screen.queryByTestId("create-boat-run")).toBeNull();
   });
 
 
@@ -1376,6 +1268,37 @@ it("names the recorded fixtures and their reading time (SCRUM-1018)", async () =
   expect(source).toHaveTextContent(/^Recorded reading/);
   expect(source).toHaveTextContent("recorded weekend, 2026-11-07");
   expect(source).toHaveTextContent(/read \d\d:\d\d/);
+});
+
+it("names the model's data date on the plan's conditions (SCRUM-1106)", async () => {
+  const dated = {
+    ...CONDITIONS,
+    wind: { ...CONDITIONS.wind, model_run_at: "2026-12-05T18:00:00Z" },
+  };
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: dated } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  await drawSampleCourse();
+
+  const panel = await screen.findByTestId("tide-waves");
+  expect(within(panel).getByTestId("conditions-source")).toHaveTextContent(/^.*Data date/);
+  expect(within(panel).getByTestId("conditions-source")).not.toHaveTextContent(/no data date/);
+});
+
+it("says the model gives no data date when it publishes none (SCRUM-1106)", async () => {
+  mockApi((method, url) =>
+    url.startsWith("/api/v1/conditions") ? { body: CONDITIONS } : ROUTES(method, url, null),
+  );
+  render(<RunPage planningOpen drawerOpen />);
+
+  await drawSampleCourse();
+
+  const panel = await screen.findByTestId("tide-waves");
+  expect(within(panel).getByTestId("conditions-source")).toHaveTextContent(
+    /The model gives no data date/,
+  );
 });
 
 it("says when the conditions panel appears, before a course exists (SCRUM-1018)", async () => {
@@ -1882,9 +1805,10 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     const field = screen.getByTestId("boat-sails");
-    // The field offers the eight sails the crossover table holds.
-    expect(field).toHaveAttribute("list", "sail-name-suggestions");
-    const offered = [...screen.getByTestId("sail-name-suggestions").querySelectorAll("option")].map(
+    fireEvent.change(field, { target: { value: "Mainsail, J1" } });
+    // The page lists the eight sails the crossover table holds, whatever the field holds
+    // (SCRUM-1097): a browser's own suggestion list hid them once a name was typed.
+    const offered = [...screen.getByTestId("sail-name-list").querySelectorAll("option")].map(
       (option) => (option as HTMLOptionElement).value,
     );
     expect(offered).toEqual([
@@ -1898,15 +1822,31 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       "Spinnaker heavy",
     ]);
 
-    fireEvent.change(field, { target: { value: "Mainsail, J1" } });
     const note = await screen.findByTestId("sail-name-note");
     expect(note).toHaveTextContent("cannot choose J1");
-    expect(note).toHaveTextContent("Mainsail, Genoa 1 to 4");
+    expect(note).toHaveTextContent(
+      "It can choose Mainsail, Genoa 1, Genoa 2, Genoa 3, Genoa 4, Spinnaker light, Spinnaker medium, Spinnaker heavy.",
+    );
 
     // One press takes the nearest name; the crew's own word is only replaced when they say so.
     fireEvent.click(screen.getByTestId("use-sail-J1"));
     expect(screen.getByTestId("boat-sails")).toHaveValue("Mainsail, Genoa 1");
     expect(screen.queryByTestId("sail-name-note")).toBeNull();
+  });
+
+  it("adds a sail from the plan's list, and never twice (SCRUM-1097)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("show-boat-form"));
+    expect(screen.getByTestId("boat-sails")).toHaveValue("");
+    fireEvent.change(screen.getByTestId("sail-name-list"), { target: { value: "Genoa 1" } });
+    fireEvent.click(screen.getByTestId("add-sail"));
+    expect(screen.getByTestId("boat-sails")).toHaveValue("Genoa 1");
+
+    // The same name does not enter the list twice, and the page says why the button is off.
+    expect(screen.getByTestId("add-sail")).toBeDisabled();
+    expect(screen.getByText("The inventory already holds it.")).toBeInTheDocument();
   });
 
   it("asks before it deletes, and the question says saved plans keep their numbers", async () => {

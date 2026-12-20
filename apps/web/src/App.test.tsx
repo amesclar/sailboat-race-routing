@@ -108,7 +108,7 @@ describe("App", () => {
 
   it("names the way in the bar, and says so where the endpoint cannot file", async () => {
     render(<App />);
-    await openPlanning();
+    await screen.findByTestId("feedback-link");
 
     // The bar carries a word for the way in (SCRUM-863), and the version is the footer's alone
     // (SCRUM-1020): the reporter files from the link, and the bar names no build.
@@ -207,7 +207,8 @@ describe("App", () => {
     expect(extra.page).toContain("http");
     expect(extra.timezone).toEqual(expect.any(String));
     expect(extra.useragent.length).toBeLessThanOrEqual(200);
-    expect(extra.viewport).toMatch(/^\d+x\d+$/);
+    // The size, its ratio and the screen (SCRUM-1047): one number alone cannot be reproduced from.
+    expect(extra.viewport).toMatch(/^\d+x\d+ @\d+(\.\d+)?, screen (\d+x\d+|unknown)$/);
 
     // Closing puts the focus back on the stamp, so a keyboard reader is where they left off.
     fireEvent.click(within(filed).getByRole("button", { name: /^close$/i }));
@@ -420,6 +421,8 @@ describe("App", () => {
 
     fireEvent.click(screen.getByTestId("clear-place"));
     expect(screen.queryByTestId("clear-place")).toBeNull();
+    // The words that found the place go with it, so the field names nothing unmarked (SCRUM-1095).
+    expect(screen.getByLabelText("Location search")).toHaveValue("");
   });
 
   it("puts the settings gear in the top bar and keeps the unit chosen", async () => {
@@ -502,6 +505,8 @@ describe("App", () => {
     expect(within(bar).queryByRole("button", { name: "Currents" })).toBeNull();
     expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
     expect(within(bar).getByTestId("open-planning")).toHaveAttribute("aria-expanded", "true");
+    // The entry reads Plan Setup and the results control is a glyph named Plan Results (SCRUM-1035).
+    expect(within(bar).getByTestId("open-planning")).toHaveTextContent("Plan Setup");
     // The legend is the chart's key and rides with the glyphs, so the bar carries no key region.
     expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
   });
@@ -515,22 +520,23 @@ describe("App", () => {
 
     // Show panels opens the results and closes the planning modal: one surface over the chart.
     // The button names the state it is in, so the way back is visible (SCRUM-873).
-    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Show panels");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAccessibleName("Plan Results");
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     expect(drawer).not.toHaveAttribute("inert");
     expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Hide panels");
+    // The glyph carries the name; aria-expanded says the results are open (SCRUM-1035).
+    expect(screen.getByTestId("toggle-drawer")).toHaveAccessibleName("Plan Results");
     // The drawer's × hides it and says the plan is kept rather than sounding destructive (SCRUM-873).
     expect(screen.getByTestId("close-drawer")).toHaveAttribute(
       "title",
       "Hides the schedule; the plan is kept",
     );
     expect(screen.getByTestId("close-drawer")).toHaveAccessibleName("Hide the schedule");
-    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
 
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     expect(drawer).toHaveAttribute("inert");
-    expect(screen.getByTestId("toggle-drawer")).toHaveTextContent("Show panels");
+    expect(screen.getByTestId("toggle-drawer")).toHaveAccessibleName("Plan Results");
 
     fireEvent.click(screen.getByTestId("toggle-drawer"));
     fireEvent.click(screen.getByTestId("close-drawer"));
@@ -545,7 +551,7 @@ describe("App", () => {
     // before a course is set (SCRUM-906), not the conditions a chart centre used to invent.
     expect(screen.queryByTestId("chart-readout")).toBeNull();
     expect(screen.queryByTestId("route-check")).toBeNull();
-    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
     expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
     expect(screen.getByLabelText(/weather overlay/i)).toHaveValue("wind");
     expect(screen.getByTestId("open-planning")).toHaveAttribute("aria-expanded", "false");
@@ -568,7 +574,7 @@ describe("App", () => {
     expect((screen.getByTestId("weather-overlay") as HTMLSelectElement).value).toBe("current");
   });
 
-  it("opens route planning from the top bar, and Escape puts the focus back on it", async () => {
+  it("opens Plan Setup from the top bar, and Escape puts the focus back on it", async () => {
     render(<App />);
     await screen.findByRole("group", { name: /weather layer/i });
 
@@ -576,7 +582,7 @@ describe("App", () => {
     button.focus();
     fireEvent.click(button);
 
-    const dialog = screen.getByRole("dialog", { name: /route planning/i });
+    const dialog = screen.getByRole("dialog", { name: /plan setup/i });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
     expect(within(dialog).getByText(/click the water to add a mark/i)).toBeInTheDocument();
@@ -588,7 +594,7 @@ describe("App", () => {
     ).toBeNull();
 
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: /route planning/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
     expect(button).toHaveFocus();
   });
 
@@ -601,14 +607,65 @@ describe("App", () => {
 
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
     // Escape answered the gear, not the planner underneath it.
-    expect(screen.getByRole("dialog", { name: /route planning/i })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+  });
+
+  it("opens the settings gear over Plan Setup and returns to the boat form in the new units", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // The planner's backdrop covers the header, so the gear is pinned above it (SCRUM-1231): the
+    // gear is outside the banner while the planner is open, so the backdrop cannot dismiss it.
+    expect(within(screen.getByRole("banner")).queryByTestId("open-settings")).toBeNull();
+    fireEvent.click(screen.getByTestId("open-settings"));
+    expect(screen.getByRole("dialog", { name: /settings/i })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: /^imperial/i }));
+    fireEvent.click(screen.getByTestId("settings-done"));
+
+    expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/loa, ft/i)).toHaveValue(39.67);
+    expect(screen.getByLabelText(/beam, ft/i)).toHaveValue(11.98);
+    expect(screen.getByLabelText(/draft, ft/i)).toHaveValue(6.99);
+
+    // Closing the planner puts the gear back in the header row.
+    fireEvent.click(screen.getByTestId("close-planning"));
+    expect(within(screen.getByRole("banner")).getByTestId("open-settings")).toBeInTheDocument();
+  });
+
+  it("opens the feedback button over Plan Setup without closing the planner (SCRUM-1242)", async () => {
+    render(<App />);
+    await openPlanning();
+
+    // The planner's backdrop covers the header, so the feedback button is pinned above it: it is
+    // outside the banner while the planner is open, so the backdrop cannot dismiss the planner.
+    expect(within(screen.getByRole("banner")).queryByTestId("feedback-link")).toBeNull();
+    const pinned = screen.getByTestId("feedback-link");
+    fireEvent.click(pinned);
+
+    // The endpoint is unconfigured here, so the pane that says so is the feedback surface.
+    const panel = screen.getByTestId("feedback-unavailable");
+    expect(panel).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("feedback-unavailable")).toBeNull();
+    // Escape answered Feedback, not the planner underneath it, and focus returns to its pinned button.
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+    expect(pinned).toHaveFocus();
+
+    // Closing the planner puts the feedback button back in the header row.
+    fireEvent.click(screen.getByTestId("close-planning"));
+    expect(within(screen.getByRole("banner")).getByTestId("feedback-link")).toBeInTheDocument();
   });
 
   it("shows the not-supported notice on a phone instead of the planner", async () => {
     phoneViewport(true);
     render(<App />);
 
-    expect(screen.getByRole("status")).toHaveTextContent(/not currently supported/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/does not support a phone/i);
     expect(screen.queryByRole("region", { name: /run page/i })).toBeNull();
     expect(screen.queryByRole("banner")).toBeNull();
   });

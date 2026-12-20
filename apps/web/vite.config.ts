@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 // Where the dev server sends /api and /health. On the host that is the API started by `./dev api`;
 // inside the development overlay's container it is the `api` service, which sets VITE_API_TARGET.
@@ -93,6 +93,9 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: "./src/setupTests.ts",
+    // The browser suite lives in `e2e/` and runs under Playwright (SCRUM-1060). Vitest's default
+    // include would collect `*.spec.ts` there and fail on a spec that needs a real browser.
+    exclude: [...configDefaults.exclude, "e2e/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

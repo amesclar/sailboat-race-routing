@@ -1,0 +1,107 @@
+# Test data
+
+The files a manual round or an automated test loads into a stack, in one folder, with one command
+that lists them, checks them and loads them (SCRUM-1073).
+
+## What a set is
+
+A set is one thing a test needs: the conditions for a weekend, a course, a plan, a boat. Each set is
+a file or a folder in the repository, plus one entry in `fixtures/data/manifest.json`:
+
+```json
+{
+ "id": "san-juan-conditions-2026-11-07",
+ "kind": "conditions",
+ "label": "San Juan Islands, 7–8 November 2026, recorded",
+ "water": "San Juan Islands",
+ "day": "2026-11-07",
+ "files": ["fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json"],
+ "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+ "tickets": ["SCRUM-1074"],
+ "proves": "The stack answers the weekend with no network, over water that has a depth chart."
+}
+```
+
+`kind` is one of `conditions`, `course`, `plan`, `boat` or `document`. `tickets` names the ticket
+that added the set, and `proves` says what a tester sees if the set is right.
+
+`label` is the words a tester reads to find the set: a course row's `Imported from <file name>`, a
+plan's own name under **Saved plans**, or the file a boat set brings. The set id is only a handle,
+so the label is what the step and the screen share. A plan's name starts with its set id, and
+`./dev data check` fails when the manifest's label, the plan's name and the id part company
+(SCRUM-1087).
+
+## The command
+
+```
+./dev data list              # every set: its id, kind, ticket and the label the app shows
+./dev data check             # fail if a listed file is missing, or a data file is unlisted
+./dev data paths <id>        # the files a set is made of
+./dev data load <id>         # load it into the running stack, or stop if it is already there
+```
+
+`load` stops when the set is already on the stack. A plan is looked up by its name on the leg it
+names, and a second run exits non-zero without posting anything, so a reload cannot overwrite a plan
+a tester was reading. `check` runs in `./dev verify`: a missing file fails the gates, and a file in
+the folder that the manifest does not name fails them too.
+
+A course is the one kind that is not posted. The page parses a GPX in the browser and the file never
+leaves it, so `load` prints the full absolute path to choose in **Import a GPX course**.
+
+## What exists today
+
+| Set | What it holds | Ticket |
+| --- | --- | --- |
+| `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
+| `san-juan-offshore` | A GPX course of four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's draft needs, which `apps/api/tests/test_course_fixtures.py` holds against the two grids, so the route check names nothing blocking and the plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025, SCRUM-1080, SCRUM-1085 |
+| `san-juan-1025-plan` | A saved routed plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes**, and each leg carries the line the router solved | SCRUM-1075, SCRUM-1025, SCRUM-1080 |
+| `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
+
+| `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
+| `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
+| `sf-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
+| `rtc-day1-course` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
+| `rtc-2026-day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
+| `rtc-2026-day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
+| `rtc-2026-day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
+| `rtc-2026-day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
+| `round-whidbey-2026` | The 2026 Round Whidbey 65 nm course from the SI: seven marks, the four green buoys kept to port, from the committee boat off West Beach to the entrance of Oak Harbor | SCRUM-1079 |
+| `round-whidbey-2026-sprint` | The sprint course the same SI sets: five marks, the same buoys to port, over a shorter run | SCRUM-1079 |
+| `round-whidbey-2026-along-whidbey` | The alternate course, "along Whidbey", for a day the committee will not send the fleet out Deception Pass: three marks down the east side | SCRUM-1079 |
+| `polar-sample` | The table the pseudonym importer accepts, for a section about a polar upload | SCRUM-1076 |
+| `polar-sample-broken` | A table the importer must refuse, with the reason it gives | SCRUM-1076 |
+
+The four courses and the two polar files already existed as the import's own fixtures, under
+`apps/web/src/fixtures/gpx` and `apps/api/app/data/polar`. The manifest points at them rather than
+copying them, so there is still one copy of each.
+
+To use the course: start the stack with `./dev up --recorded`, run `./dev data load san-juan-offshore`
+to print the full path to its GPX file, press **Import a GPX course** on the run page, choose that path,
+add a J/120 (it carries the one seeded polar), start the plan on 7 November 2026 and plan.
+
+To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and
+the saved plan on the running stack, and prints the label to open under **Saved plans**,
+`san-juan-1025-plan — a sail change at a mark`. Run it twice and the second run stops, because the
+plan is already there.
+
+The page shows one leg — the first leg of the first event — so the plan is saved on that leg. A plan on
+any other leg never appears in the list, which reads as a load that failed (SCRUM-1075). A store with no
+event gets the set's own event made for it, and then that is the leg.
+
+The recordings live in `fixtures/weather/`, and their own manifest stays there because
+`RecordedSource` reads it. The depth charts live in `apps/api/app/data/depth/`.
+
+## Adding a case
+
+1. Put the file in `fixtures/data/<kind>/`.
+2. Add one entry to the manifest, with its id, files, tickets and `proves` line.
+3. Run `./dev data check`.
+4. Name the set in the step that needs it in [manual-checks.md](manual-checks.md).
+5. Attach a copy to the ticket when a tester has to download it from the tracker. The copy in this
+   repository is the live one; the attachment is a snapshot, and the step says which set it is.
+
+Every new test case adds its data beside it. A case that needs state built by hand is the one that
+goes wrong in a round. That is a rule now (SCRUM-1077): a ticket that adds or changes a screen, a plan,
+a course or a step either adds its set here or names the set that already gives the state, and the same
+set serves the automated test. The rule is in `AGENTS.md`, under quality gates, and the check that holds
+it runs in `./dev verify`.

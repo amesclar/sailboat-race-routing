@@ -192,6 +192,11 @@ export type ConditionsSource = {
   source: string;
   mode: ProvenanceMode;
   retrieved_at: string;
+  /**
+   * The model's own run or data time, not when we asked (SCRUM-1106). Null when the source
+   * publishes neither, and the plan says so rather than printing `retrieved_at` as one.
+   */
+  model_run_at?: string | null;
   resolution_km?: number | null;
   detail?: string | null;
   /** The model the crew chose; absent when the planner's own chain answered (SCRUM-842). */
@@ -271,6 +276,14 @@ export type PlanRequest = {
   route?: boolean;
 };
 
+export type LegSailChange = {
+  sail: string;
+  distance_nm: number;
+  from_seconds: number;
+  latitude: number;
+  longitude: number;
+};
+
 export type PlannedLeg = {
   index: number;
   from_waypoint: string;
@@ -293,6 +306,19 @@ export type PlannedLeg = {
   outside_range: boolean;
   started_at: string;
   arrived_at: string;
+  /** The wind at this leg's arrival (SCRUM-1103); absent on a plan saved before it. */
+  end_wind_from_deg?: number | null;
+  end_tws_knots?: number | null;
+  /**
+   * `planned`, `gap` or `provisional` (SCRUM-1105). A gap is a leg the water will not let the
+   * boat sail; the legs after it are estimated. Absent on a plan saved before it.
+   */
+  state?: "planned" | "gap" | "provisional";
+  /**
+   * Sail changes the leg makes after it starts (SCRUM-1104), each with its point on the chord and
+   * its moment counted from the leg's start. Empty when one sail lasts to the mark.
+   */
+  sail_changes?: LegSailChange[];
   /** This leg's own warnings; the server also repeats them in the plan's flat list. */
   warnings?: string[];
   /**
@@ -302,6 +328,14 @@ export type PlannedLeg = {
   points?: SavedTrackPoint[];
 };
 
+/** A leg the water will not let the boat sail, and why (SCRUM-1105). */
+export type PlanGap = {
+  index: number;
+  from_waypoint: string;
+  to_waypoint: string;
+  reason: string;
+};
+
 export type Plan = {
   course_kind: string;
   legs: PlannedLeg[];
@@ -309,6 +343,8 @@ export type Plan = {
   duration_seconds: number;
   arrived_at: string;
   warnings: string[];
+  /** The gaps the plan carries, in order; absent on a plan saved before SCRUM-1105. */
+  gaps?: PlanGap[];
 };
 
 /** A saved plan's row in its leg's list: enough to choose one, not the schedule (SCRUM-839). */

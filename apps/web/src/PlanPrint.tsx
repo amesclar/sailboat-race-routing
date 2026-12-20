@@ -21,7 +21,16 @@ import { sidePlacement, type SymbolShape } from "./markSymbol";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { POLAR_DISCLAIMER, sourceNote } from "./polarCopy";
 import type { ChartPicture } from "./printing";
-import { type MarkRow, markRows, sailChanges } from "./printing";
+import {
+  type MarkRow,
+  PRINT_CHOICES,
+  type PrintChoice,
+  markRows,
+  marksOffSheet,
+  offSheetSentence,
+  planSailChanges,
+  sheetPages,
+} from "./printing";
 import { Schedule } from "./Schedule";
 import { type Reading, instantOf } from "./timeline";
 import { type Units, formatDistance } from "./units";
@@ -99,6 +108,8 @@ export function PlanPrint({
   chart,
   overlays,
   units,
+  choice,
+  onChoice,
   conditionsNote = null,
   onPictureReady,
 }: {
@@ -115,6 +126,10 @@ export function PlanPrint({
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
   units: Units;
+  /** What the picture prints when a mark is off the sheet (SCRUM-1098), kept by the print hook so
+   * the choice survives a second print. */
+  choice: PrintChoice;
+  onChoice: (choice: PrintChoice) => void;
   conditionsNote?: string | null;
   /**
    * Called when the picture can be printed: its load, its error, or a fallback that assumes a
@@ -124,12 +139,16 @@ export function PlanPrint({
   onPictureReady?: () => void;
 }) {
   const start = instantOf(plan, 0);
-  const changes = sailChanges(readings);
+  const changes = planSailChanges(plan, readings);
   const licence = chartPrintable(chart);
   // The image and its overlays are the chart on screen; a chart licensed for display only is not
   // captured at all, and the reason takes its place.
   const drawn = licence.printable ? picture : null;
   const rows = markRows(course);
+  // What the picture prints when a mark is off the sheet (SCRUM-1098). This view is the default,
+  // so a print that was fine stays the same one page.
+  const sheets = drawn === null ? [] : sheetPages(drawn.marks, choice);
+  const off = drawn === null ? 0 : marksOffSheet(drawn.marks);
 
   // A load event that never arrives must not hold the dialog for ever: after a moment and a half,
   // the copy prints with whatever it has, which is the state the page printed in before.
@@ -167,62 +186,135 @@ export function PlanPrint({
             {licence.reason ??
               "The chart could not be captured. Show the course on the chart and print again."}
           </p>
-        ) : (
-          <figure className="m-0">
-            <div className="relative w-full" data-testid="print-picture">
-              <img
-                className="block h-auto w-full"
-                src={drawn.image}
-                onLoad={onPictureReady}
-                onError={onPictureReady}
-                alt={`The planned track on the chart, from ${course[0]?.name ?? "the start"} to ${
-                  course[course.length - 1]?.name ?? "the finish"
-                }`}
-              />
-              {drawn.glyphs.map((glyph, index) => (
-                <span
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
-                  key={`glyph-${index}`}
-                  style={{ left: `${glyph.x * 100}%`, top: `${glyph.y * 100}%` }}
-                >
-                  {/* Every glyph is sampled at a mark, so the glyph is lifted off the mark's own
-                      spot: its current chevrons and wind barb used to sit on the symbol and read as
-                      part of it (SCRUM-909). */}
+        ) : null}
+
+        {/* A mark the camera left out of the picture is named with its count, and the crew picks
+            what the sheet shows (SCRUM-1098). The choice is not printed: it is a control. */}
+        {off > 0 ? (
+          <div
+            className="mb-2 border border-black px-2 py-1 print:hidden"
+            data-testid="print-off-sheet"
+          >
+            <p className="m-0 text-[0.7rem]" role="alert">
+              {offSheetSentence(off, drawn?.marks.length ?? 0)}
+            </p>
+            <fieldset className="m-0 mt-1 flex flex-wrap items-center gap-x-3 border-0 p-0 text-[0.7rem]">
+              <legend className="sr-only">What the picture prints</legend>
+              {PRINT_CHOICES.map((option) => (
+                <label className="flex items-center gap-1" key={option.id}>
+                  <input
+                    type="radio"
+                    name="print-view"
+                    value={option.id}
+                    checked={choice === option.id}
+                    data-testid={`print-choice-${option.id}`}
+                    onChange={() => onChoice(option.id)}
+                  />{" "}
+                  {option.label}
+                </label>
+              ))}
+            </fieldset>
+          </div>
+        ) : null}
+
+        {sheets.map((sheet, page) => {
+          if (drawn === null) {
+            return null;
+          }
+          // The sheet's piece of the picture, laid on the page: the image slides and grows so that
+          // piece fills it, and a place on the sheet is its place on that piece.
+          const beside = (-sheet.region.left / sheet.region.width) * 100;
+          const above = (-sheet.region.top / sheet.region.height) * 100;
+          const across = (x: number) => ((x - sheet.region.left) / sheet.region.width) * 100;
+          const down = (y: number) => ((y - sheet.region.top) / sheet.region.height) * 100;
+          const shown = (point: { x: number; y: number }) =>
+            point.x >= sheet.region.left &&
+            point.x <= sheet.region.left + sheet.region.width &&
+            point.y >= sheet.region.top &&
+            point.y <= sheet.region.top + sheet.region.height;
+          const frames = sheet.marks.map((mark) => drawn.marks[mark].frame);
+          return (
+            <figure
+              className={page < sheets.length - 1 ? "m-0 break-after-page" : "m-0"}
+              key={`sheet-${page}`}
+            >
+              <div
+                className="relative w-full overflow-hidden"
+                data-testid="print-picture"
+                data-part={sheet.part ?? undefined}
+                style={{
+                  aspectRatio: `${sheet.region.width * drawn.width} / ${
+                    sheet.region.height * drawn.height
+                  }`,
+                }}
+              >
+                <img
+                  className="absolute block max-w-none"
+                  style={{
+                    width: `${100 / sheet.region.width}%`,
+                    left: `${beside}%`,
+                    top: `${above}%`,
+                  }}
+                  src={drawn.image}
+                  onLoad={onPictureReady}
+                  onError={onPictureReady}
+                  alt={`The planned track on the chart, from ${course[0]?.name ?? "the start"} to ${
+                    course[course.length - 1]?.name ?? "the finish"
+                  }`}
+                />
+                {drawn.glyphs.filter(shown).map((glyph, index) => (
                   <span
-                    className="relative top-[-0.8rem] left-[0.8rem] block [&>svg]:h-6 [&>svg]:w-6"
-                    // The glyph is the chart's own SVG: the same drawing wherever it appears.
-                    dangerouslySetInnerHTML={{ __html: glyph.svg }}
-                  />
-                </span>
-              ))}
-              {drawn.sails.map((sail, index) => (
-                <span
-                  className="absolute -translate-x-1/2 -translate-y-[160%]"
-                  key={`sail-${index}`}
-                  style={{ left: `${sail.x * 100}%`, top: `${sail.y * 100}%` }}
-                >
-                  <span className="whitespace-nowrap border border-black bg-white px-[0.15rem] text-[0.45rem]">
-                    ▾ {sail.sail}
+                    className="absolute -translate-x-1/2 -translate-y-1/2"
+                    key={`glyph-${index}`}
+                    style={{ left: `${across(glyph.x)}%`, top: `${down(glyph.y)}%` }}
+                  >
+                    {/* Every glyph is sampled at a mark, so the glyph is lifted off the mark's own
+                        spot: its current chevrons and wind barb used to sit on the symbol and read
+                        as part of it (SCRUM-909). */}
+                    <span
+                      className="relative top-[-0.8rem] left-[0.8rem] block [&>svg]:h-6 [&>svg]:w-6"
+                      // The glyph is the chart's own SVG: the same drawing wherever it appears.
+                      dangerouslySetInnerHTML={{ __html: glyph.svg }}
+                    />
                   </span>
-                </span>
-              ))}
-              {drawn.marks.map((mark) => (
-                <span
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
-                  key={mark.frame}
-                  style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%` }}
-                  title={`${mark.frame} ${mark.name}`}
-                >
-                  <MarkSymbol frame={mark.frame} shape={mark.shape} side={mark.side} />
-                </span>
-              ))}
-            </div>
-            <figcaption className="mt-1 text-[0.6rem]">
-              {chartCredits(chart, overlays)}. The wind and current glyphs are the plan's own sampled
-              readings.
-            </figcaption>
-          </figure>
-        )}
+                ))}
+                {drawn.sails.filter(shown).map((sail, index) => (
+                  <span
+                    className="absolute -translate-x-1/2 -translate-y-[160%]"
+                    key={`sail-${index}`}
+                    style={{ left: `${across(sail.x)}%`, top: `${down(sail.y)}%` }}
+                  >
+                    <span className="whitespace-nowrap border border-black bg-white px-[0.15rem] text-[0.45rem]">
+                      ▾ {sail.sail}
+                    </span>
+                  </span>
+                ))}
+                {sheet.marks.map((mark) => (
+                  <span
+                    className="absolute -translate-x-1/2 -translate-y-1/2"
+                    key={drawn.marks[mark].frame}
+                    style={{
+                      left: `${across(drawn.marks[mark].x)}%`,
+                      top: `${down(drawn.marks[mark].y)}%`,
+                    }}
+                    title={`${drawn.marks[mark].frame} ${drawn.marks[mark].name}`}
+                  >
+                    <MarkSymbol
+                      frame={drawn.marks[mark].frame}
+                      shape={drawn.marks[mark].shape}
+                      side={drawn.marks[mark].side}
+                    />
+                  </span>
+                ))}
+              </div>
+              <figcaption className="mt-1 text-[0.6rem]">
+                {chartCredits(chart, overlays)}.{" "}
+                {sheet.part === null ? null : `${sheet.part}: ${frames.join(", ")}. `}
+                The wind and current glyphs are the plan's own sampled readings.
+              </figcaption>
+            </figure>
+          );
+        })}
 
         <h3 className="mt-2 mb-1 text-[0.85rem]">Sail changes</h3>
         {changes.length === 0 ? (

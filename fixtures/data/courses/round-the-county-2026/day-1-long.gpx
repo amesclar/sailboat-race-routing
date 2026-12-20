@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Round the County 2026, day 1, long course</name>
+    <desc>Saturday race, full course, as the SI excerpt states it: start off Lydia Shoal, leave Blakely Island, James Island, Kellett Ledge buoy, Kellett Ledge, Davidson Rock, Colville Island and Lopez Island to starboard, log the time on the Iceberg Point line, then leave Long Island and San Juan Island to starboard and finish off Mosquito Pass. Scored distance 31.4 nm. Positions are reference and charted points this repository already held; the SI prints a coordinate for the short-course line only, and no race-day buoy or committee-boat position is known (SCRUM-1078).</desc>
+  </metadata>
+  <rte>
+    <name>Round the County 2026, day 1, long course</name>
+    <rtept lat="48.6012" lon="-122.7791">
+      <name>Start - Lydia Shoal</name>
+      <cmt>Start: the line lies between the Lydia Shoal buoy and the race committee boat.</cmt>
+    </rtept>
+    <rtept lat="48.5603" lon="-122.8024">
+      <name>Blakely Island</name>
+      <cmt>Keep to starboard, along Rosario Strait.</cmt>
+    </rtept>
+    <rtept lat="48.5126" lon="-122.7752">
+      <name>James Island</name>
+      <cmt>Keep to starboard, off Decatur and Blakely waters.</cmt>
+    </rtept>
+    <rtept lat="48.4504" lon="-122.7919">
+      <name>Kellett Ledge buoy</name>
+      <cmt>Keep to starboard: the floating mark near Kellett Ledge.</cmt>
+    </rtept>
+    <rtept lat="48.4507" lon="-122.7863">
+      <name>Kellett Ledge</name>
+      <cmt>Keep to starboard: the rocky ledge and bar.</cmt>
+    </rtept>
+    <rtept lat="48.4132" lon="-122.8121">
+      <name>Davidson Rock</name>
+      <cmt>Keep to starboard, south of the island chain.</cmt>
+    </rtept>
+    <rtept lat="48.4151" lon="-122.8218">
+      <name>Colville Island</name>
+      <cmt>Keep to starboard, near Davidson Rock.</cmt>
+    </rtept>
+    <rtept lat="48.4789" lon="-122.8919">
+      <name>Lopez Island</name>
+      <cmt>Keep to starboard, down toward Iceberg Point.</cmt>
+    </rtept>
+    <rtept lat="48.4221" lon="-122.8943">
+      <name>Iceberg Point</name>
+      <cmt>Short-course line: true south from Iceberg Point along 122 53.656 W. Log the time to the second when the longitude becomes greater than 122 53.656 W. This is a time to log, not a side to round.</cmt>
+    </rtept>
+    <rtept lat="48.4413" lon="-122.9227">
+      <name>Long Island</name>
+      <cmt>Keep to starboard, on the second rounding sequence.</cmt>
+    </rtept>
+    <rtept lat="48.5333" lon="-123.0833">
+      <name>San Juan Island</name>
+      <cmt>Keep to starboard. Roche Harbor and Hanbury Point lie near 48 35 N, 123 10 W.</cmt>
+    </rtept>
+    <rtept lat="48.5783" lon="-123.1730">
+      <name>Finish - Mosquito Pass</name>
+      <cmt>Finish: off the south end of Mosquito Pass, between the race committee boat and a temporary orange pyramid buoy. The buoy stands on one side of the committee boat; the SI names no rounding side for it.</cmt>
+    </rtept>
+  </rte>
+</gpx>

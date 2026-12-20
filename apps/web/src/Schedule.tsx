@@ -58,6 +58,11 @@ export function Schedule({
   atSeconds?: number | null;
 }) {
   const course = courseWarnings(plan);
+  // A gap is a hole the crew must move a mark to close, and the legs after it are a guess
+  // (SCRUM-1105). The sentence is the server's, so the page and the print cannot word it twice.
+  const gaps = plan.gaps ?? [];
+  const gapSentence =
+    plan.warnings.find((warning) => warning.startsWith("These legs are estimated.")) ?? null;
   // A leg's span is its arrival minus the plan's start, which is the first leg's start.
   const startMs = plan.legs.length === 0 ? null : Date.parse(plan.legs[0].started_at);
   const atISO =
@@ -85,6 +90,20 @@ export function Schedule({
         <p className="m-0 text-[0.8rem] text-muted" data-testid="conditions-line">
           Wind and current: {conditionsNote ? `${conditionsNote}.` : "entered by hand for this plan."}
         </p>
+        {gaps.length === 0 ? null : (
+          <p
+            className="m-0 mt-1 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-[0.8rem] text-warn-ink"
+            role="status"
+            data-testid="plan-gap"
+          >
+            {gaps.map((gap) => (
+              <span key={gap.index} className="block">
+                Leg {gap.index} ({gap.from_waypoint} → {gap.to_waypoint}) is a gap: {gap.reason}.
+              </span>
+            ))}
+            {gapSentence === null ? null : <span className="block">{gapSentence}</span>}
+          </p>
+        )}
         {atISO === null || currentLeg === null ? null : (
           <p className="m-0 text-[0.8rem] text-muted tabular-nums" data-testid="schedule-cursor">
             Reading at {clock(atISO)} — leg {currentLeg.index} of {plan.legs.length}:{" "}
@@ -93,8 +112,10 @@ export function Schedule({
         )}
       </div>
 
+      {/* A course warning is a sentence, not an item in a box (SCRUM-1096): no tinted panel and
+          no marker, which read as red squares rather than as words. */}
       {course.length > 0 ? (
-        <ul className="m-0 list-disc rounded-lg bg-warn-bg py-2 pr-3 pl-6 text-[0.8rem] break-words whitespace-normal text-warn-ink" aria-label="Course warnings">
+        <ul className="m-0 flex list-none flex-col gap-[0.2rem] p-0 text-[0.8rem] break-words whitespace-normal text-ink" aria-label="Course warnings">
           {course.map((warning) => (
             <li key={warning} role="note">
               {warning}
@@ -142,6 +163,16 @@ export function Schedule({
                   <span className="block text-xs text-muted">
                     {leg.from_mark} → {leg.to_mark}
                   </span>
+                  {leg.state === "gap" ? (
+                    <span className="block text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
+                      Gap
+                    </span>
+                  ) : null}
+                  {leg.state === "provisional" ? (
+                    <span className="block text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
+                      Estimated
+                    </span>
+                  ) : null}
                 </th>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.sail}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{distanceValue(leg.distance_nm, units.distance).toFixed(2)}</td>

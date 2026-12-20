@@ -20,14 +20,33 @@ from pypdf import PdfReader
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app.config import Settings
+from app.evaluate import Conditions
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
-from app.models import SAIL_DEFAULTS
-from app.planning import plan_window, sampled_conditions
+from app.models import SAIL_DEFAULTS, BoatProfile, BoatType
+from app.planning import (
+    ProbeReadings,
+    _probe_readings,
+    plan_field,
+    plan_window,
+    sampled_conditions,
+)
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
-from app.schemas import PlanIn
-from app.weather import ConditionsError, ConditionsService, Mode, RecordedSource
+from app.routing import HeldField, PlaceField, ProbeField, SeriesField, WindProbe
+from app.schemas import ConditionsIn, PlanIn
+from app.weather import (
+    ConditionsError,
+    ConditionsService,
+    CurrentSample,
+    Mode,
+    PlaceCurrent,
+    Provenance,
+    RecordedSource,
+    Wind,
+    WindSample,
+    conditions_series,
+)
 from tests.support import upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
@@ -121,12 +140,14 @@ def _course(client: TestClient, leg_id: int, kind: str = "verified") -> dict[str
         json={
             "kind": kind,
             "source_quote": "Leave Peapod Rocks to starboard",
+            # Water, not the island the first draft named: the plan now reads the land grid, and
+            # a course drawn over San Juan Island is a gap (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {
                     "name": "Peapod Rocks",
-                    "latitude": 48.6,
-                    "longitude": -122.8,
+                    "latitude": 48.35,
+                    "longitude": -123.0,
                     "rounding": "starboard",
                     "position": 1,
                 },
@@ -395,6 +416,9 @@ def test_a_run_pins_the_values_it_was_planned_from(client: TestClient) -> None:
 
 def test_a_run_refuses_a_polar_set_from_another_boat(client: TestClient) -> None:
     mine = _boat(client, "Margaret II")
+    # Its own hull holds a table (SCRUM-1092): without one the refusal names the type instead of
+    # the mismatch this test is about.
+    _polars(client, mine["id"])
     other = _boat(client, "Neighbour", hull="Olson 30")
     polars = _polars(client, other["id"])
     event = _event(client)
@@ -1083,8 +1107,9 @@ def test_a_flagged_leg_is_visible_in_both_files(client: TestClient) -> None:
             "kind": "verified",
             "source_quote": "Leave the bank to port",
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
-                {"name": "East mark", "latitude": 48.5, "longitude": -122.6, "position": 1},
+                # Water, not the island the first draft named (SCRUM-1107).
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "East mark", "latitude": 48.3, "longitude": -123.01, "position": 1},
             ],
         },
     ).json()
@@ -1314,9 +1339,10 @@ def test_the_printed_plan_shows_a_flagged_leg(client: TestClient) -> None:
         f"/v1/legs/{leg['id']}/courses",
         json={
             "kind": "verified",
+            # Water, not the island the first draft named (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
-                {"name": "East mark", "latitude": 48.5, "longitude": -122.6, "position": 1},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "East mark", "latitude": 48.3, "longitude": -123.01, "position": 1},
             ],
         },
     ).json()
@@ -1356,8 +1382,10 @@ def test_the_gpx_refuses_a_course_past_the_documented_limit(client: TestClient) 
     marks = [
         {
             "name": f"Mark {index}",
-            "latitude": 48.5 + index * 0.01,
-            "longitude": -122.9,
+            # A short step along the water corridor, so the walk reads water under every leg
+            # and the test is about the plotter's limit, not about land (SCRUM-1107).
+            "latitude": 48.3 + index * 0.0002,
+            "longitude": -123.05 + index * 0.0002,
             "position": index,
         }
         for index in range(MAX_GPX_WAYPOINTS + 1)
@@ -1468,14 +1496,43 @@ def test_a_plan_carries_the_provenance_of_fetched_conditions_to_its_sheet(
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert any(warning.startswith("conditions: NOAA HRRR") for warning in plan["warnings"])
+    # No run time was posted, so the plan says the model gives none (SCRUM-1106).
+    assert any("The model gives no data date." in warning for warning in plan["warnings"])
 
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
     assert "Source of the conditions: NOAA HRRR" in text
     assert "archived" in text
     assert "model resolution 3 km" in text
     assert "retrieved 2026-12-05T21:30:00Z" in text
+    assert "gives no data date" in text
     assert "entered by hand" not in text
     assert "Conditions: NOAA HRRR" in text
+
+
+def test_a_plan_names_the_models_data_date_when_the_source_gives_one(
+    weather_client: TestClient,
+) -> None:
+    """The data date is the model's run, carried from the posted source to the plan (SCRUM-1106)."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_source"] = {
+        "source": "NOAA HRRR (3 km) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+        "model_run_at": "2026-12-05T18:00:00Z",
+        "resolution_km": 3.0,
+    }
+
+    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
+    assert any("data date is 2026-12-05T18:00:00Z" in warning for warning in plan["warnings"])
+    assert not any("gives no data date" in warning for warning in plan["warnings"])
+
+    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
+    assert "data date 2026-12-05T18:00:00Z" in text
+    assert "gives no data date" not in text
 
 
 def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(
@@ -1610,10 +1667,11 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
         f"/v1/legs/{leg['id']}/courses",
         json={
             "kind": "verified",
+            # Water, not the island the first draft named (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
-                {"name": "Peapod Rocks", "latitude": 48.6, "longitude": -122.8, "position": 1},
-                {"name": "Finish", "latitude": 48.55, "longitude": -122.7, "position": 2},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "Peapod Rocks", "latitude": 48.35, "longitude": -123.0, "position": 1},
+                {"name": "Finish", "latitude": 48.33, "longitude": -122.97, "position": 2},
             ],
         },
     ).json()
@@ -1625,13 +1683,15 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
         "resolution_km": 3.0,
     }
     body["conditions_series"] = {
+        # An hour apart, so a half-hour leg still lands past the first sample: the point is that
+        # each leg reads its own moment (SCRUM-1103, SCRUM-1107).
         "wind": [
             {"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 8.0},
-            {"at": "2026-11-07T22:00:00Z", "from_deg": 90.0, "knots": 20.0},
+            {"at": "2026-11-07T17:00:00Z", "from_deg": 90.0, "knots": 20.0},
         ],
         "current": [
             {"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.2},
-            {"at": "2026-11-07T22:00:00Z", "set_deg": 90.0, "drift_knots": 0.8},
+            {"at": "2026-11-07T17:00:00Z", "set_deg": 90.0, "drift_knots": 0.8},
         ],
     }
 
@@ -1647,7 +1707,7 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
     assert any("Each leg is sampled from the series" in warning for warning in plan["warnings"])
 
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
-    assert "sampled from that series at each leg's start time" in text
+    assert "read from that series at the boat's own place and time" in text
 
 
 def test_a_plan_series_without_a_timezone_is_refused(weather_client: TestClient) -> None:
@@ -1742,6 +1802,104 @@ def test_a_plan_without_conditions_and_without_a_source_is_refused() -> None:
     """An API with no weather source says so, rather than inventing a wind."""
     with pytest.raises(ConditionsError, match="no weather source"):
         sampled_conditions(PlanIn(**_plan_body(1, 1, 1)), [("A", 48.5, -122.9)], None)
+
+
+def test_the_sampled_plan_reads_the_wind_at_its_probes() -> None:
+    """SCRUM-1082: a plan that fetches its own conditions reads the wind around each leg."""
+    service = ConditionsService(RecordedSource(FIXTURES))
+    marks = [("A", 48.5, -122.9), ("B", 48.55, -122.9)]
+
+    series, _, _, places, readings = sampled_conditions(
+        PlanIn(**_plan_body(1, 1, 1)), marks, service
+    )
+
+    assert places is not None
+    assert readings.missing == 0
+    # Five places a leg, and a one-leg course: the first is the mark the report already answered.
+    assert len(readings.probes) == 5
+    assert (readings.probes[0].latitude, readings.probes[0].longitude) == (48.5, -122.9)
+    assert readings.probes[0].samples == series.wind
+
+
+class _Headland(RecordedSource):
+    """The recording, with no wind anywhere east of the fixture's water."""
+
+    def wind(
+        self, model: str, latitude: float, longitude: float, start: date, end: date, mode: Mode
+    ) -> object:
+        if longitude > -121.99:
+            raise ConditionsError("no wind over the headland")
+        return super().wind(model, latitude, longitude, start, end, mode)
+
+
+def test_a_probe_that_cannot_answer_is_counted_and_left_out() -> None:
+    """One land cell must not refuse the course: the probe is dropped, and the count is kept."""
+    at_start = (WindSample(at=datetime(2026, 11, 7, 16, tzinfo=UTC), from_deg=0.0, knots=10.0),)
+    marks = [("A", 48.0, -122.0), ("B", 48.0, -121.95)]
+    service = ConditionsService(
+        _Headland(FIXTURES), clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC)
+    )
+
+    readings = _probe_readings(
+        service,
+        marks,
+        at_start,
+        datetime(2026, 11, 7, 16, tzinfo=UTC),
+        datetime(2026, 11, 7, 19, tzinfo=UTC),
+        None,
+    )
+
+    # The gun's own series answers its probe, so a one-probe field is still a real reading.
+    assert readings.probes[0].samples is at_start
+    assert len(readings.probes) == 1
+    assert readings.missing == 4
+
+
+def _probe_wind(from_deg: float, knots: float) -> Wind:
+    """One probe's answer, with the provenance a real fetch would carry."""
+    return Wind(
+        provenance=Provenance(
+            source="NOAA HRRR",
+            mode="forecast",
+            detail="a test probe",
+            resolution_km=3.0,
+            retrieved_at=datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+        samples=(
+            WindSample(at=datetime(2026, 11, 7, 16, tzinfo=UTC), from_deg=from_deg, knots=knots),
+        ),
+    )
+
+
+def test_a_plan_reads_the_probes_it_fetched_and_holds_what_was_posted() -> None:
+    """The four fields a plan can hand the router, and which one each set of inputs gets."""
+    at = datetime(2026, 11, 7, 16, tzinfo=UTC)
+    series = conditions_series(
+        [WindSample(at=at, from_deg=90.0, knots=8.0)],
+        [CurrentSample(at=at, set_deg=0.0, drift_knots=0.5)],
+    )
+    held = ConditionsIn(
+        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
+    empty = PlaceCurrent(places=(), radius_nm=20.0)
+    readings = ProbeReadings(
+        probes=(
+            WindProbe(latitude=48.5, longitude=-122.9, samples=_probe_wind(90.0, 8.0).samples),
+        ),
+        missing=2,
+    )
+
+    pressed = Conditions(
+        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
+    assert isinstance(plan_field(pressed, None, None, held), HeldField)
+    assert isinstance(plan_field(series, empty, None, held), PlaceField)
+    assert isinstance(plan_field(series, None, None, held), SeriesField)
+
+    probes = plan_field(series, empty, readings, held)
+    assert isinstance(probes, ProbeField)
+    assert probes.missing == 2
+    assert probes.held.wind_knots == 8.0
 
 
 class _SpentQuota(RecordedSource):
@@ -1891,3 +2049,29 @@ def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestCli
     rows = [boat for boat in client.get("/v1/boats").json() if boat["name"] == "Margaret II"]
     assert len(rows) == 2
     assert all(row["created_at"] for row in rows)
+
+
+def test_a_hull_with_no_polar_cannot_be_planned_and_the_refusal_names_it(
+    client: TestClient,
+) -> None:
+    """A type with no table is refused by name, never planned on another hull (SCRUM-1092)."""
+    boat = _boat(client)
+    leg = _event(client)["legs"][0]
+    course = _course(client, leg["id"])
+    polars = _seeded(client, boat["id"])
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        session.add(BoatType(name="Cape Dory 25", source="a hull nobody uploaded a table for"))
+        session.add(BoatProfile.create("Cape Dory 25", boat_type="Cape Dory 25"))
+        session.commit()
+    hull_less = next(row for row in client.get("/v1/boats").json() if row["type"] == "Cape Dory 25")
+
+    refused = client.post(
+        f"/v1/legs/{leg['id']}/plans",
+        json=_plan_body(course["id"], hull_less["id"], polars["id"]),
+    )
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "The type Cape Dory 25 has no polar, so Cape Dory 25 cannot be planned: load a table for "
+        "the type in Boat and polar, or choose a boat of a type that has one."
+    )

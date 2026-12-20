@@ -49,6 +49,7 @@ export function PolarView({
   insideCard = false,
   chosenBoatId,
   hull,
+  onPolarImported,
 }: {
   units: Units;
   /**
@@ -63,6 +64,11 @@ export function PolarView({
   chosenBoatId?: number | null;
   /** The chosen boat's hull, which titles the chart (SCRUM-1015). */
   hull?: string | null;
+  /**
+   * Told the id of the table just imported (SCRUM-1211): the boat card and the page's readiness
+   * read the boat and its polars from their own state, so they must load them again.
+   */
+  onPolarImported?: (setId: number) => void | Promise<void>;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -166,8 +172,10 @@ export function PolarView({
         await loadSets(boatId, set.id);
         setFormOpen(false);
       }
+      // The card and the page's readiness follow the import without a reload (SCRUM-1211).
+      await onPolarImported?.(set.id);
     },
-    [boatId, loadSets],
+    [boatId, loadSets, onPolarImported],
   );
 
   const polar = sets.find((candidate) => candidate.id === setId) ?? null;
@@ -356,6 +364,45 @@ export function PolarView({
               <p className="m-0 text-sm font-bold" data-testid="polar-chart-title">
                 {hull ?? polar.name} · {polar.name}
               </p>
+              {/* The speed form and its reading sit with the curve they change, at the top of the
+                  graph and only while it is open (SCRUM-1236). */}
+              <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
+                <label className={LABEL}>
+                  TWA, °
+                  <input
+                    type="number"
+                    className={INPUT}
+                    min={0}
+                    max={180}
+                    value={twa}
+                    onChange={(event) => setTwa(event.target.value)}
+                  />
+                </label>
+                <label className={LABEL}>
+                  TWS, kn
+                  <input
+                    type="number"
+                    className={INPUT}
+                    min={1}
+                    step="0.5"
+                    value={tws}
+                    onChange={(event) => setTws(event.target.value)}
+                  />
+                </label>
+                <button type="submit" className={ACCENT_BUTTON} disabled={busy}>
+                  Predict speed
+                </button>
+              </form>
+              {reading ? (
+                <p className="m-0 tabular-nums" data-testid="polar-speed">
+                  {formatSpeed(reading.speed_knots, units.speed)} at {reading.twa_deg}° /{" "}
+                  {formatSpeedCompact(reading.tws_knots, units.speed)} —{" "}
+                  <span data-testid="polar-speed-confidence">
+                    {CONFIDENCE_NOTE[reading.confidence]}
+                  </span>
+                  {reading.outside_range ? " — outside the table's range" : ""}
+                </p>
+              ) : null}
               <PolarChart
                 points={polar.points}
                 units={units}
@@ -371,45 +418,6 @@ export function PolarView({
           <p className="m-0 text-sm text-muted" data-testid="polar-disclaimer">
             {POLAR_DISCLAIMER}
           </p>
-
-          <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
-            <label className={LABEL}>
-              TWA, °
-              <input
-                type="number"
-                className={INPUT}
-                min={0}
-                max={180}
-                value={twa}
-                onChange={(event) => setTwa(event.target.value)}
-              />
-            </label>
-            <label className={LABEL}>
-              TWS, kn
-              <input
-                type="number"
-                className={INPUT}
-                min={1}
-                step="0.5"
-                value={tws}
-                onChange={(event) => setTws(event.target.value)}
-              />
-            </label>
-            <button type="submit" className={ACCENT_BUTTON} disabled={busy}>
-              Predict speed
-            </button>
-          </form>
-
-          {reading ? (
-            <p className="m-0 tabular-nums" data-testid="polar-speed">
-              {formatSpeed(reading.speed_knots, units.speed)} at {reading.twa_deg}° /{" "}
-              {formatSpeedCompact(reading.tws_knots, units.speed)} —{" "}
-              <span data-testid="polar-speed-confidence">
-                {CONFIDENCE_NOTE[reading.confidence]}
-              </span>
-              {reading.outside_range ? " — outside the table's range" : ""}
-            </p>
-          ) : null}
         </>
       ) : null}
     </section>

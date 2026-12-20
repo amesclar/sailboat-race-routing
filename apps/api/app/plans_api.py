@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.dependencies import SessionDep, leg_or_404, saved_plan_or_404
 from app.evaluate import (
+    GAP_SENTENCE,
     Plan,
 )
 from app.exports import csv_document, gpx_document, polar_line
@@ -36,6 +37,26 @@ from app.stored import (
 )
 
 router = APIRouter()
+
+
+def refuse_a_gap(plan: Plan) -> None:
+    """Refuse an export while a gap is open, naming it (SCRUM-1105).
+
+    No file is written, so no file can be mistaken for a sailable track: a chartplotter cannot
+    sail a hole. The plan page and the printed plan still show the gap, because they are for
+    reading, not for sailing.
+    """
+    if not plan.gaps:
+        return
+    first = plan.gaps[0]
+    more = len(plan.gaps) - 1
+    also = f", and {more} more" if more else ""
+    raise HTTPException(
+        status.HTTP_409_CONFLICT,
+        f"the plan has a gap on leg {first.index} "
+        f"({first.from_waypoint} -> {first.to_waypoint}): {first.reason}{also}. "
+        f"No file is written. {GAP_SENTENCE}",
+    )
 
 
 @router.post("/legs/{leg_id}/plans", response_model=PlanOut)
@@ -154,6 +175,7 @@ def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
     """The saved plan as GPX, rendered from the stored numbers (SCRUM-839)."""
     saved = saved_plan_or_404(session, saved_id)
     plan = plan_from_document(saved.plan)
+    refuse_a_gap(plan)
     try:
         document = gpx_document(
             plan,
@@ -177,6 +199,7 @@ def export_saved_plan_csv(saved_id: int, session: SessionDep) -> Response:
     """The saved plan as the cockpit's CSV, from the same stored schedule."""
     saved = saved_plan_or_404(session, saved_id)
     source = sheet_source(saved.inputs, generated_at=saved.created_at)
+    refuse_a_gap(plan_from_document(saved.plan))
     return Response(
         content=csv_document(
             plan_from_document(saved.plan),
@@ -192,6 +215,7 @@ def export_saved_plan_csv(saved_id: int, session: SessionDep) -> Response:
 def export_saved_plan_pdf(saved_id: int, session: SessionDep) -> Response:
     """The saved plan as a printable sheet, carrying the provenance it was saved with."""
     saved = saved_plan_or_404(session, saved_id)
+    refuse_a_gap(plan_from_document(saved.plan))
     return Response(
         content=pdf_document(
             plan_from_document(saved.plan),
@@ -215,6 +239,7 @@ def export_plan_gpx(
     planning = plan_for(
         session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
     )
+    refuse_a_gap(planning.plan)
     try:
         document = gpx_document(
             planning.plan,
@@ -249,6 +274,7 @@ def export_plan_pdf(
     planning = plan_for(
         session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
     )
+    refuse_a_gap(planning.plan)
     source = PlanSource(
         boat_name=planning.boat.name,
         boat_dimensions=dimensions(planning.boat),
@@ -272,6 +298,9 @@ def export_plan_pdf(
         conditions_retrieved_at=(
             planning.source.retrieved_at if planning.source is not None else None
         ),
+        conditions_model_run_at=(
+            planning.source.model_run_at if planning.source is not None else None
+        ),
         conditions_resolution_km=(
             planning.source.resolution_km if planning.source is not None else None
         ),
@@ -292,6 +321,7 @@ def export_plan_csv(
     planning = plan_for(
         session, leg_id, payload, request.app.state.limiter, request.app.state.conditions
     )
+    refuse_a_gap(planning.plan)
     return Response(
         content=csv_document(
             planning.plan,

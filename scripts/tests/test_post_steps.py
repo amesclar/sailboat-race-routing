@@ -1,8 +1,8 @@
 """The helper that puts a section on the round ticket (SCRUM-1052).
 
 The comment is the tester's worksheet, so the tests hold the places it must keep: the marker line a
-second run finds, one node per step, the start block unmarked, and code blocks that stay code. No test
-reaches Jira: the request is one function, and each case passes its own.
+second run finds, one node per step, the start block on its own comment and unmarked, and code blocks
+that stay code. No test reaches Jira: the request is one function, and each case passes its own.
 """
 
 from __future__ import annotations
@@ -63,6 +63,14 @@ def kinds(node: dict) -> list[str]:
     return found
 
 
+def text_nodes(node: dict) -> list[dict]:
+    """Return every text node under this one, in order, with its marks."""
+    found = [node] if node.get("type") == "text" else []
+    for child in node.get("content", []) or []:
+        found.extend(text_nodes(child))
+    return found
+
+
 class TheKeys(unittest.TestCase):
     def test_two_keys_in_any_case_are_upper_case(self) -> None:
         self.assertEqual(post_steps.keys(["scrum-1050", "Scrum-892"]), ("SCRUM-1050", "SCRUM-892"))
@@ -78,6 +86,36 @@ class TheKeys(unittest.TestCase):
         self.assertIn("'892' is not a ticket key", str(caught.exception))
 
 
+class TheStartBlock(unittest.TestCase):
+    """The block that is setup, not a criterion, and goes on the round once (SCRUM-1070)."""
+
+    def setUp(self) -> None:
+        self.page = temp_page(PAGE)
+        self.addCleanup(self.page.unlink)
+
+    def test_one_key_names_the_round_and_no_section(self) -> None:
+        self.assertEqual(post_steps.setup_key(["scrum-1050"]), "SCRUM-1050")
+
+    def test_a_second_key_is_refused(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.setup_key(["SCRUM-1050", "SCRUM-900"])
+        self.assertIn("usage:", str(caught.exception))
+
+    def test_a_word_that_is_not_a_key_is_refused(self) -> None:
+        with self.assertRaises(post_steps.Refused) as caught:
+            post_steps.setup_key(["1050"])
+        self.assertIn("'1050' is not a ticket key", str(caught.exception))
+
+    def test_it_opens_with_its_own_marker(self) -> None:
+        body = post_steps.setup_comment("SCRUM-1050", self.page)
+        self.assertEqual(text_of(body["content"][0]), "Start block — SCRUM-1050")
+
+    def test_it_carries_the_block_with_no_marker(self) -> None:
+        said = text_of(post_steps.setup_comment("SCRUM-1050", self.page))
+        self.assertIn("git switch develop", said)
+        self.assertNotIn("✅", said)
+
+
 class TheComment(unittest.TestCase):
     def setUp(self) -> None:
         self.page = temp_page(PAGE)
@@ -89,10 +127,10 @@ class TheComment(unittest.TestCase):
         self.assertEqual(first["type"], "heading")
         self.assertEqual(text_of(first), "Test plan — SCRUM-900")
 
-    def test_the_start_block_carries_no_marker(self) -> None:
-        start = next(node for node in self.body["content"] if "git switch develop" in text_of(node))
-        self.assertEqual(start["type"], "codeBlock")
-        self.assertNotIn("✅", text_of(start))
+    def test_the_steps_comment_carries_no_start_block(self) -> None:
+        # A round ticket holds the block once, not once per section (SCRUM-1070).
+        self.assertNotIn("git switch develop", text_of(self.body))
+        self.assertNotIn("Every test plan starts here", text_of(self.body))
 
     def test_every_criterion_carries_the_three_markers(self) -> None:
         said = text_of(self.body)
@@ -120,6 +158,53 @@ class TheComment(unittest.TestCase):
         with self.assertRaises(post_steps.Refused) as caught:
             post_steps.comment("SCRUM-9999", post_steps.PAGE)
         self.assertIn("no section matches", str(caught.exception))
+
+
+class TheText(unittest.TestCase):
+    def comment(self, body: str) -> dict:
+        page = temp_page("# Page\n\n## SCRUM-900 — the box\n\n" + body)
+        self.addCleanup(page.unlink)
+        return post_steps.comment("SCRUM-900", page)
+
+    def test_a_wrapped_paragraph_stays_one_paragraph(self) -> None:
+        body = self.comment("**Start:** one line that\nwraps onto the next.\n")
+        paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
+        self.assertEqual(len(paragraphs), 1)
+        self.assertEqual(text_of(paragraphs[0]), "Start: one line that wraps onto the next.")
+
+    def test_bold_across_a_wrap_and_code_inside_bold_keep_their_marks(self) -> None:
+        body = self.comment("1. **`+10 min` is\noff.**\n")
+        code = next(node for node in text_nodes(body) if node["text"] == "+10 min")
+        self.assertEqual({mark["type"] for mark in code["marks"]}, {"strong", "code"})
+        said = text_of(body)
+        self.assertIn("+10 min is off. ✅ / ❌ / ⚠️", said)
+        self.assertNotIn("**", said)
+        self.assertNotIn("`", said)
+
+    def test_italic_keeps_its_mark_without_the_asterisks(self) -> None:
+        body = self.comment("1. The report says *These findings describe the marks as they were checked*.\n")
+        italic = next(node for node in text_nodes(body) if node["text"].startswith("These findings"))
+        self.assertEqual([mark["type"] for mark in italic["marks"]], ["em"])
+        self.assertNotIn("*", text_of(body))
+
+    def test_an_absolute_link_keeps_its_label_and_href(self) -> None:
+        body = self.comment("1. See [the guide](https://example.com/guide).\n")
+        link = next(node for node in text_nodes(body) if node["text"] == "the guide")
+        self.assertEqual(link["marks"], [{"type": "link", "attrs": {"href": "https://example.com/guide"}}])
+        self.assertNotIn("](", text_of(body))
+
+    def test_a_relative_link_becomes_its_label_text(self) -> None:
+        body = self.comment("1. See [notes](notes.md).\n")
+        said = text_of(body)
+        self.assertIn("See notes.", said)
+        self.assertNotIn("notes.md", said)
+        self.assertFalse(any("marks" in node for node in text_nodes(body) if node["text"] == "notes"))
+
+    def test_the_real_route_check_start_stays_in_one_paragraph(self) -> None:
+        body = post_steps.comment("SCRUM-1004")
+        paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
+        start = next(node for node in paragraphs if text_of(node).startswith("Start:"))
+        self.assertIn("a leg that holds a race, and Route check at the chart's upper left.", text_of(start))
 
 
 class TheEarlierComment(unittest.TestCase):
@@ -207,6 +292,30 @@ class TheRun(unittest.TestCase):
         code, _, err = self.run_it(self.send({}), argv=["SCRUM-1050"])
         self.assertEqual(code, 2)
         self.assertIn("usage:", err)
+
+    def test_the_startup_flag_adds_the_block_to_the_round(self) -> None:
+        code, out, _ = self.run_it(self.send({"comments": []}), argv=["--startup", "SCRUM-1050"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-1050 start block added")
+        method, url, payload = self.calls[-1]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/rest/api/3/issue/SCRUM-1050/comment"))
+        self.assertEqual(text_of(payload["body"]["content"][0]), "Start block — SCRUM-1050")
+
+    def test_a_second_startup_run_updates_its_own_comment(self) -> None:
+        answer = {
+            "comments": [
+                {
+                    "id": "9",
+                    "body": {"content": [{"type": "heading", "content": [{"text": "Start block — SCRUM-1050"}]}]},
+                }
+            ]
+        }
+        code, out, _ = self.run_it(self.send(answer), argv=["--startup", "SCRUM-1050"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-1050 start block updated")
+        self.assertEqual(self.calls[1][0], "PUT")
+        self.assertTrue(self.calls[1][1].endswith("/comment/9"))
 
 
 class TheSite(unittest.TestCase):

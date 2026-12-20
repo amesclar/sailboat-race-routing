@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from pypdf import PdfReader
 
-from app.evaluate import Plan, PlannedLeg
+from app.evaluate import LegSailChange, Plan, PlannedLeg
 from app.pdf import PlanSource, format_margin, pdf_document
 
 START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
@@ -165,6 +165,26 @@ def test_a_sail_change_is_marked_where_it_happens() -> None:
     assert "Spinnaker light" in cockpit
 
 
+def test_a_change_inside_a_leg_is_named_under_the_cockpit_table() -> None:
+    """A mid-leg change has no waypoint, so the note names the leg's mark and the miles past it."""
+    leg = replace(
+        _leg(1),
+        sail_changes=(
+            LegSailChange(
+                sail="Main + Spinnaker light",
+                distance_nm=2.4,
+                from_seconds=1200.0,
+                latitude=48.52,
+                longitude=-122.87,
+            ),
+        ),
+    )
+    cockpit = _pages(pdf_document(_plan(leg, _leg(2)), MARKS, _source()))[0]
+
+    assert "WP01 +2.4 nm: Main + Spinnaker light" in cockpit
+    assert "sail changes on this leg" in cockpit
+
+
 def test_every_waypoint_label_in_the_plan_is_on_the_sheet() -> None:
     """The map, the GPX, the CSV and the paper use one numbering, so a label cannot go missing."""
     plan = _plan(_leg(1), _leg(2))
@@ -269,8 +289,8 @@ def test_a_plan_sampled_per_leg_says_so_instead_of_claiming_one_reading() -> Non
             ),
         )
     )
-    assert "sampled from that series at each leg's start time" in text
-    assert "sampled at each leg's start time" in text
+    assert "read from that series at the boat's own place and time" in text
+    assert "sampled at the boat's place and time" in text
     assert "one reading of that series at the start time" not in text
     # The vector is the gun reading, and the sheet says so instead of implying the whole plan.
     assert "Conditions at the start" in text
@@ -280,6 +300,39 @@ def test_a_plan_sampled_per_leg_says_so_instead_of_claiming_one_reading() -> Non
     # The sampled values travel with the leg, not only as TWS and TWA.
     assert "205°" in text
     assert "0.58 kn" in text
+
+
+def test_a_sheet_prints_the_models_data_date_or_says_there_is_none() -> None:
+    """The data date is the model's own run time, not when the plan asked (SCRUM-1106)."""
+    dated = _text(
+        pdf_document(
+            _plan(_leg(1), _leg(2)),
+            MARKS,
+            _source(
+                conditions_source="NOAA HRRR (3 km) via Open-Meteo",
+                conditions_mode="forecast",
+                conditions_retrieved_at=datetime(2026, 11, 6, 21, 30, tzinfo=UTC),
+                conditions_model_run_at=datetime(2026, 11, 6, 18, 0, tzinfo=UTC),
+            ),
+        )
+    )
+    assert "data date" in dated
+    assert "gives no data date" not in dated
+
+    undated = _text(
+        pdf_document(
+            _plan(_leg(1), _leg(2)),
+            MARKS,
+            _source(
+                conditions_source="NOAA HRRR (3 km) via Open-Meteo",
+                conditions_mode="forecast",
+                conditions_retrieved_at=datetime(2026, 11, 6, 21, 30, tzinfo=UTC),
+            ),
+        )
+    )
+    assert "gives no data date" in undated
+    # The retrieval time is not passed off as the model's own run.
+    assert "data date 2026-11-06T21:30:00Z" not in undated
 
 
 def test_a_hand_entered_plan_does_not_claim_a_start_reading() -> None:

@@ -10,7 +10,7 @@ import {
   type ChartOverlayId,
   chartBases,
 } from "./chartSources";
-import { FeedbackIcon, GearIcon } from "./FeedbackPanes";
+import { FeedbackIcon, GearIcon, ResultsIcon } from "./FeedbackPanes";
 import type { PlaceLookup } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLayer";
@@ -22,12 +22,61 @@ import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLa
 const MODEL_NOT_WIRED =
   "The bar's weather layer is the one switch for the chart; a plan's model is chosen on the Start card";
 
+/**
+ * The feedback button: a named way in (SCRUM-863). It carries wind-map's mark, not the word, so the
+ * bar keeps one row (SCRUM-948); the name and the title still say what it does. Pinned above Plan
+ * Setup while it is open (SCRUM-1242).
+ */
+export function FeedbackButton({
+  open,
+  onOpen,
+  buttonRef,
+}: {
+  open: boolean;
+  onOpen: () => void;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <button
+      type="button"
+      ref={buttonRef}
+      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+      aria-label="Feedback"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      title="Send feedback: the report carries this build"
+      data-testid="feedback-link"
+      onClick={onOpen}
+    >
+      <FeedbackIcon />
+    </button>
+  );
+}
+
+/** The settings gear: the header's last control, and pinned above Plan Setup while it is open. */
+export function SettingsButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+      aria-label="Settings"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-testid="open-settings"
+      onClick={onOpen}
+    >
+      <GearIcon />
+    </button>
+  );
+}
+
 export function TopBar({
   feedbackOpen,
   onFeedback,
   feedbackLinkRef,
   onPickPlace,
   placeName,
+  placeReset,
   onClearPlace,
   googleEnabled,
   chart,
@@ -49,6 +98,9 @@ export function TopBar({
   onPickPlace: (place: PlaceLookup) => void;
   /** The place the search picked, while the chart still marks it (SCRUM-1023), or null. */
   placeName: string | null;
+  /** Goes up when the clear control is pressed: the search field is remounted on it, so the words
+   * that found the place go with it (SCRUM-1095). */
+  placeReset: number;
   /** Removes that place's label and marker; the course and the plan are untouched. */
   onClearPlace: () => void;
   googleEnabled: boolean;
@@ -73,7 +125,7 @@ export function TopBar({
       </h1>
       {/* Any place, looked up by name as the crew types (SCRUM-954). A picked place is what the
           chart flies to; nothing is stored, and the bar keeps no library of its own. */}
-      <PlaceSearch onPick={onPickPlace} />
+      <PlaceSearch key={placeReset} onPick={onPickPlace} />
       {/* A found place leaves a label on the chart, and nothing used to clear it (SCRUM-1023).
           The control names the place it removes, so a crew reads what a press will do. */}
       {placeName === null ? null : (
@@ -175,50 +227,29 @@ export function TopBar({
           data-testid="open-planning"
           onClick={onOpenPlanning}
         >
-          Route planning
+          Plan Setup
         </button>
-        {/* The button names the state it opens or closes (SCRUM-873), so a crew that hid the
-            schedule can see the way back rather than guessing that the plan went with it. */}
+        {/* The glyph carries the name and `aria-expanded` says whether the results are forward
+            (SCRUM-1035): a crew that hid the schedule still sees the way back, and the bar keeps one
+            row of controls in one style. The plan, the schedule and the saved plans stay behind it. */}
         <button
           type="button"
-          className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
-          aria-label={drawerOpen ? "Hide panels" : "Show panels"}
-          title="The plan, the schedule and the saved plans stay"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+          aria-label="Plan Results"
+          title="Plan Results: the plan, the schedule and the saved plans"
           aria-expanded={drawerOpen}
           aria-controls="route-panels"
           data-testid="toggle-drawer"
           onClick={onToggleResults}
         >
-          {drawerOpen ? "Hide panels" : "Show panels"}
+          <ResultsIcon />
         </button>
-        {/* A named way in (SCRUM-863): the stamp beside the title opens the same pane, but a crew
-            reading the bar for a way to report something needs a control of its own. It carries
-            wind-map's mark, not the word, so the bar keeps one row (SCRUM-948); the name and the
-            title still say what it does. */}
-        <button
-          type="button"
-          ref={feedbackLinkRef}
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-          aria-label="Feedback"
-          aria-haspopup="dialog"
-          aria-expanded={feedbackOpen}
-          title="Send feedback: the report carries this build"
-          data-testid="feedback-link"
-          onClick={onFeedback}
-        >
-          <FeedbackIcon />
-        </button>
-        <button
-          type="button"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-          aria-label="Settings"
-          aria-haspopup="dialog"
-          aria-expanded={settingsOpen}
-          data-testid="open-settings"
-          onClick={onOpenSettings}
-        >
-          <GearIcon />
-        </button>
+        {/* While Plan Setup is open its backdrop covers the header, so the page pins the feedback
+            button and the gear above the modal instead (SCRUM-1231, SCRUM-1242). */}
+        {planningOpen ? null : (
+          <FeedbackButton open={feedbackOpen} onOpen={onFeedback} buttonRef={feedbackLinkRef} />
+        )}
+        {planningOpen ? null : <SettingsButton open={settingsOpen} onOpen={onOpenSettings} />}
       </div>
     </header>
   );

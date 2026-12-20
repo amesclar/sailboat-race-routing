@@ -42,7 +42,7 @@ export function SettingsDialog({
   const { length, speed, distance, depth } = settings.units;
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6" data-testid="settings-backdrop" onClick={onClose}>
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-scrim p-6" data-testid="settings-backdrop" onClick={onClose}>
       <section
         className="flex w-[min(28rem,100%)] flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
         role="dialog"

@@ -45,6 +45,13 @@ list of `warnings`:
   speed with a guessed direction. A plan blends the stations near **each mark** rather than at its
   first one (SCRUM-958), so Wasp Passage and Deception Pass are sampled from their own stations.
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
+
+**A routed plan reads the wind at several points** (SCRUM-1082). A plan that fetches its own
+conditions reads the wind at five places a leg — its start mark, 3 NM ahead, 3 NM at 30° either side
+and 6 NM dead ahead — one wind request each, with no current, tide or wave fetch behind them, so a
+one-leg course spends four extra calls and a six-leg course twenty-four. They are ordinary cache
+entries, held for the same 30 minutes as any other point, and a probe the source cannot answer is
+counted in the field's sentence rather than refusing the plan.
 - **waves** — the model's own answer, with a warning when the series is an all-zero land cell.
 
 **The current is the station's, not a model's** (SCRUM-959). NOAA's SSCOFS covers this water at
@@ -127,12 +134,26 @@ cell stay distinguishable. The recorded response is kept in
 ## How the plan uses them
 
 The run page shows all four series, but the plan walks only two. Wind and current travel with the
-plan body as `conditions_series`, and the evaluator samples both at each leg's start time, so a
-forecast that builds between marks changes the schedule at that leg instead of being averaged into
-one reading at the gun. A leg that starts outside the posted hours carries a warning saying the
-nearest hour is held rather than extrapolated. Each leg's sampled wind direction, current set and
-drift travel back in the plan JSON and print beside the leg on screen and on the sheet, so the
-numbers that moved that leg are visible rather than only the start reading.
+plan body as `conditions_series`, and the evaluator reads them at the boat's own place and time as it
+walks each leg (SCRUM-1103). It advances in steps; at each step it asks which model cell holds the
+boat and which two hours hold that moment, and the series interpolates between them — speed
+linearly, direction the short way round the compass, so 350° and 10° read as 0°. A leg longer than
+two model hours therefore reads a different wind at each end, and carries both: `tws_knots` and
+`wind_from_deg` at its start, `end_tws_knots` and `end_wind_from_deg` at its arrival. Past the last
+posted hour nothing is stood in as a zero, because a zero reads as calm: the leg warns that the
+forecast is short and the last hour is held instead.
+
+Space is an assumption worth naming. The series a plan walks is one point's series, so the nearest
+cell is the one it was fetched at and the plan does not read a neighbour cell mid-leg. The routed plan
+is the one that reads several places (SCRUM-1082). Each leg's sampled wind direction, current set and
+drift travel back in the plan JSON and print beside the leg on screen and on the sheet, so the numbers
+that moved that leg are visible rather than only the start reading.
+
+The plan names the model and its **data date**, the model's own run or data time rather than the
+moment the plan asked for it (SCRUM-1106). Open-Meteo does not publish a run time through this
+interface, so today the data date is absent and the plan and its print say the model gives no data
+date; when a source does publish one, it travels with the plan and prints beside the source, the
+mode and the resolution.
 
 The tide is shown at Friday Harbor above MLLW, and the waves as the model's own field — with the
 reference-only warning, or the warning that says the cell is land. Neither is a plan input: a tide
@@ -164,8 +185,13 @@ same white box, dark edge and `▾` prefix with the sail's own name, at a size a
 sheet's copy is smaller because paper is. `sailMarkers.ts` holds the words and the element, and the
 print keeps its own smaller class, so the two cannot disagree about the sail's name or the prefix.
 
-The chips come from `sailChanges(readings)`, the same derivation the print uses, so a change on the
-screen and a change on the sheet are one fact. The markers are a MapLibre layer that jsdom cannot
+The chips come from `sailChanges(readings)` for a change at a mark, and from `planSailChanges` for the
+plan's own list: a leg can now change sail after it starts (SCRUM-1104), because the wind is read at
+every step and the crossover table is asked again there. A mid-leg change is carried as
+`sail_changes` on its leg — the sail, the miles along the leg, the seconds after its start and the
+point on the chord — and both the chart and the print read that one list, so a change drawn on the
+screen is a change on the sheet. Its chip and its printed row name the leg's mark and the miles past
+it, because a change inside a leg has no waypoint of its own. The markers are a MapLibre layer that jsdom cannot
 instantiate: the words and the element are under test, and the drawn chart is a browser check.
 
 ## Offline: the recording

@@ -1,0 +1,316 @@
+{
+ "comment": "Every set of test data, what it is, and which ticket it serves (SCRUM-1073). Paths are from the repository root. 'label' is the words a tester reads to find the set (SCRUM-1087). Run ./dev data check after a change.",
+ "sets": [
+  {
+   "id": "san-juan-conditions-2026-11-07",
+   "kind": "conditions",
+   "label": "San Juan Islands, 7–8 November 2026, recorded",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-gfs.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/tide-9449880.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1701.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1703.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1717.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1718.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1721.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1724.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1742.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1743.json"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "CONDITIONS_RECORDINGS=fixtures/weather ./dev up",
+   "tickets": [
+    "SCRUM-1074",
+    "SCRUM-1106",
+    "SCRUM-1103",
+    "SCRUM-1104",
+    "SCRUM-1105",
+    "SCRUM-1096"
+   ],
+   "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
+  },
+  {
+   "id": "san-juan-offshore",
+   "kind": "course",
+   "label": "Imported from san-juan-offshore.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/san-juan-offshore.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-offshore.gpx",
+   "tickets": [
+    "SCRUM-1074",
+    "SCRUM-1025",
+    "SCRUM-1080",
+    "SCRUM-1085"
+   ],
+   "proves": "Four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's 2.13 m draft needs, which apps/api/tests/test_course_fixtures.py holds against the two grids, so the route check names nothing blocking and a plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks."
+  },
+  {
+   "id": "san-juan-1025-plan",
+   "kind": "plan",
+   "label": "san-juan-1025-plan — a sail change at a mark",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "file": "fixtures/data/plans/san-juan-1025.json",
+   "files": [
+    "fixtures/data/plans/san-juan-1025.json",
+    "fixtures/data/courses/san-juan-offshore.gpx"
+   ],
+   "load": "./dev data load san-juan-1025-plan",
+   "tickets": [
+    "SCRUM-1075",
+    "SCRUM-1025",
+    "SCRUM-1080",
+    "SCRUM-1085",
+    "SCRUM-1098"
+   ],
+   "proves": "A saved routed plan on the four-mark offshore course, with a typed wind and current, so the schedule changes sail at two marks and every leg carries the line the router solved. The load makes the course and the plan, and stops if the plan is already saved."
+  },
+  {
+   "id": "whidbey-clean-course",
+   "kind": "course",
+   "label": "Imported from small-clean-course.gpx",
+   "water": "Whidbey Island, north end",
+   "files": [
+    "apps/web/src/fixtures/gpx/small-clean-course.gpx"
+   ],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-926",
+    "SCRUM-1097",
+    "SCRUM-1092",
+    "SCRUM-1094"
+   ],
+   "proves": "Five marks over 3.4 nm with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs, so the route check passes and the chart draws without a finding."
+  },
+  {
+   "id": "round-whidbey-course",
+   "kind": "course",
+   "label": "Imported from round-whidbey-2026-navionics-rte.gpx",
+   "water": "Whidbey Island, north end",
+   "files": [
+    "apps/web/src/fixtures/gpx/round-whidbey-2026-navionics-rte.gpx"
+   ],
+   "tickets": [
+    "SCRUM-745",
+    "SCRUM-1022",
+    "SCRUM-830"
+   ],
+   "proves": "Twenty marks, more than one view holds, so the import that asks about an already-stored course, the mark modal's Delete and Move, and the printed plan's marks table have a full course to run on (SCRUM-1089)."
+  },
+  {
+   "id": "whidbey-land-crossing-course",
+   "kind": "course",
+   "label": "Imported from small-land-crossing-course.gpx",
+   "water": "Whidbey Island, north end",
+   "files": [
+    "apps/web/src/fixtures/gpx/small-land-crossing-course.gpx"
+   ],
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-926"
+   ],
+   "proves": "Five marks over 4.3 nm with the leg from West mark to East mark drawn across an island, so the route check names land on one leg and the router has to go round."
+  },
+  {
+   "id": "sf-rounding-course",
+   "kind": "course",
+   "label": "Imported from small-rounding-course.gpx",
+   "water": "San Francisco Bay",
+   "files": [
+    "apps/web/src/fixtures/gpx/small-rounding-course.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-sf-bay-depth.geojson",
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-916",
+    "SCRUM-1030",
+    "SCRUM-1107"
+   ],
+   "proves": "Six marks over 4.79 nm with the second leg drawn straight across Alcatraz and a charted shoal, so the straight chords and the routed line can be compared in one sitting."
+  },
+  {
+   "id": "rtc-day1-course",
+   "kind": "course",
+   "label": "Imported from 2026-RTC-NOR-SI-course-day1.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-1030"
+   ],
+   "proves": "Twelve marks whose notes name a rounding side for nine of them, so the rounding column and the review line have something with both sides on one course."
+  },
+  {
+   "id": "polar-sample",
+   "kind": "boat",
+   "label": "polar-sample.csv",
+   "files": [
+    "apps/api/app/data/polar/polar-sample.csv"
+   ],
+   "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample.csv",
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-1043",
+    "SCRUM-1223"
+   ],
+   "proves": "A table in the shape the importer reads, so a section about polar import and provenance needs no hand-written CSV."
+  },
+  {
+   "id": "polar-sample-broken",
+   "kind": "boat",
+   "label": "polar-sample-broken.csv",
+   "files": [
+    "apps/api/app/data/polar/polar-sample-broken.csv"
+   ],
+   "load": "in the boat's polar view, choose Import and pick apps/api/app/data/polar/polar-sample-broken.csv",
+   "tickets": [
+    "SCRUM-1076",
+    "SCRUM-1043"
+   ],
+   "proves": "A table the importer must refuse, with the reason it gives, so a refusal is a step and not a guess."
+  },
+  {
+   "id": "san-juan-6-marks",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/san-juan-6-marks.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
+   "tickets": [
+    "SCRUM-1074",
+    "SCRUM-1025",
+    "SCRUM-1103",
+    "SCRUM-1104"
+   ],
+   "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark. The last leg, WP05 to WP06, is 14.5 nm, so a leg outlasts one model hour and its two ends can read a different wind.",
+   "label": "Imported from san-juan-6-marks.gpx"
+  },
+  {
+   "id": "rtc-2026-day-1-long",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-1-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-long.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Saturday full course: 12 marks in the SI's order, nine of them starboard roundings, the Iceberg Point line marked as a time to log and not a side to round, and the finish off Mosquito Pass. The SI scores it at 31.4 nm; its straight chords are 35.3 nm.",
+   "label": "Imported from day-1-long.gpx"
+  },
+  {
+   "id": "rtc-2026-day-1-short",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-1-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm.",
+   "label": "Imported from day-1-short.gpx"
+  },
+  {
+   "id": "rtc-2026-day-2-long",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-08",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-2-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-long.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Sunday full course: 14 marks in the SI's order, eleven of them starboard roundings, the Patos Lighthouse line marked as a time to log, and the finish at the Lydia Shoal buoy. The SI scores it at 34.3 nm; its straight chords are 39.2 nm.",
+   "label": "Imported from day-2-long.gpx"
+  },
+  {
+   "id": "rtc-2026-day-2-short",
+   "kind": "course",
+   "water": "San Juan Islands",
+   "day": "2026-11-08",
+   "files": [
+    "fixtures/data/courses/round-the-county-2026/day-2-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
+   "tickets": [
+    "SCRUM-1078"
+   ],
+   "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm.",
+   "label": "Imported from day-2-short.gpx"
+  },
+  {
+   "id": "round-whidbey-2026",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": [
+    "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx",
+   "tickets": [
+    "SCRUM-1079"
+   ],
+   "proves": "The 65 nm Round Whidbey course in the SI's own seven marks: the start off West Beach, the four green buoys kept to port, the Scatchet Head halfway line marked as a time to log, and a finish on latitude 48 15.44 N. No bend is drawn between them, and no mark sits in a cell the 1 km land grid calls shore. The SI scores it at 65 nm; its chords are 62.0 nm.",
+   "label": "Imported from round-whidbey-2026.gpx"
+  },
+  {
+   "id": "round-whidbey-2026-sprint",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": [
+    "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx",
+   "tickets": [
+    "SCRUM-1079"
+   ],
+   "proves": "The shortened course SI 10 scores at 36 nm: the 65 nm course's first four marks, three green buoys kept to port, ending on the 122 26.00 W line where SI 7 logs the Whidbey Sprint time. Five marks, and its chords are 35.9 nm.",
+   "label": "Imported from round-whidbey-2026-sprint.gpx"
+  },
+  {
+   "id": "round-whidbey-2026-along-whidbey",
+   "kind": "course",
+   "water": "Admiralty Inlet and Puget Sound",
+   "day": "2026-05-30",
+   "files": [
+    "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx",
+   "tickets": [
+    "SCRUM-1079"
+   ],
+   "proves": "The alternate Along Whidbey course: three marks from the water off Hoypus Point, down the east side of Whidbey Island, round Gedney Island with no rounding side so a plan can try both, and the same finish on latitude 48 15.44 N west of R-2. The SI says about 54 nm; its chords are 45.4 nm.",
+   "label": "Imported from round-whidbey-2026-along-whidbey.gpx"
+  }
+ ]
+}

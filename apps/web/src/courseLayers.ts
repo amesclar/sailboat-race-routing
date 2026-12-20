@@ -4,7 +4,14 @@
 
 import type maplibregl from "maplibre-gl";
 
+import type { PlannedLeg } from "./api";
 import { type ChartOverlayId, overlayRow, rasterSourceFor } from "./chartSources";
+import {
+  LEG_STATES,
+  LEG_STATE_STYLE,
+  legPaths,
+  legStateFeatures,
+} from "./planStates";
 import type { Boat } from "./timeline";
 import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
 import type { Position, Waypoint } from "./waypoints";
@@ -163,6 +170,54 @@ export function drawCourse(instance: maplibregl.Map, track: readonly Position[])
     source: LINE_SOURCE,
     paint: { "line-color": "#f4a259", "line-width": 2 },
   });
+}
+
+/**
+ * The plan's legs by state (SCRUM-1107): solid for planned, short dashes for a gap, long dashes for
+ * the estimates after one. One source and one layer per state, so a style change can drop and
+ * redraw them without touching the course line. The layers sit under the route check's findings.
+ */
+export function drawLegStates(
+  instance: maplibregl.Map,
+  course: readonly Waypoint[],
+  legs: readonly PlannedLeg[],
+) {
+  // A map whose style is still loading cannot take a source, and MapLibre throws from `addSource`
+  // when it is asked to (SCRUM-1115). The page calls this as the map is built, so the throw landed
+  // in an effect and React took the whole page down. Nothing is lost by returning: the `style.load`
+  // handler draws the legs the page holds once the chart is ready.
+  if (!instance.isStyleLoaded()) {
+    return;
+  }
+  const features = legStateFeatures(legPaths(course, legs));
+  for (const state of LEG_STATES) {
+    const style = LEG_STATE_STYLE[state];
+    const id = `plan-legs-${state}`;
+    const data = { type: "FeatureCollection" as const, features: features[state] };
+    const drawn = instance.getSource(id);
+    if (drawn && "setData" in drawn) {
+      (drawn as maplibregl.GeoJSONSource).setData(data);
+      continue;
+    }
+    instance.addSource(id, { type: "geojson", data });
+    // The findings are drawn above the course; a plan's line belongs below them, so a blocking
+    // stretch is never covered by the state it is checked against.
+    const under = instance.getLayer(`${WARNING_SOURCE}-line`) ? `${WARNING_SOURCE}-line` : undefined;
+    instance.addLayer(
+      {
+        id,
+        type: "line",
+        source: id,
+        layout: { "line-cap": "butt" },
+        paint: {
+          "line-color": style.colour,
+          "line-width": style.width,
+          ...(style.dash === null ? {} : { "line-dasharray": style.dash }),
+        },
+      },
+      under,
+    );
+  }
 }
 
 /** The course line and its findings, redrawn when the page's marks, track or findings change. */

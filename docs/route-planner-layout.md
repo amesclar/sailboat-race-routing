@@ -61,9 +61,36 @@ One column, four parts, in the order the notes put them:
 4. **The bar** — the three readiness ticks, **Plan the route** at the row's right and absent until
    the three are set (SCRUM-937), and the depth notice under them.
 
+A boat whose type holds no polar table cannot be planned (SCRUM-1092): the bar names the type and
+both ways out, **Plan the route** stays absent, and the schedule card says the same sentence under
+"No plan yet", so an empty card is never a blank page beside a chart. The API refuses the same boat
+with the type's name, so a plan cannot reach the chart by another route.
+
 The wireframe is [the mockup](route-planner-mockup.svg). The earlier wireframe, which the marked-up
 screenshot was taken on, is at commit `9f31a36` in this file's history. The proposal is committed
 with this change, so the page and the picture that answers SCRUM-882 stay together.
+
+## What the race-first layout changes (SCRUM-1220)
+
+The owner read the planning modal on 2026-12-18 during the 0.2.5 round (SCRUM-1088) and asked for
+the race information first: the race and its leg are a prerequisite, because a fresh store has no
+**Available courses** list until a race is saved. The mockup now draws a **Race** section above
+**Available courses**, and the work is split into two phases. The four-part order above stays as the
+record of SCRUM-856 and SCRUM-882; this section gives the current order.
+
+1. **Race** — the first section. With no race it is open: Race name, Date, Leg and the race press
+   (its label follows SCRUM-1118). With a race it is one compact summary row,
+   `<race name> · <date> · <leg name>`, with **Change** to expand the form again. Start date and
+   Start time stay in the **Start** card; the Race Date is the event date. SCRUM-1218 builds this.
+2. **Available courses** — the scrolling list, its rows and **Import a GPX course**, as above.
+3. **Boat and polar** — as above.
+4. **Start** — start date, start time and the model line, as above.
+5. **The bar** — the three ticks, **Plan the route** and the depth notice, as above.
+
+**SCRUM-1219** follows with the selectable race and leg list: when more than one race or leg exists,
+the Race section lists them as selectable rows with a summary, like **Available courses**, and
+choosing one loads that leg's courses, saved plans and conditions. Unsaved marks are protected by a
+question, and edit or delete of a race is out of scope.
 
 ## What SCRUM-892 built
 

@@ -15,10 +15,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.evaluate import Plan, PlannedLeg, TrackPoint
+from app.evaluate import Conditions, Plan, PlannedLeg, TrackPoint, evaluate
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE
 from app.main import create_app
 from app.models import SavedPlan
+from app.polars import PolarTable, generic_j120
 from app.stored import plan_document, plan_from_document, sheet_source
 from tests.support import upload_generic_polar
 
@@ -50,12 +51,14 @@ def _rig(client: TestClient) -> dict[str, Any]:
         f"/v1/legs/{leg['id']}/courses",
         json={
             "kind": "verified",
+            # Water, not the island the first draft named: the plan now reads the land grid, and
+            # a course drawn over San Juan Island is a gap (SCRUM-1107).
             "marks": [
-                {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {
                     "name": "Peapod Rocks",
-                    "latitude": 48.6,
-                    "longitude": -122.8,
+                    "latitude": 48.35,
+                    "longitude": -123.0,
                     "rounding": "starboard",
                     "position": 1,
                 },
@@ -301,6 +304,7 @@ PINNED_INPUTS: dict[str, Any] = {
         "detail": "an archived model forecast",
         "resolution_km": 3,
         "retrieved_at": "2026-12-05T21:30:00+00:00",
+        "model_run_at": "2026-12-05T18:00:00+00:00",
     },
     "change_margin": 0.02,
     "time_zone": "America/Los_Angeles",
@@ -312,6 +316,69 @@ PINNED_INPUTS: dict[str, Any] = {
     ],
     "request": {"conditions_series": {"wind": [], "current": []}},
 }
+
+
+def test_a_plan_saved_before_the_sampling_reads_without_end_figures() -> None:
+    """A schedule kept before SCRUM-1103 holds one reading per leg, so it has no far end."""
+    plan = evaluate(
+        (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8)),
+        PolarTable.from_points(generic_j120()),
+        Conditions(
+            wind_from_deg=124.0,
+            wind_knots=12.0,
+            current_set_deg=15.0,
+            current_drift_knots=0.5,
+        ),
+        starts_at=datetime(2026, 11, 7, 10, 0, tzinfo=UTC),
+    )
+    document = plan_document(plan)
+    for leg in document["legs"]:
+        leg.pop("end_wind_from_deg")
+        leg.pop("end_tws_knots")
+    read_back = plan_from_document(document)
+    assert read_back.legs[0].end_tws_knots is None
+    assert read_back.legs[0].end_wind_from_deg is None
+
+
+def test_a_plan_document_round_trips_a_mid_leg_sail_change() -> None:
+    """A change after the start is part of the saved schedule, and an older one has none.
+
+    The chips and the printed list read the change from the saved plan, so a save that dropped it
+    would draw a leg differently from the schedule it was saved with (SCRUM-1104).
+    """
+    from datetime import timedelta
+
+    from app.weather import CurrentSample, WindSample, conditions_series
+
+    start = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
+    series = conditions_series(
+        (
+            WindSample(at=start, from_deg=90.0, knots=12.0),
+            WindSample(at=start + timedelta(hours=1), from_deg=160.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=start, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=start + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    plan = evaluate(
+        (("Start", 48.0, -122.0), ("North mark", 48.1, -122.0)),
+        PolarTable.from_points(generic_j120()),
+        series,
+        starts_at=start,
+        course_kind="verified",
+    )
+    assert plan.legs[0].sail_changes
+
+    document = plan_document(plan)
+    assert document["legs"][0]["sail_changes"][-1]["sail"] == "Main + Spinnaker light"
+    assert plan_from_document(document) == plan
+
+    # A plan saved before the sail was chosen along the leg holds no key at all, and reads back
+    # with no change rather than a refusal.
+    for leg in document["legs"]:
+        leg.pop("sail_changes")
+    assert plan_from_document(document).legs[0].sail_changes == ()
 
 
 def test_a_plan_document_round_trips_a_routed_line() -> None:
@@ -373,6 +440,8 @@ def test_a_sheet_prints_the_provenance_the_plan_was_saved_with() -> None:
     assert source.conditions_mode == "archived"
     assert source.conditions_resolution_km == 3
     assert source.conditions_retrieved_at == datetime(2026, 12, 5, 21, 30, tzinfo=UTC)
+    # The data date is the model's, kept as it was saved (SCRUM-1106).
+    assert source.conditions_model_run_at == datetime(2026, 12, 5, 18, 0, tzinfo=UTC)
     assert source.rounding == (None, "starboard")
     assert source.conditions_per_leg is True
     assert source.generated_at == MOMENT
@@ -387,6 +456,7 @@ def test_a_sheet_of_a_hand_entered_plan_says_so() -> None:
     assert typed.conditions_mode is None
     assert typed.conditions_detail is None
     assert typed.conditions_retrieved_at is None
+    assert typed.conditions_model_run_at is None
     assert typed.conditions_resolution_km is None
     assert typed.conditions_per_leg is False
 

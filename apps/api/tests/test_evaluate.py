@@ -9,8 +9,11 @@ import pytest
 
 from app.evaluate import (
     DEFAULT_RULES,
+    GAP_SENTENCE,
     Conditions,
     SailRule,
+    _minutes,
+    _walk_series,
     bearing_deg,
     called_for_sail,
     carried_rules,
@@ -24,7 +27,7 @@ from app.evaluate import (
 )
 from app.geo import distance_nm
 from app.polars import PolarTable, generic_j120
-from app.weather import CurrentSample, WindSample, conditions_series
+from app.weather import ConditionsSeries, CurrentSample, WindSample, conditions_series
 
 START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
 POLAR = PolarTable.from_points(generic_j120())
@@ -302,19 +305,119 @@ def test_a_leg_with_no_covering_rule_is_refused_by_name() -> None:
         evaluate(NORTH_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
 
 
-def test_a_leg_that_cannot_be_made_good_is_refused() -> None:
-    """Nine knots of current against an eight-knot boat does not produce a negative arrival."""
-    with pytest.raises(ValueError, match="leg 1 .* cannot be made good"):
-        evaluate(NORTH_COURSE, POLAR, _conditions(set_to=180.0, drift=9.0), starts_at=START)
+def test_a_leg_that_cannot_be_made_good_is_a_gap_and_the_plan_goes_on() -> None:
+    """Nine knots of current against an eight-knot boat is a hole, not a refusal (SCRUM-1105)."""
+    course = (
+        ("Start", 48.0, -122.0),
+        ("North mark", 48.1, -122.0),
+        ("East finish", 48.1, -121.9),
+    )
+    plan = evaluate(course, POLAR, _conditions(set_to=180.0, drift=9.0), starts_at=START)
+
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert plan.gaps[0].from_waypoint == "WP01"
+    assert plan.gaps[0].to_waypoint == "WP02"
+    assert "through the water against" in plan.gaps[0].reason
+    # The hole itself is named as one, and the clock does not move across it.
+    assert plan.legs[0].state == "gap"
+    assert plan.legs[0].arrived_at == plan.legs[0].started_at
+    assert any("is a gap" in warning for warning in plan.legs[0].warnings)
+    # The leg after it can be sailed, so it is a guess, and says so in the owner's words.
+    assert plan.legs[1].state == "provisional"
+    assert GAP_SENTENCE in plan.warnings
+
+
+class _Land:
+    """A land grid with a strip of coast across the middle of a northward leg (SCRUM-1107)."""
+
+    source = "a test land grid"
+
+    @property
+    def retrieved_at(self) -> datetime:
+        """The day this invented grid was taken, so it answers the protocol the check reads."""
+        return START
+
+    def is_land(self, latitude: float, longitude: float) -> bool:
+        return 48.04 < latitude < 48.06
+
+
+class _Shallow:
+    """A depth grid that records 3 m everywhere, where this boat needs 6 m (SCRUM-1107)."""
+
+    source = "a test depth grid"
+    draft_m = 2.0
+
+    @property
+    def required_m(self) -> float:
+        return self.draft_m * 3.0
+
+    def covers(self, latitude: float, longitude: float) -> bool:
+        return True
+
+    def shallow(self, latitude: float, longitude: float) -> float | None:
+        return 3.0
+
+
+def test_a_leg_that_crosses_land_is_a_gap_and_names_the_grid() -> None:
+    """A track over a coast is a hole like a current the boat cannot beat (SCRUM-1107)."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(), starts_at=START, land=_Land())
+
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert "crosses land" in plan.gaps[0].reason
+    assert "a test land grid" in plan.gaps[0].reason
+    assert plan.legs[0].state == "gap"
+    assert any("is a gap" in warning for warning in plan.legs[0].warnings)
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_a_leg_over_shallow_water_is_a_gap_and_says_what_the_boat_needs() -> None:
+    """Three metres under a boat that needs six is a hole, not a pleasant afternoon (SCRUM-1107)."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(), starts_at=START, depth=_Shallow())
+
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert "shallower than the 6.0 m this boat needs" in plan.gaps[0].reason
+    assert plan.legs[0].state == "gap"
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_a_land_gap_leaves_the_leg_after_it_estimated() -> None:
+    """The plan goes on after land as after a current: the next leg is a guess (SCRUM-1107)."""
+    course = (
+        ("Start", 48.0, -122.0),
+        ("North mark", 48.1, -122.0),
+        ("East finish", 48.1, -121.9),
+    )
+    plan = evaluate(course, POLAR, _conditions(), starts_at=START, land=_Land())
+
+    assert plan.legs[0].state == "gap"
+    assert plan.legs[1].state == "provisional"
+    assert plan.arrived_at > plan.legs[1].started_at
+
+
+def test_no_grids_means_no_water_refusal() -> None:
+    """An API with no grid to read plans the water it cannot see, unchanged (SCRUM-1107)."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(), starts_at=START)
+
+    assert plan.gaps == ()
+    assert plan.legs[0].state == "planned"
+
+
+def test_a_plan_with_no_gap_says_nothing_about_estimates() -> None:
+    """A course the water lets the boat sail carries no gap and no estimate sentence."""
+    plan = evaluate(NORTH_COURSE, POLAR, _conditions(set_to=180.0, drift=0.5), starts_at=START)
+    assert plan.gaps == ()
+    assert all(leg.state == "planned" for leg in plan.legs)
+    assert GAP_SENTENCE not in plan.warnings
 
 
 @pytest.mark.parametrize(
     ("keyword", "value", "message"),
     [
-        ("wind_from_deg", 360.0, "wind direction"),
+        ("wind_from_deg", 360.1, "wind direction"),
         ("wind_from_deg", math.nan, "wind direction"),
         ("wind_knots", 0.0, "wind speed"),
         ("current_set_deg", -1.0, "current set"),
+        ("current_set_deg", 360.1, "current set"),
         ("current_drift_knots", -0.5, "current drift"),
     ],
 )
@@ -329,6 +432,19 @@ def test_conditions_are_validated(keyword: str, value: float, message: str) -> N
     }
     with pytest.raises(ValueError, match=message):
         Conditions(**arguments)
+
+
+def test_north_given_as_360_is_the_same_direction_as_0() -> None:
+    """A source that calls due north 360° is read, not refused (SCRUM-1083)."""
+    conditions = Conditions(
+        wind_from_deg=360.0, wind_knots=12.0, current_set_deg=360.0, current_drift_knots=0.5
+    )
+    assert conditions.wind_from_deg == 0.0
+    assert conditions.current_set_deg == 0.0
+    # The plan reads the same numbers, so a refusal is not moved into the walk.
+    plan = evaluate(NORTH_COURSE, POLAR, conditions, starts_at=START)
+    assert plan.legs[0].current_set_deg == 0.0
+    assert plan.legs[0].wind_from_deg == 0.0
 
 
 def test_a_rule_that_cannot_match_is_refused() -> None:
@@ -413,6 +529,259 @@ def test_a_plan_samples_the_series_at_each_legs_start_time() -> None:
     assert held.legs[0].tws_knots == held.legs[1].tws_knots == 8.0
 
 
+# 0.5° of longitude at 48°N is about 20 nm, so this leg outlasts two model hours at 7 kn.
+LONG_COURSE = (("Start", 48.0, -122.0), ("Far east mark", 48.0, -121.5))
+
+
+def _building_series() -> ConditionsSeries:
+    """Three hours of wind that build from 8 to 20 kn at a steady heading (SCRUM-1103)."""
+    return conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=8.0),
+            WindSample(at=START + timedelta(hours=3), from_deg=90.0, knots=20.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=3), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+
+
+def test_a_leg_longer_than_a_model_hour_reads_a_different_wind_at_each_end() -> None:
+    """The boat reads the hours either side of its own moment, so the far end reads more wind."""
+    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
+    leg = plan.legs[0]
+    assert leg.tws_knots == pytest.approx(8.0)
+    assert leg.end_tws_knots is not None
+    assert leg.end_tws_knots > leg.tws_knots
+    # The hand-check: the two posted hours either side of the arrival, interpolated by time.
+    hours = (leg.arrived_at - START).total_seconds() / 3600.0
+    assert leg.end_tws_knots == pytest.approx(8.0 + hours / 3.0 * 12.0, abs=0.02)
+    # The end direction is the same posted heading at both ends.
+    assert leg.end_wind_from_deg == pytest.approx(90.0, abs=0.01)
+
+
+def _backing_series() -> ConditionsSeries:
+    """An hour of wind that backs from a beam reach to a run (SCRUM-1104)."""
+    return conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=12.0),
+            WindSample(at=START + timedelta(hours=1), from_deg=160.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+
+
+def test_a_leg_whose_wind_backs_changes_sail_inside_the_leg_and_names_the_point() -> None:
+    """The sail is assessed at every step: a beam reach that backs to a run earns the kite."""
+    plan = evaluate(NORTH_COURSE, POLAR, _backing_series(), starts_at=START, course_kind="verified")
+    leg = plan.legs[0]
+    assert leg.sail == "Main + Genoa 2"
+    # The wind sweeps through the table, so the leg changes twice: to the big headsail, then to
+    # the kite. Each change is placed where it happens, in order.
+    assert [change.sail for change in leg.sail_changes] == [
+        "Main + Genoa 1",
+        "Main + Spinnaker light",
+    ]
+    previous = 0.0
+    for change in leg.sail_changes:
+        assert 0.0 < change.distance_nm < leg.distance_nm
+        assert change.from_seconds > 0.0
+        assert change.distance_nm > previous
+        previous = change.distance_nm
+        # Its point is on the leg's chord, at the fraction of the leg it was reached.
+        assert change.latitude == pytest.approx(
+            NORTH_COURSE[0][1]
+            + (NORTH_COURSE[1][1] - NORTH_COURSE[0][1]) * change.distance_nm / leg.distance_nm,
+            abs=1e-5,
+        )
+    # The schedule says it in words as well, so a reader of the JSON and a reader of the screen
+    # are told the same thing about the same leg.
+    assert any("changes to Main + Spinnaker light" in warning for warning in leg.warnings), (
+        leg.warnings
+    )
+
+
+def test_a_change_more_than_an_hour_in_reads_in_hours_and_minutes() -> None:
+    """A long leg's change reads `1 h 05 min`, not `65 min`."""
+    assert _minutes(45 * 60) == "45 min"
+    assert _minutes(65 * 60) == "1 h 05 min"
+
+
+def test_a_wind_no_rule_covers_keeps_the_sail_in_force() -> None:
+    """Past every band the leg still sails: it holds the sail it has rather than refusing."""
+    rules = (SailRule("Genoa 3", 0.0, 180.0, 0.0, 10.0, 1.00),)
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _building_series(),
+        rules,
+        starts_at=START,
+        course_kind="verified",
+    )
+    assert plan.legs[0].sail == "Main + Genoa 3"
+    assert plan.legs[0].sail_changes == ()
+
+
+def test_a_steady_wind_keeps_one_sail_to_the_mark() -> None:
+    """No change is invented: the sail the leg starts with lasts to its end."""
+    steady = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=12.0),
+            WindSample(at=START + timedelta(hours=1), from_deg=90.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    plan = evaluate(NORTH_COURSE, POLAR, steady, starts_at=START, course_kind="verified")
+    assert plan.legs[0].sail_changes == ()
+    assert not any("changes to" in warning for warning in plan.legs[0].warnings)
+
+
+def test_a_change_inside_the_margin_is_refused_and_the_plan_says_so() -> None:
+    """The margin is the change penalty: a 1% gain does not bring the sail down, and is named."""
+    rules = (
+        SailRule("Genoa 3", 0.0, 180.0, 0.0, 60.0, 1.00),
+        SailRule("Spinnaker heavy", 120.0, 180.0, 10.0, 60.0, 1.01),
+    )
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _backing_series(),
+        rules,
+        starts_at=START,
+        course_kind="verified",
+    )
+    leg = plan.legs[0]
+    assert leg.sail == "Main + Genoa 3"
+    assert leg.sail_changes == ()
+    assert any(
+        "keeps Main + Genoa 3" in warning and "inside the 2% change margin" in warning
+        for warning in leg.warnings
+    ), leg.warnings
+
+
+def test_the_arrival_follows_the_wind_that_builds_along_the_leg() -> None:
+    """A building wind is sailed, not averaged at the gun: the leg is quicker than 8 kn would be."""
+    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
+    steady = evaluate(LONG_COURSE, POLAR, _conditions(wind_from=90.0, wind=8.0), starts_at=START)
+    assert plan.duration_seconds < steady.duration_seconds
+    assert plan.legs[0].ground_speed_knots > steady.legs[0].ground_speed_knots
+    # A plan on one reading carries no end figures: there is only one reading.
+    assert steady.legs[0].end_tws_knots is None
+
+
+def test_the_direction_interpolates_the_short_way_round_the_compass() -> None:
+    """350° and 10° average to 0°, not 180°: the boat reads a northerly an hour in."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=350.0, knots=10.0),
+            WindSample(at=START + timedelta(hours=2), from_deg=10.0, knots=10.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=2), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    # 4 nm at 4 kn is one hour, which is halfway between the two posted hours.
+    walked = _walk_series(4.0, series, START, 5.0, lambda reading, moment, covered: 4.0)
+    assert walked.end.wind_from_deg == pytest.approx(0.0)
+    assert walked.end.wind_knots == pytest.approx(10.0)
+    assert walked.short_at is None
+
+
+def test_an_hour_into_the_plan_the_boat_reads_the_hours_after_the_start() -> None:
+    """The series' own clock: an hour in, the boat reads the two hours that hold that moment."""
+    series = _building_series()
+    one_hour_in = series.at(START + timedelta(hours=1))
+    assert one_hour_in.wind_knots == pytest.approx(12.0)
+
+
+def test_the_boat_past_the_end_of_the_series_is_told_the_forecast_is_short() -> None:
+    """Past the last hour the boat is told the forecast is short, and never given a zero."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=10.0),
+            WindSample(at=START + timedelta(hours=1), from_deg=90.0, knots=10.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
+        ),
+    )
+    plan = evaluate(LONG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
+    leg = plan.legs[0]
+    assert any("forecast is short" in warning for warning in leg.warnings)
+    assert any("held rather than extrapolated" in warning for warning in leg.warnings)
+    # The last hour is held, so the boat still makes way rather than reading a dead calm.
+    assert leg.ground_speed_knots > 0
+    assert leg.end_tws_knots == pytest.approx(10.0)
+
+
+def test_a_current_that_stops_the_boat_mid_leg_makes_a_gap() -> None:
+    """A leg the boat cannot make good halfway along is a gap, named with its leg (SCRUM-1105)."""
+    series = conditions_series(
+        (
+            WindSample(at=START, from_deg=90.0, knots=12.0),
+            WindSample(at=START + timedelta(hours=3), from_deg=90.0, knots=12.0),
+        ),
+        (
+            CurrentSample(at=START, set_deg=270.0, drift_knots=0.0),
+            CurrentSample(at=START + timedelta(hours=3), set_deg=270.0, drift_knots=40.0),
+        ),
+    )
+    plan = evaluate(LONG_COURSE, POLAR, series, starts_at=START)
+    assert [gap.index for gap in plan.gaps] == [1]
+    assert "cannot be made good" in plan.gaps[0].reason
+    assert plan.legs[0].state == "gap"
+    assert GAP_SENTENCE in plan.warnings
+
+
+def test_an_export_refuses_a_plan_with_a_gap_and_names_it() -> None:
+    """A chartplotter cannot sail a hole, so no file is written while a gap is open (SCRUM-1105)."""
+    from fastapi import HTTPException
+
+    from app.evaluate import Gap, Plan
+    from app.plans_api import refuse_a_gap
+
+    plan = Plan(
+        course_kind="verified",
+        legs=(),
+        distance_nm=0.0,
+        duration_seconds=0.0,
+        arrived_at=START,
+        warnings=(GAP_SENTENCE,),
+        gaps=(Gap(2, "WP02", "WP03", "the boat makes 2.00 kn through the water against 9.00 kn"),),
+    )
+    with pytest.raises(HTTPException) as raised:
+        refuse_a_gap(plan)
+    assert raised.value.status_code == 409
+    assert "WP02 -> WP03" in str(raised.value.detail)
+    assert "No file is written" in str(raised.value.detail)
+    assert GAP_SENTENCE in str(raised.value.detail)
+
+
+def test_an_export_of_a_sailable_plan_is_not_refused() -> None:
+    """A plan with no gap leaves the exports alone."""
+    from app.evaluate import Plan
+    from app.plans_api import refuse_a_gap
+
+    plan = Plan(
+        course_kind="verified",
+        legs=(),
+        distance_nm=0.0,
+        duration_seconds=0.0,
+        arrived_at=START,
+        warnings=(),
+    )
+    refuse_a_gap(plan)
+
+
 def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:
     """The nearest hour is used past the end, and the leg says that is what happened."""
     series = conditions_series(
@@ -420,7 +789,8 @@ def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:
         (CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),),
     )
     plan = evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
-    assert plan.legs[0].warnings == ()
+    # One posted hour is short for a leg of any length: the boat leaves it on the first step.
+    assert any("forecast is short" in warning for warning in plan.legs[0].warnings)
     assert any("outside the posted series" in warning for warning in plan.legs[1].warnings)
     assert any("nearest hour is held" in warning for warning in plan.legs[1].warnings)
 

@@ -131,6 +131,38 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-1")).not.toHaveAttribute("aria-current");
   });
 
+  it("marks a gap and the legs after it, and says they are estimated (SCRUM-1105)", () => {
+    const plan: Plan = {
+      ...PLAN,
+      warnings: ['These legs are estimated. Please update the segment marked "Gap" and replan.'],
+      legs: [
+        { ...PLAN.legs[0], state: "gap" },
+        { ...PLAN.legs[1], state: "provisional" },
+      ],
+      gaps: [
+        {
+          index: 1,
+          from_waypoint: "WP01",
+          to_waypoint: "WP02",
+          reason: "the boat makes 1.00 kn through the water against 9.00 kn of current",
+        },
+      ],
+    };
+    render(<Schedule plan={plan} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.getByTestId("plan-gap")).toHaveTextContent("WP01 → WP02");
+    expect(screen.getByTestId("plan-gap")).toHaveTextContent("These legs are estimated.");
+    expect(screen.getByTestId("leg-state-1")).toHaveTextContent("Gap");
+    expect(screen.getByTestId("leg-state-2")).toHaveTextContent("Estimated");
+  });
+
+  it("says nothing about gaps when the plan has none (SCRUM-1105)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.queryByTestId("plan-gap")).toBeNull();
+    expect(screen.queryByTestId("leg-state-1")).toBeNull();
+  });
+
   it("says what the print will carry: the map too, or the tables alone (SCRUM-872)", () => {
     const { rerender } = render(
       <Schedule
@@ -208,6 +240,18 @@ describe("Schedule", () => {
   it("shows the totals that the CSV repeats", () => {
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
     expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
+  });
+
+  it("draws a course warning as a plain line, with no marker and no box (SCRUM-1096)", () => {
+    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+
+    // The marker in a tinted panel read as a red square rather than as a warning (SCRUM-1043).
+    const warnings = screen.getByRole("list", { name: /course warnings/i });
+    expect(warnings).toHaveClass("list-none");
+    expect(warnings).not.toHaveClass("list-disc");
+    expect(warnings).not.toHaveClass("bg-warn-bg");
+    // The weather is still one line of its own, above the table.
+    expect(screen.getByTestId("conditions-line")).not.toContainElement(warnings);
   });
 
   it("offers the printable plan beside the two data exports", () => {

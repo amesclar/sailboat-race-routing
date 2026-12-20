@@ -6,8 +6,16 @@ import maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import type { MutableRefObject } from "react";
 
+import type { PlannedLeg } from "./api";
 import { type ChartBaseId, type ChartOverlayId, chartStyle } from "./chartSources";
-import { drawCourse, drawFindings, drawOverlays, drawRibbon, trailOf } from "./courseLayers";
+import {
+  drawCourse,
+  drawFindings,
+  drawLegStates,
+  drawOverlays,
+  drawRibbon,
+  trailOf,
+} from "./courseLayers";
 import { mapControlState } from "./mapCamera";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
@@ -80,6 +88,7 @@ export function mountCourseMap({
   overlayIds,
   glyphsNow,
   sailsNow,
+  legsNow,
   findingsNow,
   boatNow,
   ribbonNow,
@@ -111,6 +120,8 @@ export function mountCourseMap({
   overlayIds: MutableRefObject<readonly ChartOverlayId[]>;
   glyphsNow: MutableRefObject<WeatherGlyph[]>;
   sailsNow: MutableRefObject<readonly SailChange[]>;
+  /** The plan's legs, whose three states the chart draws (SCRUM-1107). */
+  legsNow: MutableRefObject<readonly PlannedLeg[]>;
   findingsNow: MutableRefObject<readonly ValidationFinding[]>;
   boatNow: MutableRefObject<Boat | null>;
   ribbonNow: MutableRefObject<readonly Position[]>;
@@ -239,6 +250,7 @@ export function mountCourseMap({
     trace("style.load", { framed: framed.current, marks: drawn.current.length });
     drawOverlays(instance, overlayIds.current);
     drawCourse(instance, trackNow.current);
+    drawLegStates(instance, drawn.current, legsNow.current);
     drawFindings(instance, drawn.current, findingsNow.current);
     drawRibbon(instance, trailOf(boatNow.current, ribbonNow.current), ribbonNow.current);
     // A course the page already holds is the reason the chart exists — a reload, or a stored

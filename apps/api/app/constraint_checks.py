@@ -77,24 +77,23 @@ def _obstacle_findings(positions: list[Position], obstacles: ObstacleSet) -> lis
 
 
 def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) -> list[Finding]:
-    """The side each stated mark was passed on, and the marks the route never came near."""
+    """The marks the route never came near, and one review line for the sides it did not sail.
+
+    A mark with no stated side is not a finding (SCRUM-1033): most marks in a race carry none, so a
+    list of them buried the marks that matter. A stated side the route could not sail — because the
+    water on that side is not the water the chart shows — is one line naming every such mark, and
+    it does not block: the plan is made and the line travels with it.
+
+    A mark is named by its number when the course gives it one (SCRUM-1031): the check, the plan
+    and the files then name the same mark the same way. `subject` keeps the mark's own name, so a
+    screen can still group the findings by the mark the crew typed in.
+    """
     findings: list[Finding] = []
+    mismatched: list[tuple[RoundMark, str]] = []
     for mark in marks:
         latitude, longitude = mark.position
+        named = mark.label or mark.name
         if mark.rounding not in ("port", "starboard"):
-            findings.append(
-                Finding(
-                    level="warning",
-                    code="rounding_not_stated",
-                    message=(
-                        f"no rounding side is recorded for {mark.name}, so the route was not "
-                        "checked against it"
-                    ),
-                    latitude=latitude,
-                    longitude=longitude,
-                    subject=mark.name,
-                )
-            )
             continue
         nearest = min(
             (
@@ -109,7 +108,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
                     level="blocking",
                     code="mark_not_rounded",
                     message=(
-                        f"the route never came within {ROUNDING_RADIUS_NM:g} NM of {mark.name}; "
+                        f"the route never came within {ROUNDING_RADIUS_NM:g} NM of {named}; "
                         "a mark that is not rounded is not a pass"
                     ),
                     latitude=latitude,
@@ -126,18 +125,27 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
         )
         passed = "port" if cross > 0 else "starboard"
         if _sign(cross) == 0 or passed != mark.rounding:
-            side = "the wrong side: straight through it" if _sign(cross) == 0 else f"to {passed}"
-            required = f"{mark.name} must be left to {mark.rounding}"
-            findings.append(
-                Finding(
-                    level="blocking",
-                    code="wrong_rounding_side",
-                    message=f"{required}, and the route passes it {side}",
-                    latitude=latitude,
-                    longitude=longitude,
-                    subject=mark.name,
-                )
+            mismatched.append(
+                (mark, "straight through it" if _sign(cross) == 0 else f"to {passed}")
             )
+    if mismatched:
+        first, _ = mismatched[0]
+        named = ", ".join(mark.label or mark.name for mark, _ in mismatched)
+        findings.append(
+            Finding(
+                level="warning",
+                code="rounding_side_mismatch",
+                message=f"Please review {named} — the rounding side does not match the chart",
+                latitude=first.position[0],
+                longitude=first.position[1],
+                subject=first.name,
+                evidence="; ".join(
+                    f"{mark.label or mark.name}: the course says {mark.rounding}, the route passes "
+                    f"{side}"
+                    for mark, side in mismatched
+                ),
+            )
+        )
     return findings
 
 

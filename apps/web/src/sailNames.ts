@@ -16,10 +16,6 @@ export const KNOWN_SAILS = [
   "Spinnaker heavy",
 ] as const;
 
-/** The table's names as a crew reads them in one sentence, for a note that says what it can choose. */
-export const SAIL_CHOICES =
-  "Mainsail, Genoa 1 to 4, Spinnaker light, medium and heavy";
-
 /** How the API compares a name: case and spacing do not count. */
 function fold(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, "");

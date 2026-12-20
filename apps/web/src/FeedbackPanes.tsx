@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
+import { viewportReport } from "./viewport";
 
 /**
  * The copied feedback dialog carries no styling — it is copied whole, not restyled — so the pane
@@ -12,8 +13,10 @@ import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
  * field, button and text utilities mapped onto the plain controls it renders. Arbitrary variants on
  * this one element keep every rule inside the app, and the copy stays the tagged bytes (SCRUM-650).
  */
+// z-30 so the dialog, its scrim and the copy bar sit above the top bar controls pinned over Plan
+// Setup at z-20 (SCRUM-1242), like the Settings dialog.
 const FEEDBACK_PANE = [
-  "fixed inset-0 z-10 flex items-center justify-center bg-scrim p-6 print:hidden",
+  "fixed inset-0 z-30 flex items-center justify-center bg-scrim p-6 print:hidden",
   "[&>[role=dialog]]:flex [&>[role=dialog]]:max-h-full [&>[role=dialog]]:w-[min(32rem,100%)] [&>[role=dialog]]:flex-col [&>[role=dialog]]:gap-3 [&>[role=dialog]]:overflow-y-auto [&>[role=dialog]]:rounded-xl [&>[role=dialog]]:border [&>[role=dialog]]:border-hairline [&>[role=dialog]]:bg-panel [&>[role=dialog]]:p-5",
   "[&_h2]:m-0 [&_h2]:text-xl [&_h2]:font-bold",
   "[&_form]:flex [&_form]:flex-col [&_form]:gap-3",
@@ -45,6 +48,26 @@ export function FeedbackIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M7 11h10 M7 15h6 M7 7h8"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The results drawer's mark (SCRUM-1035): a panel with the schedule's lines. The words that used to
+ * change with the state leave the bar, as the feedback and settings controls' did; the button's name
+ * and `aria-expanded` still say what it opens and whether it is open.
+ */
+export function ResultsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h5"
       />
     </svg>
   );
@@ -173,7 +196,7 @@ export function FeedbackLayer({
             page: window.location.href,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             useragent: navigator.userAgent.slice(0, 200),
-            viewport: `${window.innerWidth}x${window.innerHeight}`,
+            viewport: viewportReport(),
           }}
         />
       ) : (
@@ -191,7 +214,7 @@ export function FeedbackLayer({
             className={stampClass}
             extra={{
               page: window.location.href,
-              viewport: `${window.innerWidth}x${window.innerHeight}`,
+              viewport: viewportReport(),
             }}
           />
         </div>

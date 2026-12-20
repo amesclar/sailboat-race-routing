@@ -12,8 +12,9 @@ Two rules:
   popover's edits, the duplicate question and its two answers, the notice's wording. A manual item
   never stands in for a test that could exist.
 - **Only the most recent handful of changes.** An older item moves into the standing pass once it has
-  held twice, and a case earns a place in the browser suite (SCRUM-827) only after it has failed
-  twice.
+  held twice. The repeatable part of a case leaves this page for the browser suite in the same pull
+  request that changes it; what stays here is the part only eyes settle, which is colour, legibility,
+  the feel of a drag and a printed page in the hand (SCRUM-1065).
 
 Each ticket that changes what the map does appends its own section here, in its own pull request. The
 page is not rewritten wholesale. The plan itself lives in a ticket, under the change's epic; this page
@@ -31,20 +32,50 @@ and the print opens with the block below, so the ticket starts with the setup it
 
 A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 SCRUM-892` posts that
 section, markers and all, to the round, and a second run updates that comment (SCRUM-1052).
+
+`./dev round SCRUM-1088` prints the round's pool in run order, one key per line, with the section that
+proves the key and the two lines it opens with; with no round named it lists every pool key and names
+any key that no heading covers (SCRUM-1089, SCRUM-1090).
+
+Every command here that takes a ticket key — `round`, `steps` and `add-startup` — takes it in upper,
+lower or mixed case, and prints it back in upper case (SCRUM-1108).
+
+The data a step needs is in `fixtures/data`: `./dev data list` names every set, and `./dev data load
+<id>` puts one on the running stack, stopping if it is already there (SCRUM-1073,
+[test-data.md](test-data.md)).
 [manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
 
+The start block goes on the round one time, with `./dev add-startup SCRUM-1050`, so a round with
+thirty sections does not carry the same setup thirty times (SCRUM-1070).
 ## Every test plan starts here
 
 `./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy
 it whole, then paste the steps under it. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report.
 A fail here is a test setup problem: fix it, then start again.
 
-**How a section reads.** Every section of the current round, from SCRUM-928 down, names its **Start**
-— the screen and the state the first step needs — then numbers its steps, and ends each one with a
-marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
+**How a section reads.** Every section opens with its **Start** — the screen and the exact control the
+first step needs — and its **Data** — the one set to load, with the command that loads it. The setup
+that loads the data sits below the `>>>` line that names the ticket under test, above the first step.
+Then the section numbers its steps, and ends each one with a marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
 needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open
 a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
 sections above SCRUM-928 keep the wording of the round that added them.
+
+**A step says its rule, then its Action and Expected.** A numbered step opens with a bold sentence
+naming the one thing it proves. Then **Action:** says where to start and what to choose or press, in
+order. Then **Expected:** says what to look for in the words the screen uses, including what must be
+absent. Keep the setup out of the step, use one app state per step (SCRUM-1193), and name a second
+area when the check reads it (SCRUM-1194).
+
+For example:
+
+```markdown
+1. **The speed form waits for the chart.**
+   **Action:** Choose `J/120 - Generic` in **Boat and polar** and look under **Polar sets**. Press
+   **Show polar chart**.
+   **Expected:** before the press the form is absent; after it, the TWA and TWS fields and
+   **Predict speed** sit at the top of the open graph, above the curve.
+```
 
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
@@ -68,7 +99,8 @@ be reproducible with no network.
 **What to look for before you trust what the page shows**
 
 - **5173, not 8080.** 5173 is Vite over the checkout, so a pull reaches it. 8080 is nginx over a
-  bundle baked into the image: it stays old until `./dev stack` rebuilds it.
+  bundle baked into the image: it stays old until `./dev stack` rebuilds it. A step about what nginx
+  adds, the security headers for one, needs 8080 and says so (SCRUM-998, SCRUM-1071).
 - **The same two lines.** Reset prints `checkout:` and `served:` side by side: the commit the checkout
   holds and the commit the running API answers with. They must agree, and the footer shows that hash.
   The one case it cannot see is a host `./dev web` still holding 5173; reset names the port holder.
@@ -85,6 +117,7 @@ be reproducible with no network.
 The long version of these traps is
 [Before you start: which port is which](#before-you-start-which-port-is-which), and the checklist is
 [Am I testing this commit?](#am-i-testing-this-commit).
+
 
 ## Before you start: which port is which
 
@@ -111,6 +144,7 @@ camera move.
 [Am I testing this commit?](#am-i-testing-this-commit) is the short version for the start of a
 session: it turns the traps above into a checklist. [Every test plan starts here](#every-test-plan-starts-here)
 is the copy-paste block a test ticket opens with.
+
 
 ## Am I testing this commit?
 
@@ -162,7 +196,12 @@ stamp, and 8080 serves a bundle baked when its image was built.
    shows the same transformed module the browser executes. That is the check the badge cannot give
    you — it proves the file being served, not the checkout behind `/health`.
 
+
 ## SCRUM-735 — the chart's zoom and compass
+
+**Start:** the run page on 5173 with a course on the chart and a plan on screen, so the map's own controls sit at the chart's right edge above the credit.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 The map carries its own controls at the right edge, above the chart credit. wind-map's top-right
 corner is this page's conditions readout, so the group takes the same edge lower down rather than
@@ -181,7 +220,50 @@ The button states and the compass's visibility are covered by `mapCamera.test.ts
 `MapControls.test.tsx`; the map is not instantiated in jsdom, so the camera moves themselves are a
 browser check.
 
+## SCRUM-992 — the chart draws the same course after the split
+
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, the twelve-mark course imported
+and a plan made on it, so the chart holds marks, a line and glyphs.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`:
+`./dev data load rtc-day1-course`.
+
+>>> SCRUM-735 — the chart's zoom and compass
+
+1. **Zoom in and out.** `+` and `−` step one level; the number between them follows the wheel and a
+   pinch too, and each button disables at the map's own minimum or maximum.
+2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
+   is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
+   it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
+3. **The rest of the map.** A click on open water still adds one mark, a marker still drags, and the
+   conditions readout at the top right is not covered.
+
+>>> SCRUM-843 — the time cursor
+
+4. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
+   and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
+   reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
+   disabled at the start.
+
+>>> SCRUM-830 — the printed plan
+
+5. **The wind and current glyphs.** The checkbox is at the chart's top left, labelled
+   **Weather glyphs**; turn it on and a key appears under it. The chart draws a wind and a current
+   glyph at each sampled point of the plan. Print, and the same glyphs are in the picture, plus the
+   key's sentence in the caption. Turn the box off and print again: the picture has none.
+
+6. **The marks keep their shapes.** The twelve markers run `WP01` to `WP12`, nine of them **S**
+   diamonds with the letter on the side it names, and the rest neutral circles.
+
+That these come from one plan is covered by `apps/web/src/timeline.test.ts`; the camera and the
+controls by `apps/web/src/mapCamera.test.ts` and `apps/web/src/MapControls.test.tsx`.
+
+
 ## SCRUM-823 — the suggestion notice
+
+**Start:** the run page on 5173 with a plan on screen, so the sentence sits under **Plan the leg** and the three ticks.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 With a plan on screen the run page shows the sentence below **Plan the leg** and under the three
 ticks, in a `role="note"` box (`data-testid="plan-notice"`), worded in
@@ -191,6 +273,10 @@ the same plan and the GPX description carries the shorter line, with no paragrap
 breaks. Both wordings and why they differ are [navigation-notice.md](navigation-notice.md).
 
 ## SCRUM-830 — the printed plan
+
+**Start:** the run page on 5173 with the card `san-juan-1025-plan — a sail change at a mark` open from **Saved plans**, the schedule drawer open, and **Print the plan (map and tables)** in it.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 Plan a leg, open **Panels**, and press **Print the plan (map and tables)** in the schedule. In the
 browser's print preview:
@@ -229,7 +315,39 @@ browser's print preview:
 Only the browser can judge the capture, the overlay positions and the page breaks. The copy's
 numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web/src/printing.test.ts`.
 
+## SCRUM-991 — every distance is the number the last build showed
+
+**Start:** the run page on 5173, with a saved plan open on the chart and the schedule open in the
+drawer, and a browser tab ready to print.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+>>> SCRUM-830 — the printed plan
+
+1. **The copy.** A title with the leg, the start and arrival times, the distance and the duration; the
+   not-for-navigation sentence; then the chart picture, the sail-change list, the marks table and the
+   schedule's tables. No app header, footer, drawer, buttons or timeline bar.
+
+>>> SCRUM-843 — the time cursor
+
+2. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
+   and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
+   reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
+   disabled at the start.
+
+3. **One distance, three places.** Write down the distance and the duration in the printed title: the
+   schedule's totals under the drawer name the same two numbers, and the leg lengths in the schedule's
+   table add to that distance.
+
+The eyes compare three views of one number; that the numbers come from one calculation is covered by
+`apps/web/src/PlanPrint.test.tsx` and `apps/web/src/printing.test.ts`.
+
+
 ## SCRUM-843 — the time cursor
+
+**Start:** the run page on 5173 with a plan on screen, so the time bar appears at the chart's lower left.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 Plan a leg (the sample course is enough) and the bar appears at the chart's lower left: a **Time**
 slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
@@ -255,7 +373,37 @@ What the eyes settle here is the arrow's rotation, the ribbon's faintness and th
 chart; the numbers, steps and units are covered by `apps/web/src/timeline.test.ts` and
 `apps/web/src/PlanTimeline.test.tsx`.
 
+## SCRUM-997 — the plan's numbers read the same twice
+
+**Start:** the run page on 5173, with a plan on the chart and the schedule open in the drawer, and
+`./dev up --recorded` so the plan carries wind and current.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+>>> SCRUM-843 — the time cursor
+
+1. **Match the row.** At any minute, the sail, wind, current and ground speed in the bar are the
+   numbers on that leg's row in the schedule. That is the point of the cursor: one answer, two views.
+2. **Network.** DevTools → Network, then drag: no request appears. The bar reads the plan
+   (`docs/plan-timeline.md`), and a scrub must never fetch.
+3. **The clock at the end.** Drag the slider to the last minute: the clock reads the arrival time the
+   schedule prints.
+
+>>> SCRUM-892 — the planning modal's one column
+
+4. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
+   mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
+   grey, and the sentence under the ticks says what is missing.
+
+The number on the screen is the plan's own answer; that the bar and the row read one plan is covered
+by `apps/web/src/timeline.test.ts` and `apps/web/src/PlanTimeline.test.tsx`.
+
+
 ## SCRUM-745, 788 and 819 together — five minutes
+
+**Start:** the run page on 5173 with a leg that holds a race, so a course can be stored, and **Plan Setup** open on the course's marks.
+
+**Data:** `Imported from round-whidbey-2026-navionics-rte.gpx`: `./dev data load round-whidbey-course`.
 
 Start on a leg with a race, so courses can be stored, and import
 `round-whidbey-2026-navionics-rte.gpx` from `apps/web/src/fixtures/gpx`.
@@ -295,7 +443,35 @@ Start on a leg with a race, so courses can be stored, and import
 Open, and not this page's to report: a click outside the modal is swallowed rather than adding a mark
 (the scrim is over the canvas, which is what closed SCRUM-825).
 
+
+## SCRUM-1022 — the waypoint modal's Delete, Keep and Move
+
+**Start:** the run page on 5173, with the course imported on a leg that holds a race, so its marks can be edited.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+>>> SCRUM-745, 788 and 819 together — five minutes
+
+1. **Delete asks inside the dialog.** Click a mark and press **Delete**: the question opens inside
+   the modal, not over the chart.
+2. **Keep leaves the mark.** Press **Keep WPnn**: the mark stays where it was and its modal is as it
+   was.
+3. **Yes, delete removes it.** Press **Delete**, then **Yes, delete**: the mark goes, and the focus
+   lands on the mark before it.
+4. **Move puts the mark where you click.** Press **Move**, then click the water: that mark is now
+   there, and no modal opens.
+5. **Down to one mark.** Delete until one mark is left: **Plan the leg** goes disabled, and no plan
+   is posted.
+6. **The rest of the modal is unchanged.** Open any mark: the modal still holds Name, Latitude,
+   Longitude, Course routing constraint, Comments, **Move**, **Delete**, **Cancel** and **Save**, and
+   **Cancel** leaves the mark as it was.
+
+
 ## SCRUM-738 — the chart's conditions
+
+**Start:** the run page on 5173 with **Plan Setup** closed, the chart over the San Juan Islands, and the conditions readout at the chart's top right showing its four rows.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 The readout is the panel at the chart's **top right**, under the top bar. It reads the hour the
 footer names — the bar along the bottom of the page, with the steps `Now`, `+2h`, `+4h`, `+6h`,
@@ -333,7 +509,7 @@ shows failing; a machine with no connection can still draw the course with the c
    centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
    panel returns to the hour it opened in. (SCRUM-893)
 3. **The place.** Pan the chart a few miles and let go: the panel's coordinates follow the camera,
-   with its own fetch. Then open **Route planning**, press a course's row (or import one with
+   with its own fetch. Then open **Plan Setup**, press a course's row (or import one with
    **Import a GPX course**), press **Done**: the place becomes the start mark, and the coordinates
    are that mark's.
 4. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
@@ -353,9 +529,66 @@ shows failing; a machine with no connection can still draw the course with the c
    already Done: the model selector waits on the overlay control, and the plan's model is chosen on
    the **Start** card instead. (SCRUM-740)
 
+## SCRUM-1018 — the conditions readout, hour by hour
+
+**Start:** the run page on 5173 with **Plan Setup** closed, and the conditions readout at the chart's top right showing its four rows.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+>>> SCRUM-738 — the chart's conditions
+
+1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
+   then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
+   many hours old the copy is. None of it needs a plan. When the readout cannot read, it shows an
+   alert and **Try again** instead of the four rows: write down the sentence it shows.
+2. **The hour.** The title names the clock rounded down to the whole hour plus the step, not the time
+   in the app bar: at 21:23, `Now` reads `Conditions at 21:00` and `+2h` reads `Conditions at 23:00`.
+   Under the title, one line says which step that hour comes from and the hour it counts from: at
+   `Now`, `Start 21:00 · now`; at `+2h`, `Start 21:00 · +2h`. Press every step in turn: each line
+   names the pressed button, and the start hour stays 21:00 — it is the hour the page opened on, not
+   the clock. On an evening start, `+10h` falls on the next day: read the day and date in front,
+   `Tue 10 Dec · start 21:00 · +10h`, and check the title's hour is the same hour the footer names.
+   Press `+2h`: the button is pressed, the footer reads `Showing +2h — 23:00 local, at the chart's
+   centre.`, and the network tab shows one `/v1/conditions` call for that hour. Press `Now` and the
+   panel returns to the hour it opened in. (SCRUM-893)
+3. **The values.** With the four rows showing, open the network tab, find the `/v1/conditions`
+   response for the hour in the title, and compare one row with it: the sample nearest that hour is
+   the number shown, in the unit the settings name. The waves read `ref. only` and the tide names
+   Friday Harbor and MLLW. An alert with no rows means there is nothing to compare yet: record its
+   sentence, press **Try again**, and run this step only when the rows are back.
+
+## SCRUM-1106 — the model and its data date on the plan
+
+**Start:** the run page on 5173 with a confirmed course on the chart, the start set to 7 November 2026, 10:00, and a plan on screen that shows its conditions line.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+1. **The model is named.** Read the plan's conditions line: it names the model that answered, its
+   mode, its resolution and the time the copy was read. The model is the same one the
+   `/v1/conditions` response for those hours names.
+2. **The data date.** The same line carries one of two sentences: `Its data date is …` with the
+   model's own run or data time, or `The model gives no data date.` With the recorded weekend and
+   HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one
+   you see.
+3. **Not the time we asked.** The time after `retrieved` is when the copy was read. If step 2 named a
+   data date, it is a different time from that one, or it is the run the source published.
+4. **The print agrees.** Print the plan and find `Source of the conditions:`: it carries the same
+   sentence as the plan, beside the source, the mode and the resolution. No line on the sheet calls
+   the retrieval time a data date.
+5. **The conditions box agrees.** In **Tide and waves**, the line under the title names the same
+   model and then either `Data date …` or `The model gives no data date.`
+
+The eyes settle the place of the sentence in the conditions line; the words are covered by
+`apps/api/tests/test_api.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/conditions.test.ts` and
+`apps/web/src/RunPage.test.tsx`.
+
 ## SCRUM-892 — the planning modal's one column
 
-Open **Route planning** with the chart on screen; none of this needs a plan.
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open; none of this needs a plan.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+Open **Plan Setup** with the chart on screen; none of this needs a plan.
 
 1. **The parts.** In order: **Available courses**, **Boat and polar**, **Start**, and the bar with
    the three ticks. No **Course** panel, no **Add mark**, no SI/NOR pane, and no leg name in the
@@ -369,14 +602,81 @@ Open **Route planning** with the chart on screen; none of this needs a plan.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
-5. **The boat row.** The filter narrows the boat list as you type, and Enter picks the first match.
-   **Import a table** takes the focus to the polar import's file field. **Search by class** is
-   disabled, and its title says the planner ships no class table yet.
+5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
+   class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
+   focus to the polar import's file field. Narrow the window: the row wraps and the filter, **Import a
+   table** and **Find at ORC** stay in reach (SCRUM-1094).
+6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
+   mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
+   grey, and the sentence under the ticks says what is missing.
+
+## SCRUM-993 — the planner, the check and a saved plan agree
+
+**Start:** the run page on 5173, the clean small course on the chart, and the boat the store seeds
+chosen in **Plan Setup**.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+>>> SCRUM-892 — the planning modal's one column
+
+1. **The parts.** In order: **Available courses**, **Boat and polar**, **Start**, and the bar with
+   the three ticks. No **Course** panel, no **Add mark**, no SI/NOR pane, and no leg name in the
+   heading.
+
+>>> SCRUM-659 — the route check on the chart
+
+2. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
+   stored course and the drawn marks; the panel counts what came back. On this course it names
+   nothing blocking.
+
+>>> SCRUM-839 — saved plans
+
+3. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the network tab
+   posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
+   fetch the saved plan instead of re-posting it.
+4. **The three agree.** Reopen `Saturday` from **Saved plans**: its schedule holds the same marks and
+   the same totals as the plan on screen, its check names the same verdict, and its export is the
+   file it exported before the reopen.
+5. **A finding is kept with the plan.** Import the land-crossing course, plan it, save it, then reopen
+   it: the check still names land on the leg between West mark and East mark, and no row is lost.
+
+The eyes settle that the three screens read the same course; the totals and the verdict are covered
+by `apps/web/src/RunPage.test.tsx` and `apps/web/src/validation.test.ts`.
+
+
+## SCRUM-1016 — the planner's one column, in order
+
+**Start:** the run page on 5173 with a course on the chart and **Plan Setup** open; none of this needs a plan.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+>>> SCRUM-892 — the planning modal's one column
+
+1. **The parts.** In order: **Available courses**, **Boat and polar**, **Start**, and the bar with
+   the three ticks. No **Course** panel, no **Add mark**, no SI/NOR pane, and no leg name in the
+   heading.
+2. **The list.** With two or more stored courses the list scrolls inside its own box, and every row
+   reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
+   it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
+   right and asks once.
+3. **The hint.** Under the two buttons, one line: "Click the water to add a mark." The line under
+   **Available courses** carries the count and the length of the course on the chart.
+4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
+   marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
+   marks up and stores them.
+5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
+   class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
+   focus to the polar import's file field. Narrow the window: the row wraps and the filter, **Import a
+   table** and **Find at ORC** stay in reach (SCRUM-1094).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
 
 ## SCRUM-759 — the rounding side steers the route
+
+**Start:** the run page on 5173 with a course of three marks or more on the chart, a boat with its polar and a start time, so **Plan the leg** is live.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
 Plan a leg whose course has three or more marks. Open a middle mark on the chart, set **Course
 routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
@@ -389,19 +689,20 @@ routing constraint** to **Keep to port**, press **Save**, then **Plan the leg**.
 2. **The other side.** Set the same mark to **Keep to starboard** and plan again: the line passes the
    mark on the other side, and the warning says starboard. Plan again with the first constraint and
    the line comes back: the same inputs give the same route.
-3. **A mark with no side.** Leave another mark at no statement: the route check shows one line for
-   every mark with no side, `Rounding side not recorded for WP01, WP02, WP03, WP04 — those marks were
-   not checked.`, with a count behind `Show each sentence` (SCRUM-965). It is one line, not one row
-   per mark, and nothing claims those marks were passed on either side.
+3. **A mark with no side.** Leave another mark at no statement: no row and no sentence about it
+   appears in the route check (SCRUM-1033). Most marks in a race state no side, and a list of them
+   buried the marks that matter. Nothing claims such a mark was passed on either side.
 4. **The marks that do carry a side.** The same panel reads `Rounding recorded: WP07 port, WP12
    starboard.` — one sentence, each mark named once, and no row for those marks (SCRUM-965). A course
-   with no side anywhere shows neither line.
-4. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
-   `wrong_rounding_side` and no `mark_not_rounded` row for the constrained mark, and no red stretch
-   at it. A route drawn by hand through the mark still reports it, so the check is not silent.
-5. **The saved run.** Read the run in the network tab or in **Saved plans**: `pins.route.roundings`
+   with no side anywhere shows nothing at all.
+5. **The route check agrees.** With the plan on screen press `Check` at the chart's upper left: no
+   `rounding_side_mismatch` and no `mark_not_rounded` row for the constrained mark, and no red stretch
+   at it. A route drawn by hand through the mark still reports it, so the check is not silent: it
+   reads one amber line, `Please review WP02 — the rounding side does not match the chart`, and the
+   plan is still made (SCRUM-1033).
+6. **The saved run.** Read the run in the network tab or in **Saved plans**: `pins.route.roundings`
    names the mark, its side and the point it was rounded at.
-6. **The export and the print.** The GPX, the CSV and the printed picture carry the same line, bent at
+7. **The export and the print.** The GPX, the CSV and the printed picture carry the same line, bent at
    the same point. The start and the finish mark are not bent round: a side stated for either appears
    as a warning and as the check's own finding.
 
@@ -409,6 +710,10 @@ Only the line's look and where the bend sits are browser facts; the geometry, th
 are covered by `apps/api/tests/test_routing.py` and `apps/api/tests/test_routing_api.py`.
 
 ## SCRUM-839 — saved plans
+
+**Start:** the run page on 5173 with a course on the chart, a boat with its polar and a start time, so the schedule and its **Save this plan** field are in the drawer.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 Plan the sample course, then with the schedule open in the drawer:
 
@@ -427,7 +732,35 @@ Plan the sample course, then with the schedule open in the drawer:
 6. **The budget.** Save a plan: it counts against the per-minute planning limit exactly as
    **Plan** does, and reading a saved plan back does not.
 
+## SCRUM-999 — a saved plan keeps its own numbers
+
+**Start:** the run page on 5173, on a leg with a race so courses can be stored, and the schedule open
+in the drawer.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+>>> SCRUM-839 — saved plans
+
+1. **Save.** Under the schedule, type `Saturday`, press **Save this plan**: a 201 in the network tab
+   posts `{name, request}`, the row appears under the list marked `on screen`, and the exports now
+   fetch `/v1/saved-plans/<id>/gpx` instead of re-posting the plan.
+2. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
+   first saved plan: its schedule and totals are the old numbers, its course is the one it was
+   planned from, and its GPX is byte-identical to the file it exported before the edit.
+3. **Rename.** Press **Rename** on a row, press **Rename it**: the name changes and the numbers stay. A name of
+   only spaces is refused with the API's sentence.
+4. **Delete.** Press **Delete**, check the row asks first, then **Delete it**: the row goes, the
+   course list still holds the course it named, and a reload does not bring it back.
+
+The eyes settle the row and the re-opened numbers; the store, the rename and the budget are covered by
+`apps/web/src/RunPage.test.tsx` and `apps/api/tests/test_api.py`.
+
+
 ## SCRUM-659 — the route check on the chart
+
+**Start:** the run page on 5173 with a leg that holds a race, a course on the chart, and the `Route check` panel at the chart's upper left.
+
+**Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
 Plan a leg (the sample course is enough) and find `Route check` at the chart's upper left. Its
 `Check` button is the only thing that asks the API. Marks drawn but not stored are stored by the
@@ -464,18 +797,101 @@ Only the markers' positions, the painted stretches and the flight are browser fa
 colours, verdicts, the unchecked sentence and the segment mapping are covered by
 `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and `RunPage.test.tsx`.
 
+## SCRUM-1004 — the route check names what blocks a leg
+
+**Start:** the run page on 5173, with the land-crossing course imported and stored on a leg that holds
+a race, and `Route check` at the chart's upper left.
+
+**Data:** `Imported from small-land-crossing-course.gpx`:
+`./dev data load whidbey-land-crossing-course`.
+
+>>> SCRUM-659 — the route check on the chart
+
+1. **Press Check.** One `POST /api/v1/legs/<leg>/validation` appears in the network tab, naming the
+   stored course and the drawn marks; the panel counts what came back, and a marker appears at each
+   finding's own latitude and longitude. On the Alcatraz course a blocking marker sits on the island,
+   and the stretch of the line nearest it is red instead of the route's orange.
+2. **Read the order.** Every blocking row comes before every warning, and each row names its level
+   (`Blocking` / `Warning`), the API's code, its subject and its message word for word.
+3. **Select from the list.** Press a warning row: the chart flies to that finding at zoom 12 or
+   closer, its marker is ringed, and the row shows the ring. Press the marker itself: its row is
+   ringed instead — one selection, two controls.
+4. **The leg it names.** On the land-crossing course the blocking row names West mark and East mark,
+   the two marks the leg runs between, and no other mark is blamed.
+
+The eyes settle the marker's place and the red stretch; the order, the codes and the segment mapping
+are covered by `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and `RunPage.test.tsx`.
+
+
 ## SCRUM-817 — the copyable version
+
+**Start:** the run page on 5173 with the chart on screen, and the **Feedback** link at the right of the top bar.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`. After filing, the
 copy bar is gone with the form, and the panel shows the answer that replaced it. (The dial-size
 stepper this check used to name is not in this app: SCRUM-852 removed the clause.)
 
+## SCRUM-1002 — the copy button gives the served version
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open,
+and a desktop window.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+>>> SCRUM-817 — the copyable version
+
+Run the command before the steps: it prints the path of the clean course file. A fresh store has no
+race and seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in
+the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+choose the printed file, and wait for the marks. Then press the speech-bubble icon at the right of the
+top bar to open **Feedback**.
+
+1. **The paste.** Press the version button (`v<version>-<hash>`) in the bar below the form, next to
+   **Copy for chat or a ticket:**, and paste somewhere: the first line reads `Sailboat race routing
+   v<version>-<hash>`, then Page, Viewport, Timezone and Browser lines; the version is the one in
+   `VERSION` and the hash is the served short hash.
+2. **The hash is the served one.** `./dev version` prints the version in `VERSION`, the one the page's
+   footer reads on 5173 and the checkout's short hash; the paste names the same version and the same
+   hash. A paste naming any other commit is the finding.
+3. **The bar goes with the form.** Type a subject in **Subject** and a comment in **What happened?**,
+   press **Send**, and wait: the panel shows **Thank you** and `Your feedback has been logged.`, and
+   the copy bar is gone with the form.
+
+
+## SCRUM-1020 — the version appears once, in the footer
+
+**Start:** the run page on 5173 with the chart painted and no panel open.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+Run the command before the steps: it prints the path of the clean course file. On a fresh store there
+is no race and the store seeds three boats, each with its class table: in **Plan Setup**, press **Save
+the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX
+course**, choose the printed file, and wait for the marks. If the race and course are already on the
+chart, skip that setup. If **Plan Setup** is still open, press **Done** before step 1.
+
+1. **One version on screen.** The top bar carries no version (`v<version>-<hash>` is absent), and the
+   footer shows one version button (`v<version>-<hash>`) that matches `./dev version`.
+2. **The feedback path keeps it.** Press the speech-bubble icon at the right of the top bar to open
+   **Feedback**, press **Close**, and the single version is still in the footer, with none in the top
+   bar.
+
 ## SCRUM-812 — the chart's lower left
+
+**Start:** the run page on 5173 with **Plan Setup** open and **Import a GPX course** offered, so a course can be put on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 Nothing floats there any more. The import's own message and the numbered markers are the whole story;
 a mark's name belongs to its modal now.
 
 ## Depth coverage on the run page (SCRUM-880)
+
+**Start:** the run page on 5173 with the sample course on the recorded San Francisco Bay water and a plan made, and a terminal in the repository root for `GET /v1/depth`.
+
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
 - Fresh stack on the sample course (San Francisco Bay): the planning modal shows no depth notice.
 - Import or draw a course with a mark outside both boxes (for example round Vancouver Island): the
@@ -493,7 +909,11 @@ a mark's name belongs to its modal now.
 
 ## SCRUM-895 — a course that carries its rounding sides
 
-Run `./dev up`, open `http://localhost:5173/`, open **Route planning**, then **Import a GPX course**
+**Start:** the run page on 5173 with **Plan Setup** open and the chart on screen, so **Import a GPX course** is offered.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
+
+Run `./dev up`, open `http://localhost:5173/`, open **Plan Setup**, then **Import a GPX course**
 → `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx`, with **replace them with the file**.
 The chart fits the course.
 
@@ -523,7 +943,11 @@ The chart fits the course.
 
 ## SCRUM-842 — the crew's choice of forecast model
 
-The choice is on the **Start** card, under **Route planning**. The contract it obeys is
+**Start:** the run page on 5173 with a course on the chart and **Plan Setup** open on the **Start** card, so **Forecast model** has something to fetch for.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+The choice is on the **Start** card, under **Plan Setup**. The contract it obeys is
 [weather-sources.md](weather-sources.md), in its section on the crew's choice of model; what follows
 is what the card must show. Start with a course on the chart, so a pick has something to fetch for.
 
@@ -553,6 +977,10 @@ model's sentence shows up afterwards. The query, the refusals and the recording 
 
 ## SCRUM-916 — the short course, for the check and the route
 
+**Start:** the run page on 5173 with a boat that has a polar, **Plan Setup** open, and the chart on screen.
+
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
 `small-rounding-course.gpx` from `apps/web/src/fixtures/gpx` is the course to use when the 20-mark
 Round Whidbey course is too slow: six marks, 4.79 nm, all in water the depth grid records, with its
 second leg drawn straight across Alcatraz and across a charted shoal. Import it, then plan it twice.
@@ -577,9 +1005,14 @@ second leg drawn straight across Alcatraz and across a charted shoal. Import it,
 The plan time in step 3 was measured on the API with a flat six-knot polar and one held wind reading;
 the number a slower machine gives is larger, and any value over ten seconds means the course has
 stopped being short.
+
 ## SCRUM-911 — the planning modal's pinned bar
 
-Open **Route planning** with the chart on screen. This is a layout check, so the window size is part
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open, once at 1280×800 and once at 1772×1700.
+
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
+Open **Plan Setup** with the chart on screen. This is a layout check, so the window size is part
 of it: run it once at 1280×800 and once at 1772×1700.
 
 1. **The bar is on screen.** The three ticks and **Plan the leg** sit in a bar above **Cancel** and
@@ -598,6 +1031,10 @@ body is covered by `apps/web/src/PlanningModal.test.tsx` and `apps/web/src/RunPa
 
 ## SCRUM-921 — the chart draws the line the router solved
 
+**Start:** the run page on 5173 with a boat that has a polar, the chart on screen, and **Route along the water** in the plan's panel.
+
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
 Use `small-rounding-course.gpx` (SCRUM-916): six marks, and its second leg is drawn straight across
 Alcatraz. Start with a boat and a polar, so the leg can be planned.
 
@@ -615,6 +1052,10 @@ What the eyes settle is the line and the boat on it. That the plan carries the p
 uses them is covered by `apps/api/tests/test_routing_api.py` and `apps/web/src/timeline.test.ts`.
 
 ## SCRUM-912 — the mark's shape and the modal's order
+
+**Start:** the run page on 5173 with a course of several marks on the chart at chart size, and a plan for the print step.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
 Open a course with a few marks on the chart, at chart size.
 
@@ -636,6 +1077,10 @@ and the key come from one rule, and that the fields are in that order, is covere
 
 ## SCRUM-848 — the side's letter on the side it names
 
+**Start:** the run page on 5173 with a course whose notes name sides on the chart, at the chart's default view.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
+
 Import a course whose notes name sides (for example `2026-RTC-NOR-SI-course-day1.gpx`) and look at the
 marks at chart size.
 
@@ -650,7 +1095,32 @@ marks at chart size.
 What the eyes settle is where the letter sits. That the rule behind it is P left and S right is
 covered by `apps/web/src/markSymbol.test.ts`.
 
+
+## SCRUM-1017 — the P or S sits on the side it names
+
+**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size. These steps read the marks, not a plan: leave **Route the legs** as it is. This course is refused at one mark by design, because a straight chord past a headland crosses land.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
+
+>>> SCRUM-848 — the side's letter on the side it names
+
+1. **P is on the left.** A mark kept to port carries its **P** at the mark's left edge, not at its
+   bottom right.
+2. **S is on the right.** A mark kept to starboard carries its **S** at the mark's right edge.
+3. **The letters stay upright.** On a diamond the frame turns 45 degrees and the letter does not: it
+   reads level, on the side it names.
+4. **The print agrees.** Print the plan: in the picture, and in the marks table's **Constraint**
+   column, the P or S is the side the mark has.
+
+What the eyes settle is where the letter sits. That the rule behind it is P left and S right is
+covered by `apps/web/src/markSymbol.test.ts`.
+
+
 ## SCRUM-867 — the sail plan a leg flies
+
+**Start:** the run page on 5173 with a course that runs both upwind and downwind on the chart, the stock J/120 chosen, and a start time set.
+
+**Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
 Plan a leg with the stock J/120 and a course that runs both upwind and downwind.
 
@@ -675,6 +1145,8 @@ that the upwind band names the biggest headsail carried is covered by
 ## SCRUM-976 — a plan never stops for a sail the boat does not carry
 
 **Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), and a course on the chart.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **Make the boat.** In the boat card, choose the J/120, press **Edit boat**, and change **Sail
    inventory** to `Mainsail, J1, J2`. Press **Save the changes**: the row still reads `J/120 - Generic`
@@ -702,7 +1174,9 @@ design range and the acceptance of a crew table are covered by `apps/api/tests/t
 
 ## SCRUM-973 — a store kept from before a change
 
-**Start:** the store the build before this one left, made on purpose.
+**Start:** a terminal in the repository root on the branch under test, with the store the build before this one left still on the stack's volume.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **Make the old store.** In a terminal, `git stash` anything you have, then `git switch develop`,
    `git log --oneline -1`, and `./dev down -v` followed by `./dev up --recorded`: the run page opens on
@@ -723,8 +1197,9 @@ really keeps, which no test can hold.
 
 ## SCRUM-969 — the station table's bins
 
-**Start:** the composed stack (`./dev up`) with a course on the chart, and a terminal in the
-repository.
+**Start:** the composed stack on `./dev up --recorded`, with a course on the chart, and a terminal in the repository root.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The bins the service publishes.** In a terminal, `curl -s http://localhost:8000/v1/tide-stations |
    head -c 400`, or read the API's own answer for the leg: every station in the table names a bin the
@@ -739,8 +1214,11 @@ repository.
 The table and the bins are covered by `apps/api/tests/test_tide.py`; this section is the answer the
 service really gives.
 
-
 ## SCRUM-680 — the version a report copies
+
+**Start:** the run page on 5173 with the chart on screen and no modal open, so the right end of the footer shows the build.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 With the chart on screen and no modal open, look at the right end of the footer.
 
@@ -761,6 +1239,10 @@ formatter is covered by `apps/web/src/versionInfo.test.ts`, and that the footer 
 
 ## SCRUM-849 — a mark's hover text matches its modal
 
+**Start:** the run page on 5173 with a course of several marks on the chart at chart size, so a pointer can hover one.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
+
 Hover a mark on the chart, then click it. Do this for a plain mark, a kept-to-port mark and a
 commented mark.
 
@@ -774,6 +1256,10 @@ commented mark.
 4. **The keyboard gets it too.** Tab to a mark: the same box appears while the mark has focus.
 
 ## SCRUM-862 — a leg's warning wraps
+
+**Start:** the run page on 5173 with a plan whose leg carries a warning, the schedule drawer open, and the drawer's edge dragged narrow.
+
+**Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
 Plan a leg whose warning is long: an upwind leg inside the polar's edge, or a start time outside the
 posted series. Open the schedule drawer and make it narrow.
@@ -789,6 +1275,10 @@ What the eyes settle is the wrap at a narrow drawer. The text itself is asserted
 
 ## SCRUM-909 — the printed plan draws the chart's own symbols
 
+**Start:** the run page on 5173 with a four-mark course on the chart, one mark of each kind, and a plan made, so the export row holds **Print**.
+
+**Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
+
 Plan a course with four marks: one plain, one kept to port, one kept to starboard and one with a
 comment. Print the plan (`Print` in the export row) and put the paper beside the screen.
 
@@ -800,6 +1290,10 @@ comment. Print the plan (`Print` in the export row) and put the paper beside the
    ring keeps the mark's black outline clean.
 
 ## SCRUM-908 — a route check row names its waypoint, and keeps the evidence behind Why
+
+**Start:** the run page on 5173 with a leg that holds a race, a route across land on the chart, and the `Route check` panel at the chart's upper left.
+
+**Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
 Plan a route that crosses land more than once (`Route along the water` unticked on a coastline helps),
 then press `Check` at the chart's upper left.
@@ -816,6 +1310,10 @@ then press `Check` at the chart's upper left.
 
 ## SCRUM-876 — the time cursor stops at the finish
 
+**Start:** the run page on 5173 with a plan whose duration is not a whole number of minutes (76 min 40 s is one), and the time bar at the chart's lower left on screen.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
 Plan a leg whose duration is not a whole number of minutes (most are not: 76 min 40 s is one), then
 drag the time slider to its far right end.
 
@@ -828,6 +1326,10 @@ drag the time slider to its far right end.
 
 ## SCRUM-847 — the mark modal ends with the position
 
+**Start:** the run page on 5173 with a course of two marks or more on the chart, and a mark clicked so its modal is over the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
 Click a mark on the chart.
 
 1. **The order.** Name, then Course routing constraint, then Comments, then Latitude and Longitude
@@ -837,6 +1339,10 @@ Click a mark on the chart.
 3. **The symbol key stays at the top**, under the heading.
 
 ## SCRUM-907 — the water is never blank without a sentence
+
+**Start:** the run page on 5173 with the chart picker set to **NOAA**, DevTools open, and a course imported for steps 3 and 4.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 Open the page on the paper chart, then turn the connection off and reload.
 
@@ -850,6 +1356,10 @@ Open the page on the paper chart, then turn the connection off and reload.
 
 ## SCRUM-872 — the print button says what it carries
 
+**Start:** the run page on 5173 with a plan on the chart and the schedule drawer open, so the drawer's **Print the plan** button is on screen.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
 Plan a leg, then open the schedule drawer.
 
 1. **On the paper chart.** The button reads `Print the plan (map and tables)`.
@@ -861,6 +1371,10 @@ Plan a leg, then open the schedule drawer.
 
 ## SCRUM-846 — the "already stored" question goes with the course
 
+**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered, and one stored course in **Available courses**.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
 Import a course the leg already holds, then delete that stored course from **Available courses**.
 
 1. **The question goes.** `This course is already stored` disappears with the course it named. No
@@ -871,6 +1385,10 @@ Import a course the leg already holds, then delete that stored course from **Ava
    third one: the question about the first is still there.
 
 ## SCRUM-900 — `./dev down` stops the dev stack
+
+**Start:** a terminal in the repository root, with the dev stack from `./dev up` running in another.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 Start the dev stack and leave it running.
 
@@ -884,7 +1402,11 @@ Start the dev stack and leave it running.
 
 ## SCRUM-906 — one button checks and plans
 
-Open the page on a cold load, then open Route planning with a saved race.
+**Start:** the run page on 5173 on a cold load, with a saved race, and **Plan Setup** open.
+
+**Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
+
+Open the page on a cold load, then open Plan Setup with a saved race.
 
 1. **The cold page shows no numbers.** No `Conditions at` readout and no Route check panel: the
    chart, the legend and the empty-state sentence, nothing that claims to read conditions.
@@ -898,6 +1420,10 @@ Open the page on a cold load, then open Route planning with a saved race.
 
 ## SCRUM-923 — one reset, and the build it serves
 
+**Start:** a terminal in the repository root, with the stack from `./dev up` running and a commit of `develop` behind the checkout.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
 1. **It names both lines.** With the stack running and a merge behind `develop`, run `./dev reset`.
    It pulls, restarts and ends with `checkout:` and `served:` on the same hash. The page's footer
    shows that hash too.
@@ -908,7 +1434,11 @@ Open the page on a cold load, then open Route planning with a saved race.
 
 ## SCRUM-924 — a window that spans now is answered
 
-1. **A cold page has conditions.** Load the page with no course and open Route planning. Set a
+**Start:** the run page on 5173 on `./dev up` (the live sources, not the recording), with **Plan Setup** open and no course on the chart.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded` answers a fixed hour; step 1's hour near now needs the live stack, `./dev up`.
+
+1. **A cold page has conditions.** Load the page with no course and open Plan Setup. Set a
    start time a little before now and press **Get wind and current**. The panel answers with wind,
    current and tide instead of `the window spans this moment`. Its warnings name the hour where the
    archive stops and the forecast starts.
@@ -917,6 +1447,10 @@ Open the page on a cold load, then open Route planning with a saved race.
    whole hour and says it moved.
 
 ## SCRUM-925 — a routed plan steps far enough to move
+
+**Start:** the run page on 5173 with a verified course on the chart, and a terminal in the repository root for the route call in step 2.
+
+**Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
 1. **A routed plan answers.** Plan a verified course with **Plan the route**. It no longer says
    `the frontier did not reach ... in 2700 steps of 5 s`: the route takes the shortest step its
@@ -927,6 +1461,10 @@ Open the page on a cold load, then open Route planning with a saved race.
 
 ## SCRUM-926 — two small courses for a round
 
+**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered and the check can run.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
 Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's marks.
 
 1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
@@ -935,9 +1473,34 @@ Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's 
    check names land on the leg between West mark and East mark, no schedule is drawn, and the routed
    plan (when it runs) goes round the island.
 
+## SCRUM-1076 — the small courses, and the finding each one shows
+
+**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered, and a boat whose polar view offers **Import**.
+
+**Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
+
+>>> SCRUM-926 — two small courses for a round
+
+1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
+   runs the check, it passes, and the schedule appears.
+2. **A course across land fails.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm). The
+   check names land on the leg between West mark and East mark, no schedule is drawn, and the routed
+   plan (when it runs) goes round the island.
+
+3. **The rounding course.** Import `small-rounding-course.gpx` (six marks, 4.79 nm): the check names
+   the island and the charted shoal on the second leg, and the routed plan goes round both.
+4. **The twelve marks.** Import `2026-RTC-NOR-SI-course-day1.gpx`: the modal reads `Read 12 marks
+   from the route. 9 marks took their rounding side from their note`, and the markers run `WP01` to
+   `WP12`, nine of them **S** diamonds.
+5. **The two polar tables.** In a boat's polar view choose **Import** and pick `polar-sample.csv`:
+   the row appears with its source and confidence. Import `polar-sample-broken.csv`: the importer
+   refuses it and names the reason.
+
 ## SCRUM-928 — the bars and the start card
 
-**Start:** the run page on 5173, with a saved race and no course on the chart.
+**Start:** the run page on 5173 with a saved race and no course on the chart, so the bar under the planning modal's cards shows its three ticks.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 SCRUM-937 replaced this section's grey button: the plan control is absent until the three are set, and
 that step is read from the SCRUM-937 section. The ticks and the start card still stand.
@@ -949,7 +1512,9 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-910 — the panel names the coverage, not the models
 
-**Start:** the stack on `./dev up` (recorded conditions), with a saved race and a course on the chart.
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, with a saved race and a course on the chart.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **A stack on recordings says what it holds.** With `CONDITIONS_RECORDINGS` set, ask for an hour
    outside the recorded days. The alert is one sentence — `the offline recording covers
@@ -960,8 +1525,9 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-927 — a mark the check names can be moved on the chart
 
-**Start:** a course whose check reports a blocking finding — import `small-clean-course.gpx` and drag
-one mark onto the shore — with the check run so the list and the red leg are on screen.
+**Start:** the run page on 5173 with a course whose check reports a blocking finding — import the clean course and drag one mark onto the shore — with the check run so the list and the red leg are on screen.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The zoom picks the mark.** Click the finding's row. The chart flies to it, the row is marked,
    and the mark the row names is ringed. ✅ / ❌
@@ -978,7 +1544,9 @@ one mark onto the shore — with the check run so the list and the red leg are o
 
 ## SCRUM-932 — a plan for today can read the weather
 
-**Start:** the stack on `./dev up`, with a saved race and a course on the chart.
+**Start:** the stack on `./dev up` (the live sources), the run page on 5173, with a saved race and a course on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **Live is the default.** `./dev up` asks Open-Meteo with no flag, and `./dev up --recorded` prints
    `dev: recorded weather — the API reads the committed weekend, 7-8 November 2026` (SCRUM-974).
@@ -992,8 +1560,9 @@ one mark onto the shore — with the check run so the list and the red leg are o
 
 ## SCRUM-891 — the start card reads the weather, it does not type it
 
-**Start:** the stack on `./dev up`, with the planning modal open and a course on the chart, so the
-hours you pick have data.
+**Start:** the run page on 5173 on `./dev up`, with **Plan Setup** open and a course on the chart, so the hours you pick have data.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **No number boxes.** The Start card holds the forecast model, the date, the time and two lines of
    copy. There is no wind field, no current field and no **Fetch wind and current** button. ✅ / ❌
@@ -1010,9 +1579,9 @@ hours you pick have data.
 
 ## SCRUM-917 — a course outside every box records its own water depth
 
-**Start:** the stack on `./dev up`, which names `DEPTH_OVERLAY_DIR=/data/depth-overlay` on its data
-volume, so a recording outlives a container restart. Draw or import a course in water no recorded box
-holds, such as one mark near 56.0 N, 3.0 E.
+**Start:** the stack on `./dev up`, which names `DEPTH_OVERLAY_DIR` on its data volume, and the run page on 5173 for a course drawn in water no recorded box holds, such as one mark near 56.0 N, 3.0 E.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The notice offers the action.** The depth notice names the recorded water, shows the box it will
    record (`Box: west …, south …, east …, north …`), the line "About 1 to 3 minutes. You can close
@@ -1038,6 +1607,8 @@ longer names its stage instead of counting down.
 
 **Start:** the run page on 5173, with the top bar on screen.
 
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
 1. **No Wind/Currents pair.** The bar beside the location search holds one control labelled
    **Overlay**, with Wind, Current and Waves in its list. There is no Wind button and no Currents
    button anywhere. ✅ / ❌
@@ -1047,13 +1618,14 @@ longer names its stage instead of counting down.
 4. **The reason is read, not only hovered.** The line the control points at (`aria-describedby`) says
    the chart does not draw that layer yet and names SCRUM-693 and SCRUM-697. A screen reader reads it
    with the control; hovering the control shows the same sentence as a tooltip. ✅ / ❌
-5. **The rest of the bar is unchanged.** The title, the build stamp, **Route planning**, **Panels** and
+5. **The rest of the bar is unchanged.** The title, the build stamp, **Plan Setup**, **Panels** and
    the gear are in their old order, and the stamp still opens feedback where the endpoint can file. ✅ / ❌
 
 ## SCRUM-840 — the plan's sail changes are marked on the chart
 
-**Start:** a plan whose legs change sail, open on the chart — one that starts on a headsail and
-changes to another. If every leg keeps one sail, move the start an hour so the wind changes.
+**Start:** the run page on 5173 with a plan whose legs change sail open on the chart — one that starts on a headsail and changes to another; if every leg keeps one sail, move the start an hour so the wind changes.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 1. **The chips are on the chart.** Each change draws a white chip with a dark edge, `▾`, the sail's
    name and the minutes from the start, at the point the leg starts. ✅ / ❌
@@ -1068,7 +1640,9 @@ changes to another. If every leg keeps one sail, move the start an hour so the w
 
 ## SCRUM-740 — the chart's reasons name open work, not done tickets
 
-**Start:** the run page on 5173, with the top bar on screen.
+**Start:** the run page on 5173, with the top bar on screen and a course on the chart for step 3's plan.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 This section replaces step 4 of the SCRUM-709 list: the picker's sentence no longer says the layers
 are not drawn.
@@ -1084,7 +1658,9 @@ are not drawn.
 
 ## SCRUM-873 — the drawer's controls say the plan is kept
 
-**Start:** a plan on screen, with the schedule drawer open.
+**Start:** the run page on 5173 with a plan on the chart and the schedule drawer open.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 1. **The bar names the state.** With the drawer closed, the top bar's button reads **Show panels**;
    press it and it reads **Hide panels**, and a screen reader reads the same words. ✅ / ❌
@@ -1095,7 +1671,9 @@ are not drawn.
 
 ## SCRUM-679 — the settings dialog closes from inside it
 
-**Start:** the run page on 5173, in any state.
+**Start:** the run page on 5173, in any state, with the gear at the top bar's right end on screen.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **Done closes it.** Open the gear, choose Imperial, press **Done**: the dialog goes and the boat
    form reads feet. ✅ / ❌
@@ -1109,8 +1687,9 @@ are not drawn.
 
 ## SCRUM-674 — the boat's polar sets are a list
 
-**Start:** the run page on 5173 with **Route planning** open, on a boat that holds two polar sets. If
-no boat holds two, import a second table with **Add polar** first.
+**Start:** the run page on 5173 with **Plan Setup** open, on `J/120 - Generic`, whose **Polar sets** list holds two rows after step 5's import; if no boat holds two, import a second table with **Add polar** first.
+
+**Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
 1. **Every set is a row.** **Polar sets**, inside **Boat and polar**, lists both, each with its name,
    its confidence and its source. The set the plan reads is marked as chosen. ✅ / ❌
@@ -1125,7 +1704,9 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-676 — the boat reads as `<type> - <name>`
 
-**Start:** the run page on 5173 on the seeded store, with **Route planning** open.
+**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The list names the hull.** The boat list leads with `J/120 - Generic`, and every row reads its
    hull and then its name. ✅ / ❌
@@ -1138,7 +1719,9 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-737 — the top bar's place search
 
-**Start:** the run page on 5173, with the API up and the top bar on screen.
+**Start:** the run page on 5173, with the API on 8000 up and **Search a place** in the top bar on screen.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The field works.** **Search a place** in the top bar takes typing, and its hover title names no
    ticket. Two letters or more ask the library; a single letter asks nothing. ✅ / ❌
@@ -1148,13 +1731,17 @@ no boat holds two, import a second table with **Add polar** first.
 3. **The keyboard works.** ArrowDown and ArrowUp move the highlight, Enter picks it, Escape closes
    the list and leaves the words in the field. ✅ / ❌
 4. **A pick flies the chart.** The chart centres on the place and a pill names it with its precision;
-   picking a second place replaces the pill. The page does not reload. ✅ / ❌
+   picking a second place replaces the pill. The page does not reload. The chart keeps the zoom it
+   had: pinch or wheel out to a wide view first, then pick a place, and the level stays where it was
+   rather than closing in to 12 (SCRUM-986). ✅ / ❌
 5. **A failure is said.** Stop the API and type: the list says the search failed rather than sitting
    on `Reading the saved places…` for ever. ✅ / ❌
 
 ## SCRUM-739 — the chart opens where the crew is
 
-**Start:** a fresh browser profile, with no stored course and no position choice made yet.
+**Start:** a fresh browser profile on the run page at 5173, with no stored course and no position choice made yet.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **A fresh browser is asked once.** With no stored course and no stored choice, the page asks for
    a position on load; **Allow** centres the chart there, and **Locate me** at the lower left asks
@@ -1171,7 +1758,9 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-863 — the Feedback link in the top bar
 
-**Start:** the run page on 5173, in any state.
+**Start:** the run page on 5173, in any state, with the top bar on screen.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The bar names it.** The top bar carries a **Feedback** button at its right end, beside Show
    panels and the gear, on every screen where the bar shows. ✅ / ❌
@@ -1187,7 +1776,9 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-874 — the readout's glyphs and the bearings setting
 
-**Start:** a course on the chart, so the conditions readout draws — it needs a course, not only a plan.
+**Start:** the run page on 5173 with a course on the chart, so the conditions readout at the chart's top right draws — it needs a course, not only a plan.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The glyphs are there.** With no plan, the conditions readout shows a wind barb beside **Wind**
    and a chevron beside **Current**. The barb turns to the side the wind comes from; the chevron
@@ -1203,7 +1794,9 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-935 — Find at ORC
 
-**Start:** **Route planning** open on a boat with a polar set, with `J/120 - Margaret II` chosen.
+**Start:** the run page on 5173 with **Plan Setup** open on a boat with a polar set, with `J/120 - Margaret II` chosen in **Boat and polar**.
+
+**Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
 1. **The row has a working link.** Beside **Import a table** there is **Find at ORC**, and nothing
    in that row is disabled. A press opens ORC Sailor Services in a new tab; this page stays put. ✅ / ❌
@@ -1217,7 +1810,9 @@ no boat holds two, import a second table with **Add polar** first.
 
 ## SCRUM-937 — one Plan the route control
 
-**Start:** **Route planning** open on a fresh page, before a race, a course or a boat is chosen.
+**Start:** the run page on 5173 with **Plan Setup** open on a fresh page, before a race, a course or a boat is chosen.
+
+**Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
 1. **Nothing to press.** No **Plan the route** anywhere on the page: not in the bar, not in the
    drawer. No **Check** control either, because there is no course to check. A fresh page plans
@@ -1240,9 +1835,12 @@ no boat holds two, import a second table with **Add polar** first.
 
 Steps 1 to 3 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's move to the mark is a
 browser fact only a person sees.
+
 ## SCRUM-938 — the Olson 25 class baseline
 
-**Start:** the run page on 5173 on the seeded store, with **Route planning** open.
+**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **A boat of that class seeds its own table.** `Olson 25 - Generic` is in the list on a fresh
    store, with `Olson 25 class baseline`; a boat added with **Class** `Olson 25` gets the same table,
@@ -1258,7 +1856,9 @@ browser fact only a person sees.
 
 ## SCRUM-939 — the San Juan 24 class baseline
 
-**Start:** the run page on 5173 on the seeded store, with **Route planning** open.
+**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **It seeds its own table.** A boat with **Class** `San Juan 24` seeds `San Juan 24 class baseline`,
    with the estimated confidence and a source that says it is not a measurement. ✅ / ❌
@@ -1268,7 +1868,9 @@ browser fact only a person sees.
 
 ## SCRUM-941 — the polar's source, behind the i
 
-**Start:** **Route planning** open on a boat with a polar set.
+**Start:** the run page on 5173 with **Plan Setup** open on a boat with a polar set, so **Polar sets** shows its heading and its rows.
+
+**Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
 1. **The glyph is beside the polar sets' heading.** In **Boat and polar**, look at **Polar sets**: a
    small round **i** sits at the right of that heading, and no note is open on arrival. ✅ / ❌
@@ -1281,8 +1883,9 @@ browser fact only a person sees.
 
 ## SCRUM-943 — polar data is upload-only
 
-**Start:** a fresh stack (`./dev up`) so the boats are the seeded ones, then the run page on 5173 and
-the boat card's **Polar sets** area.
+**Start:** a fresh stack on `./dev up --recorded`, the run page on 5173, and the **Polar sets** area of **Boat and polar** on screen.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **One generic boat.** The boat list holds `J/120 - Generic` and no `San Juan 24 - Generic` or
    `Olson 25 - Generic`. ✅ / ❌
@@ -1300,14 +1903,14 @@ the boat card's **Polar sets** area.
 
 ## SCRUM-944 — the pre-flight names the data gaps along the course
 
-**Start:** the run page on 5173 with a confirmed course and a boat, on the recorded stack. For step
-4, a course whose marks leave the recorded depth boxes: drag one mark well south of the recorded
-water, near 47.0 N, 122.5 W.
+**Start:** the run page on 5173 with a confirmed course and a boat, on the recorded stack; for step 4, a course whose marks leave the recorded depth boxes: drag one mark well south of the recorded water, near 47.0 N, 122.5 W.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **A covered course says nothing.** With a course inside the recorded depth boxes, press
    **Check**: no gap line appears, and the panel reads as it did before. ✅ / ❌
 2. **A gap is named, at its place.** With a mark outside the recording, the panel shows one amber
-   line: `Route planning had insufficient data in <waypoint> along the course.`, and the same row
+   line: `Plan Setup had insufficient data in <waypoint> along the course.`, and the same row
    appears in the list with the code `depth_gap`. ✅ / ❌
 3. **The chart shows it.** The stretch of the drawn line the gap belongs to is amber, and the row's
    marker sits where the data stops, not at a waypoint. ✅ / ❌
@@ -1320,8 +1923,9 @@ water, near 47.0 N, 122.5 W.
 
 ## SCRUM-954 — the place search looks a place up and moves the chart
 
-**Start:** the run page on 5173, the API up, and the API's host able to reach
-`nominatim.openstreetmap.org`. Any course, or none.
+**Start:** the run page on 5173, the API on 8000 up, and the API's host able to reach `nominatim.openstreetmap.org`; any course, or none.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **Any place is found.** Type `Portland` in **Search a place**: the list names two places, each
    `Portland · <region>, <country>`, and the licence line under them names OpenStreetMap and
@@ -1338,8 +1942,9 @@ water, near 47.0 N, 122.5 W.
 
 ## SCRUM-948 — feedback is the mark, not the word
 
-**Start:** the run page on 5173, any course. A build that can file a report is not needed: the
-control opens either pane.
+**Start:** the run page on 5173, with a course on the chart. A build that can file a report is not needed: the control opens either pane.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The bar carries a mark.** The top bar's right-hand row shows a message square with lines beside
    the gear, and no **Feedback** word. It sits in a square button the same size as the gear. ✅ / ❌
@@ -1350,8 +1955,9 @@ control opens either pane.
 
 ## SCRUM-952 — a missing value says what it is fetching and how long it takes
 
-**Start:** the run page on 5173 with a course on the chart, started on the recorded stack
-(`./dev up`) so a start outside the recorded days is refused.
+**Start:** the run page on 5173, with a course on the chart, on the recorded stack (`./dev up --recorded`), so a start outside the recorded days is refused.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The readout says what is missing.** Set the start to an hour the recording cannot answer, then
    read the conditions panel: it says `Required data not currently available. Retrieving data should
@@ -1371,10 +1977,11 @@ control opens either pane.
 
 ## SCRUM-950 — the planner opens at its top
 
-**Start:** the run page on 5173, with a saved race and a window shorter than the modal's content,
-so **Route planning** scrolls inside itself.
+**Start:** the run page on 5173, with a saved race and a window shorter than the modal's content, so **Plan Setup** scrolls inside itself.
 
-1. **The first visit starts at the top.** Open **Route planning**: the heading sits at the top of
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The first visit starts at the top.** Open **Plan Setup**: the heading sits at the top of
    the modal, and the first card — **Available courses** — starts directly under it. ✅ / ❌
 2. **The focus is on the heading.** Without pressing Tab, the focus ring is on the modal's title, not
    on a control part way down. A screen reader reads the title first. ✅ / ❌
@@ -1387,9 +1994,9 @@ so **Route planning** scrolls inside itself.
 
 ## SCRUM-949 — the chosen course row clears on a second press
 
-**Start:** **Route planning** open on a leg that holds at least two stored courses, with the list on
-screen. Import `small-clean-course.gpx` twice with a mark moved between the imports if the leg holds
-none.
+**Start:** **Plan Setup** open on a leg that holds at least two stored courses, with the course list on screen and the chart behind it.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The row carries a checkbox.** Each row has a small square at its left. The chosen row's square
    shows a tick and the row reads `in use`; no other row is ticked. ✅ / ❌
@@ -1407,9 +2014,9 @@ none.
 
 ## SCRUM-951 — a type of your own, with its default polar
 
-**Start:** **Route planning** open on the seeded store, with a table file to hand: press
-**Download a sample** in **Import a polar**, or use `apps/api/app/data/polar/polar-sample.csv`
-(SCRUM-968). The broken file the refusal step needs is `polar-sample-broken.csv` beside it.
+**Start:** **Plan Setup** open on the seeded store, with **Add a type** under the boat row and a table file to hand.
+
+**Data:** `polar-sample.csv`: `./dev data load polar-sample`.
 
 1. **The form opens beside the boat row.** Press **Add a type**: a form named **Add a type** appears
    under the row, with a type name, three measurements, a table file, a source and the header row and
@@ -1435,9 +2042,9 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-960 — no polar ships
 
-**Start:** a fresh store (`./dev up` on a new file), the run page on 5173, **Route planning** open,
-and a table file to hand: **Download a sample** in **Import a polar**, or
-`apps/api/app/data/polar/polar-sample.csv` (SCRUM-968).
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with a boat of a type that ships no table chosen.
+
+**Data:** `polar-sample.csv`: `./dev data load polar-sample`.
 
 1. **The boat starts with no table.** `J/120 - Generic` is in the boat list, and **Polar sets** is
    empty under `This boat has no polar set yet: upload its ORC or PHRF table to plan with it.` The
@@ -1455,23 +2062,124 @@ and a table file to hand: **Download a sample** in **Import a polar**, or
    The command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
    localhost:8000/v1/boats/1/polar-sets/seed` (SCRUM-971). ✅ / ❌
 
+## SCRUM-1013 — the sample download, and a type with no table
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a start time a few hours ahead.
+
+**Data:** `polar-sample.csv` and the clean course:
+```sh
+./dev data load polar-sample
+./dev data load whidbey-clean-course
+```
+
+The commands print the file each set gives: `polar-sample.csv` is the table to choose in **Import polar**, and the clean course file is the one to choose in **Import a GPX course**.
+
+1. **The course is on the chart, and the link is on the polar card.** A fresh store has no race, so
+   first press **Save the race** in the **Race** card below **Boat and polar** (the defaults are
+   fine); the **Available courses** list then appears. Press **Import a GPX course**, choose the file
+   that `./dev data load whidbey-clean-course` printed
+   (`apps/web/src/fixtures/gpx/small-clean-course.gpx`), and wait for the marks to show on the
+   chart: the new row `Imported from small-clean-course.gpx` is in **Available courses** and is
+   chosen. Choose `J/120 - Generic` in **Boat and polar** and set **Start date** and **Start
+   time**. Under **Polar sets**, `J/120 class table` is shown and chosen, with the import form
+   closed. The line `No table yet? Download a sample — a four-row CSV the importer accepts it as
+   it stands.` is on screen. Press **Download a sample**: the browser saves `polar-sample.csv`.
+   Press **Add polar**: the same line is still on screen beside the open form.
+2. **The saved file imports without an edit.** In the import form choose the downloaded
+   `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
+   The set's row and the line above the chart read `source: shared class file · loaded <today>`,
+   the provenance line ends with `· type: J/120 (Generic)`, the polar strip names `polar-sample`,
+   and the same-table line in the **Boat and polar** card, above `Sail-change margin, %`, reads
+   `No other boat reads J/120 (Generic)'s table.` Press **Plan the route**: the plan runs. Press
+   **Show polar chart**: the curve draws.
+3. **A type with no table says so.** Create a boat whose type has no polar table through the API:
+   `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
+   Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set
+   **Start date** and **Start time** again, and press `Imported from small-clean-course.gpx` in
+   **Available courses** if the marks are not on the chart. **Polar sets** reads `The type J/105 has no polar. Load a
+   table below, or choose a boat of a type that has one: without a polar no plan can be made.`
+   There is no **Show polar chart** button and no **Seed the J/120 polar** button. The sentence
+   under the ticks reads `The type J/105 has no polar set yet: load its table in Boat and polar, or
+   choose a boat of a type that has one, then plan.` and **Plan the route** is absent.
+4. **The upload is the way in.** On `J/105 - No polar test` the import form is already open under
+   **Polar sets**. Choose `polar-sample.csv`, type `shared class file` in **Source**, and press
+   **Import polar**: the row appears, the **Boat and polar** tick fills, the sentence goes and
+   **Plan the route** appears without a reload. Press **Plan the route**: the plan runs. Press
+   **Show polar chart**: the curve draws, and the line above the chart ends with `· type: J/105`.
+5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
+   script written against the old build fails loudly rather than storing a table nobody brought. The
+   command, and the number it must print: `curl -s -o /dev/null -w '%{http_code}' -X POST
+   localhost:8000/v1/boats/1/polar-sets/seed`.
+
+Steps 2 and 4 need SCRUM-1211 (PR #365): before it, a reload was needed for the card, the type
+label, the tick and **Plan the route** to follow the upload.
+
 ## SCRUM-955 — the modal's three cards
 
-**Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course
-are on the chart; open **Route planning** on a desktop window.
+**Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course are on the chart; open **Plan Setup** on a desktop window.
 
-1. **Three cards and one bar.** Open **Route planning**: **Available courses**, **Boat and polar** and
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **Three cards and one bar.** Open **Plan Setup**: **Available courses**, **Boat and polar** and
    **Start** are three cards in that order, and the bar with the three ticks sits under them. There is
    no introduction line above the courses and no second polar card. ✅ / ❌
 2. **The polar is inside the boat card.** **Polar sets**, its rows, **Add polar**, the **i**, **Show
    polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
-   curve itself appears only after the press (SCRUM-964). ✅ / ❌
+   curve and the speed form appear only after the press, and the form sits at the top of the open
+   graph, above the curve (SCRUM-964, SCRUM-1236). ✅ / ❌
 3. **One row of three ways.** The boat field (with its filter), **Import a table** and **Find at ORC**
    stand on one row. ✅ / ❌
 
+## SCRUM-1015 — three cards, and no polar shipped
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup**
+open, and a desktop window.
+
+**Data:** `Imported from small-clean-course.gpx`:
+```sh
+./dev data load whidbey-clean-course
+```
+
+>>> SCRUM-955 — the modal's three cards
+
+Run the command before step 1: it prints the path of the clean course file. A fresh store has no
+race and seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in
+the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+choose the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar**; it
+has the `J/120 class table`.
+
+1. **Three cards and one bar.** With `J/120 - Generic` chosen, **Available courses**, **Boat and
+   polar** and **Start** are three cards in that order, and the bar with the three ticks sits under
+   them. There is no introduction line above the courses and no second polar card.
+2. **The polar is inside the boat card.** **Polar sets** lists `J/120 class table`; **Add polar**,
+   the **i**, **Show polar chart** and the speed form sit inside **Boat and polar**, under the
+   sail-change margin. The curve itself appears only after the press (SCRUM-964).
+3. **One row of three ways.** The boat filter and boat list, **Import a table** and **Find at ORC**
+   stand on one row.
+
+>>> SCRUM-960 — no polar ships
+
+Add a boat whose type has no table:
+`curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
+Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
+
+4. **A boat with no table.** With `J/105 - No polar test` chosen, **Boat and polar** shows `The
+   type J/105 has no polar: load a table with Import a table, or choose a boat of a type that has
+   one. No plan can be made without it.` directly under the boat selector, above the ORC note
+   (SCRUM-1237). **Polar sets** has no rows and
+   its import form is already open under `The type J/105 has no polar. Load a table below, or
+   choose a boat of a type that has one: without a polar no plan can be made.` The bar under the
+   cards says `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a
+   boat of a type that has one, then plan.` (SCRUM-1041)
+5. **No seed button, and no curve.** There is no **Seed the J/120 polar** button on the page, no
+   **Add polar** button while the import form is open, and no **Show polar chart** button: no set
+   exists and the panel does not draw a curve.
+
 ## The standing pass, before a release cut
 
-**Start:** the run page on 5173, with a saved race and a course on the chart.
+**Start:** the run page on 5173, with a saved race and a course on the chart, and the schedule's **Print the plan** offered.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 - Cold load with no course: the chart draws at its default view, with no error toast. ✅ / ❌
 - Import the 20-mark course on a cold page: the fit happens **after** the chart draws. The symptom to
@@ -1502,7 +2210,9 @@ are on the chart; open **Route planning** on a desktop window.
   afterwards: the fit was a starting view, not a lock, and the marks still answer drags. ✅ / ❌
 - Feedback → a ticket: reading the filed issue shows `System` as this repository and the three browser
   lines — timezone, user agent, viewport — as real values rather than `unknown`, both filled by the
-  dialog and the configured pair rather than typed by anyone (SCRUM-854). `[agent]` only on agent
+  dialog and the configured pair rather than typed by anyone (SCRUM-854). The viewport line reads
+  `<width>x<height> @<ratio>, screen <width>x<height>` for the window, its pixels per CSS pixel and
+  the screen it sat on, so a report alone says what display it came from (SCRUM-1047). `[agent]` only on agent
   writes, and the estimate, are still a person's to confirm. A subject of about 90 characters is
   fully visible while it is typed and arrives as the issue's summary: the field and the endpoint
   both stop at 100 (SCRUM-865). ✅ / ❌
@@ -1512,12 +2222,26 @@ are on the chart; open **Route planning** on a desktop window.
 - `./dev verify`, and the stack smoke test (POST a boat through `/v1`, read it back through nginx).
   ✅ / ❌
 
+
+## SCRUM-1039 — a saved plan fits clear of the drawer
+
+**Start:** the run page on 5173, with **Saved plans** open and a plan saved, and the schedule drawer open over the chart.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+>>> The standing pass, before a release cut
+
+1. **The fit starts clear.** With the schedule drawer open, open the saved plan: the chart fits its
+   course and every mark stays clear of the drawer's left edge, with no mark under the panel.
+2. **The fit is not a lock.** Pan away and zoom out afterwards: the fit was a starting view, not a
+   lock, and the marks still answer drags.
+
+
 ## SCRUM-956 — a hole is water
 
-**Start:** a terminal in the repository, and the API's tests to hand. The geometry is unit-tested, so
-this round checks what a browser cannot show. The cases behind these steps are in
-`apps/api/tests/test_chart_data.py`: `uv run pytest -q tests/test_chart_data.py` runs them all, and
-reading the case named for a step is the walk that step describes (SCRUM-971).
+**Start:** a terminal in the repository root, with the API's tests to hand. The geometry is unit-tested, so no stack and no browser are needed.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`; the shipped San Juan chart comes with it.
 
 1. **A hole is kept.** `read_noaa` of a feature whose `coordinates` hold a second ring returns one
    obstacle with one hole, and the hole's first corner is the ring's first corner in latitude first.
@@ -1532,8 +2256,9 @@ reading the case named for a step is the walk that step describes (SCRUM-971).
 
 ## SCRUM-957 — a chart recording for the raced water
 
-**Start:** a terminal in `apps/api`, network on for the recording step only, and the stack running so
-the plan can be made.
+**Start:** a terminal in the API's folder, with the network on for the recording step only, and the stack running so the plan can be made.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The boxes are named.** `uv run python scripts/record-chart.py --list` prints
    `deception-wasp`, `cattle-pass` and `admiralty-inlet` with their extents, and an unknown name
@@ -1550,9 +2275,29 @@ the plan can be made.
 5. **No test needs the network.** `uv run pytest -q tests/test_record_chart.py` passes with the
    network off. ✅ / ❌
 
+## SCRUM-1074 — the recorded weekend answers offline
+
+**Start:** the stack on `./dev up --recorded` with the network off, the run page on 5173, and the chart on the San Juan Islands.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+1. **The readout answers with no network.** The conditions readout at the chart's top right shows
+   Wind, Current, Waves and Tide, each with its source line, and no alert. The waves read
+   `ref. only` and the tide names Friday Harbor.
+2. **A plan on the recorded day.** Open **Plan Setup**, choose a start on 7 November 2026, and
+   press **Plan the leg**: the schedule appears, and every leg carries a wind and a current.
+3. **A day past the recording is refused.** Set the start to a day after 8 November 2026 and plan:
+   the answer names the days the recording holds, and no plan is drawn.
+4. **No request leaves the machine.** With DevTools' Network tab open, the readout and the plan make
+   no request that leaves localhost: every call goes to 8000 or 5173.
+5. **The same numbers twice.** Reload and plan the same leg again: the wind and current are the same
+   values, because the recording answers both times.
+
 ## SCRUM-959 — the SSCOFS measurement
 
-**Start:** the note on screen; no stack needed.
+**Start:** the note `notes/spike-sscofs-current.md` open in an editor; no stack and no browser are needed.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`; the station's own rows are in this weekend.
 
 1. **The page says what it measured.** Open `notes/spike-sscofs-current.md`: it names the station, the
    two hours and the two readings, the model's and the station's. ✅ / ❌
@@ -1563,10 +2308,9 @@ the plan can be made.
 
 ## SCRUM-958 — the current of each pass
 
-**Start:** `./dev up` with the network on, a boat whose draft is on file, and a course whose marks
-lie near Wasp Passage and near Deception Pass. Without the network the plan says `no current
-station answered for this window` and runs without a current: the current comes from the live station
-service. On `./dev up --recorded` the recording answers instead, at all eight stations (SCRUM-969).
+**Start:** the stack on `./dev up --recorded` (or `./dev up` with the network on), the run page on 5173, with a boat whose draft is on file and a course whose marks lie near Wasp Passage and near Deception Pass.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
 1. **The field names its stations.** Plan the route: the plan's field line reads `current: the
    CO-OPS prediction stations within 20 nm of each point…`, and the source line names the stations
@@ -1586,7 +2330,9 @@ service. On `./dev up --recorded` the recording answers instead, at all eight st
 
 ## SCRUM-972 — three classes on a fresh store
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), with a course on the chart.
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, with a course on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **Three boats are there.** The boat list holds `J/120 - Generic`, `San Juan 24 - Generic` and
    `Olson 25 - Generic`, and the J/120 leads. ✅ / ❌
@@ -1604,9 +2350,37 @@ service. On `./dev up --recorded` the recording answers instead, at all eight st
 5. **A table a crew uploaded is kept.** Upload a table on `Olson 25` from the hull's page, restart
    the stack, and the hull still shows the uploaded source, not the shipped one. ✅ / ❌
 
+
+## SCRUM-1012 — the three seeded boats plan on a fresh store
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, and a course on the chart.
+
+**Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
+
+>>> SCRUM-972 — three classes on a fresh store
+
+1. **Three boats are there.** The boat list holds `J/120 - Generic`, `San Juan 24 - Generic` and
+   `Olson 25 - Generic`, and the J/120 leads.
+2. **Each one plans without an upload.** Choose each boat in turn and press **Plan the route**: the
+   schedule appears, with no **Import a table** step first. A pass reads three things for each boat:
+   the schedule's heading names that boat, its first row names a sail (the main plus a headsail or a
+   kite), and no leg carries a sail warning. A boat that shows an empty schedule, a `422` or a sail
+   warning has failed this step.
+3. **Each table says what it is.** Under the polar, the J/120's source names WindRegatta; the other
+   two name the owner's estimate and say they are not an ORC or ORR certificate. The confidence
+   reads `generic` for the J/120 and `estimated` for the other two.
+4. **A boat a crew adds is not given a table.** Add a boat of a hull no crew stored (`J/105`): it
+   shows `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
+   plan.`
+5. **A table a crew uploaded is kept.** Upload a table on `Olson 25` from the hull's page, restart
+   the stack, and the hull still shows the uploaded source, not the shipped one.
+
+
 ## SCRUM-966 — a stored boat, edited and removed
 
-**Start:** a fresh store, with one boat on it and no plan yet.
+**Start:** a fresh store, the run page on 5173, with one boat on it, one course on the chart and no plan yet.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **Add boat after a save.** The card's **Add boat** is there with a boat chosen. Press it, name the
    boat `Margaret II`, keep `J/120`, and press **Save the boat**: the list holds two boats and the new
@@ -1629,13 +2403,71 @@ The eyes settle the rows and the question; the label rule, the edit, the delete 
 covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 `apps/api/tests/test_api.py`.
 
+
+## SCRUM-1014 — the boat form's dimensions follow the class and the units
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open,
+and a desktop window.
+
+**Data:** `Imported from small-clean-course.gpx`:
+```sh
+./dev data load whidbey-clean-course
+```
+
+The command prints the path of the clean course file. A fresh store has no race: in **Plan Setup**,
+press **Save the race** in the **Race** card below **Boat and polar** (the defaults are fine), press
+**Import a GPX course**, choose the printed file, and wait for the marks. The row
+`Imported from small-clean-course.gpx` is in **Available courses** and is chosen.
+
+The boat form follows the unit in **Settings**. A fresh browser opens on Nautical (`m`); a browser
+that saved Imperial reads `ft`. A fresh store does not reset **Settings**.
+
+1. **The class fills the dimensions.** At the right of the **Boat and polar** heading, press **Add
+   boat** (the underlined text; **Add a type** under the boat row opens a different form). With
+   Class `J/120` the fields read LOA `12.09` m (`39.67` ft), Beam `3.65` m (`11.98` ft), Draft
+   `2.13` m (`6.99` ft). Choose `San Juan 24`: LOA `7.32` m (`24.02` ft), Beam `2.13` m (`6.99` ft),
+   Draft `1.22` m (`4.00` ft). Choose `Olson 25`: LOA `7.62` m (`25.00` ft), Beam `2.51` m
+   (`8.23` ft), Draft `1.37` m (`4.49` ft). No number from the previous class stays. Choose `J/120`
+   again, name the boat `Margaret II`, and press **Save the boat**: the list holds four boats (the
+   three seeded boats and `J/120 - Margaret II`), and the new boat is chosen.
+2. **The units follow the settings.** Press **Edit boat** on `J/120 - Margaret II`: the form opens on
+   its own values. Open **Settings** and switch to the other system (choose **Imperial** when the
+   form reads `m`, or choose **Nautical** when it reads `ft`), then return to the form: the labels
+   switch between `LOA, m`, `Beam, m`, `Draft, m` and `LOA, ft`, `Beam, ft`, `Draft, ft`, and the
+   same hull reads in the chosen unit. Press **Save the changes** in one unit, then choose the other
+   system and press **Edit boat**: the stored numbers are the same.
+3. **A stored boat opens on its own numbers.** Press **Add boat** at the right of the heading and
+   choose `San Juan 24` in Class; then press **Edit boat** on `J/120 - Margaret II`: the form opens
+   on `Margaret II`'s own `J/120` values, not the class last chosen. Press **Cancel**.
+
+>>> SCRUM-966 — a stored boat, edited and removed
+
+4. **Delete asks first, and a saved plan is untouched.** With **Start date** and **Start time** set,
+   choose `J/120 - Margaret II` in **Boat and polar**, press **Plan the route**, and save the plan
+   under the schedule. Press **Delete boat**: the card asks `Delete J/120 - Margaret II? A saved plan
+   keeps its own numbers.` Press **Delete it**: the boat goes from the list, the three seeded boats
+   remain, and the saved plan still opens with its own numbers and its own boat name.
+
+Covered by `apps/web/src/RunPage.test.tsx` (the class values, the units and a stored boat's own
+values), `apps/web/src/boats.test.ts` and `apps/api/tests/test_api.py` (the edit and delete).
+
 ## SCRUM-1043 — one line about the weather, and no box
 
-**Start:** the run page on 5173, **Route planning** open, with a course, a boat's polar and a start
-set. Plan the leg and open the schedule.
+**Start:** the run page on 5173, **Plan Setup** open. Every input is already here:
 
-1. **No box.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, and no
-   polar badge or margin sentence above the table. ✅ / ❌
+- **The boat and its polar are in the app.** `./dev up` seeds three boats, one per class table, and
+  `J/120 - Generic` reads the `J/120 class table`. Choose it in **Boat and polar**.
+- **The course is on disk.** `./dev data paths san-juan-offshore` prints the full path ending in
+  `fixtures/data/courses/san-juan-offshore.gpx`. Press **Import a GPX course**, choose that path, and
+  answer **Replace them with the file** when the chart already holds marks.
+- **The fetched weather is on disk.** `./dev up --recorded` serves the San Juan Islands for 7-8
+  November 2026. Set the start to 7 November 2026 and the conditions card reads that weekend with no
+  network.
+- **Nothing is made by hand.** This section needs no file that the repository does not hold.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. A course warning is one plain sentence (SCRUM-1096). ✅ / ❌
 2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
    or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌
 3. **Where the rest is read.** The polar's name and source stand on the polar card, and the
@@ -1646,10 +2478,42 @@ set. Plan the leg and open the schedule.
 Covered by `apps/web/src/Schedule.test.tsx`, `apps/web/src/PlanPrint.test.tsx` and
 `apps/web/src/RunPage.test.tsx`.
 
+## SCRUM-996 — the weather on the chart is the weather on the sheet
+
+**Start:** the run page on 5173, **Plan Setup** closed so the conditions readout at the chart's
+top right can be read, with the offshore course on the chart and a start on 7 November 2026.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+>>> SCRUM-738 — the chart's conditions
+
+1. **The panel.** Top right, under the bar: `Conditions at HH:MM`, the place and its coordinates,
+   then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
+   many hours old the copy is. Write down the hour, the wind and the current.
+
+>>> SCRUM-830 — the printed plan
+
+2. **The glyphs.** The checkbox is at the chart's top left, labelled **Weather glyphs**; turn it on
+   and a key appears under it. The chart draws a wind and a current glyph at each sampled point of
+   the plan.
+3. **The sheet carries the same hour.** Plan the leg for the hour the readout names, open **Panels**
+   and press **Print the plan (map and tables)**: the sheet's weather line names that hour and that
+   source, and the picture carries the glyphs and the key's sentence in the caption.
+4. **One reading, two views.** Compare a glyph beside a mark with the readout: the wind's direction
+   and speed are the readout's for that hour, not another hour's. Turn the box off and print again:
+   the picture has no glyphs and the weather line is unchanged.
+
+What the eyes settle is that the chart and the sheet show one weather; the line's words are covered
+by `apps/web/src/PlanPrint.test.tsx`.
+
+The two polar files, `polar-sample` and `polar-sample-broken`, belong to SCRUM-951 and SCRUM-960, not
+to this section: a polar is what makes a plan run, not what this line says.
+
 ## SCRUM-1042 — the polar's planning-only sentence
 
-**Start:** the run page on 5173, **Route planning** open, on a boat with a table, with a course and a
-start set.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with a course on the chart and a start set.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The card carries it.** Under **Polar sets**, below the chart, the card reads `The boat and polar
    data are used for planning purposes only and are not certified to be correct.` No confidence badge
@@ -1662,12 +2526,15 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 
 ## SCRUM-1041 — a type with no polar cannot be planned
 
-**Start:** the run page on 5173, **Route planning** open, on a boat whose type holds no table (a
-fresh boat of a hull nobody added a table for).
+**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type holds no table: add a fresh boat of a hull nobody added a table for.
 
-1. **The card names the type and both ways out.** **Polar sets** says `The type <name> has no polar.`
-   then names the upload below and the choice of a boat of a type that has one. No curve and no
-   **Show polar chart**. ✅ / ❌
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The card names the type and both ways out.** In **Boat and polar**, directly under the boat
+   selector and above the ORC note, the card says `The type <name> has no polar: load a table with
+   Import a table, or choose a boat of a type that has one. No plan can be made without it.`
+   **Polar sets** says `The type <name> has no polar.` then names the upload below and the choice
+   of a boat of a type that has one (SCRUM-1237). No curve and no **Show polar chart**. ✅ / ❌
 2. **The tick stays empty.** With two marks drawn and a start set, **Boat and polar** stays an open
    circle, the list under it names the type with no polar, and **Plan the route** is absent. ✅ / ❌
 3. **A table makes it ready.** Load a table for that type: the circle fills, the sentence goes, and
@@ -1676,9 +2543,29 @@ fresh boat of a hull nobody added a table for).
 The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` and
 `apps/web/src/PolarView.test.tsx`.
 
+## SCRUM-1092 — the schedule card names the type with no polar too
+
+**Start:** the run page on 5173, **Plan Setup** open and the schedule drawer open, on a boat whose type holds no polar table.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The card says why it is empty.** With two marks drawn and a start set, the drawer reads
+   **No plan yet** and, under it, `The type <name> has no polar set yet: load its table in Boat and
+   polar, or choose a boat of a type that has one, then plan.` The sentence is in the same words as
+   the one under the ticks. ✅ / ❌
+2. **Nothing puts a plan on the chart.** **Plan the route** is absent, and reopening a saved plan
+   puts no track over the water: the card keeps its sentence. ✅ / ❌
+3. **A table clears it.** Load a table for that type: the sentence goes from the drawer and the
+   bar, and **Plan the route** appears. ✅ / ❌
+
+The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
+`apps/web/src/RunPage.test.tsx`; the eyes settle where the sentence sits in the card.
+
 ## SCRUM-1040 — every polar says where its numbers come from
 
-**Start:** the run page on 5173, **Route planning** open, on a boat with a table, and a CSV to import.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with **Add polar** offered in **Boat and polar**.
+
+**Data:** `polar-sample.csv`: `./dev data load polar-sample`.
 
 1. **The upload asks for the source.** Open **Add polar**: the Source field asks for one line, and its
    placeholder names a designer's table, a measurement run or a rating office. ✅ / ❌
@@ -1693,10 +2580,41 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 The storage, the empty line and the exports are covered by `apps/api/tests/test_api.py`,
 `apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py` and `apps/web/src/PolarView.test.tsx`.
 
+## SCRUM-1000 — a polar names its source
+
+**Start:** the run page on 5173, **Plan Setup** open on a boat whose type carries a table, with a
+CSV to import to hand.
+
+**Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
+
+>>> SCRUM-1040 — every polar says where its numbers come from
+
+1. **The upload asks for the source.** Open **Add polar**: the Source field asks for one line, and its
+   placeholder names a designer's table, a measurement run or a rating office.
+2. **The card names it, with its day.** Import with `ORC 2026 certificate` in Source: the set's row
+   and the line above the chart read `source: ORC 2026 certificate · loaded <day>`.
+3. **An empty source reads in words.** Import a second table with Source left empty: the row reads
+   `source: source not given`, never a blank.
+
+>>> SCRUM-1041 — a type with no polar cannot be planned
+
+4. **The card names the type and both ways out.** Add a boat of a hull nobody stored, then open
+   **Plan Setup** on it: **Polar sets** says `The type <name> has no polar.` then names the upload
+   below and the choice of a boat of a type that has one. No curve and no **Show polar chart**.
+5. **The tick stays empty.** With two marks drawn and a start set, **Boat and polar** stays an open
+   circle, the list under it names the type with no polar, and **Plan the route** is absent.
+6. **A table makes it ready.** Load a table for that type: the circle fills, the sentence goes, and
+   **Plan the route** appears. The card names the type whose polar it reads.
+
+The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` and
+`apps/web/src/PolarView.test.tsx`.
+
+
 ## SCRUM-998 — security headers
 
-**Start:** the composed stack from `./dev up` (or `docker compose up --build`), the run page open at
-`http://localhost:8080`, with a course on the chart and a plan drawn.
+**Start:** the plain composed stack, `./dev stack` (or `docker compose up --build`), with the run page open at 8080, a course on the chart and a plan drawn. Not `./dev up`: that serves 5173, and Vite adds no page headers.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The page carries the four headers.** In a terminal,
    `curl -sI http://localhost:8080/` names `Content-Security-Policy`, `X-Content-Type-Options:
@@ -1714,8 +2632,9 @@ map, which only a browser shows.
 
 ## SCRUM-1021 — the zoom control clears the panels
 
-**Start:** the run page on 5173 at the owner's window, with a course on the chart and a plan, so the
-drawer can open.
+**Start:** the run page on 5173 at the owner's window, with a course on the chart and a plan, so the drawer can open.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 1. **Open the panels.** Press **Show panels**: the `+`/`−` group and the compass step left of the
 drawer's edge, both fully on screen, and the drawer covers neither. ✅ / ❌
@@ -1733,7 +2652,9 @@ The eyes settle where the group sits; the drawer's width and the group's two off
 
 ## SCRUM-1023 — a searched place can be cleared
 
-**Start:** the run page on 5173, with a course on the chart.
+**Start:** the run page on 5173, with a course on the chart and the **Location search** field in the top bar.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **A search marks the place.** Type a place in **Location search** and pick a result: the chart
    flies there, rings the place and names it in a pill, and the bar carries a control reading
@@ -1750,7 +2671,9 @@ The eyes settle the pill, the ring and the bar's fit; the clear and the replacem
 
 ## SCRUM-1024 — the time bar moves the plan
 
-**Start:** the run page on 5173, with a plan and the schedule open in the drawer.
+**Start:** the run page on 5173, with a plan on the chart and the schedule open in the drawer.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 1. **The bar names a leg.** Under the schedule's heading, one line reads `Reading at HH:MM — leg 1
    of N: WP01 → WP02`, and that leg's row carries the lighter ground. ✅ / ❌
@@ -1770,8 +2693,9 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 
 ## SCRUM-1025 — the sail-change chip sits off the line
 
-**Start:** the run page on 5173, with a plan whose schedule changes sail at a mark, so the chart's
-**Sail changes** box is offered at the top left.
+**Start:** the run page on 5173, with a plan whose schedule changes sail at a mark open under **Saved plans**, and the chart's **Sail changes** box offered at the top left.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
 1. **The chip clears the line.** Turn **Sail changes** on: each chip sits above its point, and the
    track's line runs unbroken under it. ✅ / ❌
@@ -1786,9 +2710,29 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 The eyes settle the gap and what the chip covers; the holder and the key's words are covered by
 `apps/web/src/sailMarkers.test.ts` and `apps/web/src/MapToggles.test.tsx`.
 
+## SCRUM-1075 — the plan set loads once
+
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, and a terminal in the repository root. The plan set needs a store whose first leg is the one the page opens.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+1. **One command makes the state.** `./dev data load san-juan-1025-plan` prints the set's id, the
+   saved plan's name, its leg and its number of legs. The course and the plan are made, and nothing
+   else is needed.
+2. **The card is where the set says.** Under **Saved plans** the card reads
+   `san-juan-1025-plan — a sail change at a mark`.
+3. **The plan is the routed one.** Open it: the chart draws its solved line, the schedule holds
+   three legs, and the sail changes at two marks.
+4. **A second load stops.** Run the same command again: it stops with a sentence saying the plan is
+   already saved on that leg, and no second copy appears under **Saved plans**.
+5. **A deleted set loads again.** Delete the saved plan, then load the set again: one card comes
+   back, not two.
+
 ## SCRUM-1030 — the sail names the plan can choose
 
-**Start:** the run page on 5173, with a boat card that offers **Add boat**.
+**Start:** the run page on 5173, with a boat card that offers **Add boat** and a course on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
 1. **The field suggests the table's names.** Press **Add boat** and put the cursor in **Sail
    inventory**: the browser offers `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
@@ -1808,13 +2752,477 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 The eyes settle the note's wording and where it sits; the names, the folding and the suggestion are
 covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
+
+## SCRUM-1080 — the plan on the box goes round the water
+
+**Start:** the run page on 5173, on the 7 November 2026 weekend, with the set's routed plan open under **Saved plans**, a J/120 and a plan on the chart.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+1. **The box changes the plan.** Plan the course with **Route along the water** off: the chart draws
+the chords between the marks, and the schedule's legs carry no line of their own. ✅ / ❌
+2. **The box makes a plan.** Tick the box and press **Plan the route** again: a plan comes back with
+   no error over it, and the line on the chart is the one the router solved, not the chords. ✅ / ❌
+3. **The line stays in water.** Zoom in on each leg: the line crosses no land and no charted shoal,
+   and the depth notice names no gap under it. ✅ / ❌
+4. **A leg upwind shows its tacks.** Look at the second leg of the set's plan: it lies almost head
+   to wind, so the line turns back on itself several times instead of running straight, and each
+   turn is a tack. ✅ / ❌
+5. **The loaded plan is the routed one.** Open the set's plan under **Saved plans**: the chart draws
+   its solved line, the schedule has three legs, and the sail changes at two marks. ✅ / ❌
+
+Every step is a plan with a different body, so the eyes settle the line and the water, and the body
+is something the tests decide: `apps/api/tests/test_routing.py` holds the step a slow leg gets, and
+`apps/api/tests/test_routing_api.py` holds the same for a plan posted at the route switch.
+
+## SCRUM-1011 — the sail list a boat offers
+
+**Start:** the run page on 5173, **Plan Setup** open, with the words **Add boat**, **Edit boat** and **Delete boat** at the right of the **Boat and polar** heading, and a course on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+>>> SCRUM-1030 — the sail names the plan can choose
+
+1. **The field sits at the foot of the form.** Press **Add boat** and scroll to the bottom of the
+   form: **Sail inventory** is a two-row box under the measurements, and `Comma separated list` sits
+   under it.
+2. **The page lists the names the plan can choose.** Under the box, the pick **The sails the plan
+   can choose** holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and
+   `Spinnaker heavy`, and the line beside **Add the sail** reads `Adds it to the list above.`
+3. **A name the table lacks says so.** Type `Mainsail, J1`: one note appears under the pick. It opens
+   `The plan cannot choose J1: the table it reads holds no sail by that name.`, lists the eight names
+   it can choose, and ends `A name is kept as it is typed.`
+4. **One press fixes it.** The note carries **Use Genoa 1 for J1**. Press it: the box reads
+   `Mainsail, Genoa 1` and the note goes.
+5. **A name that is not close is still kept.** Type `Code zero`: the note names it, offers no
+   **Use … for …** press, and **Save the boat** keeps it in the inventory.
+6. **Nothing was renamed on its own.** Save a boat with `J1` still typed: the boat's row and its next
+   edit show `J1`, not a sail the crew did not choose.
+7. **The plan still runs.** Click the stored course row once, set the start date and time in **Start**,
+   then read the foot of the panel: the three ticks read `✓ Course chosen · 6 marks`, `✓ Boat and
+   polar` and `✓ Start time`, and **Plan the route** sits at their right, beside **Cancel**. Press it:
+   no leg is refused, and the leg that cannot fly `J1` says which sail it flies instead. While a tick
+   is `○`, no button is shown and the line under the ticks names the piece that is missing.
+
+>>> SCRUM-966 — a stored boat, edited and removed
+
+8. **The edit keeps the list.** Press **Edit boat** on the saved boat: the form opens with its sail
+   inventory as the crew typed it, and **Save the changes** writes it back with no note under the
+   field.
+
+The eyes settle the note's wording and where the pick sits; the names, the folding and the suggestion
+are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
+
+
+## SCRUM-1085 — the offshore chords stay in water
+
+**Start:** the run page on 5173 on 7 November 2026, with the four-mark offshore course on the chart and the route check's panel at the chart's upper left.
+
+**Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
+
+1. **The marks are deep enough.** The four marks round Cattle Point all sit in water 18 m deep or
+   more, and the depth notice under the chart names no gap under a mark.
+2. **The chords are clear.** With **Route along the water** off, the straight chords cross no land
+   and no charted shoal, and pressing `Check` names nothing blocking.
+3. **No leg warns about draft.** The legs run south, east and north, and no leg warns about water
+   shallower than the J/120's 2.13 m draft.
+4. **The routed line keeps to the water.** Tick **Route along the water** and plan again: the line
+   follows the water on every leg, and the schedule changes sail at two marks.
+5. **The sheet draws the same course.** Print the plan: the picture carries the course, and no mark
+   sits on land.
+
+## SCRUM-1078 — the four Round the County courses
+
+**Start:** the run page on 5173 on `./dev up --recorded`, **Plan Setup** open, with a J/120 and the recorded weekend served.
+
+**Data:** `Imported from day-1-long.gpx`: `./dev data load rtc-2026-day-1-long`.
+
+1. **The Saturday course, full.** The command prints the file's path; **Import a GPX course** takes it and the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
+2. **The Saturday course, short.** Import `day-1-short.gpx`: nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
+3. **The Sunday pair.** Import `day-2-long.gpx`: 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy. Import `day-2-short.gpx`: seven marks, five of them starboard, finishing on the Patos Lighthouse line.
+4. **A plan runs on the weekend.** Plan each course with a start on 7 November 2026: the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
+5. **The sides read on the chart.** At chart size each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
+
+The eyes settle the letters, the finish lines and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
+
+## SCRUM-1079 — the Round Whidbey courses
+
+**Start:** the run page on 5173 with a leg open, and `./dev data list` naming the three sets.
+
+**Data:** `Imported from round-whidbey-2026.gpx`: `./dev data load round-whidbey-2026`.
+
+1. **The import.** Run `./dev data load round-whidbey-2026`, then **Import a GPX course** with the
+   path it printed and **Replace them with the file**: the status line reads `Read 7 marks from the
+   route. 4 marks took their rounding side from their note`, and the chart fits the course. ✅ / ❌
+2. **The four buoys are roundings.** `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy),
+   `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds; open one and it
+   reads as keep to port. The start, the halfway line and the finish are neutral circles. ✅ / ❌
+3. **The two lines are times.** Open `WP05` (Scatchet Head line): a circle, and its comment names
+   longitude 122 26.00 W and the time to log. Open `WP07` (Finish - Oak Harbor line): a circle, and
+   its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose
+   about the buoy. ✅ / ❌
+4. **The sprint ends on the line.** Import `round-whidbey-2026-sprint`: `Read 5 marks from the route.
+   3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet
+   Head line`. This is the course the SI scores at 36 nm, not the first part of the 65 nm one. ✅ / ❌
+5. **The alternate has no side at Gedney.** Import `round-whidbey-2026-along-whidbey`: `Read 3 marks
+   from the route.` and no rounding side at all. `WP02` (Gedney Island mark) is a neutral circle, and
+   a plan may pass either side of it; the finish is the same Oak Harbor line. ✅ / ❌
+6. **The water, the grid and the distance.** With a 2 m draft and **Route along the water** ticked,
+   plan each leg: the line runs round Whidbey Island, and no mark sits on a shore cell of the 1 km
+   land grid. The chords between the seven marks cut the island on the last leg; the plan goes round
+   the water instead. The course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65,
+   36 and about 54 in the SI. A plan on 30 May 2026 asks the forecast service and needs the network;
+   `./dev up --recorded` answers for the San Juan weekend only. ✅ / ❌
+
+The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
+the check in
+[fixtures/data/courses/round-whidbey-2026/README.md](../fixtures/data/courses/round-whidbey-2026/README.md);
+the eyes settle that the chart draws what the file says.
+
+## SCRUM-1097 — the sail field lists the names the plan can choose
+
+**Start:** the run page on 5173, **Plan Setup** open, with **Add boat**, **Edit boat** and **Delete
+boat** at the right of the **Boat and polar** heading, and a course on the chart.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The names are on the page.** Press **Add boat** and scroll to the foot of the form: under
+   **Sail inventory**, the pick **The sails the plan can choose** holds `Mainsail`, `Genoa 1` to
+   `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and `Spinnaker heavy`. The browser's own
+   suggestion list is not needed.
+2. **Every name stays in the list.** Type `J1` in the field and open the pick: all eight names are
+   there, and the typed text hides none of them.
+3. **One press adds the name.** Choose `Genoa 1` and press **Add the sail**: the field reads
+   `J1, Genoa 1`, and the note still names `J1`.
+4. **A name is added once.** Choose `Genoa 1` again: **Add the sail** is off and the page reads **The
+   inventory already holds it.**, and the field holds one `Genoa 1`.
+5. **The note names the same sails.** The note under the field lists exactly the eight names, and no
+   name is spelled differently from the pick.
+6. **The saved boat keeps the plan's spelling.** Save the boat: the boat's row and its next edit show
+   `Mainsail, Genoa 1`, and a plan that flies `Genoa 1` names it so.
+
+The eyes settle the pick's place and the note's wording; the names, the adding and the note are
+covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
+
+## SCRUM-1103 — the wind is read along the leg, at the boat's place and time
+
+**Start:** the run page on 5173, **Plan Setup** open, the six-mark San Juan course on the chart, and
+the recorded weekend's conditions loaded. The last leg, `WP05 → WP06` (Iceberg Point to Finish -
+Mosquito Pass), is 14.5 nm, so the boat is under way longer than two model hours.
+
+**Data:** `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
+
+1. **A plan inside the recording reads quietly.** Set the start to 7 November 2026, 10:00, and press
+   **Plan the route**: the schedule opens in the drawer, and the row `WP05 → WP06` shows a wind and
+   a speed, with no note under it about a short forecast.
+2. **The leg carries both ends.** In the plan response (the Network panel, the `POST
+   /v1/legs/<id>/plans` call) the last leg has `tws_knots` and `wind_from_deg` for its start, and
+   `end_tws_knots` and `end_wind_from_deg` for its arrival. On a leg of more than two hours the two
+   ends differ, and the arrival reading matches the two posted hours either side of the arrival.
+3. **The boat runs past the forecast.** Plan the same course with the start at 8 November 2026,
+   22:00: the schedule still comes back, and the note under `WP05 → WP06` reads `leg 5 (Iceberg Point
+   -> Finish - Mosquito Pass): the boat runs past the posted series at <HH:MM> UTC, so the forecast is
+   short there; the last hour is held rather than extrapolated`.
+4. **Nothing reads as a dead calm.** On that plan every leg still shows a speed above zero, and no
+   wind reads 0 kn because the series ended.
+
+The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is the
+wording of the short-forecast note and that a plan on the recording stays quiet.
+
+## SCRUM-1104 — the sail is chosen along the leg, and a change is named
+
+**Start:** the run page on 5173, **Plan Setup** open, the six-mark San Juan course on the chart, and
+the recorded weekend's conditions loaded. Its legs run from 2.6 nm to 14.5 nm, so a leg can outlast
+one model hour.
+
+**Data:** `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
+
+1. **A change inside a leg is in the plan.** Set the start to 7 November 2026, 09:00, and press
+   **Plan the route**: where the wind turns on a leg, the note under that leg's row reads `leg n
+   (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The
+   leg's own **Sail** cell still shows the sail it started with.
+2. **The point is on the leg.** In the plan response the leg carries `sail_changes`, and each entry's
+   latitude and longitude sit between that leg's two marks.
+3. **The chart marks it.** Tick **Sail changes** in the legend at the chart's upper left: a chip sits
+   at that point with the sail and the distance, between the two marks rather than on one.
+4. **The print lists it.** Print the plan: the **Sail changes** table has the row with the leg's mark
+   and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
+5. **A quiet leg says nothing.** A leg whose wind holds one sail to the mark carries no entry and no
+   sentence, and the sheet's table lists only the changes that happened.
+6. **A refused change is named.** Set **Sail-change margin, %** on the Boat and polar card to `5`
+   and press **Plan the route** again: a sail that is only a little faster inside the leg is not
+   flown, and the note reads `leg n (<from mark> -> <to mark>): keeps <sail> at <x.x> nm, where
+   <sail> was <p>% faster, inside the 5% change margin`.
+
+The arithmetic is under test in `apps/api/tests/test_evaluate.py`; the eyes settle the chip's place
+between the marks and the wording of the printed row.
+
 ## Why some of this is not automated
 
 jsdom has no WebGL, so `CourseMap` never instantiates under test: click versus drag, the marker click
 that must not add a mark, the markers' shapes and the post-import fit are all browser facts. The
 parts that decide something are covered by the unit suite, including `RunPage` cases that drive the
 real 20-mark fixture against a mocked API. The rule of thumb: **anything that changes data is tested;
-anything that is only pixels, pointer geometry or WebGL is listed here** — until SCRUM-827 puts a real
-browser in front of it.
+anything that is only pixels, pointer geometry or WebGL is listed here**.
+
+### The browser suite covers the repeatable part
+
+The suite is Playwright in Chromium, and `./dev e2e` runs it against its own API and Vite on ports
+8010 and 5180, with the committed weather of 7–8 November 2026, so a run needs no network and repeats
+(SCRUM-1060 to SCRUM-1063). `apps/web/e2e/tickets.json` names the spec that covers each ticket, or
+`eyes only`. `./dev regression SCRUM-<round>` runs the suite once and prints one line per ticket:
+`SCRUM-nnn - pass`, `- fail` or `- questionable`; `--post` sends that list to the round ticket as one
+comment and leaves the closing to the tester (SCRUM-1064).
+
+The split is one sentence: **a human judges, a machine repeats.** A change that shows in a browser
+ships its spec in the same pull request, and this page keeps only the eye check that goes with it. A
+case is not moved here because it is old; it is moved because a machine can now prove it.
+
+**Covered so far**, one spec each in `apps/web/e2e/`: SCRUM-679 the settings dialog closes from
+inside it, SCRUM-680 the version reaches the clipboard, SCRUM-735 the zoom level follows the buttons,
+SCRUM-738 a forecast step moves the hour, SCRUM-907 a chart whose tiles fail keeps its sentence. The
+steps those sections hold are still there until each spec has run green in a round; then the section
+keeps only the eye check.
+
+**The ticket.** A cut opens a `regression-test` ticket beside the `manual-test` one: labelled
+`regression-test`, parented to the iteration's epic, `System` set to this repository, left unpointed,
+and linked `Relates` to the round's manual ticket. The description lists every ticket merged since
+the previous labelled round, key and summary, oldest first, and gives each one a cover line —
+`covered: spec <file>`, `covered: pytest <test>`, `covered: vitest <file>` or `eyes only` — so no
+ticket is left out. The tester runs `./dev regression <ticket>`, reads the comment it posts, and
+closes the ticket. The agent never closes it.
 
 Checked 2026-12-08 against `develop` at `16de769`.
+
+## SCRUM-1105 — a gap and the legs after it
+
+**Start:** the run page on 5173, a four-mark course on San Juan water, a boat with a polar, and the
+recorded weekend loaded so the plan reads a current at every mark.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **A blocked leg is a gap, not a refusal.** Plan the first leg with a current that sets against it,
+   hard enough to beat the boat's speed: the schedule still comes back, leg 1 reads **Gap**, and the
+   warnings say why the boat cannot make the step.
+2. **The plan goes on.** Every leg after the gap reads **Estimated**, and the card says `These legs
+   are estimated. Please update the segment marked "Gap" and replan.`
+3. **A plan with no gap says nothing.** Plan the same course with a slack current: no gap line, no
+   estimate sentence, and every leg reads planned.
+4. **No file leaves.** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**: each
+   is refused with a sentence that names the gap and says no file is written. Nothing downloads.
+5. **A saved plan keeps its gap.** Save the plan, open it again: its legs still read **Gap** and
+   **Estimated**, and its three downloads are still refused.
+
+The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
+schedule, the sentence and the refusals. The chart's three states are SCRUM-1107's section, below.
+
+## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
+
+**Start:** the run page on 5173 with a plan on screen, and **Panels** open so the schedule is in the
+drawer.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
+
+1. **The schedule.** Read the area above the table: a course warning is one plain sentence, with no
+   tinted panel, no rounded box and no marker at its left. ✅ / ❌
+2. **The conditions.** In **Plan Setup**, the tide and waves card's notices read the same way: one
+   plain sentence each, with no box and no marker. ✅ / ❌
+
+Covered by `apps/web/src/Schedule.test.tsx`.
+
+## SCRUM-1098 — the print warns when a mark is off the sheet
+
+**Start:** the run page on 5173, the saved plan open, Panels shown, and **Print the plan (map and
+tables)** in the drawer.
+
+**Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
+
+1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. There is no
+   warning, and the picture is one page.
+2. **A mark off the sheet.** Zoom in until one mark leaves the chart, then print. The sheet says
+   `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
+3. **This view.** Print as the sheet stands: the picture is the chart on screen, one page, and the
+   marks table, the sail changes and the schedule read as before.
+4. **The course in parts.** Choose **Print the course in parts** and print again: the chart is cut
+   into parts at the chart's scale, one page each, and each part's caption reads `Part 1 of 2:` and
+   names its marks. A part shows the chart only where the picture had water: a mark the camera left
+   out stands on white.
+5. **The whole course, smaller.** Choose **Print the whole course, smaller** and print again: one
+   page holds all four marks, and the tables are the same as in step 3.
+
+The count, the three choices and the parts are read in `apps/web/src/printing.test.ts` and
+`apps/web/src/PlanPrint.test.tsx`. Where the marks land on the paper is the eye check above.
+
+## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
+
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The class.** Type `ol` in the boat field: the list keeps the Olson 25 and drops the other
+   boats. Enter picks the first match. ✅ / ❌
+2. **A narrow window.** With `ol` still in the field, drag the window to the narrowest width the
+   planner accepts: the field, **Import a table**, **Find at ORC** and **Plan the route** are all on
+   screen and usable. ✅ / ❌
+3. **Both still work.** Pick the boat from the shortened list, set a start, and press **Plan the
+   route**: the plan is made from the boat the filter showed. ✅ / ❌
+
+Covered by `apps/web/src/BoatCard.test.tsx`.
+
+## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
+
+**Start:** the run page on 5173 with the rounding course on the chart, a boat with a polar, and a
+start set.
+
+**Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
+
+1. **Land is a gap.** Plan the route with **Route along the water** off: the leg drawn across
+   Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where
+   it calls the water shore. ✅ / ❌
+2. **The plan goes on.** The legs after the gap read **Estimated**, and the owner's sentence is on
+   the card. The plan is not refused. ✅ / ❌
+3. **The chart's three states.** On the chart, a planned leg is a solid line, the gap is short
+   dashes and the estimated legs are long dashes. ✅ / ❌
+4. **The key.** Above the schedule, the key names all three: Planned, Gap, Estimated, each with its
+   own line sample. ✅ / ❌
+5. **Without colour.** At arm's length, and with the screen's colour turned down, the three legs are
+   still told apart by their dashes and by the key's words. ✅ / ❌
+6. **No file leaves.** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**: each is
+   refused with a sentence that names the gap. ✅ / ❌
+
+The land grid and the depth grid, with the boat's draft times three, are read by
+`apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
+`apps/web/src/planStates.test.ts` and `apps/web/src/PlanStateKey.test.tsx`. Where the dashes land on
+the water is the eye check above.
+
+## SCRUM-1111 — `./dev down -v` removes the store
+
+**Start:** a terminal in the repository root, the stack from `./dev up --recorded` running, and the
+run page on 5173.
+
+**Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
+
+The boat you add is the mark that says whether the store survived; no set is loaded.
+
+1. **A down without the flag keeps the store.** Add a boat, then `./dev down`, then
+   `./dev up --recorded`: the run page still lists that boat. ✅ / ❌
+2. **The flag removes it.** Add a boat, then `./dev down -v`, then `./dev up --recorded`: the run
+   page lists three boats, `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, and
+   the boat you added is gone. ✅ / ❌
+3. **Another flag reaches compose too.** `./dev down -v --rmi local` stops the stack and removes
+   the store and the built images, and compose's own output names both. ✅ / ❌
+4. **A flag compose does not know.** `./dev down --nope` stops at compose's refusal, in compose's
+   words, and the stack is still up. ✅ / ❌
+
+The path the flag takes through the script is read by `scripts/tests/test_dev_down.py`; that the
+named volume goes is the eye check above, because the volume is Docker's.
+
+## SCRUM-1211 — the card and readiness follow a polar import
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, the clean course on the chart, and a start time a few hours ahead.
+
+**Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course`.
+
+1. **No reload after the first upload.** Create a boat whose type has no polar through the API:
+   `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
+   Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set
+   **Start date** and **Start time**, and press the clean course row in **Available courses** if the
+   marks are not on the chart. The **Boat and polar** tick is empty and **Plan the route** is absent.
+   Open the import form under **Polar sets**, choose `polar-sample.csv` and press **Import polar**:
+   the tick fills, the sentence goes, the polar strip names `polar-sample`, and **Plan the route**
+   appears without a reload. ✅ / ❌
+2. **A differing table makes the boat its own type at once.** On `San Juan 24 - Generic`, open the import form under **Polar sets**, import `polar-sample.csv` with Source empty: the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once, and **Plan the route** sends the new polar set id and runs. ✅ / ❌
+
+Covered by `apps/web/src/RunPage.test.tsx`.
+
+## SCRUM-1223 — the polar import form aligns its fields and previews the table
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with `J/120 - Generic` chosen in **Boat and polar**.
+
+**Data:** `polar-sample.csv`:
+```sh
+./dev data load polar-sample
+```
+
+The command names the file to choose in **Import polar**. Press **Add polar** to open the form under **Polar sets**.
+
+1. **The fields are grouped and the hints are short.** Open the import form: **Import a polar** has the File row, then Name and Source on one row, then Confidence, Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this whole table`, and `Starts at 0`. There is no long paragraph under the fields. ✅ / ❌ / ⚠️
+2. **The CSV preview is a table.** Choose `polar-sample.csv`: the preview shows four rows of cells, not comma-separated lines, with no row-number column. The legend reads Wind-speed row and Angle column. Row 0 is highlighted as the wind-speed row and column 0 as the angle column. ✅ / ❌ / ⚠️
+3. **The highlight follows the mapping.** Type `1` in **Wind-speed row** and `2` in **Angle column**: the highlight moves to row 1 and column 2. Type `9` in **Wind-speed row**: the hint under it reads `Out of range (0–3)` in the alert colour. Put `0` back in both fields. ✅ / ❌ / ⚠️
+4. **The error text and the success path stay as they were.** Press **Import polar** with Source empty: the set row and the line above the chart read `source: source not given · loaded <today>`, the import form closes, and the new table is chosen. ✅ / ❌ / ⚠️
+
+Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line limit, the blank and comment lines, the default `generic`, and the Excel note (`Preview is not shown for Excel files. The import reads the first sheet.`). Where the highlight and the hints sit on screen is the eye check above.
+
+## SCRUM-1236 — the speed form sits at the top of the open chart
+
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a desktop window.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+1. **The form waits for the chart.**
+   **Action:** Choose `J/120 - Generic` in **Boat and polar** and look under **Polar sets**. Press
+   **Show polar chart**.
+   **Expected:** before the press there is no TWA or TWS field, **Predict speed** button or speed
+   reading. After the press, the chart title, the TWA and TWS fields and **Predict speed** sit at the
+   top of the graph, above the curve.
+2. **The reading shows with the curve.**
+   **Action:** With the chart open, enter TWA 90 and TWS 12 and press **Predict speed**.
+   **Expected:** the speed reading shows under the form, above the curve, and the point draws on the
+   curve.
+3. **Hiding the chart takes the form with it.**
+   **Action:** Press **Hide polar chart**, then press **Show polar chart** again.
+   **Expected:** when the chart closes, the form, the reading and the curve go; when it opens, they
+   return.
+
+Covered by `apps/web/src/PolarView.test.tsx`.
+
+## SCRUM-1246 — feedback file uploads and the file-type hint
+
+**Start:** the run page on 5173 with the chart painted and the **Feedback** dialog open from the
+speech-bubble icon at the right of the top bar.
+
+**Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
+
+Run the command before the steps: it prints the path of the clean course file. On a fresh store there
+is no race and the store seeds three boats, each with its class table: in **Plan Setup**, press **Save
+the race** in the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX
+course**, choose the printed file, and wait for the marks. If the race and course are already on the
+chart, skip that setup. If **Plan Setup** is still open, press **Done**. Then press the speech-bubble
+icon at the right of the top bar to open **Feedback**. Prepare four small files: a PNG or JPG
+screenshot; a plain `.txt` file; a `.md` file such as `README.md`; and a copy of a `.gpx` file renamed
+`course.txt` (rename it, do not convert it).
+
+1. **The hint names the accepted types and caps.**
+   **Action:** Look under **Screenshots or logs** in the open dialog.
+   **Expected:** the line reads `Images (PNG, JPG, JPEG, GIF, WEBP), PDF or plain text (.txt, .log, .csv, .json). Up to 3 files, 4 MB each, 12 MB total.` and the next line reads `You can also paste a screenshot.`
+2. **Allowed files attach.**
+   **Action:** In **Screenshots or logs**, choose the PNG and the TXT together.
+   **Expected:** the list under the field shows both file names with their sizes and a **Remove**
+   button each; in the picker, `.md` and `.gpx` files are greyed out.
+3. **Other file types are refused.**
+   **Action:** Drag the `.md` file and drop it on **Screenshots or logs**.
+   **Expected:** an alert reads `<name>: attach an image, a PDF or a plain-text file.` and the file is
+   not added to the list.
+4. **The server checks the bytes, not the name.**
+   **Action:** Drag `course.txt` (the renamed GPX copy) onto **Screenshots or logs**. Type a subject
+   such as `Attachment sniff test — delete me` and a comment, and press **Send**.
+   **Expected:** the form accepts `course.txt` into the list; after **Send**, the panel reads `The
+   report could not be filed (feedback_attachment_type).`, the form stays open, and no Jira issue is
+   filed.
+5. **Files reach the tracker.**
+   **Action:** Press **Remove** on `course.txt`. With the PNG and TXT in the list, type a subject such
+   as `Attachment upload test — delete me` and a comment, choose **A comment** in **What is this
+   about?**, and press **Send**. Open the newest issue in SCRUM.
+   **Expected:** the panel shows **Thank you** and `Your feedback has been logged.`; the issue has
+   your subject, both files in its attachments, and the usual Type, App version, Timezone, User
+   agent and Viewport lines.
+6. **A pasted screenshot joins the list.**
+   **Action:** Copy a screenshot and paste it into the dialog.
+   **Expected:** it appears in the list as `screenshot-<date>-<time>.png`; one over 4 MB is saved as
+   `.jpg` and shows `shrunk from <size> MB`.
+
+The caps, if you want to check them: a file over 4 MB reads `<name>: each file can be at most 4 MB.`;
+a fourth file reads `You can attach up to 3 files.`; an empty file reads `<name>: the file is empty.`
+One successful **Send** files a real Jira issue in SCRUM and counts toward the feedback limit of 5
+reports per hour.

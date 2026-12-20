@@ -1,5 +1,9 @@
 # Recorded weather, so the pipeline runs offline
 
+The test data a round or an automated test loads is listed in `fixtures/data/manifest.json` and read
+with `./dev data`; [docs/test-data.md](../docs/test-data.md) explains the command and how to add a set
+(SCRUM-1073).
+
 The `fixtures` service in `compose.yaml` serves this directory at
 `http://localhost:8001/weather/`, read-only, next to the race documents from
 [`docs/fixtures`](../docs/fixtures) at `http://localhost:8001/documents/`.

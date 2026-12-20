@@ -37,6 +37,26 @@ Measured on the fixtures: a 20 NM leg solves in about five seconds on the free V
 budget the tests hold, and the cell keeps the frontier at one node per place rather than filling the
 disc.
 
+**The step is sized by the leg, not by the polar's best heading** (SCRUM-1080). `route_course` takes
+the caller's step and the polar's fastest cell as the floor, then lifts it to the whole seconds one
+0.1 NM cell needs at the speed the leg is sailed at, with that leg's sail factor applied
+(`step_for_speed`). The cell is why: an arrival in a cell the frontier already claimed is dropped, so
+a step that covers less than a cell at the leg's own speed drops every candidate it makes. A J/120
+needs 34 s for a cell at its 10.75 kn best angle and 62 s at the 5.81 kn a light-air leg gives; with
+the 34 s step the frontier ended on the second step of a four-mile leg, and the refusal named a
+600-step horizon the search never used.
+
+**The step answers for the ground, not the water** (SCRUM-1084). The current is added to the boat's
+vector, so a heading that fights it makes less than the boat's own speed: a leg beating north into a
+3 kn south-setting tide covers 0.06 NM of the cell in the 50 s its 7.3 kn asks for. The leg's step is
+therefore sized at `sailed − drift`, the worst ground speed any heading can make, and capped at the
+longest step the 48 h horizon carries (288 s at 600 steps). Without it every candidate that fought
+the current was dropped as dominated, and no plan could sail up-current — the line could not climb
+north off Salmon Bank against a south-setting tide. When the current is at least as fast as the boat,
+the slowest heading makes no ground at all, so the leg is stepped at the boat's own speed and searched
+on the headings that do make ground. A leg whose speed is unknown or zero keeps the floor, and `route`
+still refuses a step no heading can move.
+
 ## The leg-by-leg schedule (SCRUM-644)
 
 `route_course` walks the marks in order, one leg per pair, each solved by the same expansion from the
@@ -56,6 +76,16 @@ which is not in the boat's inventory" and "the wind is 26 kt, past the 20 kt des
 Spinnaker medium". A boat whose locker names none of the table's sails keeps the table's own choice
 and is told the sail is not on board. The crew accepted the risk; the plan states it rather than
 stopping.
+
+**The schedule chooses its sail along the leg too** (SCRUM-1104). The fixed-track plan walks each
+leg in steps and reads the series at each step's own moment (SCRUM-1103), so the sail is re-chosen
+there as well: the table's best sail on board at that reading, kept unless the next one beats it by
+more than the change margin. A leg whose wind backs from a beam reach to a run therefore changes
+sail inside the leg, and the plan names the sail, the mile along the leg and the minute. A change the
+margin refused is named too, with the gain and the place, so a quiet leg reads as a decision rather
+than a missing one. The leg's `sail` is still what it starts with; `sail_changes` holds the changes
+after that, and the chart's chips and the printed list read them from there. The cost is one table
+lookup per step, which the walk was already making room for.
 
 ## What it refuses
 
@@ -157,16 +187,18 @@ left, so the line passes to its right — and both segments pass it the same way
 The point is chosen so that the check agrees. `_rounding_findings` counts a mark as rounded when the
 route comes within `ROUNDING_RADIUS_NM` (0.05 NM) of it, and reads the side from the cross product of
 the segment that passes nearest: a track through the mark itself is neither side and is reported as
-`wrong_rounding_side` ("straight through it"). At 0.02 NM on the stated side, the check finds a pass,
+`rounding_side_mismatch` ("straight through it"). At 0.02 NM on the stated side, the check finds a pass,
 not a crossing. The gap is a constant rather than a setting for the reason the land grid is one: it is
 the check's radius that fixes it, and the two numbers must not drift apart.
 
 Three things follow, and a reader should not be surprised by any of them.
 
 - **A mark with no side is not constrained.** `null` and `none` leave the mark where it was and assume
-  nothing; when at least one mark is constrained, the route names the rest in the check's own words —
-  "no rounding side is recorded for …, so the route was not checked against them". A course with no
-  side at all says nothing, because nothing was claimed.
+  nothing, and the route says nothing about it (SCRUM-1033): most marks in a race carry no side, and a
+  sentence listing them buried the marks that matter. A mark is named by its number, `WP01`, never by a
+  cardinal position or by a name two marks could share (SCRUM-1031): the schedule, the CSV, the GPX,
+  both PDF tables and these warnings use the one label, and a mark outside the course keeps the name
+  the crew gave it.
 - **The first and last marks are not rounded.** A route begins and ends on them, so a side stated for
   either cannot be sailed: the route reports it in its warnings and leaves that finding to the check,
   which is also why the start and finish lines stay with SCRUM-605.
@@ -197,14 +229,43 @@ walks that line. A plan that walks the marks carries no points, and the chart dr
 
 `route_plan` is the same schedule in the evaluator's shape. The router's horizon follows the leg
 (three times it at the sail's own speed) because a 12 NM beat is hours, and a fixed 600 steps would
-refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one. A gridded wind
-field is not built: `HeldField` is one reading held over the course and `SeriesField` samples a
-series in time but not in place, and both say which they are in the route's warnings. `PlaceField`
-is the third (SCRUM-958): the wind is still one series, but the current is sampled by place too,
-blended from the CO-OPS prediction stations within 20 nm of each step at the bin nearest the
-boat's draft, and a step no station reaches holds the series' current and is counted in the
-route's field sentence.
+refuse a leg the crew can sail; an explicit `max_steps` is still a limit and is honoured as one.
+
+**The wind is read around the boat** (SCRUM-1082). A plan that fetches its own conditions reads the
+wind at five places a leg — the leg's start mark, 3 NM ahead, 3 NM at 30° either side of the bearing
+and 6 NM dead ahead — and the points are deduplicated, so a mark two legs share is one call. The
+probes are fetched before the search, one wind series each, and the first is answered by the series
+the plan already read at its start mark, so a search never makes an upstream call. Each step reads
+the nearest two probes and blends them as vectors, the rule the current stations already use.
+`ProbeField` is the field behind that. `HeldField` is still one reading over the whole course and
+`SeriesField` still samples a series in time but not in place, which is what a posted body reads.
+`PlaceField` keeps the current by place (SCRUM-958): the CO-OPS prediction stations within 20 nm of
+each step, at the bin nearest the boat's draft, with the series' current held and counted where no
+station reaches. A probe the source cannot answer is left out and counted rather than refusing the
+course, and the field's own sentence — the count, the spacing, the blend, the model cell and any
+probe that went missing — travels in the route's warnings, so a blended step never reads as a
+measurement. What this is not: a grid. Five probes are five readings, and the water between them is
+interpolation.
+
+**The sail follows the boat's place inside a leg** (SCRUM-1082). The sail for the leg's bearing
+still sets the plan and the sheet, and the search then re-chooses it at every step with the same
+change margin: a boat carried into better air flies the sail that air earns, and a header costs it
+that sail again. A step is two minutes, so the sail can change many times in one leg, and it is
+chosen once a step rather than once a heading so the search's five-heading loop stays as cheap as it
+was. The route reports the sails it flew in order, and the leg's warning names them, so one sail held
+over a whole leg is a fact about the wind rather than an assumption the plan made.
 
 Not verified: no route has been compared with a sailed track — that replay is SCRUM-607 — and the
 tests exercise a flat polar and synthetic current bands rather than the class polar over a real
 course. The route is the fastest path found on a coarse grid, and it says so.
+
+**The fixed track reads the same water** (SCRUM-1107). A plan that walks the marks checks its chord
+against the land grid and the depth recording, so a leg over land or over water shallower than the
+boat needs is a gap with the grid's reason. The routed plan does not need that: it searches for a
+line in the water both grids call sailable, and the water it cannot cross is why it goes round.
+
+**A gap is a state, not the end of the plan** (SCRUM-1105, ADR 0005 use case 4). When the water will
+not let the boat make a step — land, or water shallower than draft times three, or a current that
+beats the boat — the schedule records a gap on that leg and carries on. The legs after it are
+provisional: their times are a guess, the plan says so in the owner's words, and every export
+refuses while the hole is open. The crew closes it by moving a mark, not by editing the numbers.
