@@ -223,4 +223,7 @@ erDiagram
   writes, and move the checked date and commit.
 - Use it at the "before code" checkpoint for a screen change, beside the layout record in
   [route-planner-layout.md](route-planner-layout.md).
+- The diagram shows what exists today. Data a screen needs that the model does not hold yet is a
+  finding of the screen review: it goes into the change ticket, and the model, this page and the
+  diagram change in the same pull request.
 - The diagrams are Mermaid text; there is no picture to retake.
