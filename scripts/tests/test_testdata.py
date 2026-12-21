@@ -423,6 +423,21 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
                               "load": "in the boat's polar view, choose Import and pick polar-sample.csv"})
         self.assertIn("choose Import and pick polar-sample.csv", testdata.load(entry, opener=FakeAPI()))
 
+    def test_a_polar_set_names_the_full_path_to_choose(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "polar").mkdir(parents=True, exist_ok=True)
+            polar = root / "polar" / "sample.csv"
+            polar.write_text("TWA/TWS,4\n60,4.49\n", encoding="utf-8")
+            with mock.patch.object(testdata, "ROOT", root):
+                entry = testdata.Set({"id": "p", "kind": "boat", "label": "sample.csv",
+                                      "files": ["polar/sample.csv"], "tickets": ["SCRUM-1"],
+                                      "proves": "x",
+                                      "load": "in the boat's polar view, choose Import and pick polar/sample.csv"})
+                said = testdata.load(entry, opener=FakeAPI())
+        self.assertIn(f"pick {polar.resolve()}", said)
+        self.assertNotIn("pick polar/sample.csv", said)
+
 
 class TheCommandLine(unittest.TestCase):
     def test_no_command_is_a_usage_and_exit_two(self) -> None:

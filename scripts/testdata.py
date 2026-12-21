@@ -296,7 +296,11 @@ def load(entry: Set, base: str = API, opener: Opener = urllib.request.urlopen) -
         command = entry.raw.get("load") or "CONDITIONS_RECORDINGS=fixtures/weather ./dev up"
         return f"{entry.id}: already served; start the stack with {command}"
     if entry.raw.get("load"):
-        return f"{entry.id}: {entry.raw['load']}"
+        said = str(entry.raw["load"])
+        for name in entry.raw.get("files", []):
+            name = str(name)
+            said = said.replace(name, _show(ROOT / name))
+        return f"{entry.id}: {said}"
     return f"{entry.id}: {entry.kind} needs no load; its files are in {_show(entry.files[0].parent)}"
 
 

@@ -40,4 +40,5 @@ cannot copy a plan over the one a tester was reading.
 
 A plan entry also carries the `leg_id` it saves under, its `name` and the API `request` body. A
 course entry is imported by hand: the page parses a GPX in the browser and the file never leaves
-it, so `load` prints the full path to choose rather than posting anything.
+it, so `load` prints the full path to choose rather than posting anything. A polar file entry is
+picked by hand in the polar import form, so `load` prints its full path too.
