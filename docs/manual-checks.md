@@ -55,11 +55,7 @@ times (SCRUM-1070, SCRUM-1273).
 
 The round ticket holds this block once, and every test plan links to it. `./dev checks <section>` prints it ahead of the steps. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report. A fail here is a test setup problem: fix it, then start again.
 
-**How a section reads.** Every section opens with its **System setup** — the stack it starts, its flags and the one data set to load, with the command that loads it — and its **Initial app state** — the page actions that put the screen where step 1 needs it, with the course, boat, start and plan, or `none` and what the page shows. It then numbers its steps, and each step ends with a marker. A section whose screen changed says which ticket replaced it.
-
 **A version mismatch is a stop test.** The **System setup** also names the version check (`./dev version`); a version mismatch is a stop test and goes to triage.
-
-**Mark each step and report a finding.** Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open a ticket for the follow-up a `⚠️` names.
 
 Run these commands to prepare the stack:
 
@@ -72,6 +68,8 @@ Run these commands to prepare the stack:
 Then open <http://localhost:5173/> and wait for the chart to paint.
 
 When a command refuses or the page shows old code, see [Before you start: which port is which](#before-you-start-which-port-is-which) and [Am I testing this commit?](#am-i-testing-this-commit).
+
+How to read a section and report what you see is in [How to follow a manual check and report a finding](https://github.com/amesclar/sailboat-race-routing/blob/develop/docs/manual-test-howto.md).
 
 ## How a test section is written
 
