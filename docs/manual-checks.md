@@ -3898,11 +3898,13 @@ in **Boat and polar**. Press **Add polar** to open the form under **Polar sets**
 
 1. **The fields are grouped and the hints are short.**
    **Action:** Look at **Import a polar** on a desktop window.
-   **Expected:** the form has the File row, then Name and Source on one row, then Confidence,
-   Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and
-   the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this
-   whole table` and `Starts at 0`. One short note sits under the heading, above the fields, and there
-   is no long paragraph under the fields.
+   **Expected:** the header has the title **Import a polar** and its short note above the fields. The
+   first row holds the File picker. The next row holds Name with placeholder `ORC certificate 2025`,
+   and Source with placeholder `Where does it come from?` and hint `Blank shows “source not given”`.
+   The next row holds Confidence, which reads `generic` with hint `Applies to this whole table`;
+   Wind-speed row, which reads `0` with hint `Starts at 0`; and Angle column, which reads `0` with
+   hint `Starts at 0`. The **Import polar** button sits below them, and there is no long paragraph
+   under the fields.
 2. **The CSV preview is a table.**
    **Action:** Choose `polar-sample.csv` in the File row.
    **Expected:** the preview shows four rows of cells, not comma-separated lines, with no row-number
