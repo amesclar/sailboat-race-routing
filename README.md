@@ -50,9 +50,11 @@ weather models are also too coarse to see a pass, and no route has been compared
 
 - **Boat performance** from a polar table — **delivered**. A generic J/120 seed from WindRegatta, a
   table imported from CSV or Excel with a column mapping, and an estimate scaled from hull
-  dimensions, each carrying its confidence; importing the boat's own ORC certificate is not built.
+  dimensions, each carrying its confidence; the app links to no outside source and fetches no
+  table from another site (SCRUM-1213).
   A boat is saved with its hull, so the list reads `J/120 - Margaret II` and a boat stored before
-  the column existed reads as the class boat (SCRUM-676).
+  the column existed reads as the class boat (SCRUM-676). The card and the readiness ticks follow
+  a polar import at once, with no reload (SCRUM-1211).
 - **The course** from the Notice of Race and the Sailing Instructions — **delivered**, with the
   mandatory human check: every documented mark is placed on the chart or written down with a reason,
   and nothing routes before **Confirm course**. A course also arrives as a file: **Import a GPX

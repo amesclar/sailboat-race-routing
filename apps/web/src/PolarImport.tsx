@@ -2,6 +2,7 @@
 // inputs exist because no two exports agree on where the table starts — one boat's sheet has a
 // title in row 0 and the angles in column 2. The operator says which row and column hold the grid,
 // the API applies it, and a refused cell comes back with its coordinates rather than a shrug.
+// A CSV is previewed as a table; Excel files are read on the server only.
 
 import { type ChangeEvent, type FormEvent, useState } from "react";
 
@@ -13,13 +14,21 @@ const CONFIDENCE_CHOICES: { value: Confidence; label: string }[] = [
   { value: "estimated", label: "estimated" },
 ];
 
+/** How many CSV rows the preview shows (SCRUM-1223). */
+const PREVIEW_LINES = 15;
+
 /** A chosen file, read the way both polar forms send it. */
 export type Upload = {
   fileName: string;
   format: "csv" | "xlsx";
   /** CSV text, or base64 for a workbook. */
   data: string;
-  preview: string[];
+  /** The first rows of a CSV table, as cells; empty for a workbook. */
+  preview: string[][];
+  /** How many data rows the whole CSV has, blank and comment lines skipped. */
+  rowCount: number;
+  /** How many columns the widest CSV row has. */
+  columnCount: number;
 };
 
 function formatOf(fileName: string): "csv" | "xlsx" {
@@ -34,18 +43,40 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** Split one CSV line as the API does: comma, semicolon or tab, with padding and quotes gone. */
+function cellsOf(line: string): string[] {
+  const delimiter = line.includes(";") ? ";" : line.includes("\t") ? "\t" : ",";
+  return line
+    .split(delimiter)
+    .map((cell) => cell.trim().replace(/^["']+|["']+$/g, ""));
+}
+
+/** Read the CSV rows the preview shows, plus the table's true size for the range hints. */
+function readRows(text: string): Pick<Upload, "preview" | "rowCount" | "columnCount"> {
+  const rows = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("#"))
+    .map(cellsOf);
+  const columnCount = rows.reduce((widest, row) => Math.max(widest, row.length), 0);
+  return { preview: rows.slice(0, PREVIEW_LINES), rowCount: rows.length, columnCount };
+}
+
 export async function readUpload(file: File): Promise<Upload> {
   const format = formatOf(file.name);
   if (format === "xlsx") {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    return { fileName: file.name, format, data: toBase64(bytes), preview: [] };
+    return {
+      fileName: file.name,
+      format,
+      data: toBase64(bytes),
+      preview: [],
+      rowCount: 0,
+      columnCount: 0,
+    };
   }
   const text = await file.text();
-  const preview = text
-    .split(/\r?\n/)
-    .filter((line) => line.trim().length > 0)
-    .slice(0, 6);
-  return { fileName: file.name, format, data: text, preview };
+  return { fileName: file.name, format, data: text, ...readRows(text) };
 }
 
 /** POST a polar, keeping the API's `detail` when it refuses the file. */
@@ -77,6 +108,8 @@ const NOTE = "m-0 max-w-[60ch] text-sm text-muted";
 const LABEL = "flex flex-col gap-1 text-sm text-muted";
 const INPUT =
   "rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink";
+const HINT = "m-0 text-xs text-muted";
+const HINT_ALERT = "m-0 text-xs text-alert-ink";
 const ACCENT_BUTTON =
   "cursor-pointer self-start rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] " +
   "py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50";
@@ -118,7 +151,7 @@ export function PolarImport({
   const [upload, setUpload] = useState<Upload | null>(null);
   const [name, setName] = useState("");
   const [source, setSource] = useState("");
-  const [confidence, setConfidence] = useState<Confidence>("measured");
+  const [confidence, setConfidence] = useState<Confidence>("generic");
   const [headerRow, setHeaderRow] = useState("0");
   const [twaColumn, setTwaColumn] = useState("0");
   const [busy, setBusy] = useState(false);
@@ -170,17 +203,27 @@ export function PolarImport({
   };
 
   const header = Number(headerRow);
+  const angleColumn = Number(twaColumn);
+  const csv = upload?.format === "csv" && upload.rowCount > 0;
+  const headerBad =
+    csv && (!Number.isInteger(header) || header < 0 || header >= upload.rowCount);
+  const angleBad =
+    csv && (!Number.isInteger(angleColumn) || angleColumn < 0 || angleColumn >= upload.columnCount);
+  const headerHint = headerBad ? `Out of range (0–${upload.rowCount - 1})` : "Starts at 0";
+  const angleHint = angleBad
+    ? `Out of range (0–${upload.columnCount - 1})`
+    : "Starts at 0";
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-[0.6rem] border border-dashed border-hairline p-[0.9rem]"
+      className="flex flex-col gap-4 rounded-[0.6rem] border border-dashed border-hairline p-[0.9rem]"
       onSubmit={submit}
       aria-label="Import a polar"
     >
       <h3 className="m-0 text-base font-bold">Import a polar</h3>
       <p className={NOTE}>
-        A CSV or Excel table of boatspeed by true wind angle and true wind speed. Say which row holds
-        the wind speeds and which column holds the angles; the rest of the grid is read from there.
+        Drop in a CSV or Excel grid of boat speeds by TWA (degrees) and wind speed (knots). Check
+        the wind-speed row and angle column below.
       </p>
 
       <label className={LABEL}>
@@ -196,22 +239,67 @@ export function PolarImport({
         />
       </label>
 
-      {upload?.preview.length ? (
-        <ol
-          className="m-0 list-none overflow-x-auto rounded-lg bg-chart px-3 py-2 text-xs"
-          data-testid="polar-preview"
-        >
-          {upload.preview.map((line, index) => (
-            <li
-              key={`${index}-${line}`}
-              className={index === header ? "whitespace-nowrap text-accent" : "whitespace-nowrap text-muted"}
-              data-testid={index === header ? "polar-preview-head" : undefined}
-            >
-              <span className="inline-block w-[3.6rem] opacity-70">row {index}</span>{" "}
-              <code>{line}</code>
-            </li>
-          ))}
-        </ol>
+      {upload?.format === "xlsx" ? (
+        <p className={HINT} data-testid="polar-preview-note">
+          Preview is not shown for Excel files. The import reads the first sheet.
+        </p>
+      ) : null}
+
+      {upload && upload.preview.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted">Preview</span>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-sm border border-accent/60 bg-accent/15"
+                  aria-hidden="true"
+                />
+                Wind-speed row
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-sm border border-good/60 bg-good/15"
+                  aria-hidden="true"
+                />
+                Angle column
+              </span>
+            </div>
+          </div>
+          <div className="max-h-64 overflow-auto rounded-lg border border-hairline bg-chart px-3 py-2">
+            <table className="border-collapse text-left text-xs" data-testid="polar-preview">
+              <tbody>
+                {upload.preview.map((row, rowIndex) => {
+                  const isHeader = rowIndex === header;
+                  return (
+                    <tr key={rowIndex} data-testid={isHeader ? "polar-preview-head" : undefined}>
+                      {row.map((cell, cellIndex) => {
+                        const isAngle = cellIndex === angleColumn;
+                        const highlight =
+                          isHeader && isAngle
+                            ? "border-accent bg-accent/25 font-semibold text-ink"
+                            : isHeader
+                              ? "border-accent/60 bg-accent/15 text-ink"
+                              : isAngle
+                                ? "border-good/60 bg-good/15 text-ink"
+                                : "border-transparent text-muted";
+                        return (
+                          <td
+                            key={cellIndex}
+                            className={`whitespace-nowrap rounded border px-2 py-0.5 tabular-nums ${highlight}`}
+                            data-angle-column={isAngle ? "true" : undefined}
+                          >
+                            {cell || "—"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : null}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
@@ -230,9 +318,13 @@ export function PolarImport({
             className={INPUT}
             value={source}
             onChange={(event) => setSource(event.target.value)}
-            placeholder="a designer's table, a measurement run, a rating office"
+            placeholder="Where does it come from?"
           />
+          <span className={HINT}>Blank shows “source not given”</span>
         </label>
+      </div>
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
         <label className={LABEL}>
           Confidence
           <select
@@ -246,35 +338,40 @@ export function PolarImport({
               </option>
             ))}
           </select>
+          <span className={HINT}>Applies to this whole table</span>
         </label>
         <label className={LABEL}>
-          Header row
+          Wind-speed row
           <input
             type="number"
             className={INPUT}
             min={0}
             value={headerRow}
             onChange={(event) => setHeaderRow(event.target.value)}
+            aria-describedby="polar-wind-speed-row-hint"
           />
+          <span
+            id="polar-wind-speed-row-hint"
+            className={headerBad ? HINT_ALERT : HINT}
+          >
+            {headerHint}
+          </span>
         </label>
         <label className={LABEL}>
-          TWA column
+          Angle column
           <input
             type="number"
             className={INPUT}
             min={0}
             value={twaColumn}
             onChange={(event) => setTwaColumn(event.target.value)}
+            aria-describedby="polar-angle-column-hint"
           />
+          <span id="polar-angle-column-hint" className={angleBad ? HINT_ALERT : HINT}>
+            {angleHint}
+          </span>
         </label>
       </div>
-
-      <p className={NOTE}>
-        Say in one line where the numbers come from. You can leave it empty: the card then reads
-        “source not given” beside the day you loaded it. Row and column are counted from zero. Only
-        the importer knows whether a table was measured, so the confidence you pick is stored as-is
-        and shown with every speed.
-      </p>
 
       <button
         type="submit"

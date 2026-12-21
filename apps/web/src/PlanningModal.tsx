@@ -3,7 +3,7 @@
 // page keeps owning the state they edit — including what Cancel puts back (SCRUM-770). It leaves by
 // Escape, the close control, a backdrop click, or the footer's Cancel and Done.
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 
 /** Everything a Tab can land on. The dialog has no form fields of its own, so this is its content. */
 const FOCUSABLE = [
@@ -43,6 +43,29 @@ export function PlanningModal({
   const heading = useRef<HTMLHeadingElement | null>(null);
   // The control that opened the modal, so closing puts the focus back where it came from.
   const opener = useRef<Element | null>(null);
+  // A double-click in the file picker can leave its second click on the backdrop after the picker
+  // closes (SCRUM-1199), so only a press that starts and ends on the backdrop closes the planner.
+  const backdropPress = useRef({ started: false, ended: false });
+
+  const backdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    backdropPress.current = {
+      started: event.target === event.currentTarget,
+      ended: false,
+    };
+  };
+
+  const backdropMouseUp = (event: MouseEvent<HTMLDivElement>) => {
+    backdropPress.current.ended =
+      backdropPress.current.started && event.target === event.currentTarget;
+  };
+
+  const backdropClick = (event: MouseEvent<HTMLDivElement>) => {
+    const { started, ended } = backdropPress.current;
+    backdropPress.current = { started: false, ended: false };
+    if (event.target === event.currentTarget && started && ended) {
+      onClose();
+    }
+  };
 
   useEffect(() => {
     opener.current = document.activeElement;
@@ -98,7 +121,9 @@ export function PlanningModal({
     <div
       className="fixed inset-0 z-10 flex items-start justify-center overflow-y-auto bg-scrim p-6"
       data-testid="planning-backdrop"
-      onClick={onClose}
+      onMouseDown={backdropMouseDown}
+      onMouseUp={backdropMouseUp}
+      onClick={backdropClick}
     >
       {/*
         The dialog is bounded by the viewport and its body scrolls inside it, so the header and the

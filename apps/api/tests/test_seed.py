@@ -5,11 +5,13 @@ from collections.abc import Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, text
 
-from app.class_tables import CLASS_TABLES
+from app.class_tables import CLASS_TABLES, ESTIMATED_SOURCE
 from app.config import Settings
 from app.main import create_app
 from app.seed import GENERIC_NAME, generic_boats, seed_generic_boats
+from app.upgrade import OLD_ESTIMATED_SOURCE, rewrite_estimated_sources
 
 HULLS = ["J/120", "San Juan 24", "Olson 25"]
 
@@ -48,11 +50,41 @@ def test_each_generic_boat_plans_from_its_own_class_table(client: TestClient) ->
         assert sets[0]["confidence"] == table.confidence
         assert sets[0]["source"] == table.source
         assert len(sets[0]["points"]) == len(table.points())
-    # The two small classes say they are estimates; the J/120 table does not claim a certificate.
+    # The two small classes say they are estimates, with no ORC, PHRF or certificate wording.
     for hull in ("San Juan 24", "Olson 25"):
         source = client.get(f"/v1/boats/{boats[hull]['id']}/polar-sets").json()[0]["source"]
-        assert "not an ORC or ORR certificate" in source
         assert "estimate" in source
+        for word in ("ORC", "PHRF", "ORR", "certificate"):
+            assert word not in source
+
+
+def test_the_old_class_source_wording_is_rewritten(application: FastAPI) -> None:
+    """SCRUM-1213: a store carrying the old sentence reads the neutral one after boot."""
+    engine: Engine = application.state.session_factory.kw["bind"]
+    old = OLD_ESTIMATED_SOURCE.format(hull="San Juan 24")
+    new = ESTIMATED_SOURCE.format(hull="San Juan 24")
+    with engine.begin() as connection:
+        connection.execute(
+            text("UPDATE boat_types SET source = :old WHERE name = 'San Juan 24'"), {"old": old}
+        )
+        connection.execute(
+            text("UPDATE polar_sets SET source = :old WHERE name = 'San Juan 24 class table'"),
+            {"old": old},
+        )
+
+    assert rewrite_estimated_sources(engine) == ["boat_types.source", "polar_sets.source"]
+    assert rewrite_estimated_sources(engine) == []
+
+    with engine.begin() as connection:
+        hull_source: str = connection.execute(
+            text("SELECT source FROM boat_types WHERE name = 'San Juan 24'")
+        ).scalar_one()
+        table_source: str = connection.execute(
+            text("SELECT source FROM polar_sets WHERE name = 'San Juan 24 class table'")
+        ).scalar_one()
+    assert hull_source == new
+    assert table_source == new
+    assert rewrite_estimated_sources(create_engine("sqlite://")) == []
 
 
 def test_the_seed_adds_nothing_to_a_store_that_holds_the_hulls(

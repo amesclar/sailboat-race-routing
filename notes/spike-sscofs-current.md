@@ -11,21 +11,23 @@ and it names what would reopen the call.
 ## What was measured, and how
 
 One model run was read: the 2026-12-05 21:00 UTC cycle, forecast hours 6 and 12, so 03:00 and
-09:00 UTC on 2026-12-06. Three points were compared with the CO-OPS harmonic prediction at the
-station that owns each of them — Deception Pass (`PUG1701`, bin 18) and Wasp Passage (`PUG1721`,
-bin 11). The current is the surface sigma layer of the 3-D field, `u` and `v` on the FVCOM
+09:00 UTC on 2026-12-06 — 19:00 on 2026-12-05 and 01:00 on 2026-12-06 in Pacific time. Three points
+were compared with the CO-OPS harmonic prediction at the station that owns each of them — Deception
+Pass (`PUG1701`, bin 18) and Wasp Passage (`PUG1721`, bin 11). The station's page is
+[tidesandcurrents.noaa.gov/noaacurrents/?id=PUG1701](https://tidesandcurrents.noaa.gov/noaacurrents/?id=PUG1701),
+and the rows below are the same request with `bin=18` and `time_zone=gmt`. The current is the surface sigma layer of the 3-D field, `u` and `v` on the FVCOM
 elements, read through the CO-OPS OPeNDAP service with `python3` and its own `urllib`: no library
 was added, and nothing was merged.
 
 ## 1. One hour of the model against the station
 
-| Point | Hour UTC | SSCOFS | Station prediction | Speed error | Set error | Vector error |
+| Point | Date and hour (UTC) | SSCOFS | Station prediction | Speed error | Set error | Vector error |
 | --- | --- | --- | --- | --- | --- | --- |
-| Deception Pass | 03:00 | 0.72 kn towards 281° | 1.94 kn towards 270° | −1.22 kn | 11° | 1.24 kn |
-| 1 nm NE of the pass | 03:00 | 0.31 kn towards 274° | 1.94 kn towards 270° | −1.63 kn | 4° | 1.63 kn |
-| 1 nm SW of the pass | 03:00 | 0.16 kn towards 182° | 1.94 kn towards 270° | −1.78 kn | 89° | 1.94 kn |
-| Deception Pass | 09:00 | 1.91 kn towards 101° | 2.45 kn towards 96° | −0.54 kn | 5° | 0.57 kn |
-| Wasp Passage | 09:00 | 2.29 kn towards 229° | 2.47 kn towards 259° | −0.18 kn | 30° | 1.25 kn |
+| Deception Pass | 2026-12-06 03:00 | 0.72 kn towards 281° | 1.94 kn towards 270° | −1.22 kn | 11° | 1.24 kn |
+| 1 nm NE of the pass | 2026-12-06 03:00 | 0.31 kn towards 274° | 1.94 kn towards 270° | −1.63 kn | 4° | 1.63 kn |
+| 1 nm SW of the pass | 2026-12-06 03:00 | 0.16 kn towards 182° | 1.94 kn towards 270° | −1.78 kn | 89° | 1.94 kn |
+| Deception Pass | 2026-12-06 09:00 | 1.91 kn towards 101° | 2.45 kn towards 96° | −0.54 kn | 5° | 0.57 kn |
+| Wasp Passage | 2026-12-06 09:00 | 2.29 kn towards 229° | 2.47 kn towards 259° | −0.18 kn | 30° | 1.25 kn |
 
 The reading at each point comes from the nearest mesh element, 22–26 m from the station's own
 position, so the comparison is not blurred by a coarse search.

@@ -7,17 +7,14 @@ export const MAX_FILES = 3;
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 export const MAX_FILES_BYTES = 12 * 1024 * 1024;
 
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'] as const;
+const DOCUMENT_EXTENSIONS = ['.pdf'] as const;
+const TEXT_EXTENSIONS = ['.txt', '.log', '.csv', '.json'] as const;
+
 export const ACCEPTED_EXTENSIONS = [
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
-  '.webp',
-  '.pdf',
-  '.txt',
-  '.log',
-  '.csv',
-  '.json',
+  ...IMAGE_EXTENSIONS,
+  ...DOCUMENT_EXTENSIONS,
+  ...TEXT_EXTENSIONS,
 ] as const;
 
 const ACCEPTED_MIME = new Set([
@@ -33,6 +30,23 @@ const ACCEPTED_MIME = new Set([
 
 /** The picker's `accept` attribute: the allowed MIME types and extensions. */
 export const ATTACHMENT_ACCEPT = [...ACCEPTED_MIME, ...ACCEPTED_EXTENSIONS].join(',');
+
+/** "4 MB" for 4 * 1024 * 1024 bytes; the size wording comes from here, never a typed number. */
+function megabytes(bytes: number): string {
+  return `${bytes / (1024 * 1024)} MB`;
+}
+
+/**
+ * The hint under the file field: the accepted kinds and the caps, built from the same constants as
+ * the picker and the refusal messages so the words cannot drift from the rules (SCRUM-1245).
+ */
+export function attachmentHint(): string {
+  const upper = (extensions: readonly string[]) => extensions.map((ext) => ext.slice(1).toUpperCase()).join(', ');
+  return (
+    `Images (${upper(IMAGE_EXTENSIONS)}), ${upper(DOCUMENT_EXTENSIONS)} or plain text (${TEXT_EXTENSIONS.join(', ')}). ` +
+    `Up to ${MAX_FILES} files, ${megabytes(MAX_FILE_BYTES)} each, ${megabytes(MAX_FILES_BYTES)} total.`
+  );
+}
 
 /** Lower-case extension of a file name, or "" when it has none. */
 export function extensionOf(name: string): string {
@@ -62,11 +76,11 @@ export function attachmentProblem(files: File[], candidate: File): string | null
   }
   if (candidate.size === 0) return `${candidate.name}: the file is empty.`;
   if (candidate.size > MAX_FILE_BYTES) {
-    return `${candidate.name}: each file can be at most ${MAX_FILE_BYTES / (1024 * 1024)} MB.`;
+    return `${candidate.name}: each file can be at most ${megabytes(MAX_FILE_BYTES)}.`;
   }
   if (files.length >= MAX_FILES) return `You can attach up to ${MAX_FILES} files.`;
   if (totalAttachmentBytes(files) + candidate.size > MAX_FILES_BYTES) {
-    return `Attachments can total at most ${MAX_FILES_BYTES / (1024 * 1024)} MB.`;
+    return `Attachments can total at most ${megabytes(MAX_FILES_BYTES)}.`;
   }
   return null;
 }

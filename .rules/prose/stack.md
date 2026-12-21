@@ -51,7 +51,7 @@ No table ships any more (SCRUM-960). The **generic J/120** that the estimate bor
 WindRegatta's class page, imported 2026-12-05, sampled at its angular rows over 4–20 kt and 52–150°;
 its 24 kt column is left out on purpose — every value in it jumps by about two knots over the 20 kt
 column and its run angle steps back ten degrees, so it reads like a different run or an
-extrapolation. It is never presented as a certificate: a table only exists where the crew uploaded
+extrapolation. It is never presented as measured data: a table only exists where the crew uploaded
 one, and it carries the confidence and the source the upload gave it. The **parametric estimate**
 borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the first version multiplied
 hull speed by a hand-picked fraction per angle and came out 30–40% slow against the class polar, so it
@@ -61,11 +61,11 @@ was replaced rather than shipped slow. It is labelled `estimated` wherever it ap
 rule). `app/class_tables.py` holds the J/120 table and two estimated tables for the San Juan 24 and
 the Olson 25; each carries its source and the confidence it was stored with (`generic` for the
 J/120, `estimated` for the other two), and the two estimate rows say in the source that they are
-not an ORC or ORR certificate. A fresh store seeds one generic boat per hull, each with its hull's
-table, so a new crew can plan with any of the three at once. Nothing reaches the network: the app
-never reads ORC, PHRF or any official site. A boat a crew adds with no table still plans nothing:
-the panel says `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
-plan.` and the form is open under it.
+an estimate for planning, kept as data. A fresh store seeds one generic boat per hull, each with
+its hull's table, so a new crew can plan with any of the three at once. Nothing reaches the network:
+the app reads no table from another site. A boat a crew adds with no table still plans nothing: the
+polar panel says `The type <name> has no polar.` and names the upload below and the choice of a boat
+of a type that has one, and the form is open under it.
 
 **The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
 hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
@@ -365,8 +365,8 @@ it; and a right-hand drawer holding the results — the schedule, its warnings a
 live level and `−` — sits on the chart's right edge above the credit, and a compass appears above it
 once the chart has been turned; pressing it returns the camera to north-up and flat in one move.
 wind-map's top-right corner is this page's conditions readout, so the group takes the same edge lower
-down instead of covering it. The level and the two ends are read from the map's camera, so a wheel or
-a pinch moves the same numbers the buttons do.
+down instead of covering it. The level and the two ends are read from the map's camera, so the mouse
+wheel, trackpad scroll and pinch move the same numbers the buttons do.
 
 **The chart is the landing page.** Both surfaces start closed: the crew lands on the map with its
 wind, current and waves, and chooses from there — **Plan Setup** opens the modal where a plan is
@@ -382,7 +382,9 @@ line, read from `aria-describedby` and shown as a tooltip, naming no ticket key.
 page's only weather-layer switch. The way into feedback is wind-map's mark — a message square with
 lines, one inline SVG beside the gear, so the bar needs no image file or icon font (SCRUM-948). The
 button's name is `Feedback` and its title says the report carries this build; the glyph is
-`aria-hidden`, so a screen reader reads the name and never the shape.
+`aria-hidden`, so a screen reader reads the name and never the shape. The feedback button sits
+beside the gear and, like the gear, is pinned above the **Plan Setup** modal while it is open, so
+the modal's backdrop does not swallow the press (SCRUM-1242).
 
 **The place search looks any place up; the model selector is still a placeholder.** The search
 (`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/place-lookup` as the crew types —
@@ -395,7 +397,9 @@ nothing is saved, and the saved places remain what a course captured (SCRUM-954)
 OpenStreetMap's Nominatim from the server (`app/geocode.py`), because that source needs no key and
 no account; its policy's one request a second and identifying `User-Agent` are held there, a repeat
 is kept for ten minutes, and the list attributes the names under the ODbL. A failure says the
-lookup failed, never a list that would read as no such place. The model selector renders disabled and names
+lookup failed, never a list that would read as no such place. The names are OpenStreetMap's, not
+this repository's: a chart box such as `cattle-pass` has no place behind it, while the headland it
+holds is `Cattle Point` (SCRUM-984). The model selector renders disabled and names
 SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
 
@@ -482,8 +486,8 @@ than resetting to metres.
 Nothing is open when the page loads: the chart greets the crew, and setting a plan up is a deliberate
 step into the **Plan Setup** modal (SCRUM-706), opened from the top bar: the course, the boat,
 the polar, and the conditions the plan is posted with. Escape closes the
-topmost dialog — the gear opens over the modal without dismissing it — and the focus goes back to
-the control that opened it. The confirmation gate is unchanged: nothing is routable before a
+topmost dialog — the gear and the feedback button open over the modal without dismissing it — and
+the focus goes back to the control that opened it. The confirmation gate is unchanged: nothing is routable before a
 confirmed course, and an edit after the confirmation disables planning again. The schedule, the
 per-leg warnings and the GPX, CSV and PDF exports live in the results drawer, which **Plan** opens
 as it closes the modal; the modal and the drawer are never open together. One body still feeds both
@@ -529,20 +533,13 @@ beside the boat row opens a small form (`AddBoatType.tsx`, SCRUM-951): the type'
 measurements and its table, read as **Import a table** reads one. The type joins the Class list and
 the form starts on it, and a boat of it is saved with a copy of the table.
 
-Beside **Import a table** sits **Find at ORC** (SCRUM-935): a link to ORC Sailor Services, opened in
-a new tab, with the line under it naming the hull and the boat to search — `search J/120 and
-Margaret II` — and saying to bring back the boat's own certificate or its Speed Guide and import it
-with the confirmation the panel already asks for. It is a link, and the app fetches nothing from
-ORC: the service grants a crew their own certificate and sells the Speed Guide, and its terms do
-not let this repository keep or serve either. The service has no documented query string that
-preloads a boat, so the link lands on its front door and the line does the naming (`boats.ts`,
-`orcSearchNote`).
+The boat card carries no link to an outside source (SCRUM-1213): its row holds the boat field and
+**Import a table**, and polar data arrives only by upload or from the class tables the build ships.
 
-A small **i** beside the panel's heading opens the owner's answer (SCRUM-941, reworded by
-SCRUM-943): *If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data
-can be found* [ORC Sailor Services](https://sas.orc.org/)*. No official PHRF polar data is known at
-this time.* It is a button with `aria-expanded`, so the note is read as a note, and it fetches
-nothing.
+A small **i** beside the panel's heading opens the source note (SCRUM-942, reworded by SCRUM-1213):
+polar data comes from a table the crew uploads — a shared file, a class table, or an estimate — and
+the app reads no table from another site. It is a button with `aria-expanded`, so the note is read
+as a note, and it links nowhere and fetches nothing.
 
 The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
@@ -673,7 +670,7 @@ the image builds need the network and stay in CI.
 ## The vendored tools
 
 `feedback` is copied from [`amesclar/repo-tools`](https://github.com/amesclar/repo-tools) at its tag
-`feedback-v0.2.5`, the whole directory and unmodified. `apps/api/feedback/` holds the FastAPI router,
+`feedback-v0.2.6`, the whole directory and unmodified. `apps/api/feedback/` holds the FastAPI router,
 which `app/main.py` mounts with `build_router()` at the tool's own `/api/feedback` prefix — the path its
 dialog posts to — so it is mounted once, outside the set the bundle registers under `/api`, and nginx and
 the Vite dev proxy pass that one path through untrimmed where every other `/api/...` request is trimmed.

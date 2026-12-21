@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SETTINGS } from "./settings";
@@ -166,7 +166,7 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    await screen.findByTestId("show-polar-chart");
+    fireEvent.click(await screen.findByTestId("show-polar-chart"));
     fireEvent.change(screen.getByLabelText(/tws, kn/i), { target: { value: "24" } });
     fireEvent.click(screen.getByRole("button", { name: /predict speed/i }));
 
@@ -174,6 +174,52 @@ describe("PolarView", () => {
     expect(readout).toHaveTextContent("6.42");
     expect(readout).toHaveTextContent(/outside the table's range/i);
     expect(screen.getByTestId("polar-speed-confidence")).toHaveTextContent(/generic/i);
+  });
+
+  it("shows the speed form only with the chart, above the curve (SCRUM-1236)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      if (url.startsWith("/api/v1/boats/1/polar-sets/7/speed")) {
+        return {
+          body: {
+            speed_knots: 8.12,
+            twa_deg: 90,
+            tws_knots: 12,
+            outside_range: false,
+            confidence: "generic",
+            source: LEARNED,
+          },
+        };
+      }
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const button = await screen.findByTestId("show-polar-chart");
+    // The form waits with the curve: neither shows until the crew asks for the chart.
+    expect(screen.queryByLabelText(/tws, kn/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /predict speed/i })).toBeNull();
+
+    fireEvent.click(button);
+    const block = document.getElementById("polar-chart");
+    const curve = screen.getByTestId("polar-chart");
+    const form = screen.getByRole("button", { name: /predict speed/i }).closest("form");
+    expect(block).not.toBeNull();
+    expect(block).toContainElement(form);
+    expect(form!.compareDocumentPosition(curve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /predict speed/i }));
+    const readout = await screen.findByTestId("polar-speed");
+    expect(block).toContainElement(readout);
+    expect(readout.compareDocumentPosition(curve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Hiding the chart takes the form and the reading with it.
+    fireEvent.click(button);
+    expect(screen.queryByLabelText(/tws, kn/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /predict speed/i })).toBeNull();
+    expect(screen.queryByTestId("polar-speed")).toBeNull();
   });
 
   it("lets the crew switch between the sets on the boat", async () => {
@@ -330,13 +376,11 @@ describe("PolarView", () => {
 
     expect(info).toHaveAttribute("aria-expanded", "true");
     const note = screen.getByTestId("polar-source-note");
-    // The owner's words (SCRUM-943): upload only, ORC for the boat's own table, no PHRF source.
-    expect(note).toHaveTextContent(/If your boat is not listed, please locate ORC or PHRF polar data and upload it/i);
-    expect(note).toHaveTextContent(/No official PHRF polar data is known at this time/i);
-    expect(screen.getByRole("link", { name: /ORC Sailor Services/i })).toHaveAttribute(
-      "href",
-      "https://sas.orc.org/",
-    );
+    // Neutral words (SCRUM-1213): no ORC, PHRF or rating source, and no link out.
+    expect(note).toHaveTextContent(/table the crew uploads/i);
+    expect(note).toHaveTextContent(/reads no table from another site/i);
+    expect(note).not.toHaveTextContent(/\b(ORC|PHRF)\b/i);
+    expect(within(note).queryByRole("link")).toBeNull();
 
     fireEvent.click(info);
     expect(screen.queryByTestId("polar-source-note")).toBeNull();

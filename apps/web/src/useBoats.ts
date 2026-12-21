@@ -49,6 +49,13 @@ const BOAT_CLASSES = [
   { type: "Olson 25", loa: "7.62", beam: "2.51", draft: "1.37" },
 ] as const;
 
+/** A class name with case and spacing folded, so a seeded stored row matches its class. */
+function foldedName(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const COMPILED_CLASS_NAMES = new Set(BOAT_CLASSES.map((hull) => foldedName(hull.type)));
+
 const DEFAULT_BOAT: BoatForm = {
   type: CLASS_BOAT.type,
   name: CLASS_BOAT.type,
@@ -184,7 +191,11 @@ export function useBoats({
           .map((candidate) => candidate.name);
   const polar = polars.find((candidate) => candidate.id === polarId) ?? null;
 
-  /** The Class list: the three compiled hulls, then every hull a crew added (SCRUM-951). */
+  /**
+   * The Class list: the three compiled hulls, then every hull a crew added (SCRUM-951).
+   * The seeded class tables are stored rows for the same three hulls, so they do not repeat them
+   * (SCRUM-1230).
+   */
   const classChoices: {
     type: string;
     loa: string | null;
@@ -193,12 +204,14 @@ export function useBoats({
   }[] = useMemo(
     () => [
       ...BOAT_CLASSES.map((hull) => ({ ...hull })),
-      ...boatTypes.map((stored) => ({
-        type: stored.name,
-        loa: stored.loa_m === null ? null : stored.loa_m.toFixed(2),
-        beam: stored.beam_m === null ? null : stored.beam_m.toFixed(2),
-        draft: stored.draft_m === null ? null : stored.draft_m.toFixed(2),
-      })),
+      ...boatTypes
+        .filter((stored) => !COMPILED_CLASS_NAMES.has(foldedName(stored.name)))
+        .map((stored) => ({
+          type: stored.name,
+          loa: stored.loa_m === null ? null : stored.loa_m.toFixed(2),
+          beam: stored.beam_m === null ? null : stored.beam_m.toFixed(2),
+          draft: stored.draft_m === null ? null : stored.draft_m.toFixed(2),
+        })),
     ],
     [boatTypes],
   );
@@ -284,6 +297,39 @@ export function useBoats({
   };
 
   /**
+   * Read the boats, the hulls and the chosen boat's polar sets again after a polar import
+   * (SCRUM-1211). An upload can move the boat to a new type, so the card's type label, the
+   * same-table line, the polar strip, the readiness ticks and the plan's polar id refresh together.
+   */
+  const reloadAfterPolar = useCallback(
+    async (polarSetId?: number) => {
+      const [loadedBoats, loadedTypes] = await Promise.all([
+        request<Boat[]>("/api/v1/boats"),
+        request<BoatType[]>("/api/v1/boat-types"),
+      ]);
+      setBoatTypes(loadedTypes);
+      const ordered = classFirst(loadedBoats);
+      setBoats(ordered);
+      const current = ordered.find((candidate) => candidate.id === boatId) ?? ordered[0] ?? null;
+      if (current === null) {
+        setBoatId(null);
+        setPolars([]);
+        setPolarId(null);
+        return;
+      }
+      setBoatId(current.id);
+      const loaded = await request<PolarSet[]>(`/api/v1/boats/${current.id}/polar-sets`);
+      setPolars(loaded);
+      setPolarId(
+        polarSetId !== undefined && loaded.some((candidate) => candidate.id === polarSetId)
+          ? polarSetId
+          : (loaded[0]?.id ?? null),
+      );
+    },
+    [boatId],
+  );
+
+  /**
    * Remove the chosen boat, after the question (SCRUM-966).
    *
    * A saved plan pins its own numbers, so it never changes with the boat it was made for: the
@@ -340,5 +386,6 @@ export function useBoats({
     chooseBoat,
     startEditBoat,
     deleteBoat,
+    reloadAfterPolar,
   };
 }

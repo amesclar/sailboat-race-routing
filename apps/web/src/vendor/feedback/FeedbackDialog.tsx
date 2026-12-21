@@ -7,7 +7,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react';
-import { ATTACHMENT_ACCEPT, formatFileSize, attachmentProblem } from './attachments.ts';
+import { ATTACHMENT_ACCEPT, attachmentHint, formatFileSize, attachmentProblem } from './attachments.ts';
 import { DEFAULT_ENDPOINT, FeedbackError, submitFeedback, type FeedbackFields } from './api.ts';
 import { clientInfo } from './report.ts';
 import {
@@ -243,6 +243,7 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
             onChange={(event) => addFiles(event.target.files)}
           />
         </label>
+        <p data-testid="attachment-hint">{attachmentHint()}</p>
         <p>You can also paste a screenshot.</p>
         {problem && <p role="alert">{problem}</p>}
         {files.length > 0 && (

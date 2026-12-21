@@ -8,6 +8,8 @@
     { "ticket": "SCRUM-680", "cover": "copy.spec.ts" },
     { "ticket": "SCRUM-735", "cover": "zoom.spec.ts" },
     { "ticket": "SCRUM-738", "cover": "hour.spec.ts" },
-    { "ticket": "SCRUM-907", "cover": "tiles.spec.ts" }
+    { "ticket": "SCRUM-907", "cover": "tiles.spec.ts" },
+    { "ticket": "SCRUM-1231", "cover": "planning-settings.spec.ts" },
+    { "ticket": "SCRUM-1242", "cover": "planning-feedback.spec.ts" }
   ]
 }

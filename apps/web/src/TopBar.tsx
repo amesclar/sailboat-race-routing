@@ -22,6 +22,54 @@ import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLa
 const MODEL_NOT_WIRED =
   "The bar's weather layer is the one switch for the chart; a plan's model is chosen on the Start card";
 
+/**
+ * The feedback button: a named way in (SCRUM-863). It carries wind-map's mark, not the word, so the
+ * bar keeps one row (SCRUM-948); the name and the title still say what it does. Pinned above Plan
+ * Setup while it is open (SCRUM-1242).
+ */
+export function FeedbackButton({
+  open,
+  onOpen,
+  buttonRef,
+}: {
+  open: boolean;
+  onOpen: () => void;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <button
+      type="button"
+      ref={buttonRef}
+      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+      aria-label="Feedback"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      title="Send feedback: the report carries this build"
+      data-testid="feedback-link"
+      onClick={onOpen}
+    >
+      <FeedbackIcon />
+    </button>
+  );
+}
+
+/** The settings gear: the header's last control, and pinned above Plan Setup while it is open. */
+export function SettingsButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+      aria-label="Settings"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-testid="open-settings"
+      onClick={onOpen}
+    >
+      <GearIcon />
+    </button>
+  );
+}
+
 export function TopBar({
   feedbackOpen,
   onFeedback,
@@ -196,34 +244,12 @@ export function TopBar({
         >
           <ResultsIcon />
         </button>
-        {/* A named way in (SCRUM-863): the stamp beside the title opens the same pane, but a crew
-            reading the bar for a way to report something needs a control of its own. It carries
-            wind-map's mark, not the word, so the bar keeps one row (SCRUM-948); the name and the
-            title still say what it does. */}
-        <button
-          type="button"
-          ref={feedbackLinkRef}
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-          aria-label="Feedback"
-          aria-haspopup="dialog"
-          aria-expanded={feedbackOpen}
-          title="Send feedback: the report carries this build"
-          data-testid="feedback-link"
-          onClick={onFeedback}
-        >
-          <FeedbackIcon />
-        </button>
-        <button
-          type="button"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-          aria-label="Settings"
-          aria-haspopup="dialog"
-          aria-expanded={settingsOpen}
-          data-testid="open-settings"
-          onClick={onOpenSettings}
-        >
-          <GearIcon />
-        </button>
+        {/* While Plan Setup is open its backdrop covers the header, so the page pins the feedback
+            button and the gear above the modal instead (SCRUM-1231, SCRUM-1242). */}
+        {planningOpen ? null : (
+          <FeedbackButton open={feedbackOpen} onOpen={onFeedback} buttonRef={feedbackLinkRef} />
+        )}
+        {planningOpen ? null : <SettingsButton open={settingsOpen} onOpen={onOpenSettings} />}
       </div>
     </header>
   );

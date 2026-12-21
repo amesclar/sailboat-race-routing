@@ -14,7 +14,7 @@ a running stack.
 instead of posting a second copy. A plan set is a file under `fixtures/data/plans`; loading one makes
 the event, the course, the boat reference and the saved plan it needs, using names rather than ids, so
 it works on any store (SCRUM-1075). A course is not loaded by this script at all: the page parses a
-GPX in the browser and the file never leaves it, so `load` prints the path to choose.
+GPX in the browser and the file never leaves it, so `load` prints the full path to choose.
 """
 
 from __future__ import annotations
@@ -57,11 +57,8 @@ class Set:
 
 
 def _show(path: Path) -> str:
-    """A path as a person reads it: from the repository root when it is inside it."""
-    try:
-        return str(path.relative_to(ROOT))
-    except ValueError:
-        return str(path)
+    """A path as a person reads it: the full absolute path, wherever the command runs."""
+    return str(path.resolve())
 
 
 def _imported(quote: str) -> str:
