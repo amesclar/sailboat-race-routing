@@ -386,6 +386,28 @@ class TheStartAndData(unittest.TestCase):
         )
         self.assertEqual(manual_checks.paths(found), [])
 
+    def test_every_check_starts_with_the_version_check(self) -> None:
+        for section in manual_checks.checks(self.found):
+            start: list[str] = []
+            for line in section.body:
+                if start:
+                    if not line.strip():
+                        break
+                    start.append(line)
+                elif line.startswith("**Start:**"):
+                    start.append(line)
+            text = " ".join(start)
+            self.assertIn("./dev version", text, section.title)
+            self.assertIn("stop test", text, section.title)
+            self.assertIn("triage", text, section.title)
+
+    def test_the_start_block_stops_on_a_version_mismatch(self) -> None:
+        section = next(s for s in self.found if s.title.startswith("Every test plan starts here"))
+        text = "\n".join(section.body)
+        self.assertIn("./dev version", text)
+        self.assertIn("stop test", text)
+        self.assertIn("triage", text)
+
     def test_the_round_prints_both_lines_for_every_key(self) -> None:
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):

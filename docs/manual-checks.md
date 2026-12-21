@@ -56,7 +56,7 @@ A fail here is a test setup problem: fix it, then start again.
 **How a section reads.** Every section opens with its **Start** — the screen and the exact control the
 first step needs — and its **Data** — the one set to load, with the command that loads it. The setup
 that loads the data sits below the `>>>` line that names the ticket under test, above the first step.
-Then the section numbers its steps, and ends each one with a marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
+The **Start** also names the version check (`./dev version`); a version mismatch is a stop test and goes to triage. Then the section numbers its steps, and ends each one with a marker. Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
 needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open
 a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
 sections above SCRUM-928 keep the wording of the round that added them.
@@ -80,7 +80,7 @@ For example:
 ```sh
 ./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
 ./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
-./dev version # the version in VERSION against the version the page serves; it must agree
+./dev version # the version in VERSION against the version the page serves; a mismatch stops the test
 ```
 
 Then open <http://localhost:5173/> and wait for the chart to paint.
@@ -107,7 +107,7 @@ be reproducible with no network.
 - **The version, not only the commit.** `./dev version` prints the version in `VERSION`, the one the
   API answers on 8000, the one the page's footer reads on 5173, and the checkout's short hash. The
   served stamp must be the file's version plus that hash. A different number is a stack that started
-  before a pull: `./dev reset` restarts it, and the round records no result until it agrees (SCRUM-982).
+  before a pull: `./dev reset` restarts it. A version mismatch is a stop test and goes to triage; the round records no result until it agrees (SCRUM-982).
 - **A build stamp that is no proof.** The footer comes from `/health`, which reads the mounted checkout
   live. It names the repository, not the modules the browser runs. The `checkout:` and `served:` lines
   compare that answer with `HEAD`, which is why they, not the stamp alone, are the proof.
@@ -201,7 +201,7 @@ stamp, and 8080 serves a bundle baked when its image was built.
 
 **Start:** the run page on 5173 with the imported course on the chart and a plan on screen, so the
 conditions readout shows below the toolbar and the map's own controls sit at the chart's right edge
-above the credit.
+above the credit. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -241,9 +241,10 @@ browser check.
 
 ## SCRUM-992 — the chart draws the same course after the split
 
-**Start:** the stack on `./dev up --recorded`, the run page on 5173, the twelve-mark course imported
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, the version check passes
+(`./dev version` agrees with the page footer and the checkout), the twelve-mark course imported
 and a plan made on it, so the chart holds marks, a line and glyphs and the conditions readout shows
-below the toolbar.
+below the toolbar. A version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`:
 `./dev data load rtc-day1-course`.
@@ -304,7 +305,7 @@ controls by `apps/web/src/mapCamera.test.ts` and `apps/web/src/MapControls.test.
 
 ## SCRUM-823 — the suggestion notice
 
-**Start:** the run page on 5173 with a plan on screen, so the sentence sits under **Plan the leg** and the three ticks.
+**Start:** the run page on 5173 with a plan on screen, so the sentence sits under **Plan the leg** and the three ticks. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -317,7 +318,7 @@ breaks. Both wordings and why they differ are [navigation-notice.md](navigation-
 
 ## SCRUM-830 — the printed plan
 
-**Start:** the run page on 5173 with the card `san-juan-1025-plan — a sail change at a mark` open from **Saved plans**, the schedule drawer open, and **Print the plan (map and tables)** in it.
+**Start:** the run page on 5173 with the card `san-juan-1025-plan — a sail change at a mark` open from **Saved plans**, the schedule drawer open, and **Print the plan (map and tables)** in it. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -361,7 +362,7 @@ numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web
 ## SCRUM-991 — every distance is the number the last build showed
 
 **Start:** the run page on 5173, with a saved plan open on the chart and the schedule open in the
-drawer, and a browser tab ready to print.
+drawer, and a browser tab ready to print. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -393,7 +394,7 @@ The eyes compare three views of one number; that the numbers come from one calcu
 ## SCRUM-843 — the time cursor
 
 **Start:** the run page on 5173 with the saved plan `san-juan-1025-plan — a sail change at a mark` open
-and the schedule drawer open, so the time bar appears at the chart's lower left.
+and the schedule drawer open, so the time bar appears at the chart's lower left. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -430,7 +431,7 @@ chart; the numbers, steps and units are covered by `apps/web/src/timeline.test.t
 ## SCRUM-997 — the plan's numbers read the same twice
 
 **Start:** the run page on 5173, with a plan on the chart and the schedule open in the drawer, and
-`./dev up --recorded` so the plan carries wind and current.
+`./dev up --recorded` so the plan carries wind and current. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -455,7 +456,7 @@ by `apps/web/src/timeline.test.ts` and `apps/web/src/PlanTimeline.test.tsx`.
 
 ## SCRUM-745, 788 and 819 together — five minutes
 
-**Start:** the run page on 5173 with a leg that holds a race, so a course can be stored, and **Plan Setup** open on the course's marks.
+**Start:** the run page on 5173 with a leg that holds a race, so a course can be stored, and **Plan Setup** open on the course's marks. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from round-whidbey-2026-navionics-rte.gpx`: `./dev data load round-whidbey-course`.
 
@@ -500,7 +501,7 @@ Open, and not this page's to report: a click outside the modal is swallowed rath
 
 ## SCRUM-1022 — the waypoint modal's Delete, Keep and Move
 
-**Start:** the run page on 5173, with the course imported on a leg that holds a race, so its marks can be edited.
+**Start:** the run page on 5173, with the course imported on a leg that holds a race, so its marks can be edited. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -523,7 +524,7 @@ Open, and not this page's to report: a click outside the modal is swallowed rath
 
 ## SCRUM-738 — the chart's conditions
 
-**Start:** the run page on 5173 with **Plan Setup** closed, the chart over the San Juan Islands, and the conditions readout at the chart's top right showing its four rows.
+**Start:** the run page on 5173 with **Plan Setup** closed, the chart over the San Juan Islands, and the conditions readout at the chart's top right showing its four rows. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -585,7 +586,7 @@ shows failing; a machine with no connection can still draw the course with the c
 
 ## SCRUM-1018 — the conditions readout, hour by hour
 
-**Start:** the run page on 5173 with **Plan Setup** closed, and the conditions readout at the chart's top right showing its four rows.
+**Start:** the run page on 5173 with **Plan Setup** closed, and the conditions readout at the chart's top right showing its four rows. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -613,7 +614,7 @@ shows failing; a machine with no connection can still draw the course with the c
 
 ## SCRUM-1106 — the model and its data date on the plan
 
-**Start:** the run page on 5173 with a confirmed course on the chart, the start set to 7 November 2026, 10:00, and a plan on screen that shows its conditions line.
+**Start:** the run page on 5173 with a confirmed course on the chart, the start set to 7 November 2026, 10:00, and a plan on screen that shows its conditions line. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -638,7 +639,7 @@ The eyes settle the place of the sentence in the conditions line; the words are 
 
 ## SCRUM-892 — the planning modal's one column
 
-**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open; none of this needs a plan.
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open; none of this needs a plan. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -667,7 +668,7 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
 ## SCRUM-993 — the planner, the check and a saved plan agree
 
 **Start:** the run page on 5173, the clean small course on the chart, and the boat the store seeds
-chosen in **Plan Setup**.
+chosen in **Plan Setup**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -700,7 +701,7 @@ by `apps/web/src/RunPage.test.tsx` and `apps/web/src/validation.test.ts`.
 
 ## SCRUM-1016 — the planner's one column, in order
 
-**Start:** the run page on 5173 with a course on the chart and **Plan Setup** open; none of this needs a plan.
+**Start:** the run page on 5173 with a course on the chart and **Plan Setup** open; none of this needs a plan. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -728,7 +729,7 @@ by `apps/web/src/RunPage.test.tsx` and `apps/web/src/validation.test.ts`.
 
 ## SCRUM-759 — the rounding side steers the route
 
-**Start:** the run page on 5173 with a course of three marks or more on the chart, a boat with its polar and a start time, so **Plan the leg** is live.
+**Start:** the run page on 5173 with a course of three marks or more on the chart, a boat with its polar and a start time, so **Plan the leg** is live. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -765,7 +766,7 @@ are covered by `apps/api/tests/test_routing.py` and `apps/api/tests/test_routing
 
 ## SCRUM-839 — saved plans
 
-**Start:** the run page on 5173 with a course on the chart, a boat with its polar and a start time, so the schedule and its **Save this plan** field are in the drawer.
+**Start:** the run page on 5173 with a course on the chart, a boat with its polar and a start time, so the schedule and its **Save this plan** field are in the drawer. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -789,7 +790,7 @@ Plan the sample course, then with the schedule open in the drawer:
 ## SCRUM-999 — a saved plan keeps its own numbers
 
 **Start:** the run page on 5173, on a leg with a race so courses can be stored, and the schedule open
-in the drawer.
+in the drawer. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -812,7 +813,7 @@ The eyes settle the row and the re-opened numbers; the store, the rename and the
 
 ## SCRUM-659 — the route check on the chart
 
-**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time.
+**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -833,7 +834,7 @@ Only the markers' positions, the painted stretches and the flight are browser fa
 
 ## SCRUM-1004 — the route check names what blocks a leg
 
-**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time.
+**Start:** the run page on 5173 with **Plan Setup** open, a race saved, and DevTools open on its **Network** tab. The setup below imports the course, chooses the boat and polar, and sets the start date and time. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -857,7 +858,7 @@ are covered by `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and
 
 ## SCRUM-817 — the copyable version
 
-**Start:** the run page on 5173 with the chart on screen, and the **Feedback** link at the right of the top bar.
+**Start:** the run page on 5173 with the chart on screen, and the **Feedback** link at the right of the top bar. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -868,7 +869,7 @@ stepper this check used to name is not in this app: SCRUM-852 removed the clause
 ## SCRUM-1002 — the copy button gives the served version
 
 **Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open,
-and a desktop window.
+and a desktop window. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -894,7 +895,7 @@ top bar to open **Feedback**.
 
 ## SCRUM-1020 — the version appears once, in the footer
 
-**Start:** the run page on 5173 with the chart painted and no panel open.
+**Start:** the run page on 5173 with the chart painted and no panel open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -912,7 +913,7 @@ chart, skip that setup. If **Plan Setup** is still open, press **Done** before s
 
 ## SCRUM-812 — the chart's lower left
 
-**Start:** the run page on 5173 with **Plan Setup** open and **Import a GPX course** offered, so a course can be put on the chart.
+**Start:** the run page on 5173 with **Plan Setup** open and **Import a GPX course** offered, so a course can be put on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -921,7 +922,7 @@ a mark's name belongs to its modal now.
 
 ## Depth coverage on the run page (SCRUM-880)
 
-**Start:** the run page on 5173 with the sample course on the recorded San Francisco Bay water and a plan made, and a terminal in the repository root for `GET /v1/depth`.
+**Start:** the run page on 5173 with the sample course on the recorded San Francisco Bay water and a plan made, and a terminal in the repository root for `GET /v1/depth`. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -941,7 +942,7 @@ a mark's name belongs to its modal now.
 
 ## SCRUM-895 — a course that carries its rounding sides
 
-**Start:** the run page on 5173 with **Plan Setup** open and the chart on screen, so **Import a GPX course** is offered.
+**Start:** the run page on 5173 with **Plan Setup** open and the chart on screen, so **Import a GPX course** is offered. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -975,7 +976,7 @@ The chart fits the course.
 
 ## SCRUM-842 — the crew's choice of forecast model
 
-**Start:** the run page on 5173 with a course on the chart and **Plan Setup** open on the **Start** card, so **Forecast model** has something to fetch for.
+**Start:** the run page on 5173 with a course on the chart and **Plan Setup** open on the **Start** card, so **Forecast model** has something to fetch for. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1009,7 +1010,7 @@ model's sentence shows up afterwards. The query, the refusals and the recording 
 
 ## SCRUM-916 — the short course, for the check and the route
 
-**Start:** the run page on 5173 with a boat that has a polar, **Plan Setup** open, and the chart on screen.
+**Start:** the run page on 5173 with a boat that has a polar, **Plan Setup** open, and the chart on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -1040,7 +1041,7 @@ stopped being short.
 
 ## SCRUM-911 — the planning modal's pinned bar
 
-**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open, once at 1280×800 and once at 1772×1700.
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open, once at 1280×800 and once at 1772×1700. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -1063,7 +1064,7 @@ body is covered by `apps/web/src/PlanningModal.test.tsx` and `apps/web/src/RunPa
 
 ## SCRUM-921 — the chart draws the line the router solved
 
-**Start:** the run page on 5173 with a boat that has a polar, the chart on screen, and **Route along the water** in the plan's panel.
+**Start:** the run page on 5173 with a boat that has a polar, the chart on screen, and **Route along the water** in the plan's panel. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -1085,7 +1086,7 @@ uses them is covered by `apps/api/tests/test_routing_api.py` and `apps/web/src/t
 
 ## SCRUM-912 — the mark's shape and the modal's order
 
-**Start:** the run page on 5173 with a course of several marks on the chart at chart size, and a plan for the print step.
+**Start:** the run page on 5173 with a course of several marks on the chart at chart size, and a plan for the print step. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -1109,7 +1110,7 @@ and the key come from one rule, and that the fields are in that order, is covere
 
 ## SCRUM-848 — the side's letter on the side it names
 
-**Start:** the run page on 5173 with a course whose notes name sides on the chart, at the chart's default view.
+**Start:** the run page on 5173 with a course whose notes name sides on the chart, at the chart's default view. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -1130,7 +1131,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 
 ## SCRUM-1017 — the P or S sits on the side it names
 
-**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size. These steps read the marks, not a plan: leave **Route the legs** as it is. This course is refused at one mark by design, because a straight chord past a headland crosses land.
+**Start:** the run page on 5173, with the course imported and the chart at its default view, so the marks are drawn at chart size. These steps read the marks, not a plan: leave **Route the legs** as it is. This course is refused at one mark by design, because a straight chord past a headland crosses land. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -1150,7 +1151,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 
 ## SCRUM-867 — the sail plan a leg flies
 
-**Start:** the run page on 5173 with a course that runs both upwind and downwind on the chart, the stock J/120 chosen, and a start time set.
+**Start:** the run page on 5173 with a course that runs both upwind and downwind on the chart, the stock J/120 chosen, and a start time set. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
@@ -1176,7 +1177,7 @@ that the upwind band names the biggest headsail carried is covered by
 
 ## SCRUM-976 — a plan never stops for a sail the boat does not carry
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), and a course on the chart.
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1206,7 +1207,7 @@ design range and the acceptance of a crew table are covered by `apps/api/tests/t
 
 ## SCRUM-973 — a store kept from before a change
 
-**Start:** a terminal in the repository root on the branch under test, with the store the build before this one left still on the stack's volume.
+**Start:** a terminal in the repository root on the branch under test, with the store the build before this one left still on the stack's volume. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1229,7 +1230,7 @@ really keeps, which no test can hold.
 
 ## SCRUM-969 — the station table's bins
 
-**Start:** the composed stack on `./dev up --recorded`, with a course on the chart, and a terminal in the repository root.
+**Start:** the composed stack on `./dev up --recorded`, with a course on the chart, and a terminal in the repository root. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1248,7 +1249,7 @@ service really gives.
 
 ## SCRUM-680 — the version a report copies
 
-**Start:** the run page on 5173 with the chart on screen and no modal open, so the right end of the footer shows the build.
+**Start:** the run page on 5173 with the chart on screen and no modal open, so the right end of the footer shows the build. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1271,7 +1272,7 @@ formatter is covered by `apps/web/src/versionInfo.test.ts`, and that the footer 
 
 ## SCRUM-849 — a mark's hover text matches its modal
 
-**Start:** the run page on 5173 with a course of several marks on the chart at chart size, so a pointer can hover one.
+**Start:** the run page on 5173 with a course of several marks on the chart at chart size, so a pointer can hover one. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -1289,7 +1290,7 @@ commented mark.
 
 ## SCRUM-862 — a leg's warning wraps
 
-**Start:** the run page on 5173 with a plan whose leg carries a warning, the schedule drawer open, and the drawer's edge dragged narrow.
+**Start:** the run page on 5173 with a plan whose leg carries a warning, the schedule drawer open, and the drawer's edge dragged narrow. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
@@ -1307,7 +1308,7 @@ What the eyes settle is the wrap at a narrow drawer. The text itself is asserted
 
 ## SCRUM-909 — the printed plan draws the chart's own symbols
 
-**Start:** the run page on 5173 with a four-mark course on the chart, one mark of each kind, and a plan made, so the export row holds **Print**.
+**Start:** the run page on 5173 with a four-mark course on the chart, one mark of each kind, and a plan made, so the export row holds **Print**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`: `./dev data load rtc-day1-course`.
 
@@ -1323,7 +1324,7 @@ comment. Print the plan (`Print` in the export row) and put the paper beside the
 
 ## SCRUM-908 — a route check row names its waypoint, and keeps the evidence behind Why
 
-**Start:** the run page on 5173 with a leg that holds a race, a route across land on the chart, and the `Route check` panel at the chart's upper left.
+**Start:** the run page on 5173 with a leg that holds a race, a route across land on the chart, and the `Route check` panel at the chart's upper left. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
@@ -1342,7 +1343,7 @@ then press `Check` at the chart's upper left.
 
 ## SCRUM-876 — the time cursor stops at the finish
 
-**Start:** the run page on 5173 with a plan whose duration is not a whole number of minutes (76 min 40 s is one), and the time bar at the chart's lower left on screen.
+**Start:** the run page on 5173 with a plan whose duration is not a whole number of minutes (76 min 40 s is one), and the time bar at the chart's lower left on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -1358,7 +1359,7 @@ drag the time slider to its far right end.
 
 ## SCRUM-847 — the mark modal ends with the position
 
-**Start:** the run page on 5173 with a course of two marks or more on the chart, and a mark clicked so its modal is over the chart.
+**Start:** the run page on 5173 with a course of two marks or more on the chart, and a mark clicked so its modal is over the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1372,7 +1373,7 @@ Click a mark on the chart.
 
 ## SCRUM-907 — the water is never blank without a sentence
 
-**Start:** the run page on 5173 with the chart picker set to **NOAA**, DevTools open, and a course imported for steps 3 and 4.
+**Start:** the run page on 5173 with the chart picker set to **NOAA**, DevTools open, and a course imported for steps 3 and 4. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1388,7 +1389,7 @@ Open the page on the paper chart, then turn the connection off and reload.
 
 ## SCRUM-872 — the print button says what it carries
 
-**Start:** the run page on 5173 with a plan on the chart and the schedule drawer open, so the drawer's **Print the plan** button is on screen.
+**Start:** the run page on 5173 with a plan on the chart and the schedule drawer open, so the drawer's **Print the plan** button is on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -1403,7 +1404,7 @@ Plan a leg, then open the schedule drawer.
 
 ## SCRUM-846 — the "already stored" question goes with the course
 
-**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered, and one stored course in **Available courses**.
+**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered, and one stored course in **Available courses**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1418,7 +1419,7 @@ Import a course the leg already holds, then delete that stored course from **Ava
 
 ## SCRUM-900 — `./dev down` stops the dev stack
 
-**Start:** a terminal in the repository root, with the dev stack from `./dev up` running in another.
+**Start:** a terminal in the repository root, with the dev stack from `./dev up` running in another. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1434,7 +1435,7 @@ Start the dev stack and leave it running.
 
 ## SCRUM-906 — one button checks and plans
 
-**Start:** the run page on 5173 on a cold load, with a saved race, and **Plan Setup** open.
+**Start:** the run page on 5173 on a cold load, with a saved race, and **Plan Setup** open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
@@ -1452,7 +1453,7 @@ Open the page on a cold load, then open Plan Setup with a saved race.
 
 ## SCRUM-923 — one reset, and the build it serves
 
-**Start:** a terminal in the repository root, with the stack from `./dev up` running and a commit of `develop` behind the checkout.
+**Start:** a terminal in the repository root, with the stack from `./dev up` running and a commit of `develop` behind the checkout. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1466,7 +1467,7 @@ Open the page on a cold load, then open Plan Setup with a saved race.
 
 ## SCRUM-924 — a window that spans now is answered
 
-**Start:** the run page on 5173 on `./dev up` (the live sources, not the recording), with **Plan Setup** open and no course on the chart.
+**Start:** the run page on 5173 on `./dev up` (the live sources, not the recording), with **Plan Setup** open and no course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded` answers a fixed hour; step 1's hour near now needs the live stack, `./dev up`.
 
@@ -1480,7 +1481,7 @@ Open the page on a cold load, then open Plan Setup with a saved race.
 
 ## SCRUM-925 — a routed plan steps far enough to move
 
-**Start:** the run page on 5173 with a verified course on the chart, and a terminal in the repository root for the route call in step 2.
+**Start:** the run page on 5173 with a verified course on the chart, and a terminal in the repository root for the route call in step 2. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
@@ -1493,7 +1494,7 @@ Open the page on a cold load, then open Plan Setup with a saved race.
 
 ## SCRUM-926 — two small courses for a round
 
-**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered and the check can run.
+**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered and the check can run. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1507,7 +1508,7 @@ Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's 
 
 ## SCRUM-1076 — the small courses, and the finding each one shows
 
-**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered, and a boat whose polar view offers **Import**.
+**Start:** the run page on 5173 with a saved race, so **Import a GPX course** is offered, and a boat whose polar view offers **Import**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
@@ -1530,7 +1531,7 @@ Both files are in `apps/web/src/fixtures/gpx/`. They are invented, not a race's 
 
 ## SCRUM-928 — the bars and the start card
 
-**Start:** the run page on 5173 with a saved race and no course on the chart, so the bar under the planning modal's cards shows its three ticks.
+**Start:** the run page on 5173 with a saved race and no course on the chart, so the bar under the planning modal's cards shows its three ticks. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1544,7 +1545,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-910 — the panel names the coverage, not the models
 
-**Start:** the stack on `./dev up --recorded`, the run page on 5173, with a saved race and a course on the chart.
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, with a saved race and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1557,7 +1558,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-927 — a mark the check names can be moved on the chart
 
-**Start:** the run page on 5173 with a course whose check reports a blocking finding — import the clean course and drag one mark onto the shore — with the check run so the list and the red leg are on screen.
+**Start:** the run page on 5173 with a course whose check reports a blocking finding — import the clean course and drag one mark onto the shore — with the check run so the list and the red leg are on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1576,7 +1577,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-932 — a plan for today can read the weather
 
-**Start:** the stack on `./dev up` (the live sources), the run page on 5173, with a saved race and a course on the chart.
+**Start:** the stack on `./dev up` (the live sources), the run page on 5173, with a saved race and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1592,7 +1593,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-891 — the start card reads the weather, it does not type it
 
-**Start:** the run page on 5173 on `./dev up`, with **Plan Setup** open and a course on the chart, so the hours you pick have data.
+**Start:** the run page on 5173 on `./dev up`, with **Plan Setup** open and a course on the chart, so the hours you pick have data. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1611,7 +1612,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-917 — a course outside every box records its own water depth
 
-**Start:** the stack on `./dev up`, which names `DEPTH_OVERLAY_DIR` on its data volume, and the run page on 5173 for a course drawn in water no recorded box holds, such as one mark near 56.0 N, 3.0 E.
+**Start:** the stack on `./dev up`, which names `DEPTH_OVERLAY_DIR` on its data volume, and the run page on 5173 for a course drawn in water no recorded box holds, such as one mark near 56.0 N, 3.0 E. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1637,7 +1638,7 @@ longer names its stage instead of counting down.
 
 ## SCRUM-709 — one overlay control in the top bar
 
-**Start:** the run page on 5173, with the top bar on screen.
+**Start:** the run page on 5173, with the top bar on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1655,7 +1656,7 @@ longer names its stage instead of counting down.
 
 ## SCRUM-840 — the plan's sail changes are marked on the chart
 
-**Start:** the run page on 5173 with a plan whose legs change sail open on the chart — one that starts on a headsail and changes to another; if every leg keeps one sail, move the start an hour so the wind changes.
+**Start:** the run page on 5173 with a plan whose legs change sail open on the chart — one that starts on a headsail and changes to another; if every leg keeps one sail, move the start an hour so the wind changes. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -1672,7 +1673,7 @@ longer names its stage instead of counting down.
 
 ## SCRUM-740 — the chart's reasons name open work, not done tickets
 
-**Start:** the run page on 5173, with the top bar on screen and a course on the chart for step 3's plan.
+**Start:** the run page on 5173, with the top bar on screen and a course on the chart for step 3's plan. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -1690,7 +1691,7 @@ are not drawn.
 
 ## SCRUM-873 — the drawer's controls say the plan is kept
 
-**Start:** the run page on 5173 with a plan on the chart and the schedule drawer open.
+**Start:** the run page on 5173 with a plan on the chart and the schedule drawer open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -1703,7 +1704,7 @@ are not drawn.
 
 ## SCRUM-679 — the settings dialog closes from inside it
 
-**Start:** the run page on 5173, in any state, with the gear at the top bar's right end on screen.
+**Start:** the run page on 5173, in any state, with the gear at the top bar's right end on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1719,7 +1720,7 @@ are not drawn.
 
 ## SCRUM-674 — the boat's polar sets are a list
 
-**Start:** the run page on 5173 with **Plan Setup** open, on `J/120 - Generic`, whose **Polar sets** list holds two rows after step 5's import; if no boat holds two, import a second table with **Add polar** first.
+**Start:** the run page on 5173 with **Plan Setup** open, on `J/120 - Generic`, whose **Polar sets** list holds two rows after step 5's import; if no boat holds two, import a second table with **Add polar** first. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
@@ -1736,7 +1737,7 @@ are not drawn.
 
 ## SCRUM-676 — the boat reads as `<type> - <name>`
 
-**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open.
+**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1751,7 +1752,7 @@ are not drawn.
 
 ## SCRUM-737 — the top bar's place search
 
-**Start:** the run page on 5173, with the API on 8000 up and **Search a place** in the top bar on screen.
+**Start:** the run page on 5173, with the API on 8000 up and **Search a place** in the top bar on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1771,7 +1772,7 @@ are not drawn.
 
 ## SCRUM-739 — the chart opens where the crew is
 
-**Start:** a fresh browser profile on the run page at 5173, with no stored course and no position choice made yet.
+**Start:** a fresh browser profile on the run page at 5173, with no stored course and no position choice made yet. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1790,7 +1791,7 @@ are not drawn.
 
 ## SCRUM-863 — the Feedback link in the top bar
 
-**Start:** the run page on 5173, in any state, with the top bar on screen.
+**Start:** the run page on 5173, in any state, with the top bar on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1808,7 +1809,7 @@ are not drawn.
 
 ## SCRUM-874 — the readout's glyphs and the bearings setting
 
-**Start:** the run page on 5173 with a course on the chart, so the conditions readout at the chart's top right draws — it needs a course, not only a plan.
+**Start:** the run page on 5173 with a course on the chart, so the conditions readout at the chart's top right draws — it needs a course, not only a plan. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1826,7 +1827,7 @@ are not drawn.
 
 ## SCRUM-935 — Find at ORC
 
-**Start:** the run page on 5173 with **Plan Setup** open on a boat with a polar set, with `J/120 - Margaret II` chosen in **Boat and polar**.
+**Start:** the run page on 5173 with **Plan Setup** open on a boat with a polar set, with `J/120 - Margaret II` chosen in **Boat and polar**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
@@ -1842,7 +1843,7 @@ are not drawn.
 
 ## SCRUM-937 — one Plan the route control
 
-**Start:** the run page on 5173 with **Plan Setup** open on a fresh page, before a race, a course or a boat is chosen.
+**Start:** the run page on 5173 with **Plan Setup** open on a fresh page, before a race, a course or a boat is chosen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`.
 
@@ -1870,7 +1871,7 @@ browser fact only a person sees.
 
 ## SCRUM-938 — the Olson 25 class baseline
 
-**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open.
+**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1888,7 +1889,7 @@ browser fact only a person sees.
 
 ## SCRUM-939 — the San Juan 24 class baseline
 
-**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open.
+**Start:** the run page on 5173 on a fresh seeded store, with **Plan Setup** open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1900,7 +1901,7 @@ browser fact only a person sees.
 
 ## SCRUM-941 — the polar's source, behind the i
 
-**Start:** the run page on 5173 with **Plan Setup** open on a boat with a polar set, so **Polar sets** shows its heading and its rows.
+**Start:** the run page on 5173 with **Plan Setup** open on a boat with a polar set, so **Polar sets** shows its heading and its rows. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
@@ -1915,7 +1916,7 @@ browser fact only a person sees.
 
 ## SCRUM-943 — polar data is upload-only
 
-**Start:** a fresh stack on `./dev up --recorded`, the run page on 5173, and the **Polar sets** area of **Boat and polar** on screen.
+**Start:** a fresh stack on `./dev up --recorded`, the run page on 5173, and the **Polar sets** area of **Boat and polar** on screen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1935,7 +1936,7 @@ browser fact only a person sees.
 
 ## SCRUM-944 — the pre-flight names the data gaps along the course
 
-**Start:** the run page on 5173 with a confirmed course and a boat, on the recorded stack; for step 4, a course whose marks leave the recorded depth boxes: drag one mark well south of the recorded water, near 47.0 N, 122.5 W.
+**Start:** the run page on 5173 with a confirmed course and a boat, on the recorded stack; for step 4, a course whose marks leave the recorded depth boxes: drag one mark well south of the recorded water, near 47.0 N, 122.5 W. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1955,7 +1956,7 @@ browser fact only a person sees.
 
 ## SCRUM-954 — the place search looks a place up and moves the chart
 
-**Start:** the run page on 5173, the API on 8000 up, and the API's host able to reach `nominatim.openstreetmap.org`; any course, or none.
+**Start:** the run page on 5173, the API on 8000 up, and the API's host able to reach `nominatim.openstreetmap.org`; any course, or none. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -1974,7 +1975,7 @@ browser fact only a person sees.
 
 ## SCRUM-948 — feedback is the mark, not the word
 
-**Start:** the run page on 5173, with a course on the chart. A build that can file a report is not needed: the control opens either pane.
+**Start:** the run page on 5173, with a course on the chart. A build that can file a report is not needed: the control opens either pane. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -1987,7 +1988,7 @@ browser fact only a person sees.
 
 ## SCRUM-952 — a missing value says what it is fetching and how long it takes
 
-**Start:** the run page on 5173, with a course on the chart, on the recorded stack (`./dev up --recorded`), so a start outside the recorded days is refused.
+**Start:** the run page on 5173, with a course on the chart, on the recorded stack (`./dev up --recorded`), so a start outside the recorded days is refused. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -2009,7 +2010,7 @@ browser fact only a person sees.
 
 ## SCRUM-950 — the planner opens at its top
 
-**Start:** the run page on 5173, with a saved race and a window shorter than the modal's content, so **Plan Setup** scrolls inside itself.
+**Start:** the run page on 5173, with a saved race and a window shorter than the modal's content, so **Plan Setup** scrolls inside itself. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2026,7 +2027,7 @@ browser fact only a person sees.
 
 ## SCRUM-949 — the chosen course row clears on a second press
 
-**Start:** **Plan Setup** open on a leg that holds at least two stored courses, with the course list on screen and the chart behind it.
+**Start:** **Plan Setup** open on a leg that holds at least two stored courses, with the course list on screen and the chart behind it. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2046,7 +2047,7 @@ browser fact only a person sees.
 
 ## SCRUM-951 — a type of your own, with its default polar
 
-**Start:** **Plan Setup** open on the seeded store, with **Add a type** under the boat row and a table file to hand.
+**Start:** **Plan Setup** open on the seeded store, with **Add a type** under the boat row and a table file to hand. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: `./dev data load polar-sample`.
 
@@ -2074,7 +2075,7 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-960 — no polar ships
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with a boat of a type that ships no table chosen.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with a boat of a type that ships no table chosen. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: `./dev data load polar-sample`.
 
@@ -2096,7 +2097,7 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-1013 — the sample download, and a type with no table
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a start time a few hours ahead.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a start time a few hours ahead. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv` and the clean course:
 ```sh
@@ -2148,7 +2149,7 @@ label, the tick and **Plan the route** to follow the upload.
 
 ## SCRUM-955 — the modal's three cards
 
-**Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course are on the chart; open **Plan Setup** on a desktop window.
+**Start:** the run page on 5173 with `small-clean-course.gpx` imported, so a saved race and a course are on the chart; open **Plan Setup** on a desktop window. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2165,7 +2166,7 @@ label, the tick and **Plan the route** to follow the upload.
 ## SCRUM-1015 — three cards, and no polar shipped
 
 **Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup**
-open, and a desktop window.
+open, and a desktop window. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`:
 ```sh
@@ -2209,7 +2210,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## The standing pass, before a release cut
 
-**Start:** the run page on 5173, with a saved race and a course on the chart, and the schedule's **Print the plan** offered.
+**Start:** the run page on 5173, with a saved race and a course on the chart, and the schedule's **Print the plan** offered. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2257,7 +2258,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-1039 — a saved plan fits clear of the drawer
 
-**Start:** the run page on 5173, with **Saved plans** open and a plan saved, and the schedule drawer open over the chart.
+**Start:** the run page on 5173, with **Saved plans** open and a plan saved, and the schedule drawer open over the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2271,7 +2272,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-956 — a hole is water
 
-**Start:** a terminal in the repository root, with the API's tests to hand. The geometry is unit-tested, so no stack and no browser are needed.
+**Start:** a terminal in the repository root, with the API's tests to hand. The geometry is unit-tested, so no stack and no browser are needed. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`; the shipped San Juan chart comes with it.
 
@@ -2288,7 +2289,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-957 — a chart recording for the raced water
 
-**Start:** a terminal in the API's folder, with the network on for the recording step only, and the stack running so the plan can be made.
+**Start:** a terminal in the API's folder, with the network on for the recording step only, and the stack running so the plan can be made. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -2309,7 +2310,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-1074 — the recorded weekend answers offline
 
-**Start:** the stack on `./dev up --recorded` with the network off, the run page on 5173, and the chart on the San Juan Islands.
+**Start:** the stack on `./dev up --recorded` with the network off, the run page on 5173, and the chart on the San Juan Islands. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -2327,7 +2328,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-959 — the SSCOFS measurement
 
-**Start:** the note `notes/spike-sscofs-current.md` open in an editor; no stack and no browser are needed.
+**Start:** the note `notes/spike-sscofs-current.md` open in an editor; no stack and no browser are needed. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`; the station's own rows are in this weekend.
 
@@ -2340,7 +2341,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-958 — the current of each pass
 
-**Start:** the stack on `./dev up --recorded` (or `./dev up` with the network on), the run page on 5173, with a boat whose draft is on file and a course whose marks lie near Wasp Passage and near Deception Pass.
+**Start:** the stack on `./dev up --recorded` (or `./dev up` with the network on), the run page on 5173, with a boat whose draft is on file and a course whose marks lie near Wasp Passage and near Deception Pass. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -2362,7 +2363,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-972 — three classes on a fresh store
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, with a course on the chart.
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, with a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2385,7 +2386,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-1012 — the three seeded boats plan on a fresh store
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, and a course on the chart.
+**Start:** a fresh store (`./dev down -v`, then `./dev up --recorded`), the run page on 5173, and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
@@ -2410,7 +2411,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-966 — a stored boat, edited and removed
 
-**Start:** a fresh store, the run page on 5173, with one boat on it, one course on the chart and no plan yet.
+**Start:** a fresh store, the run page on 5173, with one boat on it, one course on the chart and no plan yet. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2439,7 +2440,7 @@ covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 ## SCRUM-1014 — the boat form's dimensions follow the class and the units
 
 **Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open,
-and a desktop window.
+and a desktop window. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`:
 ```sh
@@ -2485,7 +2486,7 @@ values), `apps/web/src/boats.test.ts` and `apps/api/tests/test_api.py` (the edit
 
 ## SCRUM-1043 — one line about the weather, and no box
 
-**Start:** the run page on 5173, **Plan Setup** open. Every input is already here:
+**Start:** the run page on 5173, **Plan Setup** open. Every input is already here: The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 - **The boat and its polar are in the app.** `./dev up` seeds three boats, one per class table, and
   `J/120 - Generic` reads the `J/120 class table`. Choose it in **Boat and polar**.
@@ -2513,7 +2514,7 @@ Covered by `apps/web/src/Schedule.test.tsx`, `apps/web/src/PlanPrint.test.tsx` a
 ## SCRUM-996 — the weather on the chart is the weather on the sheet
 
 **Start:** the run page on 5173, **Plan Setup** closed so the conditions readout at the chart's
-top right can be read, with the offshore course on the chart and a start on 7 November 2026.
+top right can be read, with the offshore course on the chart and a start on 7 November 2026. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -2543,7 +2544,7 @@ to this section: a polar is what makes a plan run, not what this line says.
 
 ## SCRUM-1042 — the polar's planning-only sentence
 
-**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with a course on the chart and a start set.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with a course on the chart and a start set. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2558,7 +2559,7 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 
 ## SCRUM-1041 — a type with no polar cannot be planned
 
-**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type holds no table: add a fresh boat of a hull nobody added a table for.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type holds no table: add a fresh boat of a hull nobody added a table for. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2577,7 +2578,7 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 
 ## SCRUM-1092 — the schedule card names the type with no polar too
 
-**Start:** the run page on 5173, **Plan Setup** open and the schedule drawer open, on a boat whose type holds no polar table.
+**Start:** the run page on 5173, **Plan Setup** open and the schedule drawer open, on a boat whose type holds no polar table. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2595,7 +2596,7 @@ The refusal, the sentence and the two states are covered by `apps/api/tests/test
 
 ## SCRUM-1040 — every polar says where its numbers come from
 
-**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with **Add polar** offered in **Boat and polar**.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat with a table, with **Add polar** offered in **Boat and polar**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: `./dev data load polar-sample`.
 
@@ -2615,7 +2616,7 @@ The storage, the empty line and the exports are covered by `apps/api/tests/test_
 ## SCRUM-1000 — a polar names its source
 
 **Start:** the run page on 5173, **Plan Setup** open on a boat whose type carries a table, with a
-CSV to import to hand.
+CSV to import to hand. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file.
 
@@ -2644,7 +2645,7 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 
 ## SCRUM-998 — security headers
 
-**Start:** the plain composed stack, `./dev stack` (or `docker compose up --build`), with the run page open at 8080, a course on the chart and a plan drawn. Not `./dev up`: that serves 5173, and Vite adds no page headers.
+**Start:** the plain composed stack, `./dev stack` (or `docker compose up --build`), with the run page open at 8080, a course on the chart and a plan drawn. Not `./dev up`: that serves 5173, and Vite adds no page headers. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2664,7 +2665,7 @@ map, which only a browser shows.
 
 ## SCRUM-1021 — the zoom control clears the panels
 
-**Start:** the run page on 5173 at the owner's window, with a course on the chart and a plan, so the drawer can open.
+**Start:** the run page on 5173 at the owner's window, with a course on the chart and a plan, so the drawer can open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2684,7 +2685,7 @@ The eyes settle where the group sits; the drawer's width and the group's two off
 
 ## SCRUM-1023 — a searched place can be cleared
 
-**Start:** the run page on 5173, with a course on the chart and the **Location search** field in the top bar.
+**Start:** the run page on 5173, with a course on the chart and the **Location search** field in the top bar. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2703,7 +2704,7 @@ The eyes settle the pill, the ring and the bar's fit; the clear and the replacem
 
 ## SCRUM-1024 — the time bar moves the plan
 
-**Start:** the run page on 5173, with a plan on the chart and the schedule open in the drawer.
+**Start:** the run page on 5173, with a plan on the chart and the schedule open in the drawer. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2725,7 +2726,7 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 
 ## SCRUM-1025 — the sail-change chip sits off the line
 
-**Start:** the run page on 5173, with a plan whose schedule changes sail at a mark open under **Saved plans**, and the chart's **Sail changes** box offered at the top left.
+**Start:** the run page on 5173, with a plan whose schedule changes sail at a mark open under **Saved plans**, and the chart's **Sail changes** box offered at the top left. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2744,7 +2745,7 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 
 ## SCRUM-1075 — the plan set loads once
 
-**Start:** the stack on `./dev up --recorded`, the run page on 5173, and a terminal in the repository root. The plan set needs a store whose first leg is the one the page opens.
+**Start:** the stack on `./dev up --recorded`, the run page on 5173, and a terminal in the repository root. The plan set needs a store whose first leg is the one the page opens. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2762,7 +2763,7 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 
 ## SCRUM-1030 — the sail names the plan can choose
 
-**Start:** the run page on 5173, with a boat card that offers **Add boat** and a course on the chart.
+**Start:** the run page on 5173, with a boat card that offers **Add boat** and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2787,7 +2788,7 @@ covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
 ## SCRUM-1080 — the plan on the box goes round the water
 
-**Start:** the run page on 5173, on the 7 November 2026 weekend, with the set's routed plan open under **Saved plans**, a J/120 and a plan on the chart.
+**Start:** the run page on 5173, on the 7 November 2026 weekend, with the set's routed plan open under **Saved plans**, a J/120 and a plan on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -2809,7 +2810,7 @@ is something the tests decide: `apps/api/tests/test_routing.py` holds the step a
 
 ## SCRUM-1011 — the sail list a boat offers
 
-**Start:** the run page on 5173, **Plan Setup** open, with the words **Add boat**, **Edit boat** and **Delete boat** at the right of the **Boat and polar** heading, and a course on the chart.
+**Start:** the run page on 5173, **Plan Setup** open, with the words **Add boat**, **Edit boat** and **Delete boat** at the right of the **Boat and polar** heading, and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2848,7 +2849,7 @@ are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.t
 
 ## SCRUM-1085 — the offshore chords stay in water
 
-**Start:** the run page on 5173 on 7 November 2026, with the four-mark offshore course on the chart and the route check's panel at the chart's upper left.
+**Start:** the run page on 5173 on 7 November 2026, with the four-mark offshore course on the chart and the route check's panel at the chart's upper left. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
@@ -2865,7 +2866,7 @@ are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.t
 
 ## SCRUM-1078 — the four Round the County courses
 
-**Start:** the run page on 5173 on `./dev up --recorded`, **Plan Setup** open, with a J/120 and the recorded weekend served.
+**Start:** the run page on 5173 on `./dev up --recorded`, **Plan Setup** open, with a J/120 and the recorded weekend served. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from day-1-long.gpx`: `./dev data load rtc-2026-day-1-long`.
 
@@ -2879,7 +2880,7 @@ The eyes settle the letters, the finish lines and the distances the directions d
 
 ## SCRUM-1079 — the Round Whidbey courses
 
-**Start:** the run page on 5173 with a leg open, and `./dev data list` naming the three sets.
+**Start:** the run page on 5173 with a leg open, and `./dev data list` naming the three sets. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from round-whidbey-2026.gpx`: `./dev data load round-whidbey-2026`.
 
@@ -2914,7 +2915,7 @@ the eyes settle that the chart draws what the file says.
 ## SCRUM-1097 — the sail field lists the names the plan can choose
 
 **Start:** the run page on 5173, **Plan Setup** open, with **Add boat**, **Edit boat** and **Delete
-boat** at the right of the **Boat and polar** heading, and a course on the chart.
+boat** at the right of the **Boat and polar** heading, and a course on the chart. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -2940,7 +2941,7 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 **Start:** the run page on 5173, **Plan Setup** open, the six-mark San Juan course on the chart, and
 the recorded weekend's conditions loaded. The last leg, `WP05 → WP06` (Iceberg Point to Finish -
-Mosquito Pass), is 14.5 nm, so the boat is under way longer than two model hours.
+Mosquito Pass), is 14.5 nm, so the boat is under way longer than two model hours. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
@@ -2965,7 +2966,7 @@ wording of the short-forecast note and that a plan on the recording stays quiet.
 
 **Start:** the run page on 5173, **Plan Setup** open, the six-mark San Juan course on the chart, and
 the recorded weekend's conditions loaded. Its legs run from 2.6 nm to 14.5 nm, so a leg can outlast
-one model hour.
+one model hour. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
@@ -3029,7 +3030,7 @@ Checked 2026-12-08 against `develop` at `16de769`.
 ## SCRUM-1105 — a gap and the legs after it
 
 **Start:** the run page on 5173, a four-mark course on San Juan water, a boat with a polar, and the
-recorded weekend loaded so the plan reads a current at every mark.
+recorded weekend loaded so the plan reads a current at every mark. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
 
@@ -3052,7 +3053,7 @@ schedule, the sentence and the refusals. The chart's three states are SCRUM-1107
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
 **Start:** the run page on 5173 with a plan on screen, and **Panels** open so the schedule is in the
-drawer.
+drawer. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`.
 
@@ -3066,7 +3067,7 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 ## SCRUM-1098 — the print warns when a mark is off the sheet
 
 **Start:** the run page on 5173, the saved plan open, Panels shown, and **Print the plan (map and
-tables)** in the drawer.
+tables)** in the drawer. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`.
 
@@ -3088,7 +3089,7 @@ The count, the three choices and the parts are read in `apps/web/src/printing.te
 
 ## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
 
-**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open.
+**Start:** the run page on 5173 with the chart on screen and **Plan Setup** open. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -3105,7 +3106,7 @@ Covered by `apps/web/src/BoatCard.test.tsx`.
 ## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
 
 **Start:** the run page on 5173 with the rounding course on the chart, a boat with a polar, and a
-start set.
+start set. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`.
 
@@ -3131,7 +3132,7 @@ the water is the eye check above.
 ## SCRUM-1111 — `./dev down -v` removes the store
 
 **Start:** a terminal in the repository root, the stack from `./dev up --recorded` running, and the
-run page on 5173.
+run page on 5173. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
@@ -3152,7 +3153,7 @@ named volume goes is the eye check above, because the volume is Docker's.
 
 ## SCRUM-1211 — the card and readiness follow a polar import
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, the clean course on the chart, and a start time a few hours ahead.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, the clean course on the chart, and a start time a few hours ahead. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`: `./dev data load polar-sample`; clean course: `./dev data load whidbey-clean-course`.
 
@@ -3170,7 +3171,7 @@ Covered by `apps/web/src/RunPage.test.tsx`.
 
 ## SCRUM-1223 — the polar import form aligns its fields and previews the table
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with `J/120 - Generic` chosen in **Boat and polar**.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, with `J/120 - Generic` chosen in **Boat and polar**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `polar-sample.csv`:
 ```sh
@@ -3188,7 +3189,7 @@ Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line l
 
 ## SCRUM-1236 — the speed form sits at the top of the open chart
 
-**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a desktop window.
+**Start:** a fresh store (`./dev down -v`, then `./dev up`), the run page on 5173, **Plan Setup** open, and a desktop window. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -3212,7 +3213,7 @@ Covered by `apps/web/src/PolarView.test.tsx`.
 ## SCRUM-1246 — feedback file uploads and the file-type hint
 
 **Start:** the run page on 5173 with the chart painted and the **Feedback** dialog open from the
-speech-bubble icon at the right of the top bar.
+speech-bubble icon at the right of the top bar. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
@@ -3261,7 +3262,7 @@ reports per hour.
 
 ## SCRUM-1213 — no Find at ORC link or ORC/PHRF wording on the boat card
 
-**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type carries a table.
+**Start:** the run page on 5173, **Plan Setup** open, on a boat whose type carries a table. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
