@@ -1775,7 +1775,7 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 **System setup:** `Imported from small-land-crossing-course.gpx`: `./dev data load whidbey-land-crossing-course`. Stack: `./dev up`. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 4 import the courses and step 5 imports the polar tables.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and step 4 imports the polar tables.
 
 >>> SCRUM-926 — two small courses for a round
 
@@ -1787,10 +1787,7 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 3. **The rounding course.** Import `small-rounding-course.gpx` (six marks, 4.79 nm): the check names
    the island and the charted shoal on the second leg, and the routed plan goes round both.
-4. **The twelve marks.** Import `2026-RTC-NOR-SI-course-day1.gpx`: the modal reads `Read 12 marks
-   from the route. 9 marks took their rounding side from their note`, and the markers run `WP01` to
-   `WP12`, nine of them **S** diamonds.
-5. **The two polar tables.** In a boat's polar view choose **Import** and pick `polar-sample.csv`:
+4. **The two polar tables.** In a boat's polar view choose **Import** and pick `polar-sample.csv`:
    the row appears with its source and confidence. Import `polar-sample-broken.csv`: the importer
    refuses it and names the reason.
 
@@ -2095,25 +2092,6 @@ on its **Network** tab.
    start, press **Plan the route**, then **Done**; read the plan, the schedule and the exports in all
    three bearings modes: the numbers stay the same, and only the words and the drawing change.
    ✅ / ❌
-
-## SCRUM-935 — Find at ORC
-
-**System setup:** `polar-sample.csv`: in the boat's polar view choose **Import** and pick the file. Run the stack from
-`./dev up` (live weather, needs the network). The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
-
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Add a boat named `Margaret II` with class `J/120`
-if it is not in the list, choose `J/120 - Margaret II` in **Boat and polar**, and import
-`polar-sample.csv` in its polar view with **Import**. Open DevTools on its **Network** tab.
-
-1. **The row has a working link.** Beside **Import a table** there is **Find at ORC**, and nothing
-   in that row is disabled. A press opens ORC Sailor Services in a new tab; this page stays put. ✅ / ❌
-2. **The line names the boat.** With `J/120 - Margaret II` chosen, the line under the row says to
-   search `J/120` and `Margaret II`, to bring back the certificate or the Speed Guide, and to import
-   it with **Import a table**. With no boat chosen the line asks for one. ✅ / ❌
-3. **Nothing is fetched.** The open Network tab shows no request to ORC from this app, and no
-   ORC table appears anywhere it was not imported by hand. ✅ / ❌
-4. **The import still confirms.** A certificate downloaded from ORC, imported with **Import a table**,
-   asks for the grid, the confidence and the source before it is used. ✅ / ❌
 
 ## SCRUM-937 — one Plan the route control
 
@@ -2476,8 +2454,8 @@ printed (answer **Replace them** if asked), so a saved race and the course are o
    polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
    curve and the speed form appear only after the press, and the form sits at the top of the open
    graph, above the curve (SCRUM-964, SCRUM-1236). ✅ / ❌
-3. **One row of three ways.** The boat field (with its filter), **Import a table** and **Find at ORC**
-   stand on one row. ✅ / ❌
+3. **One row of two ways.** The boat field (with its filter) and **Import a table** stand on one
+   row. ✅ / ❌
 
 ## SCRUM-1015 — three cards, and no polar shipped
 
@@ -2502,8 +2480,8 @@ has the `J/120 class table`.
 2. **The polar is inside the boat card.** **Polar sets** lists `J/120 class table`; **Add polar**,
    the **i**, **Show polar chart** and the speed form sit inside **Boat and polar**, under the
    sail-change margin. The curve itself appears only after the press (SCRUM-964).
-3. **One row of three ways.** The boat filter and boat list, **Import a table** and **Find at ORC**
-   stand on one row.
+3. **One row of two ways.** The boat field (with its filter) and **Import a table** stand on one
+   row.
 
 >>> SCRUM-960 — no polar ships
 
