@@ -727,8 +727,8 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
    marks up and stores them.
 5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
    class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
-   focus to the polar import's file field. Narrow the window: the row wraps and the filter, **Import a
-   table** and **Find at ORC** stay in reach (SCRUM-1094).
+   focus to the polar import's file field. Narrow the window: the row wraps and the filter and
+   **Import a table** stay in reach (SCRUM-1094).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
@@ -805,8 +805,8 @@ chart; no plan is needed.
    marks up and stores them.
 5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
    class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
-   focus to the polar import's file field. Narrow the window: the row wraps and the filter, **Import a
-   table** and **Find at ORC** stay in reach (SCRUM-1094).
+   focus to the polar import's file field. Narrow the window: the row wraps and the filter and
+   **Import a table** stay in reach (SCRUM-1094).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
