@@ -70,7 +70,7 @@ def problems(entry: dict, found: list[manual_checks.Section]) -> list[str]:
         if _section(item["key"], found) is None:
             said.append(
                 f"{item['key']} has no single heading that names it; "
-                f"./dev steps {entry['key']} {item['key']} has nothing to post"
+                f"./dev steps {entry['key']} <start-block-comment-id> {item['key']} has nothing to post"
             )
     return said
 
