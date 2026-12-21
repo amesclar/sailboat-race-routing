@@ -30,8 +30,10 @@ To turn a section into the checklist a test ticket carries, print it through `./
 the one that matches, delete the others, and file a ticket for a failure. The page itself stays unmarked,
 and the print opens with the block below, so the ticket starts with the setup it needs.
 
-A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 SCRUM-892` posts that
-section, markers and all, to the round, and a second run updates that comment (SCRUM-1052).
+A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 12320 SCRUM-892` posts that
+section, markers and all, to the round, and a second run updates that comment (SCRUM-1052). The number
+is the round's start block comment id; the comment opens with a line that links to that block
+(SCRUM-1273).
 
 `./dev round SCRUM-1088` prints the round's pool in run order, one key per line, with the section that
 proves the key and the two blocks it opens with; with no round named it lists every pool key and names
@@ -45,8 +47,9 @@ The data a step needs is in `fixtures/data`: `./dev data list` names every set, 
 [test-data.md](test-data.md)).
 [manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
 
-The start block goes on the round one time, with `./dev add-startup SCRUM-1050`, so a round with
-thirty sections does not carry the same setup thirty times (SCRUM-1070).
+The start block goes on the round one time, with `./dev add-startup SCRUM-1050`, which prints its
+comment id for `./dev steps`, so a round with thirty sections does not carry the same setup thirty
+times (SCRUM-1070, SCRUM-1273).
 
 ## Every test plan starts here
 

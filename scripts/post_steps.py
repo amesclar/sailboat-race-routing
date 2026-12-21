@@ -1,24 +1,29 @@
-"""Post a manual check to the round ticket as the comment its tester fills in (SCRUM-1052).
+"""Post a manual check to the round ticket as the comment its tester fills in (SCRUM-1052, SCRUM-1273).
 
 `./dev checks <section>` prints the steps. This script puts them where the tester types the results:
 one comment on the manual test ticket, with a marker after every criterion. The tester edits that
 comment in place, so the plan and what was seen stay together.
 
-    python scripts/post_steps.py SCRUM-1050 SCRUM-892
+    python scripts/post_steps.py SCRUM-1050 12320 SCRUM-892
     SCRUM-892 test steps added
 
-The first key is the round ticket that receives the comment. The second is a section of
+The first key is the round ticket that receives the comment. The number is the id of that round's
+start block comment: it must already be on the round. The last key is a section of
 `docs/manual-checks.md`, usually a ticket key; a heading that names several tickets is found by any
-part of its text, the same rule `./dev checks` uses.
+part of its text, the same rule `./dev checks` uses. The comment opens with `Test plan — SCRUM-892`,
+then one line: `Shared setup and rules: Start block — SCRUM-1050.` linked to the start block comment,
+then the section's steps. A missing start block, or a number that is not its comment, stops the script
+and sends nothing.
 
 The start block — `## Every test plan starts here` — goes on the round ticket once, and only when a
 person asks for it (SCRUM-1070):
 
     python scripts/post_steps.py --startup SCRUM-1050
-    SCRUM-1050 start block added
+    SCRUM-1050 start block added (comment 12320)
 
 One key and no section: the block is the same for every section, so a round carries it once rather
-than once per tested ticket. Its comment opens with `Start block — SCRUM-1050`.
+than once per tested ticket. Its comment opens with `Start block — SCRUM-1050`, and the script prints
+its comment id for the next `./dev steps` call.
 
 The comment opens with `Test plan — SCRUM-892`. A second run finds that line and updates the comment
 rather than adding a second copy, so a round carries one comment per section. The note carries no
@@ -45,11 +50,12 @@ import manual_checks  # noqa: E402 - the section reader sits beside this script
 
 PAGE = manual_checks.PAGE
 USAGE = (
-    "usage: python scripts/post_steps.py SCRUM-<round> SCRUM-<tested>\n"
+    "usage: python scripts/post_steps.py SCRUM-<round> <startup-comment-id> SCRUM-<tested>\n"
     "       python scripts/post_steps.py --startup SCRUM-<round>"
 )
 VARIABLES = ("JIRA_DOMAIN", "JIRA_EMAIL", "JIRA_API_TOKEN")
 KEY = re.compile(r"^SCRUM-\d+$")
+COMMENT_ID = re.compile(r"^\d+$")
 HEADING = re.compile(r"^(?P<hashes>#{1,6}) (?P<text>.*)$")
 ITEM = re.compile(r"^(?P<indent>[ \t]*)(?P<bullet>[-*] |\d+\. )(?P<text>.*)$")
 FENCE = re.compile(r"^[ \t]*(?P<fence>```|~~~)")
@@ -66,15 +72,18 @@ class Refused(Exception):
     """A stop with a sentence for the tester: a bad key, a missing variable, an unknown section."""
 
 
-def keys(argv: list[str]) -> tuple[str, str]:
-    """Return the round key and the section to post, both upper-case, or refuse."""
-    if len(argv) != 2:
+def keys(argv: list[str]) -> tuple[str, str, str]:
+    """Return the round key, the start block comment id and the section to post, or refuse."""
+    if len(argv) != 3:
         raise Refused(USAGE)
-    first, second = (argument.upper() for argument in argv)
-    for key in (first, second):
+    first, number, last = argv
+    round_key, tested = first.upper(), last.upper()
+    for key in (round_key, tested):
         if not KEY.match(key):
             raise Refused(f"'{key}' is not a ticket key. {USAGE}")
-    return first, second
+    if not COMMENT_ID.match(number):
+        raise Refused(f"'{number}' is not a comment id. {USAGE}")
+    return round_key, number, tested
 
 
 def setup_key(argv: list[str]) -> str:
@@ -95,6 +104,23 @@ def marker(tested: str) -> str:
 def setup_marker(round_key: str) -> str:
     """Return the line the start block's comment opens with, so a second run finds it again."""
     return f"Start block — {round_key}"
+
+
+def pointer(round_key: str, startup_id: str, jira: str) -> dict:
+    """Return the line that links a section comment to its round's start block comment."""
+    href = f"{jira}/browse/{round_key}?focusedCommentId={startup_id}"
+    return {
+        "type": "paragraph",
+        "content": [
+            {"type": "text", "text": "Shared setup and rules: "},
+            {
+                "type": "text",
+                "text": setup_marker(round_key),
+                "marks": [{"type": "link", "attrs": {"href": href}}],
+            },
+            {"type": "text", "text": "."},
+        ],
+    }
 
 
 def _marked(node: dict, kind: str, attrs: dict | None = None) -> None:
@@ -223,14 +249,18 @@ def blocks(markdown: str) -> list[dict]:
     return top
 
 
-def comment(tested: str, page: Path = PAGE) -> dict:
-    """Return the comment body: the marker line, then the section's steps."""
+def comment(tested: str, startup: tuple[str, str, str], page: Path = PAGE) -> dict:
+    """Return the comment body: the marker line, the start block pointer, then the section's steps."""
+    round_key, startup_id, jira = startup
     found = manual_checks.sections(page.read_text(encoding="utf-8"))
     try:
         picked = manual_checks.select(found, [tested])
     except LookupError as error:
         raise Refused(str(error)) from error
-    content = [{"type": "heading", "attrs": {"level": 2}, "content": inline(marker(tested))}]
+    content = [
+        {"type": "heading", "attrs": {"level": 2}, "content": inline(marker(tested))},
+        pointer(round_key, startup_id, jira),
+    ]
     content.extend(blocks("\n\n".join(manual_checks.render(section) for section in picked)))
     return {"type": "doc", "version": 1, "content": content}
 
@@ -298,25 +328,38 @@ def main(argv: list[str] | None = None, page: Path = PAGE, env: dict | None = No
     argv = list(sys.argv[1:] if argv is None else argv)
     env = dict(os.environ if env is None else env)
     try:
-        if argv[:1] == ["--startup"]:
+        startup = argv[:1] == ["--startup"]
+        if startup:
             round_key = setup_key(argv[1:])
-            line, body = setup_marker(round_key), setup_comment(round_key, page)
-            added, updated = f"{round_key} start block added", f"{round_key} start block updated"
         else:
-            round_key, tested = keys(argv)
-            line, body = marker(tested), comment(tested, page)
-            added, updated = f"{tested} test steps added", f"{tested} test steps updated"
+            round_key, startup_id, tested = keys(argv)
         missing = [name for name in VARIABLES if not env.get(name)]
         if missing:
             raise Refused(
                 "set " + ", ".join(missing) + " first; scripts/jira-attach.sh says where each value lives"
             )
-        base = f"{site(env['JIRA_DOMAIN'])}/rest/api/3/issue/{round_key}"
+        host = site(env["JIRA_DOMAIN"])
+        base = f"{host}/rest/api/3/issue/{round_key}"
+        if startup:
+            line, body = setup_marker(round_key), setup_comment(round_key, page)
+            added, updated = f"{round_key} start block added", f"{round_key} start block updated"
+        else:
+            line, body = marker(tested), comment(tested, (round_key, startup_id, host), page)
+            added, updated = f"{tested} test steps added", f"{tested} test steps updated"
         answer = send("GET", f"{base}/comment?maxResults=100", None, env)
+        if not startup:
+            block = identify(answer, setup_marker(round_key))
+            if block is None:
+                raise Refused(f"no start block on {round_key}; run ./dev add-startup {round_key} first")
+            if block != startup_id:
+                raise Refused(
+                    f"comment {startup_id} is not the start block on {round_key}; it is comment {block}"
+                )
         found = identify(answer, line)
         if found is None:
-            send("POST", f"{base}/comment", {"body": body}, env)
-            said = added
+            created = send("POST", f"{base}/comment", {"body": body}, env)
+            comment_id = created.get("id") if isinstance(created, dict) else None
+            said = f"{added} (comment {comment_id})" if startup and comment_id else added
         else:
             send("PUT", f"{base}/comment/{found}", {"body": body}, env)
             said = updated

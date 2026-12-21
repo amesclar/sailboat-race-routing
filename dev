@@ -109,12 +109,13 @@ usage: ./dev <command>
   verify   run the gates CI runs: rules check, ruff, mypy, pytest, eslint, tsc, vitest
   checks   print a docs/manual-checks.md section with ✅ / ❌ / ⚠️ after every criterion
            (./dev checks --list names the sections)
-  steps    put a section on a manual test ticket as a comment, and update it on a second run
-           (./dev steps SCRUM-1050 SCRUM-892)
+  steps    put a section on a manual test ticket as a comment linked to the start block,
+           and update it on a second run
+           (./dev steps SCRUM-1050 12320 SCRUM-892; 12320 is the start block comment id)
   round    a round's pool in order: each key's section, its System setup and Initial app state
            (./dev round SCRUM-1088; no round names a pool key with no section)
   add-startup put the start block on the round ticket once, for every section to share
-           (./dev add-startup SCRUM-1050)
+           (./dev add-startup SCRUM-1050; it prints the comment id)
   data     the test data in fixtures/data: list or check it, or load a set (./dev data load <id>)
   e2e      run the browser suite; it starts the API and Vite itself, and extra Playwright
            arguments pass through (./dev e2e --headed)
