@@ -121,6 +121,17 @@ def check() -> list[str]:
             problems.append(f"{entry.id}: a plan names the file it loads through 'file'")
         if not entry.label:
             problems.append(f"{entry.id}: has no label; a tester needs the words the app shows for it")
+        if entry.kind == "course" and entry.files:
+            course = entry.files[0]
+            if entry.id != course.stem:
+                problems.append(
+                    f"{entry.id}: a course set id is its GPX file stem '{course.stem}'"
+                )
+            shown = f"Imported from {course.name}"
+            if entry.label != shown:
+                problems.append(
+                    f"{entry.id}: the label '{entry.label}' is not '{shown}'"
+                )
         if entry.kind == "plan" and entry.raw.get("file") and (ROOT / str(entry.raw["file"])).is_file():
             name = _plan_name(entry)
             if name is None:

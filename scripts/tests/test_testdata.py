@@ -132,12 +132,12 @@ class TheManifestHoldsItself(unittest.TestCase):
     def test_a_missing_file_is_named_by_its_full_path(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
-            path = a_manifest(root, [{"id": "s", "kind": "course", "files": ["gone.gpx"],
-                                      "label": "gone", "tickets": ["SCRUM-1"], "proves": "x"}])
+            path = a_manifest(root, [{"id": "gone", "kind": "course", "files": ["gone.gpx"],
+                                      "label": "Imported from gone.gpx", "tickets": ["SCRUM-1"], "proves": "x"}])
             with mock.patch.object(testdata, "ROOT", root), mock.patch.object(testdata, "MANIFEST", path), \
                     mock.patch.object(testdata, "DATA", root):
                 problems = testdata.check()
-        self.assertEqual(problems, [f"s: missing {(root / 'gone.gpx').resolve()}"])
+        self.assertEqual(problems, [f"gone: missing {(root / 'gone.gpx').resolve()}"])
 
     def test_a_file_in_the_tree_and_not_in_the_manifest_is_named_by_its_full_path(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -181,6 +181,30 @@ class TheManifestHoldsItself(unittest.TestCase):
             with mock.patch.object(testdata, "MANIFEST", path), mock.patch.object(testdata, "DATA", root):
                 problems = testdata.check()
         self.assertTrue(any("has no label" in problem for problem in problems), problems)
+
+    def test_a_course_id_that_is_not_its_file_stem_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "courses").mkdir()
+            (root / "courses" / "race.gpx").write_text("<gpx/>", encoding="utf-8")
+            path = a_manifest(root, [{"id": "other", "kind": "course", "files": ["courses/race.gpx"],
+                                      "label": "Imported from race.gpx", "tickets": ["SCRUM-1"], "proves": "x"}])
+            with mock.patch.object(testdata, "ROOT", root), mock.patch.object(testdata, "MANIFEST", path), \
+                    mock.patch.object(testdata, "DATA", root):
+                problems = testdata.check()
+        self.assertTrue(any("a course set id is its GPX file stem 'race'" in p for p in problems), problems)
+
+    def test_a_course_label_that_is_not_its_file_name_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "courses").mkdir()
+            (root / "courses" / "race.gpx").write_text("<gpx/>", encoding="utf-8")
+            path = a_manifest(root, [{"id": "race", "kind": "course", "files": ["courses/race.gpx"],
+                                      "label": "Imported from other.gpx", "tickets": ["SCRUM-1"], "proves": "x"}])
+            with mock.patch.object(testdata, "ROOT", root), mock.patch.object(testdata, "MANIFEST", path), \
+                    mock.patch.object(testdata, "DATA", root):
+                problems = testdata.check()
+        self.assertTrue(any("is not 'Imported from race.gpx'" in p for p in problems), problems)
 
     def test_a_plan_name_that_does_not_start_with_its_set_id_is_named(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
