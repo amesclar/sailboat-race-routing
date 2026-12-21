@@ -26,10 +26,11 @@ a file or a folder in the repository, plus one entry in `fixtures/data/manifest.
 that added the set, and `proves` says what a tester sees if the set is right.
 
 `label` is the words a tester reads to find the set: a course row's `Imported from <file name>`, a
-plan's own name under **Saved plans**, or the file a boat set brings. The set id is only a handle,
-so the label is what the step and the screen share. A plan's name starts with its set id, and
-`./dev data check` fails when the manifest's label, the plan's name and the id part company
-(SCRUM-1087).
+plan's own name under **Saved plans**, or the file a boat set brings. A course set's id is its GPX
+file's name without the extension, and its label is `Imported from <file name>`, so the id a command
+takes and the row on the screen read the same name; `./dev data check` fails when they part company
+(SCRUM-1286). A plan's name starts with its set id, and `./dev data check` fails when the manifest's
+label, the plan's name and the id part company (SCRUM-1087).
 
 ## The command
 
@@ -57,14 +58,14 @@ leaves it, so `load` prints the full absolute path to choose in **Import a GPX c
 | `san-juan-1025-plan` | A saved routed plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes**, and each leg carries the line the router solved | SCRUM-1075, SCRUM-1025, SCRUM-1080 |
 | `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
 
-| `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
-| `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
-| `sf-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
-| `rtc-day1-course` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
-| `rtc-2026-day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
-| `rtc-2026-day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
-| `rtc-2026-day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
-| `rtc-2026-day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
+| `small-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
+| `small-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
+| `small-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
+| `2026-RTC-NOR-SI-course-day1` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
+| `day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
+| `day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
+| `day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
+| `day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
 | `round-whidbey-2026` | The 2026 Round Whidbey 65 nm course from the SI: seven marks, the four green buoys kept to port, from the committee boat off West Beach to the entrance of Oak Harbor | SCRUM-1079 |
 | `round-whidbey-2026-sprint` | The sprint course the same SI sets: five marks, the same buoys to port, over a shorter run | SCRUM-1079 |
 | `round-whidbey-2026-along-whidbey` | The alternate course, "along Whidbey", for a day the committee will not send the fleet out Deception Pass: three marks down the east side | SCRUM-1079 |

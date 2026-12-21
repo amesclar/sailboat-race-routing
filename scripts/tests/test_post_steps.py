@@ -233,7 +233,7 @@ class TheText(unittest.TestCase):
         body = post_steps.comment("SCRUM-1004", STARTUP)
         paragraphs = [node for node in body["content"] if node["type"] == "paragraph"]
         setup = next(node for node in paragraphs if text_of(node).startswith("System setup:"))
-        self.assertIn("./dev data load sf-rounding-course", text_of(setup))
+        self.assertIn("./dev data load small-rounding-course", text_of(setup))
         state = next(node for node in paragraphs if text_of(node).startswith("Initial app state:"))
         self.assertIn("Open DevTools on its Network tab.", text_of(state))
 
