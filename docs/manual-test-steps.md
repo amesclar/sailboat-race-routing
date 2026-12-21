@@ -9,7 +9,7 @@ reader knows where the shared setup and rules are (SCRUM-1273).
 
 ```sh
 ./dev steps SCRUM-1050 12320 SCRUM-892
-SCRUM-892 test steps added
+SCRUM-892 test steps added (comment 12321)
 ```
 
 The first key is the manual test ticket: the comment goes there. The number is the id of that round's
@@ -23,7 +23,11 @@ The script checks the number first. It stops with a sentence and posts nothing w
 start block comment, or when the number names another comment.
 
 A second run finds that line and updates the comment it posted. It prints `SCRUM-892 test steps
-updated` and adds no second copy, so a round carries one comment per section.
+updated (comment 12321)` and adds no second copy, so a round carries one comment per section.
+
+Each added or updated line ends with the comment number as `(comment <id>)`, so the tester can open
+the comment without searching the ticket. If Jira's answer carries no id, the script prints the old
+line without the suffix.
 
 ## Put the start block on the round once
 
@@ -57,7 +61,8 @@ A missing variable stops the script and names it. No value is in this repository
 - It reads the section with `scripts/manual_checks.py`, so the comment is the text `./dev checks`
   prints for the same section: every criterion with `✅ / ❌ / ⚠️` after it.
 - With `--startup` it posts the start block instead: one comment per round, with no markers, because
-  setup is not a criterion. It prints the comment id for the next `./dev steps` call.
+  setup is not a criterion. Its line also ends with `(comment <id>)`, the id to use in the next
+  `./dev steps` call.
 - It sends that text as a comment in Jira's own format, so the steps arrive as a list with its code
   blocks, bold, italic, inline code and links.
 - It lists the round's comments first. It checks that one opens with `Start block — SCRUM-1050` and

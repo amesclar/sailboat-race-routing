@@ -5,7 +5,7 @@ one comment on the manual test ticket, with a marker after every criterion. The 
 comment in place, so the plan and what was seen stay together.
 
     python scripts/post_steps.py SCRUM-1050 12320 SCRUM-892
-    SCRUM-892 test steps added
+    SCRUM-892 test steps added (comment 12321)
 
 The first key is the round ticket that receives the comment. The number is the id of that round's
 start block comment: it must already be on the round. The last key is a section of
@@ -26,8 +26,10 @@ than once per tested ticket. Its comment opens with `Start block — SCRUM-1050`
 its comment id for the next `./dev steps` call.
 
 The comment opens with `Test plan — SCRUM-892`. A second run finds that line and updates the comment
-rather than adding a second copy, so a round carries one comment per section. The note carries no
-`[agent]` marker: the tester's own account posts it, so it is that person's note.
+rather than adding a second copy, so a round carries one comment per section. Each output line ends
+with the comment id, `(comment <id>)`, when Jira returns it; a POST answer with no id keeps the old
+line. The note carries no `[agent]` marker: the tester's own account posts it, so it is that person's
+note.
 
 Jira credentials come from the three variables `scripts/jira-attach.sh` documents: `JIRA_DOMAIN`,
 `JIRA_EMAIL` and `JIRA_API_TOKEN`. A missing one stops the script and names it.
@@ -359,10 +361,13 @@ def main(argv: list[str] | None = None, page: Path = PAGE, env: dict | None = No
         if found is None:
             created = send("POST", f"{base}/comment", {"body": body}, env)
             comment_id = created.get("id") if isinstance(created, dict) else None
-            said = f"{added} (comment {comment_id})" if startup and comment_id else added
+            said = added
         else:
             send("PUT", f"{base}/comment/{found}", {"body": body}, env)
+            comment_id = found
             said = updated
+        if comment_id:
+            said = f"{said} (comment {comment_id})"
     except Refused as error:
         print(str(error), file=sys.stderr)
         return 2
