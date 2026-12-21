@@ -2328,16 +2328,22 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## SCRUM-959 — the SSCOFS measurement
 
-**Start:** the note `notes/spike-sscofs-current.md` open in an editor; no stack and no browser are needed. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
+**Start:** the note `notes/spike-sscofs-current.md` open in an editor, and the network on for step 2; no stack and no browser are needed. The note's hours are UTC with their date: the same two hours in Pacific time are 2026-12-05 19:00 and 2026-12-06 01:00. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`; the station's own rows are in this weekend.
 
-1. **The page says what it measured.** Open `notes/spike-sscofs-current.md`: it names the station, the
-   two hours and the two readings, the model's and the station's. ✅ / ❌
-2. **The numbers are the station's.** Open the CO-OPS page for the station the note names, at the same
-   two hours: the speed and the direction match the note's rows. ✅ / ❌
-3. **Nothing routes on it.** Search the app for SSCOFS: no field, no route and no plan reads it, and
-   the note says what was not measured. ✅ / ❌
+1. **The page says what it measured.** Open `notes/spike-sscofs-current.md`: it names the station
+   (`PUG1701`, Deception Pass, bin 18), the two hours with their date, and the two readings, the
+   model's and the station's. ✅ / ❌
+2. **The numbers are the station's.** Ask CO-OPS for the same station, bin and day:
+   `curl -sS "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=sailboat-race-routing&begin_date=20261206&end_date=20261206&station=PUG1701&time_zone=gmt&units=english&format=json&bin=18&interval=60"`.
+   The rows at `03:00` and `09:00` read 1.94 kn towards 270° and 2.45 kn towards 96°: the note's two
+   station rows. The station's own page is
+   [tidesandcurrents.noaa.gov/noaacurrents/?id=PUG1701](https://tidesandcurrents.noaa.gov/noaacurrents/?id=PUG1701).
+   ✅ / ❌
+3. **Nothing routes on it.** In the repository root, `grep -rn SSCOFS apps/api/app apps/web/src`
+   prints nothing: no field, no route and no plan reads it. The note says what was not measured.
+   ✅ / ❌
 
 ## SCRUM-958 — the current of each pass
 
@@ -2345,18 +2351,23 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 **Data:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`.
 
-1. **The field names its stations.** Plan the route: the plan's field line reads `current: the
-   CO-OPS prediction stations within 20 nm of each point…`, and the source line names the stations
-   near the course, not one station standing for all of it. ✅ / ❌
+1. **The field names its stations.** Plan the route, then open the schedule (the drawer on the
+   right, headed **Schedule**): the notes above the legs carry `current: the CO-OPS prediction
+   stations within 20 nm of each point, blended as vectors at the hour the boat is there, each at
+   the bin nearest the boat's draft`. Nothing on screen says one station stood for the whole
+   course. ✅ / ❌
 2. **Two passes, two currents.** The current at a mark near Wasp Passage and the current at a mark
    near Deception Pass are different vectors at the same hour, and each is the set its own station
    publishes. The schedule's per-leg readings show it. ✅ / ❌
 3. **A gap is named.** Plan a course well outside every station's 20 nm: the field line says no
    station was within range at N point(s) and that the series' current was held there, rather than
    showing a held vector as a sampled one. ✅ / ❌
-4. **The conditions readout still answers.** The chart readout on a point in the San Juans shows a
-   current with its stations named and its age, at the station's shallowest published bin, because
-   the readout carries no boat. ✅ / ❌
+4. **The conditions readout still answers.** The readout is the panel at the top right, **Conditions
+   at HH:MM**. It reads the course's start mark, or the chart centre when no course is drawn: to
+   read a point in the San Juans, draw the course from a mark there, or leave the course empty and
+   pan the chart until the point is in the middle. Its **Current** row names the station and the age
+   of the reading, at the station's shallowest published bin, because the readout carries no boat.
+   ✅ / ❌
 5. **Offline, every pass still reads a current.** On `./dev up --recorded`, plan a course from
    2026-11-07 with marks near Deception Pass, Wasp Passage and Cattle Point: each point reads a
    current, and the field line names the station that answered it (SCRUM-969). ✅ / ❌
