@@ -387,6 +387,12 @@ in the change that lifts the number to 80, which means a real browser suite for 
   `Review:` line to that section, and bumps nothing.
 - **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
   before the tag — and `./dev release` refuses a section without one.
+- **A manual round freezes `develop`** (SCRUM-1058): while a round is open, only docs and non-code
+  changes merge; coding changes wait on their branch until it closes. A change the owner asks for by
+  name carries `freeze-exception`, merges, records its commit in `docs/freeze.json` and the round
+  ticket, and only that section re-runs. One round at a time, one week max.
+- **`docs/freeze.json` names the open round and build**, or null; `scripts/freeze.py check` refuses a
+  coding pull request.
 - **A manual test ticket per iteration** (SCRUM-922), labelled `manual-test` and linked `Relates` to
   the previous one; `.rules/local/agents.md` gives its shape.
 - **A cut names the round it opens.** The reply to a cut gives the version, the new manual test ticket

@@ -17,7 +17,7 @@
   "budgets": {
     "core": 14000,
     "stack": 6500,
-    "local": 9600,
+    "local": 10200,
     "total": 29500
   },
   "targets": [

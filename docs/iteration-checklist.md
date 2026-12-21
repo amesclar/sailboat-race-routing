@@ -36,7 +36,9 @@ file wins.
    with a link and needs no ticket.
 5. **Merge ready work.** The agent merges each ready pull request after the required checks pass.
    For each merge the agent records the merge hash, marks the ticket Done, deletes the merged branch
-   and retargets stacked pull requests.
+   and retargets stacked pull requests. While a manual round is open, documentation and
+   non-coding pull requests still merge; a coding pull request waits on its branch until the round
+   closes, unless the owner asks for it by name (SCRUM-1058).
 6. **Release cut.** The agent writes the version and the release notes section, adds the `Review:`
    line, merges `develop` into `master`, runs `./dev release`, pushes the tag and checks the build
    stamp as [release.md](release.md) says. Deploy stays separate and is asked for by name.
@@ -53,11 +55,14 @@ file wins.
     - **Agent: post the environment setup comment.** Post the round start block once with
       `./dev add-startup SCRUM-<round>` and record the comment id it prints. The round carries this one
       setup comment for every section.
+    - **Agent: write the freeze record.** `docs/freeze.json` names the round, `VERSION` and the
+      commit of the build the tester resets to. That docs pull request merges during the freeze.
     - **Agent: give the owner the load command.** Send
       `./dev steps SCRUM-<round> <start-block-comment-id> SCRUM-<key>` for each section in the round.
     - **Agent: add the test execution steps** just before each test is run.
 11. **Close the current manual test ticket.** The owner closes it after testing. The agent never
-    closes it.
+    closes it. Once it is closed, the agent clears `docs/freeze.json` (`"round": null`) in a docs
+    pull request, then coding merges resume.
 12. **Record the retrospective.** The agent creates `docs/retro/YYYY-MM-DD.md`, commits on a branch
     from `develop`, opens a pull request, merges it after the required checks pass, and lists it in
     [README.md](README.md).

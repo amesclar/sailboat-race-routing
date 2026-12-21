@@ -34,6 +34,31 @@ the page, chart data for the land check, the plotter's own limits, and a deploye
 crew — a release ships an image, not a host ([deploy.md](deploy.md)). Each arrived in a later
 release, and [release-notes.md](release-notes.md) names the one that carried it.
 
+## The manual-round freeze (SCRUM-1058)
+
+A manual round freezes `develop` while it is open, so the build the tester resets to cannot move
+under the round. [`docs/freeze.json`](freeze.json) records the open round, its `VERSION` and its
+commit, and the round ticket carries the same build from `./dev reset` (`checkout:` and `served:`).
+The freeze starts when the round is cut and ends when the owner closes the round ticket.
+
+- **Documentation and non-coding changes still merge:** docs, rules, manual checks, tests, test
+  data, scripts and CI. They cannot change what the stack builds or serves.
+- **A coding change waits on its branch,** small and rebased, until the round closes. That includes
+  `apps/api/app`, `apps/web/src` outside its tests and test fixtures, dependencies, build config,
+  images, Compose, deploy and `VERSION`.
+- **One exception: a change the owner asks for by name.** Its pull request carries the label
+  `freeze-exception`; `scripts/freeze.py` lets it through. The new commit is recorded in
+  `docs/freeze.json` and on the round ticket, and only the affected section is re-run.
+- **The gate is the `rules check` job:** it runs `python3 scripts/freeze.py check` on every pull
+  request. It reads `docs/freeze.json` and fails a coding diff while a round is open unless the
+  pull request carries the label.
+- **The agent clears the freeze after the owner closes the round ticket,** with `"round": null` in
+  `docs/freeze.json` in a docs pull request. One round is open at a time, capped at one week.
+- **A docs merge moves the hash, not the code.** A documentation or non-coding merge after the
+  freeze starts gives `develop` and the page stamp a new commit beside the same `VERSION`; the app
+  code is still the frozen one. `docs/freeze.json` keeps the commit the code was frozen at, and the
+  round ticket notes any new hash the tester resets to.
+
 ## Cutting a release
 
 1. **A ticket** for the release, naming the `develop` slice it takes, because every change has one.

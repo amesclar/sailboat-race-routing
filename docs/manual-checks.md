@@ -57,6 +57,8 @@ The round ticket holds this block once, and every test plan links to it. `./dev 
 
 **A version mismatch is a stop test.** The **System setup** also names the version check (`./dev version`); a version mismatch is a stop test and goes to triage.
 
+**Develop is frozen while this round is open.** Documentation and non-coding changes still merge. A code change waits until the round closes, unless the owner asks for it by name: that change merges as the one exception, the round records its new build hash, and only the affected section runs again.
+
 Run these commands to prepare the stack:
 
 ```sh
