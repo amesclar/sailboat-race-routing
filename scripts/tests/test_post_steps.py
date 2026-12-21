@@ -279,10 +279,10 @@ class TheRun(unittest.TestCase):
         self.addCleanup(self.page.unlink)
         self.calls: list[tuple[str, str, dict | None]] = []
 
-    def send(self, answer: dict):
+    def send(self, answer: dict, posted: dict | None = None):
         def call(method: str, url: str, payload: dict | None, env: dict) -> dict:
             self.calls.append((method, url, payload))
-            return answer
+            return posted if method == "POST" and posted is not None else answer
 
         return call
 
@@ -293,9 +293,9 @@ class TheRun(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_a_new_section_is_added_as_one_comment(self) -> None:
-        code, out, _ = self.run_it(self.send(block_answer()))
+        code, out, _ = self.run_it(self.send(block_answer(), posted={"id": "12169"}))
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "SCRUM-900 test steps added")
+        self.assertEqual(out.strip(), "SCRUM-900 test steps added (comment 12169)")
         method, url, payload = self.calls[-1]
         self.assertEqual(method, "POST")
         self.assertTrue(url.endswith("/rest/api/3/issue/SCRUM-1050/comment"))
@@ -320,9 +320,14 @@ class TheRun(unittest.TestCase):
         )
         code, out, _ = self.run_it(self.send(answer))
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "SCRUM-900 test steps updated")
+        self.assertEqual(out.strip(), "SCRUM-900 test steps updated (comment 42)")
         self.assertEqual(self.calls[1][0], "PUT")
         self.assertTrue(self.calls[1][1].endswith("/comment/42"))
+
+    def test_a_post_answer_without_an_id_keeps_the_old_line(self) -> None:
+        code, out, _ = self.run_it(self.send(block_answer()))
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "SCRUM-900 test steps added")
 
     def test_a_missing_variable_stops_it_and_names_it(self) -> None:
         partial = {"JIRA_DOMAIN": "example", "JIRA_EMAIL": "sailor@example.com"}
@@ -373,7 +378,7 @@ class TheRun(unittest.TestCase):
         }
         code, out, _ = self.run_it(self.send(answer), argv=["--startup", "SCRUM-1050"])
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "SCRUM-1050 start block updated")
+        self.assertEqual(out.strip(), "SCRUM-1050 start block updated (comment 9)")
         self.assertEqual(self.calls[1][0], "PUT")
         self.assertTrue(self.calls[1][1].endswith("/comment/9"))
 
