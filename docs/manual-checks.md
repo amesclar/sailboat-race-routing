@@ -111,6 +111,10 @@ the Expected then reports what the picker showed and what the page shows after t
 that is visible only while the picker is open is noted in the Action, before the file is chosen
 (SCRUM-1294).
 
+**Each Expected follows its Action.** When a step has more than one action with its own result, the
+step pairs each **Action:** with the **Expected:** beside it, in order. Do not put two results after
+both actions, because the tester cannot check the first result at the right moment (SCRUM-1295).
+
 **Open the Network tab before step 1.** A check that reads the browser's Network tab opens it in
 Initial app state: `Open DevTools on its **Network** tab.` Steps then refer to the open Network tab
 and do not tell the reader to open it again (SCRUM-1195).
@@ -3910,18 +3914,20 @@ Prepare four small files: a PNG or JPG screenshot; a plain `.txt` file; a `.md` 
    **Expected:** an alert reads `<name>: attach an image, a PDF or a plain-text file.` and the file is
    not added to the list.
 4. **The server checks the bytes, not the name.**
-   **Action:** Drag `course.txt` (the renamed GPX copy) onto **Screenshots or logs**. Type a subject
-   such as `Attachment sniff test — delete me` and a comment, and press **Send**.
-   **Expected:** the form accepts `course.txt` into the list; after **Send**, the panel reads `The
-   report could not be filed (feedback_attachment_type).`, the form stays open, and no Jira issue is
-   filed.
+   **Action:** Drag `course.txt` (the renamed GPX copy) onto **Screenshots or logs**.
+   **Expected:** the form accepts `course.txt` into the list.
+   **Action:** Type a subject such as `Attachment sniff test — delete me` and a comment, and press
+   **Send**.
+   **Expected:** the panel reads `The report could not be filed (feedback_attachment_type).`, the
+   form stays open, and no Jira issue is filed.
 5. **Files reach the tracker.**
    **Action:** Press **Remove** on `course.txt`. With the PNG and TXT in the list, type a subject such
    as `Attachment upload test — delete me` and a comment, choose **A comment** in **What is this
-   about?**, and press **Send**. Open the newest issue in SCRUM.
-   **Expected:** the panel shows **Thank you** and `Your feedback has been logged.`; the issue has
-   your subject, both files in its attachments, and the usual Type, App version, Timezone, User
-   agent and Viewport lines.
+   about?**, and press **Send**.
+   **Expected:** the panel shows **Thank you** and `Your feedback has been logged.`
+   **Action:** Open the newest issue in SCRUM.
+   **Expected:** the issue has your subject, both files in its attachments, and the usual Type, App
+   version, Timezone, User agent and Viewport lines.
 6. **A pasted screenshot joins the list.**
    **Action:** Copy a screenshot and paste it into the dialog.
    **Expected:** it appears in the list as `screenshot-<date>-<time>.png`; one over 4 MB is saved as
