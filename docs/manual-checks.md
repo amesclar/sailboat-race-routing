@@ -2861,10 +2861,12 @@ page's opening hour needs live weather, which needs the network. The course is
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`, which prints the GPX path
 after the stack runs. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Import a GPX course**
-and choose the path the course command printed (answer **Replace them** if asked), choose
-`J/120 - Generic` in **Boat and polar**, and press **Done** so **Plan Setup** is closed and the
-conditions readout at the chart's top right shows its four rows. No plan is needed until step 2.
+**Initial app state:** Open the run page on 5173. Open **Plan Setup**. On a fresh store the **Race**
+card shows below **Boat and polar**: press **Save the race** in it (the defaults are fine). Press
+**Import a GPX course** and choose the path the course command printed (answer **Replace them** if
+asked), choose `J/120 - Generic` in **Boat and polar**, and press **Done** so **Plan Setup** is
+closed and the conditions readout at the chart's top right shows its four rows. No plan is needed
+until step 2.
 
 >>> SCRUM-738 — the chart's conditions
 
@@ -2944,11 +2946,11 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 **System setup:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 Start the stack with `./dev up` (live weather, needs the network) before the load. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
-course the set names (answer **Replace them** if asked), then open **Plan Setup**. In
-**Boat and polar**, press **Add boat** and save a boat of a hull whose type holds no polar table
-(e.g. `J/105`); set a start in **Start**. Press **Show panels** so the schedule drawer is open over
-the chart.
+**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Save the race** in
+the **Race** card. Press **Import a GPX course** and choose the course the set names (answer
+**Replace them** if asked). In **Boat and polar**, press **Add boat** and save a boat of a hull whose
+type holds no polar table (e.g. `J/105`); set a start in **Start**. Press **Plan Results** in the
+top bar so the schedule drawer is open over the chart.
 
 1. **The card says why it is empty.** With two marks drawn and a start set, the drawer reads
    **No plan yet** and, under it, `The type <name> has no polar set yet: load its table in Boat and
@@ -3256,7 +3258,7 @@ the stack with `./dev up --recorded` for 7 November 2026. The version check pass
 
 **System setup:** `Imported from day-1-long.gpx`: `./dev data load rtc-2026-day-1-long`. Start the stack with `./dev up --recorded` for the recorded weekend. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Do not import a course yet; step 1 imports the first one.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Do not import a course yet; step 1 imports the first one.
 
 1. **The Saturday course, full.** The command prints the file's path; **Import a GPX course** takes it and the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
 2. **The Saturday course, short.** Run `./dev data paths rtc-2026-day-1-short` and import the path it prints (`day-1-short.gpx`): nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
@@ -3270,11 +3272,11 @@ The eyes settle the letters, the finish lines and the distances the directions d
 
 **System setup:** `Imported from round-whidbey-2026.gpx`: `./dev data load round-whidbey-2026`. A terminal in the repository root, so `./dev data list` names the three sets and `./dev data paths <id>` prints each path. A fresh seeded store with its three boats; `./dev up` (live weather) needs the network for the May 2026 plan in step 6. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173; the first leg is open and the chart holds no course yet. Step 1 imports the first course.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
 
-1. **The import.** Run `./dev data load round-whidbey-2026`, then **Import a GPX course** with the
-   path it printed and **Replace them with the file**: the status line reads `Read 7 marks from the
-   route. 4 marks took their rounding side from their note`, and the chart fits the course. ✅ / ❌
+1. **The import.** **Import a GPX course** with the path the load command printed and **Replace them
+   with the file**: the status line reads `Read 7 marks from the route. 4 marks took their rounding
+   side from their note`, and the chart fits the course. ✅ / ❌
 2. **The four buoys are roundings.** `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy),
    `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds; open one and it
    reads as keep to port. The start, the halfway line and the finish are neutral circles. ✅ / ❌
@@ -3304,7 +3306,7 @@ the eyes settle that the chart draws what the file says.
 
 **System setup:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`. Start the stack with `./dev up` (live weather, needs the network) before the load. A fresh seeded store with its three boats. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked), then open **Plan Setup**. The boat card offers **Add boat**.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The boat card offers **Add boat**.
 
 1. **The names are on the page.** Press **Add boat** and scroll to the foot of the form: under
    **Sail inventory**, the pick **The sails the plan can choose** holds `Mainsail`, `Genoa 1` to
@@ -3328,17 +3330,17 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`. Start the stack with `./dev up --recorded` for the recorded weekend. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173 and press **Import a GPX course**; choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and leave it open. Open DevTools on its **Network** tab.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
-1. **A plan inside the recording reads quietly.** Plan the long leg at 7 November 10:00: the schedule
-   shows a wind and a speed, and the leg's note says nothing about a short forecast.
+1. **A plan inside the recording reads quietly.** Press **Plan the route**: the schedule shows a
+   wind and a speed, and the leg's note says nothing about a short forecast.
 2. **The leg carries both ends.** In the plan response in the open Network tab, the leg has
    `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its
    arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the
    two posted hours either side of the arrival time.
-3. **The boat runs past the forecast.** Plan the same leg at 8 November 22:00: the leg's note says
-   the boat runs past the posted series, that the forecast is short there, and that the last hour is
-   held rather than extrapolated. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
+3. **The boat runs past the forecast.** Set the start in **Start** to 8 November 2026, 22:00 and
+   press **Plan the route** again: the leg's note says the boat runs past the posted series, that
+   the forecast is short there, and that the last hour is held rather than extrapolated.
 4. **Nothing reads as a dead calm.** On that plan every leg still shows a speed above zero, and no
    wind reads 0 kn because the series ended.
 
@@ -3349,14 +3351,14 @@ wording of the short-forecast note and that a plan on the recording stays quiet.
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`. Start the stack with `./dev up --recorded` for the recorded weekend. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173 and press **Import a GPX course**; choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 09:00. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
-1. **A change inside a leg is in the plan.** Set the start to 7 November 2026, 09:00, and press
-   **Plan the route**: where the wind turns on a leg, the note under that leg's row reads `leg n
-   (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The
-   leg's own **Sail** cell still shows the sail it started with.
-2. **The point is on the leg.** In the plan response the leg carries `sail_changes`, and each entry's
-   latitude and longitude sit between that leg's two marks.
+1. **A change inside a leg is in the plan.** Press **Plan the route** with that start: where the
+   wind turns on a leg, the note under that leg's row reads `leg n (<from mark> -> <to mark>):
+   changes to <sail> at <x.x> nm, <m> min after the leg starts`. The leg's own **Sail** cell still
+   shows the sail it started with.
+2. **The point is on the leg.** In the plan response in the open Network tab, the leg carries
+   `sail_changes`, and each entry's latitude and longitude sit between that leg's two marks.
 3. **The chart marks it.** Tick **Sail changes** in the legend at the chart's upper left: a chip sits
    at that point with the sail and the distance, between the two marks rather than on one.
 4. **The print lists it.** Print the plan: the **Sail changes** table has the row with the leg's mark
@@ -3412,7 +3414,7 @@ Checked 2026-12-08 against `develop` at `16de769`.
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`. Start the stack with `./dev up --recorded` for the recorded weekend. Course: `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173 and press **Import a GPX course**; choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
 
 1. **A blocked leg is a gap, not a refusal.** Plan the first leg with a current that sets against it,
    hard enough to beat the boat's speed: the schedule still comes back, leg 1 reads **Gap**, and the
@@ -3434,7 +3436,7 @@ schedule, the sentence and the refusals. The chart's three states are SCRUM-1107
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev data load san-juan-conditions-2026-11-07`. Start the stack with `./dev up --recorded` for the recorded weekend. Course: `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173 and press **Import a GPX course**; choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, press **Plan the route**, then press **Show panels** so the schedule is in the drawer.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
 
 1. **The schedule.** Read the area above the table: a course warning is one plain sentence, with no
    tinted panel, no rounded box and no marker at its left. ✅ / ❌
@@ -3447,7 +3449,7 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 **System setup:** `san-juan-1025-plan — a sail change at a mark`: `./dev data load san-juan-1025-plan`. Start the stack with `./dev up --recorded` before the load, so the saved plan's 7 November start can be planned again. A fresh seeded store with its three boats. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173, press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark`, then press **Show panels** so **Print the plan (map and tables)** is in the drawer.
+**Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar. Press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
 1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. The printed
    sheet has no warning, and the picture is one page.
@@ -3469,7 +3471,7 @@ The count, the three choices and the parts are read in `apps/web/src/printing.te
 
 **System setup:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`. Start the stack with `./dev up` (live weather, needs the network) before the load. A fresh seeded store with its three boats. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked), then open **Plan Setup** with the chart visible behind it.
+**Initial app state:** open the run page on 5173 and open **Plan Setup** with the chart visible behind it. Press **Save the race** in the **Race** card, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked).
 
 1. **The class.** Type `ol` in the boat field: the list keeps the Olson 25 and drops the other
    boats. Enter picks the first match. ✅ / ❌
@@ -3485,7 +3487,7 @@ Covered by `apps/web/src/BoatCard.test.tsx`.
 
 **System setup:** `Imported from small-rounding-course.gpx`: `./dev data load sf-rounding-course`. Start the stack with `./dev up` (live weather, needs the network). The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked), open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
 1. **Land is a gap.** Plan the route with **Route along the water** off: the leg drawn across
    Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where
