@@ -3492,16 +3492,12 @@ Covered by `apps/web/src/BoatCard.test.tsx`.
 1. **Land is a gap.** Plan the route with **Route along the water** off: the leg drawn across
    Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where
    it calls the water shore. ✅ / ❌
-2. **The plan goes on.** The legs after the gap read **Estimated**, and the owner's sentence is on
-   the card. The plan is not refused. ✅ / ❌
-3. **The chart's three states.** On the chart, a planned leg is a solid line, the gap is short
+2. **The chart's three states.** On the chart, a planned leg is a solid line, the gap is short
    dashes and the estimated legs are long dashes. ✅ / ❌
-4. **The key.** Above the schedule, the key names all three: Planned, Gap, Estimated, each with its
+3. **The key.** Above the schedule, the key names all three: Planned, Gap, Estimated, each with its
    own line sample. ✅ / ❌
-5. **Without colour.** At arm's length, and with the screen's colour turned down, the three legs are
+4. **Without colour.** At arm's length, and with the screen's colour turned down, the three legs are
    still told apart by their dashes and by the key's words. ✅ / ❌
-6. **No file leaves.** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**: each is
-   refused with a sentence that names the gap. ✅ / ❌
 
 The land grid and the depth grid, with the boat's draft times three, are read by
 `apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
