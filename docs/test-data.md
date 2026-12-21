@@ -47,7 +47,8 @@ a tester was reading. `check` runs in `./dev verify`: a missing file fails the g
 the folder that the manifest does not name fails them too.
 
 A course is the one kind that is not posted. The page parses a GPX in the browser and the file never
-leaves it, so `load` prints the full absolute path to choose in **Import a GPX course**.
+leaves it, so `load` prints the full absolute path to choose in **Import a GPX course**. A polar file
+set is named the same way: `load` prints its full absolute path to choose in **Import a polar**.
 
 ## What exists today
 
