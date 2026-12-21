@@ -151,6 +151,18 @@ class TheStartBlock(unittest.TestCase):
         self.assertNotIn("How a test section is written", text)
         self.assertNotIn("**One app state.**", text)
 
+    def test_the_start_block_leaves_the_how_to_to_its_page(self) -> None:
+        text = self.printed(PAGE, ["SCRUM-830"])
+        start = text.split("## SCRUM-830", 1)[0]
+        self.assertIn("manual-test-howto.md", start)
+        self.assertNotIn("**How a section reads.**", start)
+        self.assertNotIn("**Mark each step and report a finding.**", start)
+
+    def test_the_how_to_page_holds_the_reading_and_marking_rules(self) -> None:
+        howto = (ROOT / "docs" / "manual-test-howto.md").read_text(encoding="utf-8")
+        self.assertIn("## How a section reads", howto)
+        self.assertIn("## Mark each step and report a finding", howto)
+
 
 class TheCopiedSteps(unittest.TestCase):
     """SCRUM-1019: a step runs from the page alone, and a copy names a section that exists."""
