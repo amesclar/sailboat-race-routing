@@ -53,23 +53,31 @@ times (SCRUM-1070, SCRUM-1273).
 
 ## Every test plan starts here
 
-`./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy
-it whole, then paste the steps under it. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report.
-A fail here is a test setup problem: fix it, then start again.
+The round ticket holds this block once, and every test plan links to it. `./dev checks <section>` prints it ahead of the steps. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report. A fail here is a test setup problem: fix it, then start again.
 
-**How a section reads.** Every section opens with its **System setup** — the stack, its flags and
-the one set to load, with the command that loads it — and its **Initial app state** — the page
-actions that put the screen where step 1 needs it, with the course, boat, start and plan, or
-`none` and what the page shows — then numbers its steps, and ends each one with a marker. The
-**System setup** also names the version check (`./dev version`); a version mismatch is a stop test
-and goes to triage. Write
-`✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
-needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open
-a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
-sections above SCRUM-928 keep the wording of the round that added them.
+**How a section reads.** Every section opens with its **System setup** — the stack it starts, its flags and the one data set to load, with the command that loads it — and its **Initial app state** — the page actions that put the screen where step 1 needs it, with the course, boat, start and plan, or `none` and what the page shows. It then numbers its steps, and each step ends with a marker. A section whose screen changed says which ticket replaced it.
 
-**One app state.** Every step runs from the state those two blocks describe. A step that needs another
-state — a failure, date window, place, data set, store or browser state — either names the action that
+**A version mismatch is a stop test.** The **System setup** also names the version check (`./dev version`); a version mismatch is a stop test and goes to triage.
+
+**Mark each step and report a finding.** Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open a ticket for the follow-up a `⚠️` names.
+
+Run these commands to prepare the stack:
+
+```sh
+./dev down -v  # stop what this repository started and remove the store, so the next up is fresh
+./dev reset    # pull develop, restart the API and Vite, and name the build they serve
+./dev version  # the version in VERSION against the version the page serves; a mismatch stops the test
+```
+
+Then open <http://localhost:5173/> and wait for the chart to paint.
+
+When a command refuses or the page shows old code, see [Before you start: which port is which](#before-you-start-which-port-is-which) and [Am I testing this commit?](#am-i-testing-this-commit).
+
+## How a test section is written
+
+**One app state.** Every step runs from the state the above two blocks 
+describe. A step that needs another state — a failure, date window, place, data 
+set, store or browser state — either names the action that
 changes it (restart the stack, stop the API, set the date or place) or is its own section with its own
 two blocks. A failure the listed steps do not cause is its own section, never a conditional sentence in
 a healthy step (SCRUM-1193).
@@ -116,6 +124,8 @@ A refusal here is a setup problem, not a finding: reset stops on a tree with unc
 names the files, and it rebuilds the images, so the first run is slower than the rest. A port held by
 Docker is the common refusal: `./dev down` frees 5173 and 8000, and `docker compose ps` names what is
 left (SCRUM-971).
+
+**Older sections keep their wording.** The sections above SCRUM-928 keep the wording of the round that added them.
 
 **The stack plans with live weather** (SCRUM-932, SCRUM-974). `./dev up` asks Open-Meteo, which needs
 the network, so a round that plans a real date works with no flag. `./dev up --recorded` reads the
