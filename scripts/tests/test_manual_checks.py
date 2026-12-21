@@ -300,15 +300,19 @@ class TheRoundCommand(unittest.TestCase):
         keys = [item["key"] for item in manual_round.items(entry)]
         places = [out.index(key) for key in keys]
         self.assertEqual(places, sorted(places))
-        self.assertIn("Start: ", out)
-        self.assertIn("Data: ", out)
+        self.assertIn("System setup: ", out)
+        self.assertIn("Initial app state: ", out)
 
     def test_the_whole_pool_has_one_section_each(self) -> None:
         for entry in manual_round.rounds():
             self.assertEqual(manual_round.problems(entry, self.found), [])
 
     def test_a_key_with_no_heading_is_named(self) -> None:
-        page = self.temporary("## SCRUM-1 — a section\n\n**Start:** it.\n\n**Data:** `one`\n\n1. **A.**\n", ".md")
+        page = self.temporary(
+            "## SCRUM-1 — a section\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            "**Initial app state:** none — the run page.\n\n1. **A.**\n",
+            ".md",
+        )
         pool = self.temporary(
             '{"rounds": [{"key": "SCRUM-9", "title": "A round", "groups": '
             '[{"name": "Round 1", "items": [{"key": "SCRUM-9", "priority": "High"}]}]}]}',
@@ -348,8 +352,13 @@ class TheRoundCommand(unittest.TestCase):
         self.assertIn("scripts/round.py", dev)
 
 
-class TheStartAndData(unittest.TestCase):
-    """SCRUM-1090: every check names the screen to start on and the set to load."""
+class TheSetupAndState(unittest.TestCase):
+    """SCRUM-1090, SCRUM-1192: every check names the setup and the page state to start on."""
+
+    PAGE_ONE = (
+        "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+        "**Initial app state:** none — the run page.\n\n1. **A.**\n"
+    )
 
     def setUp(self) -> None:
         self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
@@ -359,44 +368,123 @@ class TheStartAndData(unittest.TestCase):
     def test_every_check_has_its_two_lines(self) -> None:
         self.assertEqual(manual_checks.untagged(self.found), [])
 
-    def test_every_data_line_names_one_set(self) -> None:
+    def test_the_page_states_the_one_app_state_rule(self) -> None:
+        self.assertIn("**One app state.**", PAGE.read_text(encoding="utf-8"))
+
+    def test_the_page_states_the_name_both_areas_rule(self) -> None:
+        self.assertIn("**Name both areas.**", PAGE.read_text(encoding="utf-8"))
+
+    def test_the_page_states_the_network_tab_rule(self) -> None:
+        self.assertIn("**Open the Network tab before step 1.**", PAGE.read_text(encoding="utf-8"))
+
+    def test_the_page_states_the_devtools_clicks_rule(self) -> None:
+        # SCRUM-1196: the reader does not have to know DevTools.
+        page = PAGE.read_text(encoding="utf-8")
+        self.assertIn("**Say which DevTools click.**", page)
+        rule = page.split("**Say which DevTools click.**", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("SCRUM-1196", rule)
+        self.assertIn("Fetch/XHR", rule)
+        self.assertIn("Payload", rule)
+
+    def test_saved_plan_steps_name_the_saved_plans_card_and_plan_name(self) -> None:
+        # SCRUM-1196: "Under the schedule" did not say where the name field is.
+        for query in ("SCRUM-993", "SCRUM-839", "SCRUM-999"):
+            body = "\n".join(manual_checks.select(self.found, [query])[0].body)
+            self.assertIn("**Saved plans** card", body, query)
+            self.assertIn("**Plan name**", body, query)
+            self.assertIn("**Payload**", body, query)
+            self.assertNotIn("Under the schedule, type", body, query)
+
+    def test_route_check_steps_do_not_say_the_panel_counts(self) -> None:
+        # SCRUM-1196: the panel shows a verdict and findings, not a count.
+        for query in ("SCRUM-993", "SCRUM-659", "SCRUM-1004"):
+            body = "\n".join(manual_checks.select(self.found, [query])[0].body)
+            self.assertNotIn("panel counts what came back", body, query)
+
+    def test_the_clean_course_check_names_the_verdict(self) -> None:
+        body = "\n".join(manual_checks.select(self.found, ["SCRUM-993"])[0].body)
+        self.assertIn("No blocking findings and no warnings.", body)
+
+    def test_every_check_that_reads_the_network_tab_opens_it_in_initial_state(self) -> None:
+        self.assertEqual(manual_checks.network_tabs(self.found), [])
+
+    def network_page(self, initial: str) -> list[manual_checks.Section]:
+        return manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            f"**Initial app state:** {initial}\n\n1. **Check.** The network tab shows one call.\n"
+        )
+
+    def test_a_check_that_reads_the_network_tab_needs_it_in_initial_state(self) -> None:
+        found = self.network_page("none — the run page.")
+        self.assertIn("Network tab is read", manual_checks.network_tabs(found)[0])
+
+    def test_a_check_that_opens_the_network_tab_in_initial_state_passes(self) -> None:
+        found = self.network_page("Open the run page on 5173. Open DevTools on its **Network** tab.")
+        self.assertEqual(manual_checks.network_tabs(found), [])
+
+    def test_the_hour_step_names_the_readout_and_the_time_bar(self) -> None:
+        # SCRUM-1194: the action is in the time bar and the start hour is checked in the readout.
+        for query in ("SCRUM-738", "SCRUM-1018"):
+            section = manual_checks.select(self.found, [query])[0]
+            body = "\n".join(section.body)
+            hour = body.split("2. **The hour.**", 1)[1].split("3.", 1)[0]
+            self.assertIn("readout panel", hour)
+            self.assertIn("time bar", hour)
+
+    def test_no_check_uses_the_old_start_or_data_lines(self) -> None:
+        for section in manual_checks.checks(self.found):
+            for line in section.body:
+                self.assertFalse(line.startswith("**Start:**"), section.title)
+                self.assertFalse(line.startswith("**Data:**"), section.title)
+
+    def test_every_setup_line_names_one_set(self) -> None:
         for title, label in manual_checks.labels(self.found):
             self.assertIn(label, self.sets, title)
 
-    def test_no_data_line_names_a_path(self) -> None:
+    def test_no_setup_line_names_a_path(self) -> None:
         self.assertEqual(manual_checks.paths(self.found), [])
 
-    def test_a_section_without_data_is_named(self) -> None:
-        found = manual_checks.sections("## SCRUM-1 — one\n\n**Start:** the page.\n\n1. **A.**\n")
-        self.assertIn("no Data line", manual_checks.untagged(found)[0])
-
-    def test_a_section_without_start_is_named(self) -> None:
-        found = manual_checks.sections("## SCRUM-1 — one\n\n**Data:** `a set`: `./dev data load a`.\n")
-        self.assertIn("no Start line", manual_checks.untagged(found)[0])
-
-    def test_a_data_line_with_a_path_is_named(self) -> None:
+    def test_a_section_without_setup_is_named(self) -> None:
         found = manual_checks.sections(
-            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: choose apps/web/x.gpx\n"
+            "## SCRUM-1 — one\n\n**Initial app state:** none — the run page.\n\n1. **A.**\n"
+        )
+        self.assertIn("no System setup line", manual_checks.untagged(found)[0])
+
+    def test_a_section_without_state_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n"
+        )
+        self.assertIn("no Initial app state line", manual_checks.untagged(found)[0])
+
+    def test_a_section_with_empty_state_text_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            "**Initial app state:**\n"
+        )
+        self.assertIn("no Initial app state text", manual_checks.untagged(found)[0])
+
+    def test_a_setup_line_with_a_path_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: choose apps/web/x.gpx\n\n"
+            "**Initial app state:** none.\n"
         )
         self.assertIn("apps/web/x.gpx", manual_checks.paths(found)[0])
 
     def test_the_dev_command_is_not_a_path(self) -> None:
-        found = manual_checks.sections(
-            "## SCRUM-1 — one\n\n**Start:** the page.\n\n**Data:** `a set`: `./dev data load a`.\n"
-        )
+        found = manual_checks.sections(self.PAGE_ONE)
         self.assertEqual(manual_checks.paths(found), [])
 
     def test_every_check_starts_with_the_version_check(self) -> None:
         for section in manual_checks.checks(self.found):
-            start: list[str] = []
+            setup: list[str] = []
             for line in section.body:
-                if start:
+                if setup:
                     if not line.strip():
                         break
-                    start.append(line)
-                elif line.startswith("**Start:**"):
-                    start.append(line)
-            text = " ".join(start)
+                    setup.append(line)
+                elif line.startswith("**System setup:**"):
+                    setup.append(line)
+            text = " ".join(setup)
             self.assertIn("./dev version", text, section.title)
             self.assertIn("stop test", text, section.title)
             self.assertIn("triage", text, section.title)
@@ -408,13 +496,13 @@ class TheStartAndData(unittest.TestCase):
         self.assertIn("stop test", text)
         self.assertIn("triage", text)
 
-    def test_the_round_prints_both_lines_for_every_key(self) -> None:
+    def test_the_round_prints_both_blocks_for_every_key(self) -> None:
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(manual_round.main(["SCRUM-1088"], PAGE), 0)
         printed = out.getvalue()
-        self.assertEqual(printed.count("   Start: "), 20)
-        self.assertEqual(printed.count("   Data: "), 20)
+        self.assertEqual(printed.count("   System setup: "), 20)
+        self.assertEqual(printed.count("   Initial app state: "), 20)
 
 
 if __name__ == "__main__":
