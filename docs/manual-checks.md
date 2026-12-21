@@ -208,7 +208,9 @@ corner is this page's conditions readout, so the group takes the same edge lower
 covering it.
 
 1. **Zoom in and out.** `+` and `−` step one level; the number between them also follows the mouse
-   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum.
+   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum:
+   the range is 0 (furthest out) to 22 (closest in), so `+` is disabled at 22 and `−` is disabled
+   at 0. A disabled button stays visible, looks faded, and does nothing when pressed.
 2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
    is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
    it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
@@ -231,7 +233,9 @@ and a plan made on it, so the chart holds marks, a line and glyphs.
 >>> SCRUM-735 — the chart's zoom and compass
 
 1. **Zoom in and out.** `+` and `−` step one level; the number between them also follows the mouse
-   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum.
+   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum:
+   the range is 0 (furthest out) to 22 (closest in), so `+` is disabled at 22 and `−` is disabled
+   at 0. A disabled button stays visible, looks faded, and does nothing when pressed.
 2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
    is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
    it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
