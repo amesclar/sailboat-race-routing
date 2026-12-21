@@ -435,7 +435,9 @@ once a course is drawn, the chart's centre while none is — each with its sourc
 the API's own sentence when the waves are missing. The wind row carries a barb and the current row
 a chevron, so both read at a glance as well as in words; the direction itself follows the settings'
 **Bearings** choice — whole degrees, the nearest of sixteen compass points, or the glyph with its
-spoken direction beside it for a screen reader (`bearings.ts`, SCRUM-874). `chartConditions.ts` owns the step's hour (the
+spoken direction beside it for a screen reader (`bearings.ts`, SCRUM-874). The schedule on screen
+and on paper reads wind and current with the same rule and names the chosen format in its column
+headings (SCRUM-1272). `chartConditions.ts` owns the step's hour (the
 clock rounded down, plus the step) and picks the report's nearest sample; the body is
 `/v1/conditions`, the same endpoint the planning modal fetches, and nothing here feeds the plan.
 A refusal is printed where the values would be, with **Try again**.
@@ -468,8 +470,9 @@ than on the server. It closes from inside itself too: **Done** at its foot and *
 beside Escape and a click on the backdrop (SCRUM-679). Its settings are the units group (`settings.ts`, SCRUM-708): lengths, speeds,
 distances and depths are read in one system, so a crew that reads a hull in feet reads the numbers
 beside it in the units that go with it. The **Bearings** group beside it (SCRUM-874) sets how a wind
-or current direction reads — whole degrees, the nearest of sixteen compass points, or a barb — and a
-stored record from before that choice opens in degrees. The nautical preset — metres, knots, nautical miles — is
+or current direction reads — whole degrees, the nearest of sixteen compass points, or a barb — in the
+chart readout and in the schedule on screen and on paper (SCRUM-1272), and a stored record from
+before that choice opens in degrees. The nautical preset — metres, knots, nautical miles — is
 the default and is today's rendering exactly; metric reads metres, km/h and kilometres; imperial
 reads hulls and depths in feet and keeps knots and nautical miles, because a boat's lengths go with
 those rather than with the speed on a road sign. Every number the page prints is formatted by

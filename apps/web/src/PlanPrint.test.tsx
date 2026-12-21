@@ -3,6 +3,7 @@ import { type ComponentProps, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Plan, PolarSet } from "./api";
+import type { Bearings } from "./bearings";
 import { clock, elapsed } from "./format";
 import type { ChartPicture, PrintChoice } from "./printing";
 import { markSymbol } from "./markSymbol";
@@ -124,6 +125,7 @@ function show({
   course = COURSE,
   readings = READINGS,
   plan = PLAN,
+  bearings = "degrees",
   onPictureReady,
 }: {
   picture?: ChartPicture | null;
@@ -131,6 +133,7 @@ function show({
   course?: Waypoint[];
   readings?: typeof READINGS;
   plan?: Plan;
+  bearings?: Bearings;
   onPictureReady?: () => void;
 } = {}) {
   return render(
@@ -145,6 +148,7 @@ function show({
       chart={chart}
       overlays={["seamarks"]}
       units={DEFAULT_SETTINGS.units}
+      bearings={bearings}
       conditionsNote={null}
       onPictureReady={onPictureReady}
     />,
@@ -184,6 +188,24 @@ describe("PlanPrint", () => {
     expect(screen.getByTestId("print-notice")).toHaveTextContent(
       /Planned routes are suggestions, not navigation instructions/,
     );
+  });
+
+  it("prints the schedule's wind and current as compass points when the setting asks (SCRUM-1272)", () => {
+    show({ bearings: "cardinal" });
+
+    const sheet = screen.getByTestId("print-plan-view");
+    expect(sheet).toHaveTextContent("Wind (cardinal)");
+    expect(sheet).toHaveTextContent("SSW");
+    expect(sheet).not.toHaveTextContent("205°");
+  });
+
+  it("prints the schedule's directions as barbs when the setting asks (SCRUM-1272)", () => {
+    show({ bearings: "barbs" });
+
+    const first = within(screen.getByTestId("leg-1"));
+    expect(first.getByTestId("schedule-wind-barb")).toBeInTheDocument();
+    expect(first.getByTestId("schedule-current-chevron")).toBeInTheDocument();
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°, SSW");
   });
 
   it("tells the page when the picture is ready to print, not before (SCRUM-877)", () => {

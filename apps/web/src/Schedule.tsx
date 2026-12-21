@@ -3,6 +3,8 @@
 // because a reader who sees "leg 2 is past the polar's edge" at the bottom has already read leg 2.
 
 import type { Plan } from "./api";
+import { type Bearings, bearingText, spokenBearing } from "./bearings";
+import { CurrentChevron, WindBarb } from "./bearingGlyphs";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
 import {
   type Units,
@@ -32,6 +34,7 @@ export function Schedule({
   onPrint,
   printsMap = true,
   atSeconds = null,
+  bearings = "degrees",
 }: {
   plan: Plan;
   /** The units the schedule's speeds and distances are read in (SCRUM-708). */
@@ -56,6 +59,8 @@ export function Schedule({
    * a scrub changes the schedule rather than only the bar's own readout.
    */
   atSeconds?: number | null;
+  /** How a wind and a current direction read (SCRUM-874, SCRUM-1272): degrees, a compass point, or a barb. */
+  bearings?: Bearings;
 }) {
   const course = courseWarnings(plan);
   // A gap is a hole the crew must move a mark to close, and the legs after it are a guess
@@ -80,6 +85,15 @@ export function Schedule({
   // Past the last arrival the boat is at the finish, which is the last leg's minute.
   const current = within === -1 && atSeconds !== null ? plan.legs.length - 1 : within;
   const currentLeg = current === -1 ? null : plan.legs[current];
+  // The heading names the format the columns read in, so a card or a sheet is never ambiguous.
+  const windHeading =
+    bearings === "degrees" ? "Wind °" : bearings === "cardinal" ? "Wind (cardinal)" : "Wind (barb)";
+  const currentHeading =
+    bearings === "degrees"
+      ? "Current"
+      : bearings === "cardinal"
+        ? "Current (cardinal)"
+        : "Current (barb)";
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
@@ -131,10 +145,10 @@ export function Schedule({
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{distanceLabel(units.distance)}</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Wind °</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{windHeading}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWS {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWA °</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Current</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{currentHeading}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Boat {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Ground {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Arrive</th>
@@ -176,11 +190,27 @@ export function Schedule({
                 </th>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.sail}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{distanceValue(leg.distance_nm, units.distance).toFixed(2)}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{Math.round(leg.wind_from_deg)}°</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top" data-testid={`leg-${leg.index}-wind`}>
+                  {bearings === "barbs" ? (
+                    <span className="inline-flex items-center gap-[0.25rem]">
+                      <WindBarb fromDeg={leg.wind_from_deg} knots={leg.tws_knots} testId="schedule-wind-barb" />
+                      <span className="sr-only">{spokenBearing(leg.wind_from_deg, bearings)}</span>
+                    </span>
+                  ) : (
+                    bearingText(leg.wind_from_deg, bearings)
+                  )}
+                </td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.tws_knots, units.speed).toFixed(1)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.twa_deg.toFixed(1)}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
-                  {String(Math.round(leg.current_set_deg)).padStart(3, "0")}°{" "}
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top" data-testid={`leg-${leg.index}-current`}>
+                  {bearings === "barbs" ? (
+                    <span className="inline-flex items-center gap-[0.25rem]">
+                      <CurrentChevron setDeg={leg.current_set_deg} testId="schedule-current-chevron" />
+                      <span className="sr-only">{spokenBearing(leg.current_set_deg, bearings)}</span>
+                    </span>
+                  ) : (
+                    bearingText(leg.current_set_deg, bearings)
+                  )}{" "}
                   <span className="block text-xs text-muted">{formatSpeed(leg.current_drift_knots, units.speed, 2)}</span>
                 </td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.boat_speed_knots, units.speed).toFixed(2)}</td>

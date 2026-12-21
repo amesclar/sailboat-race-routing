@@ -43,7 +43,8 @@ import type { Units } from "./units";
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
-  // How a direction reads in the readout (SCRUM-874). A bare render reads whole degrees.
+  // How a direction reads in the readout and the schedule (SCRUM-874, SCRUM-1272). A bare render
+  // reads whole degrees.
   bearings = DEFAULT_SETTINGS.bearings,
   // The shell greets the crew with the chart and passes both flags; a bare render shows neither
   // surface, and a test that drives a flow asks for the one it needs.
@@ -66,7 +67,7 @@ export function RunPage({
   children,
 }: {
   units?: Units;
-  /** How a direction reads in the chart's readout: degrees, a compass point, or a barb. */
+  /** How a direction reads in the readout and the schedule: degrees, a compass point, or a barb. */
   bearings?: Bearings;
   /** Whether the planning modal is open. The shell owns it: the top bar opens it. */
   planningOpen?: boolean;
@@ -378,6 +379,7 @@ export function RunPage({
         onClose={onCloseDrawer}
         plan={plan}
         units={units}
+        bearings={bearings}
         conditionsNote={conditions.fetched?.note ?? null}
         // The minute the time bar names, so the schedule follows it (SCRUM-1024).
         atSeconds={cursor}
@@ -405,6 +407,7 @@ export function RunPage({
           chart={chart}
           overlays={overlays}
           units={units}
+          bearings={bearings}
           choice={print.choice}
           onChoice={print.setChoice}
           conditionsNote={conditions.fetched?.note ?? null}
