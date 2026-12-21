@@ -1,0 +1,7 @@
+{
+  "comment": "The manual-round freeze record (SCRUM-1058). The open round, its VERSION and the commit the code was frozen at; a docs or non-coding merge after it moves the hash but not the code. round is null when no round is open. ./dev reset prints checkout: and served: for the round to record.",
+  "round": "SCRUM-1247",
+  "version": "0.2.5",
+  "commit": "2aa8418",
+  "opened": "2026-12-21"
+}
