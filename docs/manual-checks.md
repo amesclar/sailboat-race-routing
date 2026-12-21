@@ -2092,6 +2092,13 @@ on its **Network** tab.
    start, press **Plan the route**, then **Done**; read the plan, the schedule and the exports in all
    three bearings modes: the numbers stay the same, and only the words and the drawing change.
    ✅ / ❌
+7. **The schedule and its print follow the choice.** With the plan in the drawer, change Settings →
+   **Bearings**: in degrees the schedule's **Wind °** and **Current** columns read padded degrees;
+   in Cardinal the headings read **Wind (cardinal)** and **Current (cardinal)** and the rows read
+   compass points with no degrees; in Barbs the headings read **Wind (barb)** and **Current (barb)**
+   and the direction is the wind barb and the current chevron, with the speeds beside them. Press
+   **Print the plan (map and tables)**: the sheet's schedule carries the same words or glyphs.
+   ✅ / ❌
 
 ## SCRUM-937 — one Plan the route control
 

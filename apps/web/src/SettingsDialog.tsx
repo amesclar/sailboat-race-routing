@@ -93,8 +93,9 @@ export function SettingsDialog({
         <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
           <legend className="px-[0.35rem] py-0 text-[0.85rem] text-muted">Bearings</legend>
           <p className="m-0 max-w-[60ch] text-sm text-muted">
-            Wind and current directions read as whole degrees, as the nearest compass point, or as
-            a wind barb. The plan and its schedule carry the same values whichever you choose.
+            Wind and current directions on the chart readout and in the schedule, on screen and on
+            paper, read as whole degrees, as the nearest compass point, or as a wind barb. The
+            plan's values stay the same whichever you choose.
           </p>
           {BEARING_CHOICES.map((choice) => (
             <label key={choice.id} className="flex items-center gap-[0.45rem] text-sm">

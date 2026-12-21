@@ -112,6 +112,19 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
   });
 
+  it("reads the schedule's directions in the chosen bearings (SCRUM-1272)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen bearings="cardinal" />);
+
+    const schedule = await drawAndPlan();
+
+    expect(
+      within(schedule).getByRole("columnheader", { name: "Wind (cardinal)" }),
+    ).toBeInTheDocument();
+    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("SSW");
+    expect(within(schedule).getByTestId("leg-1")).not.toHaveTextContent("205°");
+  });
+
   it("offers the sail-change toggle only while the plan names a change", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);

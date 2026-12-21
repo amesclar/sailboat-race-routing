@@ -10,6 +10,7 @@
 import { useEffect } from "react";
 
 import type { Plan, PolarSet } from "./api";
+import type { Bearings } from "./bearings";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -108,6 +109,7 @@ export function PlanPrint({
   chart,
   overlays,
   units,
+  bearings = "degrees",
   choice,
   onChoice,
   conditionsNote = null,
@@ -126,6 +128,8 @@ export function PlanPrint({
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
   units: Units;
+  /** How a wind and a current direction read in the schedule (SCRUM-874, SCRUM-1272). */
+  bearings?: Bearings;
   /** What the picture prints when a mark is off the sheet (SCRUM-1098), kept by the print hook so
    * the choice survives a second print. */
   choice: PrintChoice;
@@ -356,6 +360,7 @@ export function PlanPrint({
         <Schedule
           plan={plan}
           units={units}
+          bearings={bearings}
           conditionsNote={conditionsNote}
           onExport={() => undefined}
         />

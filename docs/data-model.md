@@ -91,7 +91,8 @@ The screens:
 - **Feedback** sends a report (text, screenshot, build and window lines) to the feedback tool. It
   reads no race or boat data.
 - **Settings** keeps the crew's display preferences (units, bearings) in the browser, not in the
-  database.
+  database. The bearings choice changes how a direction reads on the chart readout and in the
+  schedule, on screen and on paper; it changes no stored or computed value (SCRUM-1272).
 
 The routing API also stores a Run, a routed plan pinned to one leg. No screen lists runs today.
 

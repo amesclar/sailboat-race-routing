@@ -19,6 +19,10 @@ the picture on paper. Nothing new is served, and the print is a file the crew sa
 | The marks table | `markRows(course)`: frame, name, five-decimal position, constraint, comment |
 | The plan's numbers | The `Schedule` component itself, so the paper and the screen cannot disagree |
 
+The schedule's wind and current directions print in the **Bearings** format chosen in Settings —
+degrees, compass points, or the same barb and chevron glyphs the chart readout draws (SCRUM-1272).
+The API's PDF download is unchanged.
+
 The line is a layer in the canvas, so the sheet carries the line the screen draws — the route the plan
 solved when it has one (SCRUM-921), and the chords between the marks when it does not.
 

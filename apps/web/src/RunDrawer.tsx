@@ -3,6 +3,7 @@
 // (SCRUM-873).
 
 import type { Plan, PlanRequest, SavedPlan } from "./api";
+import type { Bearings } from "./bearings";
 import { PlanStateKey } from "./PlanStateKey";
 import type { ExportFormat } from "./Schedule";
 import { Schedule } from "./Schedule";
@@ -14,6 +15,7 @@ export function RunDrawer({
   onClose,
   plan,
   units,
+  bearings = "degrees",
   conditionsNote,
   busy,
   onExport,
@@ -31,6 +33,8 @@ export function RunDrawer({
   onClose: () => void;
   plan: Plan | null;
   units: Units;
+  /** How a wind and a current direction read in the schedule (SCRUM-874, SCRUM-1272). */
+  bearings?: Bearings;
   /** The sentence the plan's weather was fetched with, when the page fetched it. */
   conditionsNote: string | null;
   /** A call is in flight: the exports are disabled while it is. */
@@ -78,6 +82,7 @@ export function RunDrawer({
           <Schedule
             plan={plan}
             units={units}
+            bearings={bearings}
             conditionsNote={conditionsNote}
             atSeconds={atSeconds}
             exporting={busy}

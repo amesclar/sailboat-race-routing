@@ -210,6 +210,53 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-2")).toHaveTextContent("020° 0.82 kn");
   });
 
+  it("reads wind and current in the chosen bearings and names the format (SCRUM-1272)", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        bearings="degrees"
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Wind °" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Current" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-wind")).toHaveTextContent("205°");
+    expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-current")).toHaveTextContent("014°");
+
+    rerender(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        bearings="cardinal"
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Wind (cardinal)" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Current (cardinal)" })).toBeInTheDocument();
+    // 205° rounds to SSW and 014° to NNE, as the readout names them (bearings.ts).
+    expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-wind")).toHaveTextContent("SSW");
+    expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-current")).toHaveTextContent("NNE");
+    expect(screen.getByTestId("leg-1")).not.toHaveTextContent("205°");
+
+    rerender(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        bearings="barbs"
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Wind (barb)" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Current (barb)" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("leg-1")).getByTestId("schedule-wind-barb")).toBeInTheDocument();
+    expect(within(screen.getByTestId("leg-1")).getByTestId("schedule-current-chevron")).toBeInTheDocument();
+    // The drawing carries the direction; a screen reader reads the degrees and the point, and the
+    // speeds stay beside both.
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°, SSW");
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("0.58 kn");
+  });
+
   it("has no illustrative box and says the weather was hand-entered (SCRUM-1043)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
