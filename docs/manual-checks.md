@@ -105,6 +105,12 @@ outside the app — a renamed copy, a screenshot, a plain text file — the sect
 tester does the outside-app work first, then the in-app **Initial app state**. Do not put preparation
 between **Initial app state** and step 1 (SCRUM-1293).
 
+**File picker actions stay together.** When a step opens a file picker, the Action says to open it,
+note what the picker shows — for example files greyed out — choose the file or files, and confirm;
+the Expected then reports what the picker showed and what the page shows after the choice. A result
+that is visible only while the picker is open is noted in the Action, before the file is chosen
+(SCRUM-1294).
+
 **Open the Network tab before step 1.** A check that reads the browser's Network tab opens it in
 Initial app state: `Open DevTools on its **Network** tab.` Steps then refer to the open Network tab
 and do not tell the reader to open it again (SCRUM-1195).
@@ -3895,7 +3901,8 @@ Prepare four small files: a PNG or JPG screenshot; a plain `.txt` file; a `.md` 
    **Expected:** the hint names the accepted types (images, PDF and plain text) and the caps: up to
    3 files, 4 MB each, 12 MB total. The line under it says a screenshot can also be pasted.
 2. **Allowed files attach.**
-   **Action:** In **Screenshots or logs**, choose the PNG and the TXT together.
+   **Action:** Press **Screenshots or logs** to open the file picker; note that `.md` and `.gpx`
+   files are greyed out; then choose the PNG and the TXT together.
    **Expected:** the list under the field shows both file names with their sizes and a **Remove**
    button each; in the picker, `.md` and `.gpx` files are greyed out.
 3. **Other file types are refused.**
