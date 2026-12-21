@@ -2956,8 +2956,6 @@ top bar so the schedule drawer is open over the chart.
    the one under the ticks. ✅ / ❌
 2. **Nothing puts a plan on the chart.** **Plan the route** is absent, and reopening a saved plan
    puts no track over the water: the card keeps its sentence. ✅ / ❌
-3. **A table clears it.** Load a table for that type: the sentence goes from the drawer and the
-   bar, and **Plan the route** appears. ✅ / ❌
 
 The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
 `apps/web/src/RunPage.test.tsx`; the eyes settle where the sentence sits in the card.
