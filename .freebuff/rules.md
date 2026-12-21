@@ -292,9 +292,8 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **A manual test ticket is the iteration's plan.** The agent opens it at the cut: labelled
   `manual-test`, parented to the epic, `System` set to the repository, `Fix version` to the
   iteration, unpointed, and linked `Relates` to the previous. At creation the description holds
-  only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent
-  adds the steps — environment setup and execution from `docs/manual-checks.md` — just before each
-  test runs. The copy is a snapshot; the document stays live. The tester records pass, fail
+  only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent posts the start block from `docs/manual-checks.md` at setup and adds each section just
+  before its test runs. The copy is a snapshot; the document stays live. The tester records pass, fail
   or question per step and closes it; the agent never closes it and says so if the previous one is
   open.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put

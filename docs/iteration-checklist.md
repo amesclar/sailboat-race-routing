@@ -49,8 +49,13 @@ file wins.
    the round, the agent adds the new iteration's fix version; earlier values stay. No other
    candidate gets a fix version on Sunday.
 10. **Create the next manual test ticket.** At creation the ticket holds only the iteration goal and
-    the list of manual test tickets. The agent adds the test steps, including the environment
-    setup steps and the test execution steps, just before each test is run.
+    the list of manual test tickets. The agent does the ticket setup steps below.
+    - **Agent: post the environment setup comment.** Post the round start block once with
+      `./dev add-startup SCRUM-<round>` and record the comment id it prints. The round carries this one
+      setup comment for every section.
+    - **Agent: give the owner the load command.** Send
+      `./dev steps SCRUM-<round> <start-block-comment-id> SCRUM-<key>` for each section in the round.
+    - **Agent: add the test execution steps** just before each test is run.
 11. **Close the current manual test ticket.** The owner closes it after testing. The agent never
     closes it.
 12. **Record the retrospective.** The agent creates `docs/retro/YYYY-MM-DD.md`, commits on a branch
