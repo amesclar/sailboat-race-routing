@@ -146,6 +146,11 @@ class TheStartBlock(unittest.TestCase):
         self.assertNotIn("git switch develop && git pull --ff-only", text)
         self.assertIn("http://localhost:5173", text)
 
+    def test_the_real_page_keeps_the_writing_rules_out_of_a_plan(self) -> None:
+        text = self.printed(PAGE, ["SCRUM-830"])
+        self.assertNotIn("How a test section is written", text)
+        self.assertNotIn("**One app state.**", text)
+
 
 class TheCopiedSteps(unittest.TestCase):
     """SCRUM-1019: a step runs from the page alone, and a copy names a section that exists."""
@@ -367,6 +372,10 @@ class TheSetupAndState(unittest.TestCase):
 
     def test_every_check_has_its_two_lines(self) -> None:
         self.assertEqual(manual_checks.untagged(self.found), [])
+
+    def test_the_writing_rules_are_not_a_check(self) -> None:
+        titles = [section.title for section in manual_checks.checks(self.found)]
+        self.assertNotIn("How a test section is written", titles)
 
     def test_the_page_states_the_one_app_state_rule(self) -> None:
         self.assertIn("**One app state.**", PAGE.read_text(encoding="utf-8"))

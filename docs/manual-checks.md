@@ -53,23 +53,31 @@ times (SCRUM-1070, SCRUM-1273).
 
 ## Every test plan starts here
 
-`./dev checks <section>` prints this block ahead of the steps, so a test ticket can open with it: copy
-it whole, then paste the steps under it. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report.
-A fail here is a test setup problem: fix it, then start again.
+The round ticket holds this block once, and every test plan links to it. `./dev checks <section>` prints it ahead of the steps. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report. A fail here is a test setup problem: fix it, then start again.
 
-**How a section reads.** Every section opens with its **System setup** — the stack, its flags and
-the one set to load, with the command that loads it — and its **Initial app state** — the page
-actions that put the screen where step 1 needs it, with the course, boat, start and plan, or
-`none` and what the page shows — then numbers its steps, and ends each one with a marker. The
-**System setup** also names the version check (`./dev version`); a version mismatch is a stop test
-and goes to triage. Write
-`✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something
-needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open
-a ticket for the follow-up a `⚠️` names. A section whose screen changed says which ticket replaced it. The
-sections above SCRUM-928 keep the wording of the round that added them.
+**How a section reads.** Every section opens with its **System setup** — the stack it starts, its flags and the one data set to load, with the command that loads it — and its **Initial app state** — the page actions that put the screen where step 1 needs it, with the course, boat, start and plan, or `none` and what the page shows. It then numbers its steps, and each step ends with a marker. A section whose screen changed says which ticket replaced it.
 
-**One app state.** Every step runs from the state those two blocks describe. A step that needs another
-state — a failure, date window, place, data set, store or browser state — either names the action that
+**A version mismatch is a stop test.** The **System setup** also names the version check (`./dev version`); a version mismatch is a stop test and goes to triage.
+
+**Mark each step and report a finding.** Write `✅` when the step holds, `❌` when it does not, and `⚠️` when it holds but something needs a follow-up. Report a `❌` or a `⚠️` with the section, the step number and a screenshot, and open a ticket for the follow-up a `⚠️` names.
+
+Run these commands to prepare the stack:
+
+```sh
+./dev down -v  # stop what this repository started and remove the store, so the next up is fresh
+./dev reset    # pull develop, restart the API and Vite, and name the build they serve
+./dev version  # the version in VERSION against the version the page serves; a mismatch stops the test
+```
+
+Then open <http://localhost:5173/> and wait for the chart to paint.
+
+When a command refuses or the page shows old code, see [Before you start: which port is which](#before-you-start-which-port-is-which) and [Am I testing this commit?](#am-i-testing-this-commit).
+
+## How a test section is written
+
+**One app state.** Every step runs from the state the above two blocks
+describe. A step that needs another state — a failure, date window, place, data
+set, store or browser state — either names the action that
 changes it (restart the stack, stop the API, set the date or place) or is its own section with its own
 two blocks. A failure the listed steps do not cause is its own section, never a conditional sentence in
 a healthy step (SCRUM-1193).
@@ -104,46 +112,7 @@ For example:
    **Predict speed** sit at the top of the open graph, above the curve.
 ```
 
-```sh
-./dev down    # stop what this repository started; a busy 5173 or 8000 is why the next line refuses
-./dev reset   # pulls develop, restarts the API and Vite, and names the build they serve
-./dev version # the version in VERSION against the version the page serves; a mismatch stops the test
-```
-
-Then open <http://localhost:5173/> and wait for the chart to paint.
-
-A refusal here is a setup problem, not a finding: reset stops on a tree with uncommitted changes and
-names the files, and it rebuilds the images, so the first run is slower than the rest. A port held by
-Docker is the common refusal: `./dev down` frees 5173 and 8000, and `docker compose ps` names what is
-left (SCRUM-971).
-
-**The stack plans with live weather** (SCRUM-932, SCRUM-974). `./dev up` asks Open-Meteo, which needs
-the network, so a round that plans a real date works with no flag. `./dev up --recorded` reads the
-committed weekend instead, which stops on 8 November 2026: a plan whose start is later is then
-refused, and the sentence names the days the recording holds. Use `--recorded` for a round that must
-be reproducible with no network.
-
-**What to look for before you trust what the page shows**
-
-- **5173, not 8080.** 5173 is Vite over the checkout, so a pull reaches it. 8080 is nginx over a
-  bundle baked into the image: it stays old until `./dev stack` rebuilds it. A step about what nginx
-  adds, the security headers for one, needs 8080 and says so (SCRUM-998, SCRUM-1071).
-- **The same two lines.** Reset prints `checkout:` and `served:` side by side: the commit the checkout
-  holds and the commit the running API answers with. They must agree, and the footer shows that hash.
-  The one case it cannot see is a host `./dev web` still holding 5173; reset names the port holder.
-- **The version, not only the commit.** `./dev version` prints the version in `VERSION`, the one the
-  API answers on 8000, the one the page's footer reads on 5173, and the checkout's short hash. The
-  served stamp must be the file's version plus that hash. A different number is a stack that started
-  before a pull: `./dev reset` restarts it. A version mismatch is a stop test and goes to triage; the round records no result until it agrees (SCRUM-982).
-- **A build stamp that is no proof.** The footer comes from `/health`, which reads the mounted checkout
-  live. It names the repository, not the modules the browser runs. The `checkout:` and `served:` lines
-  compare that answer with `HEAD`, which is why they, not the stamp alone, are the proof.
-- **The module Vite serves.** `curl -fsS http://localhost:5173/src/CourseMap.tsx | grep -c MapControls`
-  must not print `0`.
-
-The long version of these traps is
-[Before you start: which port is which](#before-you-start-which-port-is-which), and the checklist is
-[Am I testing this commit?](#am-i-testing-this-commit).
+**Older sections keep their wording.** The sections above SCRUM-928 keep the wording of the round that added them.
 
 ## Before you start: which port is which
 

@@ -86,6 +86,7 @@ INITIAL_STATE = "**Initial app state:**"
 # Setup and prose, not a check: these carry no System setup and no Initial app state (SCRUM-1090, SCRUM-1192).
 NOT_A_CHECK = (
     "Every test plan starts here",
+    "How a test section is written",
     "Before you start: which port is which",
     "Am I testing this commit?",
     "Why some of this is not automated",
