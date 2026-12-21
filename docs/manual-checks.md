@@ -3751,15 +3751,25 @@ the page. A fresh seeded store with its three boats.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup** with the chart visible behind it. Press **Save the race** in the **Race** card, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked).
 
-1. **The class.** Type `ol` in the boat field: the list keeps the Olson 25 and drops the other
-   boats. Enter picks the first match. ✅ / ❌
-2. **A narrow window.** With `ol` still in the field, drag the window to the narrowest width the
-   planner accepts: the boat field, **Import a table** and **Plan the route** are all on screen and
-   usable, and none is clipped. ✅ / ❌
-3. **Both still work.** Pick the boat from the shortened list, set a start, and press **Plan the
-   route**: the plan is made from the boat the filter showed. ✅ / ❌
+1. **The class.**
+   **Action:** Type `ol` in the boat field.
+   **Expected:** the list keeps `Olson 25 - Generic` and drops the other boats.
+   **Action:** Press **Enter**.
+   **Expected:** `Olson 25 - Generic` is picked in the boat field, and **Polar sets** shows
+   `Olson 25 class table` chosen.
+2. **A narrow window.**
+   **Action:** With `ol` still in the field, drag the window to the narrowest width the planner
+   accepts.
+   **Expected:** the boat field, **Import a table** and **Plan the route** are all on screen and
+   usable, and none is clipped.
+3. **Both still work.**
+   **Action:** With `Olson 25 - Generic` chosen in the shortened boat list, set a start in
+   **Start**, and press **Plan the route**.
+   **Expected:** the Schedule opens with the plan. Reopen **Plan Setup**: the boat field shows
+   `Olson 25 - Generic` and **Polar sets** shows `Olson 25 class table` chosen.
 
-Covered by `apps/web/src/BoatCard.test.tsx`.
+The class filter and Enter pick are covered by `apps/web/src/BoatCard.test.tsx`; the narrow-window
+layout is an eye check.
 
 ## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
 
