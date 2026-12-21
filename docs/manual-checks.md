@@ -693,8 +693,8 @@ printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat
 4. **The print agrees.** Print the plan and find `Source of the conditions:`: it carries the same
    sentence as the plan's conditions line, beside the source, the mode and the resolution. No line on
    the sheet calls the retrieval time a data date.
-5. **The conditions box agrees.** In **Tide and waves**, the line under the title names the same
-   model and then either `Data date …` or `The model gives no data date.`
+5. **The conditions box agrees.** In **Tide and waves**, the source line names the same model and
+   then either `Data date …` or `The model gives no data date.`
 
 The eyes settle the place of the sentence in the conditions line; the words are covered by
 `apps/api/tests/test_api.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/conditions.test.ts` and
@@ -2958,7 +2958,7 @@ top bar so the schedule drawer is open over the chart.
    puts no track over the water: the card keeps its sentence. ✅ / ❌
 
 The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
-`apps/web/src/RunPage.test.tsx`; the eyes settle where the sentence sits in the card.
+`apps/web/src/RunPage.test.tsx`.
 
 ## SCRUM-1040 — every polar says where its numbers come from
 
@@ -3472,8 +3472,8 @@ The count, the three choices and the parts are read in `apps/web/src/printing.te
 1. **The class.** Type `ol` in the boat field: the list keeps the Olson 25 and drops the other
    boats. Enter picks the first match. ✅ / ❌
 2. **A narrow window.** With `ol` still in the field, drag the window to the narrowest width the
-   planner accepts: the field, **Import a table**, **Find at ORC** and **Plan the route** are all on
-   screen and usable. ✅ / ❌
+   planner accepts: the boat field, **Import a table** and **Plan the route** are all on screen and
+   usable, and none is clipped. ✅ / ❌
 3. **Both still work.** Pick the boat from the shortened list, set a start, and press **Plan the
    route**: the plan is made from the boat the filter showed. ✅ / ❌
 
@@ -3555,7 +3555,8 @@ command names the file to choose in **Import polar**. The version check passes (
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic`
 in **Boat and polar**. Press **Add polar** to open the form under **Polar sets**.
 
-1. **The fields are grouped and the hints are short.** Open the import form: **Import a polar** has the File row, then Name and Source on one row, then Confidence, Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this whole table`, and `Starts at 0`. There is no long paragraph under the fields. ✅ / ❌ / ⚠️
+1. **The fields are grouped and the hints are short.** Open the import form on a desktop window:
+   **Import a polar** has the File row, then Name and Source on one row, then Confidence, Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this whole table`, and `Starts at 0`. There is no long paragraph under the fields. ✅ / ❌ / ⚠️
 2. **The CSV preview is a table.** Choose `polar-sample.csv`: the preview shows four rows of cells, not comma-separated lines, with no row-number column. The legend reads Wind-speed row and Angle column. Row 0 is highlighted as the wind-speed row and column 0 as the angle column. ✅ / ❌ / ⚠️
 3. **The highlight follows the mapping.** Type `1` in **Wind-speed row** and `2` in **Angle column**: the highlight moves to row 1 and column 2. Type `9` in **Wind-speed row**: the hint under it reads `Out of range (0–3)` in the alert colour. Put `0` back in both fields. ✅ / ❌ / ⚠️
 4. **The error text and the success path stay as they were.** Press **Import polar** with Source empty: the set row and the line above the chart read `source: source not given · loaded <today>`, the import form closes, and the new table is chosen. ✅ / ❌ / ⚠️
@@ -3605,7 +3606,8 @@ Prepare four small files: a PNG or JPG screenshot; a plain `.txt` file; a `.md` 
 
 1. **The hint names the accepted types and caps.**
    **Action:** Look under **Screenshots or logs** in the open dialog.
-   **Expected:** the line reads `Images (PNG, JPG, JPEG, GIF, WEBP), PDF or plain text (.txt, .log, .csv, .json). Up to 3 files, 4 MB each, 12 MB total.` and the next line reads `You can also paste a screenshot.`
+   **Expected:** the hint names the accepted types (images, PDF and plain text) and the caps: up to
+   3 files, 4 MB each, 12 MB total. The line under it says a screenshot can also be pasted.
 2. **Allowed files attach.**
    **Action:** In **Screenshots or logs**, choose the PNG and the TXT together.
    **Expected:** the list under the field shows both file names with their sizes and a **Remove**
