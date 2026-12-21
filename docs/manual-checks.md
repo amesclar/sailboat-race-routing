@@ -3856,11 +3856,30 @@ triage. Then run `./dev data load polar-sample`; the command names the file to c
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic`
 in **Boat and polar**. Press **Add polar** to open the form under **Polar sets**.
 
-1. **The fields are grouped and the hints are short.** Open the import form on a desktop window:
-   **Import a polar** has the File row, then Name and Source on one row, then Confidence, Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this whole table`, and `Starts at 0`. There is no long paragraph under the fields. ✅ / ❌ / ⚠️
-2. **The CSV preview is a table.** Choose `polar-sample.csv`: the preview shows four rows of cells, not comma-separated lines, with no row-number column. The legend reads Wind-speed row and Angle column. Row 0 is highlighted as the wind-speed row and column 0 as the angle column. ✅ / ❌ / ⚠️
-3. **The highlight follows the mapping.** Type `1` in **Wind-speed row** and `2` in **Angle column**: the highlight moves to row 1 and column 2. Type `9` in **Wind-speed row**: the hint under it reads `Out of range (0–3)` in the alert colour. Put `0` back in both fields. ✅ / ❌ / ⚠️
-4. **The error text and the success path stay as they were.** Press **Import polar** with Source empty: the set row and the line above the chart read `source: source not given · loaded <today>`, the import form closes, and the new table is chosen. ✅ / ❌ / ⚠️
+1. **The fields are grouped and the hints are short.**
+   **Action:** Look at **Import a polar** on a desktop window.
+   **Expected:** the form has the File row, then Name and Source on one row, then Confidence,
+   Wind-speed row and Angle column on one row, then **Import polar**. Confidence reads `generic`, and
+   the two number fields read `0`. The hints read `Blank shows “source not given”`, `Applies to this
+   whole table` and `Starts at 0`. One short note sits under the heading, above the fields, and there
+   is no long paragraph under the fields.
+2. **The CSV preview is a table.**
+   **Action:** Choose `polar-sample.csv` in the File row.
+   **Expected:** the preview shows four rows of cells, not comma-separated lines, with no row-number
+   column. The legend reads Wind-speed row and Angle column. Row 0 is highlighted as the wind-speed
+   row and column 0 as the angle column.
+3. **The highlight follows the mapping.**
+   **Action:** Type `1` in **Wind-speed row** and `2` in **Angle column**.
+   **Expected:** the highlight moves to row 1 and column 2.
+   **Action:** Type `9` in **Wind-speed row**.
+   **Expected:** the hint under it reads `Out of range (0–3)` in the alert colour.
+   **Action:** Put `0` back in both fields.
+   **Expected:** the hint under each number field reads `Starts at 0`, and the highlight returns to
+   row 0 and column 0.
+4. **The error text and the success path stay as they were.**
+   **Action:** With Source empty, press **Import polar**.
+   **Expected:** the set row and the line above the chart read `source: source not given · loaded
+   <today>`, the import form closes, and the new table is chosen.
 
 Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line limit, the blank and comment lines, the default `generic`, and the Excel note (`Preview is not shown for Excel files. The import reads the first sheet.`). Where the highlight and the hints sit on screen is the eye check above.
 
