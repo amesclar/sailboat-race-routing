@@ -95,6 +95,10 @@ second area — the readout's step line against the hour the footer names, a pla
 chart, the printed sheet against the screen — it names both areas before the action, so the reader
 does not infer the second one (SCRUM-1194).
 
+**A hide/show check names what is kept.** When a step hides a panel, chart or dialog and shows it
+again, the Expected says what goes, what returns, and that the fields, data and state entered before
+the hide are still there after the show (SCRUM-1292).
+
 **Open the Network tab before step 1.** A check that reads the browser's Network tab opens it in
 Initial app state: `Open DevTools on its **Network** tab.` Steps then refer to the open Network tab
 and do not tell the reader to open it again (SCRUM-1195).
@@ -3235,7 +3239,7 @@ map, which only a browser shows.
 ## SCRUM-1021 — the zoom control clears the panels
 
 **System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. (live weather, needs the network). The version
+`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there.
@@ -3495,7 +3499,7 @@ The eyes settle the letters, the finish lines and the distances the directions d
 ## SCRUM-1079 — the Round Whidbey courses
 
 **System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. (live weather, needs the network for the May 2026 plan in step
+the checkout is already current), then `./dev version` (live weather, needs the network for the May 2026 plan in step
 6). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
 checkout and the page is a stop test and goes to triage. Then run `./dev data load round-whidbey-2026`; the load
 prints the course path for the page to import. A terminal in the repository root, so `./dev data list` names the three
@@ -3856,8 +3860,9 @@ in the page.
    curve.
 3. **Hiding the chart takes the form with it.**
    **Action:** Press **Hide polar chart**, then press **Show polar chart** again.
-   **Expected:** when the chart closes, the form, the reading and the curve go; when it opens, they
-   return.
+   **Expected:** when the chart closes, the form, the reading, the point and the curve go; when it
+   opens, the form and the curve return, the TWA and TWS fields still hold the values entered before
+   the hide, and the reading and the point on the curve return.
 
 Covered by `apps/web/src/PolarView.test.tsx`.
 
