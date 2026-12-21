@@ -99,6 +99,12 @@ does not infer the second one (SCRUM-1194).
 again, the Expected says what goes, what returns, and that the fields, data and state entered before
 the hide are still there after the show (SCRUM-1292).
 
+**Prepare test data before the app state.** When a check needs files or data the tester prepares
+outside the app — a renamed copy, a screenshot, a plain text file — the section says how in a
+**Prepare test data** block directly after **System setup** and before **Initial app state**. The
+tester does the outside-app work first, then the in-app **Initial app state**. Do not put preparation
+between **Initial app state** and step 1 (SCRUM-1293).
+
 **Open the Network tab before step 1.** A check that reads the browser's Network tab opens it in
 Initial app state: `Open DevTools on its **Network** tab.` Steps then refer to the open Network tab
 and do not tell the reader to open it again (SCRUM-1195).
