@@ -727,20 +727,21 @@ printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat
 **Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
 **Done** so the plan and its conditions line are on screen. Open DevTools on its **Network** tab.
 
-1. **The model is named.** Read the plan's conditions line: it names the model that answered, its
-   mode, its resolution and the time the copy was read. The model is the same one the open Network tab's
-   `/v1/conditions` response for those hours names.
-2. **The data date.** The same line carries one of two sentences: `Its data date is …` with the
-   model's own run or data time, or `The model gives no data date.` With the recorded weekend and
-   HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one
-   you see.
-3. **Not the time we asked.** The time after `retrieved` is when the copy was read. If step 2 named a
-   data date, it is a different time from that one, or it is the run the source published.
-4. **The print agrees.** Print the plan and find `Source of the conditions:`: it carries the same
-   sentence as the plan's conditions line, beside the source, the mode and the resolution. No line on
-   the sheet calls the retrieval time a data date.
-5. **The conditions box agrees.** In **Tide and waves**, the source line names the same model and
-   then either `Data date …` or `The model gives no data date.`
+1. **The model is named.**
+   **Action:** Read the plan's conditions line, then open the `/v1/conditions` response for those hours in the open **Network** tab.
+   **Expected:** the line names the model that answered, its mode, its resolution and the time the copy was read. The model is the same one the Network response names.
+2. **The data date.**
+   **Action:** Read the same line.
+   **Expected:** it carries one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
+3. **Not the time we asked.**
+   **Action:** Compare the time after `retrieved` with the data date from step 2.
+   **Expected:** the time after `retrieved` is when the copy was read. If step 2 named a data date, it is a different time from that one, or it is the run the source published.
+4. **The print agrees.**
+   **Action:** Print the plan and find `Source of the conditions:`.
+   **Expected:** it carries the same sentence as the plan's conditions line, beside the source, the mode and the resolution. No line on the sheet calls the retrieval time a data date.
+5. **The conditions box agrees.**
+   **Action:** Open **Plan Setup**, open **Tide and waves**, and read the source line.
+   **Expected:** the line names the same model and then either `Data date …` or `The model gives no data date.`
 
 The eyes settle the place of the sentence in the conditions line; the words are covered by
 `apps/api/tests/test_api.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/conditions.test.ts` and
@@ -1906,18 +1907,20 @@ page.
 
 >>> SCRUM-926 — two small courses for a round
 
-1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
-   runs the check, it passes, and the schedule appears.
-2. **A course across land fails.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm). The
-   check names land on the leg between West mark and East mark, no schedule is drawn, and the routed
-   plan (when it runs) goes round the island.
-
-3. **The rounding course.** Import `small-rounding-course.gpx` (six marks, 4.79 nm): the check names
-   the island and the charted shoal on the second leg, and the routed plan goes round both.
-4. **The two polar tables.** In a boat's polar view choose **Import** and pick `polar-sample.csv`:
-   the row appears with its source and confidence. Import `polar-sample-broken.csv`: the importer
-   refuses it and names the reason.
-
+1. **A clean course passes.**
+   **Action:** Import `small-clean-course.gpx` (five marks, 3.4 nm), then press **Plan the route**.
+   **Expected:** the check runs, it passes, and the schedule appears.
+2. **A course across land fails.**
+   **Action:** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm).
+   **Expected:** the check names land on the leg between West mark and East mark, no schedule is drawn, and the routed plan (when it runs) goes round the island.
+3. **The rounding course.**
+   **Action:** Import `small-rounding-course.gpx` (six marks, 4.79 nm).
+   **Expected:** the check names the island and the charted shoal on the second leg, and the routed plan goes round both.
+4. **The two polar tables.**
+   **Action:** In a boat's polar view, choose **Import** and pick `polar-sample.csv`.
+   **Expected:** the row appears with its source and confidence.
+   **Action:** Choose **Import** and pick `polar-sample-broken.csv`.
+   **Expected:** the importer refuses it and names the reason.
 ## SCRUM-928 — the bars and the start card
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. The version check passes (`./dev version`
@@ -3155,12 +3158,12 @@ the **Race** card. Press **Import a GPX course** and choose the course the set n
 type holds no polar table (e.g. `J/105`); set a start in **Start**. Press **Plan Results** in the
 top bar so the schedule drawer is open over the chart.
 
-1. **The card says why it is empty.** With two marks drawn and a start set, the drawer reads
-   **No plan yet** and, under it, `The type <name> has no polar set yet: load its table in Boat and
-   polar, or choose a boat of a type that has one, then plan.` The sentence is in the same words as
-   the one under the ticks. ✅ / ❌
-2. **Nothing puts a plan on the chart.** **Plan the route** is absent, and reopening a saved plan
-   puts no track over the water: the card keeps its sentence. ✅ / ❌
+1. **The card says why it is empty.**
+   **Action:** Look at the schedule drawer, then open **Plan Setup** and read the line under the ticks.
+   **Expected:** the drawer reads **No plan yet** and, under it, `The type <name> has no polar set yet: load its table in Boat and polar, or choose a boat of a type that has one, then plan.` The line under the ticks in **Plan Setup** is the same sentence.
+2. **Nothing puts a plan on the chart.**
+   **Action:** In **Plan Setup**, look for **Plan the route**. In **Saved plans**, open a saved plan.
+   **Expected:** **Plan the route** is absent, and the reopened saved plan puts no track over the water; the schedule card keeps its sentence.
 
 The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
 `apps/web/src/RunPage.test.tsx`.
@@ -3504,11 +3507,23 @@ the load prints the path or files to choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Do not import a course yet; step 1 imports the first one.
 
-1. **The Saturday course, full.** The command prints the file's path; **Import a GPX course** takes it and the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
-2. **The Saturday course, short.** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`): nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
-3. **The Sunday pair.** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`): 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy. Run `./dev data paths day-2-short` and import `day-2-short.gpx`: seven marks, five of them starboard, finishing on the Patos Lighthouse line.
-4. **A plan runs on the weekend.** Plan each course with a start on 7 November 2026: the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
-5. **The sides read on the chart.** Close the schedule drawer with its **×**. At chart size each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
+1. **The Saturday course, full.**
+   **Action:** In **Import a GPX course**, choose the path the load command printed.
+   **Expected:** the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
+2. **The Saturday course, short.**
+   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**.
+   **Expected:** nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
+3. **The Sunday pair.**
+   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**.
+   **Expected:** 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy.
+   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**.
+   **Expected:** seven marks, five of them starboard, finishing on the Patos Lighthouse line.
+4. **A plan runs on the weekend.**
+   **Action:** For each course, set a start on 7 November 2026 in **Start** and press **Plan the route**.
+   **Expected:** the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
+5. **The sides read on the chart.**
+   **Action:** Close the schedule drawer with its **×** and look at the chart at chart size.
+   **Expected:** each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
 
 The eyes settle the letters, the finish lines and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
 
@@ -3523,28 +3538,28 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
 
-1. **The import.** **Import a GPX course** with the path the load command printed and **Replace them
-   with the file**: the status line reads `Read 7 marks from the route. 4 marks took their rounding
-   side from their note`, and the chart fits the course. ✅ / ❌
-2. **The four buoys are roundings.** `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy),
-   `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds; open one and it
-   reads as keep to port. The start, the halfway line and the finish are neutral circles. ✅ / ❌
-3. **The two lines are times.** Open `WP05` (Scatchet Head line): a circle, and its comment names
-   longitude 122 26.00 W and the time to log. Open `WP07` (Finish - Oak Harbor line): a circle, and
-   its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose
-   about the buoy. ✅ / ❌
-4. **The sprint ends on the line.** Run `./dev data paths round-whidbey-2026-sprint` and import the path it prints: `Read 5 marks from the route.
-   3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet
-   Head line`. This is the course the SI scores at 36 nm, not the first part of the 65 nm one. ✅ / ❌
-5. **The alternate has no side at Gedney.** Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints: `Read 3 marks
-   from the route.` and no rounding side at all. `WP02` (Gedney Island mark) is a neutral circle, and
-   a plan may pass either side of it; the finish is the same Oak Harbor line. ✅ / ❌
-6. **The water, the grid and the distance.** With a 2 m draft and **Route along the water** ticked,
-   plan each leg and close the schedule drawer with its **×**: the line runs round Whidbey Island,
-   and no mark sits on a shore cell of the 1 km land grid. The chords between the seven marks cut the island on the last leg; the plan goes round
-   the water instead. The course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65,
-   36 and about 54 in the SI. A plan on 30 May 2026 asks the forecast service and needs the network;
-   `./dev up --recorded` answers for the San Juan weekend only. ✅ / ❌
+1. **The import.**
+   **Action:** Press **Import a GPX course**, choose the path the load command printed, and answer **Replace them with the file**.
+   **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the chart fits the course.
+2. **The four buoys are roundings.**
+   **Action:** On the chart, look at `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy). Open one.
+   **Expected:** they are **P** diamonds, and the open one reads as keep to port. The start, the halfway line and the finish are neutral circles.
+3. **The two lines are times.**
+   **Action:** Open `WP05` (Scatchet Head line).
+   **Expected:** it is a circle, and its comment names longitude 122 26.00 W and the time to log.
+   **Action:** Open `WP07` (Finish - Oak Harbor line).
+   **Expected:** it is a circle, and its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose about the buoy.
+4. **The sprint ends on the line.**
+   **Action:** Run `./dev data paths round-whidbey-2026-sprint` and import the path it prints.
+   **Expected:** the status line reads `Read 5 marks from the route. 3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet Head line`. This is the course the SI scores at 36 nm, not the first part of the 65 nm one.
+5. **The alternate has no side at Gedney.**
+   **Action:** Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints.
+   **Expected:** the status line reads `Read 3 marks from the route.` and no rounding side appears. `WP02` (Gedney Island mark) is a neutral circle, and a plan may pass either side of it; the finish is the same Oak Harbor line.
+6. **The water, the grid and the distance.**
+   **Action:** With a 2 m draft and **Route along the water** ticked, plan each leg and close the schedule drawer with its **×**.
+   **Expected:** the line runs round Whidbey Island, and no mark sits on a shore cell of the 1 km land grid. The chords between the seven marks cut the island on the last leg; the plan goes round the water instead.
+   **Action:** Read the course row, set the start in **Start** to 30 May 2026, and press **Plan the route**.
+   **Expected:** the course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65, 36 and about 54 in the SI, and the May plan asks the forecast service.
 
 The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
 the check in
@@ -3561,20 +3576,24 @@ the page. A fresh seeded store with its three boats.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The boat card offers **Add boat**.
 
-1. **The names are on the page.** Press **Add boat** and scroll to the foot of the form: under
-   **Sail inventory**, the pick **The sails the plan can choose** holds `Mainsail`, `Genoa 1` to
-   `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and `Spinnaker heavy`. The browser's own
-   suggestion list is not needed.
-2. **Every name stays in the list.** Type `J1` in the field and open the pick: all eight names are
-   there, and the typed text hides none of them.
-3. **One press adds the name.** Choose `Genoa 1` and press **Add the sail**: the field reads
-   `J1, Genoa 1`, and the note still names `J1`.
-4. **A name is added once.** Choose `Genoa 1` again: **Add the sail** is off and the page reads **The
-   inventory already holds it.**, and the field holds one `Genoa 1`.
-5. **The note names the same sails.** The note under the field lists exactly the eight names, and no
-   name is spelled differently from the pick.
-6. **The saved boat keeps the plan's spelling.** Save the boat: the boat's row and its next edit show
-   `Mainsail, Genoa 1`, and a plan that flies `Genoa 1` names it so.
+1. **The names are in the pick.**
+   **Action:** Press **Add boat** and scroll to the foot of the form. Under **Sail inventory**, open the pick **The sails the plan can choose**.
+   **Expected:** the pick holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and `Spinnaker heavy`. The browser's own suggestion list is not needed.
+2. **Typed text hides no name.**
+   **Action:** Type `J1` in the field and open the pick.
+   **Expected:** all eight names are there, and the typed text hides none of them.
+3. **One press adds the name.**
+   **Action:** Choose `Genoa 1` in the pick and press **Add the sail**.
+   **Expected:** the field reads `J1, Genoa 1`, and the note still names `J1`.
+4. **A name is added once.**
+   **Action:** Choose `Genoa 1` again.
+   **Expected:** **Add the sail** is off, the page reads **The inventory already holds it.**, and the field holds one `Genoa 1`.
+5. **The note names the same sails.**
+   **Action:** Read the note under the field.
+   **Expected:** it lists exactly the eight names, and no name is spelled differently from the pick.
+6. **The saved boat keeps the plan's spelling.**
+   **Action:** Save the boat, look at the boat's row and open its next edit. Open a plan that flies `Genoa 1`.
+   **Expected:** the boat's row and its next edit show `Mainsail, Genoa 1`, and the plan names the sail `Genoa 1`.
 
 The eyes settle the pick's place and the note's wording; the names, the adding and the note are
 covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
@@ -3589,17 +3608,18 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
-1. **A plan inside the recording reads quietly.** Press **Plan the route**: the schedule shows a
-   wind and a speed, and the leg's note says nothing about a short forecast.
-2. **The leg carries both ends.** In the plan response in the open Network tab, the leg has
-   `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its
-   arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the
-   two posted hours either side of the arrival time.
-3. **The boat runs past the forecast.** Set the start in **Start** to 8 November 2026, 22:00 and
-   press **Plan the route** again: the leg's note says the boat runs past the posted series, that
-   the forecast is short there, and that the last hour is held rather than extrapolated.
-4. **Nothing reads as a dead calm.** On that plan every leg still shows a speed above zero, and no
-   wind reads 0 kn because the series ended.
+1. **A plan inside the recording reads quietly.**
+   **Action:** Press **Plan the route**.
+   **Expected:** the schedule shows a wind and a speed, and the leg's note says nothing about a short forecast.
+2. **The leg carries both ends.**
+   **Action:** In the **Network** tab, open the plan response.
+   **Expected:** the leg has `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the two posted hours either side of the arrival time.
+3. **The boat runs past the forecast.**
+   **Action:** In **Plan Setup**, set the start in **Start** to 8 November 2026, 22:00 and press **Plan the route** again.
+   **Expected:** the leg's note says the boat runs past the posted series, that the forecast is short there, and that the last hour is held rather than extrapolated.
+4. **Nothing reads as a dead calm.**
+   **Action:** On that plan, look at every leg's wind and speed.
+   **Expected:** every leg still shows a speed above zero, and no wind reads `0 kn` because the series ended.
 
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is the
 wording of the short-forecast note and that a plan on the recording stays quiet.
@@ -3614,23 +3634,24 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
-1. **A change inside a leg is in the plan.** Press **Plan the route** with that start: where the
-   wind turns on a leg, the note under that leg's row reads `leg n (<from mark> -> <to mark>):
-   changes to <sail> at <x.x> nm, <m> min after the leg starts`. The leg's own **Sail** cell still
-   shows the sail it started with.
-2. **The point is on the leg.** In the plan response in the open Network tab, the leg carries
-   `sail_changes`, and each entry's latitude and longitude sit between that leg's two marks.
-3. **The chart marks it.** Close the schedule drawer with its **×**, then tick **Sail changes** in
-   the legend at the chart's upper left: a chip sits at that point with the sail and the distance,
-   between the two marks rather than on one.
-4. **The print lists it.** Print the plan: the **Sail changes** table has the row with the leg's mark
-   and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
-5. **A quiet leg says nothing.** A leg whose wind holds one sail to the mark carries no entry and no
-   sentence, and the sheet's table lists only the changes that happened.
-6. **A refused change is named.** Set **Sail-change margin, %** on the Boat and polar card to `5`
-   and press **Plan the route** again: a sail that is only a little faster inside the leg is not
-   flown, and the note reads `leg n (<from mark> -> <to mark>): keeps <sail> at <x.x> nm, where
-   <sail> was <p>% faster, inside the 5% change margin`.
+1. **A change inside a leg is in the plan.**
+   **Action:** Press **Plan the route** with that start. Look at the note under a leg row where the wind turns.
+   **Expected:** the note reads `leg n (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The leg's own **Sail** cell still shows the sail it started with.
+2. **The point is on the leg.**
+   **Action:** In the **Network** tab, open the plan response.
+   **Expected:** the leg carries `sail_changes`, and each entry's latitude and longitude sit between that leg's two marks.
+3. **The chart marks it.**
+   **Action:** Close the schedule drawer with its **×**, then tick **Sail changes** in the legend at the chart's upper left.
+   **Expected:** a chip sits at that point with the sail and the distance, between the two marks rather than on one.
+4. **The print lists it.**
+   **Action:** Print the plan and read the **Sail changes** table.
+   **Expected:** the table has the row with the leg's mark and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
+5. **A quiet leg says nothing.**
+   **Action:** Read a leg whose wind holds one sail to the mark, then read the sheet's **Sail changes** table.
+   **Expected:** that leg carries no entry and no sentence, and the sheet's table lists only the changes that happened.
+6. **A refused change is named.**
+   **Action:** In **Plan Setup**, set **Sail-change margin, %** on the Boat and polar card to `5` and press **Plan the route** again.
+   **Expected:** a sail that is only a little faster inside the leg is not flown, and the note reads `leg n (<from mark> -> <to mark>): keeps <sail> at <x.x> nm, where <sail> was <p>% faster, inside the 5% change margin`.
 
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`; the eyes settle the chip's place
 between the marks and the wording of the printed row.
@@ -3682,17 +3703,21 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
 
-1. **A blocked leg is a gap, not a refusal.** Plan the first leg with a current that sets against it,
-   hard enough to beat the boat's speed: the schedule still comes back, leg 1 reads **Gap**, and the
-   warnings say why the boat cannot make the step.
-2. **The plan goes on.** Every leg after the gap reads **Estimated**, and the card says `These legs
-   are estimated. Please update the segment marked "Gap" and replan.`
-3. **A plan with no gap says nothing.** Plan the same course with a slack current: no gap line, no
-   estimate sentence, and every leg reads planned.
-4. **No file leaves.** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**: each
-   is refused with a sentence that names the gap and says no file is written. Nothing downloads.
-5. **A saved plan keeps its gap.** Save the plan, open it again: its legs still read **Gap** and
-   **Estimated**, and its three downloads are still refused.
+1. **A blocked leg is a gap, not a refusal.**
+   **Action:** Plan the first leg with a current that sets against it, hard enough to beat the boat's speed.
+   **Expected:** the schedule still comes back, leg 1 reads **Gap**, and the warnings say why the boat cannot make the step.
+2. **The plan goes on.**
+   **Action:** Read the legs after the gap and the card.
+   **Expected:** every leg after the gap reads **Estimated**, and the card says `These legs are estimated. Please update the segment marked "Gap" and replan.`
+3. **A plan with no gap says nothing.**
+   **Action:** Plan the same course with a slack current.
+   **Expected:** no gap line appears, no estimate sentence appears, and every leg reads planned.
+4. **No file leaves.**
+   **Action:** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
+   **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
+5. **A saved plan keeps its gap.**
+   **Action:** Save the plan, then open it again.
+   **Expected:** its legs still read **Gap** and **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
 the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
@@ -3708,10 +3733,12 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
 
-1. **The schedule.** Read the area above the table: a course warning is one plain sentence, with no
-   tinted panel, no rounded box and no marker at its left. ✅ / ❌
-2. **The conditions.** In **Plan Setup**, the tide and waves card's notices read the same way: one
-   plain sentence each, with no box and no marker. ✅ / ❌
+1. **The schedule warning is plain.**
+   **Action:** Look at the area above the table in the open schedule.
+   **Expected:** a course warning is one plain sentence, with no tinted panel, no rounded box and no marker at its left.
+2. **The conditions notices are plain.**
+   **Action:** In **Plan Setup**, look at the notices in the tide and waves card.
+   **Expected:** the notices read the same way as the schedule warning: one plain sentence each, with no box and no marker.
 
 Covered by `apps/web/src/Schedule.test.tsx`.
 
@@ -3725,18 +3752,21 @@ the saved plan, and stops if the plan is already there. A fresh seeded store wit
 
 **Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar. Press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
-1. **Every mark in view.** Zoom out until all four marks are on the chart, then print. The printed
-   sheet has no warning, and the picture is one page.
-2. **A mark off the sheet.** Zoom in until one mark leaves the chart, then print. The sheet says
-   `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
-3. **This view.** Print as the sheet stands: the picture is the chart on screen, one page, and the
-   marks table, the sail changes and the schedule read as before.
-4. **The course in parts.** Choose **Print the course in parts** and print again: the chart is cut
-   into parts at the chart's scale, one page each, and each part's caption reads `Part 1 of 2:` and
-   names its marks. A part shows the chart only where the picture had water: a mark the camera left
-   out stands on white.
-5. **The whole course, smaller.** Choose **Print the whole course, smaller** and print again: one
-   page holds all four marks, and the tables are the same as in step 3.
+1. **Every mark in view.**
+   **Action:** Zoom out until all four marks are on the chart, then print.
+   **Expected:** the printed sheet has no warning, and the picture is one page.
+2. **A mark off the sheet.**
+   **Action:** Zoom in until one mark leaves the chart, then print.
+   **Expected:** the sheet says `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
+3. **This view.**
+   **Action:** Print as the sheet stands.
+   **Expected:** the picture is the chart on screen, one page, and the marks table, the sail changes and the schedule read as before.
+4. **The course in parts.**
+   **Action:** Choose **Print the course in parts** in the sheet, then print again.
+   **Expected:** the chart is cut into parts at the chart's scale, one page each, and each part's caption reads `Part 1 of 2:` and names its marks. A part shows the chart only where the picture had water: a mark the camera left out stands on white.
+5. **The whole course, smaller.**
+   **Action:** Choose **Print the whole course, smaller** in the sheet, then print again.
+   **Expected:** one page holds all four marks, and the tables are the same as in step 3.
 
 The count, the three choices and the parts are read in `apps/web/src/printing.test.ts` and
 `apps/web/src/PlanPrint.test.tsx`. Where the marks land on the paper is the eye check above.
@@ -3781,15 +3811,18 @@ choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
-1. **Land is a gap.** Plan the route with **Route along the water** off: the leg drawn across
-   Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where
-   it calls the water shore. ✅ / ❌
-2. **The chart's three states.** Close the schedule drawer with its **×**. On the chart, a planned
-   leg is a solid line, the gap is short dashes and the estimated legs are long dashes. ✅ / ❌
-3. **The key.** Above the schedule, the key names all three: Planned, Gap, Estimated, each with its
-   own line sample. ✅ / ❌
-4. **Without colour.** At arm's length, and with the screen's colour turned down, the three legs are
-   still told apart by their dashes and by the key's words. ✅ / ❌
+1. **Land is a gap.**
+   **Action:** With **Route along the water** off, press **Plan the route**.
+   **Expected:** the leg drawn across Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where it calls the water shore.
+2. **The chart's three states.**
+   **Action:** Close the schedule drawer with its **×** and look at the chart.
+   **Expected:** a planned leg is a solid line, the gap is short dashes and the estimated legs are long dashes.
+3. **The key.**
+   **Action:** Open the schedule drawer and read the key above the table.
+   **Expected:** the key names all three: Planned, Gap, Estimated, each with its own line sample.
+4. **Without colour.**
+   **Action:** At arm's length, and with the screen's colour turned down, look at the three legs and the key.
+   **Expected:** the three legs are still told apart by their dashes and by the key's words.
 
 The land grid and the depth grid, with the boat's draft times three, are read by
 `apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
@@ -3807,16 +3840,20 @@ is a stop test and goes to triage.
 
 The boat you add is the mark that says whether the store survived; no set is loaded.
 
-1. **A down without the flag keeps the store.** Add a boat, then `./dev down`, then
-   `./dev up --recorded`: the run page still lists that boat. ✅ / ❌
-2. **The flag removes it.** Add a boat, then `./dev down -v`, then `./dev up --recorded`: the run
-   page lists three boats, `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, and
-   the boat you added is gone. ✅ / ❌
-3. **Another flag reaches compose too.** `./dev down -v --rmi local` stops the stack and removes
-   the store and the built images, and compose's own output names both. Start the stack again with
-   `./dev up --recorded`. ✅ / ❌
-4. **A flag compose does not know.** `./dev down --nope` stops at compose's refusal, in compose's
-   words, and the stack is still up. ✅ / ❌
+1. **A down without the flag keeps the store.**
+   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. In a terminal at the repository root, run `./dev down`, then `./dev up --recorded`.
+   **Expected:** the run page still lists that boat.
+2. **The flag removes it.**
+   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. Run `./dev down -v`, then `./dev up --recorded` in the terminal.
+   **Expected:** the run page lists three boats, `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, and the boat you added is gone.
+3. **Another flag reaches compose too.**
+   **Action:** Run `./dev down -v --rmi local`.
+   **Expected:** the stack stops and removes the store and the built images, and compose's own output names both.
+   **Action:** Run `./dev up --recorded`.
+   **Expected:** the stack starts again.
+4. **A flag compose does not know.**
+   **Action:** Run `./dev down --nope`.
+   **Expected:** it stops at compose's refusal, in compose's words, and the stack is still up.
 
 The path the flag takes through the script is read by `scripts/tests/test_dev_down.py`; that the
 named volume goes is the eye check above, because the volume is Docker's.
@@ -3829,20 +3866,23 @@ agrees with the page footer and the checkout); a mismatch between the checkout a
 triage. Then run `./dev data load polar-sample`, and the clean course `Imported from small-clean-course.gpx`:
 `./dev data load small-clean-course`; the commands print the files to choose in the page.
 
-**Initial app state:** Open the run page on 5173. Press **Plan Setup**; if the **Race** card shows
+**Initial app state:** Open the run page on 5173 and open DevTools on its **Network** tab. Press **Plan Setup**; if the **Race** card shows
 and no race is saved, press **Save the race** in it, below **Boat and polar** (the defaults are
 fine). Press **Import a GPX course**, choose the path the clean-course command printed, answer
 **Replace them** if asked, and wait for the marks. Press **Done**. No plan is needed.
 
-1. **No reload after the first upload.** Create a boat whose type has no polar through the API:
+1. **No reload after the first upload.**
+   **Action:** In a terminal at the repository root, create a boat whose type has no polar:
    `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
-   Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set
-   **Start date** and **Start time**, and press the clean course row in **Available courses** if the
-   marks are not on the chart. The **Boat and polar** tick is empty and **Plan the route** is absent.
-   Open the import form under **Polar sets**, choose `polar-sample.csv` and press **Import polar**:
-   the tick fills, the sentence goes, the polar strip names `polar-sample`, and **Plan the route**
-   appears without a reload. ✅ / ❌
-2. **A differing table makes the boat its own type at once.** On `San Juan 24 - Generic`, open the import form under **Polar sets**, import `polar-sample.csv` with Source empty: the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once, and **Plan the route** sends the new polar set id and runs. ✅ / ❌
+   Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set **Start date** and **Start time**, and press the clean course row in **Available courses** if the marks are not on the chart.
+   **Expected:** the **Boat and polar** tick is empty and **Plan the route** is absent.
+   **Action:** Open the import form under **Polar sets**, choose `polar-sample.csv` and press **Import polar**.
+   **Expected:** the tick fills, the sentence goes, the polar strip names `polar-sample`, and **Plan the route** appears without a reload.
+2. **A differing table makes the boat its own type at once.**
+   **Action:** In **Plan Setup**, choose `San Juan 24 - Generic` in **Boat and polar**, open the import form under **Polar sets**, choose `polar-sample.csv` with Source empty, and press **Import polar**.
+   **Expected:** the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once.
+   **Action:** Press **Plan the route**.
+   **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id.
 
 Covered by `apps/web/src/RunPage.test.tsx`.
 
