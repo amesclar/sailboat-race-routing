@@ -2859,8 +2859,9 @@ until step 2.
    then Wind, Current, Waves and Tide — each with a line under it naming the source, the mode and how
    many hours old the copy is. Write down the hour, the wind and the current.
 2. **The plan at that hour.** Open **Plan Setup**, set **Start date** to today and **Start time** to
-   the hour the readout names, and press **Plan the route**: the schedule opens in the drawer and the
-   plan is drawn on the chart.
+   the hour the readout names, and press **Plan the route**: the schedule opens in the drawer. Close
+   the drawer with its **×** to see the plan: a drawn line runs from the start mark to the last
+   mark.
 
 >>> SCRUM-830 — the printed plan
 
@@ -3012,8 +3013,8 @@ at 8080, not 5173: `./dev up` serves 5173, and Vite adds no page headers. The ve
 
 **Initial app state:** Open the page at 8080, press **Import a GPX course** and choose the course
 the set names (answer **Replace them** if asked), then open **Plan Setup**, choose `J/120 - Generic`
-in **Boat and polar**, set a start, and press **Plan the route**: the plan is drawn on the chart and
-the schedule opens in the drawer.
+in **Boat and polar**, set a start, and press **Plan the route**: the schedule opens in the drawer.
+Close the drawer with its **×** to see the plan drawn on the chart.
 
 1. **The page carries the four headers.** In a terminal,
    `curl -sI http://localhost:8080/` names `Content-Security-Policy`, `X-Content-Type-Options:
@@ -3247,7 +3248,7 @@ the stack with `./dev up --recorded` for 7 November 2026. The version check pass
 2. **The Saturday course, short.** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`): nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
 3. **The Sunday pair.** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`): 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy. Run `./dev data paths day-2-short` and import `day-2-short.gpx`: seven marks, five of them starboard, finishing on the Patos Lighthouse line.
 4. **A plan runs on the weekend.** Plan each course with a start on 7 November 2026: the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
-5. **The sides read on the chart.** At chart size each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
+5. **The sides read on the chart.** Close the schedule drawer with its **×**. At chart size each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
 
 The eyes settle the letters, the finish lines and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
 
@@ -3274,8 +3275,8 @@ The eyes settle the letters, the finish lines and the distances the directions d
    from the route.` and no rounding side at all. `WP02` (Gedney Island mark) is a neutral circle, and
    a plan may pass either side of it; the finish is the same Oak Harbor line. ✅ / ❌
 6. **The water, the grid and the distance.** With a 2 m draft and **Route along the water** ticked,
-   plan each leg: the line runs round Whidbey Island, and no mark sits on a shore cell of the 1 km
-   land grid. The chords between the seven marks cut the island on the last leg; the plan goes round
+   plan each leg and close the schedule drawer with its **×**: the line runs round Whidbey Island,
+   and no mark sits on a shore cell of the 1 km land grid. The chords between the seven marks cut the island on the last leg; the plan goes round
    the water instead. The course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65,
    36 and about 54 in the SI. A plan on 30 May 2026 asks the forecast service and needs the network;
    `./dev up --recorded` answers for the San Juan weekend only. ✅ / ❌
@@ -3342,8 +3343,9 @@ wording of the short-forecast note and that a plan on the recording stays quiet.
    shows the sail it started with.
 2. **The point is on the leg.** In the plan response in the open Network tab, the leg carries
    `sail_changes`, and each entry's latitude and longitude sit between that leg's two marks.
-3. **The chart marks it.** Tick **Sail changes** in the legend at the chart's upper left: a chip sits
-   at that point with the sail and the distance, between the two marks rather than on one.
+3. **The chart marks it.** Close the schedule drawer with its **×**, then tick **Sail changes** in
+   the legend at the chart's upper left: a chip sits at that point with the sail and the distance,
+   between the two marks rather than on one.
 4. **The print lists it.** Print the plan: the **Sail changes** table has the row with the leg's mark
    and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
 5. **A quiet leg says nothing.** A leg whose wind holds one sail to the mark carries no entry and no
@@ -3475,8 +3477,8 @@ Covered by `apps/web/src/BoatCard.test.tsx`.
 1. **Land is a gap.** Plan the route with **Route along the water** off: the leg drawn across
    Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where
    it calls the water shore. ✅ / ❌
-2. **The chart's three states.** On the chart, a planned leg is a solid line, the gap is short
-   dashes and the estimated legs are long dashes. ✅ / ❌
+2. **The chart's three states.** Close the schedule drawer with its **×**. On the chart, a planned
+   leg is a solid line, the gap is short dashes and the estimated legs are long dashes. ✅ / ❌
 3. **The key.** Above the schedule, the key names all three: Planned, Gap, Estimated, each with its
    own line sample. ✅ / ❌
 4. **Without colour.** At arm's length, and with the screen's colour turned down, the three legs are
