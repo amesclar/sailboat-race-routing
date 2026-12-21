@@ -199,24 +199,41 @@ stamp, and 8080 serves a bundle baked when its image was built.
 
 ## SCRUM-735 — the chart's zoom and compass
 
-**Start:** the run page on 5173 with a course on the chart and a plan on screen, so the map's own controls sit at the chart's right edge above the credit.
+**Start:** the run page on 5173 with the imported course on the chart and a plan on screen, so the
+conditions readout shows below the toolbar and the map's own controls sit at the chart's right edge
+above the credit.
 
 **Data:** `Imported from small-clean-course.gpx`: `./dev data load whidbey-clean-course`.
 
-The map carries its own controls at the right edge, above the chart credit. wind-map's top-right
-corner is this page's conditions readout, so the group takes the same edge lower down rather than
-covering it.
+The data command prints the path to choose; it does not put the course on the chart. On the run page,
+open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
+and a start time, press **Plan the route**, then press **Done**. The course now has five marks on the
+chart and the plan is on screen.
 
-1. **Zoom in and out.** `+` and `−` step one level; the number between them also follows the mouse
-   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum:
-   the range is 0 (furthest out) to 22 (closest in), so `+` is disabled at 22 and `−` is disabled
-   at 0. A disabled button stays visible, looks faded, and does nothing when pressed.
-2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
-   is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
-   it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
-3. **The print.** Print the plan: neither control appears on the sheet.
-4. **The rest of the map.** A click on open water still adds one mark, a marker still drags, and the
-   conditions readout at the top right is not covered.
+The zoom column is the vertical control at the lower right, above the chart credit: `+`, the level,
+and `−`. The compass appears directly above that column when the chart has been turned. The
+conditions readout (`Conditions at …`) sits at the top right below the toolbar and appears once the
+chart has at least two marks.
+
+1. **Zoom in and out.**
+   **Action:** Press `+` and `−`; also use the mouse wheel, trackpad scroll and pinch.
+   **Expected:** the map zooms and the number between the buttons follows each move. The range is 0
+   (furthest out) to 22 (closest in): at 22, `+` is disabled; at 0, `−` is disabled. A disabled
+   button stays visible, looks faded, and does nothing when pressed.
+2. **The compass.**
+   **Action:** Turn the chart with a right-button drag, or with two fingers and rotate. Then press the
+   compass.
+   **Expected:** once the chart is no longer north-up, a small square compass button appears directly
+   above the zoom column, with a needle that turns with the chart. Pressing it returns the bearing
+   and pitch to north and flat in one move, and the compass goes away.
+3. **The print.**
+   **Action:** Print the plan.
+   **Expected:** neither the zoom column nor the compass appears on the printed sheet.
+4. **The rest of the map.**
+   **Action:** Click open water to add a mark, drag a marker, and look at the conditions readout at the
+   top right.
+   **Expected:** each click on open water adds one mark, and a drag moves the marker. The conditions
+   readout below the toolbar is fully visible; neither the zoom column nor the compass covers it.
 
 The button states and the compass's visibility are covered by `mapCamera.test.ts` and
 `MapControls.test.tsx`; the map is not instantiated in jsdom, so the camera moves themselves are a
@@ -225,22 +242,40 @@ browser check.
 ## SCRUM-992 — the chart draws the same course after the split
 
 **Start:** the stack on `./dev up --recorded`, the run page on 5173, the twelve-mark course imported
-and a plan made on it, so the chart holds marks, a line and glyphs.
+and a plan made on it, so the chart holds marks, a line and glyphs and the conditions readout shows
+below the toolbar.
 
 **Data:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`:
 `./dev data load rtc-day1-course`.
 
+The data command prints the path to choose; it does not put the course on the chart. On the run page,
+open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
+and a start time, press **Plan the route**, then press **Done**. The twelve marks and the plan are now
+on screen.
+
+The zoom column is the vertical control at the lower right, above the chart credit: `+`, the level,
+and `−`. The compass appears directly above that column when the chart has been turned. The
+conditions readout (`Conditions at …`) sits at the top right below the toolbar and appears once the
+chart has at least two marks.
+
 >>> SCRUM-735 — the chart's zoom and compass
 
-1. **Zoom in and out.** `+` and `−` step one level; the number between them also follows the mouse
-   wheel, trackpad scroll and pinch, and each button disables at the map's own minimum or maximum:
-   the range is 0 (furthest out) to 22 (closest in), so `+` is disabled at 22 and `−` is disabled
-   at 0. A disabled button stays visible, looks faded, and does nothing when pressed.
-2. **The compass.** Turn the chart (drag with the right button, or two fingers and rotate) until it
-   is no longer north-up: a compass appears above the group, its needle turned with the chart. Press
-   it: the bearing and the pitch return to north and flat in one move, and the compass goes away.
-3. **The rest of the map.** A click on open water still adds one mark, a marker still drags, and the
-   conditions readout at the top right is not covered.
+1. **Zoom in and out.**
+   **Action:** Press `+` and `−`; also use the mouse wheel, trackpad scroll and pinch.
+   **Expected:** the map zooms and the number between the buttons follows each move. The range is 0
+   (furthest out) to 22 (closest in): at 22, `+` is disabled; at 0, `−` is disabled. A disabled
+   button stays visible, looks faded, and does nothing when pressed.
+2. **The compass.**
+   **Action:** Turn the chart with a right-button drag, or with two fingers and rotate. Then press the
+   compass.
+   **Expected:** once the chart is no longer north-up, a small square compass button appears directly
+   above the zoom column, with a needle that turns with the chart. Pressing it returns the bearing
+   and pitch to north and flat in one move, and the compass goes away.
+3. **The rest of the map.**
+   **Action:** Click open water to add a mark, drag a marker, and look at the conditions readout at the
+   top right.
+   **Expected:** each click on open water adds one mark, and a drag moves the marker. The conditions
+   readout below the toolbar is fully visible; neither the zoom column nor the compass covers it.
 
 >>> SCRUM-843 — the time cursor
 
