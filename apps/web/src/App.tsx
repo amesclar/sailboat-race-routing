@@ -13,15 +13,16 @@ import {
 } from "./chartSources";
 import { FeedbackLayer } from "./FeedbackPanes";
 import { type Copied, FooterBar } from "./FooterBar";
+import { clock } from "./format";
 import type { PlaceLookup } from "./places";
 import { placeLookupLine } from "./places";
 import { PolarView } from "./PolarView";
 import { RunPage } from "./RunPage";
 import { SettingsDialog } from "./SettingsDialog";
-import { type Settings, loadSettings, saveSettings } from "./settings";
+import { type Settings, loadSettings, presetOf, saveSettings } from "./settings";
 import { FeedbackButton, SettingsButton, TopBar } from "./TopBar";
 import { APP_VERSION, unnamedBuild } from "./version";
-import { copyVersionBlock, versionBlock } from "./versionInfo";
+import { type CameraFacts, copyVersionBlock, type RunFacts, versionBlock } from "./versionInfo";
 import { probeFeedback } from "./vendor/feedback/api.ts";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
 import { type WeatherLayerId, loadWeatherLayer, saveWeatherLayer } from "./weatherLayer";
@@ -51,9 +52,12 @@ export default function App() {
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
   const [shownStep, setShownStep] = useState(0);
-  // The chart's settled zoom, for the footer's copied report (SCRUM-680); `null` until the map has
-  // settled once, so the block leaves the line out rather than guessing a view.
-  const [mapZoom, setMapZoom] = useState<number | null>(null);
+  // The chart's settled camera, for the copied triage block (SCRUM-1091, SCRUM-680); `null` until
+  // the map has settled once, so the block leaves zoom and centre out rather than guessing a view.
+  const [camera, setCamera] = useState<CameraFacts | null>(null);
+  // The race, course, boat and plan facts the run page reports for the triage block; read when a
+  // copy button is pressed, so the block names the state at that moment.
+  const triage = useRef<RunFacts>({});
   // What the copied report's button says for the two seconds after a press.
   const [copied, setCopied] = useState<Copied>("idle");
   // The place the top bar's search picked: the chart flies to it and names it (SCRUM-737). Nothing
@@ -193,13 +197,33 @@ export default function App() {
       ? "border-warn-edge text-warn-ink"
       : "border-hairline text-muted hover:border-accent hover:text-accent"
   }`;
+  // Both copy buttons (the footer's and the Feedback bar's) build the same block here at press
+  // time and share one acknowledgement (SCRUM-1091).
   const copyVersionInfo = () => {
-    void copyVersionBlock(versionBlock(build, { page: "the run page", zoom: mapZoom })).then(
-      (ok) => {
-        setCopied(ok ? "done" : "failed");
-        window.setTimeout(() => setCopied("idle"), COPIED_NOTICE_MS);
+    const facts = triage.current;
+    const block = versionBlock(build, {
+      ...facts,
+      planInputs: facts.planInputs
+        ? {
+            ...facts.planInputs,
+            units: presetOf(settings.units) ?? "custom",
+            bearings: settings.bearings,
+          }
+        : null,
+      chart: {
+        zoom: camera?.zoom,
+        latitude: camera?.latitude,
+        longitude: camera?.longitude,
+        base: chart,
+        overlay: weatherLayer,
+        step: CHART_STEPS[shownStep].label,
+        hour: clock(shownAt),
       },
-    );
+    });
+    void copyVersionBlock(block).then((ok) => {
+      setCopied(ok ? "done" : "failed");
+      window.setTimeout(() => setCopied("idle"), COPIED_NOTICE_MS);
+    });
   };
 
   return (
@@ -247,7 +271,10 @@ export default function App() {
         stepLabel={CHART_STEPS[shownStep].label}
         openedHour={stepHour(openedAt, 0).toISOString()}
         onCloseDrawer={() => setDrawerOpen(false)}
-        onCamera={setMapZoom}
+        onCamera={setCamera}
+        onTriage={(next) => {
+          triage.current = next;
+        }}
         placeFocus={placeFocus}
       >
         <PolarView units={settings.units} insideCard />
@@ -268,6 +295,8 @@ export default function App() {
         enabled={feedbackEnabled}
         build={build}
         stampClass={stampClass}
+        copied={copied}
+        onCopy={copyVersionInfo}
         onClose={() => setFeedbackOpen(false)}
         onFiled={() => setFeedbackFiled(true)}
       />

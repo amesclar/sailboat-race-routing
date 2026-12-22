@@ -1099,9 +1099,11 @@ the page.
 **Initial app state:** none — a fresh run page on 5173 with the chart on screen and the **Feedback**
 link at the right of the top bar.
 
-Open the feedback panel, press **Copy version**, paste somewhere: `v0.1.0-<hash>`. After filing, the
-copy bar is gone with the form, and the panel shows the answer that replaced it. (The dial-size
-stepper this check used to name is not in this app: SCRUM-852 removed the clause.)
+Open the feedback panel and press **Copy version** in the bar below the form, next to **Copy for
+chat or a ticket:**. Paste somewhere: the block starts `Sailboat race routing v<version>-<hash>` and
+is the same block the footer's version button copies (SCRUM-1091). After filing, the copy bar is gone
+with the form, and the panel shows the answer that replaced it. (The dial-size stepper this check
+used to name is not in this app: SCRUM-852 removed the clause.)
 
 ## SCRUM-1002 — the copy button gives the served version
 
@@ -1120,10 +1122,10 @@ of the top bar to open the panel.
 
 >>> SCRUM-817 — the copyable version
 
-1. **The paste.** Press the version button (`v<version>-<hash>`) in the bar below the form, next to
-   **Copy for chat or a ticket:**, and paste somewhere: the first line reads `Sailboat race routing
-   v<version>-<hash>`, then Page, Viewport, Timezone and Browser lines; the version is the one in
-   `VERSION` and the hash is the served short hash.
+1. **The paste.** Press **Copy version** in the bar below the form, next to **Copy for chat or a
+   ticket:**, and paste somewhere: the first line reads `Sailboat race routing v<version>-<hash>`,
+   then Page, Viewport, Timezone, Browser, State, Boat, Plan inputs and Chart lines; the version is
+   the one in `VERSION` and the hash is the served short hash.
 2. **The hash is the served one.** `./dev version` prints the version in `VERSION`, the one the page's
    footer reads on 5173 and the checkout's short hash; the paste names the same version and the same
    hash. A paste naming any other commit is the finding.
@@ -1580,9 +1582,10 @@ With the chart on screen and no modal open, look at the right end of the footer.
 
 1. **The button.** It reads `v<version>-<hash>`, the version the page serves and its commit, matching
    the build the header's stamp names.
-2. **The copy.** Click it and paste somewhere: five lines, the build first
-   (`Sailboat race routing: v…`), then `Page: the run page`, `Map zoom:`, `Timezone:` and `Browser:`.
-   No blank lines and nothing truncated.
+2. **The copy.** Click it and paste somewhere: the block starts `Sailboat race routing v…`, then
+   `Page:`, `Viewport:`, `Timezone:`, `Browser:`, `State:`, `Boat:`, `Plan inputs:` and `Chart:`
+   lines. No blank lines and nothing truncated. The same block is what **Feedback** copies
+   (SCRUM-1091).
 3. **The acknowledgement.** The button's own label reads "version info copied to clipboard" for about
    two seconds, and then goes back to the build.
 
@@ -4038,3 +4041,42 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1091 — the footer and Feedback copy the same triage block
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then
+`./dev reset` (or `./dev up` when the checkout is already current), then `./dev version` (live weather,
+needs the network). The version check passes (`./dev version` agrees with the page footer and the
+checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
+`./dev data load small-clean-course`; the load prints the path or files to choose in the page.
+
+**Initial app state:** Open the run page on 5173. On a fresh store there is no race and the store
+seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in the
+**Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**, choose
+the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar**, set the
+start in **Start** to 7 November 2026, press **Plan the route**, then press **Done**.
+
+1. **The footer copies the full block.**
+   **Action:** Press the version button at the right end of the footer and paste somewhere.
+   **Expected:** one field a line: `Sailboat race routing v<version>-<hash>`, `Page:` (the full
+   address), `Viewport:`, `Timezone:`, `Browser:`, `State:` (race, leg, plan `unsaved`, course name,
+   id and mark count), `Boat:` (name and id, type, polar name and id, confidence), `Plan inputs:`
+   (start, model, route, margin, units, bearings) and `Chart:` (zoom, centre, base, overlay, step).
+   No blank lines.
+2. **Feedback copies the same block.**
+   **Action:** Press the speech-bubble icon at the right end of the top bar to open **Feedback**,
+   press **Copy version** next to **Copy for chat or a ticket:**, and paste somewhere.
+   **Expected:** the pasted text is identical to the footer's block from step 1. The button reads
+   **Copy version** and carries no `v<version>` label of its own.
+3. **The same acknowledgement.**
+   **Action:** Press either copy button and watch it.
+   **Expected:** after a copy, the button reads `version info copied to clipboard` for about two
+   seconds, then returns to its normal label; when the clipboard is refused, it reads `nothing was
+   copied: the clipboard is blocked`.
+4. **One version label on the page.**
+   **Action:** Look at the top bar and the footer with no dialog open.
+   **Expected:** the footer's version button is the only place on the page that shows
+   `v<version>-<hash>`.
+
+Covered by `apps/web/src/versionInfo.test.ts`, `apps/web/src/App.test.tsx`,
+`apps/web/src/FeedbackPanes.test.tsx` and `apps/web/src/RunPage.test.tsx`.

@@ -6,6 +6,8 @@ import { FeedbackFiled, FeedbackLayer, FeedbackUnavailable } from "./FeedbackPan
 const layer = {
   build: "0.2.3-abc1234",
   stampClass: "",
+  copied: "idle" as const,
+  onCopy: () => undefined,
   onClose: () => undefined,
   onFiled: () => undefined,
 };
@@ -45,5 +47,33 @@ describe("FeedbackPanes", () => {
 
     expect(screen.getByTestId("feedback-filed")).toBeTruthy();
     expect(screen.queryByText("Copy for chat or a ticket:")).toBeNull();
+  });
+
+  it("offers Copy version with no second version label, and calls the shell's copy (SCRUM-1091)", () => {
+    const onCopy = vi.fn();
+    render(<FeedbackLayer open filed={false} enabled {...layer} onCopy={onCopy} />);
+
+    const button = screen.getByRole("button", { name: "Copy version" });
+    expect(button.textContent).toBe("Copy version");
+    expect(button.textContent).not.toContain("0.2.3-abc1234");
+    fireEvent.click(button);
+    expect(onCopy).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the shared confirmation, word for word, after a copy (SCRUM-1091)", () => {
+    const { rerender } = render(
+      <FeedbackLayer open filed={false} enabled {...layer} copied="done" />,
+    );
+
+    const button = screen.getByTestId("app-version");
+    expect(button).toHaveTextContent("version info copied to clipboard");
+    expect(screen.getByTestId("version-copy-status")).toHaveTextContent(
+      "version info copied to clipboard",
+    );
+
+    rerender(<FeedbackLayer open filed={false} enabled {...layer} copied="failed" />);
+    expect(screen.getByTestId("app-version")).toHaveTextContent(
+      "nothing was copied: the clipboard is blocked",
+    );
   });
 });

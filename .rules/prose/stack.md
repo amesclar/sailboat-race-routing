@@ -706,15 +706,17 @@ hides a finding in this repository's own code — the suite and the pin are what
 The web halves are copied the same way. `apps/web/src/vendor/feedback/` holds the tagged
 `feedback/web/src` — dialog, toolbar button, endpoint client, attachment rules — and
 `apps/web/src/vendor/copyable_version/` holds the badge and the report it copies, so a pasted report
-and the dialog's stamp come from the same code the other app runs. The badge is the dialog's alone
-(SCRUM-1020): the footer carries the build the page reports and the top bar names the page, so the
-version appears once on screen, and `App.tsx` gives the badge the same build the footer reads. The
-report travels with the page URL, the timezone, the browser and the viewport as `extra` breadcrumbs,
-the ones the copy does not gather itself; the viewport states the window's size in CSS pixels, its
+and the dialog's stamp come from the same code the other app runs. Since SCRUM-1091 both copy
+buttons — the footer's (SCRUM-680) and the Feedback bar's (SCRUM-817) — paste one triage block built
+in `apps/web/src/versionInfo.ts` at press time: the build, the page URL, the viewport, timezone and
+browser, and the planner state (race, leg, plan, course, boat and polar, plan inputs, chart view and
+step). The footer carries the build the page reports and the top bar names the page, so the version
+label appears once on screen (SCRUM-1020); the Feedback copy button reads **Copy version** and the
+two buttons show the same confirmation. The viewport states the window's size in CSS pixels, its
 pixel ratio and the screen it sat on — `1491x1012 @1.25, screen 1920x1080` — because a display fault
-cannot be reproduced from a size alone (SCRUM-1047). Where the endpoint is unconfigured the dialog is not
-offered: the link opens the copyable block instead, because a form that cannot send is worse than
-none.
+cannot be reproduced from a size alone (SCRUM-1047). Where the endpoint is unconfigured the dialog is
+not offered: the link opens the copyable block instead, because a form that cannot send is worse
+than none.
 
 The top bar also carries a named **Feedback** link at its right end (SCRUM-863): a crew looking for
 the way to report something reads a word, not a build number. Where the endpoint can file, the link

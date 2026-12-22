@@ -40,6 +40,7 @@ import { useCourse } from "./useCourse";
 import { usePlan } from "./usePlan";
 import { usePrint } from "./usePrint";
 import type { Units } from "./units";
+import type { CameraFacts, RunFacts } from "./versionInfo";
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
@@ -63,6 +64,7 @@ export function RunPage({
   openedHour,
   onCloseDrawer = () => undefined,
   onCamera = () => undefined,
+  onTriage = () => undefined,
   placeFocus = null,
   children,
 }: {
@@ -87,10 +89,15 @@ export function RunPage({
   openedHour?: string;
   onCloseDrawer?: () => void;
   /**
-   * The chart's settled zoom, for the footer's copied report (SCRUM-680). The shell owns the
-   * footer, so the page reports the camera rather than reading it from the map itself.
+   * The chart's settled camera, for the copied triage block (SCRUM-1091, SCRUM-680). The shell owns
+   * the copy buttons, so the page reports the camera rather than reading it from the map itself.
    */
-  onCamera?: (zoom: number) => void;
+  onCamera?: (camera: CameraFacts) => void;
+  /**
+   * The race, course, boat and plan facts for the copied triage block (SCRUM-1091). The shell owns
+   * the buttons and reads the latest facts when one is pressed.
+   */
+  onTriage?: (facts: RunFacts) => void;
   /**
    * The saved place the top bar's search picked (SCRUM-737): the chart flies to it and rings it. A
    * place pick outranks the check's focus, because the crew asked for it a moment ago.
@@ -106,6 +113,8 @@ export function RunPage({
   children?: ReactNode;
 }) {
   const [leg, setLeg] = useState<Leg | null>(null);
+  // The race the leg belongs to, for the copied triage block (SCRUM-1091).
+  const [raceName, setRaceName] = useState<string | null>(null);
   const [raceForm, setRaceForm] = useState<RaceForm>({
     name: "Puget Sound race",
     date: new Date().toISOString().slice(0, 10),
@@ -207,6 +216,7 @@ export function RunPage({
           return;
         }
         setLeg(loadedRaces.flatMap((race) => race.legs)[0] ?? null);
+        setRaceName(loadedRaces[0]?.name ?? null);
         await adopt(loadedBoats, loadedTypes);
       } catch (reason) {
         if (active) {
@@ -228,6 +238,7 @@ export function RunPage({
         legs: [{ number: 1, name: raceForm.leg.trim() || "Day one" }],
       });
       setLeg(created.legs[0] ?? null);
+      setRaceName(created.name);
     });
 
   // What the modal was opened with, so Cancel can put the marks and conditions back (SCRUM-770).
@@ -297,6 +308,47 @@ export function RunPage({
       planMissing.push("Set the start date and the start time in Start before the leg can be planned.");
     }
   }
+
+  // The state facts the copied triage block names (SCRUM-1091), reported to the shell after every
+  // render so a press reads the page as it is then.
+  const triage: RunFacts = {
+    race: raceName,
+    leg: leg?.name ?? null,
+    plan: openSavedId ?? (plan !== null ? "unsaved" : null),
+    course:
+      course.course.length > 0
+        ? {
+            name: course.courseName,
+            id: course.selectedCourseId ?? plannedWith?.course_id ?? null,
+            marks: course.course.length,
+          }
+        : null,
+    boat: boats.chosenBoat
+      ? {
+          name: boats.chosenBoat.name,
+          id: boats.chosenBoat.id,
+          type: boats.chosenBoat.type ?? null,
+          polar: boats.polar
+            ? {
+                name: boats.polar.name,
+                id: boats.polar.id,
+                confidence: boats.polar.confidence,
+              }
+            : null,
+        }
+      : null,
+    planInputs: plannedWith
+      ? {
+          start: plannedWith.starts_at,
+          model: plannedWith.model ?? null,
+          route: plannedWith.route ?? false,
+          margin: plannedWith.change_margin,
+        }
+      : null,
+  };
+  useEffect(() => {
+    onTriage(triage);
+  });
 
   // The glyph legend names where the plan's sampled wind and current came from, and only the
   // fetched report knows that: a typed reading is named as typed.

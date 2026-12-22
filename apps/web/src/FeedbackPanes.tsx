@@ -3,7 +3,7 @@
 
 import { useEffect } from "react";
 
-import { VersionBadge } from "./vendor/copyable_version/VersionBadge.tsx";
+import type { Copied } from "./FooterBar";
 import { FeedbackDialog } from "./vendor/feedback/FeedbackDialog.tsx";
 import { viewportReport } from "./viewport";
 
@@ -165,6 +165,8 @@ export function FeedbackLayer({
   enabled,
   build,
   stampClass,
+  copied,
+  onCopy,
   onClose,
   onFiled,
 }: {
@@ -173,6 +175,9 @@ export function FeedbackLayer({
   enabled: boolean;
   build: string;
   stampClass: string;
+  /** The shared acknowledgement the footer's copy button also shows (SCRUM-1091). */
+  copied: Copied;
+  onCopy: () => void;
   onClose: () => void;
   onFiled: () => void;
 }) {
@@ -204,19 +209,35 @@ export function FeedbackLayer({
       )}
       {/* The report and the facts that name the build, one glance apart (SCRUM-817): where
           feedback can file, the header stamp is behind the scrim and only opens this. It goes
-          with the form, not with the acknowledgement, which stands alone (SCRUM-791). */}
+          with the form, not with the acknowledgement, which stands alone (SCRUM-791). The button
+          copies the app's one triage block, built at press time, and shows the same confirmation
+          as the footer's button (SCRUM-1091); it carries no second version label. */}
       {filed ? null : (
         <div className={FEEDBACK_COPY}>
           <span>Copy for chat or a ticket:</span>
-          <VersionBadge
-            appName="Sailboat race routing"
-            version={build}
+          <button
+            type="button"
             className={stampClass}
-            extra={{
-              page: window.location.href,
-              viewport: viewportReport(),
-            }}
-          />
+            title="Copy the version and the details a report needs"
+            data-testid="app-version"
+            onClick={onCopy}
+          >
+            {copied === "done"
+              ? "version info copied to clipboard"
+              : copied === "failed"
+                ? "nothing was copied: the clipboard is blocked"
+                : "Copy version"}
+          </button>
+          {copied === "done" ? (
+            <span
+              role="status"
+              aria-live="polite"
+              className="sr-only"
+              data-testid="version-copy-status"
+            >
+              version info copied to clipboard
+            </span>
+          ) : null}
         </div>
       )}
     </div>
