@@ -3600,8 +3600,8 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 ## SCRUM-1103 — the wind is read along the leg, at the boat's place and time
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
-`./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
+`./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
@@ -3625,8 +3625,8 @@ wording of the short-forecast note and that a plan on the recording stays quiet.
 ## SCRUM-1104 — the sail is chosen along the leg, and a change is named
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
-`./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
+`./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
@@ -3693,8 +3693,8 @@ Checked 2026-12-08 against `develop` at `16de769`.
 ## SCRUM-1105 — a gap and the legs after it
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
-`./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
+`./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
@@ -3722,8 +3722,8 @@ schedule, the sentence and the refusals. The chart's three states are SCRUM-1107
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
-`./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
+`./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
