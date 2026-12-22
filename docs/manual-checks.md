@@ -3577,7 +3577,7 @@ the page. A fresh seeded store with its three boats.
 
 1. **The names are in the pick.**
    **Action:** Press **Add boat** and scroll to the foot of the form. Under **Sail inventory**, open the pick **The sails the plan can choose**.
-   **Expected:** the pick holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and `Spinnaker heavy`. The browser's own suggestion list is not needed.
+   **Expected:** the pick holds `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`, `Spinnaker medium` and `Spinnaker heavy`.
 2. **Typed text hides no name.**
    **Action:** Type `J1` in the field and open the pick.
    **Expected:** all eight names are there, and the typed text hides none of them.
@@ -3588,8 +3588,8 @@ the page. A fresh seeded store with its three boats.
    **Action:** Choose `Genoa 1` again.
    **Expected:** **Add the sail** is off, the page reads **The inventory already holds it.**, and the field holds one `Genoa 1`.
 5. **The note names the same sails.**
-   **Action:** Read the note under the pick.
-   **Expected:** it lists exactly the eight names, and no name is spelled differently from the pick.
+   **Action:** Type `J1` in **Sail inventory** if the note is not shown, then read the note under the pick.
+   **Expected:** the note names `J1` and lists exactly the eight names, and no name is spelled differently from the pick.
 6. **The saved boat keeps the plan's spelling.**
    **Action:** Press **Save the boat**, press **Edit boat**, and read **Sail inventory** and the note. Set a start today a few hours ahead and press **Plan the route**.
    **Expected:** **Sail inventory** reads `J1, Genoa 1` and the note still names `J1`. Each leg's **Sail** names `Genoa 1` (for example `Main + Genoa 1`), and no leg names `J1`.
