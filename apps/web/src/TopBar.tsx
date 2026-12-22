@@ -10,7 +10,7 @@ import {
   type ChartOverlayId,
   chartBases,
 } from "./chartSources";
-import { FeedbackIcon, GearIcon, ResultsIcon } from "./FeedbackPanes";
+import { FeedbackIcon, GearIcon, PlanSetupIcon, ResultsIcon } from "./FeedbackPanes";
 import type { PlaceLookup } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLayer";
@@ -62,6 +62,7 @@ export function SettingsButton({ open, onOpen }: { open: boolean; onOpen: () => 
       aria-label="Settings"
       aria-haspopup="dialog"
       aria-expanded={open}
+      title="Settings: units, bearings and display choices"
       data-testid="open-settings"
       onClick={onOpen}
     >
@@ -218,20 +219,26 @@ export function TopBar({
           </label>
         ))}
       </div>
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-3" role="group" aria-label="Top bar controls">
+        {/* One control style for the row (SCRUM-1270): the word, a divider and the clipboard mark
+            share the height, border and radius of the icon buttons. The name stays Plan Setup. */}
         <button
           type="button"
-          className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.6rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+          className="inline-flex h-8 cursor-pointer items-center gap-[0.45rem] rounded-[0.45rem] border border-hairline bg-transparent px-[0.6rem] font-[inherit] text-[0.8rem] whitespace-nowrap text-ink hover:border-accent hover:text-accent"
           aria-haspopup="dialog"
           aria-expanded={planningOpen}
+          title="Plan Setup: the race, course, boat, polar and start"
           data-testid="open-planning"
           onClick={onOpenPlanning}
         >
           Plan Setup
+          <span aria-hidden="true" className="h-4 w-px bg-hairline" />
+          <PlanSetupIcon />
         </button>
         {/* The glyph carries the name and `aria-expanded` says whether the results are forward
             (SCRUM-1035): a crew that hid the schedule still sees the way back, and the bar keeps one
-            row of controls in one style. The plan, the schedule and the saved plans stay behind it. */}
+            row of controls in one style. The plan, the schedule and the saved plans stay behind it.
+            The sailboat and rising bars replaced the panel with lines (SCRUM-1270). */}
         <button
           type="button"
           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"

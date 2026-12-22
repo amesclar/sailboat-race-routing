@@ -511,6 +511,79 @@ describe("App", () => {
     expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
   });
 
+  it("gives the top bar one control style with named icons and titles (SCRUM-1270)", async () => {
+    render(<App />);
+    await screen.findByRole("group", { name: /weather layer/i });
+
+    const bar = screen.getByRole("banner");
+    const row = within(bar).getByRole("group", { name: "Top bar controls" });
+    // The row order stays Plan Setup, Plan Results, Feedback, Settings.
+    expect(within(row).getAllByRole("button")).toEqual([
+      within(row).getByRole("button", { name: "Plan Setup" }),
+      within(row).getByRole("button", { name: "Plan Results" }),
+      within(row).getByRole("button", { name: "Feedback" }),
+      within(row).getByRole("button", { name: "Settings" }),
+    ]);
+
+    const setup = within(row).getByRole("button", { name: "Plan Setup" });
+    expect(setup).toHaveAccessibleName("Plan Setup");
+    expect(setup).toHaveAttribute("title", "Plan Setup: the race, course, boat, polar and start");
+    expect(setup).toHaveAttribute("aria-haspopup", "dialog");
+    expect(setup).toHaveAttribute("aria-expanded", "false");
+    expect(setup).toHaveAttribute("data-testid", "open-planning");
+    expect(within(setup).getByText("Plan Setup")).toBeInTheDocument();
+    const setupIcon = setup.querySelector("svg");
+    expect(setupIcon).not.toBeNull();
+    expect(setupIcon).toHaveAttribute("aria-hidden", "true");
+    expect(setupIcon).toHaveAttribute("focusable", "false");
+    expect(setupIcon).toHaveAttribute("width", "18");
+
+    const results = within(row).getByRole("button", { name: "Plan Results" });
+    expect(results).toHaveAccessibleName("Plan Results");
+    expect(results).toHaveAttribute(
+      "title",
+      "Plan Results: the plan, the schedule and the saved plans",
+    );
+    expect(results).toHaveAttribute("aria-expanded", "false");
+    expect(results).toHaveAttribute("aria-controls", "route-panels");
+    expect(results).toHaveAttribute("data-testid", "toggle-drawer");
+    const resultsIcon = results.querySelector("svg");
+    expect(resultsIcon).not.toBeNull();
+    expect(resultsIcon).toHaveAttribute("aria-hidden", "true");
+    expect(resultsIcon).toHaveAttribute("focusable", "false");
+    // The sailboat and the three rising bars: three solid bars beside the stroked boat.
+    const bars = [...(resultsIcon?.querySelectorAll("rect") ?? [])];
+    expect(bars).toHaveLength(3);
+    const heights = bars.map((bar) => Number(bar.getAttribute("height")));
+    expect(heights[0]).toBeLessThan(heights[1]);
+    expect(heights[1]).toBeLessThan(heights[2]);
+    expect(bars.every((bar) => bar.getAttribute("fill") === "currentColor")).toBe(true);
+    // The sailboat's hull is stroked, not solid, and carries no wave.
+    expect(resultsIcon?.querySelectorAll("path")).toHaveLength(1);
+    expect(resultsIcon?.querySelector("path")).toHaveAttribute("fill", "none");
+
+    const feedback = within(row).getByRole("button", { name: "Feedback" });
+    expect(feedback).toHaveAttribute("title", "Send feedback: the report carries this build");
+    expect(feedback.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+
+    const settings = within(row).getByRole("button", { name: "Settings" });
+    expect(settings).toHaveAttribute("title", "Settings: units, bearings and display choices");
+    expect(settings.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(settings).toHaveAccessibleName("Settings");
+
+    // Both controls still do what they did: the dialog opens and the schedule toggles.
+    fireEvent.click(setup);
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: "Plan Results" }));
+    expect(screen.getByTestId("drawer")).not.toHaveAttribute("inert");
+    expect(within(row).getByRole("button", { name: "Plan Results" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
   it("closes and reopens the panels drawer from the top bar", async () => {
     render(<App />);
     await openPlanning();
@@ -520,10 +593,13 @@ describe("App", () => {
 
     // Show panels opens the results and closes the planning modal: one surface over the chart.
     // The button names the state it is in, so the way back is visible (SCRUM-873).
-    expect(screen.getByTestId("toggle-drawer")).toHaveAccessibleName("Plan Results");
-    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    expect(screen.getByRole("button", { name: "Plan Results" })).toHaveAccessibleName("Plan Results");
+    fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
     expect(drawer).not.toHaveAttribute("inert");
-    expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Plan Results" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     // The glyph carries the name; aria-expanded says the results are open (SCRUM-1035).
     expect(screen.getByTestId("toggle-drawer")).toHaveAccessibleName("Plan Results");
     // The drawer's × hides it and says the plan is kept rather than sounding destructive (SCRUM-873).
@@ -534,11 +610,11 @@ describe("App", () => {
     expect(screen.getByTestId("close-drawer")).toHaveAccessibleName("Hide the schedule");
     expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
 
-    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
     expect(drawer).toHaveAttribute("inert");
     expect(screen.getByTestId("toggle-drawer")).toHaveAccessibleName("Plan Results");
 
-    fireEvent.click(screen.getByTestId("toggle-drawer"));
+    fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
     fireEvent.click(screen.getByTestId("close-drawer"));
     expect(drawer).toHaveAttribute("inert");
   });
