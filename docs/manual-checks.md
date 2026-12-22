@@ -3726,7 +3726,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). **Boat and polar**: choose `J/120 - Generic`. **Start date**: 7 November 2026. Press **Plan the route**: the schedule opens in the drawer.
 
 1. **The schedule warning is plain.**
    **Action:** Look at the area above the table in the open schedule.
