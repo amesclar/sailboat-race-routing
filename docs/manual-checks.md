@@ -3158,7 +3158,7 @@ card. Press **Import a GPX course** and choose the course the set names (answer 
 **Boat and polar**, choose `J/120 - Generic`; in **Start**, set a start date and time. Press **Plan the route**. In
 **Saved plans**, in the **Plan name** field, type `Round 1092` and press **Save this plan**; the row `Round 1092` is in
 the list and marked `on screen`. In **Boat and polar**, choose `J/105 - No polar test`. Press **Done** to close
-Plan Setup, then press **Plan Results** in the top bar so the schedule drawer is open over the chart.
+Plan Setup. If the schedule drawer is closed, press **Plan Results** in the top bar to open it.
 
 1. **The card says why it is empty.**
    **Action:** Look at the schedule drawer, then open **Plan Setup** and read the line under the ticks.
@@ -3167,7 +3167,7 @@ Plan Setup, then press **Plan Results** in the top bar so the schedule drawer is
    **Action:** In **Plan Setup**, look for **Plan the route**.
    **Expected:** **Plan the route** is absent.
    **Action:** In **Saved plans**, press **Open** on `Round 1092`.
-   **Expected:** Pressing **Open** puts no track over the water, and the schedule drawer keeps its sentence.
+   **Expected:** Pressing **Open** puts no track over the water, and the schedule drawer keeps the warning that the type has no polar set.
 
 The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
 `apps/web/src/RunPage.test.tsx`.
