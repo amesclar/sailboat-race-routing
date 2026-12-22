@@ -279,11 +279,18 @@ describe("App", () => {
       "version info copied to clipboard",
     );
     const lines = written[0].split("\n");
-    expect(lines).toHaveLength(4);
-    expect(lines[0]).toBe(`Sailboat race routing: v${APP_VERSION}`);
-    expect(lines[1]).toBe("Page: the run page");
-    expect(lines[2]).toMatch(/^Timezone: /);
-    expect(lines[3]).toMatch(/^Browser: /);
+    expect(lines).toHaveLength(9);
+    expect(lines[0]).toBe(`Sailboat race routing v${APP_VERSION}`);
+    expect(lines[1]).toBe(`Page: ${window.location.href}`);
+    expect(lines[2]).toMatch(/^Viewport: /);
+    expect(lines[3]).toMatch(/^Timezone: /);
+    expect(lines[4]).toMatch(/^Browser: /);
+    expect(lines[5]).toBe("State: race none · leg none · plan none · course none");
+    expect(lines[6]).toBe("Boat: none");
+    expect(lines[7]).toBe("Plan inputs: none");
+    expect(lines[8]).toMatch(
+      /^Chart: base paper_chart · overlay wind · step Now \(\d{2}:\d{2}\)$/,
+    );
   });
 
   it("copies the build from inside the feedback dialog, where the stamp only opens it (SCRUM-817)", async () => {
@@ -318,21 +325,80 @@ describe("App", () => {
     expect(screen.queryByTestId("app-version")).toBeNull();
     fireEvent.click(trigger);
 
-    // The version the dialog prints and the copy beside it name the same build.
+    // The dialog prints the build; the copy button beside it carries no second version label and
+    // pastes the app's one triage block (SCRUM-1091).
     const dialog = screen.getByTestId("feedback-dialog");
     expect(within(dialog).getByTestId("feedback-version")).toHaveTextContent(APP_VERSION);
-    fireEvent.click(screen.getByTestId("app-version"));
+    const copy = screen.getByRole("button", { name: "Copy version" });
+    expect(copy).not.toHaveTextContent(APP_VERSION);
+    fireEvent.click(copy);
 
     expect(await screen.findByTestId("version-copy-status")).toHaveTextContent(
-      /copied to clipboard/i,
+      "version info copied to clipboard",
     );
     expect(written[0]).toContain(`Sailboat race routing v${APP_VERSION}`);
-    expect(written[0]).toContain("Page: http");
+    expect(written[0]).toContain(`Page: ${window.location.href}`);
+    expect(written[0]).toContain("Viewport: ");
+    expect(written[0]).toContain("Timezone: ");
     expect(written[0]).toContain("Browser:");
+    expect(written[0]).toContain("State: ");
+    expect(written[0]).toContain("Boat: ");
+    expect(written[0]).toContain("Plan inputs: ");
+    expect(written[0]).toContain("Chart: ");
 
     // Closing takes the copy with it: the overlay is the only place it was offered.
     fireEvent.click(within(dialog).getByRole("button", { name: /^close$/i }));
     expect(screen.queryByTestId("app-version")).toBeNull();
+  });
+
+  it("pastes the same triage block from the footer and from Feedback (SCRUM-1091)", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/feedback") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ enabled: true, missing: [] }),
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as Response;
+      }),
+    );
+    render(<App />);
+    await openPlanning();
+
+    fireEvent.click(screen.getByTestId("copy-version"));
+    await waitFor(() =>
+      expect(screen.getByTestId("copy-version")).toHaveTextContent(
+        "version info copied to clipboard",
+      ),
+    );
+    fireEvent.click(await screen.findByTestId("feedback-link"));
+    fireEvent.click(screen.getByTestId("app-version"));
+    await waitFor(() => expect(written).toHaveLength(2));
+
+    expect(written[1]).toBe(written[0]);
+    expect(written[0]).toContain("State: race none · leg none · plan none · course none");
+    expect(written[0]).toContain("Boat: none");
+    expect(written[0]).toContain("Chart: ");
+    // Both buttons show the same confirmation text for the same time.
+    expect(screen.getByTestId("copy-version")).toHaveTextContent(
+      "version info copied to clipboard",
+    );
+    expect(screen.getByTestId("app-version")).toHaveTextContent(
+      "version info copied to clipboard",
+    );
   });
 
   it("shows the version once, in the footer (SCRUM-1020)", async () => {

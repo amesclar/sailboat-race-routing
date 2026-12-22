@@ -17,6 +17,7 @@ import type { Units } from "./units";
 import type { useChartReadout } from "./useChartReadout";
 import type { useCourse } from "./useCourse";
 import type { usePlan } from "./usePlan";
+import type { CameraFacts } from "./versionInfo";
 import { addWaypoint, labels, markIndexIn, moveWaypoint, removeWaypoint } from "./waypoints";
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
@@ -63,7 +64,7 @@ export function RunChart({
     detail: string;
     token: number;
   } | null;
-  onCamera: (zoom: number) => void;
+  onCamera: (camera: CameraFacts) => void;
   /** Where the plan's sampled wind and current came from, for the legend (SCRUM-680). */
   glyphSource: string;
   /** The fetched report, for the clock's glyph legend. */
@@ -93,9 +94,9 @@ export function RunChart({
           sailChanges={planState.printChanges}
           onCentre={(latitude, longitude, zoom) => {
             readout.setCentre([longitude, latitude]);
-            // The footer's copied report names the chart's zoom (SCRUM-680); it is reported to the
-            // page rather than read from the map, which owns the camera.
-            onCamera(Number(zoom.toFixed(1)));
+            // The copied triage block names the chart's zoom and centre (SCRUM-1091, SCRUM-680);
+            // they are reported to the page rather than read from the map, which owns the camera.
+            onCamera({ zoom: Number(zoom.toFixed(1)), latitude, longitude });
           }}
           selected={course.selectedMark}
           onSelect={course.setSelectedMark}

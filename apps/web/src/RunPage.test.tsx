@@ -10,6 +10,7 @@ import { PolarView } from "./PolarView";
 import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
 import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
+import type { RunFacts } from "./versionInfo";
 import { sampleCourse } from "./waypoints";
 
 import {
@@ -93,6 +94,33 @@ describe("RunPage", () => {
     const plans = posted.filter((call) => call.url === "/api/v1/legs/5/plans");
     expect((plans[plans.length - 1]?.body as Record<string, unknown>).route).toBe(true);
     expect((screen.getByTestId("route-leg") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("reports the race, course, boat and plan facts for the triage block (SCRUM-1091)", async () => {
+    mockApi(ROUTES);
+    const seen: RunFacts[] = [];
+    render(<RunPage planningOpen drawerOpen onTriage={(facts) => seen.push(facts)} />);
+
+    await drawAndPlan();
+
+    const last = seen[seen.length - 1];
+    expect(last.race).toBe("Puget Sound race");
+    expect(last.leg).toBe("Day one");
+    expect(last.plan).toBe("unsaved");
+    expect(last.course).toEqual({
+      name: "Imported from sample-course.gpx",
+      id: 11,
+      marks: sampleCourse().length,
+    });
+    expect(last.boat).toEqual({
+      name: "J/120",
+      id: 1,
+      type: null,
+      polar: { name: "J/120 generic", id: 7, confidence: "generic" },
+    });
+    expect(last.planInputs).toMatchObject({ route: false });
+    expect(last.planInputs?.start).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(typeof last.planInputs?.margin).toBe("number");
   });
 
   it("plans a three-mark course into a schedule with a sail per leg", async () => {
