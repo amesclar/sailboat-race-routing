@@ -22,7 +22,7 @@
     "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1743.json"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "CONDITIONS_RECORDINGS=fixtures/weather ./dev up",
+   "load": "./dev up --recorded",
    "tickets": [
     "SCRUM-1074",
     "SCRUM-1106",
