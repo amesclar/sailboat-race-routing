@@ -27,6 +27,8 @@ export function RunDrawer({
   onOpenSaved,
   atSeconds = null,
   noPolar = null,
+  offSheet = null,
+  onShowAll,
 }: {
   /** Whether the drawer is on screen; hidden, it is inert and keeps the plan. */
   open: boolean;
@@ -51,6 +53,10 @@ export function RunDrawer({
   atSeconds?: number | null;
   /** Why this boat cannot be planned at all, when its type has no polar (SCRUM-1092). */
   noPolar?: string | null;
+  /** Marks the camera has left off the chart, when the plan prints a picture (SCRUM-1332). */
+  offSheet?: { off: number; total: number } | null;
+  /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
+  onShowAll?: () => void;
 }) {
   return (
     <aside
@@ -89,6 +95,8 @@ export function RunDrawer({
             onExport={onExport}
             onPrint={onPrint}
             printsMap={printable}
+            offSheet={offSheet}
+            onShowAll={onShowAll}
           />
         </>
       ) : (

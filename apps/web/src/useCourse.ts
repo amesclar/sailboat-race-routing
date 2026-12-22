@@ -153,6 +153,9 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   /** Pressing the chosen row clears the choice; its marks stay on the chart as page state. */
   const clearStoredCourse = () => setSelectedCourseId(null);
 
+  /** Fit the chart to the whole course again, from the print warning (SCRUM-1332). */
+  const showAllMarks = () => setFitToken((token) => token + 1);
+
   /** Deleting the course the planner was using leaves its marks on screen as an unsaved course. */
   const forgetCourse = (stored: Course) => {
     if (stored.id === selectedCourseId) {
@@ -204,6 +207,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     acceptDuplicate,
     importDuplicate,
     clearStoredCourse,
+    showAllMarks,
     forgetCourse,
     adoptStoredId,
     showPlanCourse,

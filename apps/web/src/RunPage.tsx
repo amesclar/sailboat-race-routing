@@ -127,6 +127,20 @@ export function RunPage({
   // The saved plan on screen, when the schedule came from one (SCRUM-839). Its exports render the
   // numbers it froze; a freshly planned schedule has no id and exports by re-posting its request.
   const [openSavedId, setOpenSavedId] = useState<number | null>(null);
+  // How many marks the chart's camera leaves off the view (SCRUM-1332): the print warning beside
+  // the print button reads this, and the page keeps no count when every mark is in view.
+  const [offSheet, setOffSheet] = useState<{ off: number; total: number } | null>(null);
+  const reportOffView = useCallback((off: number, total: number) => {
+    setOffSheet((current) => {
+      if (off === 0) {
+        return current === null ? current : null;
+      }
+      if (current !== null && current.off === off && current.total === total) {
+        return current;
+      }
+      return { off, total };
+    });
+  }, []);
   // Whether the next plan solves the legs between the marks instead of walking one fixed track.
   // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
   const [routed, setRouted] = useState(false);
@@ -322,6 +336,7 @@ export function RunPage({
         openedHour={openedHour}
         placeFocus={placeFocus}
         onCamera={onCamera}
+        onOffView={reportOffView}
         glyphSource={glyphSource}
         report={conditions.report}
         panelInset={drawerOpen ? panelWidth : 0}
@@ -392,6 +407,8 @@ export function RunPage({
         openSavedId={openSavedId}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
+        offSheet={chartPrintable(chart).printable ? offSheet : null}
+        onShowAll={course.showAllMarks}
       />
 
       {/* The paper copy, mounted only while printing (SCRUM-830). */}
@@ -408,8 +425,6 @@ export function RunPage({
           overlays={overlays}
           units={units}
           bearings={bearings}
-          choice={print.choice}
-          onChoice={print.setChoice}
           conditionsNote={conditions.fetched?.note ?? null}
           onPictureReady={print.markPictureReady}
         />

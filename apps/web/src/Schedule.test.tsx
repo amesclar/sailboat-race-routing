@@ -312,6 +312,44 @@ describe("Schedule", () => {
     expect(screen.getByTestId("export-gpx")).toBeEnabled();
     expect(screen.getByTestId("export-csv")).toBeEnabled();
   });
+
+  it("warns beside the print button when a mark is off the chart, and shows all marks on press (SCRUM-1332)", () => {
+    const onShowAll = vi.fn();
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        onPrint={() => undefined}
+        offSheet={{ off: 2, total: 4 }}
+        onShowAll={onShowAll}
+      />,
+    );
+
+    const warning = screen.getByTestId("print-off-sheet");
+    expect(warning).toHaveTextContent(
+      "2 of 4 marks are off the chart and will not print. Adjust the view, or press Show all marks.",
+    );
+    // The warning sits inside the schedule, beside the print button rather than over the chart.
+    expect(screen.getByTestId("schedule")).toContainElement(warning);
+    const showAll = screen.getByRole("button", { name: "Show all marks" });
+    fireEvent.click(showAll);
+    expect(onShowAll).toHaveBeenCalledTimes(1);
+
+    // The same test hides the warning and the button: every mark is in view again.
+    rerender(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        onPrint={() => undefined}
+        offSheet={null}
+        onShowAll={onShowAll}
+      />,
+    );
+    expect(screen.queryByTestId("print-off-sheet")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show all marks" })).toBeNull();
+  });
 });
 
 describe("formatting", () => {
