@@ -775,8 +775,8 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
 5. **The boat row.** The boat field is one type-ahead field: type `ol` and the list keeps the
-   Olson 25, and Enter picks the first match. **Import a table** takes the focus to the polar
-   import's file field. Narrow the window: the row wraps and the boat field and **Import a table**
+   Olson 25, and Enter picks the first match. **Import polar** takes the focus to the polar
+   import's file field. Narrow the window: the row wraps and the boat field and **Import polar**
    stay in reach (SCRUM-1094, SCRUM-1311).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
@@ -857,8 +857,8 @@ chart; no plan is needed.
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
 5. **The boat row.** The boat field is one type-ahead field: type `ol` and the list keeps the
-   Olson 25, and Enter picks the first match. **Import a table** takes the focus to the polar
-   import's file field. Narrow the window: the row wraps and the boat field and **Import a table**
+   Olson 25, and Enter picks the first match. **Import polar** takes the focus to the polar
+   import's file field. Narrow the window: the row wraps and the boat field and **Import polar**
    stay in reach (SCRUM-1094, SCRUM-1311).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
@@ -2154,7 +2154,7 @@ triage.
    polar**: the form appears. Press **Cancel**: it goes, and the list is unchanged. ✅ / ❌
 4. **A boat with no set opens the form.** Choose a boat with no polar: the form is open and there is
    no **Add polar** button. ✅ / ❌
-5. **An import lands selected.** Import a CSV from **Import a table** (the button beside the boat):
+5. **An import lands selected.** Import a CSV from **Import polar** (the button beside the boat):
    the form opens if it was closed, the new set is added as a row, and it is the chosen one. ✅ / ❌
 
 ## SCRUM-676 — the boat reads as `<type> - <name>`
@@ -2609,7 +2609,7 @@ sets**, `J/120 class table` is shown and chosen, with the import form closed.
    it stands.` is on screen. Press **Download a sample**: the browser saves `polar-sample.csv`.
    Press **Add polar**: the same line is still on screen beside the open form.
 2. **The saved file imports without an edit.** In the import form choose the downloaded
-   `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Import polar**.
+   `polar-sample.csv`, type `shared class file` in the **Source** field, and press **Save polar**.
    The set's row and the line above the chart read `source: shared class file · loaded <today>`,
    the provenance line ends with `· type: J/120 (Generic)`, the polar strip names `polar-sample`,
    and the same-table line in the **Boat and polar** card, above `Sail-change margin, %`, reads
@@ -2626,7 +2626,7 @@ sets**, `J/120 class table` is shown and chosen, with the import form closed.
    choose a boat of a type that has one, then plan.` and **Plan the route** is absent.
 4. **The upload is the way in.** On `J/105 - No polar test` the import form is already open under
    **Polar sets**. Choose `polar-sample.csv`, type `shared class file` in **Source**, and press
-   **Import polar**: the row appears, the **Boat and polar** tick fills, the sentence goes and
+   **Save polar**: the row appears, the **Boat and polar** tick fills, the sentence goes and
    **Plan the route** appears without a reload. Press **Plan the route**: the plan runs. Press
    **Show polar chart**: the curve draws, and the line above the chart ends with `· type: J/105`.
 5. **The API refuses the old route.** `POST /v1/boats/1/polar-sets/seed` answers 404 or 405, so a
@@ -2656,7 +2656,7 @@ printed (answer **Replace them** if asked), so a saved race and the course are o
    polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
    curve and the speed form appear only after the press, and the form sits at the top of the open
    graph, above the curve (SCRUM-964, SCRUM-1236). ✅ / ❌
-3. **One row of two ways.** The boat field and **Import a table** stand on one row. ✅ / ❌
+3. **One row of two ways.** The boat field and **Import polar** stand on one row. ✅ / ❌
 
 ## SCRUM-1015 — three cards, and no polar shipped
 
@@ -2684,7 +2684,7 @@ has the `J/120 class table`.
 2. **The polar is inside the boat card.** **Polar sets** lists `J/120 class table`; **Add polar**,
    the **i**, **Show polar chart** and the speed form sit inside **Boat and polar**, under the
    sail-change margin. The curve itself appears only after the press (SCRUM-964).
-3. **One row of two ways.** The boat field and **Import a table** stand on one row.
+3. **One row of two ways.** The boat field and **Import polar** stand on one row.
 
 >>> SCRUM-960 — no polar ships
 
@@ -2693,7 +2693,7 @@ Add a boat whose type has no table:
 Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat and polar**.
 
 4. **A boat with no table.** With `J/105 - No polar test` chosen, **Boat and polar** shows `The
-   type J/105 has no polar: load a table with Import a table, or choose a boat of a type that has
+   type J/105 has no polar: load a table with Import polar, or choose a boat of a type that has
    one. No plan can be made without it.` directly under the boat selector, above the ORC note
    (SCRUM-1237). **Polar sets** has no rows and
    its import form is already open under `The type J/105 has no polar. Load a table below, or
@@ -2917,7 +2917,7 @@ in **Start** to 7 November 2026, 10:00.
 1. **Three boats are there.** The boat list holds `J/120 - Generic`, `San Juan 24 - Generic` and
    `Olson 25 - Generic`, and the J/120 leads. ✅ / ❌
 2. **Each one plans without an upload.** Choose each boat in turn and press **Plan the route**: the
-   schedule appears, with no **Import a table** step first. A pass reads three things for each boat:
+   schedule appears, with no **Import polar** step first. A pass reads three things for each boat:
    the schedule's heading names that boat, its first row names a sail (the main plus a headsail or a
    kite), and no leg carries a sail warning. A boat that shows an empty schedule, a `422` or a sail
    warning has failed this step. ✅ / ❌
@@ -2948,7 +2948,7 @@ in **Start** to 7 November 2026, 10:00.
 1. **Three boats are there.** The boat list holds `J/120 - Generic`, `San Juan 24 - Generic` and
    `Olson 25 - Generic`, and the J/120 leads.
 2. **Each one plans without an upload.** Choose each boat in turn and press **Plan the route**: the
-   schedule appears, with no **Import a table** step first. A pass reads three things for each boat:
+   schedule appears, with no **Import polar** step first. A pass reads three things for each boat:
    the schedule's heading names that boat, its first row names a sail (the main plus a headsail or a
    kite), and no leg carries a sail warning. A boat that shows an empty schedule, a `422` or a sail
    warning has failed this step.
@@ -3131,7 +3131,7 @@ today and a time a few hours ahead so the start tick is set.
 
 1. **The card names the type and both ways out.** In **Boat and polar**, directly under the boat
    selector and above the ORC note, the card says `The type <name> has no polar: load a table with
-   Import a table, or choose a boat of a type that has one. No plan can be made without it.`
+   Import polar, or choose a boat of a type that has one. No plan can be made without it.`
    **Polar sets** says `The type <name> has no polar.` then names the upload below and the choice
    of a boat of a type that has one (SCRUM-1237). No curve and no **Show polar chart**. ✅ / ❌
 2. **The tick stays empty.** With two marks drawn and a start set, **Boat and polar** stays an open
@@ -3799,7 +3799,7 @@ the page. A fresh seeded store with its three boats.
    **Expected:** the list closes and the **Boat** field shows `Olson 25 - Generic`.
 5. **A narrow window.**
    **Action:** Drag the window to the narrowest width the planner accepts.
-   **Expected:** the **Boat** field, **Import a table** and **Plan the route** are all on screen and usable, and none is clipped.
+   **Expected:** the **Boat** field, **Import polar** and **Plan the route** are all on screen and usable, and none is clipped.
    **Action:** Set a start in **Start** and press **Plan the route**.
    **Expected:** the Schedule opens with the plan. Reopen **Plan Setup**: the **Boat** field shows `Olson 25 - Generic` and **Polar sets** shows `Olson 25 class table` chosen.
 6. **Arrow keys move the pick.**
@@ -3886,10 +3886,10 @@ fine). Press **Import a GPX course**, choose the path the clean-course command p
    `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
    Reload 5173, open **Plan Setup**, choose `J/105 - No polar test` in **Boat and polar**, set **Start date** and **Start time**, and press the clean course row in **Available courses** if the marks are not on the chart.
    **Expected:** the **Boat and polar** tick is empty and **Plan the route** is absent.
-   **Action:** Open the import form under **Polar sets**, choose `polar-sample.csv` and press **Import polar**.
+   **Action:** Open the import form under **Polar sets**, choose `polar-sample.csv` and press **Save polar**.
    **Expected:** the tick fills, the sentence goes, the polar strip names `polar-sample`, and **Plan the route** appears without a reload.
 2. **A differing table makes the boat its own type at once.**
-   **Action:** In **Plan Setup**, choose `San Juan 24 - Generic` in **Boat and polar**, open the import form under **Polar sets**, choose `polar-sample.csv` with Source empty, and press **Import polar**.
+   **Action:** In **Plan Setup**, choose `San Juan 24 - Generic` in **Boat and polar**, open the import form under **Polar sets**, choose `polar-sample.csv` with Source empty, and press **Save polar**.
    **Expected:** the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once.
    **Action:** Press **Plan the route**.
    **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id.
@@ -3907,14 +3907,14 @@ triage. Then run `./dev data load polar-sample`; the command names the file to c
 in **Boat and polar**.
 
 1. **The fields are grouped and the hints are short.**
-   **Action:** Press **Import a table** in **Boat and polar** to open **Import a polar** on a desktop
+   **Action:** Press **Import polar** in **Boat and polar** to open **Import a polar** on a desktop
    window, then look at the form.
    **Expected:** the header has the title **Import a polar** and its short note above the fields. The
    first row holds the File picker. The next row holds Name with placeholder `ORC certificate 2025`,
    and Source with placeholder `Where does it come from?` and hint `Blank shows “source not given”`.
    The next row holds Confidence, which reads `generic` with hint `Applies to this whole table`;
    Wind-speed row, which reads `0` with hint `Starts at 0`; and Angle column, which reads `0` with
-   hint `Starts at 0`. The **Import polar** button sits below them, and there is no long paragraph
+   hint `Starts at 0`. The **Save polar** button sits below them, and there is no long paragraph
    under the fields.
 2. **The CSV preview is a table.**
    **Action:** Choose `polar-sample.csv` in the File row.
@@ -3930,7 +3930,7 @@ in **Boat and polar**.
    **Expected:** the hint under each number field reads `Starts at 0`, and the highlight returns to
    row 0 and column 0.
 4. **The error text and the success path stay as they were.**
-   **Action:** With Source empty, press **Import polar**.
+   **Action:** With Source empty, press **Save polar**.
    **Expected:** the set row and the line above the chart read `source: source not given · loaded
    <today>`, the import form closes, and the new table is chosen.
 
@@ -4031,7 +4031,7 @@ in the page.
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic`
 in **Boat and polar**.
 
-1. **No Find at ORC.** The boat row holds the boat field and **Import a table**; no **Find at ORC**
+1. **No Find at ORC.** The boat row holds the boat field and **Import polar**; no **Find at ORC**
    link and no ORC or PHRF sentence sits under the row. ✅ / ❌
 2. **The i note is neutral.** Press the **i** beside **Polar sets**: the note says polar data comes
    from a table the crew uploads and the app reads no table from another site; it names no ORC,
