@@ -3747,23 +3747,21 @@ the saved plan, and stops if the plan is already there. A fresh seeded store wit
 **Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar. Press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
 1. **Every mark in view.**
-   **Action:** Zoom out until all four marks are on the chart, then print.
-   **Expected:** the printed sheet has no warning, and the picture is one page.
-2. **A mark off the sheet.**
-   **Action:** Zoom in until one mark leaves the chart, then print.
-   **Expected:** the sheet says `1 of 4 marks is off the sheet.` and offers three choices, with this view already chosen.
-3. **This view.**
-   **Action:** Print as the sheet stands.
-   **Expected:** the picture is the chart on screen, one page, and the marks table, the sail changes and the schedule read as before.
-4. **The course in parts.**
-   **Action:** Choose **Print the course in parts** in the sheet, then print again.
-   **Expected:** the chart is cut into parts at the chart's scale, one page each, and each part's caption reads `Part 1 of 2:` and names its marks. A part shows the chart only where the picture had water: a mark the camera left out stands on white.
-5. **The whole course, smaller.**
-   **Action:** Choose **Print the whole course, smaller** in the sheet, then print again.
-   **Expected:** one page holds all four marks, and the tables are the same as in step 3.
+   **Action:** Zoom out until all four marks are on the chart, then look beside the print buttons in the schedule drawer.
+   **Expected:** there is no orange warning and no **Show all marks** button.
+2. **A mark off the chart.**
+   **Action:** Zoom in until one mark leaves the chart, then look beside the print buttons.
+   **Expected:** the orange warning reads `1 of 4 marks is off the chart and will not print. Adjust the view, or press Show all marks.`, and **Show all marks** sits next to **Print the plan (map and tables)**.
+3. **Show all marks.**
+   **Action:** Press **Show all marks**.
+   **Expected:** the chart fits the whole course, and the warning and the button both go. Zoom in again so one mark leaves the chart: both come back.
+4. **The sheet while a mark is off the chart.**
+   **Action:** With one mark off the chart, press **Print the plan (map and tables)**.
+   **Expected:** the dialog opens at once, the picture is the view on screen, one page, and the sheet says `1 of 4 marks is off the chart and is not in the picture.` The marks table, the sail changes and the schedule read as before.
 
-The count, the three choices and the parts are read in `apps/web/src/printing.test.ts` and
-`apps/web/src/PlanPrint.test.tsx`. Where the marks land on the paper is the eye check above.
+The count, the two wordings and the show or hide are read in `apps/web/src/printing.test.ts`,
+`apps/web/src/Schedule.test.tsx` and `apps/web/src/PlanPrint.test.tsx`. Where the marks land on the
+paper is the eye check above.
 
 ## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
 

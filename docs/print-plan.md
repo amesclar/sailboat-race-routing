@@ -54,25 +54,24 @@ Only the label and the picture follow the chart: **Print the plan (map and table
 licence lets the page copy, **Print the plan (tables)** on one it does not.
 The tables still print: the refusal is about the image, not the plan.
 
-## A mark off the sheet (SCRUM-1098)
+## A mark off the chart (SCRUM-1098, SCRUM-1332)
 
-The picture is the chart's view, not the course. If a mark is outside that view the copy says so, with
-the count — `2 of 12 marks are off the sheet.` — and offers three choices:
+The picture is the chart's view, not the course. If a mark is outside that view, the schedule drawer
+says so beside the print button, in an orange warning with the count:
 
-| Choice | The picture |
-| --- | --- |
-| Print this view (the default) | The chart as it is, one page |
-| Print the course in parts | The course cut into parts at the chart's scale, one page each, and each part's caption names the marks it holds |
-| Print the whole course, smaller | One page, with the picture made small enough to hold every mark |
+`2 of 12 marks are off the chart and will not print. Adjust the view, or press Show all marks.`
 
-A plan whose marks are all in view prints as it did before: no warning, one page, no extra control.
-The choice is not printed, and it lives in `usePrint`, so a crew that cancels the dialog and prints
-again keeps the one it picked.
+**Show all marks** sits next to the print button and fits the chart to the whole course, leaving room
+for the drawer. The warning and the button show while at least one mark is off the chart, and both go
+when every mark is in view. A plan whose marks are all in view prints as it did before: no warning,
+one page, no extra button.
 
-The parts and the smaller picture are the same capture, moved and scaled. The chart is drawn only
-where the capture had water, so a mark the camera left out of the view stands on the white of the
-page. The tables, the copy, the caption and the sail chips do not change; only the picture may take
-more than one page.
+Printing is never blocked: the press takes the chart as it is, one page. When a mark is off the chart,
+the sheet carries the count too — `2 of 12 marks are off the chart and are not in the picture.` The
+tables, the copy, the caption and the sail chips do not change.
+
+The chart is drawn only where the capture had water, so a mark the camera left out of the view stands
+on the white of the page if the crew prints without showing all marks.
 
 ## What it does not do
 

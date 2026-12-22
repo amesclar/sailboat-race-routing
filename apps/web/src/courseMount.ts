@@ -20,7 +20,7 @@ import { mapControlState } from "./mapCamera";
 import { cameraOf, nameMap, trace } from "./mapTrace";
 import { START_CENTRE, courseFitter, type CourseFitter, isMarkClick } from "./mapView";
 import { markSymbol } from "./markSymbol";
-import type { CaptureChart, SailChange } from "./printing";
+import { type CaptureChart, type SailChange, marksOffSheet } from "./printing";
 import type { Boat } from "./timeline";
 import type { ValidationFinding } from "./validation";
 import { labels, type Position, type Waypoint } from "./waypoints";
@@ -93,6 +93,8 @@ export function mountCourseMap({
   boatNow,
   ribbonNow,
   centreAt,
+  offViewAt,
+  reportOff,
   setView,
   setMoving,
   setTilesDrawn,
@@ -128,6 +130,10 @@ export function mountCourseMap({
   centreAt: MutableRefObject<
     ((latitude: number, longitude: number, zoom: number) => void) | undefined
   >;
+  /** Where the count of marks off the chart goes (SCRUM-1332). */
+  offViewAt: MutableRefObject<((off: number, total: number) => void) | undefined>;
+  /** Set to a function that recounts the marks off the chart, cleared after (SCRUM-1332). */
+  reportOff: MutableRefObject<(() => void) | null>;
   setView: (view: MapView) => void;
   setMoving: (index: number | null) => void;
   setTilesDrawn: (drawn: boolean) => void;
@@ -180,6 +186,22 @@ export function mountCourseMap({
   instance.on("zoom", syncControls);
   instance.on("rotate", syncControls);
   instance.on("pitch", syncControls);
+  // The marks the camera has left off the chart (SCRUM-1332): the print warning beside the print
+  // button counts them with the same projection the capture uses, but takes no picture.
+  const reportOffView = () => {
+    const canvas = instance.getCanvas();
+    const width = canvas.clientWidth || canvas.width;
+    const height = canvas.clientHeight || canvas.height;
+    if (width === 0 || height === 0) {
+      return;
+    }
+    const marks = drawn.current.map((waypoint) => {
+      const point = instance.project([waypoint.longitude, waypoint.latitude]);
+      return { x: point.x / width, y: point.y / height };
+    });
+    offViewAt.current?.(marksOffSheet(marks), marks.length);
+  };
+  reportOff.current = reportOffView;
   // The printed plan's picture: the canvas, plus what the canvas does not hold. The marks and the
   // weather glyphs are DOM markers over the map, so each is projected to the picture's own
   // fraction of its width and height and drawn over the image by the print (SCRUM-830).
@@ -273,6 +295,8 @@ export function mountCourseMap({
     const settled = instance.getCenter();
     // The zoom goes with it (SCRUM-680): a copied report names the view the crew was looking at.
     centreAt.current?.(settled.lat, settled.lng, instance.getZoom());
+    // Every settled pan or zoom is a fresh count of marks off the chart (SCRUM-1332).
+    reportOffView();
   });
 
   instance.on("click", (event) => {
@@ -309,5 +333,6 @@ export function mountCourseMap({
     if (captureRef) {
       captureRef.current = null;
     }
+    reportOff.current = null;
   };
 }

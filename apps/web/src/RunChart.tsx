@@ -38,6 +38,7 @@ export function RunChart({
   openedHour,
   placeFocus,
   onCamera,
+  onOffView,
   glyphSource,
   report,
   panelInset,
@@ -64,6 +65,8 @@ export function RunChart({
     token: number;
   } | null;
   onCamera: (zoom: number) => void;
+  /** How many marks the camera has left off the chart (SCRUM-1332). */
+  onOffView?: (off: number, total: number) => void;
   /** Where the plan's sampled wind and current came from, for the legend (SCRUM-680). */
   glyphSource: string;
   /** The fetched report, for the clock's glyph legend. */
@@ -91,6 +94,7 @@ export function RunChart({
           ribbon={planState.ribbon}
           captureRef={capture}
           sailChanges={planState.printChanges}
+          onOffView={onOffView}
           onCentre={(latitude, longitude, zoom) => {
             readout.setCentre([longitude, latitude]);
             // The footer's copied report names the chart's zoom (SCRUM-680); it is reported to the
