@@ -386,6 +386,17 @@ button's name is `Feedback` and its title says the report carries this build; th
 beside the gear and, like the gear, is pinned above the **Plan Setup** modal while it is open, so
 the modal's backdrop does not swallow the press (SCRUM-1242).
 
+**The top bar's controls share one style** (SCRUM-1270). The right-hand row holds, in order, **Plan
+Setup**, **Plan Results**, **Feedback** and **Settings**, all 32 px high with the same border and
+radius. **Plan Setup** is one button with the words, a vertical divider and a clipboard icon
+(`PlanSetupIcon`); **Plan Results** carries a sailboat beside three rising solid bars
+(`ResultsIcon`), with no wave; **Feedback** keeps its message square and **Settings** its gear. Each
+icon is an inline SVG beside `FeedbackIcon` and `GearIcon` in `FeedbackPanes.tsx`, 18 px on a 24
+viewBox, stroke 1.6, `currentColor`, and `aria-hidden`, so a screen reader reads the button's name
+and never the shape. Every button has a title that names what it opens: Plan Setup the race, course,
+boat, polar and start; Plan Results the plan, the schedule and the saved plans; Feedback the report
+with this build; Settings units, bearings and display choices.
+
 **The place search looks any place up; the model selector is still a placeholder.** The search
 (`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/place-lookup` as the crew types —
 250 ms after the last keystroke, and only from two letters — and each result reads its name, then the

@@ -4038,3 +4038,40 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1270 — top bar controls: Plan Setup word and icon, Plan Results performance icon, Settings title
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
+the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+(`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
+test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
+in the page.
+
+**Initial app state:** Open the run page on 5173 on a desktop window.
+
+1. **One row of controls in one style.**
+   **Action:** Look at the right-hand end of the top bar.
+   **Expected:** the row reads Plan Setup, Plan Results, Feedback and Settings in that order; Plan Setup is one
+   button with the words Plan Setup, a vertical divider and a clipboard icon (board, clip and three list rows),
+   at the same height, border and radius as the three icon buttons; nothing clips or wraps. ✅ / ❌
+2. **Plan Setup.**
+   **Action:** Hover the Plan Setup button, then press it.
+   **Expected:** the title reads `Plan Setup: the race, course, boat, polar and start`; the press opens the Plan
+   Setup modal; Escape returns the focus to the button. ✅ / ❌
+3. **Plan Results.**
+   **Action:** Hover the Plan Results button, then press it.
+   **Expected:** the title reads `Plan Results: the plan, the schedule and the saved plans`; the icon is a
+   sailboat beside three rising solid bars, with no wave; the press opens the schedule drawer and
+   `aria-expanded` turns true. ✅ / ❌
+4. **Feedback and Settings.**
+   **Action:** Hover the Feedback and Settings buttons.
+   **Expected:** Feedback keeps the message square and `Send feedback: the report carries this build`;
+   Settings keeps the gear and its title reads `Settings: units, bearings and display choices`. ✅ / ❌
+5. **Tablet width.**
+   **Action:** Narrow the window to tablet width (for example 1024 px and 900 px) and look at the row beside
+   the place search, the overlay picker, the model selector, the chart picker and the overlay checkboxes.
+   **Expected:** the row stays on one line with no clipping and no wrap; every control is still reachable and
+   its title shows. ✅ / ❌
+
+Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from the accessible name, row order, the
+dialog and the schedule toggle. The wrap at tablet width is eyes only.
