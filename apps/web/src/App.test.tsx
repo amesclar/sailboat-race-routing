@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
+import { ROUTES, mockApi } from "./runTestKit";
 import { APP_VERSION } from "./version";
 
 // The shell carries the run page and the polar panel, both of which read the API on mount. A stub
@@ -33,22 +34,37 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "clipboard");
 });
 
-/** The `MediaQueryList` shape the shell reads, with the answer the test wants. */
+/**
+ * The `MediaQueryList` shape the shell reads, with the answer the test wants and a way to cross the
+ * phone width, as rotating a tablet or dragging a window does (SCRUM-1302).
+ */
 function phoneViewport(matches: boolean) {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const list = {
+    matches,
+    media: "(max-width: 767px)",
+    onchange: null,
+    addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.delete(listener);
+    },
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  };
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,
-    value: () => ({
-      matches,
-      media: "(max-width: 767px)",
-      onchange: null,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      dispatchEvent: () => false,
-    }),
+    value: () => list,
   });
+  return {
+    set(next: boolean) {
+      list.matches = next;
+      listeners.forEach((listener) => listener({ matches: next } as MediaQueryListEvent));
+    },
+  };
 }
 
 /** The chart is the landing page (SCRUM-706), so a test that needs the planner opens it first. */
@@ -677,6 +693,32 @@ describe("App", () => {
 
     expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps the boat field text and planner state across the phone width (SCRUM-1302)", async () => {
+    const viewport = phoneViewport(false);
+    // The page needs one boat so the Boat area shows its one-field selector.
+    mockApi(ROUTES);
+    render(<App />);
+    await openPlanning();
+
+    // Type in the one-field boat selector without picking a row: the text is planner state.
+    const field = (await screen.findByTestId("boat-selector")) as HTMLInputElement;
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "ol" } });
+    expect(field).toHaveValue("ol");
+
+    // Narrow below the phone width: the notice shows and the planner is hidden, not unmounted.
+    act(() => viewport.set(true));
+    expect(screen.getByRole("status")).toHaveTextContent(/does not support a phone/i);
+    expect(screen.queryByRole("region", { name: /run page/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
+
+    // Widen again: Plan Setup is still open with the same typed text and the same boat state.
+    act(() => viewport.set(false));
+    expect(screen.queryByText(/does not support a phone/i)).toBeNull();
+    expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
+    expect(screen.getByTestId("boat-selector")).toHaveValue("ol");
   });
 
   it("shows the forecast steps, and each one names the hour it reads (SCRUM-738)", async () => {
