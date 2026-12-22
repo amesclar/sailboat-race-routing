@@ -1,4 +1,4 @@
-// The feedback surfaces the top bar opens: its two plain icons, the pane that dresses the copied
+// The feedback surfaces the top bar opens: its plain icons, the pane that dresses the copied
 // dialog, and the two answers this app gives instead (SCRUM-1002, SCRUM-777, SCRUM-863).
 
 import { useEffect } from "react";
@@ -54,9 +54,28 @@ export function FeedbackIcon() {
 }
 
 /**
- * The results drawer's mark (SCRUM-1035): a panel with the schedule's lines. The words that used to
- * change with the state leave the bar, as the feedback and settings controls' did; the button's name
- * and `aria-expanded` still say what it opens and whether it is open.
+ * The Plan Setup mark (SCRUM-1270): a clipboard with a clip and three list rows. It sits after the
+ * button's word and divider, and `aria-hidden` keeps the shape out of the button's name.
+ */
+export function PlanSetupIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2 M9 2.5h6v4H9z M9 11h6 M9 15h6 M9 18h4"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The results drawer's mark (SCRUM-1270): a sailboat beside three rising solid bars, with no wave.
+ * The earlier panel with the schedule's lines is gone; the button's name, `aria-expanded` and title
+ * still say what it opens and whether it is open.
  */
 export function ResultsIcon() {
   return (
@@ -67,8 +86,11 @@ export function ResultsIcon() {
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
-        d="M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h5"
+        d="M9.5 4v12.5 M9.5 5l5 11.5h-5 M8.5 8.5 5.5 16.5h3 M3 19.5h11l-1.6 2.2H4.6z"
       />
+      <rect x="16.2" y="16" width="1.7" height="5.7" fill="currentColor" />
+      <rect x="18.6" y="12.6" width="1.7" height="9.1" fill="currentColor" />
+      <rect x="21" y="9.2" width="1.7" height="12.5" fill="currentColor" />
     </svg>
   );
 }
