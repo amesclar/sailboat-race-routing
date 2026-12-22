@@ -774,10 +774,10 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
-5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
-   class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
-   focus to the polar import's file field. Narrow the window: the row wraps and the filter and
-   **Import a table** stay in reach (SCRUM-1094).
+5. **The boat row.** The boat field is one type-ahead field: type `ol` and the list keeps the
+   Olson 25, and Enter picks the first match. **Import a table** takes the focus to the polar
+   import's file field. Narrow the window: the row wraps and the boat field and **Import a table**
+   stay in reach (SCRUM-1094, SCRUM-1311).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
@@ -856,10 +856,10 @@ chart; no plan is needed.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
    marks up and stores them.
-5. **The boat row.** The filter narrows the boat list as you type, by the boat's name and by its
-   class: type `ol` and the Olson 25 stays. Enter picks the first match. **Import a table** takes the
-   focus to the polar import's file field. Narrow the window: the row wraps and the filter and
-   **Import a table** stay in reach (SCRUM-1094).
+5. **The boat row.** The boat field is one type-ahead field: type `ol` and the list keeps the
+   Olson 25, and Enter picks the first match. **Import a table** takes the focus to the polar
+   import's file field. Narrow the window: the row wraps and the boat field and **Import a table**
+   stay in reach (SCRUM-1094, SCRUM-1311).
 6. **The bar.** With a course, a boat with its polar and a start time, the three ticks show a tick
    mark and **Plan the leg** is live. Clear the start time: the third tick empties, the button goes
    grey, and the sentence under the ticks says what is missing.
@@ -2656,8 +2656,7 @@ printed (answer **Replace them** if asked), so a saved race and the course are o
    polar chart** and the speed form sit inside **Boat and polar**, under the sail-change margin. The
    curve and the speed form appear only after the press, and the form sits at the top of the open
    graph, above the curve (SCRUM-964, SCRUM-1236). ✅ / ❌
-3. **One row of two ways.** The boat field (with its filter) and **Import a table** stand on one
-   row. ✅ / ❌
+3. **One row of two ways.** The boat field and **Import a table** stand on one row. ✅ / ❌
 
 ## SCRUM-1015 — three cards, and no polar shipped
 
@@ -2685,8 +2684,7 @@ has the `J/120 class table`.
 2. **The polar is inside the boat card.** **Polar sets** lists `J/120 class table`; **Add polar**,
    the **i**, **Show polar chart** and the speed form sit inside **Boat and polar**, under the
    sail-change margin. The curve itself appears only after the press (SCRUM-964).
-3. **One row of two ways.** The boat field (with its filter) and **Import a table** stand on one
-   row.
+3. **One row of two ways.** The boat field and **Import a table** stand on one row.
 
 >>> SCRUM-960 — no polar ships
 
@@ -3773,7 +3771,7 @@ the saved plan, and stops if the plan is already there. A fresh seeded store wit
 The count, the three choices and the parts are read in `apps/web/src/printing.test.ts` and
 `apps/web/src/PlanPrint.test.tsx`. Where the marks land on the paper is the eye check above.
 
-## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
+## SCRUM-1094 — the boat selector is one type-ahead field, and a narrow window keeps both controls
 
 **System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
 the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
@@ -3781,27 +3779,37 @@ the checkout is already current), then `./dev version` (live weather, needs the 
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup** with the chart visible behind it. Press **Save the race** in the **Race** card, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked).
+**Initial app state:** open the run page on 5173 and open **Plan Setup** with the chart visible behind it. Press **Save the race** in the **Race** card, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The chosen boat is `J/120 - Generic` with its `J/120 class table`.
 
-1. **The class.**
-   **Action:** Type `ol` in the boat field.
-   **Expected:** the list keeps `Olson 25 - Generic` and drops the other boats.
+1. **ol plus Enter picks the single match.**
+   **Action:** Clear the **Boat** field and type `ol`.
+   **Expected:** the list opens with one row, `Olson 25 - Generic`, and the other two seeded boats are not in the list. Before the pick, the chosen boat stays `J/120 - Generic`: the polar strip and **Polar sets** still show `J/120 class table`.
    **Action:** Press **Enter**.
-   **Expected:** `Olson 25 - Generic` is picked in the boat field, and **Polar sets** shows
-   `Olson 25 class table` chosen.
-2. **A narrow window.**
-   **Action:** With `ol` still in the field, drag the window to the narrowest width the planner
-   accepts.
-   **Expected:** the boat field, **Import a table** and **Plan the route** are all on screen and
-   usable, and none is clipped.
-3. **Both still work.**
-   **Action:** With `Olson 25 - Generic` chosen in the shortened boat list, set a start in
-   **Start**, and press **Plan the route**.
-   **Expected:** the Schedule opens with the plan. Reopen **Plan Setup**: the boat field shows
-   `Olson 25 - Generic` and **Polar sets** shows `Olson 25 class table` chosen.
+   **Expected:** the list closes, the **Boat** field shows `Olson 25 - Generic`, and the polar strip and **Polar sets** show `Olson 25 class table`.
+2. **ol plus a click picks the same match.**
+   **Action:** Type `ol` in the **Boat** field, then click the `Olson 25 - Generic` row.
+   **Expected:** the result is the same as Enter: the list closes, the field shows `Olson 25 - Generic`, and **Polar sets** shows `Olson 25 class table`.
+3. **An empty field lists all three boats.**
+   **Action:** Clear the **Boat** field, then click or focus it.
+   **Expected:** the list holds all three seeded boats: `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`; the chosen boat stays `Olson 25 - Generic`.
+4. **No match, and Escape shows the chosen boat again.**
+   **Action:** Type `zz` in the **Boat** field.
+   **Expected:** the list says `No boat matches`, and the chosen boat stays `Olson 25 - Generic`.
+   **Action:** Press **Escape**.
+   **Expected:** the list closes and the **Boat** field shows `Olson 25 - Generic`.
+5. **A narrow window.**
+   **Action:** Drag the window to the narrowest width the planner accepts.
+   **Expected:** the **Boat** field, **Import a table** and **Plan the route** are all on screen and usable, and none is clipped.
+   **Action:** Set a start in **Start** and press **Plan the route**.
+   **Expected:** the Schedule opens with the plan. Reopen **Plan Setup**: the **Boat** field shows `Olson 25 - Generic` and **Polar sets** shows `Olson 25 class table` chosen.
+6. **Arrow keys move the pick.**
+   **Action:** Press **Add boat**, choose `Olson 25` in **Class**, type `Molly` in **Name**, press **Save the boat**, then type `ol` in the **Boat** field.
+   **Expected:** the list holds `Olson 25 - Generic` and `Olson 25 - Molly`, and the first row is active.
+   **Action:** Press **Arrow Down**, then **Enter**.
+   **Expected:** the active row moves to `Olson 25 - Molly`; Enter picks it, the list closes, and the field shows `Olson 25 - Molly`.
 
-The class filter and Enter pick are covered by `apps/web/src/BoatCard.test.tsx`; the narrow-window
-layout is an eye check.
+The type-ahead cases, the picks and the counts are covered by `apps/web/src/BoatCard.test.tsx` and
+`apps/web/src/RunPage.test.tsx`; the narrow-window layout is an eye check.
 
 ## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
 

@@ -677,7 +677,7 @@ describe("RunPage", () => {
     mockApi((method, url) => ROUTES(method, url, null));
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByTestId("select-boat");
+    await screen.findByRole("combobox", { name: "Boat" });
 
     expect(screen.getByTestId("drawer")).toHaveTextContent(/No plan yet/);
     expect(screen.queryByTestId("plan-no-polar")).toBeNull();
@@ -692,18 +692,62 @@ describe("RunPage", () => {
     });
     render(<RunPage planningOpen drawerOpen />);
 
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
-    fireEvent.change(screen.getByTestId("boat-filter"), { target: { value: "marg" } });
-    expect([...select.options].map((option) => option.text)).toEqual(["J/120 - Margaret II"]);
+    const field = (await screen.findByRole("combobox", { name: "Boat" })) as HTMLInputElement;
+    await waitFor(() => expect(field).toHaveValue("J/120 - J/120"));
+    fireEvent.change(field, { target: { value: "marg" } });
+    expect(
+      within(screen.getByRole("listbox", { name: "Boats" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["J/120 - Margaret II"]);
 
-    fireEvent.keyDown(screen.getByTestId("boat-filter"), { key: "Enter" });
+    fireEvent.keyDown(field, { key: "Enter" });
 
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(([input]) => String(input) === "/api/v1/boats/2/polar-sets"),
       ).toBe(true),
     );
-    expect(select.value).toBe("2");
+    await waitFor(() => expect(field).toHaveValue("J/120 - Margaret II"));
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("plans with the boat picked from the type-ahead field (SCRUM-1311)", async () => {
+    const J120 = { ...BOAT, id: 1, name: "Generic", type: "J/120" };
+    const OLSON = { ...BOAT, id: 2, name: "Generic", type: "Olson 25" };
+    const SJ24 = { ...BOAT, id: 3, name: "Generic", type: "San Juan 24" };
+    const J120_POLAR = { ...POLAR, id: 7, name: "J/120 class table", source: "class table" };
+    const OLSON_POLAR = { ...POLAR, id: 8, name: "Olson 25 class table", source: "class table" };
+    const { posted } = mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [J120, OLSON, SJ24] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [J120_POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [OLSON_POLAR] };
+      if (url === "/api/v1/boats/3/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(
+      <RunPage planningOpen drawerOpen>
+        <PolarView units={DEFAULT_SETTINGS.units} insideCard />
+      </RunPage>,
+    );
+
+    await drawSampleCourse();
+    const field = (await screen.findByRole("combobox", { name: "Boat" })) as HTMLInputElement;
+    await waitFor(() => expect(field).toHaveValue("J/120 - Generic"));
+    fireEvent.change(field, { target: { value: "ol" } });
+    // Before the pick, the plan still names J/120: its polar is the chosen one.
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/J\/120 class table/);
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("polar-strip")).toHaveTextContent(/Olson 25 class table/),
+    );
+    fireEvent.click(await screen.findByTestId("plan-leg"));
+    await waitFor(() =>
+      expect(posted.some((call) => call.url === "/api/v1/legs/5/plans")).toBe(true),
+    );
+    const plan = posted.find((call) => call.url === "/api/v1/legs/5/plans");
+    expect((plan?.body as { polar_set_id: number }).polar_set_id).toBe(8);
   });
 
   it("carries no Find at ORC link or ORC/PHRF wording on the boat card (SCRUM-1213)", async () => {
@@ -715,7 +759,9 @@ describe("RunPage", () => {
     });
     render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.change(await screen.findByTestId("select-boat"), { target: { value: "2" } });
+    const field = await screen.findByRole("combobox", { name: "Boat" });
+    fireEvent.focus(field);
+    fireEvent.click(screen.getByRole("option", { name: "J/120 - Margaret II" }));
     await screen.findByTestId("polar-strip");
     expect(screen.queryByTestId("find-at-orc")).toBeNull();
     expect(screen.queryByTestId("orc-note")).toBeNull();
@@ -1062,10 +1108,11 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     await drawSampleCourse();
-    const select = (await screen.findByTestId("select-boat")) as HTMLSelectElement;
+    const field = await screen.findByRole("combobox", { name: "Boat" });
     expect(screen.queryByTestId("plan-blocked")).toBeNull();
 
-    fireEvent.change(select, { target: { value: "2" } });
+    fireEvent.focus(field);
+    fireEvent.click(screen.getByRole("option", { name: "J/120 - Margaret II" }));
 
     // The failure is on screen, not an unhandled rejection behind a disabled button.
     await waitFor(() =>
@@ -1687,7 +1734,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
 
     // The new boat is in the list, and the card's own Add boat opens the form again.
     await waitFor(() =>
-      expect(screen.getByTestId("select-boat")).toHaveTextContent("J/120 - Selkie"),
+      expect(screen.getByRole("combobox", { name: "Boat" })).toHaveValue("J/120 - Selkie"),
     );
     fireEvent.click(screen.getByTestId("show-boat-form"));
     expect(await screen.findByTestId("new-boat-form")).toBeInTheDocument();
@@ -1722,7 +1769,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
     fireEvent.click(screen.getByTestId("create-boat-run"));
 
     await waitFor(() =>
-      expect(screen.getByTestId("select-boat")).toHaveTextContent("J/120 - Margaret III"),
+      expect(screen.getByRole("combobox", { name: "Boat" })).toHaveValue("J/120 - Margaret III"),
     );
     expect(screen.queryByTestId("edit-boat-form")).toBeNull();
   });
