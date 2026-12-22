@@ -3161,8 +3161,10 @@ the list and marked `on screen`. In **Boat and polar**, choose `J/105 - No polar
 Plan Setup. If the schedule drawer is closed, press **Plan Results** in the top bar to open it.
 
 1. **The card says why it is empty.**
-   **Action:** Look at the schedule drawer, then open **Plan Setup** and read the line under the ticks.
-   **Expected:** the drawer reads **No plan yet** and, under it, `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a boat of a type that has one, then plan.` The line under the ticks in **Plan Setup** is the same sentence.
+   **Action:** Look at the schedule drawer.
+   **Expected:** the drawer reads **No plan yet** and, under it, `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a boat of a type that has one, then plan.`
+   **Action:** Open **Plan Setup** and read the line under the ticks.
+   **Expected:** the line under the ticks is the same no-polar warning.
 2. **Nothing puts a plan on the chart.**
    **Action:** In **Plan Setup**, look for **Plan the route**.
    **Expected:** **Plan the route** is absent.
