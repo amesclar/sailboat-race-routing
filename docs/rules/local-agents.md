@@ -15,18 +15,19 @@
 - **A manual test ticket is the iteration's plan.** The agent opens it at the cut: labelled
   `manual-test`, parented to the epic, `System` set to the repository, `Fix version` to the
   iteration, unpointed, and linked `Relates` to the previous. At creation the description holds
-  only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent posts the start block from `docs/manual-checks.md` at setup and adds each section just
-  before its test runs. The copy is a snapshot; the document stays live. The tester records pass, fail
-  or question per step and closes it; the agent never closes it and says so if the previous one is
-  open.
+  only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent
+  posts the start block at setup and adds each section before its test runs. The results table
+  numbers rows (`1. SCRUM-996 — ❌`); new rows join at the end. The copy is a snapshot; the document
+  stays live. The tester records pass, fail or question per step and closes it; the agent never
+  closes it and names an open previous round.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
   it at the top of the priority list; a new finding's clock starts when its fix enters the pool.
 - **Fix version marks iteration scope.** Set the current iteration when work starts or the ticket
   joins; add the next on carry-over and when a completed ticket misses Sunday's merge; keep
   earlier values.
 - **A regression ticket opens each round** (SCRUM-1065).
-- **The reason:** a plan that lives only in a reply carries no repository, cannot be marked Done and
-  keeps no record of what a tester saw, so nobody can tell afterwards whether it was run at all.
+- **The reason:** a plan in a reply carries no repository, cannot be marked Done and keeps no record
+  of what a tester saw, so nobody can tell later whether it ran.
 - **The reason for the marker:** a bot account is the alternative and it costs a licensed seat per
-  tracker, so a repository with one maintainer marks the writes instead. A copy that does run a bot
-  account can drop this rule by override.
+  tracker, so a repository with one maintainer marks the writes instead. A copy with a bot account
+  drops this rule by override.
