@@ -3591,7 +3591,7 @@ the page. A fresh seeded store with its three boats.
    **Action:** Type `J1` in **Sail inventory** if the note is not shown, then read the note under the pick.
    **Expected:** the note names `J1` and lists exactly the eight names, and no name is spelled differently from the pick.
 6. **The saved boat keeps the plan's spelling.**
-   **Action:** Press **Save the boat**, press **Edit boat**, and read **Sail inventory** and the note. Set a start today a few hours ahead and press **Plan the route**.
+   **Action:** Press **Save the boat**, press **Edit boat**, and read **Sail inventory** and the note. Set the start to 7 November 2026, 10:00 and press **Plan the route**.
    **Expected:** **Sail inventory** reads `J1, Genoa 1` and the note still names `J1`. Each leg's **Sail** names `Genoa 1` (for example `Main + Genoa 1`), and no leg names `J1`.
 
 The eyes settle the pick's place and the note's wording; the names, the adding and the note are
