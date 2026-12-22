@@ -3157,8 +3157,8 @@ the page. Create a boat whose type holds no polar table through the API:
 card. Press **Import a GPX course** and choose the course the set names (answer **Replace them** if asked). In
 **Boat and polar**, choose `J/120 - Generic`; in **Start**, set a start date and time. Press **Plan the route**. In
 **Saved plans**, in the **Plan name** field, type `Round 1092` and press **Save this plan**; the row `Round 1092` is in
-the list and marked `on screen`. In **Boat and polar**, choose `J/105 - No polar test`. Press **Plan Results** in the
-top bar so the schedule drawer is open over the chart.
+the list and marked `on screen`. In **Boat and polar**, choose `J/105 - No polar test`. Press **Done** to close
+Plan Setup, then press **Plan Results** in the top bar so the schedule drawer is open over the chart.
 
 1. **The card says why it is empty.**
    **Action:** Look at the schedule drawer, then open **Plan Setup** and read the line under the ticks.
