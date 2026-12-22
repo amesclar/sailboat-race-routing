@@ -103,6 +103,7 @@ MODELS = [
     "LegOut",
     "LegSailChangeOut",
     "LineIn",
+    "ManoeuvreOut",
     "MarkIn",
     "MarkOut",
     "PlaceIn",
