@@ -3894,10 +3894,11 @@ agrees with the page footer and the checkout); a mismatch between the checkout a
 triage. Then run `./dev data load polar-sample`; the command names the file to choose in **Import polar**.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic`
-in **Boat and polar**. Press **Add polar** to open the form under **Polar sets**.
+in **Boat and polar**.
 
 1. **The fields are grouped and the hints are short.**
-   **Action:** Look at **Import a polar** on a desktop window.
+   **Action:** Press **Import a table** in **Boat and polar** to open **Import a polar** on a desktop
+   window, then look at the form.
    **Expected:** the header has the title **Import a polar** and its short note above the fields. The
    first row holds the File picker. The next row holds Name with placeholder `ORC certificate 2025`,
    and Source with placeholder `Where does it come from?` and hint `Blank shows “source not given”`.
