@@ -18,7 +18,8 @@ file wins.
 ## The iteration
 
 - **One week, one focus.** The owner states the iteration goal and the one focus at the start.
-- **Round size:** 5 to 7 keys, and at most 4 screens.
+- **Round size:** 8 to 14 keys, and at most 4 screens (owner decision, 2026-12-22; evaluate and
+  re-assess at the end of the iteration).
 - **No weekly copy is needed.** The retrospective records the counts and the carried keys. Jira
   filters give the ticket lists.
 
@@ -45,13 +46,22 @@ file wins.
 7. **Release the Jira version.** The owner releases the current iteration's version in Jira and
    verifies that the next iteration's version exists. A released version takes no new fix version
    entries, so do this before any ticket must still receive the current version.
-8. **Propose the next manual test round.** The agent proposes 5 to 7 keys and at most 4 screens,
-   carried keys first.
-9. **Owner input.** The owner gives input and confirms the round. For each carried key that enters
-   the round, the agent adds the new iteration's fix version; earlier values stay. No other
+8. **Package the next iteration.** The agent proposes two groups in one list:
+    - **Manual-test package:** 8 to 14 keys and at most 4 screens, carried keys first; the next
+      round ticket (step 10), the freeze record and the build it tests. Test steps are added just
+      before each test runs.
+    - **Development package:** the ordered ticket list to work on branches during the round — its
+      groups and order, what may start now, what merges after the lift (step 5), the refactor slot
+      and Dependabot pull requests. At most one refactor ticket per week, at the end of the
+      development package, and never on files an active feature branch changes.
+9. **Owner input.** The owner gives input and confirms both packages. For each carried key that
+   enters the round, the agent adds the new iteration's fix version; earlier values stay. No other
    candidate gets a fix version on Sunday.
 10. **Create the next manual test ticket.** At creation the ticket holds only the iteration goal and
     the list of manual test tickets. The agent does the ticket setup steps below.
+    - **Agent: write the results summary table.** One row per key in run order. The first cell
+      starts with the row number and a period (`1. SCRUM-996 — ❌`). Rows keep their order and a
+      new result adds a row at the bottom, so the numbers stay fixed for the round.
     - **Agent: post the environment setup comment.** Post the round start block once with
       `./dev add-startup SCRUM-<round>` and record the comment id it prints. The round carries this one
       setup comment for every section.
