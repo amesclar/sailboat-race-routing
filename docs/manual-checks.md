@@ -3164,8 +3164,10 @@ Plan Setup, then press **Plan Results** in the top bar so the schedule drawer is
    **Action:** Look at the schedule drawer, then open **Plan Setup** and read the line under the ticks.
    **Expected:** the drawer reads **No plan yet** and, under it, `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a boat of a type that has one, then plan.` The line under the ticks in **Plan Setup** is the same sentence.
 2. **Nothing puts a plan on the chart.**
-   **Action:** In **Plan Setup**, look for **Plan the route**. In **Saved plans**, press **Open** on `Round 1092`.
-   **Expected:** **Plan the route** is absent. Pressing **Open** puts no track over the water, and the schedule drawer keeps its sentence.
+   **Action:** In **Plan Setup**, look for **Plan the route**.
+   **Expected:** **Plan the route** is absent.
+   **Action:** In **Saved plans**, press **Open** on `Round 1092`.
+   **Expected:** Pressing **Open** puts no track over the water, and the schedule drawer keeps its sentence.
 
 The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
 `apps/web/src/RunPage.test.tsx`.
