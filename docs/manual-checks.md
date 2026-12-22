@@ -3588,11 +3588,11 @@ the page. A fresh seeded store with its three boats.
    **Action:** Choose `Genoa 1` again.
    **Expected:** **Add the sail** is off, the page reads **The inventory already holds it.**, and the field holds one `Genoa 1`.
 5. **The note names the same sails.**
-   **Action:** Read the note under the field.
+   **Action:** Read the note under the pick.
    **Expected:** it lists exactly the eight names, and no name is spelled differently from the pick.
 6. **The saved boat keeps the plan's spelling.**
-   **Action:** Save the boat, look at the boat's row and open its next edit. Open a plan that flies `Genoa 1`.
-   **Expected:** the boat's row and its next edit show `Mainsail, Genoa 1`, and the plan names the sail `Genoa 1`.
+   **Action:** Press **Save the boat**, press **Edit boat**, and read **Sail inventory** and the note. Set a start today a few hours ahead and press **Plan the route**.
+   **Expected:** **Sail inventory** reads `J1, Genoa 1` and the note still names `J1`. Each leg's **Sail** names `Genoa 1` (for example `Main + Genoa 1`), and no leg names `J1`.
 
 The eyes settle the pick's place and the note's wording; the names, the adding and the note are
 covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
