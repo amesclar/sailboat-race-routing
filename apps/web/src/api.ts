@@ -326,6 +326,22 @@ export type PlannedLeg = {
    * marks, so the chart draws the chord it always drew.
    */
   points?: SavedTrackPoint[];
+  /**
+   * The tacks and gybes the routed line makes (SCRUM-1124). Empty on a walked leg, on a straight
+   * line, and on a plan saved before the track points carried a heading and TWA.
+   */
+  manoeuvres?: Manoeuvre[];
+};
+
+/** A tack or a gybe on a routed leg: a turn across the wind's axis. */
+export type ManoeuvreKind = "tack" | "gybe";
+
+/** One tack or gybe on a routed leg, at the point the turn arrives at (SCRUM-1124). */
+export type Manoeuvre = {
+  kind: ManoeuvreKind;
+  latitude: number;
+  longitude: number;
+  arrived_at: string;
 };
 
 /** A leg the water will not let the boat sail, and why (SCRUM-1105). */
@@ -362,11 +378,13 @@ export type SavedPlanSummary = {
   warnings: number;
 };
 
-/** One point of a routed leg's frozen line. */
+/** One point of a routed leg's frozen line, with the heading and TWA it was steered at (SCRUM-1124). */
 export type SavedTrackPoint = {
   latitude: number;
   longitude: number;
   arrived_at: string;
+  heading_deg?: number | null;
+  twa_deg?: number | null;
 };
 
 /** The provenance and request a plan was saved with, read back with its numbers. */

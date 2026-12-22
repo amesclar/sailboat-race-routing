@@ -18,7 +18,9 @@ from app.config import Settings
 from app.evaluate import Conditions, Plan, PlannedLeg, TrackPoint, evaluate
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE
 from app.main import create_app
+from app.manoeuvres import Manoeuvre
 from app.models import SavedPlan
+from app.plan_schemas import SavedPlanDocument
 from app.polars import PolarTable, generic_j120
 from app.stored import plan_document, plan_from_document, sheet_source
 from tests.support import upload_generic_polar
@@ -425,8 +427,78 @@ def test_a_plan_document_round_trips_a_routed_line() -> None:
         "latitude": 48.55,
         "longitude": -122.85,
         "arrived_at": "2026-11-07T10:31:00+00:00",
+        "heading_deg": None,
+        "twa_deg": None,
     }
     assert plan_from_document(document) == plan
+
+
+def test_a_plan_document_round_trips_tacks_and_gybes_and_an_old_plan_has_none() -> None:
+    """The reading that steers each point and its marks travel with a saved plan (SCRUM-1124)."""
+    start = datetime(2026, 11, 7, 10, 0, tzinfo=UTC)
+    mark_time = datetime(2026, 11, 7, 10, 1, tzinfo=UTC)
+    plan = Plan(
+        course_kind="verified",
+        legs=(
+            PlannedLeg(
+                index=1,
+                from_waypoint="WP01",
+                to_waypoint="WP02",
+                from_mark="Start",
+                to_mark="Finish",
+                bearing_deg=0.0,
+                distance_nm=1.0,
+                twa_deg=30.0,
+                tws_knots=12.0,
+                wind_from_deg=0.0,
+                current_set_deg=0.0,
+                current_drift_knots=0.0,
+                boat_speed_knots=6.0,
+                ground_speed_knots=6.0,
+                sail="Genoa 2",
+                outside_range=False,
+                started_at=start,
+                arrived_at=mark_time,
+                points=(
+                    TrackPoint(48.0, -122.0, start, heading_deg=30.0, twa_deg=30.0),
+                    TrackPoint(48.01, -122.0, mark_time, heading_deg=330.0, twa_deg=30.0),
+                ),
+                manoeuvres=(Manoeuvre("tack", 48.01, -122.0, mark_time),),
+            ),
+        ),
+        distance_nm=1.0,
+        duration_seconds=600.0,
+        arrived_at=mark_time,
+        warnings=(),
+    )
+
+    document = plan_document(plan)
+    leg = document["legs"][0]
+    assert leg["points"][0]["heading_deg"] == 30.0
+    assert leg["points"][0]["twa_deg"] == 30.0
+    assert leg["manoeuvres"] == [
+        {
+            "kind": "tack",
+            "latitude": 48.01,
+            "longitude": -122.0,
+            "arrived_at": "2026-11-07T10:01:00Z",
+        }
+    ]
+    assert plan_from_document(document) == plan
+    assert SavedPlanDocument.model_validate(document).legs[0].manoeuvres[0].kind == "tack"
+
+    # A plan saved before the points carried a heading or TWA holds neither key; it reads back
+    # with no mark rather than a refusal.
+    for point in leg["points"]:
+        point.pop("heading_deg")
+        point.pop("twa_deg")
+    leg.pop("manoeuvres")
+    old = plan_from_document(document)
+    assert old.legs[0].points[0].heading_deg is None
+    assert old.legs[0].manoeuvres == ()
+    old_document = SavedPlanDocument.model_validate(document)
+    assert old_document.legs[0].points[0].heading_deg is None
+    assert old_document.legs[0].manoeuvres == []
 
 
 def test_a_sheet_prints_the_provenance_the_plan_was_saved_with() -> None:

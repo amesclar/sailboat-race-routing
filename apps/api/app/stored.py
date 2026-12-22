@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any
 
 from app.evaluate import Gap, LegSailChange, Plan, PlannedLeg, TrackPoint
+from app.manoeuvres import Manoeuvre
 from app.models import SavedPlan
 from app.pdf import PlanSource
 from app.schemas import PlanLegOut
@@ -30,6 +31,8 @@ def plan_document(plan: Plan) -> dict[str, Any]:
                         "latitude": point.latitude,
                         "longitude": point.longitude,
                         "arrived_at": point.arrived_at.isoformat(),
+                        "heading_deg": point.heading_deg,
+                        "twa_deg": point.twa_deg,
                     }
                     for point in leg.points
                 ],
@@ -118,11 +121,26 @@ def _leg_from(leg: dict[str, Any]) -> PlannedLeg:
             )
             for change in leg.get("sail_changes", ())
         ),
+        # The tacks and gybes the routed line makes (SCRUM-1124). A plan saved before them, or on
+        # a track with no heading, reads back with none.
+        manoeuvres=tuple(
+            Manoeuvre(
+                kind=mark["kind"],
+                latitude=float(mark["latitude"]),
+                longitude=float(mark["longitude"]),
+                arrived_at=datetime.fromisoformat(mark["arrived_at"]),
+            )
+            for mark in leg.get("manoeuvres", ())
+        ),
         points=tuple(
             TrackPoint(
                 latitude=float(point["latitude"]),
                 longitude=float(point["longitude"]),
                 arrived_at=datetime.fromisoformat(point["arrived_at"]),
+                heading_deg=(
+                    None if point.get("heading_deg") is None else float(point["heading_deg"])
+                ),
+                twa_deg=None if point.get("twa_deg") is None else float(point["twa_deg"]),
             )
             for point in leg.get("points", ())
         ),

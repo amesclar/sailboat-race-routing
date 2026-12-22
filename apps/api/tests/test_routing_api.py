@@ -543,8 +543,13 @@ def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     assert points[0]["latitude"] == pytest.approx(MARK_START["latitude"], abs=1e-6)
     assert points[-1]["longitude"] == pytest.approx(MARK_FINISH["longitude"], abs=1e-6)
     assert all(point["arrived_at"] for point in points)
+    # Every point carries the heading steered and the TWA it was sailed at (SCRUM-1124).
+    assert all(point["heading_deg"] is not None for point in points)
+    assert all(point["twa_deg"] is not None for point in points)
+    assert routed.json()["legs"][0]["manoeuvres"] == []
 
     # A plan that walks the marks has no line of its own: the chart draws the chord.
     chorded = client.post(f"/v1/legs/{leg_id}/plans", json={**body, "route": False})
     assert chorded.status_code == 200, chorded.text
     assert chorded.json()["legs"][0]["points"] == []
+    assert chorded.json()["legs"][0]["manoeuvres"] == []
