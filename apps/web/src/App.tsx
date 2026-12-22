@@ -175,17 +175,6 @@ export default function App() {
     setFeedbackOpen(true);
   };
 
-  if (phone) {
-    return (
-      <main className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-sea px-6 py-8 text-center">
-        <h1 className="m-0 text-[1.4rem] font-bold tracking-[-0.01em]">Sailboat race routing</h1>
-        <p className="m-0 max-w-[26rem] text-ink" role="status">
-          This app does not support a phone. Please use a tablet or laptop.
-        </p>
-      </main>
-    );
-  }
-
   // One class for the dialog's copyable badge: a build that cannot name its commit is drawn as a
   // warning (SCRUM-713).
   const stampClass = `cursor-pointer rounded-[0.4rem] border bg-transparent px-2 py-[0.3rem] font-mono text-[0.8rem] ${
@@ -203,7 +192,23 @@ export default function App() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-sea print:static print:block print:h-auto print:overflow-visible print:bg-white">
+    <>
+      {/* A phone gets the notice without unmounting the planner: the page stays behind it, so
+          narrowing a window and widening it again keeps the planner state and what was typed
+          (SCRUM-1302). */}
+      {phone ? (
+        <main className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-sea px-6 py-8 text-center">
+          <h1 className="m-0 text-[1.4rem] font-bold tracking-[-0.01em]">Sailboat race routing</h1>
+          <p className="m-0 max-w-[26rem] text-ink" role="status">
+            This app does not support a phone. Please use a tablet or laptop.
+          </p>
+        </main>
+      ) : null}
+
+      <div
+        hidden={phone}
+        className="fixed inset-0 flex flex-col bg-sea print:static print:block print:h-auto print:overflow-visible print:bg-white"
+      >
       <TopBar
         feedbackOpen={feedbackOpen}
         onFeedback={openFeedback}
@@ -289,7 +294,8 @@ export default function App() {
           onClose={() => setShowSettings(false)}
         />
       ) : null}
-    </div>
+      </div>
+    </>
   );
 }
 
