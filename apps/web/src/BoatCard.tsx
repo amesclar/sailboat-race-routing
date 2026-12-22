@@ -322,7 +322,7 @@ export function BoatCard({
               data-testid="import-polar-table"
               onClick={focusPolarImport}
             >
-              Import a table
+              Import polar
             </button>
           </div>
           {polar === null ? (
@@ -330,7 +330,7 @@ export function BoatCard({
             // after choosing a boat (SCRUM-1041, SCRUM-1237).
             <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
               {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
-              polar: load a table with <b>Import a table</b>, or choose a boat of a type that has
+              polar: load a table with <b>Import polar</b>, or choose a boat of a type that has
               one. No plan can be made without it.
             </p>
           ) : null}

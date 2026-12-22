@@ -594,7 +594,7 @@ describe("RunPage", () => {
     const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
     fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
     await screen.findByTestId("polar-preview");
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() =>
       expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "true"),
@@ -654,7 +654,7 @@ describe("RunPage", () => {
     const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
     fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
     await screen.findByTestId("polar-preview");
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() =>
       expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/),
@@ -1090,7 +1090,7 @@ describe("RunPage", () => {
 
     // SCRUM-960 removed the seed; SCRUM-970 took out the button it left behind.
     expect(await screen.findByTestId("polar-strip")).toHaveTextContent(
-      /has no polar.*Import a table.*no plan can be made/is,
+      /has no polar.*Import polar.*no plan can be made/is,
     );
     expect(screen.queryByTestId("seed-polar-run")).toBeNull();
     expect(screen.queryByTestId("show-polar-chart")).toBeNull();

@@ -1,6 +1,6 @@
 // Adding a hull, and the polar table every boat of it starts from (SCRUM-951).
 //
-// The table is read exactly as Import a table reads one — a CSV, or an Excel workbook with the row
+// The table is read exactly as Import polar reads one — a CSV, or an Excel workbook with the row
 // and column that hold the grid named — so a crew that has a file for one hull does not learn a
 // second way to give it. The type is stored once; a boat of it copies the table when it is saved.
 

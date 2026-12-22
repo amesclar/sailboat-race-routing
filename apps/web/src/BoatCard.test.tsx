@@ -170,6 +170,25 @@ describe("BoatCard", () => {
     ).toBeTruthy();
   });
 
+  it("names the polar trigger Import polar and uses the same words in the no-polar sentence (SCRUM-1309)", async () => {
+    mockApi((method, url) => {
+      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, null);
+    });
+    render(<BoatHarness />);
+
+    const trigger = await screen.findByRole("button", { name: "Import polar" });
+    expect(trigger).toHaveAttribute("data-testid", "import-polar-table");
+    const field = screen.getByRole("combobox", { name: "Boat" });
+    fireEvent.focus(field);
+    fireEvent.click(screen.getByRole("option", { name: "J/120 - Margaret II" }));
+    const strip = await screen.findByTestId("polar-strip");
+    await waitFor(() => expect(strip).toHaveTextContent(/Import polar/));
+    expect(strip).not.toHaveTextContent(/Import a table/);
+  });
+
   it("carries no Find at ORC link or ORC/PHRF wording on the boat row (SCRUM-1213)", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };

@@ -613,11 +613,11 @@ its name; the form's Class list offers the same three hulls and then every hull 
 seeds the chosen one's dimensions, and a boat stored before the column existed reads as the class
 boat, because `app/upgrade.py` adds the column with that default when the API starts. **Add a type**
 beside the boat row opens a small form (`AddBoatType.tsx`, SCRUM-951): the type's name, its
-measurements and its table, read as **Import a table** reads one. The type joins the Class list and
+measurements and its table, read as **Import polar** reads one. The type joins the Class list and
 the form starts on it, and a boat of it is saved with a copy of the table.
 
 The boat card carries no link to an outside source (SCRUM-1213): its row holds the boat field and
-**Import a table**, and polar data arrives only by upload or from the class tables the build ships.
+**Import polar**, and polar data arrives only by upload or from the class tables the build ships.
 
 A small **i** beside the panel's heading opens the source note (SCRUM-942, reworded by SCRUM-1213):
 polar data comes from a table the crew uploads — a shared file, a class table, or an estimate — and
