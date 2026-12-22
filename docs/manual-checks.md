@@ -3150,20 +3150,22 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
-the page.
+the page. Create a boat whose type holds no polar table through the API:
+`curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Save the race** in
-the **Race** card. Press **Import a GPX course** and choose the course the set names (answer
-**Replace them** if asked). In **Boat and polar**, press **Add boat** and save a boat of a hull whose
-type holds no polar table (e.g. `J/105`); set a start in **Start**. Press **Plan Results** in the
+**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race**
+card. Press **Import a GPX course** and choose the course the set names (answer **Replace them** if asked). In
+**Boat and polar**, choose `J/120 - Generic`; in **Start**, set a start date and time. Press **Plan the route**. In
+**Saved plans**, in the **Plan name** field, type `Round 1092` and press **Save this plan**; the row `Round 1092` is in
+the list and marked `on screen`. In **Boat and polar**, choose `J/105 - No polar test`. Press **Plan Results** in the
 top bar so the schedule drawer is open over the chart.
 
 1. **The card says why it is empty.**
    **Action:** Look at the schedule drawer, then open **Plan Setup** and read the line under the ticks.
-   **Expected:** the drawer reads **No plan yet** and, under it, `The type <name> has no polar set yet: load its table in Boat and polar, or choose a boat of a type that has one, then plan.` The line under the ticks in **Plan Setup** is the same sentence.
+   **Expected:** the drawer reads **No plan yet** and, under it, `The type J/105 has no polar set yet: load its table in Boat and polar, or choose a boat of a type that has one, then plan.` The line under the ticks in **Plan Setup** is the same sentence.
 2. **Nothing puts a plan on the chart.**
-   **Action:** In **Plan Setup**, look for **Plan the route**. In **Saved plans**, open a saved plan.
-   **Expected:** **Plan the route** is absent, and the reopened saved plan puts no track over the water; the schedule card keeps its sentence.
+   **Action:** In **Plan Setup**, look for **Plan the route**. In **Saved plans**, press **Open** on `Round 1092`.
+   **Expected:** **Plan the route** is absent. Pressing **Open** puts no track over the water, and the schedule drawer keeps its sentence.
 
 The refusal, the sentence and the two states are covered by `apps/api/tests/test_api.py` and
 `apps/web/src/RunPage.test.tsx`.
