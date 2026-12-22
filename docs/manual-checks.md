@@ -3034,7 +3034,7 @@ choose `J/120 - Generic`, which reads the `J/120 class table`. In **Available co
 the file** when the chart already holds marks. In **Start**, set the start to 7 November 2026 and
 press **Plan the route**: **Plan Setup** closes and the schedule opens in the drawer.
 
-1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. A course warning is one plain sentence (SCRUM-1096). ✅ / ❌
+1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. The conditions sentence above the table is one plain sentence, with no box and no marker (SCRUM-1096). ✅ / ❌
 2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
    or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌
 3. **Where the rest is read.** Open **Plan Setup** again: the polar's name and source stand on the
@@ -3730,10 +3730,10 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 1. **The schedule warning is plain.**
    **Action:** Look at the area above the table in the open schedule.
-   **Expected:** a course warning is one plain sentence, with no tinted panel, no rounded box and no marker at its left.
+   **Expected:** no course warning is shown; the top of the Schedule window contains one plain sentence, `conditions: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>. The model gives no data date. an archived model forecast — a reconstruction, not an observation of the wind; current from <stations> Each leg is sampled from the series at its own start time.`, with no tinted panel, no rounded box and no marker at its left.
 2. **The conditions notices are plain.**
    **Action:** In **Plan Setup**, look at the notices in the tide and waves card.
-   **Expected:** the notices read the same way as the schedule warning: one plain sentence each, with no box and no marker.
+   **Expected:** the notices read the same way as that schedule sentence: one plain sentence each, with no box and no marker.
 
 Covered by `apps/web/src/Schedule.test.tsx`.
 
