@@ -251,14 +251,28 @@ export function Schedule({
           : "Every number above comes from hand-entered wind and current."}
       </p>
 
+      {/* The warning and its button share one row above the export and print buttons: the
+          warning text on the left, the button on the right (SCRUM-1334). */}
       {offSheet !== null && offSheet.off > 0 ? (
-        <p
-          className="m-0 max-w-[60ch] rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
-          role="status"
-          data-testid="print-off-sheet"
-        >
-          {offSheetSentence(offSheet.off, offSheet.total)}
-        </p>
+        <div className="flex flex-wrap items-center gap-3" data-testid="off-sheet-row">
+          <p
+            className="m-0 min-w-[12rem] flex-1 rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
+            role="status"
+            data-testid="print-off-sheet"
+          >
+            {offSheetSentence(offSheet.off, offSheet.total)}
+          </p>
+          {onShowAll ? (
+            <button
+              className="shrink-0 cursor-pointer whitespace-nowrap rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+              type="button"
+              data-testid="show-all-marks"
+              onClick={onShowAll}
+            >
+              Show all marks
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -282,16 +296,6 @@ export function Schedule({
             onClick={onPrint}
           >
             {printsMap ? "Print the plan (map and tables)" : "Print the plan (tables)"}
-          </button>
-        ) : null}
-        {offSheet !== null && offSheet.off > 0 && onShowAll ? (
-          <button
-            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
-            type="button"
-            data-testid="show-all-marks"
-            onClick={onShowAll}
-          >
-            Show all marks
           </button>
         ) : null}
       </div>

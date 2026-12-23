@@ -333,6 +333,11 @@ describe("Schedule", () => {
     // The warning sits inside the schedule, beside the print button rather than over the chart.
     expect(screen.getByTestId("schedule")).toContainElement(warning);
     const showAll = screen.getByRole("button", { name: "Show all marks" });
+    // The warning and its button share one row: text left, button right (SCRUM-1334).
+    const row = screen.getByTestId("off-sheet-row");
+    expect(row).toContainElement(warning);
+    expect(row).toContainElement(showAll);
+    expect(row).not.toContainElement(screen.getByTestId("print-plan"));
     fireEvent.click(showAll);
     expect(onShowAll).toHaveBeenCalledTimes(1);
 
@@ -347,6 +352,7 @@ describe("Schedule", () => {
         onShowAll={onShowAll}
       />,
     );
+    expect(screen.queryByTestId("off-sheet-row")).toBeNull();
     expect(screen.queryByTestId("print-off-sheet")).toBeNull();
     expect(screen.queryByRole("button", { name: "Show all marks" })).toBeNull();
   });
