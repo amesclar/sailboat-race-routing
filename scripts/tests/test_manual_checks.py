@@ -146,6 +146,13 @@ class TheStartBlock(unittest.TestCase):
         self.assertNotIn("git switch develop && git pull --ff-only", text)
         self.assertIn("http://localhost:5173", text)
 
+    def test_no_two_commands_are_joined_with_then(self) -> None:
+        text = PAGE.read_text(encoding="utf-8")
+        command = r"`(?:\./dev|git|docker|curl|uv|npm|python3?)[^`]*`"
+        chained = re.compile(command + r",\s*then\s+" + command)
+        self.assertIsNone(chained.search(text))
+        self.assertIn("./dev down -v; ./dev reset; ./dev version", text)
+
     def test_the_real_page_keeps_the_writing_rules_out_of_a_plan(self) -> None:
         text = self.printed(PAGE, ["SCRUM-830"])
         self.assertNotIn("How a test section is written", text)
