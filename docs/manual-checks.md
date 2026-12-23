@@ -90,6 +90,8 @@ changes it (restart the stack, stop the API, set the date or place) or is its ow
 two blocks. A failure the listed steps do not cause is its own section, never a conditional sentence in
 a healthy step (SCRUM-1193).
 
+**Commands that run in order share one line.** A **System setup** or step that runs shell commands in order joins them with `;` in one code span, so the tester copies and pastes the whole line: `./dev down -v; ./dev reset; ./dev version`. Notes and alternatives sit beside the line, not between its commands (SCRUM-1333).
+
 **Name both areas.** A step says where to act and where to look. When a step checks a value in a
 second area — the readout's step line against the hour the footer names, a plan's table against the
 chart, the printed sheet against the screen — it names both areas before the action, so the reader
@@ -146,8 +148,7 @@ For example:
 
 `./dev up` serves Vite on `http://localhost:5173` and reloads on save. `./dev stack` builds the image
 and serves the production shape on `http://localhost:8080`; it needs a rebuild after a pull, because
-the bundle is baked into the image. A recorded check uses `./dev down -v`, then `git switch develop`, then
-`git pull --ff-only`, then `./dev up --recorded` in place of `./dev reset`, not after it: `./dev reset`
+the bundle is baked into the image. A recorded check uses `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded` in place of `./dev reset`, not after it: `./dev reset`
 starts the live stack, and `./dev up --recorded` then stops at the port guard.
 
 A `web` container left over from an earlier `./dev stack` is the trap: it keeps 8080 on the code it
@@ -222,8 +223,7 @@ stamp, and 8080 serves a bundle baked when its image was built.
 
 ## SCRUM-735 — the chart's zoom and compass
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -270,7 +270,7 @@ browser check.
 
 ## SCRUM-992 — the chart draws the same course after the split
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version` (the committed weekend, no network). The version check passes
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version` (the committed weekend, no network). The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load command prints the GPX path
 to choose in the page.
@@ -337,8 +337,7 @@ controls by `apps/web/src/mapCamera.test.ts` and `apps/web/src/MapControls.test.
 
 ## SCRUM-823 — the suggestion notice
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network for today's weather). The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -357,8 +356,7 @@ breaks. Both wordings and why they differ are [navigation-notice.md](navigation-
 
 ## SCRUM-830 — the printed plan
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network for today's weather). The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -403,8 +401,7 @@ numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web
 
 ## SCRUM-991 — every distance is the number the last build showed
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network for today's weather). The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -440,8 +437,7 @@ The eyes compare three views of one number; that the numbers come from one calcu
 
 ## SCRUM-843 — the time cursor
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network for today's weather). The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -483,7 +479,7 @@ chart; the numbers, steps and units are covered by `apps/web/src/timeline.test.t
 
 ## SCRUM-997 — the plan's numbers read the same twice
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version` (the committed weekend, no network), so the plan carries wind and current.
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version` (the committed weekend, no network), so the plan carries wind and current.
 The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
 checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load
 command prints the GPX path to choose in the page.
@@ -515,8 +511,7 @@ by `apps/web/src/timeline.test.ts` and `apps/web/src/PlanTimeline.test.tsx`.
 
 ## SCRUM-745, 788 and 819 together — five minutes
 
-**System setup:** `Imported from round-whidbey-2026-navionics-rte.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from round-whidbey-2026-navionics-rte.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load round-whidbey-2026-navionics-rte`; the load command
 prints the GPX path to choose in step 1.
@@ -566,8 +561,7 @@ Open, and not this page's to report: a click outside the modal is swallowed rath
 
 ## SCRUM-1022 — the waypoint modal's Delete, Keep and Move
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -749,8 +743,7 @@ The eyes settle the place of the sentence in the conditions line; the words are 
 
 ## SCRUM-892 — the planning modal's one column
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -784,8 +777,7 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
 
 ## SCRUM-993 — the planner, the check and a saved plan agree
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -831,8 +823,7 @@ by `apps/web/src/RunPage.test.tsx` and `apps/web/src/validation.test.ts`.
 
 ## SCRUM-1016 — the planner's one column, in order
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -866,8 +857,7 @@ chart; no plan is needed.
 
 ## SCRUM-759 — the rounding side steers the route
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load command
 prints the GPX path to choose in the page.
@@ -908,8 +898,7 @@ are covered by `apps/api/tests/test_routing.py` and `apps/api/tests/test_routing
 
 ## SCRUM-839 — saved plans
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network for today's weather). The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -940,8 +929,7 @@ Plan the sample course, then with the schedule open in the drawer:
 
 ## SCRUM-999 — a saved plan keeps its own numbers
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network for today's weather). The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -973,8 +961,7 @@ The eyes settle the row and the re-opened numbers; the store, the rename and the
 
 ## SCRUM-659 — the route check on the chart
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version` (live weather, needs the network). The version check
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load command prints the GPX path
 to choose in the page.
@@ -1043,8 +1030,7 @@ colours, verdicts, the unchecked sentence and the segment mapping are covered by
 
 ## SCRUM-1004 — the route check names what blocks a leg
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version` (live weather, needs the network). The version check
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load command prints the GPX path
 to choose in the page.
@@ -1090,8 +1076,7 @@ are covered by `apps/web/src/validation.test.ts`, `ValidationPanel.test.tsx` and
 
 ## SCRUM-817 — the copyable version
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -1105,8 +1090,7 @@ stepper this check used to name is not in this app: SCRUM-852 removed the clause
 
 ## SCRUM-1002 — the copy button gives the served version
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -1133,8 +1117,7 @@ of the top bar to open the panel.
 
 ## SCRUM-1020 — the version appears once, in the footer
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
@@ -1152,8 +1135,7 @@ skip that setup. If **Plan Setup** is still open, press **Done**.
 
 ## SCRUM-812 — the chart's lower left
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
@@ -1165,8 +1147,7 @@ a mark's name belongs to its modal now.
 
 ## Depth coverage on the run page (SCRUM-880)
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the
 page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then
 run `./dev data load small-rounding-course`; the load prints the path or files to choose in the page. Keep a terminal
 in the repository root for the depth request the steps name.
@@ -1192,8 +1173,7 @@ printed path (answer **Replace them** if asked), open **Plan Setup**, choose `J/
 
 ## SCRUM-895 — a course that carries its rounding sides
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the course path for the page to
 import.
@@ -1271,8 +1251,7 @@ model's sentence shows up afterwards. The query, the refusals and the recording 
 
 ## SCRUM-916 — the short course, for the check and the route
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version` (live weather, needs the network). The version check
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the course path for
 the page to import.
@@ -1308,8 +1287,7 @@ stopped being short.
 
 ## SCRUM-911 — the planning modal's pinned bar
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version` (live weather, needs the network). The version check
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the course path for
 the page to import.
@@ -1340,8 +1318,7 @@ body is covered by `apps/web/src/PlanningModal.test.tsx` and `apps/web/src/RunPa
 
 ## SCRUM-921 — the chart draws the line the router solved
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version` (live weather, needs the network). The version check
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the course path for
 the page to import.
@@ -1369,8 +1346,7 @@ uses them is covered by `apps/api/tests/test_routing_api.py` and `apps/web/src/t
 
 ## SCRUM-912 — the mark's shape and the modal's order
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
@@ -1399,8 +1375,7 @@ and the key come from one rule, and that the fields are in that order, is covere
 
 ## SCRUM-848 — the side's letter on the side it names
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
@@ -1426,8 +1401,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 
 ## SCRUM-1017 — the P or S sits on the side it names
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
@@ -1452,7 +1426,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 
 ## SCRUM-867 — the sail plan a leg flies
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version` (the recorded weekend, no network needed). The version check passes
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version` (the recorded weekend, no network needed). The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load san-juan-offshore`; the load prints the course path for the page to
 import.
@@ -1484,8 +1458,7 @@ that the upwind band names the biggest headsail carried is covered by
 
 ## SCRUM-976 — a plan never stops for a sail the boat does not carry
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. Start with a fresh store: `./dev down -v`,
-then `./dev up --recorded`; no network needed. The version check passes (`./dev version` agrees with the page footer
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. Start with a fresh store: `./dev down -v; ./dev up --recorded`; no network needed. The version check passes (`./dev version` agrees with the page footer
 and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
@@ -1526,11 +1499,10 @@ mismatch is a stop test and goes to triage.
 **Initial app state:** none — no page state is needed before step 1; the run page opens on the old
 store when the new build starts.
 
-1. **Make the old store.** In a terminal, `git stash` anything you have, then `git switch develop`,
-   `git log --oneline -1`, and `./dev down -v` followed by `./dev up --recorded`: the run page opens on
+1. **Make the old store.** In a terminal, run `git stash; git switch develop; git log --oneline -1; ./dev down -v; ./dev up --recorded`: the run page opens on
    a fresh store of the build before the change. Add a boat (`Margaret II`, `J/120`) and upload a table
    on it, so the store holds a boat with its own numbers. Stop the stack with `./dev down`. ✅ / ❌
-2. **Come back to the change.** `git switch <branch-under-test>`, then `./dev up --recorded`. The
+2. **Come back to the change.** `git switch <branch-under-test>; ./dev up --recorded`. The
    stack starts on the store the old build left, and the startup says nothing about a failure. ✅ / ❌
 3. **The boat is still there.** The boat list holds `Margaret II`, with the table you uploaded and its
    own source line. Nothing was replaced by a shipped table. ✅ / ❌
@@ -1566,8 +1538,7 @@ service really gives.
 
 ## SCRUM-680 — the version a report copies
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
@@ -1591,8 +1562,7 @@ formatter is covered by `apps/web/src/versionInfo.test.ts`, and that the footer 
 
 ## SCRUM-849 — a mark's hover text matches its modal
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
@@ -1615,8 +1585,7 @@ commented mark.
 
 ## SCRUM-862 — a leg's warning wraps
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load san-juan-offshore`; the load prints the course path for the page to
 import.
@@ -1641,8 +1610,7 @@ What the eyes settle is the wrap at a narrow drawer. The text itself is asserted
 
 ## SCRUM-909 — the printed plan draws the chart's own symbols
 
-**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from 2026-RTC-NOR-SI-course-day1.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
@@ -1664,8 +1632,7 @@ comment. Print the plan (`Print` in the export row) and put the paper beside the
 
 ## SCRUM-908 — a route check row names its waypoint, and keeps the evidence behind Why
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the
 course path for the page to import.
@@ -1690,8 +1657,7 @@ then press `Check` at the chart's upper left.
 
 ## SCRUM-876 — the time cursor stops at the finish
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load makes the course and the plan on the running stack and
 prints the plan's label.
@@ -1712,8 +1678,7 @@ drag the time slider to its far right end.
 
 ## SCRUM-847 — the mark modal ends with the position
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
@@ -1731,8 +1696,7 @@ Click a mark on the chart.
 
 ## SCRUM-907 — the water is never blank without a sentence
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the path or files to choose in the page. The chart tiles come
 from NOAA over the internet.
@@ -1751,8 +1715,7 @@ Open the page on the paper chart, then turn the connection off and reload.
 
 ## SCRUM-872 — the print button says what it carries
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -1770,8 +1733,7 @@ Plan a leg, then open the schedule drawer.
 
 ## SCRUM-846 — the "already stored" question goes with the course
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the path or files to choose in the page.
 
@@ -1804,8 +1766,7 @@ Start the dev stack and leave it running.
 
 ## SCRUM-906 — one button checks and plans
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the
 page.
@@ -1858,8 +1819,7 @@ with the page footer and the checkout); a version mismatch is a stop test and go
 
 ## SCRUM-925 — a routed plan steps far enough to move
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-offshore`; the load prints the path or files to choose in the page. A terminal in the
 repository root for the route call in step 2.
@@ -1875,8 +1835,7 @@ repository root for the route call in step 2.
 
 ## SCRUM-926 — two small courses for a round
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`. Second course: `Imported from small-land-crossing-course.gpx`:
 `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the page.
@@ -1896,8 +1855,7 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 ## SCRUM-1076 — the small courses, and the finding each one shows
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the
 page.
@@ -1953,8 +1911,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 
 ## SCRUM-927 — a mark the check names can be moved on the chart
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version`. The version check passes (`./dev version` agrees with the page
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the path or files to choose in the page.
 
@@ -1975,8 +1932,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 
 ## SCRUM-932 — a plan for today can read the weather
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. Step 4 starts it again with `./dev up --recorded`.
@@ -1995,8 +1951,7 @@ the page. Step 4 starts it again with `./dev up --recorded`.
 
 ## SCRUM-891 — the start card reads the weather, it does not type it
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2062,8 +2017,7 @@ agrees with the page footer and the checkout); a version mismatch is a stop test
 
 ## SCRUM-840 — the plan's sail changes are marked on the chart
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2083,8 +2037,7 @@ plan is already there.
 
 ## SCRUM-740 — the chart's reasons name open work, not done tickets
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2105,8 +2058,7 @@ are not drawn.
 
 ## SCRUM-873 — the drawer's controls say the plan is kept
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version`. The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2235,8 +2187,7 @@ agrees with the page footer and the checkout); a version mismatch is a stop test
 
 ## SCRUM-874 — the readout's glyphs and the bearings setting
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. The readout needs a course, not only a plan.
@@ -2270,7 +2221,7 @@ on its **Network** tab.
 
 ## SCRUM-937 — one Plan the route control
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the page.
 
@@ -2423,8 +2374,7 @@ DevTools on its **Network** tab.
 
 ## SCRUM-948 — feedback is the mark, not the word
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2468,8 +2418,7 @@ choose a boat with a polar. Leave the start unset; step 1 sets it.
 
 ## SCRUM-950 — the planner opens at its top
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2491,8 +2440,7 @@ answer **Replace them** if asked). Leave **Plan Setup** closed.
 
 ## SCRUM-949 — the chosen course row clears on a second press
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2519,8 +2467,7 @@ the course list on screen and the chart behind it.
 
 ## SCRUM-951 — a type of your own, with its default polar
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`; the command prints the file path to choose in the boat's polar view.
 
@@ -2552,8 +2499,7 @@ shown beside the boat's copy; both wait for a later ticket.
 
 ## SCRUM-960 — no polar ships
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version`. The version check passes (`./dev version` agrees with the page footer and the
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page footer and the
 checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load polar-sample`; the command prints the file path to choose in the boat's polar view.
 
@@ -2579,8 +2525,7 @@ chosen in **Available courses** and **Start**.
 
 ## SCRUM-1013 — the sample download, and a type with no table
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`, and the clean course `Imported from small-clean-course.gpx`:
 `./dev data load small-clean-course`; the commands print the file each set gives.
@@ -2637,8 +2582,7 @@ label, the tick and **Plan the route** to follow the upload.
 
 ## SCRUM-955 — the modal's three cards
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2659,8 +2603,7 @@ printed (answer **Replace them** if asked), so a saved race and the course are o
 
 ## SCRUM-1015 — three cards, and no polar shipped
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2706,8 +2649,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 ## The standing pass, before a release cut
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network). The version check passes
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the command makes the course and the saved
 plan on the leg and prints the label to open under **Saved plans**.
@@ -2760,8 +2702,7 @@ drawer. Step 1 is run after a cold load with no course.
 
 ## SCRUM-1039 — a saved plan fits clear of the drawer
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (needs the network). The version check passes
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan,
 and stops if the plan is already there.
@@ -2904,7 +2845,7 @@ place, or import a course and move its marks. Choose a boat whose draft is on fi
 
 ## SCRUM-972 — three classes on a fresh store
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`. The upload is `polar-sample.csv`: `./dev data load polar-sample`; the command
 prints the file path to choose in the boat's polar view.
@@ -2927,12 +2868,12 @@ in **Start** to 7 November 2026, 10:00.
    shows `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
    plan.` ✅ / ❌
 5. **A table a crew uploaded is kept.** Upload the file the polar command printed on `Olson 25`
-   from the hull's page, restart the stack (`./dev down`, then `./dev up --recorded`), and the hull
+   from the hull's page, restart the stack (`./dev down; ./dev up --recorded`), and the hull
    still shows the uploaded source, not the shipped one. ✅ / ❌
 
 ## SCRUM-1012 — the three seeded boats plan on a fresh store
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-offshore`. The upload is `polar-sample.csv`: `./dev data load polar-sample`; the command
 prints the file path to choose in the boat's polar view.
@@ -2957,13 +2898,12 @@ in **Start** to 7 November 2026, 10:00.
    shows `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
    plan.`
 5. **A table a crew uploaded is kept.** Upload the file the polar command printed on `Olson 25`
-   from the hull's page, restart the stack (`./dev down`, then `./dev up --recorded`), and the hull
+   from the hull's page, restart the stack (`./dev down; ./dev up --recorded`), and the hull
    still shows the uploaded source, not the shipped one.
 
 ## SCRUM-966 — a stored boat, edited and removed
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -2997,8 +2937,7 @@ covered by `apps/web/src/RunPage.test.tsx`, `apps/web/src/boats.test.ts` and
 
 ## SCRUM-1014 — the boat form's dimensions follow the class and the units
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -3092,8 +3031,7 @@ to this section: a polar is what makes a plan run, not what this line says.
 
 ## SCRUM-1042 — the polar's planning-only sentence
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -3115,8 +3053,7 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 
 ## SCRUM-1041 — a type with no polar cannot be planned
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -3142,8 +3079,7 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 
 ## SCRUM-1092 — the schedule card names the type with no polar too
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. Create a boat whose type holds no polar table through the API:
@@ -3172,8 +3108,7 @@ The refusal, the sentence and the two states are covered by `apps/api/tests/test
 
 ## SCRUM-1040 — every polar says where its numbers come from
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`; the command prints the file path to choose in the boat's polar view.
 
@@ -3196,8 +3131,7 @@ The storage, the empty line and the exports are covered by `apps/api/tests/test_
 
 ## SCRUM-1000 — a polar names its source
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`. The course is `Imported from small-clean-course.gpx`:
 `./dev data load small-clean-course`; the command prints the file path to choose in the boat's polar view. The polar
@@ -3232,7 +3166,7 @@ The gate and the two sentences are covered by `apps/web/src/RunPage.test.tsx` an
 
 ## SCRUM-998 — security headers
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the plain composed stack with `./dev down -v`, then `./dev stack` (or
+**System setup:** `Imported from small-clean-course.gpx`. Start the plain composed stack with `./dev down -v; ./dev stack` (or
 `docker compose up --build`) and open the page at 8080, not 5173: `./dev up` serves 5173, and Vite adds no page
 headers. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between
 the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load
@@ -3259,8 +3193,7 @@ map, which only a browser shows.
 
 ## SCRUM-1021 — the zoom control clears the panels
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there.
@@ -3285,8 +3218,7 @@ The eyes settle where the group sits; the drawer's width and the group's two off
 
 ## SCRUM-1023 — a searched place can be cleared
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
@@ -3310,8 +3242,7 @@ The eyes settle the pill, the ring and the bar's fit; the clear and the replacem
 
 ## SCRUM-1024 — the time bar moves the plan
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there.
@@ -3338,8 +3269,7 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 
 ## SCRUM-1025 — the sail-change chip sits off the line
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `./dev reset` (or
-`./dev up` when the checkout is already current), then `./dev version` (live weather, needs the network). The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there. A fresh seeded store with its three boats; no other set is
@@ -3362,7 +3292,7 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 
 ## SCRUM-1075 — the plan set loads once
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the plan is already
 there. The store's first leg must be the one the page opens.
@@ -3383,8 +3313,7 @@ there. The store's first leg must be the one the page opens.
 
 ## SCRUM-1030 — the sail names the plan can choose
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
@@ -3411,7 +3340,7 @@ covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
 ## SCRUM-1080 — the plan on the box goes round the water
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the plan is already
 there.
@@ -3436,8 +3365,7 @@ is something the tests decide: `apps/api/tests/test_routing.py` holds the step a
 
 ## SCRUM-1011 — the sail list a boat offers
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`; the command prints the file path to choose in the boat's polar view.
 Course: `Imported from small-clean-course.gpx`: `./dev data load small-clean-course`. A fresh seeded store with its
@@ -3480,7 +3408,7 @@ are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.t
 
 ## SCRUM-1085 — the offshore chords stay in water
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-offshore`; the load prints the path or files to choose in the page.
 
@@ -3499,8 +3427,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 ## SCRUM-1078 — the four Round the County courses
 
-**System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`,
-then `./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a
+**System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a
 mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load day-1-long`;
 the load prints the path or files to choose in the page.
 
@@ -3528,9 +3455,8 @@ The eyes settle the letters, the finish lines and the distances the directions d
 
 ## SCRUM-1079 — the Round Whidbey courses
 
-**System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network for the May 2026 plan in step
-6). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
+**System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network for the May 2026 plan in step
+6. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
 checkout and the page is a stop test and goes to triage. Then run `./dev data load round-whidbey-2026`; the load
 prints the course path for the page to import. A terminal in the repository root, so `./dev data list` names the three
 sets and `./dev data paths <id>` prints each path. A fresh seeded store with its three boats.
@@ -3567,8 +3493,7 @@ the eyes settle that the chart draws what the file says.
 
 ## SCRUM-1097 — the sail field lists the names the plan can choose
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
@@ -3599,7 +3524,7 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 ## SCRUM-1103 — the wind is read along the leg, at the boat's place and time
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
 `./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
@@ -3624,7 +3549,7 @@ wording of the short-forecast note and that a plan on the recording stays quiet.
 
 ## SCRUM-1104 — the sail is chosen along the leg, and a change is named
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
 `./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
@@ -3692,7 +3617,7 @@ Checked 2026-12-08 against `develop` at `16de769`.
 
 ## SCRUM-1105 — a gap and the legs after it
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
 `./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
@@ -3721,7 +3646,7 @@ schedule, the sentence and the refusals. The chart's three states are SCRUM-1107
 
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
 `./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
@@ -3739,7 +3664,7 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 ## SCRUM-1098 — the print warns when a mark is off the sheet
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v`, then `git switch develop`, then `git pull --ff-only`, then `./dev up --recorded`, then `./dev version`, so the saved plan's 7 November start can be planned again. The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`, so the saved plan's 7 November start can be planned again. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there. A fresh seeded store with its three boats.
@@ -3765,8 +3690,7 @@ paper is the eye check above.
 
 ## SCRUM-1094 — the boat filter reads the class, and a narrow window keeps both controls
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
@@ -3795,8 +3719,7 @@ layout is an eye check.
 
 ## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up`
-when the checkout is already current), then `./dev version` (live weather, needs the network). The version check
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the path or files to
 choose in the page.
@@ -3833,10 +3756,10 @@ is a stop test and goes to triage.
 The boat you add is the mark that says whether the store survived; no set is loaded.
 
 1. **A down without the flag keeps the store.**
-   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. In a terminal at the repository root, run `./dev down`, then `./dev up --recorded`.
+   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. In a terminal at the repository root, run `./dev down; ./dev up --recorded`.
    **Expected:** the run page still lists that boat.
 2. **The flag removes it.**
-   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. Run `./dev down -v`, then `./dev up --recorded` in the terminal.
+   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. Run `./dev down -v; ./dev up --recorded` in the terminal.
    **Expected:** the run page lists three boats, `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, and the boat you added is gone.
 3. **Another flag reaches compose too.**
    **Action:** Run `./dev down -v --rmi local`.
@@ -3852,8 +3775,7 @@ named volume goes is the eye check above, because the volume is Docker's.
 
 ## SCRUM-1211 — the card and readiness follow a polar import
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`, and the clean course `Imported from small-clean-course.gpx`:
 `./dev data load small-clean-course`; the commands print the files to choose in the page.
@@ -3880,8 +3802,7 @@ Covered by `apps/web/src/RunPage.test.tsx`.
 
 ## SCRUM-1223 — the polar import form aligns its fields and previews the table
 
-**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when the checkout is
-already current), then `./dev version` (live weather, needs the network). The version check passes (`./dev version`
+**System setup:** `polar-sample.csv`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`; the command names the file to choose in **Import polar**.
 
@@ -3920,8 +3841,7 @@ Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line l
 
 ## SCRUM-1236 — the speed form sits at the top of the open chart
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -3948,8 +3868,7 @@ Covered by `apps/web/src/PolarView.test.tsx`.
 
 ## SCRUM-1246 — feedback file uploads and the file-type hint
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
@@ -4004,8 +3923,7 @@ reports per hour.
 
 ## SCRUM-1213 — no Find at ORC link or ORC/PHRF wording on the boat card
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v`, then `./dev reset` (or `./dev up` when
-the checkout is already current), then `./dev version` (live weather, needs the network). The version check passes
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
