@@ -3676,7 +3676,7 @@ the saved plan, and stops if the plan is already there. A fresh seeded store wit
    **Expected:** there is no orange warning and no **Show all marks** button.
 2. **A mark off the chart.**
    **Action:** Zoom in until one mark leaves the chart, then look beside the print buttons.
-   **Expected:** the orange warning reads `1 of 4 marks is off the chart and will not print. Adjust the view, or press Show all marks.`, and **Show all marks** sits next to **Print the plan (map and tables)**.
+   **Expected:** the orange warning reads `1 of 4 marks is off the chart and will not print. Adjust the view, or press Show all marks.`, and **Show all marks** sits on the right of the same row as the warning, above the export and print buttons, with the warning text on the left.
 3. **Show all marks.**
    **Action:** Press **Show all marks**.
    **Expected:** the chart fits the whole course, and the warning and the button both go. Zoom in again so one mark leaves the chart: both come back.

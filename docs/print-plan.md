@@ -61,8 +61,10 @@ says so beside the print button, in an orange warning with the count:
 
 `2 of 12 marks are off the chart and will not print. Adjust the view, or press Show all marks.`
 
-**Show all marks** sits next to the print button and fits the chart to the whole course, leaving room
-for the drawer. The warning and the button show while at least one mark is off the chart, and both go
+The warning and the **Show all marks** button share one row above the export and print buttons
+(SCRUM-1334): the warning text on the left, the button on the right. **Show all marks** fits the chart
+to the whole course, leaving room for the drawer. The warning and the button show while at least one
+mark is off the chart, and both go
 when every mark is in view. A plan whose marks are all in view prints as it did before: no warning,
 one page, no extra button.
 
