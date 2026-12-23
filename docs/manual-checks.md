@@ -3537,15 +3537,13 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 2. **The leg carries both ends.**
    **Action:** In the **Network** tab, open the plan response.
    **Expected:** the leg has `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the two posted hours either side of the arrival time.
-3. **The boat runs past the forecast.**
-   **Action:** In **Plan Setup**, set the start in **Start** to 8 November 2026, 22:00 and press **Plan the route** again.
-   **Expected:** the leg's note says the boat runs past the posted series, that the forecast is short there, and that the last hour is held rather than extrapolated.
-4. **Nothing reads as a dead calm.**
-   **Action:** On that plan, look at every leg's wind and speed.
-   **Expected:** every leg still shows a speed above zero, and no wind reads `0 kn` because the series ended.
 
-The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is the
-wording of the short-forecast note and that a plan on the recording stays quiet.
+The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is that a
+plan on the recording reads quietly. The short-forecast note is not in the eye check: the recorded
+weekend ends at 23:00 UTC on 8 November, and a plan starting late on 8 November asks
+`./dev up --recorded` for hours on 9 November, which the recording does not cover, so the API
+refuses that plan before the walk. The note's wording and the held last hour are under test in
+`apps/api/tests/test_evaluate.py` (`test_the_boat_past_the_end_of_the_series_is_told_the_forecast_is_short`).
 
 ## SCRUM-1104 — the sail is chosen along the leg, and a change is named
 
@@ -3796,7 +3794,7 @@ fine). Press **Import a GPX course**, choose the path the clean-course command p
    **Action:** In **Plan Setup**, choose `San Juan 24 - Generic` in **Boat and polar**, open the import form under **Polar sets**, choose `polar-sample.csv` with Source empty, and press **Import polar**.
    **Expected:** the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once.
    **Action:** Press **Plan the route**.
-   **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id.
+   **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id: the import response in the same tab, and the boat's polar sets from `GET /v1/boats/<boat id>/polar-sets`, give the new `polar-sample` row's `id`.
 
 Covered by `apps/web/src/RunPage.test.tsx`.
 
