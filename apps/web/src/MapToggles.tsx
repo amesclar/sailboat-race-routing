@@ -55,12 +55,13 @@ export function MapToggles({
             Sail changes
           </label>
           {/* The key draws the chip the chart draws, and says where it sits (SCRUM-1025): above the
-              point, so the track's line stays unbroken underneath it. */}
+              point, so the track's line stays unbroken underneath it. The chip marks the change's
+              own point, not a mark (SCRUM-1122). */}
           <p className="m-0 flex flex-wrap items-center gap-[0.35rem]" data-testid="sail-key">
             <span aria-hidden="true" className={SAIL_CHIP_CLASS}>
               {sailChipText(KEY_CHANGE)}
             </span>
-            above the line, at the mark the sail changes on
+            above the line, where the sail changes
           </p>
         </>
       ) : null}
