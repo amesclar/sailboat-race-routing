@@ -201,6 +201,69 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-2")).toHaveTextContent("Mainsail");
   });
 
+  it("shows one row for a leg that keeps one sail (SCRUM-1122)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    const rows = within(screen.getByTestId("leg-1")).getAllByRole("row");
+    expect(rows).toHaveLength(1);
+    expect(screen.queryByTestId("leg-1-change-0")).toBeNull();
+  });
+
+  it("puts a sail change inside a leg under that leg's row, in time order (SCRUM-1122)", () => {
+    const plan: Plan = {
+      ...PLAN,
+      legs: [
+        {
+          ...PLAN.legs[0],
+          sail_changes: [
+            { sail: "SM", distance_nm: 1.8, from_seconds: 1440, latitude: 0, longitude: 0 },
+          ],
+        },
+        PLAN.legs[1],
+      ],
+    };
+    render(<Schedule plan={plan} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    const rows = within(screen.getByTestId("leg-1")).getAllByRole("row");
+    expect(rows).toHaveLength(2);
+    // The leg row still shows the sail the leg starts with.
+    expect(rows[0]).toHaveTextContent("Genoa 4");
+    // The change row sits right under it: sail, leg, distance, minutes after the leg start, clock.
+    expect(rows[1]).toBe(screen.getByTestId("leg-1-change-0"));
+    expect(rows[1]).toHaveTextContent(
+      `Sail change to SM on leg WP01→WP02 — 1.8 nm, 24 min after WP01, at ${clock("2026-11-07T16:24:00Z")}.`,
+    );
+  });
+
+  it("orders several sail changes inside one leg by when they happen (SCRUM-1122)", () => {
+    const plan: Plan = {
+      ...PLAN,
+      legs: [
+        {
+          ...PLAN.legs[0],
+          sail_changes: [
+            { sail: "J2", distance_nm: 4.2, from_seconds: 3600, latitude: 0, longitude: 0 },
+            { sail: "SM", distance_nm: 1.8, from_seconds: 900, latitude: 0, longitude: 0 },
+          ],
+        },
+      ],
+    };
+    render(<Schedule plan={plan} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    const rows = within(screen.getByTestId("leg-1")).getAllByRole("row");
+    expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual([
+      null,
+      "leg-1-change-0",
+      "leg-1-change-1",
+    ]);
+    expect(screen.getByTestId("leg-1-change-0")).toHaveTextContent(
+      `Sail change to SM on leg WP01→WP02 — 1.8 nm, 15 min after WP01, at ${clock("2026-11-07T16:15:00Z")}.`,
+    );
+    expect(screen.getByTestId("leg-1-change-1")).toHaveTextContent(
+      `Sail change to J2 on leg WP01→WP02 — 4.2 nm, 1 h 0 min after WP01, at ${clock("2026-11-07T17:00:00Z")}.`,
+    );
+  });
+
   it("prints the sampled current beside each leg and the tack it is sailed on", () => {
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
 

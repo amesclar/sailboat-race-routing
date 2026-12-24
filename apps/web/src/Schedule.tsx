@@ -1,11 +1,12 @@
-// The schedule beside the track: one row per leg, the sail it is sailed with, and — under the row
-// it belongs to — every reason not to trust the number. Warnings are not collected in a footer,
-// because a reader who sees "leg 2 is past the polar's edge" at the bottom has already read leg 2.
+// The schedule beside the track: one row per leg, the sail it is sailed with, a row for each sail
+// change inside the leg (SCRUM-1122), and — under the row it belongs to — every reason not to trust
+// the number. Warnings are not collected in a footer, because a reader who sees "leg 2 is past the
+// polar's edge" at the bottom has already read leg 2.
 
 import type { Plan } from "./api";
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron } from "./bearingGlyphs";
-import { clock, courseWarnings, dateOf } from "./format";
+import { clock, courseWarnings, dateOf, elapsed } from "./format";
 import { offSheetSentence } from "./printing";
 import { tackOf } from "./tack";
 import {
@@ -19,6 +20,17 @@ import {
 
 /** The three files a plan leaves as. All take the body that produced this table. */
 export type ExportFormat = "gpx" | "csv" | "pdf";
+
+/** One sail change inside a leg, as its row reads (SCRUM-1122, SCRUM-1349 part 5, Option 2). */
+function sailChangeText(
+  leg: Plan["legs"][number],
+  change: NonNullable<Plan["legs"][number]["sail_changes"]>[number],
+  units: Units,
+): string {
+  const at = new Date(Date.parse(leg.started_at) + change.from_seconds * 1000).toISOString();
+  const distance = distanceValue(change.distance_nm, units.distance).toFixed(1);
+  return `Sail change to ${change.sail} on leg ${leg.from_waypoint}\u2192${leg.to_waypoint} \u2014 ${distance} ${distanceLabel(units.distance)}, ${elapsed(change.from_seconds)} after ${leg.from_waypoint}, at ${clock(at)}.`;
+}
 
 const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
   { format: "gpx", label: "Download GPX", testId: "export-gpx" },
@@ -223,6 +235,18 @@ export function Schedule({
                   <span className="block text-xs text-muted">{dateOf(leg.arrived_at)}</span>
                 </td>
               </tr>
+              {[...(leg.sail_changes ?? [])]
+                .sort((left, right) => left.from_seconds - right.from_seconds)
+                .map((change, changeIndex) => (
+                  <tr key={`change-${changeIndex}`} data-testid={`leg-${leg.index}-change-${changeIndex}`}>
+                    <td
+                      colSpan={10}
+                      className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-[0.78rem] break-words whitespace-normal text-accent"
+                    >
+                      {sailChangeText(leg, change, units)}
+                    </td>
+                  </tr>
+                ))}
               {(leg.warnings ?? []).map((warning) => (
                 <tr key={warning}>
                   <td colSpan={10} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">

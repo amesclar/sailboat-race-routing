@@ -23,7 +23,9 @@ describe("the chart's toggles", () => {
 
     const key = screen.getByTestId("sail-key");
     expect(key).toHaveTextContent("▾ Genoa 2 · 1 h");
-    expect(key).toHaveTextContent("above the line");
+    expect(key).toHaveTextContent("above the line, where the sail changes");
+    // A change inside a leg happens at its own point, not at a mark (SCRUM-1122).
+    expect(key).not.toHaveTextContent(/mark/i);
     // The key's swatch is the chip's own box, not a second style.
     expect(key.querySelector("span")?.className).toContain("border-black");
   });
