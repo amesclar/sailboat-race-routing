@@ -30,10 +30,10 @@ To turn a section into the checklist a test ticket carries, print it through `./
 the one that matches, delete the others, and file a ticket for a failure. The page itself stays unmarked,
 and the print opens with the block below, so the ticket starts with the setup it needs.
 
-A round ticket takes the same text as a comment: `./dev steps SCRUM-1050 12320 SCRUM-892` posts that
-section, markers and all, to the round, and a second run updates that comment (SCRUM-1052). The number
-is the round's start block comment id; the comment opens with a line that links to that block
-(SCRUM-1273).
+A key test ticket takes the same text in its description: `./dev steps SCRUM-1050 SCRUM-892 SCRUM-1103`
+writes that section, markers and all, into the key test ticket, with a line that links to the master
+test ticket's setup block, and a second run updates it (SCRUM-1052, SCRUM-1273, SCRUM-1348). The first
+key is the master test ticket and the last key is the key test ticket.
 
 `./dev round SCRUM-1088` prints the round's pool in run order, one key per line, with the section that
 proves the key and the two blocks it opens with; with no round named it lists every pool key and names
@@ -48,13 +48,13 @@ version before the load: a load before the stack starts fails (SCRUM-1073, SCRUM
 [test-data.md](test-data.md)).
 [manual-test-steps.md](manual-test-steps.md) has the three variables it needs.
 
-The start block goes on the round one time, with `./dev add-startup SCRUM-1050`, which prints its
-comment id for `./dev steps`, so a round with thirty sections does not carry the same setup thirty
-times (SCRUM-1070, SCRUM-1273).
+The start block goes in the master test ticket's description one time, with
+`./dev add-startup SCRUM-1050`; each key test ticket links to it, so a round with thirty keys does
+not carry the same setup thirty times (SCRUM-1070, SCRUM-1273, SCRUM-1348).
 
 ## Every test plan starts here
 
-The round ticket holds this block once, and every test plan links to it. `./dev checks <section>` prints it ahead of the steps. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report. A fail here is a test setup problem: fix it, then start again.
+The master test ticket holds this block once in its description, and every key test ticket links to it. `./dev checks <section>` prints it ahead of the steps. It carries no `✅ / ❌ / ⚠️`, because it is not a result to report. A fail here is a test setup problem: fix it, then start again.
 
 **A version mismatch is a stop test.** The **System setup** also names the version check (`./dev version`); a mismatch between the checkout and the page is a stop test and goes to triage.
 

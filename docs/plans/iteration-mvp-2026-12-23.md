@@ -123,6 +123,37 @@ out of this discussion are in `.rules/local/planning.md` and `.rules/local/relea
   open. SCRUM-664 closed as Done the same day: the symlink is no longer tracked. SCRUM-47 is in
   another repository and stays open.
 
+### 12. Manual test tickets from 0.2.7 (owner discussion, 2026-12-24)
+
+- A round has one master test ticket and one key test ticket per key. Both are Tasks, parented to
+  `Iteration MVP`, labelled `manual-test`, `System` set and `Delivery phase` `MVP`; the master is
+  unpointed, the key tickets carry story points.
+- The master ticket is the round's home. Its description holds the goal, the setup block and a
+  summary table of the key test tickets; there is no separate ticket list. `./dev add-startup
+  SCRUM-<master>` writes the setup block into the master description once; a second run replaces
+  only that block.
+- A key test ticket holds the steps in its description. At the cut the description is one
+  placeholder line; the agent loads the steps at key start with `./dev steps SCRUM-<master>
+  SCRUM-<key-section> SCRUM-<key-ticket>`. The description then starts with `[agent]`, the line
+  `For environment setup see SCRUM-<master>.` linked to the master, then the steps. The tester edits
+  the description in place, may remove the `[agent]` line when starting, and closes the key ticket.
+- The agent runs both commands, not the tester. The `<key-section>` argument is a heading of
+  `docs/manual-checks.md`, found by any part of its text.
+- Key ticket summary: `<version> MT <covered dev keys as CSV>` (`0.2.7 MT SCRUM-1103, SCRUM-1104`),
+  no `[agent]`. Linked `Relates` to the master and to each dev ticket the key covers.
+- Key points: estimated at the cut for the net set of activities across the covered dev tickets,
+  with `Estimate: n points. <why>.`; the owner may change it; no 13. Basis: 1 simple validation,
+  2 short flow on one screen without special setup, 3 special setup or manual steps, 5 card or form
+  validation, 8 full page validation.
+- Story points: development velocity is the sum of Done development points per iteration; key test
+  points do not count in it. The manual test measure is the sum of Done key test points per
+  iteration and its ratio to Done development points.
+- A carried key keeps its ticket: not Done, joins the next master's summary table, `Relates` to the
+  new master, and its Fix version adds the version it is pushed into while earlier values stay. A
+  key dropped from the plan closes Won't Do with a reason, also not Done.
+- Screenshots attach to the key test ticket. The 0.2.6 round stays on the current process.
+- Written in SCRUM-1348.
+
 ## Next steps
 
 ### Owner
@@ -149,3 +180,5 @@ out of this discussion are in `.rules/local/planning.md` and `.rules/local/relea
 8. Start 0.2.7 development from the 0.2.7 development ticket, on branches during the round.
 9. Support the 0.2.6 round: answer questions and update the steps.
 10. Record the Delivery phase review in the planning rule and this page. Done: SCRUM-1347.
+11. Write the manual test ticket process in the rules, docs, helper script, tests and `./dev` help.
+    Done: SCRUM-1348.

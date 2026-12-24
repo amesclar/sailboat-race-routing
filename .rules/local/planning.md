@@ -28,8 +28,9 @@
   estimate, and notes the change on the ticket.
 - **An unclear ticket.** Post one comment with the agent's reading and options, then wait. The
   ticket goes on List B.
-- **Story points measure the iteration.** Story points are a planning aid. We compare completed
-  totals with the prior iteration to chart development and manual testing per iteration: the sum
-  of Done points by iteration, and the manual test share of the Done development points.
+- **Story points measure the iteration.** Story points are a planning aid. Development velocity
+  is the sum of Done development points per iteration; key test points do not count in it. The
+  manual test measure is the sum of Done key test points per iteration and its ratio to the Done
+  development points. We compare both with the prior iteration.
 - **One refactor ticket per iteration at most.** It covers a code area the planned work does not
   touch. More needs the owner's word; if no area fits, the `dev-iteration` ticket says so.

@@ -17,34 +17,34 @@
   "budgets": {
     "core": 14000,
     "stack": 6500,
-    "local": 14700,
-    "total": 34000
+    "local": 17000,
+    "total": 37000
   },
   "targets": [
     {
       "path": "AGENTS.md",
       "variant": "rules",
-      "limit": 34000
+      "limit": 37000
     },
     {
       "path": "CLAUDE.md",
       "variant": "rules",
-      "limit": 34000
+      "limit": 37000
     },
     {
       "path": "GEMINI.md",
       "variant": "rules",
-      "limit": 34000
+      "limit": 37000
     },
     {
       "path": ".kiro/steering/00-project-rules.md",
       "variant": "rules",
-      "limit": 34000
+      "limit": 37000
     },
     {
       "path": ".freebuff/rules.md",
       "variant": "freebuff",
-      "limit": 34000
+      "limit": 37000
     }
   ],
   "overrides": [
