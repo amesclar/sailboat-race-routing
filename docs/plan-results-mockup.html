@@ -7,7 +7,7 @@
     <style>
       /* A static picture for review: no script, no network, no fonts beyond the system's. Drawn in
          the app's own dark tokens (apps/web/src/index.css) at a 1440 x 900 browser window and at a
-         768 px tablet window. */
+         768 px tablet window. Revised 2026-12-24 from the owner review (SCRUM-1349). */
       :root {
         --ink: #e8eef4;
         --muted: #8fa6ba;
@@ -20,9 +20,6 @@
         --chart-drawer: rgb(9 24 36 / 96%);
         --scrim: rgb(3 12 20 / 72%);
         --good: #7fd1a8;
-        --alert-edge: #7f2b2b;
-        --alert-bg: #3a1a1a;
-        --alert-ink: #ffd7d7;
         --warn-bg: #2a2118;
         --warn-ink: #ffd7a8;
         --warn-edge: #d98b3a;
@@ -150,6 +147,29 @@
         z-index: 2;
       }
       .footbar .version { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      /* The plan's clock (PlanTimeline): fixed at the lower left over the chart. */
+      .timeline {
+        position: absolute;
+        left: 0.6rem;
+        bottom: 2.55rem;
+        width: 21rem;
+        background: var(--chart-drawer);
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.4rem 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.22rem;
+        font-size: 0.56rem;
+        z-index: 2;
+      }
+      .t-row { display: flex; align-items: center; gap: 0.35rem; }
+      .t-clock { font-weight: 700; }
+      .t-elapsed { color: var(--muted); }
+      .t-slider { position: relative; flex: 1; height: 0.9rem; }
+      .t-slider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid var(--hairline); }
+      .t-knob { position: absolute; left: 42%; top: 50%; width: 0.5rem; height: 0.5rem; margin: -0.25rem 0 0 -0.25rem; border-radius: 999px; background: var(--accent); }
+      .t-read { color: var(--muted); }
       /* The Plan Results panel, right side, widened to fit the schedule. */
       .panel {
         position: absolute;
@@ -163,8 +183,21 @@
         flex-direction: column;
         z-index: 3;
       }
+      .handle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 0.5rem;
+        background: var(--panel);
+        border-right: 1px solid var(--hairline);
+        display: grid;
+        place-items: center;
+        cursor: col-resize;
+      }
+      .handle span { width: 0.22rem; height: 2rem; border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
       .panel-head {
-        padding: 0.55rem 0.7rem 0.45rem;
+        padding: 0.55rem 0.7rem 0.45rem 0.95rem;
         border-bottom: 1px solid var(--hairline);
         display: flex;
         align-items: flex-start;
@@ -172,6 +205,9 @@
       }
       .panel-head h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
       .panel-head .sub { color: var(--muted); font-size: 0.6rem; margin-top: 0.1rem; }
+      .plannedwith { font-size: 0.58rem; color: var(--muted); margin-top: 0.14rem; }
+      .plannedwith b { color: var(--ink); font-weight: 600; }
+      .plannedwith .show { color: var(--accent); white-space: nowrap; margin-left: 0.25rem; }
       .close {
         margin-left: auto;
         width: 1.5rem;
@@ -188,38 +224,52 @@
         flex: 1;
         min-height: 0;
         overflow: hidden;
-        padding: 0.55rem 0.7rem;
+        padding: 0.55rem 0.7rem 0.55rem 0.95rem;
         display: flex;
         flex-direction: column;
         gap: 0.45rem;
       }
-      .key {
-        border: 1px solid var(--hairline);
-        border-radius: 0.5rem;
-        padding: 0.34rem 0.5rem;
-        background: var(--panel);
-        font-size: 0.56rem;
-        color: var(--muted);
-      }
-      .key b { color: var(--ink); font-size: 0.62rem; display: block; margin-bottom: 0.14rem; }
-      .key .items { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
-      .line-solid { display: inline-block; width: 1.4rem; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 0.2rem; }
-      .line-dash { display: inline-block; width: 1.4rem; height: 0; border-top: 2px dashed var(--warn-edge); vertical-align: middle; margin-right: 0.2rem; }
-      .line-dot { display: inline-block; width: 1.4rem; height: 0; border-top: 2px dotted var(--muted); vertical-align: middle; margin-right: 0.2rem; }
-      .warnings { margin: 0; font-size: 0.6rem; display: flex; flex-direction: column; gap: 0.12rem; }
-      .frozen {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        border: 1px solid var(--hairline);
+      .usage { margin: 0; font-size: 0.56rem; color: var(--muted); max-width: 62ch; }
+      .warnblock {
+        border: 1px solid var(--warn-edge);
+        background: var(--warn-bg);
+        color: var(--warn-ink);
         border-radius: 0.45rem;
-        padding: 0.28rem 0.5rem;
-        background: var(--panel);
+        padding: 0.32rem 0.5rem;
         font-size: 0.58rem;
-        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
       }
-      .frozen b { color: var(--ink); }
-      .frozen .show { margin-left: auto; color: var(--accent); white-space: nowrap; }
+      .i-icon {
+        display: inline-grid;
+        place-items: center;
+        width: 0.85rem;
+        height: 0.85rem;
+        border-radius: 999px;
+        border: 1px solid var(--muted);
+        color: var(--ink);
+        font-size: 0.5rem;
+        font-weight: 700;
+        text-transform: none;
+        letter-spacing: 0;
+        margin-left: 0.15rem;
+        vertical-align: middle;
+      }
+      .infopop {
+        border: 1px solid var(--hairline);
+        background: var(--panel);
+        border-radius: 0.5rem;
+        padding: 0.55rem 0.65rem;
+        font-size: 0.66rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        max-width: 44rem;
+      }
+      .infopop h4 { margin: 0; font-size: 0.72rem; }
+      .infopop p { margin: 0; color: var(--muted); }
+      .infopop p b { color: var(--ink); }
       .tablewrap {
         border: 1px solid var(--hairline);
         border-radius: 0.45rem;
@@ -249,13 +299,13 @@
       table.sched tr.change td { color: var(--accent); background: #142c40; font-size: 0.5rem; }
       table.sched tr.est td { color: var(--muted); }
       .reading { margin: 0; font-size: 0.54rem; color: var(--muted); }
-      .totals { margin: 0; font-size: 0.54rem; color: var(--muted); }
       .actions {
         border-top: 1px solid var(--hairline);
-        padding: 0.42rem 0.7rem;
+        padding: 0.42rem 0.7rem 0.42rem 0.95rem;
         display: flex;
         flex-wrap: wrap;
         gap: 0.35rem;
+        align-items: center;
         background: var(--chart-drawer);
       }
       .btn {
@@ -267,7 +317,7 @@
         background: transparent;
         white-space: nowrap;
       }
-      .btn.dim { opacity: 0.5; }
+      .btn.main { background: var(--accent); color: #0b1f2f; font-weight: 700; }
       .saved {
         border: 1px solid var(--hairline);
         border-radius: 0.5rem;
@@ -306,6 +356,7 @@
       }
       .crop .panel-body { padding: 0.6rem 0.7rem; gap: 0.5rem; }
       .crop h3 { margin: 0; font-size: 0.9rem; }
+      .crop.tall { height: auto; }
       .empty {
         border: 1px dashed var(--hairline);
         border-radius: 0.5rem;
@@ -361,16 +412,52 @@
       .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.9rem; }
       .box { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; }
       .box h3 { font-size: 0.85rem; margin: 0 0 0.35rem; }
-      .legend-mark { color: var(--accent); font-weight: 700; }
+      /* Part 5: the two row options side by side. */
+      .optgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(30rem, 1fr)); gap: 0.9rem; }
+      .rowopt { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.6rem 0.7rem; background: var(--chart-drawer); display: flex; flex-direction: column; gap: 0.4rem; }
+      .rowopt h3 { margin: 0; font-size: 0.85rem; }
+      .rowopt .tag { color: var(--accent); font-size: 0.68rem; font-weight: 700; }
+      /* Part 6: the print choice. */
+      .choicepop { border: 1px solid var(--hairline); border-radius: 0.55rem; background: var(--panel); padding: 0.55rem; display: flex; gap: 0.6rem; align-items: flex-end; flex-wrap: wrap; }
+      .choice { flex: 1; min-width: 15rem; border: 1px solid var(--hairline); border-radius: 0.45rem; padding: 0.5rem; background: var(--chart-drawer); display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.58rem; }
+      .choice .text b { display: block; color: var(--ink); font-size: 0.66rem; margin-bottom: 0.1rem; }
+      .choice .text span { color: var(--muted); }
+      .thumb { flex: none; width: 4.2rem; border: 1px solid var(--hairline); border-radius: 0.25rem; overflow: hidden; background: #fff; }
+      .thumb img { display: block; width: 100%; height: auto; }
+      .thumb.dark { background: #0b1f2f; }
+      .thumb.dark svg { display: block; width: 100%; height: auto; }
+      /* Part 11: sample cards from the real generators. */
+      .samplegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0.9rem; }
+      .samplecard { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; background: var(--panel); display: flex; flex-direction: column; gap: 0.45rem; }
+      .samplecard h3 { margin: 0; font-size: 0.88rem; }
+      .samplecard p { margin: 0; font-size: 0.76rem; color: var(--muted); }
+      pre.sample {
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.55rem;
+        line-height: 1.4;
+        color: #cfe0ee;
+        background: #0b1f2f;
+        border: 1px solid var(--hairline);
+        border-radius: 0.4rem;
+        padding: 0.45rem 0.55rem;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .pdfthumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      .pdfthumbs figure { margin: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.66rem; color: var(--muted); }
+      .pdfthumbs img { width: 100%; height: auto; border: 1px solid var(--hairline); border-radius: 0.3rem; background: #fff; }
     </style>
   </head>
   <body>
     <main>
       <p class="banner">
-        Static mockup for SCRUM-1312. Nothing on this page is built. Mark any numbered part with
-        <code>accept</code> or <code>change — what</code>, and a part with no mark is not built. Each
-        part is listed again under the pictures, with the question it settles. The colours are the
-        app's own dark tokens (<code>apps/web/src/index.css</code>).
+        Static mockup for SCRUM-1312, revised 2026-12-24 from the owner review (SCRUM-1349). Nothing on
+        this page is built. Mark any numbered part with <code>accept</code> or
+        <code>change — what</code>, and a part with no mark is not built. Each part is listed again
+        under the pictures, with what the review settled. The colours are the app's own dark tokens
+        (<code>apps/web/src/index.css</code>).
       </p>
 
       <section class="card" aria-label="Screen 1, Plan Results on a desktop window">
@@ -378,9 +465,10 @@
           <h1>Plan Results on a desktop window<span class="bubble">1</span></h1>
           <p class="summary">
             The schedule grows out of the 30 rem right drawer into a wider right-hand panel, 52 rem
-            (or 66% of the window, whichever is smaller), so the ten-column schedule fits without a
-            sideways scroll at desktop width. The chart stays visible on the left and keeps its pan
-            and zoom. The top bar and the footer stay as they are.
+            (or 66% of the window, whichever is smaller). A drag handle on the panel's left edge sets
+            the width, and the browser remembers it beside units and bearings. The panel closes when
+            its action buttons do not fit on two rows (about 320 px of content with two buttons; to
+            check in the app). The chart stays visible on the left and keeps its pan and zoom.
           </p>
         </div>
 
@@ -416,7 +504,6 @@
               <path d="M0 0 H120 L95 40 L60 55 L40 95 L0 110 Z" fill="#1a3443" />
               <path d="M230 100 L275 78 L310 96 L292 130 L252 142 L226 126 Z" fill="#1a3443" />
               <path d="M20 270 L80 250 L118 276 L96 318 L38 326 Z" fill="#1a3443" />
-              <path d="M300 250 L356 236 L392 268 L374 306 L318 300 Z" fill="#1a3443" />
               <polyline points="70,260 132,212 178,196 196,152" fill="none" stroke="#f4a259" stroke-width="2.4" />
               <polyline points="196,152 224,140" fill="none" stroke="#d98b3a" stroke-width="2" stroke-dasharray="5 4" />
               <polyline points="224,140 286,176" fill="none" stroke="#8fa6ba" stroke-width="2" stroke-dasharray="1.5 4" />
@@ -437,65 +524,71 @@
                 <text x="292" y="190">WP06</text>
               </g>
             </svg>
-            <span class="screen-label">Chart stays visible and interactive; the panel covers 66% of the window.</span>
+            <span class="screen-label" style="left: auto; right: 0.7rem; bottom: 2.55rem; text-align: right; max-width: 10rem">Chart stays visible and interactive; the panel covers about 66% of the window.</span>
+          </div>
+
+          <div class="timeline" aria-label="Plan time slider">
+            <div class="t-row">
+              <span class="t-clock">07:24 PST</span>
+              <span class="t-elapsed">24 min</span>
+              <span class="mini">−10 min</span>
+              <span class="t-slider"><span class="t-knob"></span></span>
+              <span class="mini">+10 min</span>
+            </div>
+            <div class="t-read">Leg 2 of 5 · WP02 → WP03 · SM · Wind 209° 11.2 kt · Current 90° 0.3 kt · Waves 0.4 m</div>
           </div>
 
           <aside class="panel">
+            <span class="handle" title="Drag to change the panel width"><span></span></span>
             <div class="panel-head">
               <div>
                 <h3>Plan Results<span class="bubble">2</span></h3>
                 <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
+                  <span class="show">Show inputs ▸</span>
+                </div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
 
             <div class="panel-body">
-              <div class="key">
-                <b>The plan's legs on the chart<span class="bubble">3</span></b>
-                <div class="items">
-                  <span><span class="line-solid"></span>Planned</span>
-                  <span><span class="line-dash"></span>Gap — the water refused it</span>
-                  <span><span class="line-dot"></span>Estimated — after a gap</span>
-                </div>
-              </div>
+              <p class="usage">
+                This plan is based on user entered data that has not been validated and should not be
+                used for navigation.
+              </p>
 
-              <div class="warnings">
+              <div class="warnblock" aria-label="Warnings">
                 <span>Please review WP02 — the rounding side does not match the chart.</span>
-                <span>The course is imported, not verified by the crew; this route follows a track nobody has confirmed.</span>
-              </div>
-
-              <div class="frozen">
-                <b>Planned with<span class="bubble">4</span></b>
-                <span>J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR</span>
-                <span class="show">Show inputs ▸</span>
               </div>
 
               <div class="tablewrap">
                 <table class="sched">
                   <thead>
                     <tr>
-                      <th>Leg</th><th>Sail</th><th>nm</th><th>Wind °</th><th>TWS kt</th>
-                      <th>TWA °</th><th>Current</th><th>Boat kt</th><th>Ground kt</th><th>Arrive</th>
+                      <th>Leg <span class="i-icon" title="Opens the meanings of the leg states, the sail names and tack P/S">i</span><span class="bubble">3</span></th>
+                      <th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
+                      <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td><span class="wp">WP01</span> → <span class="wp">WP02</span><span class="submark">Start → Point No Point</span></td>
-                      <td>Genoa 2</td><td>2.40</td><td>206°</td><td>10.8</td><td>47.0</td>
-                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>09:42</td>
+                      <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
+                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
                     </tr>
                     <tr class="current">
                       <td><span class="wp">WP02</span> → <span class="wp">WP03</span><span class="submark">Point No Point → Skunk Bay</span></td>
-                      <td>Spinnaker medium</td><td>3.10</td><td>209°</td><td>11.2</td><td>45.0</td>
-                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>10:31</td>
+                      <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
+                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
                     </tr>
                     <tr class="change">
-                      <td colspan="10">Sail change at WP02 — Spinnaker medium, 40 s penalty.</td>
+                      <td colspan="10">Sail change to SM on leg WP02→WP03 — 1.8 nm, 24 min after WP02, at 07:48.</td>
                     </tr>
                     <tr>
                       <td><span class="wp">WP03</span> → <span class="wp">WP04</span><span class="submark">Skunk Bay → Mutiny Bay</span></td>
-                      <td>Spinnaker medium</td><td>2.20</td><td>212°</td><td>12.1</td><td>132.0</td>
-                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>10:52</td>
+                      <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
+                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
                     </tr>
                     <tr>
                       <td><span class="wp">WP04</span> → <span class="wp">WP05</span><span class="submark">Gap</span></td>
@@ -503,41 +596,211 @@
                     </tr>
                     <tr class="est">
                       <td><span class="wp">WP05</span> → <span class="wp">WP06</span><span class="submark">Estimated</span></td>
-                      <td>Genoa 2</td><td>1.90</td><td>216°</td><td>13.0</td><td>44.0</td>
-                      <td>0.1 E</td><td>6.1</td><td>6.2</td><td>11:12</td>
+                      <td>J2</td><td>1.90</td><td>P</td><td>13.0</td><td>44</td>
+                      <td>0.1 E</td><td>6.1</td><td>6.2</td><td>08:52</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <p class="reading">Reading at 10:05 — leg 2 of 5: WP02 → WP03.</p>
-              <p class="totals">
-                9.60 nm · 2 h 12 m · arrive 11:12 on 7 Nov 2026. Wind and current were sampled from
-                the series named above at each leg's start time.
-              </p>
+              <p class="reading">Reading at 07:24 — leg 2 of 5: WP02 → WP03.</p>
             </div>
 
             <div class="actions">
-              <span class="btn">Download GPX</span>
-              <span class="btn">Download CSV</span>
-              <span class="btn">Printable plan (PDF)</span>
-              <span class="btn">Print the plan (map and tables)</span>
+              <span class="btn">Export GPX</span>
+              <span class="btn">Export CSV</span>
+              <span class="btn main">Print plan… ▾</span>
               <span class="bubble">6</span>
             </div>
           </aside>
 
           <div class="footbar">
-            <span class="tb-btn">Now</span><span class="tb-btn">+3h</span><span class="tb-btn">+6h</span>
-            <span>Showing now — 09:00 local, at the chart's centre.</span>
+            <span>The boat on the chart and the reading line follow the plan time slider.</span>
             <span class="version">v0.2.5-2254917</span>
           </div>
         </div>
 
         <p class="note">
-          Part 5 is the schedule itself: the table the app already draws, at its full ten columns, with
-          the sail change on its own line under the leg it belongs to, the Gap and Estimated tags, and
-          the reading line that follows the time bar. The column names stay at the top while the rows
-          scroll inside the panel.
+          This screen shows row <b>Option 2</b> of part 5 (a row for a sail change inside a leg, in
+          time order). Both row options are drawn side by side under part 5. The colour of the
+          warning block and its place are the app's warning style; the block shows only when the plan
+          has a warning or an error. Column names: <b>Leg, Sail, nm, Tack, TWS, TWA, CUR, SOW, SOG,
+          Arrive</b>. <b>Wind °</b> is gone. The table scrolls sideways with Leg pinned; the footer bar
+          stays, and the plan time slider is the fixed control at the lower left of the chart
+          (SCRUM-1024). No totals sentence under the table.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Part 3, the info legend">
+        <div>
+          <h1>The "i" legend beside Leg<span class="bubble">3</span></h1>
+          <p class="summary">
+            The plan state key is gone from the top of the panel. An <b>i</b> icon sits beside the
+            <b>Leg</b> heading. It opens the meanings of the leg states, the sail names and the tack
+            P/S label. The text below is a plain sentence list, with no coloured lines.
+          </p>
+        </div>
+        <div class="infopop" aria-label="The info legend">
+          <h4>Leg states</h4>
+          <p>
+            <b>Planned</b> — the leg is sailed along the line on the chart. <b>Gap</b> — the water
+            refused the leg; it adds no time. <b>Estimated</b> — a leg after a gap; its time is an
+            estimate.
+          </p>
+          <h4>Sail names</h4>
+          <p>
+            <b>J1–J4</b> — Genoa 1 (largest) to Genoa 4 (smallest). <b>SL</b> — spinnaker light.
+            <b>SM</b> — spinnaker medium. <b>SH</b> — spinnaker heavy.
+          </p>
+          <h4>Tack</h4>
+          <p>
+            <b>P</b> — the wind comes from the left side of the course. <b>S</b> — the wind comes from
+            the right side. On a downwind leg, P/S names the wind side; some crews call it a gybe.
+            Tack is a display calculation from the wind direction and the leg course; the plan stores
+            no tack or gybe point.
+          </p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Part 5, the two row options">
+        <div>
+          <h1>The table: labels, tack, and the two row options<span class="bubble">5</span></h1>
+          <p class="summary">
+            Columns: <b>Leg, Sail, nm, Tack, TWS, TWA, CUR, SOW, SOG, Arrive</b> (ten columns, the
+            same as today). <b>Wind °</b> is removed and <b>Tack</b> takes its place. The table
+            scrolls sideways with the Leg column pinned. No tack or gybe row: the track marks are
+            SCRUM-1124 and the router penalty is SCRUM-1207. The two row options below differ only in
+            the sail-change row.
+          </p>
+        </div>
+
+        <div class="optgrid">
+          <div class="rowopt">
+            <h3><span class="tag">Option 1</span> — one row per leg (current)</h3>
+            <div class="tablewrap">
+              <table class="sched">
+                <thead>
+                  <tr>
+                    <th>Leg</th><th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
+                    <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
+                    <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
+                    <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
+                  </tr>
+                  <tr class="current">
+                    <td><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
+                    <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
+                    <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                  </tr>
+                  <tr>
+                    <td><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
+                    <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
+                    <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">
+              What the app draws today: one row per leg, WP to WP, with the sail the leg starts
+              with. A sail change inside a leg appears only in a warning.
+            </p>
+          </div>
+
+          <div class="rowopt">
+            <h3><span class="tag">Option 2</span> — a row for a sail change inside the leg</h3>
+            <div class="tablewrap">
+              <table class="sched">
+                <thead>
+                  <tr>
+                    <th>Leg</th><th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
+                    <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
+                    <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
+                    <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
+                  </tr>
+                  <tr class="current">
+                    <td><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
+                    <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
+                    <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                  </tr>
+                  <tr class="change">
+                    <td colspan="10">Sail change to SM on leg WP02→WP03 — 1.8 nm, 24 min after WP02, at 07:48.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
+                    <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
+                    <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">
+              The row sits under the leg it happens on, in time order. The plan already stores each
+              sail change's distance along the leg, its time after the leg start and its position
+              (SCRUM-1104), so the row needs no new data. The reading line names the leg; the change
+              row names the place on the track.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Part 6, the action bar and the print choice">
+        <div>
+          <h1>The action bar and the print choice<span class="bubble">6</span></h1>
+          <p class="summary">
+            All four outputs stay: <b>Export GPX</b>, <b>Export CSV</b>, the plan summary (PDF) and
+            the browser print of this screen. The two exports stay buttons of their own. One main
+            button, <b>Print plan…</b>, opens a small choice of two cards. Each card carries a small
+            picture of the result above its name, so the crew can see which file they want before
+            they pick. The names are held until the sample cards under part 11 are read.
+          </p>
+        </div>
+        <div class="choicepop" aria-label="The print choice opened from the main button">
+          <div class="choice">
+            <span class="thumb"><img src="data:image/jpeg;base64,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ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9b9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/1/38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//Q/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9H9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/0v38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//T/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9T9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/1f38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//W/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9f9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/0P38ooooAinngtojPcusaL1ZyAB9Sazhr+hE4F7bE9P9an+NXL2ytdQtms71BJG/DKehqgPDugLjFlbjaCB+7XjPXt3oAVPEGhyDMV3A+c8I4Y8cngE+lQxeJ/D88iRRXcRaTIUZ649Klj8O6DD/AKmyt142/LGo4PGOlPj0HRIpBLFaQKwOQQi5z+VAEcviLQ4Y/Oluo1XIGSe55pYvEOjTttjuFyc4BBHT6gVYm0jSrhQs9tE4ByAyA80q6VpikstvECwwcKOQKAKH/CU+HvLEv2uLazbQc9T6VdTV9Nktftqyjys43HI/nioT4e0Ep5Zs4Nuc48tcZ9elWV0rTVgS1W3iEcZ3Im0bVPqB2oAgg17R7mcW0FwjSEbgoPOPWk/t/RA5je7hVlOCHcL+WcZ/Cp49J0uKc3MVvEshzlwozz74qBvD+hPK072duXf7zGNSTn1OKAJ7fVtLu2K2lxFKV5IRw38jVD/hKPD+/wAs3cYbdtwT/F0x9av2+k6XaEm1t4o8jadiAcenAquPD2hK/mLZwBvXYuf5UAEXiHQ5i4S7hzGSGDMFII69cVFN4n8PW6h5ryEAnAO4EE/UZqeTQdElfzJbSBm65Ma5/lThoejBQgtIMBiwHlrwT1PSgCAeJfDxfy/ttvnG7mRRx+dXn1LT0QSPPGEYFg24bcDqc9Kot4a8POSzWVvk9/LX/CrL6NpUtulrLbxPHHwisoIGfTNAEkWp6dOcQzxv8pbKsCMDgnIqoviLQH4W9t8jjBkUH8s1as9L07T4vJs4VReeAPXr1qs3h/Qn+9Z255z/AKtep/CgBW1/Q0laCS8gV0OCrSKp6Z7mj+39D2GQXkBA44dT+WDzSyaDokuTJZ27bhhsxqc49eKa3h7QWIZrO3JXkfu147elAFn+1NNw5E8Z8pd7gMMqvqR1FVf+Ei0HYJPttvg8j94v+NPXQtGTJS1iXIwcKBkehx1Hsagbwv4deUTNZQEgYHyDGPpjFAF6PVdLlgNzFcwtGvVw6lR9TnFRrrejOdsd3AxwThZFJwOvANINE0dbZrNLaJYnwWRVABx6gVBbeG9As5zc2tnDG5GMqgGM9ceme+KANiN0lQSRnKsMgjuDT6RVVFCqMAcACloAKKKKACiiigAooooAKKKKACiiigD/0f38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//Z" alt="Page 1 of the plan summary PDF, the cockpit sheet" /></span>
+            <span class="text">
+              <b>Plan summary (PDF)</b>
+              <span>Server-made A4. Page 1 is the cockpit sheet; the full plan pages follow. A printer or Save as PDF can take it.</span>
+            </span>
+          </div>
+          <div class="choice">
+            <span class="thumb dark">
+              <svg viewBox="0 0 84 118" aria-hidden="true">
+                <rect x="0" y="0" width="84" height="118" fill="#ffffff" />
+                <rect x="6" y="7" width="72" height="34" fill="#0a1d2c" />
+                <polyline points="14,34 30,24 44,27 60,16 70,20" fill="none" stroke="#f4a259" stroke-width="1.6" />
+                <circle cx="14" cy="34" r="1.6" fill="#e8eef4" /><circle cx="30" cy="24" r="1.6" fill="#e8eef4" />
+                <circle cx="44" cy="27" r="1.6" fill="#e8eef4" /><circle cx="70" cy="20" r="1.6" fill="#e8eef4" />
+                <rect x="6" y="45" width="72" height="3" fill="#c9d4dc" />
+                <g fill="#e8eef4"><rect x="6" y="51" width="72" height="4.2" /><rect x="6" y="57" width="72" height="4.2" /><rect x="6" y="63" width="72" height="4.2" /></g>
+                <g stroke="#8fa6ba" stroke-width="0.5"><line x1="24" y1="51" x2="24" y2="68" /><line x1="42" y1="51" x2="42" y2="68" /><line x1="60" y1="51" x2="60" y2="68" /></g>
+                <rect x="6" y="74" width="72" height="3" fill="#c9d4dc" />
+                <g fill="#e8eef4"><rect x="6" y="80" width="72" height="4.2" /><rect x="6" y="86" width="72" height="4.2" /><rect x="6" y="92" width="72" height="4.2" /><rect x="6" y="98" width="72" height="4.2" /></g>
+                <g stroke="#8fa6ba" stroke-width="0.5"><line x1="24" y1="80" x2="24" y2="100" /><line x1="42" y1="80" x2="42" y2="100" /><line x1="60" y1="80" x2="60" y2="100" /></g>
+                <rect x="6" y="106" width="48" height="2.6" fill="#c9d4dc" />
+              </svg>
+            </span>
+            <span class="text">
+              <b>Print this screen</b>
+              <span>The open page: the chart picture, the marks table and the schedule. The browser print dialog gives a printer or Save as PDF.</span>
+            </span>
+          </div>
+          <span class="btn main">Print plan… ▾</span>
+        </div>
+        <p class="note">
+          Why two: the PDF is made by the server and has pages this screen cannot print (cockpit
+          sheet, conditions, polar, rounding, margin, segments, assumptions); the browser print is a
+          copy of the open page. Both can save a PDF, but the files hold different things. On a
+          chart licence that does not let the page copy its picture, the second card reads
+          <b>Print this screen (tables)</b> and still prints the tables.
         </p>
       </section>
 
@@ -547,7 +810,8 @@
           <p class="summary">
             The panel scrolls as one surface: the schedule, then Saved plans below it. The exports
             and print bar stays pinned at the bottom, so it is in reach on a long plan. Saved plans
-            is a section, not a second dialog or drawer.
+            is a section, not a second dialog or drawer. Its sentence wraps at the panel or card
+            width. The totals sentence is gone from the panel.
           </p>
         </div>
 
@@ -595,30 +859,30 @@
           </div>
 
           <aside class="panel">
+            <span class="handle" title="Drag to change the panel width"><span></span></span>
             <div class="panel-head">
               <div>
                 <h3>Plan Results</h3>
                 <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
+                  <span class="show">Show inputs ▸</span>
+                </div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
 
             <div class="panel-body">
-              <p class="totals">
-                9.60 nm · 2 h 12 m · arrive 11:12 on 7 Nov 2026. Wind and current were sampled from
-                the series named above at each leg's start time.
-              </p>
-
               <div class="saved">
                 <h4>Saved plans</h4>
                 <p class="sentence">
-                  A saved plan keeps the numbers it was planned with, and reopening it shows those
-                  numbers. Editing the course and planning again makes a new plan; this one stays as
-                  it was.
+                  Saved plans keeps its original inputs (boat, polars, weather, etc) and results.
+                  Editing the course and planning again creates a new plan in addition to the
+                  original plan.
                 </p>
                 <div class="field">
                   <span>Plan name</span>
-                  <span class="input">Plan 7 Nov 10:00 UTC</span>
+                  <span class="input">Plan 7 Nov 07:00 PST</span>
                   <span class="btn">Save this plan</span>
                 </div>
                 <div class="srow">
@@ -639,34 +903,33 @@
             </div>
 
             <div class="actions">
-              <span class="btn">Download GPX</span>
-              <span class="btn">Download CSV</span>
-              <span class="btn">Printable plan (PDF)</span>
-              <span class="btn">Print the plan (map and tables)</span>
+              <span class="btn">Export GPX</span>
+              <span class="btn">Export CSV</span>
+              <span class="btn main">Print plan… ▾</span>
             </div>
           </aside>
 
           <div class="footbar">
-            <span class="tb-btn">Now</span><span class="tb-btn">+3h</span><span class="tb-btn">+6h</span>
-            <span>Showing now — 09:00 local, at the chart's centre.</span>
             <span class="version">v0.2.5-2254917</span>
           </div>
         </div>
 
         <p class="note">
-          Opening a saved plan loads its frozen numbers and its own "Planned with" row (SCRUM-1303,
-          SCRUM-1262). Delete asks once, as it does today: "Delete this plan? It cannot be brought
-          back."
+          Opening a saved plan loads its frozen numbers and its own "Planned with" line
+          (SCRUM-1303, SCRUM-1262). Delete asks once, as it does today: "Delete this plan? It cannot
+          be brought back." No totals sentence above Saved plans.
         </p>
       </section>
 
-      <section class="card" aria-label="Screen 3, Plan Setup open and the two empty states">
+      <section class="card" aria-label="Screen 3, Plan Setup open and the states">
         <div>
-          <h1>Plan Setup, the empty panel and the no-polar state<span class="bubble">8</span></h1>
+          <h1>Plan Setup, the empty panel and the no-plan state<span class="bubble">8</span></h1>
           <p class="summary">
             Plan Setup and Plan Results do not show at the same time. Plan Setup is the modal; Plan
             Results is hidden while it is open, and <b>Plan the route</b> closes Plan Setup and opens
-            Plan Results with the new plan. The two empty states are drawn below at panel size.
+            Plan Results with the new plan. The states are drawn below at panel size:
+            <b>no plan yet</b>, <b>no plan for the current inputs</b> (for example a boat with no
+            polar table) and <b>no polar</b>.
           </p>
         </div>
 
@@ -716,8 +979,8 @@
               <div class="panel-body">
                 <h3>Plan Results</h3>
                 <div class="empty">
-                  No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the GPX,
-                  CSV and PDF exports appear here, and nothing is saved until then.
+                  No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the
+                  exports and print appear here, and nothing is saved until then.
                   <span class="bubble">10</span>
                 </div>
                 <div class="saved">
@@ -730,12 +993,21 @@
                 </div>
               </div>
             </div>
+            <div class="crop" aria-label="No plan for the current inputs">
+              <div class="panel-body">
+                <h3>Plan Results</h3>
+                <div class="empty">
+                  No plan for the current inputs. The boat is now Olson 25; the plan on screen was
+                  made for J/120 - Generic. Plan the route to make a plan for these inputs.
+                </div>
+              </div>
+            </div>
             <div class="crop" aria-label="No polar for the boat">
               <div class="panel-body">
                 <h3>Plan Results</h3>
                 <div class="nopolar">
-                  Olson 25 has no polar table. Import a polar for Olson 25, or choose a boat whose
-                  type has one.
+                  No plan for the current inputs. Olson 25 has no polar table. Import a polar for
+                  Olson 25, or choose a boat whose type has one.
                 </div>
               </div>
             </div>
@@ -744,8 +1016,9 @@
 
         <p class="note">
           The empty panel shows the no-plan sentence and keeps Saved plans reachable; the exports and
-          print bar is absent because there is no plan to export. The no-polar sentence sits under it
-          and comes from the API, as it does today (SCRUM-1092).
+          print bar is absent because there is no plan to export. The no-plan sentence for changed
+          inputs sits where the plan would be, above Saved plans; the no-polar sentence comes from
+          the API, as it does today (SCRUM-1092).
         </p>
       </section>
 
@@ -755,8 +1028,8 @@
           <p class="summary">
             Below 900 px the panel fills the width between the top bar and the footer. The schedule
             keeps its ten columns and scrolls sideways inside its card, with the Leg column pinned at
-            the left. The action bar wraps to two rows. The phone notice below 768 px stays as it is
-            (SCRUM-1302).
+            the left. The action bar wraps to two rows. When the action buttons no longer fit on two
+            rows, the panel closes. The phone notice below 768 px stays as it is (SCRUM-1302).
           </p>
         </div>
 
@@ -775,52 +1048,61 @@
               <div>
                 <h3>Plan Results</h3>
                 <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> J/120 - Generic · HRRR <span class="show">Show inputs ▸</span>
+                </div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
 
             <div class="panel-body">
-              <div class="frozen">
-                <b>Planned with</b>
-                <span>J/120 - Generic · HRRR</span>
-                <span class="show">Show inputs ▸</span>
-              </div>
+              <p class="usage">
+                This plan is based on user entered data that has not been validated and should not be
+                used for navigation.
+              </p>
 
               <div class="tablewrap" style="overflow-x: hidden; position: relative">
                 <table class="sched">
                   <thead>
                     <tr>
-                      <th style="position: sticky; left: 0; z-index: 1">Leg</th>
-                      <th>Sail</th><th>nm</th><th>Wind °</th><th>TWS kt</th><th>TWA °</th>
-                      <th>Current</th><th>Boat kt</th><th>Ground kt</th><th>Arrive</th>
+                      <th style="position: sticky; left: 0; z-index: 1">Leg <span class="i-icon">i</span></th>
+                      <th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
+                      <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td style="position: sticky; left: 0; background: var(--panel)"><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
-                      <td>Genoa 2</td><td>2.40</td><td>206°</td><td>10.8</td><td>47.0</td>
-                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>09:42</td>
+                      <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
+                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
                     </tr>
                     <tr class="current">
                       <td style="position: sticky; left: 0; background: #0b1f2f"><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
-                      <td>Spinnaker</td><td>3.10</td><td>209°</td><td>11.2</td><td>45.0</td>
-                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>10:31</td>
+                      <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
+                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                    </tr>
+                    <tr class="change">
+                      <td colspan="10" style="position: sticky; left: 0">Sail change to SM on leg WP02→WP03 — 1.8 nm, at 07:48.</td>
                     </tr>
                     <tr>
                       <td style="position: sticky; left: 0; background: var(--panel)"><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
-                      <td>Genoa 2</td><td>2.20</td><td>212°</td><td>12.1</td><td>132.0</td>
-                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>10:52</td>
+                      <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
+                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
                     </tr>
                   </tbody>
                 </table>
                 <span class="screen-label" style="left: 0.4rem; bottom: 0.3rem; position: static; display: block; padding: 0.2rem 0.4rem">← the table scrolls sideways here; Leg stays pinned →</span>
               </div>
 
-              <p class="reading">Reading at 10:05 — leg 2 of 3: WP02 → WP03.</p>
-              <p class="totals">9.60 nm · 2 h 12 m · arrive 11:12 on 7 Nov 2026.</p>
+              <p class="reading">Reading at 07:24 — leg 2 of 5: WP02 → WP03.</p>
 
               <div class="saved">
                 <h4 style="font-size: 0.78rem">Saved plans</h4>
+                <p class="sentence" style="font-size: 0.5rem">
+                  Saved plans keeps its original inputs (boat, polars, weather, etc) and results.
+                  Editing the course and planning again creates a new plan in addition to the
+                  original plan.
+                </p>
                 <div class="srow" style="border-top: 0; padding-top: 0">
                   <span class="name">Round Whidbey — light northerly</span>
                   <span class="rowacts"><span class="mini">Open</span><span class="mini">Rename</span><span class="mini">Delete</span></span>
@@ -829,16 +1111,131 @@
             </div>
 
             <div class="actions" style="padding: 0.35rem 0.5rem">
-              <span class="btn">Download GPX</span>
-              <span class="btn">Download CSV</span>
-              <span class="btn">Printable plan (PDF)</span>
-              <span class="btn">Print the plan (map and tables)</span>
+              <span class="btn">Export GPX</span>
+              <span class="btn">Export CSV</span>
+              <span class="btn main">Print plan… ▾</span>
             </div>
           </aside>
 
           <div class="footbar">
-            <span class="tb-btn">Now</span><span class="tb-btn">+3h</span><span class="tb-btn">+6h</span>
             <span class="version">v0.2.5-2254917</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Part 11, samples of the four outputs">
+        <div>
+          <h1>Samples of the outputs<span class="bubble">11</span></h1>
+          <p class="summary">
+            These four cards show what each output holds. The GPX, CSV and PDF excerpts come from
+            the app's own generators on the sample plan (J/120 - Generic, 2026 Round Whidbey, leg 1,
+            6 marks, start 7 Nov 2026 07:00 PST). The PDF pictures are the real pages of that file.
+          </p>
+        </div>
+
+        <div class="samplegrid">
+          <div class="samplecard">
+            <h3>Export GPX — for the chartplotter</h3>
+            <p>GPX 1.1: a waypoint per mark (WP01…WP06), then the track. The track description names the boat, course, margin, warnings and the notice. Shown: start and end of the file.</p>
+            <pre class="sample">&lt;?xml version='1.0' encoding='utf-8'?&gt;
+&lt;gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="sailboat-race-routing"&gt;
+  &lt;metadata&gt;
+    &lt;name&gt;J/120 - Generic - 2026 Round Whidbey&lt;/name&gt;
+    &lt;time&gt;2026-11-07T15:00:00Z&lt;/time&gt;
+  &lt;/metadata&gt;
+  &lt;wpt lat="48.050000" lon="-122.720000"&gt;
+    &lt;name&gt;WP01&lt;/name&gt;
+    &lt;desc&gt;Start&lt;/desc&gt;
+  &lt;/wpt&gt;
+  &lt;wpt lat="47.910000" lon="-122.530000"&gt;
+    &lt;name&gt;WP02&lt;/name&gt;
+    &lt;desc&gt;Point No Point&lt;/desc&gt;
+  &lt;/wpt&gt;
+  … WP03 Skunk Bay, WP04 Mutiny Bay, WP05 Marrowstone …
+  &lt;trk&gt;
+    &lt;name&gt;J/120 - Generic - 2026 Round Whidbey&lt;/name&gt;
+    &lt;desc&gt;boat: J/120 - Generic; course: 2026 Round Whidbey (verified);
+track: the marks joined straight; sail-change margin: 2.0%; warnings: leg 2
+… changes to Spinnaker medium at 1.8 nm, 24 min after the leg starts;
+not for navigation: a suggested route over public chart and forecast services…&lt;/desc&gt;
+    &lt;trkseg&gt;
+      &lt;trkpt lat="48.050000" lon="-122.720000"&gt;
+        &lt;time&gt;2026-11-07T15:00:00Z&lt;/time&gt;
+        &lt;name&gt;WP01&lt;/name&gt;
+      &lt;/trkpt&gt;
+      … one point per mark: WP02 15:24Z, WP03 15:55Z, WP04 16:14Z, WP05 16:34Z, WP06 16:52Z …
+    &lt;/trkseg&gt;
+  &lt;/trk&gt;
+&lt;/gpx&gt;</pre>
+          </div>
+
+          <div class="samplecard">
+            <h3>Export CSV — for a spreadsheet</h3>
+            <p>One row for the start and one row per arrival: time (UTC), waypoint, mark, event, sail, conditions, outside_range. A last line names the polar. Shown: header and the first four rows.</p>
+            <pre class="sample">time,waypoint,mark,event,sail,conditions,outside_range
+2026-11-07T15:00:00Z,WP01,Start,start,J1,TWA 47.0 TWS 10.8 BS 5.90 GS 6.10,
+2026-11-07T15:24:00Z,WP02,Point No Point,arrive,J1,TWA 47.0 TWS 10.8 BS 5.90 GS 6.10,false
+2026-11-07T15:55:00Z,WP03,Skunk Bay,arrive,SM,TWA 145.0 TWS 11.2 BS 6.00 GS 6.10,false
+2026-11-07T16:14:00Z,WP04,Mutiny Bay,arrive,SM,TWA 132.0 TWS 12.1 BS 6.80 GS 6.90,false
+…
+# polar: J/120 generic, source: WindRegatta class page (confidence: generic)</pre>
+            <p>It has no chart and no cockpit layout; the plotter file and the paper plan carry those. The value question is held for the review.</p>
+          </div>
+
+          <div class="samplecard">
+            <h3>Plan summary (PDF) — page 1 and page 2</h3>
+            <p>Server-made A4, three pages for this plan. Page 1 is the cockpit sheet: waypoints, arrivals and sails in large type. Page 2 is the full plan: summary, conditions, waypoints, segments, warnings, assumptions. Page 3 is sources and times.</p>
+            <div class="pdfthumbs">
+              <figure>
+                <img src="data:image/jpeg;base64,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ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9b9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/1/38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//Q/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9H9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/0v38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//T/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9T9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/1f38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//W/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9f9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/0P38ooooAinngtojPcusaL1ZyAB9Sazhr+hE4F7bE9P9an+NXL2ytdQtms71BJG/DKehqgPDugLjFlbjaCB+7XjPXt3oAVPEGhyDMV3A+c8I4Y8cngE+lQxeJ/D88iRRXcRaTIUZ649Klj8O6DD/AKmyt142/LGo4PGOlPj0HRIpBLFaQKwOQQi5z+VAEcviLQ4Y/Oluo1XIGSe55pYvEOjTttjuFyc4BBHT6gVYm0jSrhQs9tE4ByAyA80q6VpikstvECwwcKOQKAKH/CU+HvLEv2uLazbQc9T6VdTV9Nktftqyjys43HI/nioT4e0Ep5Zs4Nuc48tcZ9elWV0rTVgS1W3iEcZ3Im0bVPqB2oAgg17R7mcW0FwjSEbgoPOPWk/t/RA5je7hVlOCHcL+WcZ/Cp49J0uKc3MVvEshzlwozz74qBvD+hPK072duXf7zGNSTn1OKAJ7fVtLu2K2lxFKV5IRw38jVD/hKPD+/wAs3cYbdtwT/F0x9av2+k6XaEm1t4o8jadiAcenAquPD2hK/mLZwBvXYuf5UAEXiHQ5i4S7hzGSGDMFII69cVFN4n8PW6h5ryEAnAO4EE/UZqeTQdElfzJbSBm65Ma5/lThoejBQgtIMBiwHlrwT1PSgCAeJfDxfy/ttvnG7mRRx+dXn1LT0QSPPGEYFg24bcDqc9Kot4a8POSzWVvk9/LX/CrL6NpUtulrLbxPHHwisoIGfTNAEkWp6dOcQzxv8pbKsCMDgnIqoviLQH4W9t8jjBkUH8s1as9L07T4vJs4VReeAPXr1qs3h/Qn+9Z255z/AKtep/CgBW1/Q0laCS8gV0OCrSKp6Z7mj+39D2GQXkBA44dT+WDzSyaDokuTJZ27bhhsxqc49eKa3h7QWIZrO3JXkfu147elAFn+1NNw5E8Z8pd7gMMqvqR1FVf+Ei0HYJPttvg8j94v+NPXQtGTJS1iXIwcKBkehx1Hsagbwv4deUTNZQEgYHyDGPpjFAF6PVdLlgNzFcwtGvVw6lR9TnFRrrejOdsd3AxwThZFJwOvANINE0dbZrNLaJYnwWRVABx6gVBbeG9As5zc2tnDG5GMqgGM9ceme+KANiN0lQSRnKsMgjuDT6RVVFCqMAcACloAKKKKACiiigAooooAKKKKACiiigD/0f38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//Z" alt="PDF page 1: the cockpit sheet" />
+                <figcaption>Page 1 — cockpit sheet</figcaption>
+              </figure>
+              <figure>
+                <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAABKKADAAQAAAABAAABpAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgBpAEoAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICBAICBAUEBAQFBwUFBQUHCQcHBwcHCQsJCQkJCQkLCwsLCwsLCw0NDQ0NDQ8PDw8PEREREREREREREf/bAEMBAwMDBAQEBwQEBxIMCgwSEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEv/dAAQAE//aAAwDAQACEQMRAD8A/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9D9/KKKKACiivlXT/2q/Dd98X9T+Fb6ZPCmkySRXV7Jc2wkQxQiYymyMguvs5B2rMIypbj3oA+qqK+SfEH7Zfwm0+wTVPDckmswlZjIsINvNG8JiyjQ3KxuCRKrZIA2nPOa9T8afH34TfD/AMTp4L8VavHa6rLHHKls0cpG2ZikRaVUMaB3G1S7AFsDuKAPY6K+aNG/a0+DF5o+m6j4h1FtGm1O0e8jt7uKQ7Y4zICGljRot5ETsqb9xA4Br1T4f/Ff4f8AxS0ufWfAupJfW9rIIp2MckLRsV3DckyIwBU5BIwRyKAPQ6Kpw6hYXL+XbzxSN6K4J/IGvljxx+1t4c+H/i278HeIPD2tx3CgjTmKQKNRcOI8Qq0odFLMAskqojc4PFAH1nRXxncftq+CdOtNP1jWNB1u0028aSCa+lSDyre7j3b7fAm3Ssuw7miDqvGSM11Phv8Aap8JeKPgvrXxs07T5zY6Mru8C3NnM8qrgja8E0kaEgjKyMpXuKAPqOivjbwT+238Ktf0i81TxckugfZJooQPMj1NJjNH5o8p9Oa4DFE5kGAY/wCLAr1qb9pD4IQWJ1N/EVqbcMyGVVkZdyx+cQCqHOIzu4/nQB7fRXzDr/7YXwD0XwbN4zg1r7ZHGZUjtoYLgXEkkUfmMvlNGHUbSDvcBMEHdis/4l/tZ+E/hfo2m65rmlX8sOraN/a9oIfLJkPyk24yw/ehW3emAeaAPq6ivjLTf24fhLP4ji0jWorzTbK5Mi2+pyp5tvI0ZRW/1O9kUM4UuwCg9SK2vE/7Y/wn8JaRPeanK8l7HePaw2FtmaWUJKsPmFkBjjUs3BkZc9Bk0AfWdFfKXhX9s74EeINBn1jU9UbSZrYsJrO6hlM/EpiHlKiN5+WHSHeR3xXpXh79oL4OeLLy20/w5rtvdz3kyQQRxrJud5EMigAp/dBJJ4GMEg0Aex0V5b8Rfi14a+Hvg3UfGTEalHpc8dtcwWckbSJLI6psbLYVhuBIODiq/i346fCjwHrlj4a8ZazBp19qEaywxShyArHAaR1UpECeAZGUE8DNAHrVFeReA/jt8Kvidd39h4B1UancabF51xFFDMjBCSFZPMjUOrEEKUyG7E1d+FHxU0n4uaDd6/o9ne2CWmoXGnvDqEYim8y3O1iUySoOeAefUUAeoUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAf/0f38ooooAK+TfFn7N3wu8ceN7nxD4k1vWppIZJZ47N7sLBaTzw+Sz28rR+dH8hyIxMYwTnZmvrKvJ9Xk8LrfTwX2j3k3mS5aQKWR3I2kj5+OPYe1AHzXp37GP7PHh3TWgOq35jkaQM7XduuWmSFW4ihRQSIUPA65J5Oa6/xz+zx4Z+KfxfufG/ibXZf7KnsbC0Ok2c6xi4ms53nX7RlWLJuIKhCpODkkHFeqW934LZ8x6ReHG1Y0MRA+UtgLyPUnmpbN/DLXyTWml3luLQO7AjaDt9skt83TkDPNAHz9qn7FvwAvri21C81XU9um2ywIv2yBlRFMozloi6585gwVlUnBIJANe/eDvhp8MvCNrqttYypeW2tiE3cN7JHNE6QxCJRsKgbSg5BByaumfQraxL2uiXREsiRsjZDMDznO45A2dz6djVSSHwO9sl4+iXZE8jLgRtkY6lgG4FAGl4c+GfwU8E6oNY8JaB4f0m9VNouLKztreUK/bfGithh78141qv7Lvw08SeJtd8SXfiPWZbjxFJHPMgu7ZhDJCQ0LW7GAyIIiMohcoOcqa9LjPhXXbnyJNJv1aZgUlbKiMDgHlgFA7cGvQrHwT4ZsWWa3th5gB/eFmLHIwSeepoA+WYP2Svg5Zarbap/wkOrMIbOWwe3lvbZ4Z0uSxnLB4CyvMWJdomQngcAYrstB/Z6+E3hn4d6/4COpXl3Za8EXUbq5uYmn8uMCONFZI1RVRQFHyE46knmveP8AhDfDJ5e1Vv8AeZm/mTS2vg3wzZxvDbWiIsgAcAtggHI7+tAHzDq/7KHwP1O/e80XUrzRrufylSTSrqCBl2QfZ3CIYmTMsfEhKknqMGsmL9jr4C3l35el6pqkdqgMQ06G+jNuspi8lpArRs/mMo5+YjPIAr64i8J+HYZhcR2qBwchssSPzP6UxPB/huO5W7S0TzV3YbLEjd170AfMGvfsmfBvXZLi5h1jVLC4nDrNcWV7EkhhkgFvJES0bARuijPGc8givRPFnwM+E3j/AErw1pGuyNPD4TKyaeUnXJVIvJIlODvUr16c816vJ4L8MyuskltuK9Mu5/8AZufpSx+DPDMXneXaKvnqUkIZslT1Gc5H4UAfNlt+yr8CdG8LW+gW91dQ2VtZTaaj/ao8slxMJ3LNs5fcBg/3eMVl6r+yJ8E76Wa5i1rVbJbp2N6La/iRbpDKs4jm3RtlFdQQF2nsSa+qF8GeGltls1tR5SP5gXc+N3qeefxqBPAnhJJvtAskL5J3EsT83XqTQB8kaj+xH8CLu2Nlrerarc+WM6f9ru7eT7CGlM5+zo8JQhmJJEqyDFbfgX9n/wAC+C/jRY+P9Nv7NbTTNCGm6dbhwJZWLEyXEwUJFkL8q7FHHpX1HceDfDV1cPdXFqGkdQhYs/RegHPGPaln8HeGrpNlxaq42BOWb7q9B1oA5H4meBPA/wASvBl/4F166NlbalsklmspY4Z9ysHWRWZWG7Kg5KmvnrWf2Vvg3r2t2uteLPEWo65qVvD5Bm1Sa0uGnhzlIpStupCKehiMbkdWNfXEvhTw/OweW2BwAANzbcDgcZx+lVD4G8KFixs1yf8Aaf68fNx+FAHy7+zZ8Bb74PeKtY1/XNftdQF5bQ2FjawzPKtvbQMzqA0p3Ac4C/NgfxGvoXwL4Y8F/D2zvrLQbwMl/fz6lN50yORNcEF9uMYXjgdvWumi8I+HIZlnitVV0zg5b+Lr35z71CPBXhdWd0tFUycttZxn8jQBpjXtEMnki8gLYzjzF6fnSJr+iOMrdw/dD/fH3T0I9qyX8CeE5HEj2a5UYX5m4+gzx+FSz+C/DFyV+0WivsAC7mYgBenGf/10AbMGq6ZckLb3ETluAFcEn8M5qmfEmggyBryFfKYq+5wMEdQc1VtvB/huzuo722tVSaEERvltyg++aZN4L8MTzNPLaKXf7x3MM/XBoA0IvEGhToJIryAgjIPmLyPXrUv9taPuZDdQgodrAuoweuOTWHceBfDU6FUg8olg5aNiGyPc54NWrjwf4aupxc3FojuvQnP+NAGv/amm7Q/2iHDZwd64OOuOe1TwXVtdKXtZEkA4JRgwH5Vz0vgrwvPHFFLZoRCGWPlhtDZJwQe+TWnpOiaXocBttKiEKMdxAJPOMdyaANWiiigAooooAKKKKAP/0v38ooooAKKK+NdY8c/tReGvFevNp3h2TXtOWYjTVxbwqqlDsCgSK7Dfje7OeM/KpABAPsqivjBviJ+2GIZtvg/STIcmA7n2qBtOHH2jLEgkAjABXPQ060+KH7WE+qGwvvBun2VvGm6W/mZmiGxm3FUScuQ6gFR1U9c0AfZtFef/AAt8SeJfGHgLTvFHi2wGl31/F572Y3ZhViditu53bcE/WvQKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/T/fyiiigD5b/bQ8Ra/wCFf2bfEuveGLyewvre3Vobi2kaKVDvH3XUgj86/nFj/ag/acMa+Z4n8Rbz1xqUwA/8fzX9Y+uwrcabJCyRSbsYWcBoy2eNwPbNfNEVv8arWGOE+HPCt0xRQ80jrEQ5J3HYikFB25zjGec47MPiVTjZxv8A16M48RhnUldSt/Xqfz4f8NHftA9/G3iH/wAD5/8A4qj/AIaP/aBHI8beIf8AwYT/APxVf0k+BbLxbd6ldxfETQfDlnaIpFrLYMJHkbeRlkZcKCmDjJ5r0/8AsLwf/wA+Vj/36j/wrq/tCn/z7/r7jl/s6p/z9/r7z+Wc/tH/ALQJOT428Q/+DCf/AOKo/wCGjv2gP+h28Q/+B8//AMVX9TH9heD/APnysf8Av1H/AIUf2F4P/wCfKx/79R/4Uf2hT/59/wBfcH9nVP8An7/X3n8s/wDw0d+0B/0O3iH/AMD5/wD4qj/ho79oD/odvEP/AIHz/wDxVf1Mf2F4P/58rH/v1H/hR/YXg/8A58rH/v1H/hR/aFP/AJ9/19wf2dU/5+/195/LLqf7SP7REN2Y7Xxh4gKhQSf7QnA6dvnqlB+0t+0dIrmbxh4gUj7v/Ewn5/8AH6/pP8T6V4nXUl/4Q7TdGezCfMZ4Yd5fnpll4+orKj0b4lfYYJ307w39oSdjNF5SBZIcfKAedrevOKX1+F/4f5f5D+oTt/E/P/M/m9X9pv8AaT2/N4r8RZH/AFEphn8N5q1B+0r+0XICZvF/iFCOg/tGY5/8er+kdLPx3NcIkmg+HIIjKqO4Ku4T+JwOB7Y6j3rJGk/FSCeeU6X4XnjyRDGECsBk4JboSBjIwM+opLHw/k/L/IbwE/5/z/zP5yp/2lv2jkbbB4v8Qt/3EJ8H8d9Kf2lv2jwqH/hL/EGSPmH9oT8H/vuv6Q/D9v8AED7VaW/iXw94d8pztuJ4Cu5R/e2cjj03HNX/ABHF4o0+5f8A4R/w5o17AJPvN5SsUOMbU4yQc53EUfX4f8+/y/yD6hP/AJ+fn/mfzUp+0x+0mVZn8W+IMgjAGpTjI7/xGnTftM/tHRuRH4s8ROvYjUZh+hav6XtY0vxLHHGdD0rQpJHmJYTRoFSLaMBsHJO7PTr7VgxW/wASJ1kjPh7w1CyuVV3wwYDuFBzg9skUfX4fyfl/kH1Cf8/5/wCZ/OAv7S/7R7IGbxb4hU56f2jOeP8AvoUyP9pj9pIoWfxb4g3ZHA1GccfXca/pV0m08ZSW1y+saB4fjnEY+zxxlDGz553vgsOPRfzqgLb4i7FZ/D3hncd25VcEDB+XkgZz+GKPr8P5Py/yD6hP+f8AP/M/m7m/aZ/aORyIfFviJ1wCD/aMw5P/AAKnL+0t+0eR83i/xADtz/yEJ8Zz0zvr+l610vxCdR0/7fpWhrbtkXwhjRtvPBQnnp14/wAK9K/sLwf/AM+Vj/36j/wo+vw/59/l/kH1Cf8Az8/P/M/lZi/aV/aNZ1WXxf4hCnq39oz8fhuq9/w0d+0B/wBDt4h/8D5//iq/qY/sLwf/AM+Vj/36j/wo/sLwf/z5WP8A36j/AMKazCH/AD7/AK+4Ty+b/wCXn9fefyz/APDR37QH/Q7eIf8AwPn/APiqP+Gjv2gP+h28Q/8AgfP/APFV/Ux/YXg//nysf+/Uf+FH9heD/wDnysf+/Uf+FP8AtCn/AM+/6+4X9nVP+fv9fefyz/8ADR37QH/Q7eIf/A+f/wCKo/4aO/aA/wCh28Q/+B8//wAVX9TH9heD/wDnysf+/Uf+FH9heD/+fKx/79R/4Uf2hT/59/19wf2dU/5+/wBfefyz/wDDR37QH/Q7eIf/AAPn/wDiqP8Aho79oD/odvEP/gfP/wDFV/Ux/YXg/wD58rH/AL9R/wCFH9heD/8Anysf+/Uf+FH9oU/+ff8AX3B/Z1T/AJ+/195/LP8A8NHftAf9Dt4h/wDA+f8A+Ko/4aO/aA/6HbxD/wCB8/8A8VX9TH9heD/+fKx/79R/4Uf2F4P/AOfKx/79R/4Uf2hT/wCff9fcH9nVP+fv9fefyz/8NHftAf8AQ7eIf/A+f/4qg/tHftAY/wCR28Q/+B8//wAVX9TH9heD/wDnysf+/Uf+FH9heD/+fKx/79R/4Uf2hT/59/19wf2dU/5+/wBfeeV/sw6xq2v/AAB8KazrtzNeXdzpkMk1xcOZJJHK8szNkkn1Ne81Q02O3hs1itVRI1JCqgAUDPYDir9eXN3k2epBWikFFFFSUf/U/fyiiigDM1cTNYOts/lyHAR8btrHocd8GvnIeHP2l9Pgtrax8U6VeeUiebLeWEivIx/1mRGuMDouCM8Zx3+j9URpLNokZlZiFDL1BJ6j3FfPGjfCb4p6be28t1491K4t7ZSEhNohJJLcyO8jl/vD72elPoI9/wBLmuYdNt4dWk8+6WJRPKkTIryAfMVXHAJ6Cr/2uD/a/wC+G/wr5zb4W/F9XBtviDqKKz+ZMDYQuSdu3CF2bYpPOMHnpTtE+HXxtXSr228R+Orlrm4IFvJa2MGIFWTduBZRlmX5SCMDPGaLAfRX2uD/AGv++G/wo+1wf7X/AHw3+FfM998MvjrIEjtfH1y6vcoZS9jDGUtwuGVAoYs5ODkso617z4Xs9W0XQ4NM1u9n1W5iGHu5YljeT3Kpx+VFgub/ANrg/wBr/vhv8KPtcH+1/wB8N/hS/af+mcn5Ufaf+mcn5UWA891eDxlfXitoN9HZ2qRnjyyzvJnPzbo2AXtxk1yP2P422VhItrqNldXMs42NPExSKLBz0jjJx+JPtXVan4b17VNWGrWGq3dkiIqpBGrGPcGyS6FwrAjjgA+5rV1/TvFOoadNb6PqUlpPIU2SeQpEYB+bA6nPuabQJnDrY/HA4WXWNJx5YyVspgfM9uT8v613ssvitNIbyZreS7FuQF8iQBp8cHeSAFz22VwcngP4h5D23i+/VgSTvtYmBB7YzitW08L+PbW7t5G8RTyQQxBJImtVJkfnLlixPcce1KwXMK2tfj1JbK9zqmjxysRuQWczBV7jcCMt+ldDHH8Uo9Ee2N7p73/mqUnaGURmP+JSgXIPocmsoeDPiXJKGufFlwY9wLRpZRpkAgkbg24ZHHBr2JbgqoUpIcDriiwHkDQfGlg+NS0lSEwn+jTEFv7zcfoPzpdZ0r4s3V9Bc6PrltbRLComha1ZlaUfeYHbkKfTNewfaf8ApnJ+VH2n/pnJ+VFgPBpNF+OzXrahH4g08bQFS3NnIYT6seAwPtk/Wo4Lb9oS4xcXGpaRb7ScQi3kYN6b2CH64U/jXvv2n/pnJ+VH2n/pnJ+VFgPINRt/jM1952lajpawEYMctvMccDkYXPXPUmq9+vxw8tP7Ou9J3JEPM3wzYkfJztG35eMAZNez/af+mcn5Ufaf+mcn5UWA8hsovjDP4fMWo32nQai0qussdvK6JH/EjLjDN/tA49qoRWfxzljeO41bS4Tk7XS1kY4HTgjAz364r237T/0zk/Kj7T/0zk/KiwHirab8aJ9OkiuNYsUumkQxyW8DoioAdw2vFJkk+9O0bR/i9DcyPrGu27xNEVVUtyzK+eGB8pB09QR7V7R9p/6ZyflR9p/6ZyflRYDxifSPi7KkQi1u3jxIzOPJJJUkbRu8nnj0Ckepr2KK6QRKJdxcAbiEbGe+OKl+0/8ATOT8qPtP/TOT8qLAJ9rg/wBr/vhv8KPtcH+1/wB8N/hS/af+mcn5Ufaf+mcn5UWAT7XB/tf98N/hR9rg/wBr/vhv8KX7T/0zk/Kj7T/0zk/KiwCfa4P9r/vhv8KPtcH+1/3w3+FL9p/6ZyflR9p/6ZyflRYBLJg0AZehJ9u9Wqq2Z3QZwRyeD161aoe40FFFFID/1f38ooooAzdWjWWxeKTIVsKxBAIB4JyelfL+j/s+6ALZP7I8W+InsW3RmC31GNYJGJzz5YGSvoD9c5NfTutJBLpskd1jymGJNx2jYfvZPbivkyH4Vfsya3YxyaZe2scBVYI/s+qvEMBQgVQCOTgH3PNPoI+t7SVhbRrCpkVVCh9ynO3jOQasedP/AM8W/Nf8a808DWvgHwNpI8PeErqyW3kneRUN4JSZZCA2CSTkkjj1Pqa9M33f9xP++j/8TQAnnT/88W/Nf8aPOn/54t+a/wCNLvu/7if99H/4mjfd/wBxP++j/wDE0AJ50/8Azxb81/xo86f/AJ4t+a/40u+7/uJ/30f/AImjdd/3E/76P/xNAHkfiXwHbeKdV+2jVL/TbjygjJZTRRs0atnnILYPfGKrSfD7wq0l5Hd3tw8t0pUsbiNZIgQoO0j5h0HJpfFngrwL4p1VG8TTrFeMqoI0uzCzKGJUFQAWBPY8VXs/Dnwm1CG+8iWxuEuB5dwTdAhQwC4BwNuduKGBZt/hlBaaRNZz63rE9tJGUzPdRsignOegGR09Pxqld/DHwzNJZyxajdW627bkWOeILI24ElgeDk9cYp1l8NPhnaac9tayqYLmNkBa/Z1KZyducg46Z5I9az7f4bfCbTltbW0lhjEG+aILdBsgMGfcdpyu7Gc8UATTfDf4fpdG6mvWGWfzVluYXDuzhsnfnBB44x717qksgQCOE7ccYK4x7c15HafDz4a3eoCfTYrRpiGLLBcAmQs28s4AyxyOPSvXg10OAif99H/4mgA86f8A54t+a/40edP/AM8W/Nf8aXfd/wBxP++j/wDE0b7v+4n/AH0f/iaAE86f/ni35r/jR50//PFvzX/Gl33f9xP++j/8TRvu/wC4n/fR/wDiaAE86f8A54t+a/40edP/AM8W/Nf8aXfd/wBxP++j/wDE0b7v+4n/AH0f/iaAE86f/ni35r/jR50//PFvzX/Gl33f9xP++j/8TRvu/wC4n/fR/wDiaAE86f8A54t+a/40edP/AM8W/Nf8aXfd/wBxP++j/wDE0b7v+4n/AH0f/iaAE86f/ni35r/jR50//PFvzX/Gl33f9xP++j/8TRvu/wC4n/fR/wDiaAE86f8A54t+a/40edP/AM8W/Nf8aXfd/wBxP++j/wDE0b7v+4n/AH0f/iaAE86f/ni35r/jR50//PFvzX/Gl33f9xP++j/8TRvu/wC4n/fR/wDiaAE86f8A54t+a/40edP/AM8W/Nf8aXfd/wBxP++j/wDE0b7v+4n/AH0f/iaAG2ZJgyRg5PH41aqrZbvIG4YOT0571aoe40FFFFID/9b9/KKKKAMrWjbrpsjXeBCBmTcCRs/i4HPSvjixg/Y11e3hnLaNGZotkf2vzoZXjbHP72QOw6cnoMDpX2rc263MJhfGD1BAIPsQeorz+X4T/DqeWGaXQ9KL2zBoT9jhBQjpjC9PbpTEeJeF9C/ZTv8AXNP0bweNBub4SK1pDabpGV4R5qthXIBUDILfTvivqzbd/wB9P++D/wDFVy2n+BPCej3SX+labp9rPFnZLDaRRuu4YOGVQRkcH2rp/LuD0l/8dFADtt3/AH0/74P/AMVRtu/76f8AfB/+KpPKuP8Anr/46KPKuP8Anr/46KAF23f99P8Avg//ABVG27/vp/3wf/iqTyrj/nr/AOOijyrj/nr/AOOigDz7W7zwlb3GPEkkCzKi/M8cnCM5C/MDjG4+v1rg4bT4HQ297pYSyWCI77lZIZvKBQ9dzHb1PY8+9e3yaRBN/wAfAjlOMZeNWOM5xz71RTwpokc8lzHaWqySjbI4gjy464Y45/GgDzbR/DPwe8aQfY9Fh0y+itM/u41Yqm888b8cmutt/hl4PtbGPTLfT7VLeJHRIgjBQsv3xjfzn3rp7HQ7HS9x0yKC33fe8mFEznnnaBmtHyrj/nr/AOOigDzrw38JfBnhLVTrPh+yht58YQjeVQYwQi78AHvXo227/vp/3wf/AIqk8q4/56/+Oijyrj/nr/46KAF23f8AfT/vg/8AxVG27/vp/wB8H/4qk8q4/wCev/joo8q4/wCev/jooAXbd/30/wC+D/8AFUbbv++n/fB/+KpPKuP+ev8A46KPKuP+ev8A46KAF23f99P++D/8VRtu/wC+n/fB/wDiqTyrj/nr/wCOijyrj/nr/wCOigBdt3/fT/vg/wDxVG27/vp/3wf/AIqk8q4/56/+Oijyrj/nr/46KAF23f8AfT/vg/8AxVG27/vp/wB8H/4qk8q4/wCev/joo8q4/wCev/jooAXbd/30/wC+D/8AFUbbv++n/fB/+KpPKuP+ev8A46KPKuP+ev8A46KAF23f99P++D/8VRtu/wC+n/fB/wDiqTyrj/nr/wCOijyrj/nr/wCOigBdt3/fT/vg/wDxVG27/vp/3wf/AIqk8q4/56/+Oijyrj/nr/46KAF23f8AfT/vg/8AxVG27/vp/wB8H/4qk8q4/wCev/joo8q4/wCev/jooASz3eR82M5PTjv+NWqihi8qMJnPfP1qWkxhRRRQB//X/fyiiigAr5B1j9nTxzJquuar4Y8Sw6bcareC5W+ihnS+MZZCYJp47hd8ce392FVcZwcjIb6+r5qn+F+iaj41v77TPF1zDdJNvlsoJ1zb+YMquA4ZODIR0Pz+woA818SfsvfFjxDZRaZd/ES+uIBcpcyrcrM+XSUyZAWdRggKgjYGNeSFzipbD9mL4o6KFj0Hx5dWimZXcos+8qGkfOfP+Y/vNoRsxgD7ucY9ag+FcogWK78WXstyl79rFwJWWTAjMew/vTx83OMD2zzTJPBiaGbmHXPGs7Sz2s0bRX0+YlUpgv5Ty9EyDnOemW5oAp/Dv4Q/Ezwb4ttNX1vxpeazptvayQSWV15rmR3Aw5d5WywbJywJwdowK+j68E0j4XaI9zY6zDrb3VrCiuVSVjHINioGRhKdqtt56ggkDFV9b8BXluL++tfG93pkFxK0zkyhlhVuAqF5MIM9wOenFAH0HRXhemeHrfVfEI8QR+MHv7OGzNobRJQYt5TY0rMkmN568jg+/NXLv4a20+n/AGO21l0jE1vLIzsz824wBnzBjd39/WgD2iivE9I8InTtemvbfxXPcBZXkNnJMCkay87SqOvT+EkfnWPqHg65ivCdR8d3NvCczeUs3lNgtgNvMxO0ZxjAXP5UAfQlFeAaf8PLnStQgk1Pxrf3UrySPDFcT4DAKeFUSDOwHOcHpzXP6l8K7xjHLrXj++JEgEJklCKGAJwAJQGOOfmz6mgD6for5p/4Qe8udO1D+0PGbTaPc2qCC5e4LtEytln3NJ5eOwOc+vpWtoPw50IeGrjSNJ8Ryz3E+1xfwTnzFQHcD8spBJxlmBGaAPoCivBtK8G6rHqU08fji6uUSF7VLcsrCN3GFdj5hLSDrk49sVT07wZbaXqdhouoeLnudWs5JLgi4bM0nmDqEMvGB7EY7UAfQtFfO9p8HTYWd9HH4qvd9wi4uiVM0W19+d27aRzj7o4716v4T0ubw5ZHTr7Vn1Is29ZLht0nzdtzMxIz0HagDsaKoQarpd0u+2uYZBkrlHUjI6jg9adJqWnQoZJbiJVHBLOoHPvmgC7RVZry0UMzSoAv3ssOPrUcOpadcRCeC4idD0ZXUg/iDQBdorPm1XS7cqtxcwoX+6GdRu+mTzTn1PTY2VHuIgXbaoLqCWxnA55OO1AF6is2PWNIlkMUV1AzKxQqJFJDDsRnr7VHDr+hXEy20F7bPIyl1RZULFR1IAOce9AGtRVZb2zcEpLGQpwcMOD6Gov7T00yeSLiLft3bd65wTjOM9M8UAXqKz5NW0uGUQTXMKOy7wrOoJXOMgZ6Z4zT5tS063x59xEm47RudRk+gyetAF2iqq31kzbFmjLZxgMM59OtRQ6rpdwsTW9zC4n/ANUVdTvxz8uDz+FAF+iiigAooooA/9D9/KKKKACvirxN4d+AmvfEDULbxLo2rvf3d4sLXKvMYpptoXKeVJ8oQEHJAPp6V9q0hAYbWGQe1AHwEND/AGWV1GLTotG1G4dJ/wB2UaaUTyxPu3MfMO/leSxx2OK7nUNE+AC2+sa3q2k3/malO1tfcyySPuK3BCgOTt+UEheR93HGK+wooo4Y1ihUIijCqowAB2AFPoA+L/Cvgv8AZvfQdYk0LSL60tJYo7m58zz42lS3beFiVn34DclQADXOXvw9/ZfNhbak+g6nLDO0h8yN5yxEXzEuPN3EZ6cHB9K+8tqk7iBkd6WgD4HsvCX7LF7Hc3lvoepyRWYTzN32ggvK21UEfmZLfhj1NbCad+za+gS+BRpWrPp0k6XcyMlyFD7uCXZg2N38PTPavuCopYILgBZ0VwCGAYA4I6HnuKAPgvV/BP7Jeja3LY3uh3jXFoxDRRieQBiAudiuSeuM4xmpNI8MfsvQ6Rqsel6RqMNk9qv25pDOh8tJMqoV33nc/OAMHvX3iIYRIZgqh2GC2OSB2zUlAHwfF4c/ZwvfDY8P32l6m9pp0c160spkikjEnddjq2WB2rgdOKdpmgfsy+Hb2LXLTQtUtxHbv5czidkdSm0nBc/NtONzYPvX3dRQB8MJp/7N+gaXLaDQtQW31iyXO0SyyNCXyqY3l48kZ6AdiaPD3hX9nGa8ls/D2narpt1dWM8bSp521ICMy4ZmaNSQMYIyPQGvueigD8/YPBf7LsGlJ4t0fRNTuPs8kdvEpkuAytneGRWfAIIznj2r0rxP44+CPi6bytbsdRvsxjfMiuFQInXd5inOOCR3619cUUAfFejar+z9DazR2OkapBFeRJaZEcpMkbNwcqx25PXJB9a+hovhN4AkurPVorRjJaRosD+a/wBxB8oPzc4969OooA8duvgN8ML13kubBnZ38wkzScEnccfN0JNNi+Avw1j1JdV+yzNMrKw33EpXKdPl3Y4r2SigDzKT4Q+BJba7tXtXIvXDzt5r73wScbs5AyegrAT9nr4VIYy1g7iMqwV55SpK9MruwfxFe2UUAeKS/s9/C2a6F41lLvUYXFxNhRnPA34H+R0rRufgf8N7rTxpklkwh3mUqssilnK7ckhsk4r1qigDxcfs+/ClU2JppXCbAVlkB+vDfe9+tWdQ+BPwy1SFIL2wLCOJIUIlkDBE6AEMPXn1716/RQB5Gfgb8NRpj6PBYNDbyyJLIkM0ib2T7u4hskCnw/BH4bW8Fzax2B8q72mRPNkx8pyNvzcc88d69ZooA8ovPgl8N9RFst/YecLSEQRB5HICBi3IzgnJJyeaxj+zr8KvKaFbGZVbcDtuJgfmznndnocfTivcKKAPG9P+Avw30rVbfV9NtZIZLaNo1CyvhiwxvbJyWA6HNbHhr4ReBvCeqprOjW0i3ESsqF5XdV343EKxKgtjkgV6ZRQAUUUUAFFFFAH/0f38ooooAK+LNe1v9r/SPH2rnSLC31HQLUTyaf8AJbh7jbFviRhvR8NI2w8g4TOec13P7YXiDW/C/wCzz4g1zw7e3On3cEUZS5s3aOaPMiglGXkHFfiL43+N/jDSdJMngv4neMdUvWdNiSTTxxhT9/cTtOR2xnORx1rroYSVaPMmcmIxaoy5Wj9aIfjl+1LPPDpy+CrQXn2lLaWMCQozm2M7jzTKqRqjAIzkuAWGAxGK2f8AhPf2wJz9qtvCllGfLlHlzFAmUXcoCi4LhmbMasXKkfPtGcD8I/8Aho79pHp/wmfiT/wNn/xr1zwh8ZviFrWkTSeL/il4m0a+XYtugmupY3Vgcu23J4OOMjIroeWTSvzHPHM4N25T90fg94n+Oeravc6T8V9Ghs7aC1R4b6EKnmzlyGQoJpMYXBGBjHU5OK+gq/mL8Z/G/wCLeix2/wDwiXxO8Sawzl1n/e3UATbjay7mOVYHjuMc9a4T/ho39pD/AKHPxJ/4Gz/40LLJtX5geZwTtyn9V9Ffyof8NG/tIf8AQ5+JP/A2f/Gj/ho39pD/AKHPxJ/4Gz/40/7Ln/Mhf2pD+Vn9V9Ffyof8NG/tIf8AQ5+JP/A2f/Gj/ho39pD/AKHPxJ/4Gz/40f2XP+ZB/akP5Wf1X0V/Kh/w0b+0h/0OfiT/AMDZ/wDGj/ho39pD/oc/En/gbP8A40f2XP8AmQf2pD+Vn9V9FfzBeHfjn8cNXhMes/ETX9MYYKSS3dyytlsNkLkkqvIHGfWvRLj4oeKyyxWnxo8R5Vh5kkn2zay99gByD7GpeWyX2vwZSzKL+z+KP6OaK/mB8bfHP4y6JqaW/hH4leJNYt3Tc0vnXMOxs/dIZufqMVx3/DRv7SH/AEOfiT/wNn/xprLJtX5iXmkE7cp/VfRX8t3h79oH4+396LbV/HPiO1gYgPOby4OwHPPBJ64zwa9P0b4kfEbU5Yre4+M2twyspeQF7sRqFGSBI7qCfTjn07UnlslvL8GUsyi9o/ij+kKiv5xk+J/iySeQt8aPEUcOCI8/bWfd6tggY+nP0rxK9/aI/aIt7yWC08ceJJ4kdlSX7XcLvUHhsFjjI5xRHLZPaX4MJZlFfZ/FH9U1Ffyof8NG/tIf9Dn4k/8AA2f/ABr1Dwx8bfiVq2kynxT8TPFGk32UFuBNcyxMmCWZ9vOc8D5hTeWTX2hLM4PTlP6X6K/m/svij4yM4XUPjR4h2YLHyhejPoAWJwfUYrnfF3xc+L2jaHHrPhn4q6/qpknMP2fz7mGVVAzvIaQnHbOAKX9nSvbm/BjeYxtfl/FH9MVFfyof8NG/tIf9Dn4k/wDA2f8Axo/4aN/aQ/6HPxJ/4Gz/AONV/Zc/5kT/AGpD+Vn9V9Ffys2f7Rf7Rz3KK3jLxGQT0N7P6fWvW4/i740aG1ll+L3iZHkiXz41N43lykfMNxK5UHpgHNJ5bJfa/MazOL+z+R/SXRX8vPiz46/G3RruGHw18SfEWrxPEHklWa6gCPkjZh2JPHOeK5b/AIaN/aQ/6HPxJ/4Gz/40LLJv7QnmkFpys/qvor+VD/ho39pD/oc/En/gbP8A40h/aO/aQx/yOfiT/wADZ/8AGn/Zc/5kH9qQ/lZ/VhRXhP7Mmsax4g+AfhXWfEFzNd3txpkMk89wxeWRyvLMzckn3r3avNnHlk4npRlzRUu4UUUVJR//0v38ooooAzNXTzLFkG0EkBS4yoOeMg+9eCWuhfGkAzXuo6GWXAWKOBdrAkZJYoCCAT0yDgeuR79qYdrQpGxRiQFZRkgk8HHtXhcXgP4rRxPLL4wuZZxgRr9mCRkZBO8bWOeuCMdvfNLYR65o9rDHpsUetC0kugD5jxIoU8nBAxxxiuG8V2njJr2KfwL/AGX5Sb/OivFADNkY5VC3TI4I65rvPDSajp2iW9nrtw93dop82bY3zEknj5V4A4HFct4h0jxXqeoDUvDOsS2AiRkEBg8yJ3Yj5nBUngZxjHNGoFrwhBrptZX8cppYnYqY0sUOxBj5gS/J55zxXX+Rov8Azzg/75WvKJfDfxTlsdn/AAk224VlZJFswE4VgVZcZIYkHOc8VYvPDvxIkf7bZ+IjFcNHHG0bWu6AFfvOF2g7j7EUagen+Rov/POD/vlaPI0X/nnB/wB8rWF4Wt/EGm28qeJtQOoSM4KOsHlhVx0wqjvXVfaov9v/AL4b/CjUCl5Gi/8APOD/AL5WjyNF/wCecH/fK1d+1Rf7f/fDf4Ufaov9v/vhv8KNQKXkaL/zzg/75WjyNF/55wf98rV37VF/t/8AfDf4Ufaov9v/AL4b/CjUDzbxpaeIprMx+AP7Ljut6l2vV+XZg/d2q3OfWuMvtN+L7z77CXRETYo2si/e2jJz5Z79v5V6V4mstb1gJBoGoPpxWRWmYQs7SJgjaD/Cc85wa5G/8MfEaaWdrDxFJCjKqwoYN2MKAWZtmck88UagXfA9j4yhmnPj5tMlQqPJ+youQc85+Ra9G8jRf+ecH/fK1wvgbR/GmhzTv4v1htTWRQIl8krsIPJ4UV6P9qi/2/8Avhv8KNQMS8g03Ki1jtg5zt3oNuffFeZW+nfEZdX/ANKk0trLawJRUDE4O0gGPjnHc/j0r1m8uC5RLdmjc7sMY2YDj04z+deXL4c+JCam051xnt9jqFKFTkghSR5RHBPY9qNQOaudI+MySuljdaM8YOEaWNAxHqdsQH4V694etWj0a3TxItm98E/ftCi7C3twP5V5RJ4M+MTMSnioqMAAfZycY6n7nfrXsnh5NQ07Rrey1u4a7uo0xLP5bDe3rjAo1Au+Rov/ADzg/wC+VrzbxRF41S9V/A0OiyQYcSpfhlYPngqYx0x1zXq32qL/AG/++G/wrKM128we1lVIxIfMV4HdmH+ywZQv5GjUDy2NPio9tI09v4cSYGMxrGJSpH/LQMWwf93ApJx8Ubi6kjtbbw/BB5mFeRXZ9gxkgA4yTnGce4r2j7VF6P8A98N/hR9qi9H/AO+G/wAKNQM2GDSfKXzo7fftG7CrjPfFS+Rov/POD/vlau/aovR/++G/wo+1Rej/APfDf4UagZV1DoogY+XB2/hX1rydbT4orqbwgaI1iXlYSuP3wX/lmoVUCj3Jya9lurqL7O33+38Dev0ryVNA+KKao7Lr6fYWeVxGbdmlw33BvK4AX0Ao1Ap3Gk/E+GwtptPudHlug5NzFcRqIyhC4CPGgOQQx5HfGeM1cnsPiLeR26l9GtG3uJ2t03AJxsIEqNk9SRwO2e9Fz4V+Iy6fbf2b4klju43Lzma3MkcgIUbQNoIxtJB9SeCOKtzeHviHex28d3r5Uo7+c1tbGIshxtAGG5GDzxz2xRqBif2T8Upb28RrnR4rd1ItXWJS6HevLKUOfk3cZPP51veGdG8Wwas0vii8sp7VDKFSGKJd4O3y2I8vcpHzZAc9qqv4Y+IlzPdeb4ikhgnDLEkcBZ48shDhyq8hVYYwRk59q1vDPhzxNpWrNfa3rNzfwqZRHG6sMq+3YXCqqkrg9B3o1A9EsBGLYCEALk4C8DGauVVs2DQbhnknrx3q1Se40FFFFID/0/38ooooAz9TjMtoYgWG4hcpwwyeo6c14RB8GtQhVifEmty3GAI3ebO1cgkbVkUnPPfjPfAr3bVUjksmjm+4xAbnHBPPJ6V83QfCv4MW4MCaiTOwDJI2oRNIihudmTgAkHnBwScEGmI998N2F3oWjQ6VcyXF68W7M8u3e25i3OXJ4zgcngVxvizwdq/ijUINQ0zVb7SWtiwxbbDvyQeQz7e2D8ucdxXW+FbCy0XQLfTdEL3NrGG8uV5hMzBmLEmTJ3ck81wXi7wT4X8U+ILbUtYvLiyv7f5YFt7pIScsCp2HO4hsY96YFc/DnxZKspv/ABNqkvm280DrtiRB5q4VwFYEFOow3WtvwZ4T8VeGr95tU1u91W1Me2OCZIxsb13BiSMeprC0/wCEGjac2201DVGRvME0cl3uWQSKVII4HBO7p1q34N+GmmeD9RS80fUtRnhhUxi1nulkiBxj7oxjHXHrSA9d+0Sf88ZP/Hf/AIqj7RJ/zxk/8d/+Ko86c8iI/wDfQo824/55H/voUAH2iT/njJ/47/8AFUfaJP8AnjJ/47/8VR5tx/zyP/fQo824/wCeR/76FAB9ok/54yf+O/8AxVH2iT/njJ/47/8AFUebcf8API/99Cjzbj/nkf8AvoUAcb4n0K78ShbaK6vLFYpFkkEBQeauCNjHOcc54I5rg9W+Fmu6jftdW3iDU7aIqqrCjHau0YyCJgeepz3rtPGOh6L4ghRPErPBBBKsg/frEjNgjDg/Kwwehry/XfhX8MtU1c6lfalLBKI1URpewpGqbQB+7IxyO5FMD0PwL4N1XwhNPLfanfaoJlAC3JyEweozI39K9H+0Sf8APGT/AMd/+Kryr4c+D/CfhSe5k8K3T3rSqokDXEUu0A8fcAx+Neq+bcf88j/30KQFG8eWYpEqzRlsjcmzcOO2SR+leVr8ONdTU2vk1u/MZR0ETlmxuBGSfPAJGeDtr1S9EtwVhkjZQ24Eq4U9OxHSvFR8PvAD6o88OosJWjdPLS4t9wVgd2CF38AnnNMB138ItYmVPsmv6rbsFAkKOcMR0OBMAOPzPJr1zw7Y3Wh6Lb6VcPcXjwJtaeUgu/ucsT+tfP5+EnwqKbZNXlPAGftlsDgcDJ28/X+te9+F7Gz0bQLXTNG3T2sKbYpDIj7h67lwD+FIDf8AtEn/ADxk/wDHf/iq808U+FPEfiK9W90TWr/R/LV43jt0idXychiGPUe1el+bcf8API/99Cso20tzOLhhMhikJCxy7Vb/AHgDg/jTA83j8A+MRaywz+J9VlkcxlJCkK7Cn3sBCuQ3cGodW+HvjPUb17m28UapaxyFQY40iwFAwQDv4yec4z717H5tx/zyP/fQo824/wCeR/76FIDxVPhz45TyUHizVfLiyGXy4suMYALFiePz969S0C0vNG0e30y7knvJIU2vcS7d8hznJ+Y/zrY824/55H/voUebcf8API/99CgCvdTv9nb9y/b+76/WvJI/h34kXVHvIvEOorau8rm0ULt3SdMv5hb5fTP5V63dS3HkN+6Pb+IeteLxfDfwhJqEusQ6ndlBLKXgS7i8gSPnflQMZHoTxTAu3Pwy1N9Ptrew1zVLW5gcyPOjhvNJCgh0eQjHy+ucknOSauTfD7WbyO2i1LWtSuBC7s5JWMur4wv7t1xtx1IJ78Vzr/Dz4a6jY2unWV8YpLeVmjmtLuFJWfCAhtnDcBMjHTHtUviP4W+C7uwttO8Q6leosbvJE898gkbcVyAz87RgcLj3zSsBpP8ADO/e5vJrrWdS8m7QoY1YDywXV/lZpGweCufQ+mBWt4Y8Dp4e1ltSe9vLxgZfKjmk3FVk28EmQliu3qR3PSsbUfBPw/uWuLnUrpvLMbRXCG9VI9u6Nm3KCApyq5PB5xnkVP4P8OfDvRNd+0eHLiCa7czNFELiGRkV9u8IB820bR3PXnrRYD12zOYMkEcng/WrVVbMkwZYYOTx+NWqHuNBRRRSA//U/fyiiigDN1byvsTeft8vI37um3POce1fMtvZ/s0QxtYW0umKJRvJE8pbCkZw5JK8ryARkZzwTX1LcwfaIjEcckdRkHHYjiuMT4deEI7SSxj0vT1hmIMiLbgBiMYzgjPQflTEXfCKaTF4ctU8JNC+nbSbdo3Z1KknoxzkZzivOvHWhfC7W9bhTx/9mF6sUnkNJPLCViJAY7lKqBkjk9+let6ZpUWjWMem6UkFvbxDCRRxlVUE54Ab1qlf+GNN1Vi+q29tck45li3EAEMBy3QEA/WmB45YfDX4Ia3JHommRWNxJEvmLFDdyl8KR8x2vk9s5z79a3/+FEfDfyXtzpaFHBBBnn79cfNx+Fdvo/gfw54fuTeaJY2drKerxQ7T0x1DeldTtu/76f8AfB/+KpAVLKzfTrOKws0jSKFBGi5Y4VRgDmrWbz0j/M/4Uu27/vp/3wf/AIqjbd/30/74P/xVACZvPSP8z/hRm89I/wAz/hS7bv8Avp/3wf8A4qjbd/30/wC+D/8AFUAJm89I/wAz/hRm89I/zP8AhS7bv++n/fB/+Ko23f8AfT/vg/8AxVAHmXxF07wPqWnbfiSbVLNJFMZmmeEb9p6FSpPHbkV51q2kfAMXSW+rXNoJSitGjXkwJUIMFQG/u4zjt1r3TWfC+l+I4vI1+2tb2MMGVJ4Q4VgMZXJOD7isOf4Y+C7mUTXGl2LuAFDNDkgAY4O6mBz/AMN9P+HFlcXJ+Hb28kjKPP2TSyYGePvk4/CvWc3npH+Z/wAK5/RPCOjeG3kk0G1tbRpQA5iiK5A9fmrodt3/AH0/74P/AMVSAzr6OSULHdLEYyDuDE4xXiy6N8HrrVGWKWF55I3HlpcTlShB3bVB2469K9yntJbkBZzE691ZMg/UFq5tPAnh6O+OpR2lusxz86qw6jB4D45HtTA8HPhr9nCHcPMskJxuH2qcHpgBvmyDjsecV9BeFYtMt/D9rD4X8lrBUxAVdnBX/ebJP41l3Xw18G3s7XNzpWntI+N7fZwC2O5wRk+5rqdP01dKs49P05YYYIhtSNEIVR6AbqQFzN56R/mf8Kx3sYrm5W4uo4WkikJjLE5B9q2dt3/fT/vg/wDxVUJNJinmW4uY7eWSNi0bvFuZCf7pJyPwpgXs3npH+Z/wozeekf5n/Cl23f8AfT/vg/8AxVG27/vp/wB8H/4qkAmbz0j/ADP+FGbz0j/M/wCFLtu/76f98H/4qjbd/wB9P++D/wDFUAVro3nkNxH27n1+leGDw58GZtZbWHltTeLJMnz3cwIc58zbGWx+Qr3iSG6lQoXQZ/2D/wDFVx//AArjwkdROrnTrI3TbszGI7/n+9zu70wPNb7T/gjqum2emai9mYY5G+zNJPNG28KhOHJUn5SncjHtUOveGfgVb6Vb2mtyWC2nms8WbuQoXJXOWDH2wCeOwr1m68CeGr6wi0y8sLKW3hO6KN4dwRuOVy3B4HPWq0/w48H3NulpNplg0UbtIqeQAoZ8FmwG6nHWkB5rJp3wSt7u81K4e0eTy2F07TzOuxHTIIyVIDBBgD9DXSeDZ/hwurn/AIQ14HuJzM4ETTMn8PmbcjYoGF4GK6+LwL4dgu5L6OytRLMAsjGMncAQw3ZbBwQCPpWjY+G9O0y7kvrCC3imlZneRYyGJfGed3fA/KgDYs93kfNjOT0+tWqigjMUYRjk8nOMdalpMYUUUUAf/9X9/KKKKAKOpappmjWb6jq9xDaW8fLzTusca/VmIA/Ovz917Q/GcfjDWPEPgP4paFplvqN4lwEkv0uJPLUfcHm7o41B6Lht3TcikivoD9rXwjr3jv4B674W8M2MmpXt2kax2kRUNJiRSVBYgdPUivxp1T9jDxxc6FfDSfh74hg1LDNaPNNamIs0mVUoszbQicZLHOPU8dmHw9OpG85WOTEYipTlaELn3v4fb446xp8l1rvxV0vR7iOacQQtf2M29dqhJH8tWXaXDME3ZUHGa2/7K+Kd7pslpq/xl0d5H89T5F5BCCsv3SGRA6lf4cN8vTJr81vBv7IPxm02Ce38a/DXUtTEsJjiMM8ETwMTnepMuCcfhW1f/seeNG0i4t9M+GHiNbx1cwTS3lqVR8EJkCU5UcEjGe2T33eDo3t7T8v8zBYyta/s/wA/8j9MfHtz8SNa1O/bwb8UvDlhY3KWq28M95E7w+WuJQGC8hznOck+o6VkalB42tPC2m+E/DPxI0SKZ7q8l1C//tKHaI5UAiUK+92w2flXaBnORX5Cf8MR/tSf9CVe/wDfdv8A/HKX/hiP9qT/AKEq9/77t/8A45VfUKP/AD9/L/Mj69X/AOfT/H/I/X7QLf4nafqitf8Axb0A2EE0bw28V3CxKIqqUcyKWKtgkjdnJ619kn4p/DEHB8R6P/4Gwf8AxdfzcD9iP9qMEE+Cr3r/AH7f/wCOV7FoX7JnxJg0L7D4l+Feq3t8ZWLXkF1BHmM9AFMuAR64pPBUV/y8/L/MqONrP/l3+f8AkfvL/wALU+GH/Qx6P/4HQf8AxdB+KfwxHXxHo/8A4Gwf/F1/PX4x/Yy+Nd61qvgj4d6tYpHGwuPtU9vKzuWyCCJcYA46Ct3wb+yZ8ZdKxD4y+F95q8ZZSzJNDFKqhcFVYTAdeehpfUqNr+0/L/MPrta9vZ/n/kfvv/wtT4Yf9DHo/wD4HQf/ABdH/C0/hjjP/CR6Pj/r9g/+Lr+fHxv+x38cNYmtpfBvw31DTFSNlnRpYGDNu+UgmZj069Oe1Z3hj9jr9orSbtZta+H11fwgsWt5HhwcrgHiZeh96f1Kja/tPy/zD67Wvb2f5/5H9D//AAtT4Yf9DHo//gdB/wDF0f8AC0/hieR4j0f/AMDYP/i6/BrxR+yV8RNT0Wa28OfCjVtPvnjiEU5u7d0R15clTMchugHYV514d/Yw/aMsNRjm1zwJfXNsHUyQiSAF1HUcSj69RnpmksFRav7T8v8AMHjaydvZ/n/kf0Vf8LU+GH/Qx6P/AOB0H/xdH/C1Phh/0Mej/wDgdB/8XX4Or+x/4y3K8/wu8RSMzEy7Ly1iVR6Rr5z4/wCBE1yfjD9jX4yX0UEfgj4cavYFGYytdXNvMXB6AES4GPpQsHRb/ifl/mN4ysl/D/P/ACP6Dv8Ahanww/6GPR//AAOg/wDi6P8Ahanww/6GPR//AAOg/wDi6/m4/wCGI/2pP+hKvf8Avu3/APjlH/DEf7Un/QlXv/fdv/8AHKr6hR/5+/l/mR9erf8APp/j/kf0j/8AC0/hjjP/AAkej/8AgbB/8XR/wtT4Yf8AQx6P/wCB0H/xdfz+eBv2QPjTpEkv/Cb/AA41HVImhZYoo5YEMchOQxPnL29zXN+Kf2MP2hdQ12e88MeANQsrJyDFA8luSvHP/LU9/c0vqVG9vafl/mV9drWv7P8AP/I/onHxT+GJ6eI9H/8AA2D/AOLo/wCFqfDD/oY9H/8AA6D/AOLr+czR/wBi39pS0vVl1PwPfSwZG+MSQAuMjKg+ZxkV23jr9j/4u6tawx+CfhpqmnypK7SvLLbEMhHC4E7dD9PxoeCo3t7T8v8AMFja1r+y/P8AyP39/wCFqfDA8DxHo/8A4HQf/F0f8LU+GA4PiPR//A6D/wCLr+buL9iX9qJJVdvBV6AGBJ32/Qf9tK9k0j9kfx5HpcK6/wDC7W7i+iRg0lvcWyRSuWyGcNMSePTFDwVFf8vPy/zCONrP/l3+f+R+8H/C1Phh/wBDHo//AIHQf/F0f8LU+GH/AEMej/8AgdB/8XX83tx+xL+089xI9v4IvUjLkope34Ungf6zsKi/4Yj/AGpP+hKvf++7f/45T+oUf+fv5f5k/Xq3/Pp/j/kf0j/8LU+GH/Qx6P8A+B0H/wAXQPin8MT08R6P/wCBsH/xdfzcf8MR/tSf9CVe/wDfdv8A/HKuWP7FH7TkM+brwXfBCpU7Xt8nPYfvOvpR9Ro/8/fy/wAw+vVv+fX5/wCR/R3/AMLU+GH/AEMej/8AgdB/8XR/wtT4Yf8AQx6P/wCB0H/xdfhDP+yL4yeVzF8KNfVHTH/H9bZVv9n94Rj6jOK818T/ALFfx+utXebwj4B1W0sSqhIrqe2lkDAfMSwkA5PSpWCov/l5+X+ZTxtZf8u/z/yP6KB8U/hiTgeI9H/8DYP/AIuk/wCFqfDD/oZNH/8AA6D/AOLr+cC1/Yn/AGoIbmOWTwXehVYEnfb8AH/rpVnVP2K/2lbmdZNP8CXsKCNFZd8HLhQGbmU/ePP9BVfUaP8Az9/L/MX16t/z6/P/ACP6aLG/sdUtI7/TZo7iCVd0csLB0YHurLkEfSrdeH/s2eG9b8IfAvwx4Y8SWzWd/Y6dDBcW743RyKMFTtJHHsa9wrzJpKTSPSi24psKKKKko//W/fyiiigCpervhCZIyyjI6jJqHSbBtL06KweaScxDHmSks7c55JJJ/E0upyCG0MxJAQhjtxng578VmeHNT/4SPRLfW4TPClwu9Uk2bgMkc7QRzjPWmI53xp4LuvGQjhtNVvNKMEm5ns22mQFfut7Zwfwx0NZvhz4YT+G9Rhu4tb1K4ihUAQzys4ZtpUlssVIycgbeD69rXjTxl/wg4jnktNQvxcSeWBZxrIVIXd83AwMA8/h1rA0X4rnVNWtdFvdK1WxnugCBOsPyqwyCcEnp2xk84HFDAn134SXeu67Jq8viLVYon2EW0UmxFZABuG3GM4OQAOvGK6rwR4Pv/CUVxHf6pPqRmZSrT7vkCjGBud+vfpXG658V30jXZNBttH1m8ePYfMihQRlGAOQzgcjPIOCK6vwV4yi8apcPbw3tp9nKg/aFjG7cM/KVz070hnoJ6GvG/Enwz1nxPqTapaeIb7TUdFUQ2pYBdvU/f2knv8vSvWzbyYP76T/x3/4mvHvEXxTtPCmptosllqV20aBy9ssTLzzjBIOfwp9BHrWk6culafFYLJJL5agF5WLsx7kliTzXI+IPCV74guoryz1O5sTBIMpEW2OFbdyoZRntn0rpNIuLjVNOh1CVbi1MyhxFN5e9QeRnbuAPtmsLUdfOjXq2TQ3kwkO4yxLGUXLbfmJweOpwOlAzm7P4beIbOWGRfE+okRySSSKQpEgd94U7skBfujnpXaeJtFuPEFo2mW17PYMwVvOt8b8KwJXns3Q4wcd64mL4paY9xDbtban/AKQ7pG8cKyJ8j7CSy5AHfB5x2rt9bvm0WFtQYXNwFUApAqs+C2MgYGce3NCAt6BoNv4fsvskEs0uSWZppGckn03E4HsOKZ4j0uXWtMk0qC5ktHnRkWeE4eMkfeXpzXKeD/G58Y3M8FvZalaLASrPdpHH9PlPzc9uPriui8R6h/YGmSazL9onW3RnMcIUu2B0UEDJoEYnhrwJd6Bo0+nT6ve3k8wK/aZnYsARgYBYgH1K4/CsFPhhrovLS6k8S6gyW0PkmEcI/X5z8xO7nqxbp0rV8N+Ov+Ej0afXI7LUraGEEgTpGHYgZICjJBHfOMVgJ8XLKS+tLBLHVGa7h84MqRlU4J2tjOG46d+1IZ3vhLw5qnhy2eDU9WudVLkEPchQVxxgba66uI8JeKrTxhbPc2K31uIyARdQiInPoCM8fhXXfZ5P+e0n/jv/AMTQBzPiHQbrXZ4vsl7LZtbyiXMeSH4I2sAwyK4Sz+FPiGytpIY/FWpl3lWQSHDMFGcphiRtPbGCPU11/iTxJF4XuIDcpeTi6lEO6BFYJhScvxwOMD3ribX4x6dPBJcy2GsIkcqxcQI5JboQFz8vucCmI9MvNJupdBGiteTea8Zh+1jAlBII38cbhXHH4b6szWrnX78NbxCJyrN+8whUMQXKhucnIOT2rqbzVUTQR4hX7UyJGZvKCDzTgE7duPve1cafifbBrUCx1QrdxCVWESHb8hcqR97cMYIx1oGdf4X8Pan4c02W11TVLnVXbkS3IUMuBjA2+tO0/wAO3sOvPr9xqE0qyLtS25WJFxx8u4gkf3sZqr4X8T2vjDTZb6xW+t1T5St1EImORngEVxl/8VYdL8SDwu2narM/mrAs0MaPFlgOWYD5R9aOgHtdFVvs8n/PaT/x3/4mj7PJ/wA9pP8Ax3/4mkBZrM1d0jsXkkYoqglmHUAA5IxzkVa+zyf89pP/AB3/AOJqjqEbRW/mtJIwU52jbk4B46U0B8ppqmn2WmXF/qPivV1sZUEEAeHasZUCVnUpJvY7Rg5OR9M1Y1vV9Dgv7eHR9e121e3QAtAgeC4MiNP1lcKG2twMgjgciu/g+LHhu5WVItN1EzWUQmZDbxhV3MF2o7AAnn+Hj8xm9qPxMsdMltF1fSNUVbkF45EgjmVTllGSudpYLkZxkEDrxSA9D8OR3MfhSA3lzPdyPDvM1yEWU7hn5hH8oI9ia6pfuj6VzOl6jDr2hLq1m1zHFKjFUnjET4HHKsoIrdW3k2j99J0/2f8A4mmIW0/1P/Am/nVmqtmMQYJJ5PJ+tWqHuNBRRRSA/9f9/KKKKAKt4wSNWOfvr0Ge/tTvtUfo/wD3w3+FRahH51v5WSu5guR2yetUfDujtoGjQaQ1xLdGEEedMcu2WJ5+mcD2piLUNzH50nD9R/A3p9Ks/ao/R/8Avhv8K4Pxp4GTxuI4G1G9077PJvLWUnlmQFcbW65GcH8PSsDRvg/BoOp219YaxqXlW20+TJKXDlRySScYPpjHJ9aGB639qj9H/wC+G/wo+1R+j/8AfDf4V5Hrnwctde1yTWbvWtVVZNh+zxzbYgyAAMAoGCcc49eMV1vgzwZJ4QjnR9SvNQ8/Z/x9sGEewYwmBkA9TknmkM643UeD8r/98N/hUFrcxiBeH/74b/Cr56GvL9W+Hj69dz6n/al1bmeMRokRIRMcE4BAbPvyO1PoI9J+1R+j/wDfDf4VWt7mPD/K/wB8/wADf4UaTpsGkafFp1uXZYlC7pGZ2PuSxJ5+tcprvhBvEV1Fex31xaNBIMrETtYK27kZHJ6Z644oGdp9qj9H/wC+G/wqsbqP7UOH+5/cb1+lcPcfD25lvbe7ttb1K3EJYtFFJ8km5t/zZycDoBnGK6rXNJXWoW09ppINyhhJExVgVOeox+IoQGv9qj9H/wC+G/wqvLdR+dH8r9T/AAN6fSuM8G+AF8J3U95NqF1fySn5DOzYQHsF3bT9SM10niPSf7d0yTSPPltvtCMnnQnbImR1U+tAjX+1R+j/APfDf4Ufao/R/wDvhv8ACuE8N/D5PDujT6WNSvbqScFTczyFpACMDqSM+pGM1z8XwmuFvra9k12/ItohEEVtoYAEZbk5bnOSDSGet/ao/R/++G/wo+1R+j/98N/hXM+EvC914Ytnt7nVLzU95BDXjBiuOMDAGK66gDOjuY/tMnD9B/A3+FWftUfo/wD3w3+Fcp4k8NS+I7iAxX1xZNayiUGA4D5UjDjuB1HvXD2Hweu9PtGtofEur7mlWTzfNG/AzlcnPynPbBHrTYj1q4uo90fyv98fwN/hVn7VH6P/AN8N/hWHeaNJLoI0J7ucs8Zh+07v33II3bv73vXnyfCOYalBqL6/qZ8i3FvsEmFbCld5HI385z+lAz1mW6j8puH+6f4G/wAKIrqPyl+V+g/gb/Cuc8L+GbrwxpstpdaneamW5El4wZlwMYGAMCuMv/hN/afiQeJf7a1G3BlWY20DhYmAA+VupIOPajoB619qj9H/AO+G/wAKPtUfo/8A3w3+FWKKQFf7VH6P/wB8N/hVDUpvNtjFCZI3bhX2MdpIIB6duta9ZmrvHHYPJMxVFBLMvUAA5I9xTQHklz4I8bPpa2tr4lvI7guWkm8tyMbNoCg5xz83Xr24qW+8DeLbq9+2R+Jb9A+1XhVHWMKIthKBcMGL/NndXkel6h4PudN1C9XxVrb2cI+yNG8TrHbsq+eSu0DJKoRuyeeMk1d1m+8HpfW8el6v4gs3towN9opEM/mK0+NzkLuw/ABBHA6UgPpyACy0hbOR5pmii2GR1dmYgdSTkkn3NaS3Ue0fK/T+43+Fc/4cgkg8KQLJcXN0Wh3+bebfObcM/Pt4yPaupX7o+lMRWsyGgDDPJPUY71aqtaf6n/gTfzqzQ9xoKKKKQH//0P38ooooAoak4jtTId3ysrfIMtwew5yazPD+pL4h0eDWYRdW6zgkRXCCOVcMV+ZSMg8dK2LxtkasQT869BnvTvtK/wB1/wDvk/4U9RHnXjTxkPA4juJLPUL8XMnlgWUYkKkLu+bjgYB5/DrWFonxV/tTUbbSr3SdYs5rnYR5kIZUDjIZyoO0HtkDJzjpXrMNyvnS/K/Ufwn0+lWftK/3X/75P+FN3A8a1z4rvpGuSaDb6NrN28ew+ZHCBGVYA5DMByM8g4x3xXV+CfGMfjaG4mhgvbPyGVcXIUFtwzkYBGPxruvtK/3X/wC+T/hR9pX+6/8A3yf8KWoDTbvg/vZP0/wry/VviBFoV7Npgs7+5NtGHeSARlfm5A5wfyBr1E3K4Pyv/wB8n/CoLW5UQL8r/wDfJ/wp62AraVNPqVhFfSie3MqhhHJt3AHpnArk9e8WR+GLqO1uIbuYTyACSLZsBZtuCTg5HXp0rvftK/3X/wC+T/hVa2uVw/yv98/wn/CjUNDyyz+K+l3UsMT2Wrx+fJJGh+z7l/dvsySBgA9RznHOK7PxPrMfhizbV7hLy5VAq+Xax+bIdzAZ2qucDua6n7Sv91/++T/hVY3K/ah8r/c/un1+lGoaGL4Z1h/EunDU1hvLRGYhFuVVHYA4yVxlenQ4NP8AEd//AGBpkmsyC4uBbozmKEKztgdFGOTXQfaV/uv/AN8n/Cq8lyvnR/K/U/wn0+lGoHB+G/HI8R6PPraWWo20MIJCzKgdioyRtGSD65xWYPidbMbLFjqZF7HvVgiELgElWxzuGOmO9er/AGlf7r/98n/Cj7Sv91/++T/hS1A5Hwn4ps/GFs9zYpf24jIBF3D5ROfQMO1db9nf/nrJ+n+FL9pX+6//AHyf8KPtK/3X/wC+T/hRqBx+v+IIvDl7bRzpdTfbZ1gDQqGWM4zuc44Fck/xWsYDKbqw1dBFIsR2wrIctnBwmcDjqeK9UjuV+0yHa/Qfwn/CrP2lf7r/APfJ/wAKeoHNXmqxpoI8QoLp0SMzeSEAlO0E7duPve1cAnxcsJL+CxjsdTczwCYsqIdmVLbGX727joAa9buLld0fyv8AfH8J/wAKs/aV/uv/AN8n/CjUNDj/AAv4ns/GGmy31gt9bqnBW7i8ljkZ4BFVLHxjaXfixvB9ul00kUW958KIgQORkjJPbiu3luV8pvlf7p/hP+FEVyvlL8r9B/Cf8KNQ0H/Z3/56yfp/hR9nf/nrJ+n+FL9pX+6//fJ/wo+0r/df/vk/4UtQE+zv/wA9ZP0/wqlqEZit/NaSRgp3YG3nAJx0q99pX+6//fJ/wqhqMrTWxih8yN24VwhO0kEA9O3WmrhoeN2fxZ8OOtwlppmorNbRCaVFtlVfmYIFDkAMee3bv0q7qPxKsNMltF1nSNTC3ALxyRwJOqkFlGSoypYLkZxkHHXiqsPgX4lx2M1q3iy4Msk5kSY2pYxJs27Au75hnnk9eetXr7wJ4uu7z7WviS/UOFWSNVkSPAi2EqEcEMW+fO7Ht3pageh6XqNvr2hLqtkbmOKVCVWePynwOOUZQRW6tu+0fvZOnt/hWbAv2HR1snaaZoothkcOzMQOpLZJJ9ya0luV2j5X6f3T/hRqAWQ2wAZJ5PJ+tWqq2Z3QbsEZJ68d6tUPcaCiiikB/9H9/KKKKAKOoxefamDJXeQuR1GTjIqn4d0c6Botvo7TyXX2dNnnTHLtznk9T6ckn1NassQlTaSRyCCOuR9axI9Z0Sa5+xRapC827b5ayxF92SMbQM5yCMe1AHN+NPAyeNxHA2o3unfZ5N5ayk8suCuNreozg/hXP6L8HrbQNXtdS0/WNSMdqBiCWZpFY4IJbeSOc5AxgZOOvHqcyRWccl3cXLRIo3O7lAoA7kkYAqdYWZQyzOQeQRt5/wDHabEeS658HLXX9ck1m71rVVWTYfs8c5SMMgADAJjBOOcYHNdN4F8DP4JiuYn1O81H7S4f/S33+XgYwmckD2rtfs8n/PaT/wAd/wDiaPs8n/PaT/x3/wCJpDLB6GvK9a+HD+I7mfUDq17aGeMIq2sjJsxwTw2059xmvTPs8n/PaT/x3/4mmpasihFlkwP93/4mmIh0nTYdI0+LToGd1iULukYuzHuSWJPNcpr3hBvEdwl1HfXNm0TgYhchTtbdyMgZ7Z9K7P7PJ/z2k/8AHf8A4mmpaMmQssnJz/D/APE0DPM7f4ZXttPDPFr+pr5Tu7okmEk3vvwwOTx064x2rr/E+gt4ks20pby5sCwVvOtGCSDawOMkMMHvxW/9nk/57Sf+O/8AxNN+ytv8zzZM4x/D/wDE0AZHhjw5F4Z04WCXNxdsWLPPdSGSRySTz2HXsAKf4j0k67pkmkCeS2+0IyedCdrpkdVIxzWt9nk/57Sf+O//ABNNNqzMGM0mR0+7/wDE0COG8NfD5PDujT6X/aV7dSzgqbmeVmcAjA4JIz6kYzWYPhe+bJjrN/m0j8s4kYCQYIBYEkbhnrXp32eT/ntJ/wCO/wDxNH2eT/ntJ/47/wDE0hnN+E/DF14Ztnt7rU7zUi5GHvGDFccYGAAPwrrarfZ5P+e0n/jv/wATR9nk/wCe0n/jv/xNAHM6/wCHJNfvbaWO8ntDZzrPiE4WXjG1x3Fci/wruAZWttf1SEySLIGSX5gFzlctk4Oe2CPWvURaMHLiWTJ6/d/+Jp/2eT/ntJ/47/8AE0wMS80eSbQRob3U+54zD9p3fvhkEbt394etcAnwmuft8F7LruoH7PAIAFYqWAUrub5ipbnOStertaM+C0snByPu/wDxNP8As8n/AD2k/wDHf/iaAOZ8MeGrrwzpstpdald6mW5El4wZhgYwMdAaqWPhC5h8WN4sn1CaVXi8tbUjbGgIwMYOD+INdg1s7AqZpMHj+H/4mgWzqAomk44/h/8AiaALVFVvs8n/AD2k/wDHf/iaPs8n/PaT/wAd/wDiaQFmszV3jjsXkmYqiglmXqAAcke4q19nk/57Sf8Ajv8A8TTJLMyDa8rkZz/D/wDE00B8d2eveDDYXk//AAlWtS2w/wBCETIUSB1AlJUllBJA25LHnv1zra3feEoNRgg0/VvEFnLaoFLW/EcxkVpyCZGA34fgZBHA6V9RnRLBl2MiEenlx49P7vpUx02Btu452crlU44xx8vHHFIDF8OQyQ+FIBLcXN0zQ7zLeFTMdwz8+z5c/TiuqX7o+lVGtCyGMyvgjGPl6f8AfNPFu4GPOk/8d/8AiaYgtP8AU/8AAm/nVmo4ohCmwEn3PXmpKTGFFFFAH//S/fyiiigAr4/8Qfsg+C9e8bax44stYvrO91ZLhSkPlmOBpohEWRSM5XLMOfvOTX2BXlXiP4R6F4huEvPtd/ZyxySSq1pMYQWlKk79gBYZQcZFJ36F01Bv33Y8Ei/Y78PW+lx2E3inWmuokbN48+ZSp8peQSRgLHs6dHb1rB1n9kS7urzTX8J+LbxLFbzz70zTuzHL72MGw4EjfcJ3D5Rj2r6FsvgvYwaTFZX2pXVzcRafLp5ndUG5ZnLljwXyM4A34x2qsP2f/BcVvFaWNzqVrDGuDHBcFVds5LtkE7j3xgcDjgVN5djb2dD+f8P+Cdt8OfCMXw68F6f4JfUJtRNjGY1ubor5sgLEjOPTOB1PTJJrtvtEBlaEOu9RuZcjIHqRXit58AfB15Z2tq11qKNZySSQzRzhZQZGRmy2z5h8g61fvvgl4Tv7g38k9+l2Y4oTcpORKY4RgLnGOe/GfTFF5dhclD+d/d/wT2AMrDKnOaie4gjkEUjqrNyqkgE/QV5Zovwd8O6FNPPZ3mpM9xCYGaS4JYKTnKkAEHPvg9xVHXfgd4Y8Qx2aX99qe6yiMSSrcfvWBbd80hUscHoAQPaneVtgUKPNZz09P+CezFlXG4gZOBmo454JiywurlDtYKQcH0OOleJyfAbw7PJFPc6trUjwyrKjG7AxtOQuAgGM+1Vr39n/AMPzaleaxp+qapaXF5MZ38qYLHvIx91VUkDsN1K8uw1Todan4f8ABPeN6Fd4Ix654pwIIyK8kHwh0mXw+vh67v71ohL5rMjhS3GCDkNkHr656Yrn5/gBoZikWy1nWom8sRw5uiyRbRgEKAufcZ5ovLsJU6PWp+H/AAT3uo3mhiKiR1XecLkgZPoPWvFPD/wN0jRUQ3Or6teSeXJHL51wTHJ5ibG/dkEADsAeKkufgb4fn0OLRV1DUh9nlM0Ezyq8iMU2YBKcDHpgnuaLy7B7Oje3tPwPagytkKQccGgMpJUHkdRXhVp8APDdtHGJNU1mR1xuf7UV3EeoC9M84qBP2efDazSXDazr7PMwZyb0jOOg+VRgc0Xl2K9nQ/5+fh/wT32mLJG7FFYEr1API+teP638E/DmuXf22TUNXt3EaRf6NeNGNsYwOAO+OfWsi2/Z78M2jyvBqutL57l5sXQG/PZjsyfrnPqaLy7CVOhbWp+H/BPes460zzY8hdwyeAM+leQt8FfDzDT4zf6oY9NdpIo2uNysWIb94GU7sY49Kv3Xwk8OXOqQap593GbaaeeKON0VA9wMOeEz9OeKd5dieSj/AD/h/wAE9SqNJYpDhGVvoQa8n0f4O6NoGqxazpmo6p50I2gTXHmoU7qUZcEH86r2nwQ8LWn21o7vUN1/G8UrLKseFd/MOwRooU57gfXJ5ovLsPko/wA/4f8ABPYwysSAQcdfakV0YkKQcHBx2NePaR8FPD2iSzTWWo6tumgeDL3W7asgwSMr1HYnOKxrH9nbwfp9wlzb3+rhw4eUi62mZhjmUqoL9O9K8uw/Z0Nf3n4f8E96DKSVBBI6ihWVxuQgj1FeN3fwO8K3OvS+IorvUraea4W4kW3uDEjFcYUhQCV46Emqr/BDT4Nbi1rStX1ODbdi6lgaYvEwGfkVMqEBJ64NF5dhezo/z/h/wT3DNFeEt8APDMl01y+qayfMZmlQXQAkDfwsQm4qOgGeld/4K8B6Z4EguLXSri7mjuHD7LmQOI8DG1AANo9qacr6oU4UlG8Z3fp/wTt6KKKowCiiigAooooAKKKKAP/T/fyiiigAr4+8Q+Dv2sovFuv674Q1vTEs9Smg/s+0uJHdbSK3ZQQFeF0BmUuXKjIO3rivsGvPfF1qw8I6nHfa01r5jMYrsyfZvs2cbUDw7G4Pqdxzg5oA+fDoX7aBge2GsaGGkkuNtx8u6NNwMPyfZSrHGQcnjqc9K5278K/tqzaqfDp8RWjWctvO/wDaKrbxFCXVUQ7LXdv2ZKlQoDZJLABa9mtNF+JsUTwQeLbSSxmtZxau6q04eTmFvNIJZUyOTknvu7Ztzpvxmmaax/4S/S0yiNEwRPMUjAZnVYxuUsQMAr1GT2IBwGneDP2xrSJbFPEWmpGIl/eSFZ33ecWbmS2JLlOCxO3HCop5r3f4SWPxgsdOvY/jBeWV5ctcbrR7IAAQ7RkMBHH/ABdOpx1qlqmk/Ee7lv4YPENrbQ3Vqv2XYF82GbCZcMUOVO1+2OelUbC0+KUUN5Yz+KNOuJkEXkERxq6KPvmT5CMt67cemKAPdqK+eJIfi+yygeKtJjW3BDuEjLCQ8qsmYsBcc8AE/rVw2nxkk0aCKDxLpDXn2h3lmEShDCwwiKu08hu5/M0Ae90V4Frmk/F5777bp/ifT7VYrLy2jdU8s3AHzOymMkDPX5vbApPDMHxV+1w3OueLNLvYGIdIraKKMSR9G+faxPPQrj3oA9+or5wn0z4m2uo3Op2HjGx+yfaM+Vc7GWNSQAmQgxkcYOeehp2q2Hxtl1K6v7LxJpdlb+dthjlCvthBGTxHjcegzkj+92oA+jaK8H1LSvivdS2c+keJrELBAfPLKmJGPG8qIyP1A7YB5pNItPiwY7mw1TxTpktwyK0TQQxho8NySpU8EYHOf60Ae80V4M1h8WLOyu2ufEtgbyYolsGEaojD7wAMfVuOCCR0z3rEtNC+NzP9q1HxdY27ugzGiQuFK8YG6ILgnqQAe2aAPpSivANPsPi3YsZdf8U6YbKOOUyssaq4yuEbewwArEHn8z0qLw/p/wATrC2W4vvGFhd2H2Q4nZImfzXICv5m0KVB6Z+hzQB9CUV85X2n/GcxpGnizSo8y/upGRNzMMgIQIwCD1OOe3Ne1aBeXUWkRRa/d2893CoS4liIVWf1xgbc+mKAOjorOOsaQPMzdQfueZP3i/Jn+9zx+NPXVNNdBKlxCVYZDB1wfoc0AXqKzl1fSXna2W5hMiqGZA67grcAkZ6E9KV9W0tCA9zCM9Muv+NAGhRWXJrmiwpLJLdwKsG3zSZFATd03c8Z7ZqwdQsFOGniH1cf40AXKKrfbLPds82PPAxuGeeneqN74g0HTYTcahe20EYbaXllRRnOMZJHOaANeiqEWq6ZP/qLiJ+dvyup5PbrTINZ0i5hW5t7qB43GVdZFII6cEGgDSopqOkih0IZTyCOQadQAUUUUAFFFFAH/9T9/KKKKACvnTxR8UvgpZy3vhXVpZLIrdeZPJbQSREXSENvDxLu3jaDux0HU19F1wev2viD+wdQutKsrFNRR2azBX7QsgGMFwfJwzcggMccHcaAPEfD2g/s+eO9Ve0sVuLu5voHKtdtcgsgA3+W0uOcvk45yc16Za/Av4Z2NlNp9pYGOKeAW8oWRwWQOH5Oeu4A5/DpWBB4s+Imleauq+EY3+x2txKl1bOAsjR/6pEjCu6l8DIBOO2aim+JPxdQxzReC5nRiFaMXChhkj5iTjAAycYPXBwQRQB0up/Az4bav9na/smdrWBbaN/Nk3eWilVBO7nAJwapSfs+fCyaEwzWEjgjbkzy5x9d3OO2a05/FnxFiu7m0Tw95gS086GVZhsebapMXIB6kgN7dK5OX4j/ABhtZZVufBwMaDcJUusrj0wqMzH6AfSgDem+Anw1m0tdGe0mFstwLkItxKvzqu0chgSAO1Vrr9n/AOHzmOSwimtZkmSVpY3LM4Q52nfuGOPTNY8/xK+MHlJcWvgyVg4xsM67gT0JztwB1IwT2ODVqw8ffGG+IjufCgsiscpLPN5oZkHyABcYDH1JPpQBpz/AD4ZXGpvq72kwnkd5GIuJcFpPvHbux+lWNU+BPw21XToNNmsmSO1Z3g2SuNjPyTjODzzyDXN2vxA+NnmTS3Pg8NEsYdEW5VGJA5AJzkk9AQuB70SfEz4uBXmbwa8EcCo8hkuQxkB+8sYVc7ge5/KgDpbH4IeBrXSTpU6TT77ZbWWRpCrOiNvGQm1c57gVmp+zl8J45o5RYSHyi5VGuJSuZOpILYJ9M9Kh1jx58XrS6e30jwoLtH2GKUz+WqBlBIcEEtg8fLiqZ+JfxkSIM3gSQt82cX0fbgHhTgHrjrQBvWnwJ8CWN9PcWiTRwXFt9ma2V8IBkEsD97Jx649qmsvgZ8PdL1O11XSbZ7aW0yU2OSCexbdnJHX61Sv/ABt8WINNtr228Lq0zSMJ7cXAYqgHy7WCj5if9nFN1D4h/Edb2e00nwpNOsW0CRpggLFQSBuUA4PGQSPegDX/AOFJ/Dz/AISL/hKjaOb3zTOJDK+A56kLnaPwFU4/gL8NY3mkNpK5mkeVjJPI+Hc5LDcTg+mOKj0jxt8UZtTktdb8L+TAImdJIZw/zKmQpyAPmbgdMe9Z+m+Pvi5qM1mlz4SNgk8hEry3AlMSDP3lULgk4xzjHvQBtWHwL+HGmvO9raSD7TC8EoM0hBSTG4Y3Y7UWvwK+GVkl5FbafsS/gFvOvmPtKA5wBnC8jtXLXPxB+N0Mhtl8HqTGp3TLcBo3P8JVR8wHqOT+HNbl14z+KrXt3ZWPhsBLe18yK4lk+SafaDsVVOQN2Rye1ADh+z98L/Pe4NlKS8iSlTPLtDR42kDdxjA6fjW9J8IvAk097cT2jSHUHSS4DSOQzJ0OM8H6Vg6V41+K9xFcQ6l4WWKeGFGjcXQ8qZ2PIX5SygD1yc/nWSvxK+Lsk/kDwPMud/zveR7Rt6ZIU8t24/GgDpF+CHw6XS5tHFpJ5FxIksg818lo+FO7OeAaxof2b/hFBOLhdNZmG7G6aQj5uO7du1LaePvivPFcXFx4RaHybbzI4ftAZpZcjCBsADjrwa59/i18WbfVTps3gyR3lG6FEnPCgDcWk2FOD9M9s0AdWvwA+GcekXGhw2k0dvciMSKk8gP7s5XkNnryaytL/Zt+Gdiyz3sVxeyjd888zYwxzjYhVOPpnv1rU13x38TLKea10jwq9wRtEUpnGwkgFtwwDgc4IzWCfiP8ZftEOzwY/lN/rAbhQwB4yD0AHuMn0oA7Cw+C3gPS9LvNFsYJktb9QtxF5zEPt+6eSSMdsGsc/s7/AAs8ie3SzmRLk5lC3EoLd+u7NV9T8c/GPTdSuorbwol/bCYJbPFciNtuMln3BsjPGR+VbMPjX4ip4fub+/8ADLC/i2mKzgn8wSKxwSJCqgFR1HX8KAKtt8APhna3cV8trO8sUiSq0lxK3zIcrnLc496mvvgL8L9Rmea608t5jiR18x9pYHOSM4zk8+tZOq/Ev4i6NrP2O58LSSWck0aRXSS54kIGCiK5yuTknA47Crsvir4vT63PHZaDBDYwwTlGmkLSSzJ/qwMFQA3fg+xoAU/AP4fQXttf6TDLZyW9ytyxict5hU7grb93y5A6YIxgcU6b9n74Uz3j3smm/O8ZjOJZNoBBUkDdgHBPI789aoQfEb4m2WkXd74j8LGF7SyWffDOXSWYsAURFVnGAc9zx0NRWfjz4w3+H/4RZbcPayXCB5t2XCAxxEkJtJbgk4+mBmgD2jRNG0/w7pFvoelJ5dtaxrFEhJOFUYAyeTWpXzrefFT4t2cQlk8DT7fMCEi5VyASoztRGJ5Y9Ow68GvXvB2ta/rumPd+I9MfSp1lZBA8gkyoPDBgB1+lAHWUUUUAFFFFAH//1f38ooooAK+ftc8HfFLT5b7VbLxglnaSzmZxdorJBADnCu2NnGQTnGMd6+ga8l8YR+ApPCGpW2oWUr2U16I7u3gRrZ7i4coMbnMQYN8oL7gpHG7igDlfEXhX4wfNd6b4rhit4YoHSJo0QlokG8vKVOQ7Ak54weemCmnaP8ZD4bEd14psm1S5eOe3xHEUEQUlowQg35yDvA7Z6HFcEbP9nvxtqltDNfX8d7JGiLbF50Yi1Qr82FKttGVLBmBPAJzzDqGo/sz+If8ATGvp5glvHDFNAs5KiMeWoRxHuDHAXk8k8dTkA75fBvx4ltgJfGNqjMF3KlrGcfIdwD7Rk5IO7aM9cDHOxdeEvi6ZY1sfFMMFvHapHgwLI7Tr952dwcg+gxXiWoeE/wBnK3k02yuNTurQPDG5tSJWmmWaPdFvYIxVsHqDzjbnAIrrtK074A6/Y2/hm3lvGjgae5SCZJ1wF5kLFkwFXHIyPQ0AekaT4X+IYWyJ8SpcRRwyQ3mFDmSQ5wyvxtKkjpjGOlcJH4W+POnWsMWgeKbXUrZflDyBPMG3O4tI6yFyTxjjB/Kua02P9nTU7OfRNNvbq7t9WuYgscIuECtHnlZNq4UH7xzjPFINE/Zfg1OC2M8qSwyCCOJhchGlc4HBTaXJ5J/E0AeieGPD/wAXZNTtZvEHiq1uvss6yXdlCiKQMf6t2jUE/iAD1x2r6D8yMfxD86+Tdc0r9nI6w+o6lcTJe/a1kPlLcb3kjwBwiEuvy+4zWdcWH7Nfi3Wka3nu57m6uDGVgFyqmU/Md3yAA8cnOT70AfX8dzbTIJYpEZW6MpBB7cGk+12vnfZ/NTzNu/ZuG7bnGcdcZ718j6lcfs1XMiW813NcvYW+1IYEnJVAT8w2IOQSec4HXrRdaJ+zjeeHBPd3l0ljpSiJ5X89Cn2h96hnKBiSewOMdRQB9cfa7QO0ZlTcg3MNwyB6kdhTbW+sb6EXFlNHNGcgPGwZeOvIJHFfHGjr+zRoutJf6ff3bTvK255PPKguuCGLoDtIPTntW7a6P8A/C95f6lYrexz6VbyxzxRrNyjKNzKm0KzEEdOSOtAH1h5sQGSy4HvVdtR09DGHniBlO2MFwNxHZeefwr5K0aL9mu3K+JrS8nhfSUW5nMnnqYxL8oMy7MZ5x04+lVzqf7NZ0KSLzblIFnMxLJMGyRt80FlwVYdCTz9aAPsRp4VBZnUBRkkkcUkdzbzQi4hkR42GQ6kFSPUEcV8jvD+zh4dl0/WVupo0CCe3YeaE2SKV3tlBu4ycElh2FPttM+Atj4T1PXLV7u/0l1hjmiSGVhgtlSqFFDbic5AoA+t/Ni/vD86rw6hYXEskEE8TvCQsiq4JQnoGAOQfrXx+mk/swNp1xqbXkscFo8SSsxnUwM5yiY2ZySMEc46cVneJbz9lzU5bjUWu7ma4upg8i2AnEshTC9AgJUf/AKqAPtF9R0+O4SzkniWWQFkjLgMwHUgZyQPapJLu0hdI5pURpDhAzAFj6DPWvlIWX7NviWJ7SKd3Gk2km8qs6G3iY5Y79g2sD2BznIxWdHefs16tY2Ze7naK2h8i2YpM2FTo4dUOCM9cjnqM0AfYfmxf3h+dIZYgcFh69a+GtZ8Nfs62Udtpsl9qNpbyJ9tku3SZlliYn5GkZCUbPA4DDoK6jXbX9m1Y4bLWrie3+z2kMcF0ROp8mQHZtlCd84IOOeooA+unuraNgryICxwASBmoLvVNNsCBfXEMOQzDzHVeFGWPJHAHJ9K+ObHwp+zzd3EusPfXAs9LK2ckMyuo81xlWdim9i46A8d8Vv8A/CT/ALOkmqPq0WpzLPd27W6Tqs33SuxhGfLJyAvPXHtQB9S2GraVqqeZpdzDcr1zDIrj/wAdJrQr5vsPEvwQ8C6nay2OpyW00tokwjiWXZLCekkscce0n1YgGuqm+PPw9t2tftEl0iXkUk0UjW8mzZG20ljj5cnpnFAHs1FeTah8b/htptlb6hc358q6iE0bCKTHlliuSSuAQVPy53cdKJfjh8NU0JvEcV+0tokiRb44ZeS/QgFRlR3YcDHXNAHrNFeWad8avhnquqpollqatdyMEERilUhipbaSUABwDwTmp9J+L/gLXdUt9G0i7knuLmQxKgglXDKpYhi6KFwB39R60AemUUUUAFFFFAH/1v38ooooAK8P8RePPFo1KTw9J4NnvbR3kjaeWVTbMiAHe37tvlYHjIzkEY4zXuFFAHzvqnjbxZb2+n3fhvwK873Fqs8cpMai3LHHluAu4HZz8vritHSNW8S3cOmQa54St7eO7lkjvwqeYsUaqGRguzJ3E4II4IPNe70UAZkuiaNOAJrS3cKAoDRqcBQQAMjoASB7Gkh0PRbZma3s7eMsu1ikajIxjBwOmK1KKAMeLw9oEHliGxtk8pt0e2JBsPquBwfpTxoWiKAq2duArbwBEnDdc9OvvWrRQBk/2BoX2j7X9itvNJJ8zyk3ZPXnGeakj0bR4mDxWkCkNvBEag7vXp1960qKAMl9A0KVt8llbMRjkxITx07U1/D2gSWbae9jbGB+Wi8pNhPqVxitiigDkYfAPgm2jaK20myiVwoYRwouQhyoOB0BrdbR9IeWSd7WAvKNsjGNcuPRjjkfWtGigDNGjaOocLaQDzFCviNfmA6A8cgUxtB0NyGeytiQCoJiQ4B6jp0rVooAwD4U8MNM1w+nWjO6CIsYUJKL0XkdB6dKtLoWiInlrZ24XaEwIlxtByBjHQHtWrRQBmjRtHAdRaQYkILjy1+YjoTxzjtVc+G/Dpk842Frv67vJTP54raooAzBoujASKLS3AmGJR5a/OPRuOfxqq/hfw29u9qbC1EcieW6rEq5U8Y4A4rdooAwbTwv4bsLKPTbSxtkghjESR+WpAQfw8g8VZn0HQ7kAXNlbSABQN8SHAX7vUdu3pWrRQBmJomjRRGCO0t1Q9VEagflioV8O+H1jWJbG1CqcqohTAJ9BitmigDJOgaEXEpsrbcE8sN5SZCf3c46e3SlXQtESNYks7cIilVURJhQTkgDHAJrVooAwG8KeGHn+0vp1oX8oQbjChxGCW2DjhcknHrVk6DoRthZmytjCpDCPyk2gr0IGMZHataigDJi0DQoXWWGytkZMbWWJARgYGCBxgcVLHo+kQz/AGqG1gSXj51jUNxnHIGe5/OtGigAooooAKKKKAP/1/38ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//Q/fyiiigCKeeC2iM9y6xovVnIAH1JrOGv6ETgXtsT0/1qf41cvbK11C2azvUEkb8Mp6GqA8O6AuMWVuNoIH7teM9e3egBU8QaHIMxXcD5zwjhjxyeAT6VDF4n8PzyJFFdxFpMhRnrj0qWPw7oMP8AqbK3Xjb8sajg8Y6U+PQdEikEsVpArA5BCLnP5UARy+ItDhj86W6jVcgZJ7nmli8Q6NO22O4XJzgEEdPqBVibSNKuFCz20TgHIDIDzSrpWmKSy28QLDBwo5AoAof8JT4e8sS/a4trNtBz1PpV1NX02S1+2rKPKzjccj+eKhPh7QSnlmzg25zjy1xn16VZXStNWBLVbeIRxncibRtU+oHagCCDXtHuZxbQXCNIRuCg849aT+39EDmN7uFWU4Idwv5Zxn8Knj0nS4pzcxW8SyHOXCjPPvioG8P6E8rTvZ25d/vMY1JOfU4oAnt9W0u7YraXEUpXkhHDfyNUP+Eo8P7/ACzdxht23BP8XTH1q/b6TpdoSbW3ijyNp2IBx6cCq48PaEr+YtnAG9di5/lQAReIdDmLhLuHMZIYMwUgjr1xUU3ifw9bqHmvIQCcA7gQT9Rmp5NB0SV/MltIGbrkxrn+VOGh6MFCC0gwGLAeWvBPU9KAIB4l8PF/L+22+cbuZFHH51efUtPRBI88YRgWDbhtwOpz0qi3hrw85LNZW+T38tf8Ksvo2lS26WstvE8cfCKyggZ9M0ASRanp05xDPG/ylsqwIwOCciqi+ItAfhb23yOMGRQfyzVqz0vTtPi8mzhVF54A9evWqzeH9Cf71nbnnP8Aq16n8KAFbX9DSVoJLyBXQ4KtIqnpnuaP7f0PYZBeQEDjh1P5YPNLJoOiS5MlnbtuGGzGpzj14preHtBYhms7cleR+7Xjt6UAWf7U03DkTxnyl3uAwyq+pHUVV/4SLQdgk+22+DyP3i/409dC0ZMlLWJcjBwoGR6HHUexqBvC/h15RM1lASBgfIMY+mMUAXo9V0uWA3MVzC0a9XDqVH1OcVEut6M52pdwMcE4V1JwOvAOaBomjrbNZpbRLE+CyKoAOPUCq0Phjw9bStNBZQKzDBwg6HrgdBnvigDZiljniWaEhlYZBHcGpKZHGkSCKIBVUYAHAAFPoAKKKKACiiigAooooAKKKKACiiigD//R/fyiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/9k=" alt="PDF page 2: the full plan" />
+                <figcaption>Page 2 — the full plan</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="samplecard">
+            <h3>Print this screen — the browser print</h3>
+            <p>The open page as the browser prints it: the chart picture with the marks and sail changes, the marks table, and the schedule's tables. The print dialog gives a printer or Save as PDF. The PDF-only pages are not in it.</p>
+            <div class="thumb dark" style="width: 100%">
+              <svg viewBox="0 0 240 170" aria-hidden="true">
+                <rect x="0" y="0" width="240" height="170" fill="#ffffff" />
+                <text x="8" y="13" font-size="7" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">2026 Round Whidbey · Leg 1 — printed plan</text>
+                <rect x="8" y="18" width="224" height="66" fill="#0a1d2c" />
+                <g stroke="#122e44" stroke-width="0.6">
+                  <line x1="8" y1="34" x2="232" y2="34" /><line x1="8" y1="50" x2="232" y2="50" /><line x1="8" y1="66" x2="232" y2="66" />
+                  <line x1="64" y1="18" x2="64" y2="84" /><line x1="120" y1="18" x2="120" y2="84" /><line x1="176" y1="18" x2="176" y2="84" />
+                </g>
+                <polyline points="30,74 76,56 122,52 168,34 204,40" fill="none" stroke="#f4a259" stroke-width="2" />
+                <g fill="#0a1d2c" stroke="#e8eef4" stroke-width="0.9">
+                  <circle cx="30" cy="74" r="2.4" /><circle cx="76" cy="56" r="2.4" /><circle cx="122" cy="52" r="2.4" /><circle cx="168" cy="34" r="2.4" /><circle cx="204" cy="40" r="2.4" />
+                </g>
+                <text x="26" y="81" font-size="4.6" fill="#e8eef4" font-family="system-ui, sans-serif">WP01</text>
+                <text x="72" y="63" font-size="4.6" fill="#e8eef4" font-family="system-ui, sans-serif">WP02</text>
+                <text x="118" y="59" font-size="4.6" fill="#e8eef4" font-family="system-ui, sans-serif">WP03</text>
+                <text x="164" y="30" font-size="4.6" fill="#e8eef4" font-family="system-ui, sans-serif">WP04</text>
+                <text x="200" y="36" font-size="4.6" fill="#e8eef4" font-family="system-ui, sans-serif">WP05</text>
+                <text x="8" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Leg</text>
+                <text x="52" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Sail</text>
+                <text x="92" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">nm</text>
+                <text x="120" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Tack</text>
+                <text x="150" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">TWS</text>
+                <text x="180" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Arrive</text>
+                <g fill="#e8eef4">
+                  <rect x="8" y="98" width="224" height="9" /><rect x="8" y="112" width="224" height="9" /><rect x="8" y="126" width="224" height="9" /><rect x="8" y="140" width="224" height="9" />
+                </g>
+                <g fill="#0b1f2f" font-size="4.8" font-family="system-ui, sans-serif">
+                  <text x="8" y="104">WP01 → WP02</text><text x="52" y="104">J1</text><text x="92" y="104">2.40</text><text x="120" y="104">P</text><text x="150" y="104">10.8</text><text x="180" y="104">07:24</text>
+                  <text x="8" y="118">WP02 → WP03</text><text x="52" y="118">SM</text><text x="92" y="118">3.10</text><text x="120" y="118">S</text><text x="150" y="118">11.2</text><text x="180" y="118">07:55</text>
+                  <text x="8" y="132">WP03 → WP04</text><text x="52" y="132">SM</text><text x="92" y="132">2.20</text><text x="120" y="132">S</text><text x="150" y="132">12.1</text><text x="180" y="132">08:14</text>
+                  <text x="8" y="146">WP04 → WP05</text><text x="52" y="146">J2</text><text x="92" y="146">2.00</text><text x="120" y="146">P</text><text x="150" y="146">12.8</text><text x="180" y="146">08:34</text>
+                </g>
+                <text x="8" y="163" font-size="4" fill="#5b6f7f" font-family="system-ui, sans-serif">Not for navigation. Chart: NOAA ENC. The schedule and marks tables follow.</text>
+              </svg>
+            </div>
           </div>
         </div>
       </section>
@@ -847,60 +1244,70 @@
         <h1>What each number marks</h1>
         <table class="why">
           <tbody>
-            <tr><td>1</td><td><b>The surface and its width.</b> A right-hand panel, 52 rem or 66% of the window (whichever is smaller), between the top bar and the footer; no scrim, so the chart stays visible on the left and keeps its pan and zoom. Part 1 is the question the discussion settles: this widened right panel, a centred modal like Plan Setup (56 rem, chart dimmed behind), or a movable window (SCRUM-1034).</td></tr>
-            <tr><td>2</td><td><b>The header.</b> <b>Plan Results</b> as the title (was <b>Schedule</b>), one line naming the race, the leg, the boat and the course, and the close ×. Hover text: "Hides the results; the plan is kept". The top-bar button keeps its name, title and pressed state.</td></tr>
-            <tr><td>3</td><td><b>The plan state key and warnings.</b> The key stays at the top of the panel with only the states the plan holds, and the course warnings stay plain sentences above the table. A gap sentence ("These legs are estimated. Please update the segment marked Gap and replan.") sits under the warnings when the plan has one.</td></tr>
-            <tr><td>4</td><td><b>Planned with — the frozen inputs.</b> One folded row under the warnings: boat, polar table, start, model and conditions source (SCRUM-1303, SCRUM-1262). <b>Show inputs</b> opens the full list. A reopened saved plan shows its own frozen inputs, not the page's current choices.</td></tr>
-            <tr><td>5</td><td><b>The schedule.</b> The table the app already draws, at all ten columns, one row per leg, the sail change on its own line under its leg, Gap and Estimated tags, the reading line and the totals sentence. At desktop width it fits without a sideways scroll; the column names stay at the top while the rows scroll.</td></tr>
-            <tr><td>6</td><td><b>The action bar.</b> The three exports and <b>Print the plan (map and tables)</b> in one bar pinned at the bottom of the panel and one row at narrow width. Print is part of Plan Results; there is no separate Print modal. The buttons disable while a call is in flight, and on a chart licence that cannot be printed the print label reads <b>Print the plan (tables)</b>.</td></tr>
-            <tr><td>7</td><td><b>Saved plans in the same surface.</b> A section below the schedule, not a second dialog or drawer: the sentence, the Plan name field with <b>Save this plan</b>, and one row per saved plan with <b>Open</b>, <b>Rename</b> and <b>Delete</b>. The action bar stays pinned above it.</td></tr>
+            <tr><td>1</td><td><b>The surface and its width.</b> A right-hand panel, 52 rem or 66% of the window (whichever is smaller), between the top bar and the footer; no scrim, so the chart stays visible on the left and keeps its pan and zoom. Part 1 is the question the first review settled: this widened right panel, with a width drag handle on its left edge; the width is remembered in the browser beside units and bearings; the panel closes when the action buttons do not fit on two rows (about 320 px of content with two buttons; to check in the app).</td></tr>
+            <tr><td>2</td><td><b>The header, the usage sentence and the warnings.</b> <b>Plan Results</b> as the title, one line naming the race, the leg, the boat and the course, and the close ×. <b>Planned with</b> is folded into the header line with <b>Show inputs ▸</b>; the full frozen list opens there (SCRUM-1303, SCRUM-1262). Under the header, the usage sentence: "This plan is based on user entered data that has not been validated and should not be used for navigation." The warning and error block shows only when the plan has a warning or an error, in the app's warning style. The old sentence "The course is imported, not verified…" is gone. This changes the plain-sentence rule of SCRUM-1096 on this screen; recorded for SCRUM-1312. Part 4 is gone: Planned with is now in this header.</td></tr>
+            <tr><td>3</td><td><b>The "i" legend.</b> The plan state key is removed from the top of the panel. An <b>i</b> icon beside the <b>Leg</b> heading opens the meanings of Planned, Gap and Estimated, the sail names J1–J4, SL, SM, SH, and the tack P/S note. The screen starts with the warnings, not with a key.</td></tr>
+            <tr><td>5</td><td><b>The schedule.</b> Ten columns: <b>Leg, Sail, nm, Tack, TWS, TWA, CUR, SOW, SOG, Arrive</b>. <b>Wind °</b> is removed and <b>Tack</b> is added. Tack shows P (wind from the left side of the course) or S (right side); it is a display calculation from the wind direction and the leg course, and the plan stores no tack or gybe point. The table scrolls sideways with the Leg column pinned. No tack or gybe rows; the marks on the track are SCRUM-1124 and the router penalty is SCRUM-1207. The reading line stays and follows the time slider; the totals sentence is gone. Two row options are drawn side by side: <b>Option 1</b> one row per leg (current), <b>Option 2</b> a row for a sail change inside its leg. The owner picks one.</td></tr>
+            <tr><td>6</td><td><b>The action bar and the print choice.</b> The four outputs stay: <b>Export GPX</b>, <b>Export CSV</b>, the plan summary (PDF) and the browser print of this screen. Two export buttons, then one main button <b>Print plan…</b> that opens a choice of two cards, each with a small picture of the result (PDF page 1, or a screen-print preview) above its name. On a chart licence that cannot be printed, the second card reads <b>Print this screen (tables)</b>. The names are held until the sample cards under part 11 are read.</td></tr>
+            <tr><td>7</td><td><b>Saved plans in the same surface.</b> A section below the schedule, not a second dialog or drawer: the new sentence "Saved plans keeps its original inputs (boat, polars, weather, etc) and results. Editing the course and planning again creates a new plan in addition to the original plan." wrapped at the panel or card width; the Plan name field with <b>Save this plan</b>; one row per saved plan with <b>Open</b>, <b>Rename</b> and <b>Delete</b>. The action bar stays pinned.</td></tr>
             <tr><td>8</td><td><b>Plan Setup and Plan Results take turns.</b> Opening Plan Setup hides Plan Results; <b>Plan the route</b> closes Plan Setup and opens Plan Results; closing Plan Setup any other way leaves Plan Results as it was. Plan Setup stays the only scrimmed modal.</td></tr>
-            <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps; the close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
-            <tr><td>10</td><td><b>The empty panel and the no-polar state.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. A boat type with no polar: the API's sentence under the empty state (SCRUM-1092), as today.</td></tr>
+            <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps to two rows; when the buttons do not fit on two rows the panel closes (about 320 px of content with two buttons; to check in the app). The close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
+            <tr><td>10</td><td><b>The states.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. No plan for the current inputs: a sentence says the inputs changed (for example the boat is now Olson 25), so the plan on screen does not apply. No polar: the API's sentence under it (SCRUM-1092), as today.</td></tr>
+            <tr><td>11</td><td><b>The samples of the outputs.</b> Four cards from the real generators on the sample plan: an Export GPX excerpt (waypoints and track), an Export CSV excerpt (header and rows, polar line), two PDF pages (page 1 cockpit sheet, page 2 full plan), and a picture of the browser print of the screen (chart picture and tables).</td></tr>
           </tbody>
         </table>
       </section>
 
-      <section class="card" aria-label="Questions the review settles">
-        <h1>Questions the review settles</h1>
+      <section class="card" aria-label="What the review settled">
+        <h1>What the review settled</h1>
         <p class="summary">
-          These are the six questions the ticket names, with the answer this mockup proposes. Mark
-          the numbered part <code>accept</code> or <code>change — what</code>.
+          The answers the owner gave in the SCRUM-1312 review. Mark any part
+          <code>accept</code> or <code>change — what</code>.
         </p>
         <table class="questions">
           <thead>
-            <tr><th>Question</th><th>Proposal in this mockup</th><th>Other shapes</th></tr>
+            <tr><th>Point</th><th>What the mockup shows</th><th>Open</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>The surface: modal, right drawer or movable window</td>
-              <td>Right-hand panel (part 1), widened to 52 rem / 66% so the schedule fits</td>
-              <td>Centred modal 56 rem like Plan Setup, chart dimmed behind; movable window from SCRUM-1034</td>
+              <td>The surface and its width</td>
+              <td>Right-hand panel (part 1), widened to 52 rem / 66%, drag handle on the left edge, width remembered in the browser beside units and bearings; closes when the action bar does not fit on two rows</td>
+              <td>The exact width that closes it (to check in the app)</td>
             </tr>
             <tr>
-              <td>How much chart stays visible</td>
-              <td>The chart keeps about a third of a 1440 px window on the left, undimmed and interactive; the panel covers the rest</td>
-              <td>Centred modal: chart hidden behind a scrim; movable window: chart covered only where the window sits</td>
+              <td>The header, Planned with, the notice and the warnings</td>
+              <td>Planned with folded into the header line with Show inputs; usage sentence; warning block only when a warning or error exists, in the app warning style; the plain-sentence rule of SCRUM-1096 changes on this screen (part 2)</td>
+              <td>None</td>
             </tr>
             <tr>
-              <td>Where the plan state key and warnings sit</td>
-              <td>Key first, then the plain warning sentences, then Planned with, then the schedule (parts 3 and 4)</td>
-              <td>Warnings inside the table rows only; key folded with Planned with</td>
+              <td>The key</td>
+              <td>Key removed; an i icon beside Leg opens the meanings of the states, the sail names and tack P/S (part 3)</td>
+              <td>None</td>
             </tr>
             <tr>
-              <td>Whether saved plans share the surface</td>
-              <td>Yes: Saved plans is a section below the schedule in the same panel (part 7)</td>
-              <td>A Saved plans tab beside the schedule; a separate dialog</td>
+              <td>The schedule</td>
+              <td>Ten labels with Tack (P/S) in place of Wind °; sideways scroll with Leg pinned; two row options side by side — one row per leg, or a sail-change row inside its leg (part 5)</td>
+              <td>The owner picks the row option</td>
             </tr>
             <tr>
-              <td>Where the exports and Print the plan sit</td>
-              <td>One action bar pinned at the bottom of the panel with all four controls (part 6); Print stays part of Plan Results</td>
-              <td>Inside the schedule card under the totals, as today</td>
+              <td>The outputs and their names</td>
+              <td>Four outputs stay. Two export buttons and one Print plan… button with two choices, each with a small picture; sample cards under part 11 (parts 6 and 11)</td>
+              <td>The button names and the CSV keep or toss are held until the samples are read</td>
             </tr>
             <tr>
-              <td>The narrow and tablet width, and what stays on screen while Plan Setup is open</td>
-              <td>Panel fills the width under 900 px, table scrolls sideways with Leg pinned (part 9); Plan Setup and Plan Results take turns (part 8)</td>
-              <td>Panel keeps a width share on tablet and lets the chart show at the left</td>
+              <td>Saved plans</td>
+              <td>No totals sentence; the new Saved plans sentence; wraps at the panel or card width (part 7)</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>Plan Setup, narrow width and states</td>
+              <td>Plan Setup and Plan Results take turns (part 8); narrow and tablet width with pinned Leg (part 9); the empty, changed-inputs and no-polar states (part 10, accepted)</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>Tacks and gybes on the track</td>
+              <td>Not drawn here: the marks on a routed track are SCRUM-1124 (in progress, linked Relates to SCRUM-1312) and the router penalty is SCRUM-1207. The plan time slider in the footer moves the boat and the highlighted row (SCRUM-1024)</td>
+              <td>None</td>
             </tr>
           </tbody>
         </table>
@@ -918,6 +1325,15 @@
             </p>
           </div>
           <div class="box">
+            <h3>Tacks and gybes on the track</h3>
+            <p class="note">
+              SCRUM-1124 stores each track point's heading and TWA, finds each tack and gybe, and
+              draws the marks on a routed track with the counts beside the schedule. SCRUM-1207
+              adds the router's tack and gybe penalty (MVP +1, blocked by SCRUM-1206). Both are
+              linked Relates to SCRUM-1312.
+            </p>
+          </div>
+          <div class="box">
             <h3>Plan Setup's own design</h3>
             <p class="note">
               The collapsible Plan Setup sections and the one-field boat selector are SCRUM-1256 and
@@ -929,20 +1345,15 @@
             <h3>The chart and its controls</h3>
             <p class="note">
               The top bar, the time bar, the chart layers and the footer keep their places and their
-              behaviour (SCRUM-1021, SCRUM-1024).
-            </p>
-          </div>
-          <div class="box">
-            <h3>Follow-up tickets</h3>
-            <p class="note">
-              No app code changes in SCRUM-1312. Implementation tickets are opened after the owner
-              accepts the numbered parts.
+              behaviour (SCRUM-1021, SCRUM-1024). The plan time slider is drawn in the footer of
+              screen 1 as it is in the app (SCRUM-843).
             </p>
           </div>
         </div>
         <p class="note">
           Mark any part and name the change. A part with no mark is not built. A part marked
-          <code>accept</code> is kept as drawn.
+          <code>accept</code> is kept as drawn. Implementation tickets are opened after the owner
+          accepts the numbered parts; the review ticket for this redraw is SCRUM-1349.
         </p>
       </section>
     </main>
