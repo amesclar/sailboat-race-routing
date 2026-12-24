@@ -18,9 +18,20 @@
 - **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
   before the tag — and `./dev release` refuses a section without one.
 - **A manual round freezes `develop`** (SCRUM-1058): while a round is open, only docs and non-code
-  changes merge; coding changes wait on their branch until it closes. A change the owner asks for by
-  name carries `freeze-exception`, merges, records its commit in `docs/freeze.json` and the round
-  ticket, and only that section re-runs. One round at a time, one week max.
+  changes merge; a coding change waits on its branch, small and rebased, with its pull request
+  unmerged, so the tested build hash does not change. At the cut, after the last key is reviewed,
+  queued requests merge in priority order. One round at a time, one week max.
+- **A freeze exception needs the owner in chat** (2026-12-23): the owner names the ticket. It
+  qualifies only when it blocks a current-round step or fixes a tested screen that is wrong. No new
+  feature, no nice-to-have, one exception per round. Its pull request carries `freeze-exception`,
+  records its commit in `docs/freeze.json` and the round ticket, and only the affected section
+  re-runs; later sections are checked for impact.
+- **The cut closes the round and opens the next** (2026-12-23): the cut pull request sets `VERSION`,
+  keeps both manifests in step and writes that version's section with its `Review:` line;
+  `./dev release` tags it; the freeze lifts; the next round opens on the new build hash.
+- **A `dev-iteration` ticket holds the next iteration's work** (2026-12-23): opened at the
+  end-of-iteration ceremony beside the manual test ticket under the `Iteration MVP` epic, labelled
+  `dev-iteration`, unpointed; `.rules/local/agents.md` gives its shape.
 - **`docs/freeze.json` names the open round and build**, or null; `scripts/freeze.py check` refuses a
   coding pull request.
 - **A manual test ticket per iteration** (SCRUM-922), labelled `manual-test` and linked `Relates` to

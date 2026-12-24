@@ -1,0 +1,28 @@
+# Planning, reports and the MVP epics
+
+- **A change rides its owning ticket.** A ticket is the unit of work: its branch, commit, pull
+  request and follow-ups stay on it until it is Done. Open a new ticket only for a new outcome;
+  after Done, follow-ups go in one new ticket grouped by theme, not one per commit.
+- **Delivery phase** (owner decision, 2026-12-23): a required select field at create, with values
+  `MVP`, `MVP +1` and `Not Applicable`. Set it on every new ticket; a ticket without a value goes
+  on the next report for the owner.
+- **The MVP epics.** `Iteration MVP` holds the round tickets. `UX MVP`, `Data MVP`, `Router MVP`,
+  `Validation MVP`, `Tooling MVP` and `Platform MVP` hold the work of each area. A candidate ticket
+  stays under its area epic; the `dev-iteration` ticket links to its candidates with `Relates`.
+- **The ticket shuffle** (2026-12-23): review the open tickets with parent SCRUM-832 and re-parent
+  each one to its area epic with Delivery phase `MVP`; leave the rest under SCRUM-832 and send that
+  list to the owner; re-parent the round manual test tickets to `Iteration MVP`; set the new epics
+  to `MVP`.
+- **The report goes to chat.** At the start of the owner's day, and when an outcome changes, the
+  cut slips, or a slip moves another ticket out of the iteration window, post:
+  - **List A:** tickets changed since the last report, except those that moved to Done.
+  - **List B:** tickets that need the owner's guidance.
+- **Changes the agent makes without asking.** The agent may change acceptance criteria and the
+  estimate, and notes the change on the ticket.
+- **An unclear ticket.** Post one comment with the agent's reading and options, then wait. The
+  ticket goes on List B.
+- **Story points measure the iteration.** Story points are a planning aid. We compare completed
+  totals with the prior iteration to chart development and manual testing per iteration: the sum
+  of Done points by iteration, and the manual test share of the Done development points.
+- **One refactor ticket per iteration at most.** It covers a code area the planned work does not
+  touch. More needs the owner's word; if no area fits, the `dev-iteration` ticket says so.

@@ -20,6 +20,12 @@
   numbers rows (`1. SCRUM-996 — ❌`); new rows join at the end. The copy is a snapshot; the document
   stays live. The tester records pass, fail or question per step and closes it; the agent never
   closes it and names an open previous round.
+- **A development ticket for the next iteration.** At the end-of-iteration ceremony the agent opens
+  it beside the manual test ticket: labelled `dev-iteration`, parented to `Iteration MVP`, `System`
+  set, left unpointed. Its description holds the goal, the screen priority list, the scope boundary
+  and pointers to this file and the freeze rule in `.rules/local/release.md`; candidate tickets are
+  linked with `Relates`, not listed in prose. At the next cut, the new manual test ticket takes its
+  content from it.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
   it at the top of the priority list; a new finding's clock starts when its fix enters the pool.
 - **Fix version marks iteration scope.** Set the current iteration when work starts or the ticket

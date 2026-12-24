@@ -18,8 +18,8 @@ time-based sail plan, and GPX plus a printable plan for the cockpit.
 *A solved route on the small clean course, its schedule and the check's warnings, `v0.2.0-0c77f61`.*
 
 The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the Salish Sea and the
-Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
-held in San Juan County over 7–8 November 2026.
+Strait of Juan de Fuca. The reference race is the 2026 Round the County, held in San Juan County
+over 7–8 November 2026.
 
 **Status: a working slice, not a release.** `VERSION` names the iteration: the last merge of an
 iteration sets it, keeps both manifests in step and writes that version's section of
@@ -110,9 +110,8 @@ weather models are also too coarse to see a pass, and no route has been compared
 
 Where the conditions come from, and what they cannot see, is on
 [`docs/weather-sources.md`](docs/weather-sources.md); [`docs/backup.md`](docs/backup.md) is the
-nightly copy and its restore. The SI/NOR prompt, the JSON contract and the place rules are on
-[`docs/si-nor-intake.md`](docs/si-nor-intake.md), and [`docs/paid-extraction.md`](docs/paid-extraction.md)
-is the capped PDF path beside it.
+nightly copy and its restore. [`docs/paid-extraction.md`](docs/paid-extraction.md) is the capped
+PDF extraction path.
 
 The three design documents disagree in places. [`docs/adr/0001-v1-decisions.md`](docs/adr/0001-v1-decisions.md)
 records the call for version 1, the four answers of 2026-12-05 and what would reopen each one, and

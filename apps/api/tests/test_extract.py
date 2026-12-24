@@ -15,7 +15,6 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -27,7 +26,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from app import db
 from app.config import DEFAULT_MAX_RUN_TOKENS, Settings
 from app.extract import (
-    PROMPT,
     ExtractionCache,
     ExtractionRefused,
     ExtractionService,
@@ -44,7 +42,6 @@ from app.intake import SiNorDocument
 from app.main import create_app
 from app.models import Base
 
-DOCS = Path(__file__).resolve().parents[3] / "docs"
 CLOCK = lambda: datetime(2026, 12, 5, 12, tzinfo=UTC)  # noqa: E731 (a fixture-free fixed clock)
 
 
@@ -142,25 +139,6 @@ def _seed(factory: sessionmaker[Session], tokens: int, created_at: datetime) -> 
                 created_at=created_at,
             )
         )
-
-
-def test_the_prompt_is_the_documented_one() -> None:
-    """The API sends the prompt the contract page prints, not a copy that has drifted from it.
-
-    The page continues past the prompt with the JSON template the model is asked to fill in, so the
-    API's copy is the documented opening plus one sentence pointing at that template; a change to
-    the shared words on either side fails here.
-    """
-    page = (DOCS / "si-nor-intake.md").read_text()
-    start = page.index("```text\n", page.index("## The prompt")) + len("```text\n")
-    documented = page[start : page.index("\n```", start)].split()
-    recorded = PROMPT.split()
-
-    # The page ends the shared words with "with every key present:" and then prints the template the
-    # model fills in; the API's copy says where to find it instead of repeating it.
-    shared = documented.index("present:") + 1
-    assert recorded[:shared] == documented[:shared]
-    assert "JSON template" in PROMPT
 
 
 def test_a_pdf_is_read_and_the_second_import_makes_no_call() -> None:
