@@ -52,6 +52,21 @@
         gap: 1rem;
       }
       h1 { font-size: 1.35rem; margin: 0; }
+      .agreed {
+        display: inline-block;
+        vertical-align: middle;
+        margin-left: 0.5rem;
+        padding: 0.1rem 0.5rem;
+        border: 1px solid var(--good);
+        border-radius: 999px;
+        color: var(--good);
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      .agreed.tiny { margin-left: 0.25rem; padding: 0.03rem 0.3rem; font-size: 0.46rem; }
+      .bubble.wide { width: auto; padding: 0 0.32rem; }
       h2 { font-size: 1rem; margin: 0 0 0.4rem; }
       .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 68ch; }
       .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 72ch; }
@@ -205,9 +220,8 @@
       }
       .panel-head h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
       .panel-head .sub { color: var(--muted); font-size: 0.6rem; margin-top: 0.1rem; }
-      .plannedwith { font-size: 0.58rem; color: var(--muted); margin-top: 0.14rem; }
-      .plannedwith b { color: var(--ink); font-weight: 600; }
-      .plannedwith .show { color: var(--accent); white-space: nowrap; margin-left: 0.25rem; }
+      .panel-head .sub b { color: var(--ink); font-weight: 600; }
+      .panel-head .sub .show { color: var(--accent); white-space: nowrap; margin-left: 0.25rem; }
       .close {
         margin-left: auto;
         width: 1.5rem;
@@ -469,15 +483,16 @@
     <main>
       <p class="banner">
         Static mockup for SCRUM-1312, revised 2026-12-24 from the owner review (SCRUM-1349). Nothing on
-        this page is built. Mark any numbered part with <code>accept</code> or
-        <code>change — what</code>, and a part with no mark is not built. Each part is listed again
-        under the pictures, with what the review settled. The colours are the app's own dark tokens
-        (<code>apps/web/src/index.css</code>).
+        this page is built. Every numbered part is marked
+        <span class="agreed">Agreed — 24 Dec 2026 (owner)</span>: the owner accepted the page in the
+        SCRUM-1349 review, so this page is the record of the accepted Plan Results design. Each part
+        is listed again under the pictures, with what the review settled. The colours are the app's
+        own dark tokens (<code>apps/web/src/index.css</code>).
       </p>
 
       <section class="card" aria-label="Screen 1, Plan Results on a desktop window">
         <div>
-          <h1>Plan Results on a desktop window<span class="bubble">1</span></h1>
+          <h1>Plan Results on a desktop window<span class="bubble">1</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             The schedule grows out of the 30 rem right drawer into a wider right-hand panel, 52 rem
             (or 66% of the window, whichever is smaller). A drag handle on the panel's left edge sets
@@ -557,12 +572,8 @@
             <span class="handle" title="Drag to change the panel width"><span></span></span>
             <div class="panel-head">
               <div>
-                <h3>Plan Results<span class="bubble">2</span></h3>
-                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
-                <div class="plannedwith">
-                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
-                  <span class="show">Show inputs ▸</span>
-                </div>
+                <h3>Plan Results<span class="bubble">2</span><span class="agreed tiny">Agreed</span></h3>
+                <div class="sub">2026 Round Whidbey, Leg 1 — <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR <span class="show">Show inputs ▸</span></div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
@@ -581,29 +592,29 @@
                 <table class="sched">
                   <thead>
                     <tr>
-                      <th>Leg <span class="i-icon" title="Opens the meanings of the leg states, the sail names and tack P/S">i</span><span class="bubble">3</span></th>
-                      <th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
-                      <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
+                      <th>Leg <span class="i-icon" title="Opens the meanings of the leg states, the sail names and tack P/S">i</span><span class="bubble">3</span><span class="agreed tiny">Agreed</span></th>
+                      <th>Sail</th><th>Tack</th><th>SOG</th><th>TWS</th><th>TWA</th>
+                      <th>SOW</th><th>CUR</th><th>nm</th><th>ETA</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td><span class="wp">WP01</span> → <span class="wp">WP02</span><span class="submark">Start → Point No Point</span></td>
-                      <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
-                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
+                      <td>J1</td><td>P</td><td>6.1</td><td>10.8</td><td>47</td>
+                      <td>5.9</td><td>0.4 E</td><td>2.40</td><td>07:24</td>
                     </tr>
                     <tr class="current">
                       <td><span class="wp">WP02</span> → <span class="wp">WP03</span><span class="submark">Point No Point → Skunk Bay</span></td>
-                      <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
-                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                      <td>SM</td><td>S</td><td>6.1</td><td>11.2</td><td>145</td>
+                      <td>6.0</td><td>0.3 E</td><td>3.10</td><td>07:55</td>
                     </tr>
                     <tr class="change">
                       <td colspan="10">Sail change to SM on leg WP02→WP03 — 1.8 nm, 24 min after WP02, at 07:48.</td>
                     </tr>
                     <tr>
                       <td><span class="wp">WP03</span> → <span class="wp">WP04</span><span class="submark">Skunk Bay → Mutiny Bay</span></td>
-                      <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
-                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
+                      <td>SM</td><td>S</td><td>6.9</td><td>12.1</td><td>132</td>
+                      <td>6.8</td><td>0.2 E</td><td>2.20</td><td>08:14</td>
                     </tr>
                     <tr>
                       <td><span class="wp">WP04</span> → <span class="wp">WP05</span><span class="submark">Gap</span></td>
@@ -611,8 +622,8 @@
                     </tr>
                     <tr class="est">
                       <td><span class="wp">WP05</span> → <span class="wp">WP06</span><span class="submark">Estimated</span></td>
-                      <td>J2</td><td>1.90</td><td>P</td><td>13.0</td><td>44</td>
-                      <td>0.1 E</td><td>6.1</td><td>6.2</td><td>08:52</td>
+                      <td>J2</td><td>P</td><td>6.2</td><td>13.0</td><td>44</td>
+                      <td>6.1</td><td>0.1 E</td><td>1.90</td><td>08:52</td>
                     </tr>
                   </tbody>
                 </table>
@@ -625,7 +636,7 @@
               <span class="btn">Export GPX</span>
               <span class="btn">Export CSV</span>
               <span class="btn main">Print plan… ▾</span>
-              <span class="bubble">6</span>
+              <span class="bubble">6</span><span class="agreed tiny">Agreed</span>
             </div>
           </aside>
 
@@ -639,8 +650,8 @@
           This screen shows row <b>Option 2</b> of part 5 (a row for a sail change inside a leg, in
           time order). Both row options are drawn side by side under part 5. The colour of the
           warning block and its place are the app's warning style; the block shows only when the plan
-          has a warning or an error. Column names: <b>Leg, Sail, nm, Tack, TWS, TWA, CUR, SOW, SOG,
-          Arrive</b>. <b>Wind °</b> is gone. The table scrolls sideways with Leg pinned; the footer bar
+          has a warning or an error. Column names: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR,
+          nm, ETA</b>. <b>Wind °</b> is gone. The table scrolls sideways with Leg pinned; the footer bar
           stays, and the plan time slider is the fixed control at the lower left of the chart
           (SCRUM-1024). No totals sentence under the table.
         </p>
@@ -648,7 +659,7 @@
 
       <section class="card" aria-label="Part 3, the info legend">
         <div>
-          <h1>The "i" legend beside Leg<span class="bubble">3</span></h1>
+          <h1>The "i" legend beside Leg<span class="bubble wide">3-i</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             The plan state key is gone from the top of the panel. An <b>i</b> icon sits beside the
             <b>Leg</b> heading. It opens the meanings of the leg states, the sail names and the tack
@@ -679,9 +690,9 @@
 
       <section class="card" aria-label="Part 5, the two row options">
         <div>
-          <h1>The table: labels, tack, and the two row options<span class="bubble">5</span></h1>
+          <h1>The table: labels, tack, and the two row options<span class="bubble">5</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
-            Columns: <b>Leg, Sail, nm, Tack, TWS, TWA, CUR, SOW, SOG, Arrive</b> (ten columns, the
+            Columns: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA</b> (ten columns, the
             same as today). <b>Wind °</b> is removed and <b>Tack</b> takes its place. The table
             scrolls sideways with the Leg column pinned. No tack or gybe row: the track marks are
             SCRUM-1124 and the router penalty is SCRUM-1207. The two row options below differ only in
@@ -696,25 +707,25 @@
               <table class="sched">
                 <thead>
                   <tr>
-                    <th>Leg</th><th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
-                    <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
+                    <th>Leg</th><th>Sail</th><th>Tack</th><th>SOG</th><th>TWS</th><th>TWA</th>
+                    <th>SOW</th><th>CUR</th><th>nm</th><th>ETA</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
-                    <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
-                    <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
+                    <td>J1</td><td>P</td><td>6.1</td><td>10.8</td><td>47</td>
+                    <td>5.9</td><td>0.4 E</td><td>2.40</td><td>07:24</td>
                   </tr>
                   <tr class="current">
                     <td><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
-                    <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
-                    <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                    <td>SM</td><td>S</td><td>6.1</td><td>11.2</td><td>145</td>
+                    <td>6.0</td><td>0.3 E</td><td>3.10</td><td>07:55</td>
                   </tr>
                   <tr>
                     <td><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
-                    <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
-                    <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
+                    <td>SM</td><td>S</td><td>6.9</td><td>12.1</td><td>132</td>
+                    <td>6.8</td><td>0.2 E</td><td>2.20</td><td>08:14</td>
                   </tr>
                 </tbody>
               </table>
@@ -731,28 +742,28 @@
               <table class="sched">
                 <thead>
                   <tr>
-                    <th>Leg</th><th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
-                    <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
+                    <th>Leg</th><th>Sail</th><th>Tack</th><th>SOG</th><th>TWS</th><th>TWA</th>
+                    <th>SOW</th><th>CUR</th><th>nm</th><th>ETA</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
-                    <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
-                    <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
+                    <td>J1</td><td>P</td><td>6.1</td><td>10.8</td><td>47</td>
+                    <td>5.9</td><td>0.4 E</td><td>2.40</td><td>07:24</td>
                   </tr>
                   <tr class="current">
                     <td><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
-                    <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
-                    <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                    <td>SM</td><td>S</td><td>6.1</td><td>11.2</td><td>145</td>
+                    <td>6.0</td><td>0.3 E</td><td>3.10</td><td>07:55</td>
                   </tr>
                   <tr class="change">
                     <td colspan="10">Sail change to SM on leg WP02→WP03 — 1.8 nm, 24 min after WP02, at 07:48.</td>
                   </tr>
                   <tr>
                     <td><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
-                    <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
-                    <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
+                    <td>SM</td><td>S</td><td>6.9</td><td>12.1</td><td>132</td>
+                    <td>6.8</td><td>0.2 E</td><td>2.20</td><td>08:14</td>
                   </tr>
                 </tbody>
               </table>
@@ -769,7 +780,7 @@
 
       <section class="card" aria-label="Part 6, the action bar and the print choice">
         <div>
-          <h1>The action bar and the print choice<span class="bubble">6</span></h1>
+          <h1>The action bar and the print choice<span class="bubble">6</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             All four outputs stay: <b>Export GPX</b>, <b>Export CSV</b>, the plan summary (PDF) and
             the browser print of this screen. The two exports stay buttons of their own. One main
@@ -821,7 +832,7 @@
 
       <section class="card" aria-label="Screen 2, Saved plans in the same panel">
         <div>
-          <h1>Saved plans in the same panel<span class="bubble">7</span></h1>
+          <h1>Saved plans in the same panel<span class="bubble">7</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             The panel scrolls as one surface: the schedule, then Saved plans below it. The exports
             and print bar stays pinned at the bottom, so it is in reach on a long plan. Saved plans
@@ -878,11 +889,7 @@
             <div class="panel-head">
               <div>
                 <h3>Plan Results</h3>
-                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
-                <div class="plannedwith">
-                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
-                  <span class="show">Show inputs ▸</span>
-                </div>
+                <div class="sub">2026 Round Whidbey, Leg 1 — <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR <span class="show">Show inputs ▸</span></div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
@@ -938,7 +945,7 @@
 
       <section class="card" aria-label="Screen 3, Plan Setup open and the states">
         <div>
-          <h1>Plan Setup, the empty panel and the no-plan state<span class="bubble">8</span></h1>
+          <h1>Plan Setup, the empty panel and the no-plan state<span class="bubble">8</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             Plan Setup and Plan Results do not show at the same time. Plan Setup is the modal; Plan
             Results is hidden while it is open, and <b>Plan the route</b> closes Plan Setup and opens
@@ -996,7 +1003,7 @@
                 <div class="empty">
                   No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the
                   exports and print appear here, and nothing is saved until then.
-                  <span class="bubble">10</span>
+                  <span class="bubble">10</span><span class="agreed tiny">Agreed</span>
                 </div>
                 <div class="saved">
                   <h4 style="font-size: 0.78rem">Saved plans</h4>
@@ -1039,7 +1046,7 @@
 
       <section class="card" aria-label="Screen 4, narrow and tablet width">
         <div>
-          <h1>Narrow and tablet width<span class="bubble">9</span></h1>
+          <h1>Narrow and tablet width<span class="bubble">9</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             Below 900 px the panel fills the width between the top bar and the footer. The schedule
             keeps its ten columns and scrolls sideways inside its card, with the Leg column pinned at
@@ -1062,10 +1069,7 @@
             <div class="panel-head">
               <div>
                 <h3>Plan Results</h3>
-                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic</div>
-                <div class="plannedwith">
-                  <b>Planned with</b> J/120 - Generic · HRRR <span class="show">Show inputs ▸</span>
-                </div>
+                <div class="sub">2026 Round Whidbey, Leg 1 — <b>Planned with</b> J/120 - Generic · HRRR <span class="show">Show inputs ▸</span></div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
@@ -1081,28 +1085,28 @@
                   <thead>
                     <tr>
                       <th style="position: sticky; left: 0; z-index: 1">Leg <span class="i-icon">i</span></th>
-                      <th>Sail</th><th>nm</th><th>Tack</th><th>TWS</th><th>TWA</th>
-                      <th>CUR</th><th>SOW</th><th>SOG</th><th>Arrive</th>
+                      <th>Sail</th><th>Tack</th><th>SOG</th><th>TWS</th><th>TWA</th>
+                      <th>SOW</th><th>CUR</th><th>nm</th><th>ETA</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td style="position: sticky; left: 0; background: var(--panel)"><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
-                      <td>J1</td><td>2.40</td><td>P</td><td>10.8</td><td>47</td>
-                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>07:24</td>
+                      <td>J1</td><td>P</td><td>6.1</td><td>10.8</td><td>47</td>
+                      <td>5.9</td><td>0.4 E</td><td>2.40</td><td>07:24</td>
                     </tr>
                     <tr class="current">
                       <td style="position: sticky; left: 0; background: #0b1f2f"><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
-                      <td>SM</td><td>3.10</td><td>S</td><td>11.2</td><td>145</td>
-                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>07:55</td>
+                      <td>SM</td><td>S</td><td>6.1</td><td>11.2</td><td>145</td>
+                      <td>6.0</td><td>0.3 E</td><td>3.10</td><td>07:55</td>
                     </tr>
                     <tr class="change">
                       <td colspan="10" style="position: sticky; left: 0">Sail change to SM on leg WP02→WP03 — 1.8 nm, at 07:48.</td>
                     </tr>
                     <tr>
                       <td style="position: sticky; left: 0; background: var(--panel)"><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
-                      <td>SM</td><td>2.20</td><td>S</td><td>12.1</td><td>132</td>
-                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>08:14</td>
+                      <td>SM</td><td>S</td><td>6.9</td><td>12.1</td><td>132</td>
+                      <td>6.8</td><td>0.2 E</td><td>2.20</td><td>08:14</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1140,7 +1144,7 @@
 
       <section class="card" aria-label="Part 12, Show inputs opened">
         <div>
-          <h1>Show inputs opened<span class="bubble">12</span></h1>
+          <h1>Show inputs opened<span class="bubble">12</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             <b>Show inputs ▸</b> in the header line opens a block under the header with every input
             the plan was made with. The header line turns into <b>Hide inputs ▴</b>. The block reads
@@ -1154,11 +1158,7 @@
             <div class="panel-head">
               <div>
                 <h3>Plan Results</h3>
-                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
-                <div class="plannedwith">
-                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
-                  <span class="show">Hide inputs ▴</span>
-                </div>
+                <div class="sub">2026 Round Whidbey, Leg 1 — <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR <span class="show">Hide inputs ▴</span></div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
@@ -1172,6 +1172,8 @@
                   <dt>Start</dt><dd>Sat 7 Nov 2026 07:00 PST · America/Los_Angeles</dd>
                   <dt>Weather model</dt><dd>HRRR</dd>
                   <dt>Sail-change margin</dt><dd>2%</dd>
+                  <dt>Crew sail-change time</dt><dd>90 s</dd>
+                  <dt>Tack/gybe time</dt><dd>15 s</dd>
                   <dt>Route</dt><dd>Route along the water: off — straight lines between the marks</dd>
                   <dt>Wind, current, waves</dt><dd>HRRR forecast, read at the start and at each leg; not measured</dd>
                 </dl>
@@ -1183,11 +1185,7 @@
             <div class="panel-head">
               <div>
                 <h3>Plan Results</h3>
-                <div class="sub">2026 Round Whidbey · Leg 1 · Margaret II · Round Whidbey course</div>
-                <div class="plannedwith">
-                  <b>Planned with</b> Margaret II · J/120 class table · Start 7 Nov 2026 06:30 · GFS
-                  <span class="show">Hide inputs ▴</span>
-                </div>
+                <div class="sub">2026 Round Whidbey, Leg 1 — <b>Planned with</b> Margaret II · J/120 class table · Start 7 Nov 2026 06:30 · GFS <span class="show">Hide inputs ▴</span></div>
               </div>
               <span class="close" title="Hides the results; the plan is kept">×</span>
             </div>
@@ -1201,6 +1199,8 @@
                   <dt>Start</dt><dd>Sat 7 Nov 2026 06:30 PST · America/Los_Angeles</dd>
                   <dt>Weather model</dt><dd>GFS</dd>
                   <dt>Sail-change margin</dt><dd>7.5%</dd>
+                  <dt>Crew sail-change time</dt><dd>60 s</dd>
+                  <dt>Tack/gybe time</dt><dd>15 s</dd>
                   <dt>Route</dt><dd>Route along the water: on — the line found on the water</dd>
                   <dt>Wind, current, waves</dt><dd>GFS forecast, read at the start and at each leg; not measured</dd>
                 </dl>
@@ -1213,13 +1213,17 @@
           with the same link. A plan saved before a field existed shows <b>Not recorded</b> for that
           field; it never fills the gap from the page's current choices. The screen's first view
           stays the same: the block is closed until <b>Show inputs</b> is pressed. This content
-          matches the field list of SCRUM-1262 and SCRUM-1303.
+          matches the field list of SCRUM-1262 and SCRUM-1303. <b>Sail-change margin</b> (2%) is the
+          algorithm's speed knob. <b>Crew sail-change time</b> (90 s) and <b>Tack/gybe time</b> (15 s)
+          are the crew performance values: SCRUM-1206 (0.2.7) pins them with the plan, and SCRUM-1207
+          uses the tack/gybe time in the router when it lands. A plan saved before those fields
+          existed reads <b>Not recorded</b>; the fields show once their tickets land.
         </p>
       </section>
 
       <section class="card" aria-label="Part 11, samples of the four outputs">
         <div>
-          <h1>Samples of the outputs<span class="bubble">11</span></h1>
+          <h1>Samples of the outputs<span class="bubble">11</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
           <p class="summary">
             These four cards show what each output holds. The GPX, CSV and PDF excerpts come from
             the app's own generators on the sample plan (J/120 - Generic, 2026 Round Whidbey, leg 1,
@@ -1314,18 +1318,18 @@ not for navigation: a suggested route over public chart and forecast services…
                 <text x="200" y="36" font-size="4.6" fill="#e8eef4" font-family="system-ui, sans-serif">WP05</text>
                 <text x="8" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Leg</text>
                 <text x="52" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Sail</text>
-                <text x="92" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">nm</text>
-                <text x="120" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Tack</text>
+                <text x="92" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Tack</text>
+                <text x="120" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">SOG</text>
                 <text x="150" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">TWS</text>
-                <text x="180" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">Arrive</text>
+                <text x="180" y="94" font-size="5.4" font-weight="700" fill="#0b1f2f" font-family="system-ui, sans-serif">ETA</text>
                 <g fill="#e8eef4">
                   <rect x="8" y="98" width="224" height="9" /><rect x="8" y="112" width="224" height="9" /><rect x="8" y="126" width="224" height="9" /><rect x="8" y="140" width="224" height="9" />
                 </g>
                 <g fill="#0b1f2f" font-size="4.8" font-family="system-ui, sans-serif">
-                  <text x="8" y="104">WP01 → WP02</text><text x="52" y="104">J1</text><text x="92" y="104">2.40</text><text x="120" y="104">P</text><text x="150" y="104">10.8</text><text x="180" y="104">07:24</text>
-                  <text x="8" y="118">WP02 → WP03</text><text x="52" y="118">SM</text><text x="92" y="118">3.10</text><text x="120" y="118">S</text><text x="150" y="118">11.2</text><text x="180" y="118">07:55</text>
-                  <text x="8" y="132">WP03 → WP04</text><text x="52" y="132">SM</text><text x="92" y="132">2.20</text><text x="120" y="132">S</text><text x="150" y="132">12.1</text><text x="180" y="132">08:14</text>
-                  <text x="8" y="146">WP04 → WP05</text><text x="52" y="146">J2</text><text x="92" y="146">2.00</text><text x="120" y="146">P</text><text x="150" y="146">12.8</text><text x="180" y="146">08:34</text>
+                  <text x="8" y="104">WP01 → WP02</text><text x="52" y="104">J1</text><text x="92" y="104">P</text><text x="120" y="104">6.1</text><text x="150" y="104">10.8</text><text x="180" y="104">07:24</text>
+                  <text x="8" y="118">WP02 → WP03</text><text x="52" y="118">SM</text><text x="92" y="118">S</text><text x="120" y="118">6.1</text><text x="150" y="118">11.2</text><text x="180" y="118">07:55</text>
+                  <text x="8" y="132">WP03 → WP04</text><text x="52" y="132">SM</text><text x="92" y="132">S</text><text x="120" y="132">6.9</text><text x="150" y="132">12.1</text><text x="180" y="132">08:14</text>
+                  <text x="8" y="146">WP04 → WP05</text><text x="52" y="146">J2</text><text x="92" y="146">P</text><text x="120" y="146">6.2</text><text x="150" y="146">12.8</text><text x="180" y="146">08:34</text>
                 </g>
                 <text x="8" y="163" font-size="4" fill="#5b6f7f" font-family="system-ui, sans-serif">Not for navigation. Chart: NOAA ENC. The schedule and marks tables follow.</text>
               </svg>
@@ -1340,14 +1344,14 @@ not for navigation: a suggested route over public chart and forecast services…
           <tbody>
             <tr><td>1</td><td><b>The surface and its width.</b> A right-hand panel, 52 rem or 66% of the window (whichever is smaller), between the top bar and the footer; no scrim, so the chart stays visible on the left and keeps its pan and zoom. Part 1 is the question the first review settled: this widened right panel, with a width drag handle on its left edge; the width is remembered in the browser beside units and bearings; the panel closes when the action buttons do not fit on two rows (about 320 px of content with two buttons; to check in the app).</td></tr>
             <tr><td>2</td><td><b>The header, the usage sentence and the warnings.</b> <b>Plan Results</b> as the title, one line naming the race, the leg, the boat and the course, and the close ×. <b>Planned with</b> is folded into the header line with <b>Show inputs ▸</b>; the full frozen list opens there (SCRUM-1303, SCRUM-1262). Under the header, the usage sentence: "This plan is based on user entered data that has not been validated and should not be used for navigation." The warning and error block shows only when the plan has a warning or an error, in the app's warning style. The old sentence "The course is imported, not verified…" is gone. This changes the plain-sentence rule of SCRUM-1096 on this screen; recorded for SCRUM-1312. Part 4 is gone: Planned with is now in this header.</td></tr>
-            <tr><td>3</td><td><b>The "i" legend.</b> The plan state key is removed from the top of the panel. An <b>i</b> icon beside the <b>Leg</b> heading opens the meanings of Planned, Gap and Estimated, the sail names J1–J4, SL, SM, SH, and the tack P/S note. The screen starts with the warnings, not with a key.</td></tr>
-            <tr><td>5</td><td><b>The schedule.</b> Ten columns: <b>Leg, Sail, nm, Tack, TWS, TWA, CUR, SOW, SOG, Arrive</b>. <b>Wind °</b> is removed and <b>Tack</b> is added. Tack shows P (wind from the left side of the course) or S (right side); it is a display calculation from the wind direction and the leg course, and the plan stores no tack or gybe point. The table scrolls sideways with the Leg column pinned. No tack or gybe rows; the marks on the track are SCRUM-1124 and the router penalty is SCRUM-1207. The reading line stays and follows the time slider; the totals sentence is gone. Two row options are drawn side by side: <b>Option 1</b> one row per leg (current), <b>Option 2</b> a row for a sail change inside its leg. The owner picks one.</td></tr>
+            <tr><td>3-i</td><td><b>The "i" legend.</b> The plan state key is removed from the top of the panel. An <b>i</b> icon beside the <b>Leg</b> heading opens the meanings of Planned, Gap and Estimated, the sail names J1–J4, SL, SM, SH, and the tack P/S note. The screen starts with the warnings, not with a key.</td></tr>
+            <tr><td>5</td><td><b>The schedule.</b> Ten columns: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA</b>. <b>Wind °</b> is removed and <b>Tack</b> is added. Tack shows P (wind from the left side of the course) or S (right side); it is a display calculation from the wind direction and the leg course, and the plan stores no tack or gybe point. The table scrolls sideways with the Leg column pinned. No tack or gybe rows; the marks on the track are SCRUM-1124 and the router penalty is SCRUM-1207. The reading line stays and follows the time slider; the totals sentence is gone. Two row options are drawn side by side: <b>Option 1</b> one row per leg (current), <b>Option 2</b> a row for a sail change inside its leg. The owner picks one.</td></tr>
             <tr><td>6</td><td><b>The action bar and the print choice.</b> The four outputs stay: <b>Export GPX</b>, <b>Export CSV</b>, the plan summary (PDF) and the browser print of this screen. Two export buttons, then one main button <b>Print plan…</b> that opens a choice of two cards, each with a small picture of the result (PDF page 1, or a screen-print preview) above its name. On a chart licence that cannot be printed, the second card reads <b>Print this screen (tables)</b>. The names are held until the sample cards under part 11 are read.</td></tr>
             <tr><td>7</td><td><b>Saved plans in the same surface.</b> A section below the schedule, not a second dialog or drawer: the new sentence "Saved plans keeps its original inputs (boat, polars, weather, etc) and results. Editing the course and planning again creates a new plan in addition to the original plan." wrapped at the panel or card width; the Plan name field with <b>Save this plan</b>; one row per saved plan with <b>Open</b>, <b>Rename</b> and <b>Delete</b>. The action bar stays pinned.</td></tr>
             <tr><td>8</td><td><b>Plan Setup and Plan Results take turns.</b> Opening Plan Setup hides Plan Results; <b>Plan the route</b> closes Plan Setup and opens Plan Results; closing Plan Setup any other way leaves Plan Results as it was. Plan Setup stays the only scrimmed modal.</td></tr>
             <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps to two rows; when the buttons do not fit on two rows the panel closes (about 320 px of content with two buttons; to check in the app). The close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
             <tr><td>10</td><td><b>The states.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. No plan for the current inputs: a sentence says the inputs changed (for example the boat is now Olson 25), so the plan on screen does not apply. No polar: the API's sentence under it (SCRUM-1092), as today.</td></tr>
-            <tr><td>12</td><td><b>Show inputs opened.</b> The header line's <b>Show inputs</b> opens a block under the header with the plan's inputs: boat and hull, polar table with source and confidence, course with kind, version and mark count, start date and time with the zone, weather model, sail-change margin, the route flag and the conditions source line. A fresh plan reads the plan snapshot; an opened saved plan reads its saved inputs. A missing old field reads <b>Not recorded</b>. The block closes with <b>Hide inputs</b>.</td></tr>
+            <tr><td>12</td><td><b>Show inputs opened.</b> The header line's <b>Show inputs</b> opens a block under the header with the plan's inputs: boat and hull, polar table with source and confidence, course with kind, version and mark count, start date and time with the zone, weather model, sail-change margin, crew sail-change time, tack/gybe time, the route flag and the conditions source line. A fresh plan reads the plan snapshot; an opened saved plan reads its saved inputs. A missing old field reads <b>Not recorded</b>. The block closes with <b>Hide inputs</b>.</td></tr>
             <tr><td>11</td><td><b>The samples of the outputs.</b> Four cards from the real generators on the sample plan: an Export GPX excerpt (waypoints and track), an Export CSV excerpt (header and rows, polar line), two PDF pages (page 1 cockpit sheet, page 2 full plan), and a picture of the browser print of the screen (chart picture and tables).</td></tr>
           </tbody>
         </table>
@@ -1356,8 +1360,9 @@ not for navigation: a suggested route over public chart and forecast services…
       <section class="card" aria-label="What the review settled">
         <h1>What the review settled</h1>
         <p class="summary">
-          The answers the owner gave in the SCRUM-1312 review. Mark any part
-          <code>accept</code> or <code>change — what</code>.
+          The answers the owner gave in the SCRUM-1312 review and in the final review of this
+          redraw (24 Dec 2026). Every part is marked Agreed — 24 Dec 2026 (owner). The one open
+          point is the row option in part 5.
         </p>
         <table class="questions">
           <thead>
@@ -1376,18 +1381,18 @@ not for navigation: a suggested route over public chart and forecast services…
             </tr>
             <tr>
               <td>The key</td>
-              <td>Key removed; an i icon beside Leg opens the meanings of the states, the sail names and tack P/S (part 3)</td>
+              <td>Key removed; an i icon beside Leg opens the meanings of the states, the sail names and tack P/S (part 3-i)</td>
               <td>None</td>
             </tr>
             <tr>
               <td>The schedule</td>
-              <td>Ten labels with Tack (P/S) in place of Wind °; sideways scroll with Leg pinned; two row options side by side — one row per leg, or a sail-change row inside its leg (part 5)</td>
+              <td>Ten labels in the owner's order: Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA (part 3); sideways scroll with Leg pinned; two row options side by side — one row per leg, or a sail-change row inside its leg (part 5)</td>
               <td>The owner picks the row option</td>
             </tr>
             <tr>
               <td>The outputs and their names</td>
               <td>Four outputs stay. Two export buttons and one Print plan… button with two choices, each with a small picture; sample cards under part 11 (parts 6 and 11)</td>
-              <td>The button names and the CSV keep or toss are held until the samples are read</td>
+              <td>None — the names are accepted (part 6)</td>
             </tr>
             <tr>
               <td>Saved plans</td>
@@ -1446,9 +1451,9 @@ not for navigation: a suggested route over public chart and forecast services…
           </div>
         </div>
         <p class="note">
-          Mark any part and name the change. A part with no mark is not built. A part marked
-          <code>accept</code> is kept as drawn. Implementation tickets are opened after the owner
-          accepts the numbered parts; the review ticket for this redraw is SCRUM-1349.
+          Every numbered part is accepted as drawn (24 Dec 2026). Implementation tickets follow
+          under the UX MVP epic, linked to SCRUM-1312 and SCRUM-1349; the review ticket for this
+          redraw is SCRUM-1349.
         </p>
       </section>
     </main>
