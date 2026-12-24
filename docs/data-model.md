@@ -97,9 +97,12 @@ The screens:
   it plans with. It creates the race, sets the leg's start, selects or imports a course, and does
   not save a plan: the plan it asks for is shown in Plan Results, and saved there. It reads the
   recorded chart data for the depth notice under the readiness bar.
-- **Plan Results** shows the plan and the inputs frozen with it (boat, course, start date and
-  time, weather model and conditions), saves it as a saved plan, lists, opens, renames and
-  deletes the leg's saved plans, and starts the exports and the print.
+- **Plan Results** shows the plan and the inputs it was made with (boat and hull, polar table with
+  confidence and source, course with kind, version and mark count, start date and time with the
+  time zone, weather model, sail-change margin, route flag and conditions source; SCRUM-1262),
+  saves it as a saved plan, lists, opens, renames and deletes the leg's saved plans, and starts
+  the exports and the print. A fresh plan reads the request it posted and the picks that made it;
+  an opened saved plan reads its frozen inputs only.
 - **Map** draws the chart base from the tile services (NOAA WMS, CHS tiles through the API proxy,
   Open Waters Seamap style, Esri and Google satellite; Google through the session route), with the
   Seamarks and Depth (CHS NONNA) overlays. It draws the live chart conditions readout and the

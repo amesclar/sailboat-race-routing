@@ -16,6 +16,7 @@ import {
   postJson,
 } from "./api";
 import type { ConditionInputs } from "./conditions";
+import { type PlanInputs, savedPlanInputs } from "./planInputs";
 import { planRequestFor, savePlanExport, saveSavedPlanExport } from "./planRequest";
 import { planSailChanges } from "./printing";
 import type { ExportFormat } from "./Schedule";
@@ -48,6 +49,7 @@ export function usePlan({
   setCursor,
   plannedWith,
   setPlannedWith,
+  freshInputs,
   openSavedId,
   setOpenSavedId,
   onRouteChoice,
@@ -76,6 +78,8 @@ export function usePlan({
   setCursor: (seconds: number | null) => void;
   plannedWith: PlanRequest | null;
   setPlannedWith: (request: PlanRequest | null) => void;
+  /** The inputs of a fresh plan, captured when the plan comes back (SCRUM-1262). */
+  freshInputs: (request: PlanRequest, plan: Plan) => PlanInputs;
   openSavedId: number | null;
   setOpenSavedId: (id: number | null) => void;
   /** The saved plan's own route choice, so its export body is the one it was saved with. */
@@ -91,6 +95,9 @@ export function usePlan({
   const [checked, setChecked] = useState<{ courseId: number; report: ValidationReport } | null>(
     null,
   );
+  // The inputs the plan on screen was made with (SCRUM-1262): captured with the plan, or copied
+  // from a saved plan's frozen inputs when it opens. Never read from the page while it shows.
+  const [planInputs, setPlanInputs] = useState<PlanInputs | null>(null);
   const [checkFailure, setCheckFailure] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [selectedFinding, setSelectedFinding] = useState<number | null>(null);
@@ -171,6 +178,7 @@ export function usePlan({
       setPlan(answer);
       setCursor(0);
       setPlannedWith(body);
+      setPlanInputs(freshInputs(body, answer));
       // A fresh evaluation is not the saved plan that was on screen a moment ago.
       setOpenSavedId(null);
       // The plan is the point of the modal: closing it reveals the schedule in the drawer.
@@ -200,6 +208,7 @@ export function usePlan({
   const openSavedPlan = (saved: SavedPlan) => {
     setPlan(saved.plan);
     setPlannedWith(saved.inputs.request);
+    setPlanInputs(savedPlanInputs(saved.inputs));
     setOpenSavedId(saved.id);
     onRouteChoice(saved.inputs.route);
     showPlanCourse(
@@ -318,6 +327,7 @@ export function usePlan({
     boat,
     ribbon,
     printChanges,
+    planInputs,
     planLeg,
     exportPlan,
     openSavedPlan,
