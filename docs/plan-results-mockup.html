@@ -426,6 +426,21 @@
       .thumb img { display: block; width: 100%; height: auto; }
       .thumb.dark { background: #0b1f2f; }
       .thumb.dark svg { display: block; width: 100%; height: auto; }
+      /* Part 12: Show inputs opened. */
+      .inputs {
+        border: 1px solid var(--hairline);
+        border-radius: 0.55rem;
+        background: var(--panel);
+        padding: 0.55rem 0.65rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+      .inputs h4 { margin: 0; font-size: 0.78rem; }
+      .inputs dl { margin: 0; display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.24rem 0.6rem; font-size: 0.66rem; }
+      .inputs dt { color: var(--muted); }
+      .inputs dd { margin: 0; }
+      .inputs .from { font-size: 0.6rem; color: var(--muted); }
       /* Part 11: sample cards from the real generators. */
       .samplegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0.9rem; }
       .samplecard { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; background: var(--panel); display: flex; flex-direction: column; gap: 0.45rem; }
@@ -1123,6 +1138,85 @@
         </div>
       </section>
 
+      <section class="card" aria-label="Part 12, Show inputs opened">
+        <div>
+          <h1>Show inputs opened<span class="bubble">12</span></h1>
+          <p class="summary">
+            <b>Show inputs ▸</b> in the header line opens a block under the header with every input
+            the plan was made with. The header line turns into <b>Hide inputs ▴</b>. The block reads
+            the plan snapshot for a fresh plan, and the saved inputs for an opened saved plan. No
+            value comes from the current page state. Two panels below: a fresh plan, and an opened
+            saved plan that was made with other inputs.
+          </p>
+        </div>
+        <div class="grid2">
+          <div class="crop tall">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results</h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
+                  <span class="show">Hide inputs ▴</span>
+                </div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+            <div class="panel-body">
+              <div class="inputs" aria-label="Inputs of the fresh plan">
+                <h4>This plan was made with</h4>
+                <dl>
+                  <dt>Boat</dt><dd>J/120 - Generic · hull J/120</dd>
+                  <dt>Polar table</dt><dd>J/120 generic · generic polar, not verified<br /><span class="from">Source: WindRegatta class page, imported 2026-12-05</span></dd>
+                  <dt>Course</dt><dd>2026 Round Whidbey · imported course, version 3 · 6 marks</dd>
+                  <dt>Start</dt><dd>Sat 7 Nov 2026 07:00 PST · America/Los_Angeles</dd>
+                  <dt>Weather model</dt><dd>HRRR</dd>
+                  <dt>Sail-change margin</dt><dd>2%</dd>
+                  <dt>Route</dt><dd>Route along the water: off — straight lines between the marks</dd>
+                  <dt>Wind, current, waves</dt><dd>HRRR forecast, read at the start and at each leg; not measured</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+
+          <div class="crop tall">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results</h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · Margaret II · Round Whidbey course</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> Margaret II · J/120 class table · Start 7 Nov 2026 06:30 · GFS
+                  <span class="show">Hide inputs ▴</span>
+                </div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+            <div class="panel-body">
+              <div class="inputs" aria-label="Inputs of an opened saved plan">
+                <h4>This saved plan was made with</h4>
+                <dl>
+                  <dt>Boat</dt><dd>Margaret II · hull J/120</dd>
+                  <dt>Polar table</dt><dd>J/120 generic · generic polar, not verified<br /><span class="from">Source: WindRegatta class page, imported 2026-12-05</span></dd>
+                  <dt>Course</dt><dd>Round Whidbey · confirmed course, version 2 · 6 marks</dd>
+                  <dt>Start</dt><dd>Sat 7 Nov 2026 06:30 PST · America/Los_Angeles</dd>
+                  <dt>Weather model</dt><dd>GFS</dd>
+                  <dt>Sail-change margin</dt><dd>7.5%</dd>
+                  <dt>Route</dt><dd>Route along the water: on — the line found on the water</dd>
+                  <dt>Wind, current, waves</dt><dd>GFS forecast, read at the start and at each leg; not measured</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          The block sits in the header area, above the usage sentence and the schedule, and closes
+          with the same link. A plan saved before a field existed shows <b>Not recorded</b> for that
+          field; it never fills the gap from the page's current choices. The screen's first view
+          stays the same: the block is closed until <b>Show inputs</b> is pressed. This content
+          matches the field list of SCRUM-1262 and SCRUM-1303.
+        </p>
+      </section>
+
       <section class="card" aria-label="Part 11, samples of the four outputs">
         <div>
           <h1>Samples of the outputs<span class="bubble">11</span></h1>
@@ -1253,6 +1347,7 @@ not for navigation: a suggested route over public chart and forecast services…
             <tr><td>8</td><td><b>Plan Setup and Plan Results take turns.</b> Opening Plan Setup hides Plan Results; <b>Plan the route</b> closes Plan Setup and opens Plan Results; closing Plan Setup any other way leaves Plan Results as it was. Plan Setup stays the only scrimmed modal.</td></tr>
             <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps to two rows; when the buttons do not fit on two rows the panel closes (about 320 px of content with two buttons; to check in the app). The close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
             <tr><td>10</td><td><b>The states.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. No plan for the current inputs: a sentence says the inputs changed (for example the boat is now Olson 25), so the plan on screen does not apply. No polar: the API's sentence under it (SCRUM-1092), as today.</td></tr>
+            <tr><td>12</td><td><b>Show inputs opened.</b> The header line's <b>Show inputs</b> opens a block under the header with the plan's inputs: boat and hull, polar table with source and confidence, course with kind, version and mark count, start date and time with the zone, weather model, sail-change margin, the route flag and the conditions source line. A fresh plan reads the plan snapshot; an opened saved plan reads its saved inputs. A missing old field reads <b>Not recorded</b>. The block closes with <b>Hide inputs</b>.</td></tr>
             <tr><td>11</td><td><b>The samples of the outputs.</b> Four cards from the real generators on the sample plan: an Export GPX excerpt (waypoints and track), an Export CSV excerpt (header and rows, polar line), two PDF pages (page 1 cockpit sheet, page 2 full plan), and a picture of the browser print of the screen (chart picture and tables).</td></tr>
           </tbody>
         </table>
