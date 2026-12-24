@@ -23,6 +23,7 @@ from app.evaluate import (
 from app.exports import waypoint_labels
 from app.geo import distance_nm
 from app.land_mask import LandGrid
+from app.manoeuvres import find_manoeuvres
 from app.polars import PolarTable
 from app.route_checks import _rounding_points, _rounding_warnings
 from app.route_engine import route
@@ -285,6 +286,18 @@ def route_course(
                 inventory=inventory,
             )
             polar_speeds.append(polar.speed(angle, there.wind_knots)[0] * sail_here.factor)
+        # Each point keeps the heading and TWA that steered it, so the tacks and gybes can be
+        # found from a saved plan without asking the router again (SCRUM-1124).
+        track_points = tuple(
+            TrackPoint(
+                latitude=point.latitude,
+                longitude=point.longitude,
+                arrived_at=point.arrived_at,
+                heading_deg=point.heading_deg,
+                twa_deg=point.twa_deg,
+            )
+            for point in result.points
+        )
         planned.append(
             PlannedLeg(
                 index=index,
@@ -311,14 +324,8 @@ def route_course(
                     "and the ground speed is the distance sailed over the time it took, "
                     "because a routed leg bends",
                 ),
-                points=tuple(
-                    TrackPoint(
-                        latitude=point.latitude,
-                        longitude=point.longitude,
-                        arrived_at=point.arrived_at,
-                    )
-                    for point in result.points
-                ),
+                points=track_points,
+                manoeuvres=tuple(find_manoeuvres(track_points)),
             )
         )
         cursor = result.arrived_at

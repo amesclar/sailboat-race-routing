@@ -30,6 +30,7 @@ from app.depth_mask import DepthGrid
 from app.exports import waypoint_labels
 from app.geo import distance_nm
 from app.land_mask import LandGrid
+from app.manoeuvres import Manoeuvre
 from app.polars import PolarTable
 
 # A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
@@ -208,6 +209,10 @@ class TrackPoint:
     latitude: float
     longitude: float
     arrived_at: datetime
+    # The heading steered and the true wind angle at this point (SCRUM-1124). Absent on a plan
+    # saved before the marks were drawn, which therefore carries no tack or gybe mark.
+    heading_deg: float | None = None
+    twa_deg: float | None = None
 
 
 @dataclass(frozen=True)
@@ -239,6 +244,9 @@ class PlannedLeg:
     arrived_at: datetime
     warnings: tuple[str, ...] = ()
     points: tuple[TrackPoint, ...] = ()
+    # The tacks and gybes the routed leg makes on its points (SCRUM-1124). Empty on a walked leg
+    # and on one that holds a straight line.
+    manoeuvres: tuple[Manoeuvre, ...] = ()
     # The sail changes the leg makes after it starts (SCRUM-1104): the wind turns under the boat
     # and the table earns a change mid-leg. `sail` is still what the leg starts with, so a chip
     # at a mark and a change after it read as two different facts.

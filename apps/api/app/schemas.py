@@ -56,6 +56,7 @@ from app.course_schemas import (
     UnplaceableIn,
 )
 from app.plan_schemas import (
+    ManoeuvreOut,
     PlanIn,
     PlanLegOut,
     PlanOut,
@@ -108,6 +109,7 @@ __all__ = [
     "ImportedMarkOut",
     "LegIn",
     "LegOut",
+    "ManoeuvreOut",
     "MarkIn",
     "MarkOut",
     "PlaceIn",

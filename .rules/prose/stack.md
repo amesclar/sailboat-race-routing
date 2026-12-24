@@ -429,6 +429,15 @@ starts and naming the sail and the minutes from the plan's start, in the print c
 (`sailMarkers.ts`); **Sail changes** is a tick box beside **Weather glyphs**, on by default and
 offered only while the plan names a change, and both go when the plan is cleared.
 
+**The chart marks the plan's tacks and gybes** (SCRUM-1124). Each point of a routed leg keeps the
+heading steered and the true wind angle it was sailed at, and `app/manoeuvres.py` finds every turn
+that crosses the wind's axis: through the bow is a tack, through dead downwind is a gybe, and a turn
+on one side of the wind is neither (the rule the router penalty uses, SCRUM-1207). Each leg carries
+its marks, and the chart draws a square `T` badge for a tack and a round `G` badge for a gybe at
+the point the turn arrives at (`manoeuvres.ts`). The drawer's **Tacks and gybes on the track** key
+shows the two counts beside the schedule; a walked leg is a straight chord with no points and no
+marks, and a plan saved before the reading existed carries none.
+
 **The chart reads the conditions without a plan** (SCRUM-738). `ChartReadout` floats over the chart
 with the wind, the current, the waves and the tide for the place and hour on screen — the start mark
 once a course is drawn, the chart's centre while none is — each with its source, mode and age, and

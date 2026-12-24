@@ -3944,3 +3944,30 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1124 — tacks and gybes on the track
+
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version` (the committed weekend, no network). The version check passes (`./dev version` agrees with the page footer and
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with
+`./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Load the course:
+`Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, tick **Route along the water**, and press **Plan the route**: the schedule opens in the drawer.
+
+1. **The counts sit beside the schedule.**
+   **Action:** Read the **Tacks and gybes on the track** key above the schedule.
+   **Expected:** it shows `Tacks <n> · Gybes <m>`, and the T and G badges on the chart add up to those two numbers (both zero when the routed line never crosses the wind's axis).
+2. **The marks sit at the turns.**
+   **Action:** Look at each badge on the routed line and hover it.
+   **Expected:** a tack is a square badge with `T` and the tooltip `Tack at <time>`; a gybe is a round badge with `G` and the tooltip `Gybe at <time>`; each badge sits on the routed line where the heading turns across the wind.
+3. **A walked line has no marks.**
+   **Action:** Open **Plan Setup** from the top bar again, untick **Route along the water**, and press **Plan the route**.
+   **Expected:** the key reads `Tacks 0 · Gybes 0`, both rows read as not present, and no T or G badge sits on the straight chords.
+4. **A saved plan keeps its marks.**
+   **Action:** Plan the routed course again, save the plan in the **Saved plans** card, then open it from the list.
+   **Expected:** the key shows the same two counts and the chart shows the same badges as the plan before it was saved.
+
+The marks and counts are found and read by `apps/api/tests/test_manoeuvres.py`, the plan point fields by
+`apps/api/tests/test_routing_api.py` and `apps/api/tests/test_saved_plans.py`, and the chart data and key
+by `apps/web/src/manoeuvres.test.ts` and `apps/web/src/ManoeuvreKey.test.tsx`. Where the badges land on the
+water is the eye check above.

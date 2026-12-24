@@ -66,10 +66,24 @@ class PlanIn(BaseModel):
 
 
 class SavedTrackPointOut(BaseModel):
-    """One point of a routed leg's solved line."""
+    """One point of a routed leg's solved line, with the reading that steered it (SCRUM-1124)."""
 
     model_config = ConfigDict(from_attributes=True)
 
+    latitude: float
+    longitude: float
+    arrived_at: datetime
+    # Heading steered and true wind angle at this point. Null on a plan saved before SCRUM-1124.
+    heading_deg: float | None = None
+    twa_deg: float | None = None
+
+
+class ManoeuvreOut(BaseModel):
+    """One tack or gybe on a routed leg, at the point the turn arrives at (SCRUM-1124)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    kind: Literal["tack", "gybe"]
     latitude: float
     longitude: float
     arrived_at: datetime
@@ -125,6 +139,9 @@ class PlanLegOut(BaseModel):
     # The line the router solved for this leg (SCRUM-921). Empty when the plan walked the marks, so
     # a reader can tell a routed leg from a chord without asking how the plan was made.
     points: list[SavedTrackPointOut] = []
+    # The tacks and gybes the routed line makes (SCRUM-1124). Empty on a walked leg, on a straight
+    # line, and on a plan saved before the track points carried a heading and TWA.
+    manoeuvres: list[ManoeuvreOut] = []
     # `planned`, `gap` or `provisional` (SCRUM-1105). A gap is a hole the crew must move a mark to
     # close; the legs after it are estimated.
     state: str = "planned"
