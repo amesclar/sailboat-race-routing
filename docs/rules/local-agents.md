@@ -12,14 +12,36 @@
   who wrote the text, not which tool ran.
 - **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
   make old notes match is the one change that makes the record less honest.
-- **A manual test ticket is the iteration's plan.** The agent opens it at the cut: labelled
-  `manual-test`, parented to the epic, `System` set to the repository, `Fix version` to the
-  iteration, unpointed, and linked `Relates` to the previous. At creation the description holds
-  only the iteration goal and the manual test ticket list, key and summary, oldest first. The agent
-  posts the start block at setup and adds each section before its test runs. The results table
-  numbers rows (`1. SCRUM-996 — ❌`); new rows join at the end. The copy is a snapshot; the document
-  stays live. The tester records pass, fail or question per step and closes it; the agent never
-  closes it and names an open previous round.
+- **A manual test round has a master test ticket and one key test ticket per key** (SCRUM-1348).
+  The agent opens them at the cut. Both are Tasks, parented to `Iteration MVP`, labelled
+  `manual-test`, `System` set to the repository, `Fix version` to the iteration and `Delivery
+  phase` `MVP`; the master is unpointed and the key tickets carry story points.
+- **The master test ticket is the round's home.** It is linked `Relates` to the previous master.
+  Its description holds the iteration goal, the setup block and a summary table of the key test
+  tickets; there is no separate ticket list. The agent runs `./dev add-startup SCRUM-<master>` once
+  at the cut: it writes the setup block into the master description, and a second run replaces only
+  that block. The agent updates the summary table as keys close. The tester closes the master
+  ticket when every key is done; the agent never closes it and names an open previous round.
+- **A key test ticket carries one key's steps in its description.** It is linked `Relates` to the
+  master and to every dev ticket the key covers, and its summary is `<version> MT <covered dev keys
+  as CSV>` (`0.2.7 MT SCRUM-1103, SCRUM-1104`, no `[agent]`). At the cut the description holds one
+  placeholder line: `Steps load when this key's test starts.` The agent estimates the key at the
+  cut from the net set of activities across the dev tickets it covers, with
+  `Estimate: n points. <why>.`; the owner may change it; no 13: 1 simple validation, 2 short flow on
+  one screen without special setup, 3 special setup or manual steps, 5 card or form validation, 8
+  full page validation (expand/collapse and expanded form). At key start the agent runs
+  `./dev steps SCRUM-<master> SCRUM-<key-section> SCRUM-<key-ticket>`: the description then starts
+  with `[agent]`, `For environment setup see SCRUM-<master>.` linked to the master, and the steps
+  from that heading of `docs/manual-checks.md`. The tester edits the description in place with
+  results and comments, may remove the `[agent]` line when starting, and closes the key ticket when
+  complete. A later run keeps line 1 and the pointer line and replaces the steps. The agent
+  assesses findings, updates the steps and keeps the tester's marks, opens follow-ups linked
+  `Relates` to the key ticket, reads the closed key ticket and updates the master summary table.
+- **A carried key keeps its ticket.** A carried, pushed or waived key is not Done: it stays open,
+  joins the next master's summary table, is linked `Relates` to the new master, and its `Fix
+  version` adds the version it is pushed into while earlier values stay. A key dropped from the
+  plan closes as Won't Do with a one-line reason, also not Done.
+- **A screenshot attaches to the key test ticket** whose test it shows.
 - **A development ticket for the next iteration.** At the end-of-iteration ceremony the agent opens
   it beside the manual test ticket: labelled `dev-iteration`, parented to `Iteration MVP`, `System`
   set, left unpointed. Its description holds the goal, the screen priority list, the scope boundary

@@ -1,35 +1,34 @@
-"""Post a manual check to the round ticket as the comment its tester fills in (SCRUM-1052, SCRUM-1273).
+"""Write a manual check into a key test ticket's description (SCRUM-1052, SCRUM-1273, SCRUM-1348).
 
 `./dev checks <section>` prints the steps. This script puts them where the tester types the results:
-one comment on the manual test ticket, with a marker after every criterion. The tester edits that
-comment in place, so the plan and what was seen stay together.
+the description of the key test ticket, with a marker after every criterion. The tester edits that
+description in place, so the plan and what was seen stay together.
 
-    python scripts/post_steps.py SCRUM-1050 12320 SCRUM-892
-    SCRUM-892 test steps added (comment 12321)
+    python scripts/post_steps.py SCRUM-1050 SCRUM-892 SCRUM-1103
+    SCRUM-1103 test steps added
 
-The first key is the round ticket that receives the comment. The number is the id of that round's
-start block comment: it must already be on the round. The last key is a section of
-`docs/manual-checks.md`, usually a ticket key; a heading that names several tickets is found by any
-part of its text, the same rule `./dev checks` uses. The comment opens with `Test plan — SCRUM-892`,
-then one line: `Shared setup and rules: Start block — SCRUM-1050.` linked to the start block comment,
-then the section's steps. A missing start block, or a number that is not its comment, stops the script
-and sends nothing.
+The first key is the master test ticket of the round: its description must already hold the setup
+block. The second argument names a section of `docs/manual-checks.md`, usually a ticket key; a
+heading that names several tickets is found by any part of its text, the same rule `./dev checks`
+uses. The last key is the key test ticket that receives the description, because it changes most.
+The description opens with `[agent]`, then one line: `For environment setup see SCRUM-1050.` linked
+to the master ticket, then the section's steps. A second run finds that pointer line and keeps every
+block before it (the first line as the tester left it), then writes the pointer and the steps again.
+A missing master setup block stops the script and sends nothing.
 
-The start block — `## Every test plan starts here` — goes on the round ticket once, and only when a
-person asks for it (SCRUM-1070):
+The setup block — `## Every test plan starts here` — goes into the master ticket's description once,
+and only when a person asks for it (SCRUM-1070):
 
     python scripts/post_steps.py --startup SCRUM-1050
-    SCRUM-1050 start block added (comment 12320)
+    SCRUM-1050 start block added
 
-One key and no section: the block is the same for every section, so a round carries it once rather
-than once per tested ticket. Its comment opens with `Start block — SCRUM-1050`, and the script prints
-its comment id for the next `./dev steps` call.
+One key and no section: the block is the same for every key, so the master carries it once rather
+than once per key test ticket. The block starts at the heading `Start block — SCRUM-1050` and a
+second run replaces only that section, up to the next heading or the end of the description.
 
-The comment opens with `Test plan — SCRUM-892`. A second run finds that line and updates the comment
-rather than adding a second copy, so a round carries one comment per section. Each output line ends
-with the comment id, `(comment <id>)`, when Jira returns it; a POST answer with no id keeps the old
-line. The note carries no `[agent]` marker: the tester's own account posts it, so it is that person's
-note.
+The first load writes `[agent]` on line 1. The tester may remove it when they start their results,
+and a later run keeps line 1 as it is. A later run replaces the steps, so the tester's marks in the
+steps are lost; the agent runs the script again only at key start or when the owner asks.
 
 Jira credentials come from the three variables `scripts/jira-attach.sh` documents: `JIRA_DOMAIN`,
 `JIRA_EMAIL` and `JIRA_API_TOKEN`. A missing one stops the script and names it.
@@ -52,12 +51,13 @@ import manual_checks  # noqa: E402 - the section reader sits beside this script
 
 PAGE = manual_checks.PAGE
 USAGE = (
-    "usage: python scripts/post_steps.py SCRUM-<round> <startup-comment-id> SCRUM-<tested>\n"
-    "       python scripts/post_steps.py --startup SCRUM-<round>"
+    "usage: python scripts/post_steps.py SCRUM-<master> SCRUM-<key-section> SCRUM-<key-ticket>\n"
+    "       python scripts/post_steps.py --startup SCRUM-<master>"
 )
 VARIABLES = ("JIRA_DOMAIN", "JIRA_EMAIL", "JIRA_API_TOKEN")
 KEY = re.compile(r"^SCRUM-\d+$")
-COMMENT_ID = re.compile(r"^\d+$")
+AGENT = "[agent]"
+POINTER = "For environment setup see "
 HEADING = re.compile(r"^(?P<hashes>#{1,6}) (?P<text>.*)$")
 ITEM = re.compile(r"^(?P<indent>[ \t]*)(?P<bullet>[-*] |\d+\. )(?P<text>.*)$")
 FENCE = re.compile(r"^[ \t]*(?P<fence>```|~~~)")
@@ -75,21 +75,21 @@ class Refused(Exception):
 
 
 def keys(argv: list[str]) -> tuple[str, str, str]:
-    """Return the round key, the start block comment id and the section to post, or refuse."""
+    """Return the master key, the section and the key test ticket, or refuse."""
     if len(argv) != 3:
         raise Refused(USAGE)
-    first, number, last = argv
-    round_key, tested = first.upper(), last.upper()
-    for key in (round_key, tested):
+    first, section, last = argv
+    master, ticket = first.upper(), last.upper()
+    for key in (master, ticket):
         if not KEY.match(key):
             raise Refused(f"'{key}' is not a ticket key. {USAGE}")
-    if not COMMENT_ID.match(number):
-        raise Refused(f"'{number}' is not a comment id. {USAGE}")
-    return round_key, number, tested
+    if not section.strip():
+        raise Refused(USAGE)
+    return master, section, ticket
 
 
 def setup_key(argv: list[str]) -> str:
-    """Return the round key the start block goes on, or refuse; the block needs no section."""
+    """Return the master key the setup block goes on, or refuse; the block needs no section."""
     if len(argv) != 1:
         raise Refused(USAGE)
     key = argv[0].upper()
@@ -98,31 +98,39 @@ def setup_key(argv: list[str]) -> str:
     return key
 
 
-def marker(tested: str) -> str:
-    """Return the line the comment opens with, so a second run finds it again."""
-    return f"Test plan — {tested}"
+def setup_marker(master: str) -> str:
+    """Return the heading the setup block starts with, so a second run finds and replaces it."""
+    return f"Start block — {master}"
 
 
-def setup_marker(round_key: str) -> str:
-    """Return the line the start block's comment opens with, so a second run finds it again."""
-    return f"Start block — {round_key}"
+def text_of(node: dict) -> str:
+    """Return every word in an ADF node, in order."""
+    parts = [node.get("text", "")]
+    for child in node.get("content", []) or []:
+        parts.append(text_of(child))
+    return "".join(parts)
 
 
-def pointer(round_key: str, startup_id: str, jira: str) -> dict:
-    """Return the line that links a section comment to its round's start block comment."""
-    href = f"{jira}/browse/{round_key}?focusedCommentId={startup_id}"
+def pointer(master: str, jira: str) -> dict:
+    """Return the line that links a key test ticket to its master ticket's setup block."""
+    href = f"{jira}/browse/{master}"
     return {
         "type": "paragraph",
         "content": [
-            {"type": "text", "text": "Shared setup and rules: "},
+            {"type": "text", "text": POINTER},
             {
                 "type": "text",
-                "text": setup_marker(round_key),
+                "text": master,
                 "marks": [{"type": "link", "attrs": {"href": href}}],
             },
             {"type": "text", "text": "."},
         ],
     }
+
+
+def agent_line() -> dict:
+    """Return the marker paragraph that opens the agent's first write to a description."""
+    return {"type": "paragraph", "content": [{"type": "text", "text": AGENT}]}
 
 
 def _marked(node: dict, kind: str, attrs: dict | None = None) -> None:
@@ -251,44 +259,84 @@ def blocks(markdown: str) -> list[dict]:
     return top
 
 
-def comment(tested: str, startup: tuple[str, str, str], page: Path = PAGE) -> dict:
-    """Return the comment body: the marker line, the start block pointer, then the section's steps."""
-    round_key, startup_id, jira = startup
-    found = manual_checks.sections(page.read_text(encoding="utf-8"))
-    try:
-        picked = manual_checks.select(found, [tested])
-    except LookupError as error:
-        raise Refused(str(error)) from error
-    content = [
-        {"type": "heading", "attrs": {"level": 2}, "content": inline(marker(tested))},
-        pointer(round_key, startup_id, jira),
-    ]
-    content.extend(blocks("\n\n".join(manual_checks.render(section) for section in picked)))
-    return {"type": "doc", "version": 1, "content": content}
+def _content(answer: dict) -> list[dict]:
+    """Return the ADF blocks of an issue's description, or an empty list when it has none."""
+    return ((answer.get("fields") or {}).get("description") or {}).get("content") or []
 
 
-def setup_comment(round_key: str, page: Path = PAGE) -> dict:
-    """Return the start block as one comment: markers off, since setup is not a criterion."""
+def _has_heading(content: list[dict], text: str) -> bool:
+    """Return whether one top-level heading carries this text."""
+    return any(node.get("type") == "heading" and text_of(node).strip() == text for node in content)
+
+
+def setup_nodes(master: str, page: Path = PAGE) -> list[dict]:
+    """Return the start block as description blocks: its heading, then the block with no markers."""
     found = manual_checks.sections(page.read_text(encoding="utf-8"))
     start = next((section for section in found if section.title.startswith(manual_checks.PREAMBLE)), None)
     if start is None:
         raise Refused(f"the page has no section that starts '{manual_checks.PREAMBLE}'")
-    content = [{"type": "heading", "attrs": {"level": 2}, "content": inline(setup_marker(round_key))}]
+    content = [
+        {"type": "heading", "attrs": {"level": 2}, "content": inline(setup_marker(master))},
+    ]
     content.extend(blocks(manual_checks.render_plain(start)))
+    return content
+
+
+def steps_nodes(master: str, section: str, jira: str, page: Path = PAGE) -> list[dict]:
+    """Return the pointer line and the section's steps, with a marker after every criterion."""
+    found = manual_checks.sections(page.read_text(encoding="utf-8"))
+    try:
+        picked = manual_checks.select(found, [section])
+    except LookupError as error:
+        raise Refused(str(error)) from error
+    content = [pointer(master, jira)]
+    content.extend(blocks("\n\n".join(manual_checks.render(picked_section) for picked_section in picked)))
+    return content
+
+
+def insert_setup(content: list[dict], master: str, page: Path = PAGE) -> tuple[list[dict], str]:
+    """Return the description with the setup block added or replaced, and whether it was added."""
+    marker = setup_marker(master)
+    new = setup_nodes(master, page)
+    start = next(
+        (
+            index
+            for index, node in enumerate(content)
+            if node.get("type") == "heading" and text_of(node).strip() == marker
+        ),
+        None,
+    )
+    if start is None:
+        return [*content, *new], "added"
+    end = next(
+        (index for index in range(start + 1, len(content)) if content[index].get("type") == "heading"),
+        len(content),
+    )
+    return [*content[:start], *new, *content[end:]], "updated"
+
+
+def insert_steps(
+    content: list[dict], master: str, section: str, jira: str, page: Path = PAGE
+) -> tuple[list[dict], str]:
+    """Return the key description with the pointer and steps added or replaced, and what happened."""
+    needed = steps_nodes(master, section, jira, page)
+    start = next(
+        (
+            index
+            for index, node in enumerate(content)
+            if node.get("type") == "paragraph" and text_of(node).startswith(POINTER)
+        ),
+        None,
+    )
+    if start is None:
+        return [agent_line(), *needed], "added"
+    # Everything before the pointer stays, so line 1 is the tester's line after they edit it.
+    return [*content[:start], *needed], "updated"
+
+
+def document(content: list[dict]) -> dict:
+    """Return a complete ADF description document for the given blocks."""
     return {"type": "doc", "version": 1, "content": content}
-
-
-def identify(answer: dict, line: str) -> str | None:
-    """Return the id of the comment that opens with `line`, or None when the round has none."""
-    for note in answer.get("comments", []):
-        body = note.get("body")
-        if not isinstance(body, dict):
-            continue
-        first = (body.get("content") or [{}])[0]
-        text = "".join(part.get("text", "") for part in first.get("content", []))
-        if text.strip() == line:
-            return str(note.get("id"))
-    return None
 
 
 def site(value: str) -> str:
@@ -326,48 +374,42 @@ def transport(method: str, url: str, payload: dict | None, env: dict) -> dict:
 
 
 def main(argv: list[str] | None = None, page: Path = PAGE, env: dict | None = None, send=transport) -> int:
-    """Post or update the comment, print what happened, and return the exit status."""
+    """Write the description, print what happened, and return the exit status."""
     argv = list(sys.argv[1:] if argv is None else argv)
     env = dict(os.environ if env is None else env)
     try:
         startup = argv[:1] == ["--startup"]
         if startup:
-            round_key = setup_key(argv[1:])
+            master = setup_key(argv[1:])
         else:
-            round_key, startup_id, tested = keys(argv)
+            master, section, ticket = keys(argv)
         missing = [name for name in VARIABLES if not env.get(name)]
         if missing:
             raise Refused(
                 "set " + ", ".join(missing) + " first; scripts/jira-attach.sh says where each value lives"
             )
         host = site(env["JIRA_DOMAIN"])
-        base = f"{host}/rest/api/3/issue/{round_key}"
         if startup:
-            line, body = setup_marker(round_key), setup_comment(round_key, page)
-            added, updated = f"{round_key} start block added", f"{round_key} start block updated"
+            base = f"{host}/rest/api/3/issue/{master}"
+            content, state = insert_setup(_content(send("GET", f"{base}?fields=description", None, env)), master, page)
+            send("PUT", base, {"fields": {"description": document(content)}}, env)
+            said = f"{master} start block {state}"
         else:
-            line, body = marker(tested), comment(tested, (round_key, startup_id, host), page)
-            added, updated = f"{tested} test steps added", f"{tested} test steps updated"
-        answer = send("GET", f"{base}/comment?maxResults=100", None, env)
-        if not startup:
-            block = identify(answer, setup_marker(round_key))
-            if block is None:
-                raise Refused(f"no start block on {round_key}; run ./dev add-startup {round_key} first")
-            if block != startup_id:
-                raise Refused(
-                    f"comment {startup_id} is not the start block on {round_key}; it is comment {block}"
-                )
-        found = identify(answer, line)
-        if found is None:
-            created = send("POST", f"{base}/comment", {"body": body}, env)
-            comment_id = created.get("id") if isinstance(created, dict) else None
-            said = added
-        else:
-            send("PUT", f"{base}/comment/{found}", {"body": body}, env)
-            comment_id = found
-            said = updated
-        if comment_id:
-            said = f"{said} (comment {comment_id})"
+            master_base = f"{host}/rest/api/3/issue/{master}"
+            if not _has_heading(
+                _content(send("GET", f"{master_base}?fields=description", None, env)), setup_marker(master)
+            ):
+                raise Refused(f"no start block on {master}; run ./dev add-startup {master} first")
+            base = f"{host}/rest/api/3/issue/{ticket}"
+            content, state = insert_steps(
+                _content(send("GET", f"{base}?fields=description", None, env)),
+                master,
+                section,
+                host,
+                page,
+            )
+            send("PUT", base, {"fields": {"description": document(content)}}, env)
+            said = f"{ticket} test steps {state}"
     except Refused as error:
         print(str(error), file=sys.stderr)
         return 2

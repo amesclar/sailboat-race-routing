@@ -1,7 +1,7 @@
 # Upload a file to a Jira ticket
 
 `scripts/jira-attach.sh` puts one file on one Jira ticket. A tester uses it to attach the screenshots
-of a manual test round to the round's ticket (SCRUM-1009).
+to the key test ticket whose test they show (SCRUM-1009, SCRUM-1348).
 
 ## Before you start
 

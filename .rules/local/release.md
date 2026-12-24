@@ -30,8 +30,9 @@
   `dev-iteration`, unpointed; `.rules/local/agents.md` gives its shape.
 - **`docs/freeze.json` names the open round and build**, or null; `scripts/freeze.py check` refuses a
   coding pull request.
-- **A manual test ticket per iteration** (SCRUM-922), labelled `manual-test` and linked `Relates` to
-  the previous one; `.rules/local/agents.md` gives its shape.
+- **A master manual test ticket per iteration and one key test ticket per key** (SCRUM-922,
+  SCRUM-1348), labelled `manual-test`, the master linked `Relates` to the previous one;
+  `.rules/local/agents.md` gives their shape.
 - **A cut names the round it opens.** The reply to a cut gives the version, the new manual test ticket
   by key, and each item that waits on the owner before or during the round: a decision, a held pull
   request, a step the build cannot test, and the round before it if still open.
