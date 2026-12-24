@@ -84,7 +84,10 @@ weather models are also too coarse to see a pass, and no route has been compared
   wind direction and the leg course (P when the wind comes from the left side, S from the right; a
   downwind leg names the wind side, and a leg with no wind reads a dash), SOG is the speed over the
   ground and SOW the speed through the water, and the table scrolls sideways with the Leg column
-  pinned. The Wind ° column and the totals sentence under the table are gone.
+  pinned. The Wind ° column and the totals sentence under the table are gone. A leg that changes
+  sail keeps its leg row and gets one row per change under it, in time order (SCRUM-1122):
+  `Sail change to <sail> on leg WP01→WP02 — <distance>, <time> after WP01, at <ETA clock>.` The
+  chart key says the change chip sits above the line, where the sail changes, not at a mark.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits

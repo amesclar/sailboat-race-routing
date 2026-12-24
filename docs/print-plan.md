@@ -22,7 +22,9 @@ the picture on paper. Nothing new is served, and the print is a file the crew sa
 The schedule's current direction prints in the **Bearings** format chosen in Settings — degrees,
 compass points, or the same chevron glyph the chart readout draws (SCRUM-1272). The sheet carries
 the screen's table since SCRUM-1355: Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance and ETA,
-with no Wind ° column and no totals sentence under it. The API's PDF download is unchanged.
+with no Wind ° column and no totals sentence under it. A leg that changes sail carries one row per
+change under its leg row on paper too (SCRUM-1122), because the sheet draws the same component.
+The API's PDF download is unchanged.
 
 The line is a layer in the canvas, so the sheet carries the line the screen draws — the route the plan
 solved when it has one (SCRUM-921), and the chords between the marks when it does not.

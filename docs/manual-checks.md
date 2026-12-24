@@ -4232,3 +4232,24 @@ in the page.
    **Expected:** no `nm · h min · arrive` totals sentence sits under the table; the reading line still follows the slider.
 
 Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
+
+## SCRUM-1122 — a leg that changes sail shows a row for each change
+
+**Goal:** Show that a leg that changes sail keeps its leg row and gets one row per change under it, in time order, and the chart key no longer says a change happens at a mark.
+
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by `./dev up --recorded`; no data load is needed. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
+
+**Initial app state:** open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and press **Plan the route**. Open the schedule.
+
+1. **A leg with one change.** Read the schedule on a leg where the wind turns. ✅ / ❌
+   **Expected:** the leg row still shows the sail the leg starts with; under it, a row reads `Sail change to <sail> on leg WPnn→WPnn — <x.x> nm, <m> min after WPnn, at HH:MM.`
+2. **Several changes keep time order.** Read a leg that changes sail more than once. ✅ / ❌
+   **Expected:** the change rows sit under that leg in the order the changes happen, with the distance along the leg, the minutes after the leg start and the clock time of each.
+3. **A quiet leg shows one row.** Read a leg that keeps one sail to the mark. ✅ / ❌
+   **Expected:** that leg has its leg row only and no change row.
+4. **The chart key names the point, not a mark.** Tick **Sail changes** at the chart's upper left and read the key line. ✅ / ❌
+   **Expected:** the key says the chip sits `above the line, where the sail changes`; it does not say a change happens at a mark.
+5. **The print carries the rows.** Print the plan and read the schedule table on the sheet. ✅ / ❌
+   **Expected:** the sheet has the same change rows under the same legs.
+
+Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/MapToggles.test.tsx`.
