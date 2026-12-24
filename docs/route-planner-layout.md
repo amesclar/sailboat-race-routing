@@ -1,7 +1,10 @@
 # The route planning modal: two reviews answered (SCRUM-856, SCRUM-882)
 
-**Status:** built in SCRUM-892, and note 9's removals are built in SCRUM-891. One part waits: the
-class table behind **Search by class** is SCRUM-889.
+**Status:** built in SCRUM-892, and note 9's removals are built in SCRUM-891. The current picture is
+the collapsible single column agreed on 22 December 2026 (SCRUM-1256): the mockup below shows it at
+desktop and narrow width. The class search of note 13 and **Find at ORC** are gone (SCRUM-1213); the
+one-field boat selector is SCRUM-1311, the Race section and its summary are SCRUM-1218, and the race
+and leg list is SCRUM-1257.
 
 **What was read:** the four screenshots attached to SCRUM-856 (08 December 2026) — the course list,
 the boat, the conditions and the polar — the annotated screenshot read on 09 December 2026 — the
@@ -87,10 +90,64 @@ record of SCRUM-856 and SCRUM-882; this section gives the current order.
 4. **Start** — start date, start time and the model line, as above.
 5. **The bar** — the three ticks, **Plan the route** and the depth notice, as above.
 
-**SCRUM-1219** follows with the selectable race and leg list: when more than one race or leg exists,
+**SCRUM-1257** carries the selectable race and leg list: when more than one race or leg exists,
 the Race section lists them as selectable rows with a summary, like **Available courses**, and
 choosing one loads that leg's courses, saved plans and conditions. Unsaved marks are protected by a
 question, and edit or delete of a race is out of scope.
+
+## What SCRUM-1256 designs (22 December 2026)
+
+The owner agreed on 2026-12-20 that the one column of cards becomes one column of collapsible
+sections (finding 4 of the Plan Setup screen review). The mockup is redrawn for the desktop modal
+and a narrow tablet modal, and this is the picture the Plan Setup build tickets follow.
+
+**The column.** Four sections, in order, folded to a summary row of the chosen value:
+
+| Section | Summary row | Shows or changes against docs/data-model.md |
+| --- | --- | --- |
+| Race | `<race name> · <date> · <leg name>` | The race and its leg (name, date, leg name); Save the race posts them. With no race the section is open with the form. SCRUM-1218 builds the section and summary; SCRUM-1257 adds the race and leg list. |
+| Available courses | `<course> · <marks> · <length>` | The leg's stored courses (select, delete) and Import a GPX course, read in the browser. |
+| Boat and polar | `<boat> · <hull> · <polar source>` | The boat, its hull and its polar table (name, source, confidence); the boat forms, Add a type, Show polar chart, the sail-change margin (`change_margin`), Download a sample and the polar import form. |
+| Start | `<date> <time> · <model>` | `starts_at` and the forecast `model`; the Tide and waves preview (a reading, not an input) and the Route along the water toggle (`route`). |
+
+**Folding.** Each folded section is one summary row of the chosen value with **Change** to open it,
+and the open section's header carries **Close** to fold it back (the pattern SCRUM-1218 sets for
+Race). More than one section may be open. On arrival the first piece the pinned bar names is open:
+Race when there is no race; then Available courses when there is no course; then Boat and polar
+when there is no boat or polar set; then Start when there is no start time. The rest are folded.
+Pressing a missing tick in the pinned bar opens its section. An open form keeps its section open
+while the crew works in it.
+
+**Conditions sit inside Start.** The forecast model and its detail line, the start date and time,
+the model line, the Tide and waves preview and the Route along the water toggle are all in Start,
+not in a fifth section. The Start summary row already names the model, and the tide and waves
+preview is the reading at the start hour. The depth notice stays in the scroll directly above the
+pinned bar (SCRUM-911), outside the folds.
+
+**Controls.** Gone from the mockup: Start from this course (SCRUM-975), the grey Plan the leg
+(SCRUM-937; the app has Plan the route, absent until the three inputs are set), and Search by class
+and Find at ORC (SCRUM-1213). Shown as the app has them today: the forecast model, Tide and waves,
+Route along the water, the depth notice with its Record water depth for this course button, Add a
+type with its sentence, the boat forms (Add boat, Edit boat, Delete boat), the Show polar chart
+toggle, the Download a sample link and the Import polar trigger. The boat row has one type-ahead
+field (SCRUM-1311), not a filter plus a pulldown; Import polar is the trigger label (SCRUM-1309)
+and the form's own button reads Save polar in the mockup so the two do not share a name.
+
+**Polar import labels and preview legend** (owner decision, 2026-12-21). The form fields read
+**True wind speed row** (was Wind speed row) and **True wind angle column** (was Angle column), and
+the intro sentence and legend use the same words. The legend sits beside **Preview**, in parentheses
+after the word, not at the far right of the pane header; its text is ink rather than muted and its
+two swatches are stronger. The app change is not in this design ticket: it belongs to the
+implementation ticket opened after the owner agrees this design, with the field labels, preview
+legend, hint above the fields, tests and the SCRUM-1223 update in `docs/manual-checks.md`.
+
+**Narrow and tablet.** The same column and summary rows in the narrow modal: the boat field and
+Import polar wrap, the import form's fields stack, the preview table scrolls sideways, the ticks
+wrap and the plan button keeps its width (SCRUM-1094). No horizontal overflow.
+
+**Not in this modal.** Plan Results becomes its own surface with its own mockup (SCRUM-1312); the
+Plan Setup design does not move the schedule, the exports, the saved plans or Print. The second
+README picture retake follows the build (SCRUM-1313).
 
 ## What SCRUM-892 built
 
