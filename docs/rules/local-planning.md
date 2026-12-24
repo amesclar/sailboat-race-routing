@@ -17,6 +17,13 @@
   each one to its area epic with Delivery phase `MVP`; leave the rest under SCRUM-832 and send that
   list to the owner; re-parent the round manual test tickets to `Iteration MVP`; set the new epics
   to `MVP`.
+- **The Delivery phase review at each cut** (2026-12-23): before packaging, the agent scans the open
+  `MVP +1` tickets. It closes finished or superseded ones as Done with the evidence in a comment and
+  sets `Not Applicable`; it names the Won't Do candidates for the owner's word; it posts the rest,
+  grouped by area epic with age and last update. The owner pulls a ticket back to MVP by changing
+  its Delivery phase. At the delivery-phase cut the same review covers the `Not Applicable` tickets.
+- **`Not Applicable`** covers work in another repository and parking-lot ideas for this one. A
+  parking-lot epic stays open until the delivery-phase review says otherwise.
 - **The report goes to chat.** At the start of the owner's day, and when an outcome changes, the
   cut slips, or a slip moves another ticket out of the iteration window, post:
   - **List A:** tickets changed since the last report, except those that moved to Done.

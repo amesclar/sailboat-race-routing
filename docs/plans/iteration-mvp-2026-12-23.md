@@ -107,6 +107,22 @@ out of this discussion are in `.rules/local/planning.md` and `.rules/local/relea
   review and follow-up.
 - Re-parent the 0.2.5 and 0.2.6 manual test tickets to `Iteration MVP`.
 
+### 11. Delivery phase review at each cut
+
+- Before packaging, the agent scans the open `MVP +1` tickets.
+  - It closes finished or superseded ones as Done, with the evidence in a comment, and sets
+    `Not Applicable`.
+  - It names the candidates for Won't Do for the owner's word.
+  - It posts the rest, grouped by area epic with age and last update. The owner pulls a ticket
+    back to MVP by changing its Delivery phase.
+- At the delivery-phase cut the same review covers the `Not Applicable` tickets: is each one still
+  wanted, or does it close?
+- `Not Applicable` covers work in another repository and parking-lot ideas for this one. A
+  parking-lot epic stays open until the delivery-phase review says otherwise.
+- SCRUM-832 closed as Done on 2026-12-23 after a read of its children: 310 Done, 6 Won't Do, none
+  open. SCRUM-664 closed as Done the same day: the symlink is no longer tracked. SCRUM-47 is in
+  another repository and stays open.
+
 ## Next steps
 
 ### Owner
@@ -132,3 +148,4 @@ out of this discussion are in `.rules/local/planning.md` and `.rules/local/relea
    test tickets, set Delivery phase, and make the list for manual review.
 8. Start 0.2.7 development from the 0.2.7 development ticket, on branches during the round.
 9. Support the 0.2.6 round: answer questions and update the steps.
+10. Record the Delivery phase review in the planning rule and this page. Done: SCRUM-1347.
