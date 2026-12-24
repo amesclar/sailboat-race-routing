@@ -108,7 +108,8 @@ export function useBoats({
   const [addingType, setAddingType] = useState(false);
   const [polars, setPolars] = useState<PolarSet[]>([]);
   const [polarId, setPolarId] = useState<number | null>(null);
-  // The text that narrows the boat list (SCRUM-892, note 7).
+  // The text that narrows the boat list while the crew types (SCRUM-892, note 7); the field is one
+  // type-ahead field that shows the chosen boat when no filter is typed (SCRUM-1311).
   const [boatFilter, setBoatFilter] = useState("");
   const [boatForm, setBoatForm] = useState<BoatForm>(() => boatFormIn(units));
 
