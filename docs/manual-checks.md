@@ -4208,3 +4208,27 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1355 — the Plan Results schedule columns, Tack and ETA
+
+**Goal:** Show that the Plan Results schedule has the agreed ten columns, Tack read from the wind and the course, and no totals sentence.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
+(`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
+test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
+in the page.
+
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, plan the course, and open **Plan Results** to show the schedule.
+
+1. **The columns read in the agreed order.** In **Plan Results**, read the schedule headers from left to right. ✅ / ❌
+   **Expected:** Leg, Sail, Tack, SOG kn, TWS kn, TWA °, SOW kn, CUR, nm, ETA; there is no Wind ° header.
+2. **Tack reads P or S.** Look at the Tack column on each planned leg. ✅ / ❌
+   **Expected:** every planned leg shows P or S: P where the wind comes from the left side of the course, S from the right.
+3. **SOG is the ground speed.** Compare the SOG and SOW cells with the plan clock's ground speed and the polar's boat speed. ✅ / ❌
+   **Expected:** SOG is the ground speed and SOW is the speed through the water; SOG sits left of TWS and SOW sits right of TWA.
+4. **The table scrolls with Leg pinned.** Narrow the window until the table scrolls sideways, then scroll the table to the right. ✅ / ❌
+   **Expected:** the Leg column stays in view while the other columns scroll under it.
+5. **No totals sentence.** Look under the table, then scrub the plan time slider. ✅ / ❌
+   **Expected:** no `nm · h min · arrive` totals sentence sits under the table; the reading line still follows the slider.
+
+Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
