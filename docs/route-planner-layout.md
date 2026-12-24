@@ -1,10 +1,11 @@
 # The route planning modal: two reviews answered (SCRUM-856, SCRUM-882)
 
 **Status:** built in SCRUM-892, and note 9's removals are built in SCRUM-891. The current picture is
-the collapsible single column agreed on 22 December 2026 (SCRUM-1256): the mockup below shows it at
-desktop and narrow width. The class search of note 13 and **Find at ORC** are gone (SCRUM-1213); the
-one-field boat selector is SCRUM-1311, the Race section and its summary are SCRUM-1218, and the race
-and leg list is SCRUM-1257.
+the collapsible single column agreed on 22 December 2026 (SCRUM-1256) and refined on 24 December
+2026 (SCRUM-1357): the [mockup](route-planner-mockup.svg) shows it at desktop and narrow width, in
+the app's dark tokens, with each part tagged agreed or needs agreement. The class search of note 13
+and **Find at ORC** are gone (SCRUM-1213); the one-field boat selector is SCRUM-1311, the Race
+section and its summary are SCRUM-1218, and the race and leg list is SCRUM-1257.
 
 **What was read:** the four screenshots attached to SCRUM-856 (08 December 2026) — the course list,
 the boat, the conditions and the polar — the annotated screenshot read on 09 December 2026 — the
@@ -106,13 +107,13 @@ and a narrow tablet modal, and this is the picture the Plan Setup build tickets 
 | Section | Summary row | Shows or changes against docs/data-model.md |
 | --- | --- | --- |
 | Race | `<race name> · <date> · <leg name>` | The race and its leg (name, date, leg name); Save the race posts them. With no race the section is open with the form. SCRUM-1218 builds the section and summary; SCRUM-1257 adds the race and leg list. |
-| Available courses | `<course> · <marks> · <length>` | The leg's stored courses (select, delete) and Import a GPX course, read in the browser. |
-| Boat and polar | `<boat> · <hull> · <polar source>` | The boat, its hull and its polar table (name, source, confidence); the boat forms, Add a type, Show polar chart, the sail-change margin (`change_margin`), Download a sample and the polar import form. |
+| Available courses | `<course> · <marks> · <length>`, or `<n> available courses` when folded with no row chosen | The leg's stored courses (select, delete) and **Upload GPX**. A race with no stored courses shows the label and **Upload GPX** only; with stored courses the button shows only while the section is open. The list is capped at about 4 rows (15 rem) and scrolls. |
+| Boat and polar | `<boat> · <boat type> · <polar source>`, or `No boat chosen` | The boat and its boat type, the polar tables (name, source, confidence), their boats and the links between them; four folds inside: **Boats**, **Boat types**, **Polars** and **Boat links**. The boat forms, Add type, Upload polar (which names the boat type that receives the table), Show polar chart, the sail-change margin (`change_margin`), Download a sample and the upload form. |
 | Start | `<date> <time> · <model>` | `starts_at` and the forecast `model`; the Tide and waves preview (a reading, not an input) and the Route along the water toggle (`route`). |
 
-**Folding.** Each folded section is one summary row of the chosen value with **Change** to open it,
-and the open section's header carries **Close** to fold it back (the pattern SCRUM-1218 sets for
-Race). More than one section may be open. On arrival the first piece the pinned bar names is open:
+**Folding.** Each folded section is one summary row of the chosen value; a click on the row expands
+it, the folded row carries **Change** to open it, and the open section's header carries **Close** to
+fold it back (the pattern SCRUM-1218 sets for Race). More than one section may be open. On arrival the first piece the pinned bar names is open:
 Race when there is no race; then Available courses when there is no course; then Boat and polar
 when there is no boat or polar set; then Start when there is no start time. The rest are folded.
 Pressing a missing tick in the pinned bar opens its section. An open form keeps its section open
@@ -129,9 +130,11 @@ pinned bar (SCRUM-911), outside the folds.
 and Find at ORC (SCRUM-1213). Shown as the app has them today: the forecast model, Tide and waves,
 Route along the water, the depth notice with its Record water depth for this course button, Add a
 type with its sentence, the boat forms (Add boat, Edit boat, Delete boat), the Show polar chart
-toggle, the Download a sample link and the Import polar trigger. The boat row has one type-ahead
-field (SCRUM-1311), not a filter plus a pulldown; Import polar is the trigger label (SCRUM-1309)
-and the form's own button reads Save polar in the mockup so the two do not share a name.
+toggle, the Download a sample link and the Upload polar trigger. The boat row has one type-ahead
+field (SCRUM-1311), not a filter plus a pulldown; Upload polar is the trigger label (owner decision,
+24 December 2026, SCRUM-1357: Upload matches Download and replaces the SCRUM-1309 label Import
+polar; Upload GPX replaces Import a GPX course) and the form's own button reads Save polar in the
+mockup so the two do not share a name.
 
 **Polar import labels and preview legend** (owner decision, 2026-12-21). The form fields read
 **True wind speed row** (was Wind speed row) and **True wind angle column** (was Angle column), and
@@ -141,13 +144,55 @@ two swatches are stronger. The app change is not in this design ticket: it belon
 implementation ticket opened after the owner agrees this design, with the field labels, preview
 legend, hint above the fields, tests and the SCRUM-1223 update in `docs/manual-checks.md`.
 
-**Narrow and tablet.** The same column and summary rows in the narrow modal: the boat field and
-Import polar wrap, the import form's fields stack, the preview table scrolls sideways, the ticks
-wrap and the plan button keeps its width (SCRUM-1094). No horizontal overflow.
+**Narrow and tablet.** The same column and summary rows in the narrow modal: the fold strip wraps
+to two rows, the boat field and Upload polar wrap, the upload form's fields stack, the preview
+table scrolls sideways, the ticks wrap and the plan button keeps its width (SCRUM-1094). No
+horizontal overflow.
 
 **Not in this modal.** Plan Results becomes its own surface with its own mockup (SCRUM-1312); the
 Plan Setup design does not move the schedule, the exports, the saved plans or Print. The second
 README picture retake follows the build (SCRUM-1313).
+
+## What SCRUM-1357 draws (24 December 2026)
+
+The SCRUM-1256 design was reviewed with the owner on 24 December 2026 and agreed. SCRUM-1256 is
+Done; the review of the picture continues on SCRUM-1357. The [mockup](route-planner-mockup.svg) is
+redrawn in the app's own dark tokens (`apps/web/src/index.css`) at the desktop 56 rem width and the
+narrow 520 px width, and every part carries a tag: **agreed** (settled in the SCRUM-1256 review) or
+**needs agreement** (drawn for the first time or held for this picture). No page code changes.
+
+**Agreed in the review:**
+
+- **Available courses.** No race gives no section. A race with no stored courses shows the label
+  and **Upload GPX** only, with no table; the button shows only while the section is open and
+  empty. With stored courses the folded row has two states: unselected reads `<n> available
+  courses` (the count of stored courses for the leg) and selected reads the chosen course line.
+  **Change** opens the full list: the existing capped, scrolling list (about 4 rows, 15 rem) with
+  a whole-row select and **Delete** per row. A click on the folded row expands it.
+- **Boat and polar** folds to one summary row (`<boat> · <boat type> · <polar source>`, or
+  `No boat chosen`). Inside are four folds — **Boats**, **Boat types**, **Polars**, **Boat links** —
+  with Boats open on arrival. **Add boat** sits above Edit boat and Delete boat. **Boat types**
+  carries **Add type** in the fold, opening the same Add a type form.
+- **Polars** carries **Upload polar** in the fold; **View chart** and **Delete** are row actions,
+  not fold actions. The upload form names the boat type that receives the table: a polar belongs
+  to the boat type, and a boat reads the polar of its type.
+- **Boat links** is the read-only view of the chain boat → boat type → polar.
+- **Upload labels** (owner decision): **Upload GPX** and **Upload polar**, consistent with
+  Download. The browser-read note is an implementation detail, not user copy. This supersedes the
+  SCRUM-1309 label Import polar.
+- **Deleting.** A boat type can be deleted only when no boat uses it; the message names the boat
+  or boats. A polar can be deleted only when no saved plan pins it and no boat type uses it as its
+  table; the message names the plan or type. A type may have no polar, so deleting the last unused
+  polar is allowed. A shipped class type or polar is refused. The API work is separate and does
+  not block the core Boat and polar work: SCRUM-1358 (boat type delete) and SCRUM-1356 (polar
+  delete), each in a later iteration, each with its UX ticket opened when the API is done.
+- **Start** keeps the conditions inside it; there is no fifth section.
+
+**Still open on this picture:**
+
+- one fold open at a time inside Boat and polar (Boats on arrival is agreed);
+- the **Upload polar** form, preview and chart, which the owner held until the picture was seen;
+- the narrow 520 px fold strip (two rows) and the stacked rows.
 
 ## What SCRUM-892 built
 

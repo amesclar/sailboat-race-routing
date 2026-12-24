@@ -1,244 +1,572 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1570 1764" width="1570" height="1764" role="img"
-  aria-labelledby="title desc">
-  <title id="title">Plan Setup: one column of collapsible sections, desktop and narrow (SCRUM-1256)</title>
-  <desc id="desc">Two views of the Plan Setup modal. On the left, the desktop modal: Race and Available courses folded to a summary row with Change; Boat and polar open with a one-field boat selector, an Import polar trigger, the boat forms, the zero or more polar strip, the Show polar chart toggle, the sail-change margin, the Download a sample link and the open import form whose preview legend reads True wind speed row and True wind angle column beside Preview; Start open with the forecast model, the date and time, the Tide and waves preview and the Route along the water box; the depth notice in the scroll above the pinned bar with three readiness ticks, the missing line and the absent Plan the route; and the footer with Cancel and Done. On the right, the narrow tablet modal with the same folded summary rows and an open Start whose controls wrap inside the cards.</desc>
-  <rect x="0" y="0" width="1570" height="1764" fill="#0d2330"/>
-  <text x="40" y="40" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#e8eef4" font-weight="bold">Desktop — Plan Setup modal (56 rem wide): folded summary rows, and more than one open section</text>
-  <text x="1010" y="40" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#e8eef4" font-weight="bold">Tablet / narrow — the same column in a 520 px modal</text>
-  <rect x="40" y="64" width="900" height="1580" fill="#f7f4ec" rx="14" stroke="#1d3b4a" stroke-width="2"/>
-  <text x="64" y="98" font-family="Helvetica, Arial, sans-serif" font-size="19" fill="#12262f" font-weight="bold">Plan Setup</text>
-  <text x="882" y="98" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">API health</text>
-  <text x="910" y="98" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#4b6470" text-anchor="middle">×</text>
-  <line x1="40" y1="114" x2="940" y2="114" stroke="#c9c2b2" stroke-width="1"/>
-  <rect x="64" y="128" width="852" height="62" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="80" y="152" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Race</text>
-  <text x="900" y="152" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Change</text>
-  <rect x="80" y="160" width="820" height="22" fill="#f3f7f6" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="90" y="175" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#12262f">Puget Sound race · 12/19/2026 · Day one</text>
-  <rect x="64" y="200" width="852" height="62" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="80" y="224" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Available courses</text>
-  <text x="900" y="224" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Change</text>
-  <rect x="80" y="232" width="820" height="22" fill="#f3f7f6" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="90" y="247" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#12262f">Verified course · 20 marks · 24.6 nm</text>
-  <rect x="64" y="272" width="852" height="768" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="862" y="296" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470" text-anchor="end">Add boat  ·  Edit boat  ·  Delete boat</text>
-  <text x="80" y="296" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Boat and polar</text>
-  <text x="900" y="296" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Close</text>
-  <text x="80" y="324" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Boat</text>
-  <rect x="80" y="330" width="470" height="30" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="2"/>
-  <text x="92" y="350" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#12262f">J/120 - Generic</text>
-  <text x="538" y="350" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#9fb3b3" text-anchor="end">▾</text>
-  <rect x="564" y="330" width="118" height="30" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="1"/>
-  <text x="623" y="349" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="middle">Import polar</text>
-  <text x="80" y="376" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">One type-ahead field: type to narrow the list, arrows move, Enter picks (SCRUM-1311).</text>
-  <rect x="80" y="390" width="96" height="28" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="1"/>
-  <text x="128" y="408" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="middle">Add a type</text>
-  <text x="188" y="408" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">A hull that is not in the Class list, with the table its boats start from.</text>
-  <rect x="80" y="432" width="152" height="18" fill="#fdf0dc" rx="9" stroke="#d08a1e" stroke-width="1"/>
-  <text x="156" y="445" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#8a5a00" text-anchor="middle">generic seed — not verified</text>
-  <text x="244" y="445" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">J/120 class polar · source: WindRegatta</text>
-  <rect x="770" y="428" width="130" height="28" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="1"/>
-  <text x="835" y="446" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="middle">Show polar chart</text>
-  <text x="80" y="470" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">The curve the routing will read. A generic seed or an estimate is a starting point, not a measurement.</text>
-  <text x="80" y="484" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">No other boat reads J/120's table.</text>
-  <text x="80" y="510" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Sail-change margin, %</text>
-  <rect x="80" y="516" width="56" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="108" y="532" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f" text-anchor="middle">2</text>
-  <text x="148" y="524" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">A sail changes only when the candidate beats the one in force by more than this,</text>
-  <text x="148" y="537" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">so two rules a hundredth of a knot apart do not flap on every leg.</text>
-  <text x="80" y="562" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">No table yet?</text>
-  <text x="148" y="562" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#0f6b5c">Download a sample</text>
-  <text x="234" y="562" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">— a four-row CSV the importer accepts as it stands.</text>
-  <rect x="80" y="574" width="820" height="452" fill="#ffffff" rx="8" stroke="#9fb3b3" stroke-width="1" stroke-dasharray="5 4"/>
-  <text x="94" y="598" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#12262f" font-weight="bold">Import a polar</text>
-  <text x="94" y="616" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Drop in a CSV or Excel grid of boat speeds by TWA (degrees) and wind speed (knots). Check</text>
-  <text x="94" y="628" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">the true wind speed row and true wind angle column below.</text>
-  <text x="94" y="650" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">File</text>
-  <rect x="94" y="656" width="792" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="104" y="672" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">polar-sample.csv</text>
-  <text x="94" y="702" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#12262f" font-weight="bold">Preview</text>
-  <text x="150" y="702" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">(</text>
-  <rect x="158" y="693" width="11" height="11" fill="#7fb8ab" rx="2" stroke="#0f6b5c" stroke-width="1.2"/>
-  <text x="175" y="702" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">True wind speed row</text>
-  <rect x="304" y="693" width="11" height="11" fill="#8fc79a" rx="2" stroke="#2f7d3a" stroke-width="1.2"/>
-  <text x="321" y="702" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">True wind angle column</text>
-  <text x="452" y="702" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">)</text>
-  <rect x="94" y="712" width="792" height="86" fill="#f3f7f6" rx="6" stroke="#9fb3b3" stroke-width="1"/>
-  <rect x="104" y="722" width="76" height="15" fill="#d7e8e2" rx="3" stroke="#0f6b5c" stroke-width="0.8"/>
-  <text x="109" y="733" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">TWS / TWA</text>
-  <rect x="184" y="722" width="76" height="15" fill="#d7e8e2" rx="3" stroke="#0f6b5c" stroke-width="0.8"/>
-  <text x="189" y="733" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">0°</text>
-  <rect x="264" y="722" width="76" height="15" fill="#d7e8e2" rx="3" stroke="#0f6b5c" stroke-width="0.8"/>
-  <text x="269" y="733" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">45°</text>
-  <rect x="344" y="722" width="76" height="15" fill="#d7e8e2" rx="3" stroke="#0f6b5c" stroke-width="0.8"/>
-  <text x="349" y="733" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">90°</text>
-  <rect x="424" y="722" width="76" height="15" fill="#d7e8e2" rx="3" stroke="#0f6b5c" stroke-width="0.8"/>
-  <text x="429" y="733" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">135°</text>
-  <rect x="504" y="722" width="76" height="15" fill="#d7e8e2" rx="3" stroke="#0f6b5c" stroke-width="0.8"/>
-  <text x="509" y="733" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">180°</text>
-  <rect x="104" y="739" width="76" height="15" fill="#dff0e0" rx="3" stroke="#2f7d3a" stroke-width="0.8"/>
-  <text x="109" y="750" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">4 kn</text>
-  <text x="189" y="750" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">0.0</text>
-  <text x="269" y="750" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">1.9</text>
-  <text x="349" y="750" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">2.4</text>
-  <text x="429" y="750" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">2.0</text>
-  <text x="509" y="750" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">1.4</text>
-  <rect x="104" y="756" width="76" height="15" fill="#dff0e0" rx="3" stroke="#2f7d3a" stroke-width="0.8"/>
-  <text x="109" y="767" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">8 kn</text>
-  <text x="189" y="767" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">0.0</text>
-  <text x="269" y="767" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">3.6</text>
-  <text x="349" y="767" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">4.7</text>
-  <text x="429" y="767" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">4.0</text>
-  <text x="509" y="767" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">2.8</text>
-  <rect x="104" y="773" width="76" height="15" fill="#dff0e0" rx="3" stroke="#2f7d3a" stroke-width="0.8"/>
-  <text x="109" y="784" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">12 kn</text>
-  <text x="189" y="784" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">0.0</text>
-  <text x="269" y="784" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">5.2</text>
-  <text x="349" y="784" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">6.8</text>
-  <text x="429" y="784" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">5.9</text>
-  <text x="509" y="784" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#12262f">4.1</text>
-  <text x="94" y="812" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Name</text>
-  <rect x="94" y="818" width="384" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="104" y="834" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">ORC certificate 2025</text>
-  <text x="490" y="812" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Source</text>
-  <rect x="490" y="818" width="384" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="500" y="834" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Where does it come from?</text>
-  <text x="500" y="854" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#4b6470">Blank shows “source not given”</text>
-  <text x="94" y="870" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Confidence</text>
-  <rect x="94" y="876" width="384" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="104" y="892" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">generic</text>
-  <text x="464" y="892" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#9fb3b3" text-anchor="end">▾</text>
-  <text x="104" y="912" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#4b6470">Applies to this whole table</text>
-  <text x="490" y="870" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">True wind speed row</text>
-  <rect x="490" y="876" width="384" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="500" y="892" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">0</text>
-  <text x="500" y="912" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#4b6470">Starts at 0</text>
-  <text x="94" y="928" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">True wind angle column</text>
-  <rect x="94" y="934" width="384" height="24" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="104" y="950" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">0</text>
-  <text x="104" y="970" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#4b6470">Starts at 0</text>
-  <rect x="94" y="982" width="96" height="28" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="1"/>
-  <text x="142" y="1000" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="middle">Save polar</text>
-  <rect x="64" y="1050" width="852" height="376" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="80" y="1074" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Start</text>
-  <text x="900" y="1074" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Close</text>
-  <text x="80" y="1096" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">The hour the leg begins, and the forecast it is read from. The plan reads the same series at the start and along it.</text>
-  <text x="80" y="1118" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Forecast model</text>
-  <rect x="80" y="1124" width="340" height="26" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="90" y="1141" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Automatic — HRRR, then GFS</text>
-  <text x="406" y="1141" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#9fb3b3" text-anchor="end">▾</text>
-  <text x="80" y="1170" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Fetched wind comes from the first model that answers, HRRR then GFS. Choose one to ask it alone,</text>
-  <text x="80" y="1183" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">and the plan records which model it was.</text>
-  <text x="80" y="1208" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Start date</text>
-  <rect x="80" y="1214" width="130" height="26" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="90" y="1231" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">12/08/2026</text>
-  <text x="234" y="1208" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Start time</text>
-  <rect x="234" y="1214" width="100" height="26" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="244" y="1231" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">10:00</text>
-  <text x="80" y="1260" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Wind, current and waves are read at the start and at each point along the route — automatic model,</text>
-  <text x="80" y="1273" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">HRRR then GFS.</text>
-  <rect x="80" y="1288" width="820" height="66" fill="#f3f7f6" rx="6" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="92" y="1308" font-family="Helvetica, Arial, sans-serif" font-size="11.5" fill="#12262f" font-weight="bold">Tide and waves</text>
-  <text x="92" y="1325" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Fetched with the wind and current. The plan samples those two at each leg's start; the tide and waves are reference only.</text>
-  <text x="92" y="1342" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#12262f">At 10:00 — Tide 1.2 m · Waves 0.6 m, 4 s, 240°</text>
-  <rect x="80" y="1370" width="13" height="13" fill="#ffffff" rx="2" stroke="#9fb3b3" stroke-width="1.6"/>
-  <text x="102" y="1381" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Route along the water</text>
-  <text x="102" y="1397" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Off — the plan follows straight lines between the marks. On — the plan follows the water, so</text>
-  <text x="102" y="1410" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">the GPX and the CSV show the line found.</text>
-  <rect x="64" y="1436" width="852" height="78" fill="#fdf0dc" rx="10" stroke="#d08a1e" stroke-width="1"/>
-  <text x="80" y="1458" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#8a5a00" font-weight="bold">Water depth is not checked for this course.</text>
-  <text x="80" y="1474" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">The recorded depth covers San Francisco Bay and San Juan Islands only.</text>
-  <rect x="80" y="1482" width="210" height="24" fill="#ffffff" rx="5" stroke="#d08a1e" stroke-width="1"/>
-  <text x="185" y="1498" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#8a5a00" text-anchor="middle">Record water depth for this course</text>
-  <line x1="40" y1="1528" x2="940" y2="1528" stroke="#c9c2b2" stroke-width="1"/>
-  <rect x="64" y="1538" width="12" height="12" fill="#0f6b5c" rx="3"/>
-  <path d="M67 1544 l2 2 l4 -5" stroke="#ffffff" stroke-width="1.8" fill="none"/>
-  <text x="84" y="1548" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Course chosen · 20 marks</text>
-  <rect x="254" y="1538" width="12" height="12" fill="#0f6b5c" rx="3"/>
-  <path d="M257 1544 l2 2 l4 -5" stroke="#ffffff" stroke-width="1.8" fill="none"/>
-  <text x="274" y="1548" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Boat and polar</text>
-  <rect x="384" y="1538" width="12" height="12" fill="#ffffff" rx="3" stroke="#9fb3b3" stroke-width="1.6"/>
-  <text x="404" y="1548" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Start time</text>
-  <text x="64" y="1574" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Set the start date and the start time in Start before the leg can be planned.</text>
-  <line x1="40" y1="1588" x2="940" y2="1588" stroke="#c9c2b2" stroke-width="1"/>
-  <rect x="766" y="1600" width="70" height="28" fill="#ffffff" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="801" y="1618" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470" text-anchor="middle">Cancel</text>
-  <rect x="846" y="1600" width="70" height="28" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="1"/>
-  <text x="881" y="1618" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="middle">Done</text>
-  <rect x="1010" y="64" width="520" height="961" fill="#f7f4ec" rx="14" stroke="#1d3b4a" stroke-width="2"/>
-  <text x="1030" y="98" font-family="Helvetica, Arial, sans-serif" font-size="19" fill="#12262f" font-weight="bold">Plan Setup</text>
-  <text x="1476" y="98" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="end">API health</text>
-  <text x="1504" y="98" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#4b6470" text-anchor="middle">×</text>
-  <line x1="1010" y1="114" x2="1530" y2="114" stroke="#c9c2b2" stroke-width="1"/>
-  <rect x="1030" y="128" width="480" height="62" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="1046" y="152" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Race</text>
-  <text x="1494" y="152" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Change</text>
-  <rect x="1046" y="160" width="448" height="22" fill="#f3f7f6" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1056" y="175" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#12262f">Puget Sound race · 12/19/2026 · Day one</text>
-  <rect x="1030" y="200" width="480" height="62" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="1046" y="224" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Available courses</text>
-  <text x="1494" y="224" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Change</text>
-  <rect x="1046" y="232" width="448" height="22" fill="#f3f7f6" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1056" y="247" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#12262f">Verified course · 20 marks · 24.6 nm</text>
-  <rect x="1030" y="272" width="480" height="62" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="1046" y="296" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Boat and polar</text>
-  <text x="1494" y="296" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Change</text>
-  <rect x="1046" y="304" width="448" height="22" fill="#f3f7f6" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1056" y="319" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#12262f">J/120 - Generic · J/120 · generic seed</text>
-  <rect x="1030" y="344" width="480" height="417" fill="#ffffff" rx="10" stroke="#c9c2b2" stroke-width="1"/>
-  <text x="1046" y="368" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#12262f" font-weight="bold">Start</text>
-  <text x="1494" y="368" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#0f6b5c" text-anchor="end">Close</text>
-  <text x="1046" y="390" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">The hour the leg begins, and the forecast it is read from.</text>
-  <text x="1046" y="402" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">The plan reads the same series at the start and along it.</text>
-  <text x="1046" y="424" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Forecast model</text>
-  <rect x="1046" y="430" width="448" height="26" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1056" y="447" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Automatic — HRRR, then GFS</text>
-  <text x="1484" y="447" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#9fb3b3" text-anchor="end">▾</text>
-  <text x="1046" y="476" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Fetched wind comes from the first model that answers, HRRR then GFS.</text>
-  <text x="1046" y="489" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Choose one to ask it alone, and the plan records which model it was.</text>
-  <text x="1046" y="514" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Start date</text>
-  <rect x="1046" y="520" width="130" height="26" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1056" y="537" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">12/08/2026</text>
-  <text x="1200" y="514" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Start time</text>
-  <rect x="1200" y="520" width="100" height="26" fill="#ffffff" rx="4" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1210" y="537" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">10:00</text>
-  <text x="1046" y="566" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Wind, current and waves are read at the start and at each point</text>
-  <text x="1046" y="579" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">along the route — automatic model, HRRR then GFS.</text>
-  <rect x="1046" y="594" width="448" height="82" fill="#f3f7f6" rx="6" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1058" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" fill="#12262f" font-weight="bold">Tide and waves</text>
-  <text x="1058" y="631" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Fetched with the wind and current. The plan samples those two at</text>
-  <text x="1058" y="643" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">each leg's start; the tide and waves are reference only.</text>
-  <text x="1058" y="661" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#12262f">At 10:00 — Tide 1.2 m · Waves 0.6 m, 4 s, 240°</text>
-  <rect x="1046" y="692" width="13" height="13" fill="#ffffff" rx="2" stroke="#9fb3b3" stroke-width="1.6"/>
-  <text x="1068" y="703" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Route along the water</text>
-  <text x="1068" y="719" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Off — the plan follows straight lines between the marks. On —</text>
-  <text x="1068" y="732" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">the plan follows the water, so the GPX and the CSV show the line</text>
-  <text x="1068" y="745" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">found.</text>
-  <rect x="1030" y="771" width="480" height="96" fill="#fdf0dc" rx="10" stroke="#d08a1e" stroke-width="1"/>
-  <text x="1046" y="793" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#8a5a00" font-weight="bold">Water depth is not checked for this course.</text>
-  <text x="1046" y="809" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">The recorded depth covers San Francisco Bay and San Juan</text>
-  <text x="1046" y="821" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Islands only.</text>
-  <rect x="1046" y="829" width="210" height="24" fill="#ffffff" rx="5" stroke="#d08a1e" stroke-width="1"/>
-  <text x="1151" y="845" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#8a5a00" text-anchor="middle">Record water depth for this course</text>
-  <line x1="1010" y1="877" x2="1530" y2="877" stroke="#c9c2b2" stroke-width="1"/>
-  <rect x="1030" y="889" width="12" height="12" fill="#0f6b5c" rx="3"/>
-  <path d="M1033 895 l2 2 l4 -5" stroke="#ffffff" stroke-width="1.8" fill="none"/>
-  <text x="1050" y="899" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Course chosen · 20 marks</text>
-  <rect x="1220" y="889" width="12" height="12" fill="#0f6b5c" rx="3"/>
-  <path d="M1223 895 l2 2 l4 -5" stroke="#ffffff" stroke-width="1.8" fill="none"/>
-  <text x="1240" y="899" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#12262f">Boat and polar</text>
-  <rect x="1030" y="912" width="12" height="12" fill="#ffffff" rx="3" stroke="#9fb3b3" stroke-width="1.6"/>
-  <text x="1050" y="921" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470">Start time</text>
-  <text x="1030" y="943" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">Set the start date and the start time in Start before the</text>
-  <text x="1030" y="956" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#4b6470">leg can be planned.</text>
-  <line x1="1010" y1="969" x2="1530" y2="969" stroke="#c9c2b2" stroke-width="1"/>
-  <rect x="1360" y="981" width="70" height="28" fill="#ffffff" rx="5" stroke="#9fb3b3" stroke-width="1"/>
-  <text x="1395" y="999" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#4b6470" text-anchor="middle">Cancel</text>
-  <rect x="1440" y="981" width="70" height="28" fill="#ffffff" rx="5" stroke="#0f6b5c" stroke-width="1"/>
-  <text x="1475" y="999" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#0f6b5c" text-anchor="middle">Done</text>
-  <text x="40" y="1670" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#8fa6ba">Folded: one summary row per section with Change to open it (pattern from SCRUM-1218); the open section's header carries Close to fold it back. More than one section may be open.</text>
-  <text x="40" y="1690" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#8fa6ba">On arrival the first piece the bar names is open: Race when no race; then Available courses (no course), Boat and polar (no boat or polar), Start (no start time). Pressing a missing tick opens its section.</text>
-  <text x="40" y="1710" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#8fa6ba">Race: race · date · leg. Available courses: course · marks · length. Boat and polar: boat · hull · polar source. Start: date time · model. Conditions (forecast model, Tide and waves, Route along the water) sit inside Start.</text>
-  <text x="40" y="1730" font-family="Helvetica, Arial, sans-serif" font-size="10.5" fill="#8fa6ba">Narrow: the same sections and summary rows; the boat row, the import form fields and the selections wrap inside the cards. The bar pins the ticks, the absent Plan the route and the missing line above Cancel and Done.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 5056" width="1140" height="5056" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="title">Plan Setup: visual mock-up of the collapsible single column agreed in SCRUM-1256, each part tagged agreed or needs agreement (SCRUM-1357)</title>
+  <desc id="desc">Seven panels in the app's dark tokens. Desktop: the Plan Setup modal with Race, Available courses and Start folded and Boat and polar open on the Boats fold (Add boat above Edit boat and Delete boat, the one-field boat selector); the Available courses states (folded unselected with the count, folded selected with the course line, open empty with Upload GPX only, open with the capped scrolling list, row select and Delete); Boat types open with Add type, type rows, and a refusal message that names the boats; Polars open with Upload polar in the fold, View chart and Delete as row actions, the Upload polar form with the boat type that receives the table, the preview legend True wind speed row and True wind angle column, the TWS/TWA grid and the polar chart; Boat links open as a read-only boat to boat type to polar table; Start open with the forecast model, date, time, Tide and waves preview and Route along the water; and the narrow 520 px modal with the fold strip wrapped and rows stacked. Green pills mark agreed parts; amber pills mark parts needing agreement: one fold open at a time, the Upload polar form, preview and chart, and the narrow fold strip and stacked rows.</desc>
+  <rect x="0" y="0" width="1140" height="5056" fill="#071724"/>
+  <text x="48" y="54" font-size="26" fill="#e8eef4" font-weight="700">Plan Setup — visual mock-up (SCRUM-1357)</text>
+  <text x="48" y="82" font-size="13.5" fill="#8fa6ba">The collapsible single column agreed in the SCRUM-1256 review (24 December 2026), drawn in the app's dark tokens (apps/web/src/index.css).</text>
+  <text x="48" y="102" font-size="13.5" fill="#8fa6ba">No page code changes. Each part carries a tag: agreed (settled in the SCRUM-1256 review) or needs agreement (drawn here for the first time, or held for this picture).</text>
+  <rect x="48" y="130" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="76" y="144" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="112" y="144" font-size="12.5" fill="#8fa6ba">settled in the SCRUM-1256 review.</text>
+  <rect x="363" y="130" width="114" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="420" y="144" font-size="11" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <text x="485" y="144" font-size="12.5" fill="#8fa6ba">please confirm or change.</text>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">1 · Desktop</text>
+  <text x="141" y="0" font-size="13" fill="#e8eef4">Plan Setup modal, 56 rem wide. Boat and polar is open on the Boats fold; Race, Available courses and Start are folded to their summary rows.</text>
+  <rect x="48" y="212" width="896" height="898" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="68" y="252" font-size="20" fill="#e8eef4" font-weight="700">Plan Setup</text>
+  <text x="880" y="251" font-size="12.5" fill="#f4a259" text-anchor="end">API health</text>
+  <rect x="892" y="232" width="32" height="32" fill="none" stroke="#1d3d55" stroke-width="1.2" rx="7"/>
+  <text x="908" y="254" font-size="16" fill="#e8eef4" text-anchor="middle">×</text>
+  <rect x="68" y="286" width="856" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="319" font-size="20" fill="#e8eef4" font-weight="700">Race</text>
+  <rect x="146" y="303" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="175" y="317" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="838" y="302" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="872" y="320" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="88" y="348" font-size="13" fill="#8fa6ba">Puget Sound race · 12/19/2026 · Day one</text>
+  <rect x="68" y="384" width="856" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="417" font-size="20" fill="#e8eef4" font-weight="700">Available courses</text>
+  <rect x="297" y="401" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="325" y="415" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="838" y="400" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="872" y="418" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="88" y="446" font-size="13" fill="#8fa6ba">Verified course · 20 marks · 24.6 nm</text>
+  <rect x="68" y="482" width="896" height="274" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="524" font-size="20" fill="#e8eef4" font-weight="700">Boat and polar</text>
+  <rect x="262" y="510" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="291" y="524" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="883" y="506" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="914" y="524" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="88" y="544" width="62" height="30" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="119" y="564" font-size="12.5" fill="#f4a259" text-anchor="middle">Boats</text>
+  <rect x="158" y="544" width="97" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="207" y="564" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boat types</text>
+  <rect x="263" y="544" width="69" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="298" y="564" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Polars</text>
+  <rect x="340" y="544" width="97" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="389" y="564" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boat links</text>
+  <text x="88" y="595" font-size="12" fill="#8fa6ba">Boats opens on arrival.</text>
+  <rect x="246" y="583" width="53" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="272" y="597" font-size="10" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="313" y="595" font-size="12" fill="#8fa6ba">One fold opens at a time.</text>
+  <rect x="484" y="583" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="536" y="597" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <rect x="88" y="616" width="83" height="32" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="130" y="636" font-size="12.5" fill="#f4a259" text-anchor="middle">Add boat</text>
+  <rect x="181" y="616" width="90" height="32" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="226" y="636" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Edit boat</text>
+  <rect x="281" y="616" width="104" height="32" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="333" y="636" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Delete boat</text>
+  <rect x="888" y="622" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="916" y="636" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="88" y="674" font-size="12" fill="#8fa6ba">Boat</text>
+  <rect x="88" y="680" width="470" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="98" y="700" font-size="12.5" fill="#e8eef4">J/120 - Generic</text>
+  <text x="548" y="700" font-size="11" fill="#8fa6ba" text-anchor="end">▾</text>
+  <text x="88" y="732" font-size="12" fill="#8fa6ba">One type-ahead field: type to narrow the list, arrows move, Enter picks (SCRUM-1311).</text>
+  <rect x="68" y="770" width="856" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="803" font-size="20" fill="#e8eef4" font-weight="700">Start</text>
+  <rect x="158" y="787" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="186" y="801" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="838" y="786" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="872" y="804" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="88" y="832" font-size="13" fill="#8fa6ba">12/08/2026 10:00 · Automatic — HRRR, then GFS</text>
+  <rect x="68" y="868" width="856" height="100" fill="#2a2118" stroke="#d98b3a" stroke-width="1.4" rx="10"/>
+  <text x="68" y="896" font-size="14" fill="#ffd7a8" font-weight="700">Water depth is not checked for this course</text>
+  <rect x="868" y="882" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="896" y="896" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="68" y="914" font-size="12" fill="#8fa6ba">The recorded depth covers San Francisco Bay and San Juan Islands only.</text>
+  <rect x="68" y="924" width="252" height="30" fill="#2a2118" stroke="#d98b3a" stroke-width="1.2" rx="6"/>
+  <text x="194" y="944" font-size="12" fill="#ffd7a8" text-anchor="middle">Record water depth for this course</text>
+  <line x1="68" y1="980" x2="924" y2="980" stroke="#1d3d55" stroke-width="1"/>
+  <rect x="68" y="1001" width="13" height="13" fill="#f4a259" rx="3"/>
+    <path d="M71 1008 l3 3 l4.5 -5.5" stroke="#0b1f2f" stroke-width="2" fill="none"/>
+  <text x="88" y="1012" font-size="12.5" fill="#e8eef4">Course chosen · 20 marks</text>
+  <rect x="268" y="1001" width="13" height="13" fill="#f4a259" rx="3"/>
+    <path d="M271 1008 l3 3 l4.5 -5.5" stroke="#0b1f2f" stroke-width="2" fill="none"/>
+  <text x="288" y="1012" font-size="12.5" fill="#e8eef4">Boat and polar</text>
+  <rect x="398" y="1001" width="13" height="13" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.4" rx="3"/>
+  <text x="418" y="1012" font-size="12.5" fill="#e8eef4">Start time</text>
+  <rect x="868" y="1002" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="896" y="1016" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="68" y="1036" font-size="12" fill="#8fa6ba">Set the start date and the start time in Start before the leg can be planned.</text>
+  <line x1="68" y1="1050" x2="924" y2="1050" stroke="#1d3d55" stroke-width="1"/>
+  <rect x="68" y="1064" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="96" y="1078" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="868" y="1062" width="56" height="32" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="896" y="1082" font-size="12.5" fill="#f4a259" text-anchor="middle">Done</text>
+  <rect x="789" y="1062" width="69" height="32" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="823" y="1082" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Cancel</text>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">2 · Available courses</text>
+  <text x="216" y="0" font-size="13" fill="#e8eef4">the three states agreed on 24 December: no race gives no section; a race with no stored courses; and stored courses, folded or open.</text>
+  <rect x="48" y="1174" width="440" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="68" y="1207" font-size="20" fill="#e8eef4" font-weight="700">Available courses</text>
+  <rect x="275" y="1191" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="303" y="1205" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="404" y="1190" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="438" y="1208" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="68" y="1236" font-size="13" fill="#8fa6ba">3 available courses</text>
+  <rect x="504" y="1174" width="440" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="524" y="1207" font-size="20" fill="#e8eef4" font-weight="700">Available courses</text>
+  <rect x="731" y="1191" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="759" y="1205" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="860" y="1190" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="894" y="1208" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="524" y="1236" font-size="13" fill="#8fa6ba">Verified course · 20 marks · 24.6 nm</text>
+  <text x="52" y="1278" font-size="12" fill="#8fa6ba">Folded, unselected: the number of stored courses for the leg. Folded, selected: the chosen course line.</text>
+  <text x="52" y="1294" font-size="12" fill="#8fa6ba">A click on the folded row expands it; Change expands the full list.</text>
+  <rect x="68" y="1316" width="856" height="102" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="68" y="1350" font-size="20" fill="#e8eef4" font-weight="700">Available courses</text>
+  <rect x="275" y="1334" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="303" y="1348" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="863" y="1332" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="894" y="1350" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="68" y="1368" width="97" height="32" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="116" y="1388" font-size="12.5" fill="#f4a259" text-anchor="middle">Upload GPX</text>
+  <text x="72" y="1438" font-size="12" fill="#8fa6ba">Open, no stored courses: the label and the Upload GPX button only; no table. The button shows only while the section is open and empty.</text>
+  <rect x="68" y="1460" width="856" height="280" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="68" y="1500" font-size="20" fill="#e8eef4" font-weight="700">Available courses</text>
+  <rect x="275" y="1484" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="303" y="1498" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="863" y="1480" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="894" y="1498" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="761" y="1480" width="94" height="28" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="808" y="1498" font-size="12" fill="#f4a259" text-anchor="middle">Upload GPX</text>
+  <clipPath id="courselist"><rect x="68" y="1530" width="844" height="156" rx="8"/></clipPath>
+  <g clip-path="url(#courselist)">
+  <rect x="68" y="1530" width="844" height="38" fill="#0e2436" stroke="#f4a259" stroke-width="1.2" rx="8"/>
+  <rect x="80" y="1542" width="14" height="14" fill="none" stroke="#f4a259" stroke-width="1.4" rx="3"/>
+    <path d="M83 1549 l3 3 l5 -6" stroke="#f4a259" stroke-width="1.8" fill="none"/>
+  <text x="104" y="1554" font-size="12.5" fill="#e8eef4">Official course · 20 marks · 24.6 nm · v1 · stored 2026-12-18</text>
+  <rect x="535" y="1539" width="53" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="562" y="1553" font-size="10" fill="#7fd1a8" font-weight="600" text-anchor="middle">in use</text>
+  <rect x="836" y="1535" width="66" height="27" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="869" y="1553" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="68" y="1576" width="844" height="38" fill="#12293c" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <rect x="80" y="1588" width="14" height="14" fill="none" stroke="#1d3d55" stroke-width="1.4" rx="3"/>
+  <text x="104" y="1600" font-size="12.5" fill="#e8eef4">Verified course · 12 marks · 18.2 nm · v2 · stored 2026-12-20</text>
+  <rect x="836" y="1581" width="66" height="27" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="869" y="1599" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="68" y="1622" width="844" height="38" fill="#12293c" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <rect x="80" y="1634" width="14" height="14" fill="none" stroke="#1d3d55" stroke-width="1.4" rx="3"/>
+  <text x="104" y="1646" font-size="12.5" fill="#e8eef4">Verified course · 8 marks · 9.4 nm · v1 · stored 2026-12-21</text>
+  <rect x="836" y="1627" width="66" height="27" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="869" y="1645" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="68" y="1668" width="844" height="38" fill="#12293c" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <rect x="80" y="1680" width="14" height="14" fill="none" stroke="#1d3d55" stroke-width="1.4" rx="3"/>
+  <text x="104" y="1692" font-size="12.5" fill="#e8eef4">Verified course · 6 marks · 7.1 nm · v1 · stored 2026-12-22</text>
+  <rect x="836" y="1673" width="66" height="27" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="869" y="1691" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  </g>
+  <rect x="920" y="1530" width="5" height="156" fill="#1d3d55" rx="3"/>
+  <rect x="920" y="1530" width="5" height="84" fill="#8fa6ba" rx="3"/>
+  <text x="68" y="1708" font-size="12" fill="#8fa6ba">Click a row to plan it, press it again to clear the choice, or delete the ones you no longer need.</text>
+  <text x="68" y="1726" font-size="12" fill="#8fa6ba">Click the water to add a mark.</text>
+  <text x="72" y="1760" font-size="12" fill="#8fa6ba">Open with stored courses: the list is capped at about 4 rows (15 rem) and scrolls; Change (folded) opens this full list.</text>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">3 · Boat and polar</text>
+  <text x="194" y="0" font-size="13" fill="#e8eef4">Boat types fold open: Add type in the fold; a type in use refuses Delete and names the boats.</text>
+  <rect x="68" y="1832" width="896" height="382" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="1874" font-size="20" fill="#e8eef4" font-weight="700">Boat and polar</text>
+  <rect x="262" y="1860" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="291" y="1874" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="883" y="1856" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="914" y="1874" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="88" y="1894" width="62" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="119" y="1914" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boats</text>
+  <rect x="158" y="1894" width="97" height="30" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="207" y="1914" font-size="12.5" fill="#f4a259" text-anchor="middle">Boat types</text>
+  <rect x="263" y="1894" width="69" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="298" y="1914" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Polars</text>
+  <rect x="340" y="1894" width="97" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="389" y="1914" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boat links</text>
+  <text x="88" y="1945" font-size="12" fill="#8fa6ba">Boats opens on arrival.</text>
+  <rect x="246" y="1933" width="53" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="272" y="1947" font-size="10" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="313" y="1945" font-size="12" fill="#8fa6ba">One fold opens at a time.</text>
+  <rect x="484" y="1933" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="536" y="1947" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <rect x="88" y="1966" width="83" height="32" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="130" y="1986" font-size="12.5" fill="#f4a259" text-anchor="middle">Add type</text>
+  <rect x="181" y="1972" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="209" y="1986" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="249" y="1986" font-size="12" fill="#8fa6ba">A hull that is not in the Class list, with the table its boats start from.</text>
+  <rect x="88" y="2012" width="856" height="44" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="100" y="2039" font-size="13.5" fill="#e8eef4" font-weight="600">J/120</text>
+  <rect x="149" y="2024" width="175" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="236" y="2038" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">generic seed — not verified</text>
+  <text x="334" y="2039" font-size="12" fill="#8fa6ba">2 boats</text>
+  <rect x="868" y="2019" width="66" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="901" y="2038" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="804" y="2019" width="56" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="832" y="2038" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Edit</text>
+  <rect x="88" y="2064" width="856" height="44" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="100" y="2091" font-size="13.5" fill="#e8eef4" font-weight="600">Melges 24</text>
+  <text x="180" y="2091" font-size="12" fill="#8fa6ba">0 boats</text>
+  <rect x="868" y="2071" width="66" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="901" y="2090" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="804" y="2071" width="56" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="832" y="2090" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Edit</text>
+  <rect x="88" y="2120" width="856" height="32" fill="#3a1a1a" stroke="#7f2b2b" stroke-width="1.2" rx="6"/>
+  <text x="100" y="2141" font-size="12" fill="#ffd7d7">Cannot delete J/120: 2 boats use this type (J/120 - Generic, Bluebird).</text>
+  <rect x="888" y="2126" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="916" y="2140" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="88" y="2174" font-size="12" fill="#8fa6ba">A boat type can be deleted only when no boat uses it.</text>
+  <text x="88" y="2190" font-size="12" fill="#8fa6ba">Delete for a boat type ships with SCRUM-1358 and its UX ticket, in a later iteration.</text>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">4 · Boat and polar</text>
+  <text x="194" y="0" font-size="13" fill="#e8eef4">Polars fold open: Upload polar in the fold; View chart and Delete are row actions. The form, preview and chart are held for this picture.</text>
+  <rect x="68" y="2278" width="896" height="904" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="2320" font-size="20" fill="#e8eef4" font-weight="700">Boat and polar</text>
+  <rect x="262" y="2306" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="291" y="2320" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="883" y="2302" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="914" y="2320" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="88" y="2340" width="62" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="119" y="2360" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boats</text>
+  <rect x="158" y="2340" width="97" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="207" y="2360" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boat types</text>
+  <rect x="263" y="2340" width="69" height="30" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="298" y="2360" font-size="12.5" fill="#f4a259" text-anchor="middle">Polars</text>
+  <rect x="340" y="2340" width="97" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="389" y="2360" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boat links</text>
+  <text x="88" y="2391" font-size="12" fill="#8fa6ba">Boats opens on arrival.</text>
+  <rect x="246" y="2379" width="53" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="272" y="2393" font-size="10" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="313" y="2391" font-size="12" fill="#8fa6ba">One fold opens at a time.</text>
+  <rect x="484" y="2379" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="536" y="2393" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <rect x="88" y="2412" width="110" height="32" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="143" y="2432" font-size="12.5" fill="#f4a259" text-anchor="middle">Upload polar</text>
+  <rect x="888" y="2418" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="916" y="2432" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="88" y="2456" width="856" height="44" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="100" y="2483" font-size="13.5" fill="#e8eef4" font-weight="600">J/120 class polar</text>
+  <rect x="243" y="2468" width="175" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="330" y="2482" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">generic seed — not verified</text>
+  <text x="428" y="2483" font-size="12" fill="#8fa6ba">source: WindRegatta · used by J/120</text>
+  <rect x="868" y="2463" width="66" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="901" y="2482" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="769" y="2463" width="91" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="814" y="2482" font-size="11.5" fill="#8fa6ba" text-anchor="middle">View chart</text>
+  <rect x="88" y="2508" width="856" height="44" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="100" y="2535" font-size="13.5" fill="#e8eef4" font-weight="600">ORC certificate 2025</text>
+  <text x="267" y="2535" font-size="12" fill="#8fa6ba">source: ORC · not used by a boat type</text>
+  <rect x="868" y="2515" width="66" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="901" y="2534" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="769" y="2515" width="91" height="29" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="814" y="2534" font-size="11.5" fill="#8fa6ba" text-anchor="middle">View chart</text>
+  <rect x="88" y="2566" width="856" height="596" fill="#0d2233" stroke="#1d3d55" stroke-width="1.4" rx="10" stroke-dasharray="5 4"/>
+  <text x="104" y="2598" font-size="16" fill="#e8eef4" font-weight="700">Upload polar</text>
+  <rect x="227" y="2584" width="114" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="284" y="2598" font-size="11" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <text x="104" y="2622" font-size="12" fill="#8fa6ba">Boat type</text>
+  <rect x="104" y="2628" width="250" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="114" y="2648" font-size="12.5" fill="#e8eef4">J/120</text>
+  <text x="344" y="2648" font-size="11" fill="#8fa6ba" text-anchor="end">▾</text>
+  <text x="366" y="2649" font-size="12" fill="#8fa6ba">The table belongs to the boat type. Every boat of this type reads it.</text>
+  <rect x="872" y="2634" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="900" y="2648" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="104" y="2686" font-size="11.5" fill="#8fa6ba">Drop in a CSV or Excel grid of boat speeds by TWA (degrees) and wind speed (knots).</text>
+  <text x="104" y="2702" font-size="11.5" fill="#8fa6ba">Check the true wind speed row and true wind angle column below.</text>
+  <text x="104" y="2729" font-size="12" fill="#8fa6ba">File</text>
+  <rect x="104" y="2734" width="470" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="114" y="2754" font-size="12.5" fill="#e8eef4">polar-sample.csv</text>
+  <text x="104" y="2788" font-size="13" fill="#e8eef4" font-weight="700">Preview</text>
+  <text x="165" y="2788" font-size="12" fill="#e8eef4">(</text>
+  <rect x="175" y="2778" width="12" height="12" fill="#1f5364" stroke="#7fd1c8" stroke-width="1.2" rx="2"/>
+  <text x="192" y="2788" font-size="12" fill="#e8eef4">True wind speed row</text>
+  <rect x="327" y="2778" width="12" height="12" fill="#1f4f3a" stroke="#7fd1a8" stroke-width="1.2" rx="2"/>
+  <text x="344" y="2788" font-size="12" fill="#e8eef4">True wind angle column</text>
+  <text x="497" y="2788" font-size="12" fill="#e8eef4">)</text>
+  <rect x="104" y="2798" width="78" height="22" fill="#14384a" stroke="#7fd1c8" stroke-width="0.9" rx="3"/>
+  <text x="112" y="2813" font-size="10.5" fill="#e8eef4">TWS / TWA</text>
+  <rect x="183" y="2798" width="78" height="22" fill="#14384a" stroke="#7fd1c8" stroke-width="0.9" rx="3"/>
+  <text x="191" y="2813" font-size="10.5" fill="#e8eef4">0°</text>
+  <rect x="261" y="2798" width="78" height="22" fill="#14384a" stroke="#7fd1c8" stroke-width="0.9" rx="3"/>
+  <text x="269" y="2813" font-size="10.5" fill="#e8eef4">45°</text>
+  <rect x="340" y="2798" width="78" height="22" fill="#14384a" stroke="#7fd1c8" stroke-width="0.9" rx="3"/>
+  <text x="348" y="2813" font-size="10.5" fill="#e8eef4">90°</text>
+  <rect x="419" y="2798" width="78" height="22" fill="#14384a" stroke="#7fd1c8" stroke-width="0.9" rx="3"/>
+  <text x="427" y="2813" font-size="10.5" fill="#e8eef4">135°</text>
+  <rect x="497" y="2798" width="78" height="22" fill="#14384a" stroke="#7fd1c8" stroke-width="0.9" rx="3"/>
+  <text x="505" y="2813" font-size="10.5" fill="#e8eef4">180°</text>
+  <rect x="104" y="2822" width="78" height="22" fill="#123a2f" stroke="#7fd1a8" stroke-width="0.9" rx="3"/>
+  <text x="112" y="2837" font-size="10.5" fill="#e8eef4">4 kn</text>
+  <text x="222" y="2837" font-size="10.5" fill="#e8eef4" text-anchor="middle">0.0</text>
+  <text x="300" y="2837" font-size="10.5" fill="#e8eef4" text-anchor="middle">1.9</text>
+  <text x="379" y="2837" font-size="10.5" fill="#e8eef4" text-anchor="middle">2.4</text>
+  <text x="458" y="2837" font-size="10.5" fill="#e8eef4" text-anchor="middle">2.0</text>
+  <text x="536" y="2837" font-size="10.5" fill="#e8eef4" text-anchor="middle">1.4</text>
+  <rect x="104" y="2846" width="78" height="22" fill="#123a2f" stroke="#7fd1a8" stroke-width="0.9" rx="3"/>
+  <text x="112" y="2861" font-size="10.5" fill="#e8eef4">8 kn</text>
+  <text x="222" y="2861" font-size="10.5" fill="#e8eef4" text-anchor="middle">0.0</text>
+  <text x="300" y="2861" font-size="10.5" fill="#e8eef4" text-anchor="middle">3.6</text>
+  <text x="379" y="2861" font-size="10.5" fill="#e8eef4" text-anchor="middle">4.7</text>
+  <text x="458" y="2861" font-size="10.5" fill="#e8eef4" text-anchor="middle">4.0</text>
+  <text x="536" y="2861" font-size="10.5" fill="#e8eef4" text-anchor="middle">2.8</text>
+  <rect x="104" y="2870" width="78" height="22" fill="#123a2f" stroke="#7fd1a8" stroke-width="0.9" rx="3"/>
+  <text x="112" y="2885" font-size="10.5" fill="#e8eef4">12 kn</text>
+  <text x="222" y="2885" font-size="10.5" fill="#e8eef4" text-anchor="middle">0.0</text>
+  <text x="300" y="2885" font-size="10.5" fill="#e8eef4" text-anchor="middle">5.2</text>
+  <text x="379" y="2885" font-size="10.5" fill="#e8eef4" text-anchor="middle">6.8</text>
+  <text x="458" y="2885" font-size="10.5" fill="#e8eef4" text-anchor="middle">5.9</text>
+  <text x="536" y="2885" font-size="10.5" fill="#e8eef4" text-anchor="middle">4.1</text>
+  <text x="104" y="2913" font-size="12" fill="#8fa6ba">Name</text>
+  <rect x="104" y="2918" width="470" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="114" y="2938" font-size="12.5" fill="#e8eef4">ORC certificate 2025</text>
+  <text x="104" y="2971" font-size="12" fill="#8fa6ba">Source</text>
+  <text x="345" y="2971" font-size="12" fill="#8fa6ba">Confidence</text>
+  <rect x="104" y="2976" width="229" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="114" y="2996" font-size="12.5" fill="#e8eef4">Where does it come from?</text>
+  <rect x="345" y="2976" width="229" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="355" y="2996" font-size="12.5" fill="#e8eef4">generic</text>
+  <text x="564" y="2996" font-size="11" fill="#8fa6ba" text-anchor="end">▾</text>
+  <text x="104" y="3020" font-size="10.5" fill="#8fa6ba">Blank shows “source not given”</text>
+  <text x="345" y="3020" font-size="10.5" fill="#8fa6ba">Applies to this whole table</text>
+  <text x="104" y="3045" font-size="12" fill="#8fa6ba">True wind speed row</text>
+  <text x="345" y="3045" font-size="12" fill="#8fa6ba">True wind angle column</text>
+  <rect x="104" y="3050" width="229" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="114" y="3070" font-size="12.5" fill="#e8eef4">0</text>
+  <rect x="345" y="3050" width="229" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="355" y="3070" font-size="12.5" fill="#e8eef4">0</text>
+  <text x="104" y="3094" font-size="10.5" fill="#8fa6ba">Starts at 0</text>
+  <text x="345" y="3094" font-size="10.5" fill="#8fa6ba">Starts at 0</text>
+  <rect x="104" y="3112" width="97" height="32" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="152" y="3132" font-size="12.5" fill="#f4a259" text-anchor="middle">Save polar</text>
+  <rect x="211" y="3112" width="69" height="32" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="245" y="3132" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Cancel</text>
+  <rect x="598" y="2818" width="330" height="320" fill="#0d2233" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="610" y="2838" font-size="12" fill="#e8eef4" font-weight="700">Polar chart</text>
+  <rect x="813" y="2825" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="866" y="2839" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <text x="610" y="2854" font-size="11" fill="#8fa6ba">J/120 class polar · boat speed by TWA</text>
+  <line x1="634" y1="3092" x2="912" y2="3092" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="628" y="3096" font-size="9.5" fill="#8fa6ba" text-anchor="end">0</text>
+  <line x1="634" y1="3019" x2="912" y2="3019" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="628" y="3023" font-size="9.5" fill="#8fa6ba" text-anchor="end">4</text>
+  <line x1="634" y1="2945" x2="912" y2="2945" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="628" y="2949" font-size="9.5" fill="#8fa6ba" text-anchor="end">8</text>
+  <line x1="634" y1="2872" x2="912" y2="2872" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="628" y="2876" font-size="9.5" fill="#8fa6ba" text-anchor="end">12</text>
+  <line x1="634" y1="2872" x2="634" y2="3092" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="634" y="3106" font-size="9.5" fill="#8fa6ba" text-anchor="middle">0°</text>
+  <line x1="704" y1="2872" x2="704" y2="3092" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="704" y="3106" font-size="9.5" fill="#8fa6ba" text-anchor="middle">45°</text>
+  <line x1="773" y1="2872" x2="773" y2="3092" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="773" y="3106" font-size="9.5" fill="#8fa6ba" text-anchor="middle">90°</text>
+  <line x1="842" y1="2872" x2="842" y2="3092" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="842" y="3106" font-size="9.5" fill="#8fa6ba" text-anchor="middle">135°</text>
+  <line x1="912" y1="2872" x2="912" y2="3092" stroke="#1d3d55" stroke-width="0.8"/>
+  <text x="912" y="3106" font-size="9.5" fill="#8fa6ba" text-anchor="middle">180°</text>
+  <text x="628" y="2866" font-size="9.5" fill="#8fa6ba" text-anchor="end">kn</text>
+    <polyline points="634.0,3092.0 664.9,3081.0 703.5,3057.2 726.7,3051.7 773.0,3048.0 803.9,3051.7 842.5,3055.3 865.7,3060.8 888.8,3064.5 912.0,3066.3" fill="none" stroke="#8fa6ba" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="634.0,3092.0 664.9,3066.3 703.5,3026.0 726.7,3013.2 773.0,3005.8 803.9,3009.5 842.5,3018.7 865.7,3026.0 888.8,3035.2 912.0,3040.7" fill="none" stroke="#7fd1a8" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="634.0,3092.0 664.9,3051.7 703.5,2996.7 726.7,2978.3 773.0,2967.3 803.9,2972.8 842.5,2983.8 865.7,2996.7 888.8,3009.5 912.0,3016.8" fill="none" stroke="#f4a259" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="610" y1="3118" x2="624" y2="3118" stroke="#8fa6ba" stroke-width="2"/>
+  <text x="628" y="3122" font-size="10.5" fill="#8fa6ba">4 kn</text>
+  <line x1="674" y1="3118" x2="688" y2="3118" stroke="#7fd1a8" stroke-width="2"/>
+  <text x="692" y="3122" font-size="10.5" fill="#8fa6ba">8 kn</text>
+  <line x1="738" y1="3118" x2="752" y2="3118" stroke="#f4a259" stroke-width="2"/>
+  <text x="756" y="3122" font-size="10.5" fill="#8fa6ba">12 kn</text>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">5 · Boat and polar</text>
+  <text x="194" y="0" font-size="13" fill="#e8eef4">Boat links fold open (read-only): boat → boat type → polar.</text>
+  <rect x="68" y="3246" width="896" height="326" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="88" y="3288" font-size="20" fill="#e8eef4" font-weight="700">Boat and polar</text>
+  <rect x="262" y="3274" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="291" y="3288" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="883" y="3270" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="914" y="3288" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="88" y="3308" width="62" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="119" y="3328" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boats</text>
+  <rect x="158" y="3308" width="97" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="207" y="3328" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Boat types</text>
+  <rect x="263" y="3308" width="69" height="30" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="298" y="3328" font-size="12.5" fill="#8fa6ba" text-anchor="middle">Polars</text>
+  <rect x="340" y="3308" width="97" height="30" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="389" y="3328" font-size="12.5" fill="#f4a259" text-anchor="middle">Boat links</text>
+  <text x="88" y="3359" font-size="12" fill="#8fa6ba">Boats opens on arrival.</text>
+  <rect x="246" y="3347" width="53" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="272" y="3361" font-size="10" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="313" y="3359" font-size="12" fill="#8fa6ba">One fold opens at a time.</text>
+  <rect x="484" y="3347" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="536" y="3361" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <rect x="88" y="3386" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="116" y="3400" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="154" y="3400" font-size="12" fill="#8fa6ba">Read-only: a boat reads the polar of its boat type. To change a link, open Boats or Boat types.</text>
+  <rect x="88" y="3412" width="856" height="30" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="100" y="3432" font-size="11.5" fill="#8fa6ba" font-weight="600">Boat</text>
+  <text x="388" y="3432" font-size="11.5" fill="#8fa6ba" font-weight="600">Boat type</text>
+  <text x="628" y="3432" font-size="11.5" fill="#8fa6ba" font-weight="600">Polar</text>
+  <rect x="878" y="3417" width="53" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="904" y="3431" font-size="10" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="100" y="3471" font-size="13" fill="#e8eef4">J/120 - Generic</text>
+  <text x="388" y="3471" font-size="13" fill="#e8eef4">J/120</text>
+  <text x="628" y="3471" font-size="13" fill="#e8eef4">J/120 class polar</text>
+  <line x1="88" y1="3482" x2="944" y2="3482" stroke="#1d3d55" stroke-width="1"/>
+  <text x="100" y="3505" font-size="13" fill="#e8eef4">Bluebird</text>
+  <text x="388" y="3505" font-size="13" fill="#e8eef4">J/120</text>
+  <text x="628" y="3505" font-size="13" fill="#e8eef4">J/120 class polar</text>
+  <line x1="88" y1="3516" x2="944" y2="3516" stroke="#1d3d55" stroke-width="1"/>
+  <text x="100" y="3539" font-size="13" fill="#e8eef4">Melges 24 - Revenge</text>
+  <text x="388" y="3539" font-size="13" fill="#e8eef4">Melges 24</text>
+  <text x="628" y="3539" font-size="13" fill="#8fa6ba">No table yet</text>
+  <line x1="88" y1="3550" x2="944" y2="3550" stroke="#1d3d55" stroke-width="1"/>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">6 · Start open</text>
+  <text x="164" y="0" font-size="13" fill="#e8eef4">the agreed content stays inside Start; there is no fifth section.</text>
+  <rect x="68" y="3636" width="856" height="398" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="68" y="3676" font-size="20" fill="#e8eef4" font-weight="700">Start</text>
+  <rect x="138" y="3662" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="166" y="3676" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="863" y="3658" width="61" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="894" y="3676" font-size="12" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <text x="68" y="3706" font-size="12.5" fill="#8fa6ba">The hour the leg begins, and the forecast it is read from. The plan reads the same series at the start and along it.</text>
+  <text x="68" y="3729" font-size="12" fill="#8fa6ba">Forecast model</text>
+  <rect x="68" y="3734" width="340" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="78" y="3754" font-size="12.5" fill="#e8eef4">Automatic — HRRR, then GFS</text>
+  <text x="398" y="3754" font-size="11" fill="#8fa6ba" text-anchor="end">▾</text>
+  <text x="68" y="3779" font-size="11.5" fill="#8fa6ba">Fetched wind comes from the first model that answers, HRRR then GFS. Choose one to ask it alone,</text>
+  <text x="68" y="3794" font-size="11.5" fill="#8fa6ba">and the plan records which model it was.</text>
+  <text x="68" y="3816" font-size="12" fill="#8fa6ba">Start date</text>
+  <text x="238" y="3816" font-size="12" fill="#8fa6ba">Start time</text>
+  <rect x="68" y="3821" width="150" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="78" y="3842" font-size="12.5" fill="#e8eef4">12/08/2026</text>
+  <rect x="238" y="3821" width="120" height="32" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="248" y="3842" font-size="12.5" fill="#e8eef4">10:00</text>
+  <text x="68" y="3872" font-size="12" fill="#8fa6ba">Wind, current and waves are read at the start and at each point along the route — automatic model, HRRR then GFS.</text>
+  <rect x="68" y="3883" width="856" height="74" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="82" y="3905" font-size="13" fill="#e8eef4" font-weight="700">Tide and waves</text>
+  <text x="82" y="3923" font-size="11.5" fill="#8fa6ba">Fetched with the wind and current. The plan samples those two at each leg's start; the tide and waves are reference only.</text>
+  <text x="82" y="3943" font-size="12.5" fill="#e8eef4">At 10:00 — Tide 1.2 m · Waves 0.6 m, 4 s, 240°</text>
+  <rect x="68" y="3970" width="14" height="14" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.4" rx="3"/>
+  <text x="90" y="3982" font-size="13" fill="#e8eef4">Route along the water</text>
+  <text x="90" y="3999" font-size="11.5" fill="#8fa6ba">Off — the plan follows straight lines between the marks. On — the plan follows the water, so</text>
+  <text x="90" y="4014" font-size="11.5" fill="#8fa6ba">the GPX and the CSV show the line found.</text>
+  <text x="48" y="0" font-size="13" fill="#f4a259" font-weight="700">7 · Narrow / tablet</text>
+  <text x="201" y="0" font-size="13" fill="#e8eef4">the same folds at 520 px (32.5 rem): the fold strip wraps; rows and fields stack; no horizontal overflow.</text>
+  <rect x="48" y="4098" width="520" height="754" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="64" y="4134" font-size="18" fill="#e8eef4" font-weight="700">Plan Setup</text>
+  <text x="514" y="4132" font-size="11" fill="#f4a259" text-anchor="end">API health</text>
+  <rect x="524" y="4115" width="28" height="28" fill="none" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="538" y="4135" font-size="14" fill="#e8eef4" text-anchor="middle">×</text>
+  <rect x="64" y="4162" width="488" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="84" y="4195" font-size="18" fill="#e8eef4" font-weight="700">Race</text>
+  <rect x="138" y="4179" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="166" y="4193" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="466" y="4178" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="500" y="4196" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="84" y="4224" font-size="13" fill="#8fa6ba">Puget Sound race · 12/19/2026 · Day one</text>
+  <rect x="64" y="4258" width="488" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="84" y="4291" font-size="18" fill="#e8eef4" font-weight="700">Available courses</text>
+  <rect x="273" y="4275" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="302" y="4289" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="466" y="4274" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="500" y="4292" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="84" y="4320" font-size="13" fill="#8fa6ba">Verified course · 20 marks · 24.6 nm</text>
+  <rect x="64" y="4354" width="488" height="242" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="64" y="4374" font-size="18" fill="#e8eef4" font-weight="700">Boat and polar</text>
+  <rect x="220" y="4360" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="248" y="4374" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="492" y="4356" width="60" height="26" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="522" y="4374" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="64" y="4390" width="60" height="28" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="94" y="4408" font-size="11.5" fill="#f4a259" text-anchor="middle">Boats</text>
+  <rect x="130" y="4390" width="91" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="175" y="4408" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Boat types</text>
+  <rect x="64" y="4424" width="66" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="97" y="4442" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Polars</text>
+  <rect x="136" y="4424" width="91" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="182" y="4442" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Boat links</text>
+  <rect x="447" y="4428" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="500" y="4442" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <rect x="64" y="4464" width="79" height="28" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="103" y="4482" font-size="11.5" fill="#f4a259" text-anchor="middle">Add boat</text>
+  <rect x="149" y="4464" width="85" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="191" y="4482" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Edit boat</text>
+  <rect x="240" y="4464" width="98" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="288" y="4482" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Delete boat</text>
+  <text x="64" y="4513" font-size="11.5" fill="#8fa6ba">Boat</text>
+  <rect x="64" y="4518" width="280" height="28" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.2" rx="6"/>
+  <text x="74" y="4536" font-size="12" fill="#e8eef4">J/120 - Generic</text>
+  <text x="334" y="4536" font-size="11" fill="#8fa6ba" text-anchor="end">▾</text>
+  <text x="64" y="4563" font-size="11" fill="#8fa6ba">One type-ahead field: type to narrow the list, arrows move,</text>
+  <text x="64" y="4577" font-size="11" fill="#8fa6ba">Enter picks (SCRUM-1311).</text>
+  <rect x="64" y="4608" width="488" height="84" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="84" y="4641" font-size="18" fill="#e8eef4" font-weight="700">Start</text>
+  <rect x="148" y="4625" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="176" y="4639" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="466" y="4624" width="68" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="500" y="4642" font-size="12" fill="#8fa6ba" text-anchor="middle">Change</text>
+  <text x="84" y="4670" font-size="13" fill="#8fa6ba">12/08/2026 10:00 · Automatic — HRRR, then GFS</text>
+  <line x1="64" y1="4704" x2="552" y2="4704" stroke="#1d3d55" stroke-width="1"/>
+  <rect x="64" y="4715" width="13" height="13" fill="#f4a259" rx="3"/>
+    <path d="M67 4722 l3 3 l4.5 -5.5" stroke="#0b1f2f" stroke-width="2" fill="none"/>
+  <text x="84" y="4726" font-size="11.5" fill="#e8eef4">Course chosen · 20 marks</text>
+  <rect x="244" y="4715" width="13" height="13" fill="#f4a259" rx="3"/>
+    <path d="M247 4722 l3 3 l4.5 -5.5" stroke="#0b1f2f" stroke-width="2" fill="none"/>
+  <text x="264" y="4726" font-size="11.5" fill="#e8eef4">Boat and polar</text>
+  <rect x="64" y="4735" width="13" height="13" fill="#0b1f2f" stroke="#1d3d55" stroke-width="1.4" rx="3"/>
+  <text x="84" y="4746" font-size="11.5" fill="#e8eef4">Start time</text>
+  <rect x="496" y="4734" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="524" y="4748" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <text x="64" y="4767" font-size="11.5" fill="#8fa6ba">Set the start date and the start time in Start</text>
+  <text x="64" y="4781" font-size="11.5" fill="#8fa6ba">before the leg can be planned.</text>
+  <line x1="64" y1="4800" x2="552" y2="4800" stroke="#1d3d55" stroke-width="1"/>
+  <rect x="496" y="4810" width="56" height="28" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="524" y="4828" font-size="11.5" fill="#f4a259" text-anchor="middle">Done</text>
+  <rect x="422" y="4810" width="66" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="455" y="4828" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Cancel</text>
+  <rect x="64" y="4814" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="92" y="4828" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="592" y="4098" width="520" height="450" fill="#12293c" stroke="#1d3d55" stroke-width="1.4" rx="12"/>
+  <text x="608" y="4134" font-size="18" fill="#e8eef4" font-weight="700">Boat and polar</text>
+  <rect x="764" y="4120" width="56" height="20" fill="#12293c" stroke="#7fd1a8" stroke-width="1" rx="10"/>
+  <text x="792" y="4134" font-size="11" fill="#7fd1a8" font-weight="600" text-anchor="middle">agreed</text>
+  <rect x="1036" y="4116" width="60" height="26" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="1066" y="4134" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Close</text>
+  <rect x="608" y="4150" width="60" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="638" y="4168" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Boats</text>
+  <rect x="674" y="4150" width="91" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="719" y="4168" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Boat types</text>
+  <rect x="608" y="4184" width="66" height="28" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="641" y="4202" font-size="11.5" fill="#f4a259" text-anchor="middle">Polars</text>
+  <rect x="680" y="4184" width="91" height="28" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="726" y="4202" font-size="11.5" fill="#8fa6ba" text-anchor="middle">Boat links</text>
+  <rect x="991" y="4188" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="1044" y="4202" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <rect x="608" y="4224" width="104" height="28" fill="none" stroke="#f4a259" stroke-width="1" rx="6"/>
+  <text x="660" y="4242" font-size="11.5" fill="#f4a259" text-anchor="middle">Upload polar</text>
+  <text x="720" y="4242" font-size="11.5" fill="#f4a259">Download a sample</text>
+  <rect x="608" y="4262" width="488" height="78" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="618" y="4281" font-size="12.5" fill="#e8eef4" font-weight="600">J/120 class polar</text>
+  <rect x="749" y="4268" width="167" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="833" y="4282" font-size="9.5" fill="#ffd7a8" font-weight="600" text-anchor="middle">generic seed — not verified</text>
+  <text x="618" y="4299" font-size="11" fill="#8fa6ba">source: WindRegatta · used by J/120</text>
+  <rect x="1024" y="4306" width="64" height="26" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="1056" y="4324" font-size="11" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="929" y="4306" width="88" height="26" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="973" y="4324" font-size="11" fill="#8fa6ba" text-anchor="middle">View chart</text>
+  <rect x="608" y="4348" width="488" height="78" fill="#0e2436" stroke="#1d3d55" stroke-width="1.2" rx="8"/>
+  <text x="618" y="4367" font-size="12.5" fill="#e8eef4" font-weight="600">ORC certificate 2025</text>
+  <text x="618" y="4385" font-size="11" fill="#8fa6ba">source: ORC · not used by a boat type</text>
+  <rect x="1024" y="4392" width="64" height="26" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="1056" y="4410" font-size="11" fill="#8fa6ba" text-anchor="middle">Delete</text>
+  <rect x="929" y="4392" width="88" height="26" fill="none" stroke="#1d3d55" stroke-width="1" rx="6"/>
+  <text x="973" y="4410" font-size="11" fill="#8fa6ba" text-anchor="middle">View chart</text>
+  <rect x="608" y="4438" width="488" height="96" fill="#0d2233" stroke="#1d3d55" stroke-width="1.2" rx="8" stroke-dasharray="4 3"/>
+  <text x="618" y="4458" font-size="12.5" fill="#e8eef4" font-weight="700">Upload polar form</text>
+  <rect x="983" y="4444" width="105" height="20" fill="#2a2118" stroke="#d98b3a" stroke-width="1" rx="10"/>
+  <text x="1036" y="4458" font-size="10" fill="#ffd7a8" font-weight="600" text-anchor="middle">needs agreement</text>
+  <text x="618" y="4476" font-size="11.5" fill="#8fa6ba">Boat type receives the table: J/120 ▾</text>
+  <text x="618" y="4492" font-size="11" fill="#8fa6ba">Fields stack in one column; the preview table scrolls sideways;</text>
+  <text x="618" y="4506" font-size="11" fill="#8fa6ba">the chart sits under the fields.</text>
+  <text x="48" y="4880" font-size="11.5" fill="#8fa6ba">Folding: a click on the folded row expands it; the folded row reads Change and the open header reads Close. More than one section may be open.</text>
+  <text x="48" y="4898" font-size="11.5" fill="#8fa6ba">On arrival the first piece the pinned bar names is open: Race when there is no race; then Available courses; then Boat and polar; then Start.</text>
+  <text x="48" y="4916" font-size="11.5" fill="#8fa6ba">Available courses: no race gives no section; the count is the number of stored courses for the leg; the list is capped at about 4 rows (15 rem).</text>
+  <text x="48" y="4934" font-size="11.5" fill="#8fa6ba">Boat and polar: one folded summary row reads boat · boat type · polar source, and No boat chosen when there is no boat yet.</text>
+  <text x="48" y="4952" font-size="11.5" fill="#8fa6ba">Upload labels (owner decision, 24 December 2026): Upload GPX and Upload polar, consistent with Download; the browser-read note is not user copy.</text>
+  <text x="48" y="4970" font-size="11.5" fill="#8fa6ba">Delete later: SCRUM-1358 deletes a boat type only when no boat uses it (the message names the boats).</text>
+  <text x="48" y="4988" font-size="11.5" fill="#8fa6ba">SCRUM-1356 deletes a polar only when no saved plan pins it and no boat type uses it (the message names the plan or type).</text>
+  <text x="48" y="5006" font-size="11.5" fill="#8fa6ba">Each delete control ships with its API, in a later iteration.</text>
+  <text x="48" y="5024" font-size="11.5" fill="#8fa6ba">Hold on this picture: one fold open at a time; the Upload polar form, preview and chart; the narrow fold strip and stacked rows.</text>
 </svg>
