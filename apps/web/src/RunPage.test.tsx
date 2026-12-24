@@ -339,6 +339,123 @@ describe("RunPage", () => {
     }
   });
 
+  it("shows a fresh plan's inputs, captured with the plan (SCRUM-1262)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+
+    const block = screen.getByTestId("plan-inputs");
+    expect(block).toHaveTextContent(/Planned with/);
+    fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
+    const list = screen.getByTestId("plan-inputs-list");
+    expect(list).toHaveTextContent("This plan was made with");
+    expect(list).toHaveTextContent("J/120");
+    expect(list).toHaveTextContent("J/120 generic · generic polar");
+    expect(list).toHaveTextContent("Source: class seed");
+    expect(list).toHaveTextContent("Day one · verified course · 3 marks");
+    expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
+    expect(list).toHaveTextContent("Sail-change margin");
+    expect(list).toHaveTextContent("2%");
+    expect(list).toHaveTextContent("Route along the water: off");
+  });
+
+  it("shows an opened saved plan's own inputs, not the page's (SCRUM-1262)", async () => {
+    const stored = {
+      id: 31,
+      leg_id: 5,
+      name: "Sunday plan",
+      created_at: "2026-12-07T10:00:00Z",
+      plan: PLAN,
+      inputs: {
+        starts_at: "2026-11-07T14:30:00Z",
+        conditions: {
+          wind_from_deg: 205,
+          wind_knots: 12,
+          current_set_deg: 14,
+          current_drift_knots: 0.58,
+        },
+        conditions_source: {
+          source: "NOAA HRRR",
+          mode: "forecast",
+          retrieved_at: "2026-11-06T21:00:00Z",
+        },
+        change_margin: 0.075,
+        step_seconds: 5,
+        route: true,
+        time_zone: "America/Los_Angeles",
+        course_name: "Sunday course",
+        boat_dimensions: "LOA 12.09 m, beam 3.65 m, draft 2.13 m",
+        marks: [
+          { name: "Start", latitude: 48.5, longitude: -122.9, rounding: null },
+          { name: "Peapod Rocks", latitude: 48.6, longitude: -122.8, rounding: null },
+          { name: "Finish", latitude: 48.55, longitude: -122.75, rounding: null },
+          { name: "Gate", latitude: 48.52, longitude: -122.7, rounding: null },
+        ],
+        request: {
+          course_id: 3,
+          boat_id: 1,
+          polar_set_id: 2,
+          starts_at: "2026-11-07T14:30:00Z",
+          model: "ncep_gfs_seamless",
+          change_margin: 0.075,
+          route: true,
+        },
+        pins: {
+          boat: { name: "Margaret II" },
+          polars: { name: "ORC certificate", source: "ORC", confidence: "measured" },
+          course: { kind: "imported", version: 4 },
+        },
+      },
+    };
+    mockApi((method, url) => {
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") {
+        return {
+          body: [
+            {
+              id: 31,
+              leg_id: 5,
+              name: "Sunday plan",
+              created_at: "2026-12-07T10:00:00Z",
+              starts_at: "2026-11-07T14:30:00Z",
+              course_kind: "verified",
+              legs: 2,
+              distance_nm: 12.4,
+              duration_seconds: 4600,
+              arrived_at: "2026-11-07T11:16:40Z",
+              warnings: 0,
+            },
+          ],
+        };
+      }
+      if (method === "GET" && url === "/api/v1/saved-plans/31") return { body: stored };
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("open-31"));
+    await screen.findByTestId("schedule");
+    fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
+    const list = screen.getByTestId("plan-inputs-list");
+
+    expect(list).toHaveTextContent("This saved plan was made with");
+    expect(list).toHaveTextContent("Margaret II");
+    expect(list).toHaveTextContent("LOA 12.09 m, beam 3.65 m, draft 2.13 m");
+    expect(list).toHaveTextContent("ORC certificate · measured polar");
+    expect(list).toHaveTextContent("Source: ORC");
+    expect(list).toHaveTextContent("Sunday course · imported course · version 4 · 4 marks");
+    expect(list).toHaveTextContent("Sat 7 Nov 2026 06:30");
+    expect(list).toHaveTextContent("America/Los_Angeles");
+    expect(list).toHaveTextContent("ncep_gfs_seamless");
+    expect(list).toHaveTextContent("7.5%");
+    expect(list).toHaveTextContent("Route along the water: on");
+    expect(list).toHaveTextContent("NOAA HRRR (forecast)");
+    // None of the page's own picks show under the saved plan.
+    expect(list).not.toHaveTextContent("J/120 generic");
+    expect(list).not.toHaveTextContent("Day one");
+    expect(list).not.toHaveTextContent("class seed");
+  });
+
   it("checks the route before it plans, and stops on what the check found (SCRUM-906)", async () => {
     const { posted } = mockApi((method, url, body) =>
       method === "POST" && url === "/api/v1/legs/5/validation"

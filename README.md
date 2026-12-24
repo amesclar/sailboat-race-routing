@@ -77,6 +77,13 @@ weather models are also too coarse to see a pass, and no route has been compared
   place — **delivered**, with the change margin as an input and printed on the sheet, each leg
   naming the main with the headsail or kite it flies with (SCRUM-867), and each change marked on the
   chart at its point and minute, with a tick box beside **Weather glyphs** (SCRUM-840).
+- **The plan's inputs on screen** — **delivered** (SCRUM-1262): the Schedule drawer has a compact
+  **Planned with** block; **Show inputs** opens the boat and hull, the polar table with its
+  confidence and source, the course with its kind, version and mark count, the start with its time
+  zone, the weather model (or the automatic chain), the sail-change margin, the route flag and the
+  conditions source. A fresh plan shows the request it posted and the picks that made it; an
+  opened saved plan shows its own frozen inputs and nothing from the page, and a field an old plan
+  does not carry reads **Not recorded**.
 - **Deliverables**: a standards-valid GPX 1.1 file, a CSV and a printable plan for the cockpit —
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,

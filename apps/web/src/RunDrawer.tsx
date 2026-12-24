@@ -4,6 +4,8 @@
 
 import type { Plan, PlanRequest, SavedPlan } from "./api";
 import type { Bearings } from "./bearings";
+import { PlanInputsBlock } from "./PlanInputsBlock";
+import type { PlanInputs } from "./planInputs";
 import { PlanStateKey } from "./PlanStateKey";
 import type { ExportFormat } from "./Schedule";
 import { Schedule } from "./Schedule";
@@ -23,6 +25,7 @@ export function RunDrawer({
   printable,
   legId,
   plannedWith,
+  planInputs = null,
   openSavedId,
   onOpenSaved,
   atSeconds = null,
@@ -47,6 +50,8 @@ export function RunDrawer({
   printable: boolean;
   legId: number | null;
   plannedWith: PlanRequest | null;
+  /** The inputs the plan on screen was made with (SCRUM-1262): saved inputs or the fresh snapshot. */
+  planInputs?: PlanInputs | null;
   openSavedId: number | null;
   onOpenSaved: (saved: SavedPlan) => void;
   /** The minute the page's time bar names, so the schedule follows it (SCRUM-1024). */
@@ -83,6 +88,7 @@ export function RunDrawer({
 
       {plan ? (
         <>
+          {planInputs === null ? null : <PlanInputsBlock inputs={planInputs} />}
           {/* What the chart's three line styles mean (SCRUM-1107), beside the plan they belong to. */}
           <PlanStateKey plan={plan} />
           <Schedule

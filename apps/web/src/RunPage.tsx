@@ -23,6 +23,7 @@ import {
   DEFAULT_OVERLAYS,
   chartPrintable,
 } from "./chartSources";
+import { type PlanInputs, freshPlanInputs } from "./planInputs";
 import { PlanBar } from "./PlanBar";
 import { PlanningBody } from "./PlanningBody";
 import { PlanningModal } from "./PlanningModal";
@@ -179,6 +180,28 @@ export function RunPage({
   });
   const course = useCourse({ leg, act });
   const conditions = useConditions({ leg, course: course.course, fetchError, setFetchError });
+  // The inputs a fresh plan is made with, captured when the plan comes back (SCRUM-1262): the
+  // request it posted and the picks that produced it. A changed pick clears the plan, so no
+  // later page value can show under an old plan.
+  const freshInputs = (request: PlanRequest, made: Plan): PlanInputs => {
+    const model = conditions.models.find((candidate) => candidate.id === request.model);
+    return freshPlanInputs({
+      request,
+      courseKind: made.course_kind,
+      marks: made.legs.length + 1,
+      legName: leg?.name ?? null,
+      boatName: boats.chosenBoat?.name ?? null,
+      hull: boats.chosenBoat?.type ?? null,
+      polarName: boats.polar?.name ?? null,
+      polarSource: boats.polar?.source ?? null,
+      polarConfidence: boats.polar?.confidence ?? null,
+      polarImportedAt: boats.polar?.imported_at ?? null,
+      modelLabel: model?.label ?? null,
+      courseVersion: course.selectedCourseVersion,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      conditionsNote: conditions.fetched?.note ?? null,
+    });
+  };
   const planState = usePlan({
     leg,
     course: course.course,
@@ -198,6 +221,7 @@ export function RunPage({
     setCursor,
     plannedWith,
     setPlannedWith,
+    freshInputs,
     openSavedId,
     setOpenSavedId,
     onRouteChoice: setRouted,
@@ -404,6 +428,7 @@ export function RunPage({
         printable={chartPrintable(chart).printable}
         legId={leg?.id ?? null}
         plannedWith={plannedWith}
+        planInputs={planState.planInputs}
         openSavedId={openSavedId}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
