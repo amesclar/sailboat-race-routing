@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan Results leg sections — wireframe (SCRUM-1264)</title>
+    <style>
+      /* A static wireframe for review: no script, no network, no fonts beyond the system's. Drawn in
+         the app's own dark tokens (apps/web/src/index.css) at a 1440 x 900 window and at a 27 rem
+         narrow panel. No page code changes. */
+      :root {
+        --ink: #e8eef4;
+        --muted: #8fa6ba;
+        --sea: #0b1f2f;
+        --panel: #12293c;
+        --accent: #f4a259;
+        --hairline: #1d3d55;
+        --chart: #0d2233;
+        --chart-fixed: rgb(9 24 36 / 92%);
+        --chart-drawer: rgb(9 24 36 / 96%);
+        --good: #7fd1a8;
+        --warn-bg: #2a2118;
+        --warn-ink: #ffd7a8;
+        --warn-edge: #d98b3a;
+        --row-line: #17324a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: #071724;
+        color: var(--ink);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner {
+        border: 1px solid var(--warn-edge);
+        background: var(--warn-bg);
+        border-radius: 0.6rem;
+        padding: 0.75rem 1rem;
+        color: var(--warn-ink);
+        font-size: 0.9rem;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.8rem;
+        padding: 1.25rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 68ch; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 72ch; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      .bubble {
+        display: inline-grid;
+        place-items: center;
+        width: 1.3rem;
+        height: 1.3rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #0b1f2f;
+        font-size: 0.68rem;
+        font-weight: 700;
+        vertical-align: middle;
+        margin-left: 0.35rem;
+      }
+      .screen {
+        position: relative;
+        height: 40rem;
+        border-radius: 0.7rem;
+        border: 1px solid var(--hairline);
+        overflow: hidden;
+        background: var(--chart);
+      }
+      .topbar {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 2.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0 0.6rem;
+        background: var(--chart-fixed);
+        border-bottom: 1px solid var(--hairline);
+        font-size: 0.66rem;
+        z-index: 2;
+      }
+      .brand { font-weight: 700; white-space: nowrap; }
+      .search {
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        padding: 0.14rem 0.45rem;
+        color: var(--muted);
+        min-width: 8rem;
+        white-space: nowrap;
+      }
+      .tb-btn {
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        padding: 0.11rem 0.42rem;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .tb-right { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; }
+      .iconbtn {
+        width: 1.45rem;
+        height: 1.45rem;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        color: var(--ink);
+        font-size: 0.62rem;
+      }
+      .iconbtn.pressed { border-color: var(--accent); color: var(--accent); }
+      .chart { position: absolute; inset: 2.4rem 0 2.1rem 0; overflow: hidden; background: #0a1d2c; }
+      .footbar {
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 2.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0 0.6rem;
+        border-top: 1px solid var(--hairline);
+        background: var(--chart-fixed);
+        font-size: 0.6rem;
+        color: var(--muted);
+        z-index: 2;
+      }
+      .footbar .version { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .timeline {
+        position: absolute;
+        left: 0.6rem;
+        bottom: 2.55rem;
+        width: 21rem;
+        background: var(--chart-drawer);
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.4rem 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.22rem;
+        font-size: 0.56rem;
+        z-index: 2;
+      }
+      .t-row { display: flex; align-items: center; gap: 0.35rem; }
+      .t-clock { font-weight: 700; }
+      .t-elapsed { color: var(--muted); }
+      .t-slider { position: relative; flex: 1; height: 0.9rem; }
+      .t-slider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid var(--hairline); }
+      .t-knob { position: absolute; left: 42%; top: 50%; width: 0.5rem; height: 0.5rem; margin: -0.25rem 0 0 -0.25rem; border-radius: 999px; background: var(--accent); }
+      .t-read { color: var(--muted); }
+      .mini {
+        border: 1px solid var(--hairline);
+        color: var(--ink);
+        border-radius: 0.3rem;
+        padding: 0.09rem 0.32rem;
+        font-size: 0.5rem;
+        white-space: nowrap;
+      }
+      .panel {
+        position: absolute;
+        top: 2.4rem;
+        right: 0;
+        bottom: 2.1rem;
+        width: 66%;
+        background: var(--chart-drawer);
+        border-left: 1px solid var(--hairline);
+        display: flex;
+        flex-direction: column;
+        z-index: 3;
+      }
+      .panel-head {
+        padding: 0.55rem 0.7rem 0.45rem 0.95rem;
+        border-bottom: 1px solid var(--hairline);
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+      .panel-head h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+      .panel-head .sub { color: var(--muted); font-size: 0.6rem; margin-top: 0.1rem; }
+      .plannedwith { font-size: 0.58rem; color: var(--muted); margin-top: 0.14rem; }
+      .plannedwith b { color: var(--ink); font-weight: 600; }
+      .plannedwith .show { color: var(--accent); white-space: nowrap; margin-left: 0.25rem; }
+      .close {
+        margin-left: auto;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        display: inline-grid;
+        place-items: center;
+        color: var(--ink);
+        font-size: 0.72rem;
+        flex: none;
+      }
+      .panel-body {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0.55rem 0.7rem 0.55rem 0.95rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .usage { margin: 0; font-size: 0.56rem; color: var(--muted); max-width: 62ch; }
+      .warnblock, .gapblock {
+        border: 1px solid var(--warn-edge);
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        border-radius: 0.45rem;
+        padding: 0.32rem 0.5rem;
+        font-size: 0.58rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
+      }
+      .reading { margin: 0; font-size: 0.56rem; color: var(--muted); }
+      .totals { margin: 0; font-size: 0.54rem; color: var(--muted); }
+      .sections { display: flex; flex-direction: column; gap: 0.35rem; }
+      .leg {
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        background: var(--panel);
+        overflow: hidden;
+      }
+      .leg.current { border-color: var(--accent); }
+      .leg-sum {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.36rem 0.5rem;
+        font-size: 0.58rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .leg.current .leg-sum { background: var(--sea); box-shadow: inset 3px 0 0 var(--accent); }
+      .leg-head { flex: 1; min-width: 0; }
+      .leg-head .wp { color: var(--accent); font-weight: 700; }
+      .leg-head .marks { display: block; color: var(--muted); font-size: 0.5rem; }
+      .leg-cell { display: flex; flex-direction: column; flex: none; }
+      .leg-cell .k { color: var(--muted); font-size: 0.44rem; text-transform: uppercase; letter-spacing: 0.04em; }
+      .leg-cell .v { white-space: nowrap; }
+      .leg-cell .date { color: var(--muted); font-size: 0.48rem; }
+      .nowtag {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        border-radius: 0.25rem;
+        padding: 0 0.25rem;
+        font-size: 0.46rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .statetag { font-size: 0.5rem; font-weight: 700; }
+      .warnmark { color: var(--warn-ink); font-size: 0.56rem; white-space: nowrap; }
+      .chev { color: var(--muted); font-size: 0.66rem; width: 0.8rem; text-align: center; }
+      .leg-open { border-top: 1px solid var(--row-line); padding: 0.45rem 0.55rem 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; }
+      .grid {
+        display: grid;
+        grid-template-columns: 6.4rem 1fr 6.4rem 1fr;
+        gap: 0.2rem 0.45rem;
+        font-size: 0.56rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .grid dt { color: var(--muted); }
+      .grid dd { margin: 0; }
+      .grid .full { grid-column: 2 / 5; }
+      .subhead {
+        font-size: 0.48rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 0.1rem 0 0.12rem;
+      }
+      .openrow {
+        display: grid;
+        grid-template-columns: 5.5rem 1fr;
+        gap: 0.2rem 0.45rem;
+        font-size: 0.56rem;
+      }
+      .openrow dt { color: var(--muted); }
+      .openrow dd { margin: 0; }
+      .legwarn {
+        margin: 0;
+        border-left: 3px solid var(--warn-edge);
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        padding: 0.28rem 0.45rem;
+        font-size: 0.54rem;
+        border-radius: 0.15rem;
+      }
+      .leg.est .leg-sum { color: var(--muted); }
+      .leg.gap .leg-sum { color: var(--warn-ink); }
+      .actions {
+        border-top: 1px solid var(--hairline);
+        padding: 0.42rem 0.7rem 0.42rem 0.95rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        align-items: center;
+        background: var(--chart-drawer);
+      }
+      .btn {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        border-radius: 0.35rem;
+        padding: 0.2rem 0.5rem;
+        font-size: 0.56rem;
+        background: transparent;
+        white-space: nowrap;
+      }
+      .btn.main { background: var(--accent); color: #0b1f2f; font-weight: 700; }
+      .screen-label {
+        position: absolute;
+        left: 0.6rem;
+        bottom: 2.55rem;
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+      .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.9rem; }
+      .crop {
+        border: 1px solid var(--hairline);
+        border-radius: 0.6rem;
+        overflow: hidden;
+        background: var(--chart-drawer);
+        display: flex;
+        flex-direction: column;
+      }
+      .crop .panel-body { padding: 0.6rem 0.7rem; gap: 0.45rem; }
+      /* Narrow panel */
+      .screen.narrow { width: 27rem; height: 34rem; }
+      .screen.narrow .panel { width: 100%; border-left: 0; }
+      .screen.narrow .topbar .search { display: none; }
+      .narrow-sum { flex-wrap: wrap; gap: 0.3rem 0.5rem; padding: 0.45rem 0.5rem; }
+      .narrow-sum .leg-head { flex: 1 1 100%; }
+      .narrow-open { display: flex; flex-direction: column; gap: 0.22rem; font-size: 0.58rem; }
+      .narrow-row { display: flex; justify-content: space-between; gap: 0.6rem; font-variant-numeric: tabular-nums; }
+      .narrow-row .k { color: var(--muted); padding-right: 0.6rem; }
+      /* Print thumbnail */
+      .printcard { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; background: var(--panel); display: flex; flex-direction: column; gap: 0.45rem; }
+      .printcard h3 { margin: 0; font-size: 0.85rem; }
+      .printcard p { margin: 0; font-size: 0.76rem; color: var(--muted); }
+      .paper {
+        background: #fff;
+        color: #0b1f2f;
+        border: 1px solid var(--hairline);
+        border-radius: 0.3rem;
+        padding: 0.55rem 0.65rem;
+        font-size: 0.55rem;
+      }
+      .paper h4 { margin: 0 0 0.2rem; font-size: 0.66rem; }
+      .paper table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+      .paper th, .paper td { border-bottom: 1px solid #c9d4dc; padding: 0.14rem 0.2rem; text-align: left; font-size: 0.52rem; }
+      .paper th { text-transform: uppercase; font-size: 0.44rem; letter-spacing: 0.04em; color: #5b6f7f; }
+      table.why { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.why td { text-align: left; vertical-align: top; padding: 0.5rem 0.5rem; border-top: 1px solid var(--hairline); }
+      table.why tr:first-child td { border-top: 0; }
+      table.why td:first-child { white-space: nowrap; color: var(--muted); width: 2rem; }
+      table.questions { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.questions th, table.questions td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      table.questions th { color: var(--muted); font-weight: 600; font-size: 0.78rem; border-top: 0; }
+      table.questions td:first-child { width: 13rem; font-weight: 600; }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static wireframe for SCRUM-1264, 2026-12-24. Nothing on this page is built. Mark any numbered
+        part with <code>accept</code> or <code>change — what</code>, and a part with no mark is not
+        built. The design note is <a href="plan-results-leg-sections.md">plan-results-leg-sections.md</a>.
+        This shape sits beside the open SCRUM-1312 mockup review (SCRUM-1349), which keeps the
+        ten-column table: the owner decides which shape Plan Results takes.
+      </p>
+
+      <section class="card" aria-label="Desktop panel with leg sections">
+        <div>
+          <h1>Desktop panel: one section per leg<span class="bubble">1</span><span class="bubble">2</span><span class="bubble">3</span></h1>
+          <p class="summary">
+            In place of the ten-column table, the drawer lists one collapsible section per leg. Leg 1
+            is open from the first draw, the leg under the time bar is leg 2 and is marked, and leg 2
+            is open too (more than one may be open). Leg 4 is a gap and leg 5 is estimated. The gap
+            sentence stays at the top. Panel surface, header, warning block, Saved plans and the
+            action bar come from the SCRUM-1312 review and do not change here.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+            <span class="brand">Sailboat race routing</span>
+            <span class="search">Find a place</span>
+            <span class="tb-btn">Weather overlay</span>
+            <span class="tb-btn">Model</span>
+            <span class="tb-btn">Chart</span>
+            <span class="tb-right">
+              <span class="tb-btn">Plan Setup</span>
+              <span class="iconbtn pressed" title="Plan Results">⛵</span>
+              <span class="iconbtn">✉</span>
+              <span class="iconbtn">⚙</span>
+            </span>
+          </div>
+
+          <div class="chart">
+            <svg viewBox="0 0 420 360" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">
+              <g stroke="#122e44" stroke-width="1">
+                <line x1="0" y1="60" x2="420" y2="60" />
+                <line x1="0" y1="120" x2="420" y2="120" />
+                <line x1="0" y1="180" x2="420" y2="180" />
+                <line x1="0" y1="240" x2="420" y2="240" />
+                <line x1="0" y1="300" x2="420" y2="300" />
+                <line x1="70" y1="0" x2="70" y2="360" />
+                <line x1="140" y1="0" x2="140" y2="360" />
+                <line x1="210" y1="0" x2="210" y2="360" />
+                <line x1="280" y1="0" x2="280" y2="360" />
+                <line x1="350" y1="0" x2="350" y2="360" />
+              </g>
+              <path d="M0 0 H120 L95 40 L60 55 L40 95 L0 110 Z" fill="#1a3443" />
+              <path d="M230 100 L275 78 L310 96 L292 130 L252 142 L226 126 Z" fill="#1a3443" />
+              <path d="M20 270 L80 250 L118 276 L96 318 L38 326 Z" fill="#1a3443" />
+              <polyline points="70,260 132,212 178,196 196,152" fill="none" stroke="#f4a259" stroke-width="2.4" />
+              <polyline points="196,152 224,140" fill="none" stroke="#d98b3a" stroke-width="2" stroke-dasharray="5 4" />
+              <polyline points="224,140 286,176" fill="none" stroke="#8fa6ba" stroke-width="2" stroke-dasharray="1.5 4" />
+              <g fill="#0d2233" stroke="#e8eef4" stroke-width="1.4">
+                <circle cx="70" cy="260" r="4.2" />
+                <circle cx="132" cy="212" r="4.2" />
+                <circle cx="178" cy="196" r="4.2" />
+                <circle cx="196" cy="152" r="4.2" />
+                <circle cx="224" cy="140" r="4.2" />
+                <circle cx="286" cy="176" r="4.2" />
+              </g>
+              <g fill="#e8eef4" font-size="9" font-family="system-ui, sans-serif">
+                <text x="58" y="278">WP01</text>
+                <text x="120" y="230">WP02</text>
+                <text x="164" y="214">WP03</text>
+                <text x="186" y="143">WP04</text>
+                <text x="238" y="132">WP05</text>
+                <text x="292" y="190">WP06</text>
+              </g>
+            </svg>
+            <span class="screen-label" style="left: auto; right: 0.7rem; text-align: right; max-width: 10rem">Chart stays visible; the panel covers about 66% of the window.</span>
+          </div>
+
+          <div class="timeline" aria-label="Plan time slider">
+            <div class="t-row">
+              <span class="t-clock">07:24 PST</span>
+              <span class="t-elapsed">24 min</span>
+              <span class="mini">−10 min</span>
+              <span class="t-slider"><span class="t-knob"></span></span>
+              <span class="mini">+10 min</span>
+            </div>
+            <div class="t-read">Leg 2 of 5 · WP02 → WP03 · Main + Spinnaker medium · Wind 209° 11.2 kt · Current 90° 0.3 kt · Waves 0.4 m</div>
+          </div>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results</h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR
+                  <span class="show">Show inputs ▸</span>
+                </div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+
+            <div class="panel-body">
+              <p class="usage">
+                This plan is based on user entered data that has not been validated and should not be
+                used for navigation.
+              </p>
+              <div class="warnblock" aria-label="Warnings">
+                <span>Please review WP02 — the rounding side does not match the chart.</span>
+              </div>
+              <div class="gapblock" aria-label="Gap">
+                <span>Leg 4 (WP04 → WP05) is a gap: the water refused it. These legs are estimated. Please update the segment marked Gap and replan.</span>
+              </div>
+              <p class="reading">Reading at 07:24 — leg 2 of 5: WP02 → WP03.</p>
+
+              <div class="sections" aria-label="Legs">
+                <div class="leg">
+                  <div class="leg-sum" role="button" tabindex="0" aria-expanded="true">
+                    <span class="chev">▾</span>
+                    <span class="leg-head"><span class="wp">WP01</span> → <span class="wp">WP02</span><span class="marks">Start → Point No Point</span></span>
+                    <span class="leg-cell"><span class="k">Sail</span><span class="v">J1</span></span>
+                    <span class="leg-cell"><span class="k">Dist</span><span class="v">2.40 nm</span></span>
+                    <span class="leg-cell"><span class="k">Arrive</span><span class="v">07:24</span><span class="date">Sat 7 Nov</span></span>
+                  </div>
+                  <div class="leg-open">
+                    <p class="subhead">Wind at start</p>
+                    <dl class="grid">
+                      <dt>Direction</dt><dd>206°</dd><dt>TWS</dt><dd>10.8 kt</dd>
+                      <dt>TWA</dt><dd>47.0°</dd><dt>Course</dt><dd>320°</dd>
+                    </dl>
+                    <dl class="openrow">
+                      <dt>Current</dt><dd>090° · drift 0.40 kt</dd>
+                      <dt>Speeds</dt><dd>boat 5.90 kt · ground 6.10 kt</dd>
+                    </dl>
+                  </div>
+                </div>
+
+                <div class="leg current">
+                  <div class="leg-sum" role="button" tabindex="0" aria-expanded="true">
+                    <span class="chev">▾</span>
+                    <span class="leg-head"><span class="wp">WP02</span> → <span class="wp">WP03</span><span class="marks">Point No Point → Skunk Bay</span></span>
+                    <span class="nowtag">now</span>
+                    <span class="leg-cell"><span class="k">Sail</span><span class="v">SM</span></span>
+                    <span class="leg-cell"><span class="k">Dist</span><span class="v">3.10 nm</span></span>
+                    <span class="leg-cell"><span class="k">Arrive</span><span class="v">07:55</span><span class="date">Sat 7 Nov</span></span>
+                    <span class="warnmark">⚠ 1</span>
+                  </div>
+                  <div class="leg-open">
+                    <p class="subhead">Wind at start · at arrival</p>
+                    <dl class="grid">
+                      <dt>Direction</dt><dd>209° · 211°</dd><dt>TWS</dt><dd>11.2 kt · 11.6 kt</dd>
+                      <dt>TWA</dt><dd>145.0°</dd><dt>Course</dt><dd>135°</dd>
+                    </dl>
+                    <dl class="openrow">
+                      <dt>Current</dt><dd>090° · drift 0.30 kt</dd>
+                      <dt>Speeds</dt><dd>boat 6.00 kt · ground 6.10 kt</dd>
+                      <dt>Sail change</dt><dd>Main + Spinnaker medium at 1.8 nm along the leg, 24 min after WP02 (07:48)</dd>
+                    </dl>
+                    <p class="legwarn">leg 2 (Point No Point → Skunk Bay): changes to Main + Spinnaker medium at 1.8 nm, 24 min after the leg starts</p>
+                  </div>
+                </div>
+
+                <div class="leg">
+                  <div class="leg-sum" role="button" tabindex="0" aria-expanded="false">
+                    <span class="chev">▸</span>
+                    <span class="leg-head"><span class="wp">WP03</span> → <span class="wp">WP04</span><span class="marks">Skunk Bay → Mutiny Bay</span></span>
+                    <span class="leg-cell"><span class="k">Sail</span><span class="v">SM</span></span>
+                    <span class="leg-cell"><span class="k">Dist</span><span class="v">2.20 nm</span></span>
+                    <span class="leg-cell"><span class="k">Arrive</span><span class="v">08:14</span><span class="date">Sat 7 Nov</span></span>
+                    <span class="warnmark">⚠ 1</span>
+                  </div>
+                </div>
+
+                <div class="leg gap">
+                  <div class="leg-sum" role="button" tabindex="0" aria-expanded="false">
+                    <span class="chev">▸</span>
+                    <span class="leg-head"><span class="wp">WP04</span> → <span class="wp">WP05</span><span class="marks">Mutiny Bay → Marrowstone</span></span>
+                    <span class="leg-cell"><span class="k">State</span><span class="v"><span class="statetag">Gap</span></span></span>
+                    <span class="leg-cell"><span class="k">Arrive</span><span class="v">—</span></span>
+                    <span class="warnmark">⚠ 1</span>
+                  </div>
+                </div>
+
+                <div class="leg est">
+                  <div class="leg-sum" role="button" tabindex="0" aria-expanded="false">
+                    <span class="chev">▸</span>
+                    <span class="leg-head"><span class="wp">WP05</span> → <span class="wp">WP06</span><span class="marks">Marrowstone → Finish</span></span>
+                    <span class="leg-cell"><span class="k">Sail</span><span class="v">J2</span></span>
+                    <span class="leg-cell"><span class="k">Dist</span><span class="v">1.90 nm</span></span>
+                    <span class="leg-cell"><span class="k">Arrive</span><span class="v">08:52</span><span class="date">Sat 7 Nov</span></span>
+                    <span class="leg-cell"><span class="k">State</span><span class="v"><span class="statetag">Estimated</span></span></span>
+                    <span class="warnmark">⚠ 1</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="totals">8.60 nm · 1 h 52 min · arrive 08:52 on 7 Nov 2026.</p>
+            </div>
+
+            <div class="actions">
+              <span class="btn">Export GPX</span>
+              <span class="btn">Export CSV</span>
+              <span class="btn main">Print plan… ▾</span>
+            </div>
+          </aside>
+
+          <div class="footbar">
+            <span>The section marked now and the reading line follow the plan time slider.</span>
+            <span class="version">v0.2.5-2254917</span>
+          </div>
+        </div>
+
+        <p class="note">
+          <b>Part 1</b> is the summary row: WP labels and mark names, sail, distance, arrive time
+          and date, state (Gap, Estimated, or nothing for planned) and the warning mark. <b>Part 2</b>
+          is the expanded leg: wind (direction, TWS, TWA, then the arrival wind when stored),
+          course, current (set, drift), speeds (boat, ground), sail changes with place and time
+          after the leg start, and the leg's warnings. <b>Part 3</b> is the leg under the time bar:
+          accent border, the <b>now</b> tag and the reading line; moving the slider moves the mark
+          and does not open or close a section.
+        </p>
+      </section>
+
+      <section class="card" aria-label="States: first draw, gap and estimated">
+        <h1>Start state, gap and estimated<span class="bubble">4</span><span class="bubble">5</span></h1>
+        <div class="grid2">
+          <div class="crop">
+            <div class="panel-body">
+              <p class="reading">First draw of a fresh plan: leg 1 opens</p>
+              <div class="leg">
+                <div class="leg-sum" role="button" tabindex="0" aria-expanded="true">
+                  <span class="chev">▾</span>
+                  <span class="leg-head"><span class="wp">WP01</span> → <span class="wp">WP02</span><span class="marks">Start → Point No Point</span></span>
+                  <span class="leg-cell"><span class="k">Sail</span><span class="v">J1</span></span>
+                  <span class="leg-cell"><span class="k">Dist</span><span class="v">2.40 nm</span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">07:24</span></span>
+                </div>
+                <div class="leg-open">
+                  <dl class="openrow">
+                    <dt>Wind</dt><dd>206° · 10.8 kt · TWA 47.0°</dd>
+                    <dt>Current</dt><dd>090° · drift 0.40 kt</dd>
+                    <dt>Speeds</dt><dd>boat 5.90 kt · ground 6.10 kt</dd>
+                  </dl>
+                </div>
+              </div>
+              <div class="leg">
+                <div class="leg-sum" role="button" tabindex="0" aria-expanded="false">
+                  <span class="chev">▸</span>
+                  <span class="leg-head"><span class="wp">WP02</span> → <span class="wp">WP03</span><span class="marks">Point No Point → Skunk Bay</span></span>
+                  <span class="leg-cell"><span class="k">Sail</span><span class="v">J1</span></span>
+                  <span class="leg-cell"><span class="k">Dist</span><span class="v">3.10 nm</span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">07:55</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="crop">
+            <div class="panel-body">
+              <p class="reading">A gap leg opened, and the estimated leg after it</p>
+              <div class="leg gap">
+                <div class="leg-sum" role="button" tabindex="0" aria-expanded="true">
+                  <span class="chev">▾</span>
+                  <span class="leg-head"><span class="wp">WP04</span> → <span class="wp">WP05</span><span class="marks">Mutiny Bay → Marrowstone</span></span>
+                  <span class="leg-cell"><span class="k">State</span><span class="v"><span class="statetag">Gap</span></span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">—</span></span>
+                  <span class="warnmark">⚠ 1</span>
+                </div>
+                <div class="leg-open">
+                  <p class="legwarn">leg 4 (WP04 → WP05) is a gap: the water refused it. Move a mark or replan.</p>
+                </div>
+              </div>
+              <div class="leg est">
+                <div class="leg-sum" role="button" tabindex="0" aria-expanded="false">
+                  <span class="chev">▸</span>
+                  <span class="leg-head"><span class="wp">WP05</span> → <span class="wp">WP06</span><span class="marks">Marrowstone → Finish</span></span>
+                  <span class="leg-cell"><span class="k">Sail</span><span class="v">J2</span></span>
+                  <span class="leg-cell"><span class="k">Dist</span><span class="v">1.90 nm</span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">08:52</span></span>
+                  <span class="leg-cell"><span class="k">State</span><span class="v"><span class="statetag">Estimated</span></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          <b>Part 4:</b> the first draw opens one section: the first leg that is not complete; on a
+          fresh plan that is leg 1. More than one section may be open, and the open set is page
+          state only. <b>Part 5:</b> a gap leg opens to its reason in place of the numbers; the gap
+          sentence stays at the top of the drawer; a leg after a gap carries <b>Estimated</b>.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Narrow width">
+        <div>
+          <h1>Narrow width<span class="bubble">6</span></h1>
+          <p class="summary">
+            Below 900 px the panel fills the width. The summary row wraps to two lines: leg labels
+            and state first, then sail, distance and arrive. The expanded leg is one label and value
+            per line. Touch targets stay at least 2.5 rem tall. The phone notice below 768 px is
+            unchanged (SCRUM-1302).
+          </p>
+        </div>
+        <div class="screen narrow">
+          <div class="topbar">
+            <span class="brand">Sailboat race routing</span>
+            <span class="tb-right">
+              <span class="tb-btn">Plan Setup</span>
+              <span class="iconbtn pressed" title="Plan Results">⛵</span>
+            </span>
+          </div>
+          <aside class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results</h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic</div>
+                <div class="plannedwith">
+                  <b>Planned with</b> J/120 - Generic · HRRR <span class="show">Show inputs ▸</span>
+                </div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+            <div class="panel-body">
+              <p class="reading">Reading at 07:24 — leg 2 of 5: WP02 → WP03.</p>
+              <div class="leg">
+                <div class="leg-sum narrow-sum" role="button" tabindex="0" aria-expanded="true">
+                  <span class="chev">▾</span>
+                  <span class="leg-head"><span class="wp">WP01</span> → <span class="wp">WP02</span><span class="marks">Start → Point No Point</span></span>
+                  <span class="leg-cell"><span class="k">Sail</span><span class="v">J1</span></span>
+                  <span class="leg-cell"><span class="k">Dist</span><span class="v">2.40 nm</span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">07:24</span></span>
+                </div>
+                <div class="leg-open">
+                  <div class="narrow-open">
+                    <div class="narrow-row"><span class="k">Wind</span><span>206° · 10.8 kt · TWA 47.0°</span></div>
+                    <div class="narrow-row"><span class="k">Wind at arrival</span><span>208° · 11.0 kt</span></div>
+                    <div class="narrow-row"><span class="k">Current</span><span>090° · drift 0.40 kt</span></div>
+                    <div class="narrow-row"><span class="k">Boat speed</span><span>5.90 kt</span></div>
+                    <div class="narrow-row"><span class="k">Ground speed</span><span>6.10 kt</span></div>
+                    <div class="narrow-row"><span class="k">Course</span><span>320°</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="leg current">
+                <div class="leg-sum narrow-sum" role="button" tabindex="0" aria-expanded="false">
+                  <span class="chev">▸</span>
+                  <span class="leg-head"><span class="wp">WP02</span> → <span class="wp">WP03</span><span class="marks">Point No Point → Skunk Bay</span></span>
+                  <span class="nowtag">now</span>
+                  <span class="leg-cell"><span class="k">Sail</span><span class="v">SM</span></span>
+                  <span class="leg-cell"><span class="k">Dist</span><span class="v">3.10 nm</span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">07:55</span></span>
+                  <span class="warnmark">⚠ 1</span>
+                </div>
+              </div>
+              <div class="leg est">
+                <div class="leg-sum narrow-sum" role="button" tabindex="0" aria-expanded="false">
+                  <span class="chev">▸</span>
+                  <span class="leg-head"><span class="wp">WP04</span> → <span class="wp">WP05</span><span class="marks">Mutiny Bay → Marrowstone</span></span>
+                  <span class="leg-cell"><span class="k">State</span><span class="v"><span class="statetag">Gap</span></span></span>
+                  <span class="leg-cell"><span class="k">Arrive</span><span class="v">—</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="actions" style="padding: 0.35rem 0.5rem">
+              <span class="btn">Export GPX</span>
+              <span class="btn">Export CSV</span>
+              <span class="btn main">Print plan… ▾</span>
+            </div>
+          </aside>
+          <div class="footbar">
+            <span class="version">v0.2.5-2254917</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Print and PDF keep the compact table">
+        <h1>Print and the PDF keep the compact table<span class="bubble">7</span></h1>
+        <div class="grid2">
+          <div class="printcard">
+            <h3>Printed plan (browser print)</h3>
+            <p>The print copy draws the schedule table today and keeps it: one row per leg, the ten columns, the warnings under the row. A folded section cannot be opened on paper.</p>
+            <div class="paper">
+              <h4>2026 Round Whidbey · Leg 1 — Schedule</h4>
+              <table>
+                <thead>
+                  <tr><th>Leg</th><th>Sail</th><th>nm</th><th>Wind°</th><th>TWS</th><th>TWA</th><th>Current</th><th>Boat</th><th>Ground</th><th>Arrive</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>WP01 → WP02</td><td>J1</td><td>2.40</td><td>206°</td><td>10.8</td><td>47.0</td><td>0.40 E</td><td>5.90</td><td>6.10</td><td>07:24</td></tr>
+                  <tr><td>WP02 → WP03</td><td>SM</td><td>3.10</td><td>209°</td><td>11.2</td><td>145.0</td><td>0.30 E</td><td>6.00</td><td>6.10</td><td>07:55</td></tr>
+                  <tr><td>WP04 → WP05</td><td>—</td><td>0.00</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="printcard">
+            <h3>PDF export (server)</h3>
+            <p>The PDF is unchanged: page 1 is the cockpit sheet; the full plan pages follow with the segment table. This design touches the on-screen drawer only.</p>
+            <div class="paper">
+              <h4>Page 1 — cockpit sheet</h4>
+              <table>
+                <thead><tr><th>WP</th><th>Mark</th><th>Arrive</th><th>Sail</th></tr></thead>
+                <tbody>
+                  <tr><td>WP01</td><td>Start</td><td>Sat 07 Nov 07:00 PST</td><td>J1</td></tr>
+                  <tr><td>WP02</td><td>Point No Point</td><td>Sat 07 Nov 07:24 PST</td><td>J1</td></tr>
+                  <tr><td>WP03</td><td>Skunk Bay</td><td>Sat 07 Nov 07:55 PST</td><td>SM *</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          <b>Part 7:</b> print and the PDF keep the compact table; the sections are for the drawer
+          only.
+        </p>
+      </section>
+
+      <section class="card" aria-label="What each number marks">
+        <h1>What each number marks</h1>
+        <table class="why">
+          <tbody>
+            <tr><td>1</td><td><b>The summary row.</b> A full-width button per leg: WP labels and mark names, the sail the leg starts with, the distance, the arrive time and date, the state (<b>Gap</b>, <b>Estimated</b>, or a blank for planned), the warning mark with its count (<b>⚠ 1</b>), and the disclosure chevron. It carries no readings; the leg's own numbers are in the expanded block.</td></tr>
+            <tr><td>2</td><td><b>The expanded leg.</b> Wind at start (direction, TWS, TWA) and at arrival when the plan stores the end reading (SCRUM-1103); the leg course bearing; current set and drift; boat and ground speed; each mid-leg sail change with its distance along the leg and its time after the leg start (SCRUM-1104); and each warning sentence in the app warning style. Units and rounding come from the Units and Bearings settings; the field list is in the design note.</td></tr>
+            <tr><td>3</td><td><b>The leg under the time bar.</b> Accent border, the <b>now</b> tag and the reading line. Moving the slider moves the mark. The scrub does not open or close a section; the reader's open sections stay as left.</td></tr>
+            <tr><td>4</td><td><b>Start state.</b> On the first draw one section is open: the first leg that is not complete; on a fresh plan leg 1. More than one section may be open. The open set is page state only.</td></tr>
+            <tr><td>5</td><td><b>Gap and Estimated.</b> The gap sentence stays at the top of the drawer. A gap leg opens to its reason in place of the numbers; a leg after a gap carries <b>Estimated</b>. Warnings stay attached to the leg that holds them.</td></tr>
+            <tr><td>6</td><td><b>Narrow width.</b> The summary row wraps to two lines; the expanded leg is one label and value per line; touch targets at least 2.5 rem tall. Phone notice below 768 px unchanged (SCRUM-1302).</td></tr>
+            <tr><td>7</td><td><b>Print and PDF.</b> The browser print and the server PDF keep the compact ten-column table. This design is for the drawer only.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Questions for the owner">
+        <h1>Questions for the owner</h1>
+        <table class="questions">
+          <thead><tr><th>Question</th><th>Proposal here</th></tr></thead>
+          <tbody>
+            <tr><td>Sections or the ten-column table?</td><td>This wireframe proposes sections in place of the table. The open SCRUM-1312 review keeps the table (part 5, with Tack). One shape wins.</td></tr>
+            <tr><td>Tack in the summary row?</td><td>If the SCRUM-1312 Tack column is accepted, show the P/S letter in the summary row; today the bearing sits in the expanded <b>Course</b> line.</td></tr>
+            <tr><td>Scrub opens the current leg?</td><td>No: the scrub marks the leg and leaves the open sections as the reader set them.</td></tr>
+            <tr><td>Keep the Course line?</td><td>Proposed in the expanded leg; drop it if tack covers that need.</td></tr>
+          </tbody>
+        </table>
+        <p class="note">
+          Mark any part and name the change. A part with no mark is not built. Implementation waits
+          for the owner's agreement on the shape.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

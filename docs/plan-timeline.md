@@ -70,6 +70,13 @@ readout names one minute.
 - **No new model choice.** Which model produced the series is the ticket of its own.
 - **No second schedule.** The readout is a view of the legs, not a recomputation of them.
 
+## The schedule under the bar
+
+The row the bar names is marked in the schedule and its warnings follow the bar (SCRUM-1024).
+SCRUM-1264 proposes to draw the drawer as collapsible sections per leg instead of the table; the
+leg under the bar is then a marked summary row and the scrub does not open or close a section.
+That shape is a design note for the owner, not built: [plan-results-leg-sections.md](plan-results-leg-sections.md).
+
 ## Checking it
 
 `apps/web/src/timeline.test.ts` proves the walk, the leg boundary, the readout matching the leg's
