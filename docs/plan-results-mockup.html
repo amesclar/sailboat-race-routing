@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan Results panel — mockup (SCRUM-1312)</title>
+    <style>
+      /* A static picture for review: no script, no network, no fonts beyond the system's. Drawn in
+         the app's own dark tokens (apps/web/src/index.css) at a 1440 x 900 browser window and at a
+         768 px tablet window. */
+      :root {
+        --ink: #e8eef4;
+        --muted: #8fa6ba;
+        --sea: #0b1f2f;
+        --panel: #12293c;
+        --accent: #f4a259;
+        --hairline: #1d3d55;
+        --chart: #0d2233;
+        --chart-fixed: rgb(9 24 36 / 92%);
+        --chart-drawer: rgb(9 24 36 / 96%);
+        --scrim: rgb(3 12 20 / 72%);
+        --good: #7fd1a8;
+        --alert-edge: #7f2b2b;
+        --alert-bg: #3a1a1a;
+        --alert-ink: #ffd7d7;
+        --warn-bg: #2a2118;
+        --warn-ink: #ffd7a8;
+        --warn-edge: #d98b3a;
+        --row-line: #17324a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: #071724;
+        color: var(--ink);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner {
+        border: 1px solid var(--warn-edge);
+        background: var(--warn-bg);
+        border-radius: 0.6rem;
+        padding: 0.75rem 1rem;
+        color: var(--warn-ink);
+        font-size: 0.9rem;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.8rem;
+        padding: 1.25rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 68ch; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 72ch; }
+      .muted { color: var(--muted); }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      a { color: var(--accent); }
+      .bubble {
+        display: inline-grid;
+        place-items: center;
+        width: 1.3rem;
+        height: 1.3rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #0b1f2f;
+        font-size: 0.68rem;
+        font-weight: 700;
+        vertical-align: middle;
+        margin-left: 0.35rem;
+      }
+      /* The browser window the mockup is drawn in. */
+      .screen {
+        position: relative;
+        height: 36rem;
+        border-radius: 0.7rem;
+        border: 1px solid var(--hairline);
+        overflow: hidden;
+        background: var(--chart);
+        color: var(--ink);
+      }
+      .screen.narrow { width: 27rem; height: 30rem; }
+      .screen-label {
+        position: absolute;
+        left: 0.6rem;
+        bottom: 2.5rem;
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+      .topbar {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 2.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0 0.6rem;
+        background: var(--chart-fixed);
+        border-bottom: 1px solid var(--hairline);
+        font-size: 0.66rem;
+        z-index: 2;
+      }
+      .brand { font-weight: 700; white-space: nowrap; }
+      .search {
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        padding: 0.14rem 0.45rem;
+        color: var(--muted);
+        min-width: 8rem;
+        white-space: nowrap;
+      }
+      .tb-btn {
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        padding: 0.11rem 0.42rem;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .tb-btn.pressed { border-color: var(--accent); color: var(--accent); }
+      .tb-right { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; }
+      .iconbtn {
+        width: 1.45rem;
+        height: 1.45rem;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        color: var(--ink);
+        font-size: 0.62rem;
+      }
+      .iconbtn.pressed { border-color: var(--accent); color: var(--accent); }
+      .chart { position: absolute; inset: 2.4rem 0 2.1rem 0; overflow: hidden; background: #0a1d2c; }
+      .footbar {
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 2.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0 0.6rem;
+        border-top: 1px solid var(--hairline);
+        background: var(--chart-fixed);
+        font-size: 0.6rem;
+        color: var(--muted);
+        z-index: 2;
+      }
+      .footbar .version { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      /* The Plan Results panel, right side, widened to fit the schedule. */
+      .panel {
+        position: absolute;
+        top: 2.4rem;
+        right: 0;
+        bottom: 2.1rem;
+        width: 66%;
+        background: var(--chart-drawer);
+        border-left: 1px solid var(--hairline);
+        display: flex;
+        flex-direction: column;
+        z-index: 3;
+      }
+      .panel-head {
+        padding: 0.55rem 0.7rem 0.45rem;
+        border-bottom: 1px solid var(--hairline);
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+      .panel-head h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+      .panel-head .sub { color: var(--muted); font-size: 0.6rem; margin-top: 0.1rem; }
+      .close {
+        margin-left: auto;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        display: inline-grid;
+        place-items: center;
+        color: var(--ink);
+        font-size: 0.72rem;
+        flex: none;
+      }
+      .panel-body {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0.55rem 0.7rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .key {
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.34rem 0.5rem;
+        background: var(--panel);
+        font-size: 0.56rem;
+        color: var(--muted);
+      }
+      .key b { color: var(--ink); font-size: 0.62rem; display: block; margin-bottom: 0.14rem; }
+      .key .items { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+      .line-solid { display: inline-block; width: 1.4rem; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 0.2rem; }
+      .line-dash { display: inline-block; width: 1.4rem; height: 0; border-top: 2px dashed var(--warn-edge); vertical-align: middle; margin-right: 0.2rem; }
+      .line-dot { display: inline-block; width: 1.4rem; height: 0; border-top: 2px dotted var(--muted); vertical-align: middle; margin-right: 0.2rem; }
+      .warnings { margin: 0; font-size: 0.6rem; display: flex; flex-direction: column; gap: 0.12rem; }
+      .frozen {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        border: 1px solid var(--hairline);
+        border-radius: 0.45rem;
+        padding: 0.28rem 0.5rem;
+        background: var(--panel);
+        font-size: 0.58rem;
+        color: var(--muted);
+      }
+      .frozen b { color: var(--ink); }
+      .frozen .show { margin-left: auto; color: var(--accent); white-space: nowrap; }
+      .tablewrap {
+        border: 1px solid var(--hairline);
+        border-radius: 0.45rem;
+        overflow: hidden;
+        background: var(--panel);
+      }
+      table.sched { border-collapse: collapse; width: 100%; font-size: 0.54rem; font-variant-numeric: tabular-nums; }
+      table.sched th {
+        position: sticky;
+        top: 0;
+        background: var(--panel);
+        border-bottom: 1px solid var(--hairline);
+        text-align: left;
+        padding: 0.26rem 0.25rem;
+        font-size: 0.46rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      table.sched td { padding: 0.2rem 0.25rem; border-bottom: 1px solid var(--row-line); white-space: nowrap; }
+      table.sched td:first-child, table.sched th:first-child { padding-left: 0.4rem; }
+      table.sched .wp { color: var(--accent); }
+      table.sched .submark { display: block; color: var(--muted); font-size: 0.47rem; }
+      table.sched tr.current td { background: #0b1f2f; }
+      table.sched tr.current td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+      table.sched tr.change td { color: var(--accent); background: #142c40; font-size: 0.5rem; }
+      table.sched tr.est td { color: var(--muted); }
+      .reading { margin: 0; font-size: 0.54rem; color: var(--muted); }
+      .totals { margin: 0; font-size: 0.54rem; color: var(--muted); }
+      .actions {
+        border-top: 1px solid var(--hairline);
+        padding: 0.42rem 0.7rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        background: var(--chart-drawer);
+      }
+      .btn {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        border-radius: 0.35rem;
+        padding: 0.2rem 0.5rem;
+        font-size: 0.56rem;
+        background: transparent;
+        white-space: nowrap;
+      }
+      .btn.dim { opacity: 0.5; }
+      .saved {
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        gap: 0.36rem;
+      }
+      .saved h4 { margin: 0; font-size: 0.82rem; }
+      .saved .sentence { margin: 0; font-size: 0.54rem; color: var(--muted); max-width: 62ch; }
+      .field { display: flex; gap: 0.35rem; align-items: center; font-size: 0.56rem; color: var(--muted); }
+      .input { border: 1px solid var(--hairline); border-radius: 0.3rem; padding: 0.15rem 0.4rem; color: var(--ink); min-width: 8rem; }
+      .srow { display: flex; align-items: center; gap: 0.3rem; border-top: 1px solid var(--row-line); padding-top: 0.28rem; font-size: 0.55rem; }
+      .srow .name { font-weight: 600; color: var(--ink); }
+      .srow .meta { color: var(--muted); }
+      .srow .rowacts { margin-left: auto; display: flex; gap: 0.22rem; }
+      .mini {
+        border: 1px solid var(--hairline);
+        color: var(--ink);
+        border-radius: 0.3rem;
+        padding: 0.09rem 0.32rem;
+        font-size: 0.5rem;
+        white-space: nowrap;
+      }
+      /* A crop that shows one state of the panel on its own. */
+      .crop {
+        position: relative;
+        border: 1px solid var(--hairline);
+        border-radius: 0.6rem;
+        overflow: hidden;
+        background: var(--chart-drawer);
+        height: 11.5rem;
+        display: flex;
+        flex-direction: column;
+      }
+      .crop .panel-body { padding: 0.6rem 0.7rem; gap: 0.5rem; }
+      .crop h3 { margin: 0; font-size: 0.9rem; }
+      .empty {
+        border: 1px dashed var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.6rem;
+        color: var(--muted);
+        font-size: 0.62rem;
+        max-width: 60ch;
+      }
+      .nopolar {
+        border: 1px solid var(--warn-edge);
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.6rem;
+        font-size: 0.6rem;
+        max-width: 60ch;
+      }
+      /* Plan Setup in front of the chart: Plan Results is hidden while it is open. */
+      .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 3; }
+      .setupmodal {
+        position: absolute;
+        top: 3rem;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44%;
+        height: 21.5rem;
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.7rem;
+        padding: 0.6rem 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        z-index: 4;
+      }
+      .setupmodal h3 { margin: 0; font-size: 0.95rem; }
+      .setupmodal .placeholder { border: 1px solid var(--hairline); border-radius: 0.45rem; padding: 0.35rem 0.5rem; font-size: 0.58rem; color: var(--muted); display: flex; justify-content: space-between; }
+      .setupmodal .placeholder b { color: var(--ink); }
+      .setupmodal .pinned { margin-top: auto; border-top: 1px solid var(--hairline); padding-top: 0.4rem; display: flex; align-items: center; gap: 0.35rem; font-size: 0.58rem; }
+      .setupmodal .pinned .ticks { color: var(--good); }
+      .setupmodal .pinned .btn { margin-left: auto; }
+      .setupmodal .footrow { border-top: 1px solid var(--hairline); padding-top: 0.35rem; display: flex; justify-content: flex-end; gap: 0.3rem; font-size: 0.58rem; color: var(--muted); }
+      table.why { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.why td { text-align: left; vertical-align: top; padding: 0.5rem 0.5rem; border-top: 1px solid var(--hairline); }
+      table.why tr:first-child td { border-top: 0; }
+      table.why td:first-child { white-space: nowrap; color: var(--muted); width: 2rem; }
+      table.questions { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.questions th, table.questions td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      table.questions th { color: var(--muted); font-weight: 600; font-size: 0.78rem; border-top: 0; }
+      table.questions td:first-child { width: 13rem; font-weight: 600; }
+      ul { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+      li { margin: 0.15rem 0; }
+      .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.9rem; }
+      .box { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; }
+      .box h3 { font-size: 0.85rem; margin: 0 0 0.35rem; }
+      .legend-mark { color: var(--accent); font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mockup for SCRUM-1312. Nothing on this page is built. Mark any numbered part with
+        <code>accept</code> or <code>change — what</code>, and a part with no mark is not built. Each
+        part is listed again under the pictures, with the question it settles. The colours are the
+        app's own dark tokens (<code>apps/web/src/index.css</code>).
+      </p>
+
+      <section class="card" aria-label="Screen 1, Plan Results on a desktop window">
+        <div>
+          <h1>Plan Results on a desktop window<span class="bubble">1</span></h1>
+          <p class="summary">
+            The schedule grows out of the 30 rem right drawer into a wider right-hand panel, 52 rem
+            (or 66% of the window, whichever is smaller), so the ten-column schedule fits without a
+            sideways scroll at desktop width. The chart stays visible on the left and keeps its pan
+            and zoom. The top bar and the footer stay as they are.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+            <span class="brand">Sailboat race routing</span>
+            <span class="search">Find a place</span>
+            <span class="tb-btn">Weather overlay</span>
+            <span class="tb-btn">Model</span>
+            <span class="tb-btn">Chart</span>
+            <span class="tb-right">
+              <span class="tb-btn">Plan Setup</span>
+              <span class="iconbtn pressed" title="Plan Results">⛵</span>
+              <span class="iconbtn">✉</span>
+              <span class="iconbtn">⚙</span>
+            </span>
+          </div>
+
+          <div class="chart">
+            <svg viewBox="0 0 420 360" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">
+              <g stroke="#122e44" stroke-width="1">
+                <line x1="0" y1="60" x2="420" y2="60" />
+                <line x1="0" y1="120" x2="420" y2="120" />
+                <line x1="0" y1="180" x2="420" y2="180" />
+                <line x1="0" y1="240" x2="420" y2="240" />
+                <line x1="0" y1="300" x2="420" y2="300" />
+                <line x1="70" y1="0" x2="70" y2="360" />
+                <line x1="140" y1="0" x2="140" y2="360" />
+                <line x1="210" y1="0" x2="210" y2="360" />
+                <line x1="280" y1="0" x2="280" y2="360" />
+                <line x1="350" y1="0" x2="350" y2="360" />
+              </g>
+              <path d="M0 0 H120 L95 40 L60 55 L40 95 L0 110 Z" fill="#1a3443" />
+              <path d="M230 100 L275 78 L310 96 L292 130 L252 142 L226 126 Z" fill="#1a3443" />
+              <path d="M20 270 L80 250 L118 276 L96 318 L38 326 Z" fill="#1a3443" />
+              <path d="M300 250 L356 236 L392 268 L374 306 L318 300 Z" fill="#1a3443" />
+              <polyline points="70,260 132,212 178,196 196,152" fill="none" stroke="#f4a259" stroke-width="2.4" />
+              <polyline points="196,152 224,140" fill="none" stroke="#d98b3a" stroke-width="2" stroke-dasharray="5 4" />
+              <polyline points="224,140 286,176" fill="none" stroke="#8fa6ba" stroke-width="2" stroke-dasharray="1.5 4" />
+              <g fill="#0d2233" stroke="#e8eef4" stroke-width="1.4">
+                <circle cx="70" cy="260" r="4.2" />
+                <circle cx="132" cy="212" r="4.2" />
+                <circle cx="178" cy="196" r="4.2" />
+                <circle cx="196" cy="152" r="4.2" />
+                <circle cx="224" cy="140" r="4.2" />
+                <circle cx="286" cy="176" r="4.2" />
+              </g>
+              <g fill="#e8eef4" font-size="9" font-family="system-ui, sans-serif">
+                <text x="58" y="278">WP01</text>
+                <text x="120" y="230">WP02</text>
+                <text x="164" y="214">WP03</text>
+                <text x="186" y="143">WP04</text>
+                <text x="230" y="132">WP05</text>
+                <text x="292" y="190">WP06</text>
+              </g>
+            </svg>
+            <span class="screen-label">Chart stays visible and interactive; the panel covers 66% of the window.</span>
+          </div>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results<span class="bubble">2</span></h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+
+            <div class="panel-body">
+              <div class="key">
+                <b>The plan's legs on the chart<span class="bubble">3</span></b>
+                <div class="items">
+                  <span><span class="line-solid"></span>Planned</span>
+                  <span><span class="line-dash"></span>Gap — the water refused it</span>
+                  <span><span class="line-dot"></span>Estimated — after a gap</span>
+                </div>
+              </div>
+
+              <div class="warnings">
+                <span>Please review WP02 — the rounding side does not match the chart.</span>
+                <span>The course is imported, not verified by the crew; this route follows a track nobody has confirmed.</span>
+              </div>
+
+              <div class="frozen">
+                <b>Planned with<span class="bubble">4</span></b>
+                <span>J/120 - Generic · J/120 class table · Start 7 Nov 2026 07:00 · HRRR</span>
+                <span class="show">Show inputs ▸</span>
+              </div>
+
+              <div class="tablewrap">
+                <table class="sched">
+                  <thead>
+                    <tr>
+                      <th>Leg</th><th>Sail</th><th>nm</th><th>Wind °</th><th>TWS kt</th>
+                      <th>TWA °</th><th>Current</th><th>Boat kt</th><th>Ground kt</th><th>Arrive</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="wp">WP01</span> → <span class="wp">WP02</span><span class="submark">Start → Point No Point</span></td>
+                      <td>Genoa 2</td><td>2.40</td><td>206°</td><td>10.8</td><td>47.0</td>
+                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>09:42</td>
+                    </tr>
+                    <tr class="current">
+                      <td><span class="wp">WP02</span> → <span class="wp">WP03</span><span class="submark">Point No Point → Skunk Bay</span></td>
+                      <td>Spinnaker medium</td><td>3.10</td><td>209°</td><td>11.2</td><td>45.0</td>
+                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>10:31</td>
+                    </tr>
+                    <tr class="change">
+                      <td colspan="10">Sail change at WP02 — Spinnaker medium, 40 s penalty.</td>
+                    </tr>
+                    <tr>
+                      <td><span class="wp">WP03</span> → <span class="wp">WP04</span><span class="submark">Skunk Bay → Mutiny Bay</span></td>
+                      <td>Spinnaker medium</td><td>2.20</td><td>212°</td><td>12.1</td><td>132.0</td>
+                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>10:52</td>
+                    </tr>
+                    <tr>
+                      <td><span class="wp">WP04</span> → <span class="wp">WP05</span><span class="submark">Gap</span></td>
+                      <td>—</td><td>0.00</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                    </tr>
+                    <tr class="est">
+                      <td><span class="wp">WP05</span> → <span class="wp">WP06</span><span class="submark">Estimated</span></td>
+                      <td>Genoa 2</td><td>1.90</td><td>216°</td><td>13.0</td><td>44.0</td>
+                      <td>0.1 E</td><td>6.1</td><td>6.2</td><td>11:12</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="reading">Reading at 10:05 — leg 2 of 5: WP02 → WP03.</p>
+              <p class="totals">
+                9.60 nm · 2 h 12 m · arrive 11:12 on 7 Nov 2026. Wind and current were sampled from
+                the series named above at each leg's start time.
+              </p>
+            </div>
+
+            <div class="actions">
+              <span class="btn">Download GPX</span>
+              <span class="btn">Download CSV</span>
+              <span class="btn">Printable plan (PDF)</span>
+              <span class="btn">Print the plan (map and tables)</span>
+              <span class="bubble">6</span>
+            </div>
+          </aside>
+
+          <div class="footbar">
+            <span class="tb-btn">Now</span><span class="tb-btn">+3h</span><span class="tb-btn">+6h</span>
+            <span>Showing now — 09:00 local, at the chart's centre.</span>
+            <span class="version">v0.2.5-2254917</span>
+          </div>
+        </div>
+
+        <p class="note">
+          Part 5 is the schedule itself: the table the app already draws, at its full ten columns, with
+          the sail change on its own line under the leg it belongs to, the Gap and Estimated tags, and
+          the reading line that follows the time bar. The column names stay at the top while the rows
+          scroll inside the panel.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Screen 2, Saved plans in the same panel">
+        <div>
+          <h1>Saved plans in the same panel<span class="bubble">7</span></h1>
+          <p class="summary">
+            The panel scrolls as one surface: the schedule, then Saved plans below it. The exports
+            and print bar stays pinned at the bottom, so it is in reach on a long plan. Saved plans
+            is a section, not a second dialog or drawer.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+            <span class="brand">Sailboat race routing</span>
+            <span class="search">Find a place</span>
+            <span class="tb-btn">Weather overlay</span>
+            <span class="tb-btn">Model</span>
+            <span class="tb-btn">Chart</span>
+            <span class="tb-right">
+              <span class="tb-btn">Plan Setup</span>
+              <span class="iconbtn pressed" title="Plan Results">⛵</span>
+              <span class="iconbtn">✉</span>
+              <span class="iconbtn">⚙</span>
+            </span>
+          </div>
+
+          <div class="chart">
+            <svg viewBox="0 0 420 360" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">
+              <g stroke="#122e44" stroke-width="1">
+                <line x1="0" y1="60" x2="420" y2="60" />
+                <line x1="0" y1="120" x2="420" y2="120" />
+                <line x1="0" y1="180" x2="420" y2="180" />
+                <line x1="0" y1="240" x2="420" y2="240" />
+                <line x1="0" y1="300" x2="420" y2="300" />
+                <line x1="70" y1="0" x2="70" y2="360" />
+                <line x1="140" y1="0" x2="140" y2="360" />
+                <line x1="210" y1="0" x2="210" y2="360" />
+                <line x1="280" y1="0" x2="280" y2="360" />
+                <line x1="350" y1="0" x2="350" y2="360" />
+              </g>
+              <path d="M0 0 H120 L95 40 L60 55 L40 95 L0 110 Z" fill="#1a3443" />
+              <path d="M230 100 L275 78 L310 96 L292 130 L252 142 L226 126 Z" fill="#1a3443" />
+              <path d="M20 270 L80 250 L118 276 L96 318 L38 326 Z" fill="#1a3443" />
+              <polyline points="70,260 132,212 178,196 196,152" fill="none" stroke="#f4a259" stroke-width="2.4" />
+              <g fill="#0d2233" stroke="#e8eef4" stroke-width="1.4">
+                <circle cx="70" cy="260" r="4.2" />
+                <circle cx="132" cy="212" r="4.2" />
+                <circle cx="178" cy="196" r="4.2" />
+                <circle cx="196" cy="152" r="4.2" />
+              </g>
+            </svg>
+            <span class="screen-label">The panel is scrolled to its lower part; the action bar stays pinned.</span>
+          </div>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results</h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic · Round Whidbey course</div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+
+            <div class="panel-body">
+              <p class="totals">
+                9.60 nm · 2 h 12 m · arrive 11:12 on 7 Nov 2026. Wind and current were sampled from
+                the series named above at each leg's start time.
+              </p>
+
+              <div class="saved">
+                <h4>Saved plans</h4>
+                <p class="sentence">
+                  A saved plan keeps the numbers it was planned with, and reopening it shows those
+                  numbers. Editing the course and planning again makes a new plan; this one stays as
+                  it was.
+                </p>
+                <div class="field">
+                  <span>Plan name</span>
+                  <span class="input">Plan 7 Nov 10:00 UTC</span>
+                  <span class="btn">Save this plan</span>
+                </div>
+                <div class="srow">
+                  <span class="name">Round Whidbey — light northerly</span>
+                  <span class="meta">saved 7 Nov 2026 09:12</span>
+                  <span class="rowacts">
+                    <span class="mini">Open</span><span class="mini">Rename</span><span class="mini">Delete</span>
+                  </span>
+                </div>
+                <div class="srow">
+                  <span class="name">Round Whidbey — after the tide turn</span>
+                  <span class="meta">saved 7 Nov 2026 08:40</span>
+                  <span class="rowacts">
+                    <span class="mini">Open</span><span class="mini">Rename</span><span class="mini">Delete</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <span class="btn">Download GPX</span>
+              <span class="btn">Download CSV</span>
+              <span class="btn">Printable plan (PDF)</span>
+              <span class="btn">Print the plan (map and tables)</span>
+            </div>
+          </aside>
+
+          <div class="footbar">
+            <span class="tb-btn">Now</span><span class="tb-btn">+3h</span><span class="tb-btn">+6h</span>
+            <span>Showing now — 09:00 local, at the chart's centre.</span>
+            <span class="version">v0.2.5-2254917</span>
+          </div>
+        </div>
+
+        <p class="note">
+          Opening a saved plan loads its frozen numbers and its own "Planned with" row (SCRUM-1303,
+          SCRUM-1262). Delete asks once, as it does today: "Delete this plan? It cannot be brought
+          back."
+        </p>
+      </section>
+
+      <section class="card" aria-label="Screen 3, Plan Setup open and the two empty states">
+        <div>
+          <h1>Plan Setup, the empty panel and the no-polar state<span class="bubble">8</span></h1>
+          <p class="summary">
+            Plan Setup and Plan Results do not show at the same time. Plan Setup is the modal; Plan
+            Results is hidden while it is open, and <b>Plan the route</b> closes Plan Setup and opens
+            Plan Results with the new plan. The two empty states are drawn below at panel size.
+          </p>
+        </div>
+
+        <div class="grid2">
+          <div class="screen" style="height: 27rem">
+            <div class="topbar">
+              <span class="brand">Sailboat race routing</span>
+              <span class="search">Find a place</span>
+              <span class="tb-right">
+                <span class="tb-btn pressed">Plan Setup</span>
+                <span class="iconbtn" title="Plan Results">⛵</span>
+                <span class="iconbtn">✉</span>
+                <span class="iconbtn">⚙</span>
+              </span>
+            </div>
+            <div class="chart">
+              <svg viewBox="0 0 420 300" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">
+                <path d="M0 0 H120 L95 40 L60 55 L40 95 L0 110 Z" fill="#1a3443" />
+                <path d="M230 100 L275 78 L310 96 L292 130 L252 142 L226 126 Z" fill="#1a3443" />
+                <polyline points="70,230 132,182 178,166 196,122" fill="none" stroke="#f4a259" stroke-width="2.4" />
+                <g fill="#0d2233" stroke="#e8eef4" stroke-width="1.4">
+                  <circle cx="70" cy="230" r="4.2" />
+                  <circle cx="132" cy="182" r="4.2" />
+                  <circle cx="178" cy="166" r="4.2" />
+                  <circle cx="196" cy="122" r="4.2" />
+                </g>
+              </svg>
+            </div>
+            <div class="scrim"></div>
+            <div class="setupmodal">
+              <h3>Plan Setup</h3>
+              <div class="placeholder"><b>Race</b><span>2026 Round Whidbey · 7 Nov 2026 · Leg 1 ▸</span></div>
+              <div class="placeholder"><b>Available courses</b><span>Round Whidbey · 6 marks · 9.6 nm ▸</span></div>
+              <div class="placeholder"><b>Boat and polar</b><span>J/120 - Generic · J/120 class table ▸</span></div>
+              <div class="placeholder"><b>Start</b><span>7 Nov 2026 07:00 · HRRR ▸</span></div>
+              <div class="pinned">
+                <span class="ticks">✓ ✓ ✓</span><span>Ready to plan</span>
+                <span class="btn">Plan the route</span>
+              </div>
+              <div class="footrow"><span>Cancel</span><span>Done</span></div>
+            </div>
+            <span class="screen-label" style="bottom: 0.5rem">Plan Setup open: the Plan Results top-bar button is not pressed and no panel is behind the scrim.</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 0.9rem">
+            <div class="crop" aria-label="No plan yet">
+              <div class="panel-body">
+                <h3>Plan Results</h3>
+                <div class="empty">
+                  No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the GPX,
+                  CSV and PDF exports appear here, and nothing is saved until then.
+                  <span class="bubble">10</span>
+                </div>
+                <div class="saved">
+                  <h4 style="font-size: 0.78rem">Saved plans</h4>
+                  <div class="srow" style="border-top: 0; padding-top: 0">
+                    <span class="name">Round Whidbey — light northerly</span>
+                    <span class="meta">saved 7 Nov 2026 09:12</span>
+                    <span class="rowacts"><span class="mini">Open</span><span class="mini">Rename</span><span class="mini">Delete</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="crop" aria-label="No polar for the boat">
+              <div class="panel-body">
+                <h3>Plan Results</h3>
+                <div class="nopolar">
+                  Olson 25 has no polar table. Import a polar for Olson 25, or choose a boat whose
+                  type has one.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="note">
+          The empty panel shows the no-plan sentence and keeps Saved plans reachable; the exports and
+          print bar is absent because there is no plan to export. The no-polar sentence sits under it
+          and comes from the API, as it does today (SCRUM-1092).
+        </p>
+      </section>
+
+      <section class="card" aria-label="Screen 4, narrow and tablet width">
+        <div>
+          <h1>Narrow and tablet width<span class="bubble">9</span></h1>
+          <p class="summary">
+            Below 900 px the panel fills the width between the top bar and the footer. The schedule
+            keeps its ten columns and scrolls sideways inside its card, with the Leg column pinned at
+            the left. The action bar wraps to two rows. The phone notice below 768 px stays as it is
+            (SCRUM-1302).
+          </p>
+        </div>
+
+        <div class="screen narrow">
+          <div class="topbar">
+            <span class="brand">Sailboat race routing</span>
+            <span class="search">Find a place</span>
+            <span class="tb-right">
+              <span class="tb-btn">Plan Setup</span>
+              <span class="iconbtn pressed" title="Plan Results">⛵</span>
+            </span>
+          </div>
+
+          <aside class="panel" style="width: 100%; border-left: 0">
+            <div class="panel-head">
+              <div>
+                <h3>Plan Results</h3>
+                <div class="sub">2026 Round Whidbey · Leg 1 · J/120 - Generic</div>
+              </div>
+              <span class="close" title="Hides the results; the plan is kept">×</span>
+            </div>
+
+            <div class="panel-body">
+              <div class="frozen">
+                <b>Planned with</b>
+                <span>J/120 - Generic · HRRR</span>
+                <span class="show">Show inputs ▸</span>
+              </div>
+
+              <div class="tablewrap" style="overflow-x: hidden; position: relative">
+                <table class="sched">
+                  <thead>
+                    <tr>
+                      <th style="position: sticky; left: 0; z-index: 1">Leg</th>
+                      <th>Sail</th><th>nm</th><th>Wind °</th><th>TWS kt</th><th>TWA °</th>
+                      <th>Current</th><th>Boat kt</th><th>Ground kt</th><th>Arrive</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="position: sticky; left: 0; background: var(--panel)"><span class="wp">WP01</span> → <span class="wp">WP02</span></td>
+                      <td>Genoa 2</td><td>2.40</td><td>206°</td><td>10.8</td><td>47.0</td>
+                      <td>0.4 E</td><td>5.9</td><td>6.1</td><td>09:42</td>
+                    </tr>
+                    <tr class="current">
+                      <td style="position: sticky; left: 0; background: #0b1f2f"><span class="wp">WP02</span> → <span class="wp">WP03</span></td>
+                      <td>Spinnaker</td><td>3.10</td><td>209°</td><td>11.2</td><td>45.0</td>
+                      <td>0.3 E</td><td>6.0</td><td>6.1</td><td>10:31</td>
+                    </tr>
+                    <tr>
+                      <td style="position: sticky; left: 0; background: var(--panel)"><span class="wp">WP03</span> → <span class="wp">WP04</span></td>
+                      <td>Genoa 2</td><td>2.20</td><td>212°</td><td>12.1</td><td>132.0</td>
+                      <td>0.2 E</td><td>6.8</td><td>6.9</td><td>10:52</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <span class="screen-label" style="left: 0.4rem; bottom: 0.3rem; position: static; display: block; padding: 0.2rem 0.4rem">← the table scrolls sideways here; Leg stays pinned →</span>
+              </div>
+
+              <p class="reading">Reading at 10:05 — leg 2 of 3: WP02 → WP03.</p>
+              <p class="totals">9.60 nm · 2 h 12 m · arrive 11:12 on 7 Nov 2026.</p>
+
+              <div class="saved">
+                <h4 style="font-size: 0.78rem">Saved plans</h4>
+                <div class="srow" style="border-top: 0; padding-top: 0">
+                  <span class="name">Round Whidbey — light northerly</span>
+                  <span class="rowacts"><span class="mini">Open</span><span class="mini">Rename</span><span class="mini">Delete</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="actions" style="padding: 0.35rem 0.5rem">
+              <span class="btn">Download GPX</span>
+              <span class="btn">Download CSV</span>
+              <span class="btn">Printable plan (PDF)</span>
+              <span class="btn">Print the plan (map and tables)</span>
+            </div>
+          </aside>
+
+          <div class="footbar">
+            <span class="tb-btn">Now</span><span class="tb-btn">+3h</span><span class="tb-btn">+6h</span>
+            <span class="version">v0.2.5-2254917</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="What each number marks">
+        <h1>What each number marks</h1>
+        <table class="why">
+          <tbody>
+            <tr><td>1</td><td><b>The surface and its width.</b> A right-hand panel, 52 rem or 66% of the window (whichever is smaller), between the top bar and the footer; no scrim, so the chart stays visible on the left and keeps its pan and zoom. Part 1 is the question the discussion settles: this widened right panel, a centred modal like Plan Setup (56 rem, chart dimmed behind), or a movable window (SCRUM-1034).</td></tr>
+            <tr><td>2</td><td><b>The header.</b> <b>Plan Results</b> as the title (was <b>Schedule</b>), one line naming the race, the leg, the boat and the course, and the close ×. Hover text: "Hides the results; the plan is kept". The top-bar button keeps its name, title and pressed state.</td></tr>
+            <tr><td>3</td><td><b>The plan state key and warnings.</b> The key stays at the top of the panel with only the states the plan holds, and the course warnings stay plain sentences above the table. A gap sentence ("These legs are estimated. Please update the segment marked Gap and replan.") sits under the warnings when the plan has one.</td></tr>
+            <tr><td>4</td><td><b>Planned with — the frozen inputs.</b> One folded row under the warnings: boat, polar table, start, model and conditions source (SCRUM-1303, SCRUM-1262). <b>Show inputs</b> opens the full list. A reopened saved plan shows its own frozen inputs, not the page's current choices.</td></tr>
+            <tr><td>5</td><td><b>The schedule.</b> The table the app already draws, at all ten columns, one row per leg, the sail change on its own line under its leg, Gap and Estimated tags, the reading line and the totals sentence. At desktop width it fits without a sideways scroll; the column names stay at the top while the rows scroll.</td></tr>
+            <tr><td>6</td><td><b>The action bar.</b> The three exports and <b>Print the plan (map and tables)</b> in one bar pinned at the bottom of the panel and one row at narrow width. Print is part of Plan Results; there is no separate Print modal. The buttons disable while a call is in flight, and on a chart licence that cannot be printed the print label reads <b>Print the plan (tables)</b>.</td></tr>
+            <tr><td>7</td><td><b>Saved plans in the same surface.</b> A section below the schedule, not a second dialog or drawer: the sentence, the Plan name field with <b>Save this plan</b>, and one row per saved plan with <b>Open</b>, <b>Rename</b> and <b>Delete</b>. The action bar stays pinned above it.</td></tr>
+            <tr><td>8</td><td><b>Plan Setup and Plan Results take turns.</b> Opening Plan Setup hides Plan Results; <b>Plan the route</b> closes Plan Setup and opens Plan Results; closing Plan Setup any other way leaves Plan Results as it was. Plan Setup stays the only scrimmed modal.</td></tr>
+            <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps; the close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
+            <tr><td>10</td><td><b>The empty panel and the no-polar state.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. A boat type with no polar: the API's sentence under the empty state (SCRUM-1092), as today.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Questions the review settles">
+        <h1>Questions the review settles</h1>
+        <p class="summary">
+          These are the six questions the ticket names, with the answer this mockup proposes. Mark
+          the numbered part <code>accept</code> or <code>change — what</code>.
+        </p>
+        <table class="questions">
+          <thead>
+            <tr><th>Question</th><th>Proposal in this mockup</th><th>Other shapes</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>The surface: modal, right drawer or movable window</td>
+              <td>Right-hand panel (part 1), widened to 52 rem / 66% so the schedule fits</td>
+              <td>Centred modal 56 rem like Plan Setup, chart dimmed behind; movable window from SCRUM-1034</td>
+            </tr>
+            <tr>
+              <td>How much chart stays visible</td>
+              <td>The chart keeps about a third of a 1440 px window on the left, undimmed and interactive; the panel covers the rest</td>
+              <td>Centred modal: chart hidden behind a scrim; movable window: chart covered only where the window sits</td>
+            </tr>
+            <tr>
+              <td>Where the plan state key and warnings sit</td>
+              <td>Key first, then the plain warning sentences, then Planned with, then the schedule (parts 3 and 4)</td>
+              <td>Warnings inside the table rows only; key folded with Planned with</td>
+            </tr>
+            <tr>
+              <td>Whether saved plans share the surface</td>
+              <td>Yes: Saved plans is a section below the schedule in the same panel (part 7)</td>
+              <td>A Saved plans tab beside the schedule; a separate dialog</td>
+            </tr>
+            <tr>
+              <td>Where the exports and Print the plan sit</td>
+              <td>One action bar pinned at the bottom of the panel with all four controls (part 6); Print stays part of Plan Results</td>
+              <td>Inside the schedule card under the totals, as today</td>
+            </tr>
+            <tr>
+              <td>The narrow and tablet width, and what stays on screen while Plan Setup is open</td>
+              <td>Panel fills the width under 900 px, table scrolls sideways with Leg pinned (part 9); Plan Setup and Plan Results take turns (part 8)</td>
+              <td>Panel keeps a width share on tablet and lets the chart show at the left</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Not drawn here">
+        <h1>Not drawn here</h1>
+        <div class="grid2">
+          <div class="box">
+            <h3>The printed sheet</h3>
+            <p class="note">
+              The print-only copy — chart picture, marks list, sail changes and schedules — stays
+              <code>PlanPrint.tsx</code> and <a href="print-plan.md">print-plan.md</a>. This ticket changes where
+              its button sits, not the sheet.
+            </p>
+          </div>
+          <div class="box">
+            <h3>Plan Setup's own design</h3>
+            <p class="note">
+              The collapsible Plan Setup sections and the one-field boat selector are SCRUM-1256 and
+              SCRUM-1311; the top-bar icons are SCRUM-1270. Only their outline is drawn here, to show
+              that Plan Setup and Plan Results do not share the screen.
+            </p>
+          </div>
+          <div class="box">
+            <h3>The chart and its controls</h3>
+            <p class="note">
+              The top bar, the time bar, the chart layers and the footer keep their places and their
+              behaviour (SCRUM-1021, SCRUM-1024).
+            </p>
+          </div>
+          <div class="box">
+            <h3>Follow-up tickets</h3>
+            <p class="note">
+              No app code changes in SCRUM-1312. Implementation tickets are opened after the owner
+              accepts the numbered parts.
+            </p>
+          </div>
+        </div>
+        <p class="note">
+          Mark any part and name the change. A part with no mark is not built. A part marked
+          <code>accept</code> is kept as drawn.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
