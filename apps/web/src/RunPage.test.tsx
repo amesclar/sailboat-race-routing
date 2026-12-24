@@ -339,7 +339,7 @@ describe("RunPage", () => {
     }
   });
 
-  it("checks the route before it plans, and stops on what the check found (SCRUM-906)", async () => {
+  it("checks the route before it plans, and plans on after a blocking finding (SCRUM-906, SCRUM-1284)", async () => {
     const { posted } = mockApi((method, url, body) =>
       method === "POST" && url === "/api/v1/legs/5/validation"
         ? { body: VALIDATION }
@@ -356,8 +356,8 @@ describe("RunPage", () => {
     expect(within(panel).getByTestId("route-check-verdict")).toHaveTextContent(
       "1 blocking finding",
     );
-    // The refused route hands the crew the row to fix, selected (SCRUM-937).
-    expect(within(panel).getByTestId("finding-0")).toHaveAttribute("aria-pressed", "true");
+    // The finding is reported on the chart and no longer refuses the plan (SCRUM-1284).
+    expect(within(panel).getByTestId("finding-0")).toHaveAttribute("aria-pressed", "false");
 
     // The check names the stored course and sends the marks that are drawn, in order.
     const check = posted.find((call) => call.url === "/api/v1/legs/5/validation");
@@ -366,9 +366,49 @@ describe("RunPage", () => {
     expect(body.positions.map((position) => position.latitude)).toEqual(
       sampleCourse().map((mark) => mark.latitude),
     );
-    // A route the check refuses is not planned: the findings are the answer for this press.
-    expect(posted.filter((call) => call.url === "/api/v1/legs/5/plans")).toHaveLength(0);
-    expect(screen.queryByTestId("schedule")).toBeNull();
+    // The plan request follows the check: the findings are not the answer for this press.
+    expect(
+      posted
+        .filter((call) => call.url.endsWith("/validation") || call.url.endsWith("/plans"))
+        .map((call) => call.url),
+    ).toEqual(["/api/v1/legs/5/validation", "/api/v1/legs/5/plans"]);
+    expect(await screen.findByTestId("schedule")).toBeTruthy();
+  });
+
+  it("shows a land chord as a gap leg when the check found blocking land (SCRUM-1284)", async () => {
+    const gapped: Plan = {
+      ...PLAN,
+      warnings: ['These legs are estimated. Please update the segment marked "Gap" and replan.'],
+      legs: [
+        { ...PLAN.legs[0], state: "gap" },
+        { ...PLAN.legs[1], state: "provisional" },
+      ],
+      gaps: [
+        {
+          index: 1,
+          from_waypoint: "WP01",
+          to_waypoint: "WP02",
+          reason: "the track crosses land at 48.0512, -122.4830",
+        },
+      ],
+    };
+    const { posted } = mockApi((method, url, body) => {
+      if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: VALIDATION };
+      if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: gapped };
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPress();
+
+    const schedule = await screen.findByTestId("schedule");
+    expect(posted.filter((call) => call.url === "/api/v1/legs/5/plans")).toHaveLength(1);
+    expect(within(schedule).getByTestId("plan-gap")).toHaveTextContent("WP01 → WP02");
+    expect(within(schedule).getByTestId("leg-state-1")).toHaveTextContent("Gap");
+    expect(within(schedule).getByTestId("leg-state-2")).toHaveTextContent("Estimated");
+    // The blocking finding that named the shore is still on the chart beside the gap.
+    const panel = await screen.findByTestId("route-check");
+    expect(within(panel).getByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
   });
 
   it("keeps the findings after a mark is added, and re-checks the edited course (SCRUM-885)", async () => {

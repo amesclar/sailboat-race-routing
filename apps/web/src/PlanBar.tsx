@@ -43,7 +43,8 @@ export function PlanBar({
           </li>
         </ul>
         {/* One press plans the route (SCRUM-906, decision in SCRUM-913): the check runs
-            first and a refused route stops before the plan. The one control is absent,
+            first and its findings stay on the chart; the plan follows and a leg the water
+            blocks comes back as a gap (SCRUM-1284, SCRUM-1105). The one control is absent,
             not grey, until the three inputs are set (SCRUM-937), and the list below names
             each missing piece and the panel it is chosen in. */}
         {ready ? (
