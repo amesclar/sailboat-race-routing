@@ -16,7 +16,7 @@ from app.boat_types import stored_type
 from app.config import Settings
 from app.main import create_app
 from app.models import Base, BoatProfile
-from app.upgrade import add_missing_columns, move_polars_to_hulls
+from app.upgrade import add_boat_tuning_and_type_link, add_missing_columns, move_polars_to_hulls
 
 # The table as the build before SCRUM-676 made it: no `type` column at all.
 OLD_BOAT_TABLE = """
@@ -41,25 +41,33 @@ def client() -> Iterator[TestClient]:
     application.state.session_factory.kw["bind"].dispose()
 
 
-def test_a_boat_saved_without_a_type_is_the_class_boat(client: TestClient) -> None:
-    """The field is optional, and an older caller that never sent it still names a hull."""
+def test_a_boat_needs_a_stored_type(client: TestClient) -> None:
+    """The boat links to a stored boat type by id; without it the body is refused (SCRUM-1206)."""
     response = client.post("/v1/boats", json={"name": "Margaret II"})
 
-    assert response.status_code == 201
-    assert response.json()["type"] == "J/120"
+    assert response.status_code == 422
+    missing = client.post("/v1/boats", json={"name": "Margaret II", "boat_type_id": 9999})
+    assert missing.status_code == 422
+    assert "boat type 9999 not found" in missing.text
 
 
 def test_a_boat_keeps_the_type_it_was_saved_with(client: TestClient) -> None:
-    """The hull travels with the boat, through creation, the list and an edit."""
-    created = client.post("/v1/boats", json={"name": "Ariel", "type": "J/105"}).json()
+    """The type link travels with the boat, through creation, the list and an edit."""
+    j105 = client.post("/v1/boat-types", json={"name": "J/105"}).json()
+    created = client.post("/v1/boats", json={"name": "Ariel", "boat_type_id": j105["id"]}).json()
 
     assert created["type"] == "J/105"
+    assert created["boat_type_id"] == j105["id"]
     listed = next(item for item in client.get("/v1/boats").json() if item["id"] == created["id"])
     assert listed["type"] == "J/105"
 
-    edited = client.patch(f"/v1/boats/{created['id']}", json={"type": "J/109"})
+    j109 = client.post("/v1/boat-types", json={"name": "J/109"}).json()
+    edited = client.patch(f"/v1/boats/{created['id']}", json={"boat_type_id": j109["id"]})
     assert edited.status_code == 200
     assert edited.json()["type"] == "J/109"
+    assert edited.json()["boat_type_id"] == j109["id"]
+    refused = client.patch(f"/v1/boats/{created['id']}", json={"boat_type_id": 9999})
+    assert refused.status_code == 422
 
 
 def _old_database(path: str) -> Engine:
@@ -80,11 +88,15 @@ def test_a_database_made_before_the_column_gets_it_with_the_class_hull(tmp_path:
     engine = _old_database(f"sqlite:///{tmp_path / 'old.db'}")
 
     assert add_missing_columns(engine) == ["boat_profiles.type"]
+    # The tuning columns and the link follow (SCRUM-1206) before the row is read through the ORM.
+    add_boat_tuning_and_type_link(engine)
 
     with Session(engine) as session:
         boat = session.get(BoatProfile, 1)
         assert boat is not None
         assert boat.type == "J/120"
+        assert (boat.adjustment_factor, boat.change_margin) == (1.0, 0.02)
+        assert (boat.sail_change_penalty_seconds, boat.tack_gybe_penalty_seconds) == (90, 15)
 
 
 def test_a_database_that_already_has_the_column_is_left_alone(tmp_path: Path) -> None:
@@ -208,6 +220,8 @@ def test_the_migration_gives_every_table_a_hull(tmp_path: Path) -> None:
 
     assert move_polars_to_hulls(engine) == ["polar_sets.boat_type_id"]
     assert move_polars_to_hulls(engine) == []
+    assert add_boat_tuning_and_type_link(engine)
+    assert add_boat_tuning_and_type_link(engine) == []
 
     with Session(engine) as session:
         hull = stored_type(session, "Express 37")
@@ -257,6 +271,7 @@ def test_a_boat_with_no_stored_hull_gets_one_named_for_its_type(tmp_path: Path) 
         )
 
     assert move_polars_to_hulls(engine) == ["polar_sets.boat_type_id"]
+    add_boat_tuning_and_type_link(engine)
 
     with Session(engine) as session:
         hull = stored_type(session, "J/105")
@@ -264,6 +279,8 @@ def test_a_boat_with_no_stored_hull_gets_one_named_for_its_type(tmp_path: Path) 
         assert [row.name for row in hull.polar_sets] == ["Early table"]
         early = session.get(BoatProfile, 1)
         assert early is not None and early.type == "J/105"
+        # The boat links to the hull its type names, the one the migration made (SCRUM-1206).
+        assert early.boat_type_id == hull.id
 
 
 def test_a_fresh_store_and_a_stale_row_are_left_alone(tmp_path: Path) -> None:
@@ -299,6 +316,7 @@ def test_a_fresh_store_and_a_stale_row_are_left_alone(tmp_path: Path) -> None:
         )
 
     assert move_polars_to_hulls(engine) == ["polar_sets.boat_type_id"]
+    add_boat_tuning_and_type_link(engine)
 
     with Session(engine) as session:
         own = stored_type(session, "Express 37 (Sockeye)")
@@ -306,3 +324,4 @@ def test_a_fresh_store_and_a_stale_row_are_left_alone(tmp_path: Path) -> None:
         assert [row.name for row in own.polar_sets] == ["Express 37 (Sockeye) polar"]
         sockeye = session.get(BoatProfile, 2)
         assert sockeye is not None and sockeye.type == "Express 37 (Sockeye)"
+        assert sockeye.boat_type_id == own.id

@@ -15,6 +15,8 @@ from sqlalchemy.orm import Session
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app import depth_mask, land_mask
+from app.boat_tuning import Tuning, resolve_tuning
+from app.boat_types import draft_of
 from app.config import get_settings
 from app.dependencies import (
     boat_or_404,
@@ -76,11 +78,16 @@ def pins_course(run: Run, course_id: int) -> bool:
 
 
 def dimensions(boat: BoatProfile) -> str:
-    """A boat's measurements as one line, naming only the ones the profile actually carries."""
+    """A boat's measurements as one line, read from its boat type (SCRUM-1206).
+
+    Dimensions live on the type only; naming only the ones the type actually carries keeps a type
+    stored without measurements readable as `no dimensions recorded`.
+    """
+    hull = boat.boat_type
     parts = [
-        f"LOA {boat.loa_m:g} m" if boat.loa_m is not None else "",
-        f"beam {boat.beam_m:g} m" if boat.beam_m is not None else "",
-        f"draft {boat.draft_m:g} m" if boat.draft_m is not None else "",
+        f"LOA {hull.loa_m:g} m" if hull is not None and hull.loa_m is not None else "",
+        f"beam {hull.beam_m:g} m" if hull is not None and hull.beam_m is not None else "",
+        f"draft {hull.draft_m:g} m" if hull is not None and hull.draft_m is not None else "",
     ]
     named = [part for part in parts if part]
     return ", ".join(named) if named else "no dimensions recorded"
@@ -100,6 +107,9 @@ class _Planning(NamedTuple):
     leg: Leg
     course: Course
     polars: PolarSet
+    # The effective tuning values the plan was computed with: the boat's own with any request
+    # override applied (SCRUM-1206).
+    tuning: Tuning
     # The reading at the gun and its provenance, whether the caller posted them or the API sampled
     # them (SCRUM-891): the sheet and a saved plan name the numbers the schedule used.
     conditions: ConditionsIn
@@ -308,13 +318,22 @@ def plan_for(
     places: PlaceCurrent | None = None
     readings: ProbeReadings | None = None
     per_leg: bool
+    # The draft the depth grids are read against comes from the boat type (SCRUM-1206).
+    draft_m = draft_of(session, boat)
     try:
+        tuning = resolve_tuning(
+            boat,
+            adjustment_factor=payload.adjustment_factor,
+            change_margin=payload.change_margin,
+            sail_change_penalty_seconds=payload.sail_change_penalty_seconds,
+            tack_gybe_penalty_seconds=payload.tack_gybe_penalty_seconds,
+        )
         if payload.conditions is None and posted is None:
             # No wind travelled with the request (SCRUM-891): the API reads the series itself, so
             # the screen, the GPX, the CSV and the sheet all walk the hours one source answered.
             # The current comes back as a field too, so each mark reads its own pass (SCRUM-958).
             conditions, reading, source, places, readings = sampled_conditions(
-                payload, marks, service, boat.draft_m
+                payload, marks, service, draft_m
             )
             per_leg = True
         else:
@@ -347,7 +366,9 @@ def plan_for(
                 rules,
                 starts_at=payload.starts_at,
                 step_seconds=step,
-                change_margin=payload.change_margin,
+                change_margin=tuning.change_margin,
+                adjustment_factor=tuning.adjustment_factor,
+                sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
                 # The grid that ships with the image, so a plan goes round a headland; unreadable,
                 # the route says land was not checked instead of claiming clear water.
                 land=land_mask.load(get_settings().land_mask_file),
@@ -356,7 +377,7 @@ def plan_for(
                 depth=depth_mask.load_all(
                     get_settings().depth_mask_file,
                     get_settings().depth_overlay_dir,
-                    draft_m=boat.draft_m,
+                    draft_m=draft_m,
                 ),
                 # The sides the course states, mark by mark: a mark the SI names a side for is
                 # rounded, not crossed, so the plan's line is one the route check can pass
@@ -374,7 +395,9 @@ def plan_for(
                 rules,
                 starts_at=payload.starts_at,
                 step_seconds=payload.step_seconds,
-                change_margin=payload.change_margin,
+                change_margin=tuning.change_margin,
+                adjustment_factor=tuning.adjustment_factor,
+                sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
                 course_kind=course.kind,
                 conditions_note=note,
                 inventory=sails_on_board,
@@ -386,7 +409,7 @@ def plan_for(
                 depth=depth_mask.load_all(
                     get_settings().depth_mask_file,
                     get_settings().depth_overlay_dir,
-                    draft_m=boat.draft_m,
+                    draft_m=draft_m,
                 ),
             )
     except QuotaExceededError as error:
@@ -405,6 +428,7 @@ def plan_for(
         leg=leg,
         course=course,
         polars=polars,
+        tuning=tuning,
         conditions=reading,
         source=source,
         per_leg=per_leg,

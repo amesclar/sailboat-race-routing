@@ -269,3 +269,10 @@ not let the boat make a step — land, or water shallower than draft times three
 beats the boat — the schedule records a gap on that leg and carries on. The legs after it are
 provisional: their times are a guess, the plan says so in the owner's words, and every export
 refuses while the hole is open. The crew closes it by moving a mark, not by editing the numbers.
+
+**The boat's tuning values scale the plan** (SCRUM-1206). A boat carries a boat-and-sail-age
+adjustment factor, a sail-change margin, a crew sail-change time and a tack/gybe time; a route or
+plan request may override any of them for a what-if run. The router scales the polar once by the
+adjustment factor (`PolarTable.scaled`) before step sizing, the search and the mean boat speed, so
+the factor is applied exactly once and never to polar confidence. Charging the tack/gybe time on a
+turn is SCRUM-1207. The run's pins carry the effective tuning values and the planning model version.

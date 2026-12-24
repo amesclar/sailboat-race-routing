@@ -7,6 +7,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.boat_tuning import (
+    LABEL_ADJUSTMENT_FACTOR,
+    LABEL_SAIL_CHANGE_PENALTY,
+    SAIL_CHANGE_PENALTY_SECONDS_MAX,
+)
 from app.depth_mask import DepthGrid
 from app.evaluate import (
     CHANGE_MARGIN,
@@ -102,6 +107,8 @@ def route_course(
     max_steps: int = DEFAULT_MAX_STEPS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     change_margin: float = CHANGE_MARGIN,
+    adjustment_factor: float = 1.0,
+    sail_change_penalty_seconds: int = 90,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
@@ -144,6 +151,18 @@ def route_course(
         raise ValueError("the crossover table is empty; a leg cannot be given a sail")
     if not math.isfinite(change_margin) or not 0 <= change_margin < 1:
         raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
+    if not math.isfinite(adjustment_factor) or not 0.5 <= adjustment_factor <= 1.5:
+        raise ValueError(
+            f"{LABEL_ADJUSTMENT_FACTOR} must be between 0.5 and 1.5, not {adjustment_factor!r}"
+        )
+    if not 0 <= sail_change_penalty_seconds <= SAIL_CHANGE_PENALTY_SECONDS_MAX:
+        raise ValueError(
+            f"{LABEL_SAIL_CHANGE_PENALTY} must be between 0 and "
+            f"{SAIL_CHANGE_PENALTY_SECONDS_MAX} seconds, not {sail_change_penalty_seconds}"
+        )
+    # The boat and sail age adjustment scales the polar once, here (SCRUM-1206): the step sizing,
+    # the search and the mean boat speed all read the adjusted table and no second factor.
+    polar = polar.scaled(adjustment_factor)
     sides = tuple(rounding)
     if sides and len(sides) != len(marks):
         raise ValueError(
@@ -373,6 +392,8 @@ def route_plan(
     starts_at: datetime,
     step_seconds: float = DEFAULT_STEP_SECONDS,
     change_margin: float = CHANGE_MARGIN,
+    adjustment_factor: float = 1.0,
+    sail_change_penalty_seconds: int = 90,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
@@ -394,6 +415,8 @@ def route_plan(
         starts_at=starts_at,
         step_seconds=step_seconds,
         change_margin=change_margin,
+        adjustment_factor=adjustment_factor,
+        sail_change_penalty_seconds=sail_change_penalty_seconds,
         land=land,
         depth=depth,
         rounding=rounding,

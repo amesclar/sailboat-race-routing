@@ -176,12 +176,19 @@ jobs:
               with urllib.request.urlopen(request, timeout=10) as response:
                   return response.status, json.load(response)
 
+          status, types = call("GET", "http://localhost:8000/v1/boat-types")
+          assert status == 200, status
+          j120 = next(entry for entry in types if entry["name"] == "J/120")
           status, boat = call(
-              "POST", "http://localhost:8000/v1/boats", {"name": "CI smoke boat", "loa_m": 12.0}
+              "POST",
+              "http://localhost:8000/v1/boats",
+              {"name": "CI smoke boat", "boat_type_id": j120["id"]},
           )
           assert status == 201, status
           assert boat["name"] == "CI smoke boat", boat
           assert boat["version"] == 1, boat
+          assert boat["boat_type_id"] == j120["id"], boat
+          assert boat["adjustment_factor"] == 1.0, boat
           assert boat["sails"], "a new boat should arrive with the default inventory"
           print(f"created boat {boat['id']} with {len(boat['sails'])} sails")
 

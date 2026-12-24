@@ -4208,3 +4208,19 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1206 — boat tuning, the boat-type link and the planning model version
+
+**Goal:** Show that a boat owns its four tuning values, links to a stored boat type by id, and a saved plan pins the values and the model version it was planned under.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
+
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**.
+
+1. **The four tuning fields sit in the boat form.** Press **Edit boat**. The form shows Boat and sail age adjustment `1.00`, Sail-change margin `2` %, Crew sail-change time `90` s and Tack/gybe time `15` s; Class lists the stored boat types by name; no LOA, Beam or Draft field is on the boat form. ✅ / ❌
+2. **A boat edit saves its own values.** Change Boat and sail age adjustment to `0.90`, press **Save the changes**, press **Plan the route** and **Save this plan**. The arrival is later than a plan made at 1.00, and the saved plan's inputs carry adjustment 0.90 with margin 0.02, 90 s and 15 s. ✅ / ❌
+3. **A request override changes the plan, not the boat.** Plan again with the page's sail-change margin changed, open the boat with **Edit boat**: the boat still shows its own margin. ✅ / ❌
+4. **A type with no polar table cannot be planned.** Press **Add a type** and make a type with no file, add a boat of that type and choose it. The card reads `The type <name> has no polar`, and **Plan the route** is refused with that sentence. ✅ / ❌
+5. **An older saved plan shows the model note.** Open a plan saved before this build from **Saved plans**. The plan shows the note that the planning model version changed, names boat and sail age adjustment, crew sail-change time and sail-change margin from the boat, and asks the crew to plan the route again; its PDF prints adjustment `1.00` and `0 s` for both times. ✅ / ❌
+
+Covered by `apps/api/tests/test_boat_tuning.py`, `apps/api/tests/test_saved_plans.py`, `apps/web/src/BoatCard.test.tsx` and `apps/web/src/RunPage.test.tsx`.

@@ -65,9 +65,14 @@ What each aggregate holds:
 - **Race** — the event (name, date, time zone) and its legs; the leg holds the start date and
   time.
 - **Course** — the leg's course and its ordered marks, with rounding and provenance.
-- **Boat** — the boat profile (name, dimensions, version), the hull's one polar table, and the
-  boat's sail inventory. Crew performance and polar adjustments are not stored today: the
-  sail-change margin is a planning control, not boat data.
+- **Boat** — the boat profile (name, version, boat-type link, four tuning values), the linked
+  boat type (name and dimensions), the type's one polar table, and the boat's sail inventory
+  (SCRUM-1206). Dimensions live on the boat type only; a boat links to it by `boat_type_id`. The
+  four tuning values are `adjustment_factor` (polar speed multiplier, default 1.00),
+  `change_margin` (default 0.02), `sail_change_penalty_seconds` (default 90) and
+  `tack_gybe_penalty_seconds` (default 15). A plan or route request may override any of them; the
+  saved plan pins the effective values and its `planning_model_version` in `inputs`, and an older
+  plan reads as version 1 with adjustment 1.00 and penalties 0/0 and is never rewritten.
 - **Conditions** — the forecast model and the wind, current, wave and tide readings. Wind,
   current and waves come from the forecast models at the start and along the route; tide is the
   water height at a named NOAA CO-OPS station and its datum. They are fetched per request through

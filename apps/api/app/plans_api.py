@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
+from app.boat_tuning import tuning_from_inputs
 from app.dependencies import SessionDep, leg_or_404, saved_plan_or_404
 from app.evaluate import (
     GAP_SENTENCE,
@@ -20,6 +21,7 @@ from app.models import (
 )
 from app.pdf import PlanSource, pdf_document
 from app.planning import default_plan_name, dimensions, plan_for
+from app.planning_model import PLANNING_MODEL_VERSION
 from app.schemas import (
     PlanIn,
     PlanOut,
@@ -107,13 +109,20 @@ def save_plan(
         name=((payload.name or "").strip() or default_plan_name(posted.starts_at))[:120],
         plan=plan_document(planning.plan),
         inputs={
-            "pins": snapshot(boat=planning.boat, polars=planning.polars, course=planning.course),
+            "pins": snapshot(
+                boat=planning.boat,
+                polars=planning.polars,
+                course=planning.course,
+                tuning=planning.tuning.as_dict(),
+            ),
             "starts_at": posted.starts_at.isoformat(),
             "conditions": planning.conditions.model_dump(mode="json"),
             "conditions_source": (
                 None if planning.source is None else planning.source.model_dump(mode="json")
             ),
-            "change_margin": posted.change_margin,
+            "change_margin": planning.tuning.change_margin,
+            "tuning": planning.tuning.as_dict(),
+            "planning_model_version": PLANNING_MODEL_VERSION,
             "step_seconds": posted.step_seconds,
             "route": posted.route,
             "time_zone": planning.leg.event.time_zone,
@@ -183,6 +192,7 @@ def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
             boat_name=str(saved.inputs["pins"]["boat"]["name"]),
             course_name=str(saved.inputs["course_name"]),
             change_margin=float(saved.inputs["change_margin"]),
+            tuning=tuning_from_inputs(saved.inputs),
         )
         check_gpx(document)
     except ValueError as error:
@@ -205,6 +215,7 @@ def export_saved_plan_csv(saved_id: int, session: SessionDep) -> Response:
             plan_from_document(saved.plan),
             mark_rows(saved.inputs),
             polar=polar_line(source.polar_name, source.polar_source, source.polar_confidence),
+            tuning=tuning_from_inputs(saved.inputs),
         ),
         media_type="text/csv; charset=utf-8",
         headers={"content-disposition": f'attachment; filename="saved-plan-{saved.id}.csv"'},
@@ -246,7 +257,8 @@ def export_plan_gpx(
             planning.marks,
             boat_name=planning.boat.name,
             course_name=planning.leg.name,
-            change_margin=payload.change_margin,
+            change_margin=planning.tuning.change_margin,
+            tuning=planning.tuning,
         )
         # The schema is checked here and not only in CI: a file a plotter refuses at the dock is
         # worse than a 422 that says what is wrong with it (SCRUM-605).
@@ -289,7 +301,10 @@ def export_plan_pdf(
         current_set_deg=planning.conditions.current_set_deg,
         current_drift_knots=planning.conditions.current_drift_knots,
         time_zone=planning.leg.event.time_zone,
-        change_margin=payload.change_margin,
+        change_margin=planning.tuning.change_margin,
+        adjustment_factor=planning.tuning.adjustment_factor,
+        sail_change_penalty_seconds=planning.tuning.sail_change_penalty_seconds,
+        tack_gybe_penalty_seconds=planning.tuning.tack_gybe_penalty_seconds,
         generated_at=datetime.now(UTC),
         rounding=tuple(mark.rounding for mark in planning.course.marks),
         conditions_source=(planning.source.source if planning.source is not None else None),
@@ -331,6 +346,7 @@ def export_plan_csv(
                 planning.polars.source,
                 planning.polars.confidence,
             ),
+            tuning=planning.tuning,
         ),
         media_type="text/csv; charset=utf-8",
         headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.csv"'},
