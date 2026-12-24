@@ -376,6 +376,50 @@ class TheRoundCommand(unittest.TestCase):
         self.assertIn("scripts/round.py", dev)
 
 
+class TheGoal(unittest.TestCase):
+    """SCRUM-1164: every check opens with one Goal line saying what it proves."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+
+    def test_every_check_has_its_one_goal_line(self) -> None:
+        self.assertEqual(manual_checks.goalless(self.found), [])
+
+    def test_the_prose_sections_carry_no_goal_line(self) -> None:
+        for section in self.found:
+            if section.title.startswith(manual_checks.NOT_A_CHECK):
+                self.assertFalse(any(line.startswith(manual_checks.GOAL) for line in section.body), section.title)
+
+    def test_a_section_without_a_goal_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            "**Initial app state:** none — the run page.\n\n1. **A.**\n"
+        )
+        self.assertIn("no Goal line", manual_checks.goalless(found)[0])
+
+    def test_a_section_with_empty_goal_text_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Goal:**\n\n1. **A.**\n")
+        self.assertIn("no Goal text", manual_checks.goalless(found)[0])
+
+    def test_a_goal_line_not_first_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`.\n\n**Goal:** Show it.\n\n1. **A.**\n"
+        )
+        self.assertIn("the Goal line is not first", manual_checks.goalless(found)[0])
+
+    def test_two_goal_lines_are_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Goal:** One.\n\n**Goal:** Two.\n\n1. **A.**\n")
+        self.assertIn("2 Goal lines", manual_checks.goalless(found)[0])
+
+    def test_the_goal_line_prints_with_the_section_and_carries_no_marker(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(manual_checks.main(["SCRUM-830"], PAGE), 0)
+        goal = next(line for line in output.getvalue().splitlines() if line.startswith("**Goal:**"))
+        self.assertNotIn("✅", goal)
+        self.assertLess(output.getvalue().index("**Goal:**"), output.getvalue().index("**System setup:**"))
+
+
 class TheSetupAndState(unittest.TestCase):
     """SCRUM-1090, SCRUM-1192: every check names the setup and the page state to start on."""
 
