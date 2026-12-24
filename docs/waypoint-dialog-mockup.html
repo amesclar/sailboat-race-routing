@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Waypoint dialog with the Route check finding — mockup (SCRUM-1176)</title>
+    <style>
+      /* A static picture for review: no script, no network, no fonts beyond the system's. Drawn in
+         the app's own dark tokens (apps/web/src/index.css). The dialog copies the widths, spacing
+         and controls of apps/web/src/MarkModal.tsx. */
+      :root {
+        --ink: #e8eef4;
+        --muted: #8fa6ba;
+        --sea: #0b1f2f;
+        --panel: #12293c;
+        --accent: #f4a259;
+        --hairline: #1d3d55;
+        --chart: #0d2233;
+        --scrim: rgb(3 12 20 / 72%);
+        --good: #7fd1a8;
+        --alert-edge: #7f2b2b;
+        --alert-bg: #3a1a1a;
+        --alert-ink: #ffd7d7;
+        --warn-bg: #2a2118;
+        --warn-ink: #ffd7a8;
+        --warn-edge: #d98b3a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: #071724;
+        color: var(--ink);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner {
+        border: 1px solid var(--warn-edge);
+        background: var(--warn-bg);
+        border-radius: 0.6rem;
+        padding: 0.75rem 1rem;
+        color: var(--warn-ink);
+        font-size: 0.9rem;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.8rem;
+        padding: 1.25rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 68ch; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 72ch; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      .bubble {
+        display: inline-grid;
+        place-items: center;
+        width: 1.3rem;
+        height: 1.3rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #0b1f2f;
+        font-size: 0.68rem;
+        font-weight: 700;
+        vertical-align: middle;
+        margin-left: 0.35rem;
+      }
+      .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr)); gap: 0.9rem; }
+      .box { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; }
+      .box h3 { font-size: 0.85rem; margin: 0 0 0.35rem; }
+      /* The chart behind the dialog, dimmed by the scrim. */
+      .stage {
+        position: relative;
+        border: 1px solid var(--hairline);
+        border-radius: 0.7rem;
+        overflow: hidden;
+        background: var(--chart);
+        min-height: 34rem;
+        display: grid;
+        place-items: center;
+        padding: 1.4rem 1rem;
+      }
+      .stage.narrow { width: 24rem; max-width: 100%; min-height: 32rem; padding: 0.9rem; }
+      .stage svg.chartbg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .scrim { position: absolute; inset: 0; background: var(--scrim); }
+      /* The dialog: w-[min(26rem,calc(100vw-2rem))] p-5 gap-3 rounded-xl bg-panel text-[0.85rem]. */
+      .dialog {
+        position: relative;
+        width: min(26rem, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        border: 1px solid var(--hairline);
+        border-radius: 0.75rem;
+        background: var(--panel);
+        padding: 1.25rem;
+        font-size: 0.85rem;
+      }
+      .stage.narrow .dialog { padding: 1rem; }
+      .d-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+      .d-head h2 { margin: 0; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .d-head h2 .wp { color: var(--accent); }
+      .d-head .meaning { margin: 0; font-size: 0.72rem; color: var(--muted); }
+      /* The finding block at the top. Same tones as the Route check cards. */
+      .finding {
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.6rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.28rem;
+        font-size: 0.78rem;
+      }
+      .finding.blocking { border-color: var(--alert-edge); background: var(--alert-bg); color: var(--alert-ink); }
+      .finding.warning { border-color: var(--warn-edge); background: var(--warn-bg); color: var(--warn-ink); }
+      .f-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+      .f-badge { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.72rem; }
+      .f-badge svg { width: 0.9rem; height: 0.9rem; }
+      .f-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.66rem; opacity: 0.8; }
+      .f-msg { margin: 0; }
+      .f-from { margin: 0; font-size: 0.66rem; color: var(--muted); }
+      details.why { font-size: 0.7rem; color: var(--muted); }
+      details.why summary { cursor: pointer; width: fit-content; }
+      details.why p { margin: 0.2rem 0 0; }
+      /* The form fields, as MarkModal draws them. */
+      label.field { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); }
+      .input {
+        border: 1px solid var(--hairline);
+        border-radius: 0.35rem;
+        background: var(--sea);
+        color: var(--ink);
+        padding: 0.3rem 0.4rem;
+        font: inherit;
+        width: 100%;
+      }
+      textarea.input { resize: vertical; min-height: 3.6rem; }
+      .row2 { display: flex; gap: 0.5rem; }
+      .row2 label { flex: 1; min-width: 0; }
+      .row2 .input { font-variant-numeric: tabular-nums; }
+      /* The mark symbol key, moved to the bottom above the button bar. */
+      .symbol-key {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.2rem 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+      .symbol-key li { display: inline-flex; align-items: center; gap: 0.25rem; }
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 0.7rem;
+        height: 0.7rem;
+        border: 2px solid;
+        font-size: 0.5rem;
+        line-height: 1;
+        font-weight: 700;
+      }
+      .swatch.plain { border-color: var(--accent); background: var(--sea); color: var(--accent); border-radius: 999px; }
+      .swatch.port { border-color: var(--alert-edge); background: var(--alert-bg); color: var(--alert-ink); border-radius: 0.15rem; transform: rotate(45deg); }
+      .swatch.port span { transform: rotate(-45deg); }
+      .swatch.comment { border-color: var(--warn-edge); background: var(--warn-bg); color: var(--warn-ink); border-radius: 0.2rem; }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border-top: 1px solid var(--hairline);
+        padding-top: 0.75rem;
+      }
+      .bar .right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+      .btn {
+        border: 1px solid var(--hairline);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 0.35rem;
+        padding: 0.35rem 0.7rem;
+        font: inherit;
+        white-space: nowrap;
+      }
+      .btn.danger { border-color: var(--alert-edge); color: var(--alert-ink); }
+      .btn.primary { border-color: var(--accent); background: var(--accent); color: var(--sea); font-weight: 700; padding: 0.35rem 0.9rem; }
+      .stage-label {
+        position: relative;
+        font-size: 0.7rem;
+        color: var(--muted);
+        margin-top: 0.1rem;
+        text-align: center;
+      }
+      .stack { display: flex; flex-direction: column; gap: 0.5rem; }
+      .option { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; }
+      .option.recommended { border-color: var(--accent); }
+      .option h3 { margin: 0; font-size: 0.86rem; }
+      .option .tag { color: var(--accent); font-size: 0.68rem; font-weight: 700; }
+      .option p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+      table.why { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.why td { text-align: left; vertical-align: top; padding: 0.5rem; border-top: 1px solid var(--hairline); }
+      table.why tr:first-child td { border-top: 0; }
+      table.why td:first-child { white-space: nowrap; color: var(--muted); width: 2rem; }
+      table.questions { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.questions th, table.questions td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      table.questions th { color: var(--muted); font-weight: 600; font-size: 0.78rem; border-top: 0; }
+      table.questions td:first-child { width: 13rem; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mockup for SCRUM-1176. Nothing on this page is built. The dialog is the waypoint
+        dialog of <code>apps/web/src/MarkModal.tsx</code> today, with the Route check finding for the
+        waypoint at the top and the symbol key moved to the bottom. Mark any numbered part with
+        <code>accept</code> or <code>change — what</code>, and a part with no mark is not built.
+        Page code changes wait for a later ticket after the owner accepts this mockup.
+      </p>
+
+      <section class="card" aria-label="Blocking finding at the top of the dialog">
+        <div>
+          <h1>The waypoint dialog with a blocking finding<span class="bubble">1</span><span class="bubble">2</span><span class="bubble">3</span></h1>
+          <p class="summary">
+            The dialog keeps its header and every field and button it has today. A finding block for
+            this waypoint sits under the header, above <b>Name</b>. The block copies the words of the
+            Route check row: the level badge, the code and the API's message, with the subject and
+            the evidence behind <b>Why</b>. It is read-only: the only actions are the dialog's own.
+          </p>
+        </div>
+        <div class="stage">
+          <svg class="chartbg" viewBox="0 0 900 540" preserveAspectRatio="none" aria-hidden="true">
+            <g stroke="#122e44" stroke-width="1">
+              <line x1="0" y1="90" x2="900" y2="90" /><line x1="0" y1="180" x2="900" y2="180" />
+              <line x1="0" y1="270" x2="900" y2="270" /><line x1="0" y1="360" x2="900" y2="360" />
+              <line x1="0" y1="450" x2="900" y2="450" />
+              <line x1="150" y1="0" x2="150" y2="540" /><line x1="300" y1="0" x2="300" y2="540" />
+              <line x1="450" y1="0" x2="450" y2="540" /><line x1="600" y1="0" x2="600" y2="540" />
+              <line x1="750" y1="0" x2="750" y2="540" />
+            </g>
+            <path d="M0 0 H260 L220 80 L130 105 L90 200 L0 230 Z" fill="#1a3443" />
+            <path d="M560 340 L690 300 L800 340 L780 440 L640 470 L570 420 Z" fill="#1a3443" />
+            <polyline points="240,380 360,330 520,270 700,230" fill="none" stroke="#f4a259" stroke-width="4" />
+            <g fill="#0d2233" stroke="#e8eef4" stroke-width="2">
+              <circle cx="240" cy="380" r="8" /><circle cx="360" cy="330" r="8" /><circle cx="520" cy="270" r="8" /><circle cx="700" cy="230" r="8" />
+            </g>
+          </svg>
+          <div class="scrim"></div>
+
+          <section class="dialog" role="dialog" aria-modal="true" aria-label="Edit WP02">
+            <header class="d-head">
+              <h2><span class="wp">WP02</span> · Alcatraz West</h2>
+              <p class="meaning">keep to starboard</p>
+            </header>
+
+            <div class="finding blocking" role="status" aria-label="Route check finding for WP02">
+              <div class="f-head">
+                <span class="f-badge">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4.2 1h7.6L15 4.2v7.6L11.8 15H4.2L1 11.8V4.2Z" fill="#d9534f" />
+                    <path d="M4.6 7.2h6.8v1.6H4.6z" fill="#fff" />
+                  </svg>
+                  Blocking
+                </span>
+                <span class="f-code">crosses_shoal</span>
+              </div>
+              <p class="f-msg">the route crosses shoal at NOAA ENC US5OAKFG depth area 3.6–5.4 m</p>
+              <details class="why">
+                <summary>Why</summary>
+                <p>NOAA ENC US5OAKFG depth area 3.6–5.4 m</p>
+                <p>WP02 at 37.82100, -122.44800. Code crosses_shoal.</p>
+              </details>
+              <p class="f-from">From the last Route check on these marks. Check again in the Route check panel after a change.</p>
+            </div>
+
+            <label class="field">
+              Name
+              <input class="input" value="Alcatraz West" aria-label="Name of WP02" />
+            </label>
+
+            <label class="field">
+              Course routing constraint
+              <select class="input" aria-label="Course routing constraint for WP02">
+                <option>Rounding (either side)</option>
+                <option>Keep to port</option>
+                <option selected>Keep to starboard</option>
+              </select>
+            </label>
+
+            <label class="field">
+              Comments (yours alone, not read by the planner)
+              <textarea class="input" rows="3" aria-label="Comments for WP02"></textarea>
+            </label>
+
+            <div class="row2">
+              <label class="field">
+                Latitude
+                <input class="input" type="number" step="0.00001" value="37.82100" aria-label="Latitude of WP02" />
+              </label>
+              <label class="field">
+                Longitude
+                <input class="input" type="number" step="0.00001" value="-122.44800" aria-label="Longitude of WP02" />
+              </label>
+            </div>
+
+            <ul class="symbol-key" aria-label="Mark symbols">
+              <li><span class="swatch plain"></span>no constraint</li>
+              <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
+              <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+            </ul>
+
+            <div class="bar">
+              <button type="button" class="btn">Move</button>
+              <div class="right">
+                <button type="button" class="btn danger">Delete WP02</button>
+                <button type="button" class="btn">Cancel</button>
+                <button type="button" class="btn primary">Save</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <p class="note">
+          Sample: the blocking finding <code>crosses_shoal</code> on WP02, the mark the dialog is
+          editing. The card words are the ones the Route check row shows today
+          (<code>ValidationPanel.tsx</code>: waypoint, level badge, code, subject, message, evidence
+          behind Why). The sentence under the block says where the finding comes from, so a crew
+          does not read an old finding as a new check.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Warning finding and no finding">
+        <div>
+          <h1>A warning, and a waypoint with no finding<span class="bubble">4</span><span class="bubble">5</span></h1>
+          <p class="summary">
+            A warning takes the amber warning tokens and the triangle icon; a blocking finding takes
+            the red alert tokens and the stop icon. A waypoint with no finding shows no block at all
+            (recommended): the header is followed straight by the fields. Nothing extra is said, so
+            an empty dialog area never reads as "checked and clear".
+          </p>
+        </div>
+        <div class="grid2">
+          <div class="stack">
+            <div class="stage" style="min-height: 0; padding: 1rem; display: block">
+              <section class="dialog" role="dialog" aria-modal="true" aria-label="Edit WP03" style="margin: 0 auto">
+                <header class="d-head">
+                  <h2><span class="wp">WP03</span> · Skunk Bay</h2>
+                  <p class="meaning">keep to port</p>
+                </header>
+                <div class="finding warning" role="status" aria-label="Route check finding for WP03">
+                  <div class="f-head">
+                    <span class="f-badge">
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M8 1.1 15.3 14.2H0.7Z" fill="#d98b3a" />
+                        <path d="M7.2 5.2h1.6v4.3H7.2zM7.2 10.6h1.6v1.5H7.2z" fill="#1a1208" />
+                      </svg>
+                      Warning
+                    </span>
+                    <span class="f-code">rounding_side_mismatch</span>
+                  </div>
+                  <p class="f-msg">Please review WP02, WP03 — the rounding side does not match the chart</p>
+                  <details class="why">
+                    <summary>Why</summary>
+                    <p>Skunk Bay</p>
+                    <p>WP03: the course says port, the route passes starboard. WP03 at 37.82310, -122.44620. Code rounding_side_mismatch.</p>
+                  </details>
+                </div>
+                <label class="field">
+                  Name
+                  <input class="input" value="Skunk Bay" aria-label="Name of WP03" />
+                </label>
+                <label class="field">
+                  Course routing constraint
+                  <select class="input" aria-label="Course routing constraint for WP03">
+                    <option>Rounding (either side)</option>
+                    <option selected>Keep to port</option>
+                    <option>Keep to starboard</option>
+                  </select>
+                </label>
+                <ul class="symbol-key" aria-label="Mark symbols">
+                  <li><span class="swatch plain"></span>no constraint</li>
+                  <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
+                  <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+                </ul>
+                <div class="bar">
+                  <button type="button" class="btn">Move</button>
+                  <div class="right">
+                    <button type="button" class="btn danger">Delete WP03</button>
+                    <button type="button" class="btn">Cancel</button>
+                    <button type="button" class="btn primary">Save</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <p class="stage-label">Warning: amber tokens, triangle icon, one finding sentence above Name.</p>
+          </div>
+
+          <div class="stack">
+            <div class="stage" style="min-height: 0; padding: 1rem; display: block">
+              <section class="dialog" role="dialog" aria-modal="true" aria-label="Edit WP04" style="margin: 0 auto">
+                <header class="d-head">
+                  <h2><span class="wp">WP04</span> · Mutiny Bay</h2>
+                  <p class="meaning">has a comment</p>
+                </header>
+                <label class="field">
+                  Name
+                  <input class="input" value="Mutiny Bay" aria-label="Name of WP04" />
+                </label>
+                <label class="field">
+                  Course routing constraint
+                  <select class="input" aria-label="Course routing constraint for WP04">
+                    <option selected>Rounding (either side)</option>
+                    <option>Keep to port</option>
+                    <option>Keep to starboard</option>
+                  </select>
+                </label>
+                <label class="field">
+                  Comments (yours alone, not read by the planner)
+                  <textarea class="input" rows="3" aria-label="Comments for WP04">Keep clear of the ferry lane on the last half mile.</textarea>
+                </label>
+                <div class="row2">
+                  <label class="field">
+                    Latitude
+                    <input class="input" type="number" step="0.00001" value="37.82600" aria-label="Latitude of WP04" />
+                  </label>
+                  <label class="field">
+                    Longitude
+                    <input class="input" type="number" step="0.00001" value="-122.44000" aria-label="Longitude of WP04" />
+                  </label>
+                </div>
+                <ul class="symbol-key" aria-label="Mark symbols">
+                  <li><span class="swatch plain"></span>no constraint</li>
+                  <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
+                  <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+                </ul>
+                <div class="bar">
+                  <button type="button" class="btn">Move</button>
+                  <div class="right">
+                    <button type="button" class="btn danger">Delete WP04</button>
+                    <button type="button" class="btn">Cancel</button>
+                    <button type="button" class="btn primary">Save</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <p class="stage-label">No finding: no block; the header is followed straight by the fields.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Narrow width">
+        <div>
+          <h1>Narrow width<span class="bubble">6</span></h1>
+          <p class="summary">
+            The dialog keeps its width rule, <code>min(26rem, 100vw − 2rem)</code>: at 24 rem of
+            stage it is 22 rem wide. The finding block wraps its message and its badge line, and the
+            button bar wraps as it does today. No field moves or hides.
+          </p>
+        </div>
+        <div class="stage narrow">
+          <section class="dialog" role="dialog" aria-modal="true" aria-label="Edit WP02 at narrow width">
+            <header class="d-head">
+              <h2><span class="wp">WP02</span> · Alcatraz West</h2>
+              <p class="meaning">keep to starboard</p>
+            </header>
+            <div class="finding blocking" role="status" aria-label="Route check finding for WP02">
+              <div class="f-head">
+                <span class="f-badge">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4.2 1h7.6L15 4.2v7.6L11.8 15H4.2L1 11.8V4.2Z" fill="#d9534f" />
+                    <path d="M4.6 7.2h6.8v1.6H4.6z" fill="#fff" />
+                  </svg>
+                  Blocking
+                </span>
+                <span class="f-code">crosses_shoal</span>
+              </div>
+              <p class="f-msg">the route crosses shoal at NOAA ENC US5OAKFG depth area 3.6–5.4 m</p>
+            </div>
+            <label class="field">
+              Name
+              <input class="input" value="Alcatraz West" aria-label="Name of WP02" />
+            </label>
+            <label class="field">
+              Course routing constraint
+              <select class="input" aria-label="Course routing constraint for WP02">
+                <option>Rounding (either side)</option>
+                <option>Keep to port</option>
+                <option selected>Keep to starboard</option>
+              </select>
+            </label>
+            <ul class="symbol-key" aria-label="Mark symbols">
+              <li><span class="swatch plain"></span>no constraint</li>
+              <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
+              <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+            </ul>
+            <div class="bar">
+              <button type="button" class="btn">Move</button>
+              <div class="right">
+                <button type="button" class="btn danger">Delete WP02</button>
+                <button type="button" class="btn">Cancel</button>
+                <button type="button" class="btn primary">Save</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Layout choices">
+        <div>
+          <h1>The layout choices<span class="bubble">7</span><span class="bubble">8</span></h1>
+          <p class="summary">
+            The ticket names two shapes for the finding: copy the Route check card content at the
+            top, or a compact finding line. This page draws the compact block (recommended). Both
+            alternatives are below.
+          </p>
+        </div>
+        <div class="grid2">
+          <div class="option recommended">
+            <span class="tag">Recommended</span>
+            <h3>Compact finding block above Name</h3>
+            <p>
+              One block in the app's alert or warn style: level badge, code, the API's message, the
+              subject and evidence behind <b>Why</b>, and one muted source line. It is read-only.
+              It gives the crew the finding where they edit the mark, without a second set of
+              actions that could disagree with the Route check panel.
+            </p>
+            <div class="finding blocking" style="font-size: 0.72rem">
+              <div class="f-head">
+                <span class="f-badge">■ Blocking</span>
+                <span class="f-code">crosses_shoal</span>
+              </div>
+              <p class="f-msg">the route crosses shoal at NOAA ENC US5OAKFG depth area 3.6–5.4 m</p>
+            </div>
+          </div>
+          <div class="option">
+            <span class="tag">Other option</span>
+            <h3>Full Route check card copied to the top</h3>
+            <p>
+              The whole card of the Route check panel: badge, code, message, plus its actions
+              (<b>Move waypoint</b>, <b>Accept track break</b> or <b>Acknowledge</b>). Heavier in a
+              26 rem dialog: the card's buttons repeat <b>Move</b> and add an action that needs the
+              Route check panel's own state. The actions stay in the Route check panel.
+            </p>
+            <div class="finding blocking" style="font-size: 0.72rem">
+              <div class="f-head">
+                <span class="f-badge">■ Blocking</span>
+                <span class="f-code">crosses_shoal</span>
+              </div>
+              <p class="f-msg">the route crosses shoal at NOAA ENC US5OAKFG depth area 3.6–5.4 m</p>
+              <div style="display: flex; gap: 0.3rem; margin-top: 0.1rem">
+                <button type="button" class="btn" style="padding: 0.1rem 0.4rem; font-size: 0.66rem">Move waypoint</button>
+                <button type="button" class="btn" style="padding: 0.1rem 0.4rem; font-size: 0.66rem">Accept track break</button>
+              </div>
+            </div>
+          </div>
+          <div class="option">
+            <span class="tag">Other option</span>
+            <h3>One compact finding line</h3>
+            <p>
+              A single line: badge, code and message, with no <b>Why</b>. It is shortest, but the
+              subject and evidence then need a second place, and the Route check row already keeps
+              them behind <b>Why</b>.
+            </p>
+            <div class="finding warning" style="font-size: 0.72rem; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.35rem">
+              <span class="f-badge">▲ Warning</span>
+              <span class="f-code">rounding_side_mismatch</span>
+              <span>Please review WP02, WP03 — the rounding side does not match the chart</span>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          Part 7 is the shape of the block. Part 8 is the detail: the recommended block keeps the
+          Route check row's words as they are today. When SCRUM-1173 lands the shorter friendly
+          sentence in the Route check cards, the dialog block takes the same sentence and keeps the
+          API message behind <b>Why</b>, so the two screens cannot disagree.
+        </p>
+      </section>
+
+      <section class="card" aria-label="What each number marks">
+        <h1>What each number marks</h1>
+        <table class="why">
+          <tbody>
+            <tr><td>1</td><td><b>The finding block sits at the top, above Name.</b> Under the dialog header and above the Name field. It shows the finding of the last Route check report whose waypoint is this mark (blocking or warning).</td></tr>
+            <tr><td>2</td><td><b>Its content.</b> Level badge (Blocking or Warning with its stop or triangle icon), the code, the API's message, and the subject and evidence behind Why. One muted source line: the finding comes from the last Route check on these marks; a change needs Check again in the Route check panel.</td></tr>
+            <tr><td>3</td><td><b>It is read-only.</b> No Accept track break, Acknowledge or Move waypoint button in the block. Move, Delete, Cancel and Save are the dialog's own. The Route check panel keeps its actions.</td></tr>
+            <tr><td>4</td><td><b>The warning state.</b> Amber warning tokens and the triangle icon, with the same content and layout as the blocking state.</td></tr>
+            <tr><td>5</td><td><b>No finding.</b> No block is shown; the header is followed straight by the fields. No "no problems" line, so the dialog never reads as a check result.</td></tr>
+            <tr><td>6</td><td><b>Narrow width.</b> Dialog width min(26rem, 100vw − 2rem); the finding message wraps, the button bar wraps as today.</td></tr>
+            <tr><td>7</td><td><b>The block shape.</b> Recommended: the compact finding block (also drawn above). Other options: the full Route check card with its actions, or one compact line without Why.</td></tr>
+            <tr><td>8</td><td><b>The words.</b> The Route check row's own words today; when SCRUM-1173 lands the shorter sentence, the block takes it and keeps the API message behind Why.</td></tr>
+            <tr><td>9</td><td><b>The symbol key moves to the bottom.</b> The three-symbol key (no constraint; keep to port or starboard; a comment, a constraint wins) moves from under the header to just above the button bar. The fields keep their order: Name, Course routing constraint, Comments, Latitude and Longitude.</td></tr>
+            <tr><td>10</td><td><b>When the report is stale.</b> After a mark change the last report describes the marks as they were checked. Recommended: the dialog shows no finding block when the report is stale; the Route check panel carries the stale sentence. Other option: show the block with that sentence under it.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="What the review settles">
+        <h1>What the review settles</h1>
+        <table class="questions">
+          <thead>
+            <tr><th>Question</th><th>Proposal in this mockup</th><th>Other shapes</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Where the finding sits</td>
+              <td>At the top of the dialog, under the header and above Name (part 1)</td>
+              <td>Beside the symbol meaning in the header; under the Name field</td>
+            </tr>
+            <tr>
+              <td>How much of the Route check row to show</td>
+              <td>Compact block: badge, code, message, subject and evidence behind Why, source line (parts 2 and 7)</td>
+              <td>Full Route check card with its actions; one compact line without Why</td>
+            </tr>
+            <tr>
+              <td>Whether the finding is read-only in the dialog</td>
+              <td>Yes: actions stay in the Route check panel; the dialog keeps Move, Delete, Cancel and Save (part 3)</td>
+              <td>Accept track break or Acknowledge inside the dialog</td>
+            </tr>
+            <tr>
+              <td>A waypoint with no finding</td>
+              <td>No block; fields follow the header (part 5)</td>
+              <td>A muted "No finding for WP04" line after a check</td>
+            </tr>
+            <tr>
+              <td>The symbol key</td>
+              <td>Moved to the bottom, above the button bar (part 9)</td>
+              <td>Stay under the header</td>
+            </tr>
+            <tr>
+              <td>A stale report</td>
+              <td>No block when the report predates an edit (part 10)</td>
+              <td>Show the block with the stale sentence</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Not drawn here">
+        <h1>Not drawn here</h1>
+        <div class="grid2">
+          <div class="box">
+            <h3>The Route check panel</h3>
+            <p class="note">
+              The finding cards and their actions stay as SCRUM-1172 and SCRUM-1173 draw them
+              (<a href="warning-panel-mockup.html">warning-panel-mockup.html</a>). This dialog reads
+              its findings; it does not replace the panel.
+            </p>
+          </div>
+          <div class="box">
+            <h3>The dialog's own behaviour</h3>
+            <p class="note">
+              Drafts, Save, Cancel, Escape, Move, Delete and its confirm question stay as
+              <code>MarkModal.tsx</code> has them today. No page code changes in SCRUM-1176.
+            </p>
+          </div>
+        </div>
+        <p class="note">
+          Mark any part and name the change. A part with no mark is not built. A part marked
+          <code>accept</code> is kept as drawn.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
