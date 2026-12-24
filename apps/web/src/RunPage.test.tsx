@@ -9,7 +9,7 @@ import { parseCourseGpx } from "./gpx";
 import { PolarView } from "./PolarView";
 import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
-import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
+import { DEFAULT_SETTINGS } from "./settings";
 import { sampleCourse } from "./waypoints";
 
 import {
@@ -724,76 +724,36 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("search-polar-class")).toBeNull();
   });
 
-  it("offers the three hulls, and a hull seeds its own dimensions (SCRUM-947)", async () => {
-    mockApi(ROUTES);
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120",
-      "San Juan 24",
-      "Olson 25",
-    ]);
-
-    fireEvent.change(select, { target: { value: "Olson 25" } });
-
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
-    expect(screen.getByLabelText(/^Beam/)).toHaveValue(2.51);
-    expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
-  });
-
-  it("loads each type's own numbers, and never carries the last type's over (SCRUM-1014)", async () => {
-    mockApi(ROUTES);
-    render(<RunPage planningOpen drawerOpen />);
-
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-
-    fireEvent.change(select, { target: { value: "Olson 25" } });
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
-
-    fireEvent.change(select, { target: { value: "J/120" } });
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(12.09);
-    expect(screen.getByLabelText(/^Beam/)).toHaveValue(3.65);
-    expect(screen.getByLabelText(/^Draft/)).toHaveValue(2.13);
-  });
-
-  it("clears a field the chosen hull has no number for (SCRUM-1014)", async () => {
-    const bare = { ...STORED_TYPE, id: 10, name: "Bare hull", loa_m: null, beam_m: null, draft_m: null };
+  it("offers the stored boat types by id in the Class list (SCRUM-1206)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 },
+      { ...STORED_TYPE, id: 3, name: "Olson 25", loa_m: 7.62, beam_m: 2.51, draft_m: 1.37 },
+    ];
     mockApi((method, url, body) =>
-      url === "/api/v1/boat-types" ? { body: [bare] } : ROUTES(method, url, body),
+      url === "/api/v1/boat-types" ? { body: types } : ROUTES(method, url, body),
     );
     render(<RunPage planningOpen drawerOpen />);
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(12.09);
+    expect([...select.options].map((option) => option.text)).toEqual(["J/120", "Olson 25"]);
 
-    fireEvent.change(select, { target: { value: "Bare hull" } });
-
-    // The last class's numbers do not stand under a hull that carries none of its own.
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(null);
-    expect(screen.getByLabelText(/^Beam/)).toHaveValue(null);
-    expect(screen.getByLabelText(/^Draft/)).toHaveValue(null);
+    fireEvent.change(select, { target: { value: "3" } });
+    expect(select.value).toBe("3");
+    // Dimensions live on the type only: the boat form has no length fields (SCRUM-1206).
+    expect(screen.queryByLabelText(/^LOA/)).toBeNull();
   });
 
-  it("reads the same stored metres in feet when the settings say imperial (SCRUM-1014)", async () => {
+  it("shows the chosen boat's tuning values in the edit form (SCRUM-1206)", async () => {
     mockApi(ROUTES);
-    render(
-      <RunPage
-        planningOpen
-        drawerOpen
-        units={PRESET_UNITS.imperial}
-      />,
-    );
+    render(<RunPage planningOpen drawerOpen />);
 
-    fireEvent.click(await screen.findByTestId("show-boat-form"));
-    // The class boat's 12.09 m, 3.65 m and 2.13 m, read in feet.
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(39.67);
-    expect(screen.getByLabelText(/^LOA/).closest("label")).toHaveTextContent("LOA, ft");
-    expect(screen.getByLabelText(/^Beam/)).toHaveValue(11.98);
-    expect(screen.getByLabelText(/^Draft/)).toHaveValue(6.99);
+    fireEvent.click(await screen.findByTestId("edit-boat"));
+
+    expect(screen.getByTestId("boat-adjustment")).toHaveValue(1);
+    expect(screen.getByTestId("boat-margin")).toHaveValue(2);
+    expect(screen.getByTestId("boat-sail-change")).toHaveValue(90);
+    expect(screen.getByTestId("boat-tack-gybe")).toHaveValue(15);
   });
 
   it("clears the chosen course row and leaves its marks on the chart (SCRUM-949)", async () => {

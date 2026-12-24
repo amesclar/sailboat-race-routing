@@ -7,12 +7,11 @@ import { type ReactElement, type ReactNode, cloneElement, isValidElement, useSta
 import { AddBoatType } from "./AddBoatType";
 import { boatType } from "./boats";
 import { KNOWN_SAILS, knownSail, nearestSail, sailNames, unknownSails } from "./sailNames";
-import { type Units, lengthLabel, lengthValue } from "./units";
+import type { Units } from "./units";
 import type { useBoats } from "./useBoats";
 
 export function BoatCard({
   boat,
-  units,
   busy,
   marginPercent,
   onMargin,
@@ -20,7 +19,8 @@ export function BoatCard({
   children,
 }: {
   boat: ReturnType<typeof useBoats>;
-  units: Units;
+  /** Kept so the page passes one unit set; the boat form now reads no lengths (SCRUM-1206). */
+  units?: Units;
   busy: boolean;
   /** The sail-change margin, as the form's field reads it. */
   marginPercent: string;
@@ -36,7 +36,7 @@ export function BoatCard({
     chosenBoat,
     boatNames,
     sameTableBoats,
-    classChoices,
+    boatTypes,
     boatForm,
     setBoatForm,
     addingBoat,
@@ -322,39 +322,22 @@ export function BoatCard({
           }}
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
-            {/* The hull, seeded with the class boat: the three this build compiles in, then
-                every hull a crew added with its own table (SCRUM-676, SCRUM-951). */}
+            {/* The boat links to a stored boat type by id: dimensions live on the type only
+                (SCRUM-1206). The Class list is every stored type. */}
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Class
               <select
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 aria-label="Boat class"
                 data-testid="boat-type"
-                value={boatForm.type}
-                onChange={(event) => {
-                  const hull = classChoices.find(
-                    (candidate) => candidate.type === event.target.value,
-                  );
-                  if (hull === undefined) {
-                    return;
-                  }
-                  // The hull's own dimensions replace the last class's, in the page's units. A
-                  // measurement the hull does not carry leaves its field empty rather than showing
-                  // the last class's number under this class's name (SCRUM-1014).
-                  const field = (metres: string | null, unit: typeof units.length) =>
-                    metres === null ? "" : lengthValue(Number(metres), unit).toFixed(2);
-                  setBoatForm({
-                    ...boatForm,
-                    type: hull.type,
-                    loa: field(hull.loa, units.length),
-                    beam: field(hull.beam, units.length),
-                    draft: field(hull.draft, units.depth),
-                  });
-                }}
+                value={boatForm.boatTypeId ?? ""}
+                onChange={(event) =>
+                  setBoatForm({ ...boatForm, boatTypeId: Number(event.target.value) })
+                }
               >
-                {classChoices.map((hull) => (
-                  <option key={hull.type} value={hull.type}>
-                    {hull.type}
+                {boatTypes.map((hull) => (
+                  <option key={hull.id} value={hull.id}>
+                    {hull.name}
                   </option>
                 ))}
               </select>
@@ -367,34 +350,57 @@ export function BoatCard({
                 onChange={(event) => setBoatForm({ ...boatForm, name: event.target.value })}
               />
             </label>
+            {/* The four tuning values of this boat (SCRUM-1206), with the bounds the API checks. */}
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              LOA, {lengthLabel(units.length)}
+              Boat and sail age adjustment
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
+                min={0.5}
+                max={1.5}
                 step="0.01"
-                value={boatForm.loa}
-                onChange={(event) => setBoatForm({ ...boatForm, loa: event.target.value })}
+                value={boatForm.adjustment}
+                onChange={(event) => setBoatForm({ ...boatForm, adjustment: event.target.value })}
+                data-testid="boat-adjustment"
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Beam, {lengthLabel(units.length)}
+              Sail-change margin, %
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
-                step="0.01"
-                value={boatForm.beam}
-                onChange={(event) => setBoatForm({ ...boatForm, beam: event.target.value })}
+                min={0}
+                max={99}
+                step="0.5"
+                value={boatForm.marginPercent}
+                onChange={(event) => setBoatForm({ ...boatForm, marginPercent: event.target.value })}
+                data-testid="boat-margin"
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Draft, {lengthLabel(units.depth)}
+              Crew sail-change time, s
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
-                step="0.01"
-                value={boatForm.draft}
-                onChange={(event) => setBoatForm({ ...boatForm, draft: event.target.value })}
+                min={0}
+                max={600}
+                step="5"
+                value={boatForm.sailChange}
+                onChange={(event) => setBoatForm({ ...boatForm, sailChange: event.target.value })}
+                data-testid="boat-sail-change"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Tack/gybe time, s
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                type="number"
+                min={0}
+                max={180}
+                step="1"
+                value={boatForm.tackGybe}
+                onChange={(event) => setBoatForm({ ...boatForm, tackGybe: event.target.value })}
+                data-testid="boat-tack-gybe"
               />
             </label>
             {/* The sails the boat carries, in the crew's order (SCRUM-1011). The plan reads this

@@ -52,7 +52,12 @@ class PlanIn(BaseModel):
     conditions_series: ConditionsSeriesIn | None = None
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
     step_seconds: float = Field(default=5.0, gt=0, le=3600)
-    change_margin: float = Field(default=0.02, ge=0, lt=1)
+    # The four tuning values (SCRUM-1206): left out, the boat's own value is used. A value sent
+    # here overrides the boat for this plan only and is saved with the plan, not on the boat.
+    change_margin: float | None = Field(default=None, ge=0, lt=1, allow_inf_nan=False)
+    adjustment_factor: float | None = Field(default=None, ge=0.5, le=1.5, allow_inf_nan=False)
+    sail_change_penalty_seconds: int | None = Field(default=None, ge=0, le=600)
+    tack_gybe_penalty_seconds: int | None = Field(default=None, ge=0, le=180)
     # One body, one evaluation: the same request either walks the marks or solves the legs
     # between them (SCRUM-665), so the screen, the GPX and the CSV cannot disagree.
     route: bool = False
@@ -205,6 +210,9 @@ class SavedPlanOut(BaseModel):
     created_at: datetime
     plan: SavedPlanDocument
     inputs: dict[str, Any]
+    # Set when the plan was saved under an older planning model version (SCRUM-1206): it names
+    # the areas that changed and asks the crew to plan the route again.
+    model_note: str | None = None
 
 
 class RunIn(BaseModel):
@@ -264,7 +272,11 @@ class RouteIn(BaseModel):
     max_turn_deg: float = Field(default=90.0, ge=0, le=180)
     cell_nm: float = Field(default=0.1, gt=0, le=5)
     max_steps: int = Field(default=600, ge=1, le=10000)
-    change_margin: float = Field(default=0.02, ge=0, lt=1)
+    # The same four tuning values as PlanIn (SCRUM-1206): left out, the boat's own value is used.
+    change_margin: float | None = Field(default=None, ge=0, lt=1, allow_inf_nan=False)
+    adjustment_factor: float | None = Field(default=None, ge=0.5, le=1.5, allow_inf_nan=False)
+    sail_change_penalty_seconds: int | None = Field(default=None, ge=0, le=600)
+    tack_gybe_penalty_seconds: int | None = Field(default=None, ge=0, le=180)
     name: str | None = Field(default=None, max_length=120)
 
     @model_validator(mode="after")

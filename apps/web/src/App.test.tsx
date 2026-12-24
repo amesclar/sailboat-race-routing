@@ -454,7 +454,7 @@ describe("App", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
-    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+    expect(screen.getByTestId("boat-adjustment")).toBeInTheDocument();
   });
 
   it("closes the settings dialog from inside it, and keeps the units", async () => {
@@ -466,7 +466,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^imperial/i }));
     fireEvent.click(screen.getByTestId("settings-done"));
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
-    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+    expect(screen.getByTestId("boat-adjustment")).toBeInTheDocument();
 
     // The × does the same, and both name themselves for a screen reader.
     fireEvent.click(screen.getByTestId("open-settings"));
@@ -474,7 +474,7 @@ describe("App", () => {
     expect(screen.getByTestId("settings-close")).toHaveAccessibleName("Close settings");
     fireEvent.click(screen.getByTestId("settings-close"));
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
-    expect(screen.getByLabelText(/loa, ft/i)).toBeInTheDocument();
+    expect(screen.getByTestId("boat-adjustment")).toBeInTheDocument();
   });
 
   it("puts the inert weather controls and the panels toggle in the top bar", async () => {
@@ -626,9 +626,7 @@ describe("App", () => {
 
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
     expect(screen.getByRole("dialog", { name: /plan setup/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/loa, ft/i)).toHaveValue(39.67);
-    expect(screen.getByLabelText(/beam, ft/i)).toHaveValue(11.98);
-    expect(screen.getByLabelText(/draft, ft/i)).toHaveValue(6.99);
+    expect(screen.getByTestId("boat-adjustment")).toBeInTheDocument();
 
     // Closing the planner puts the gear back in the header row.
     fireEvent.click(screen.getByTestId("close-planning"));

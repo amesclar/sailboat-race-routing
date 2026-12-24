@@ -31,6 +31,8 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
+from app.boat_tuning import DEFAULT_TUNING, Tuning
+
 if TYPE_CHECKING:
     from app.evaluate import Plan, PlannedLeg
 
@@ -135,6 +137,7 @@ def gpx_document(
     boat_name: str,
     course_name: str,
     change_margin: float,
+    tuning: Tuning | None = None,
 ) -> str:
     """Render the plan as GPX 1.1: a waypoint per mark, a track point per arrival.
 
@@ -175,7 +178,7 @@ def gpx_document(
     _text(
         track,
         "desc",
-        _track_description(plan, boat_name, course_name, change_margin),
+        _track_description(plan, boat_name, course_name, change_margin, tuning or DEFAULT_TUNING),
     )
     segment = ElementTree.SubElement(track, f"{{{GPX_NAMESPACE}}}trkseg")
     if plan.legs[0].points:
@@ -297,7 +300,23 @@ def route_gpx_document(
     return document.decode("utf-8") + "\n"
 
 
-def csv_document(plan: Plan, marks: Sequence[Mark], *, polar: str | None = None) -> str:
+def tuning_line(tuning: Tuning | None = None) -> str:
+    """The effective tuning values in one sentence, in the words the screen uses (SCRUM-1206)."""
+    values = tuning or DEFAULT_TUNING
+    return (
+        f"boat and sail age adjustment {format_number(values.adjustment_factor, 2)}; "
+        f"crew sail-change time {values.sail_change_penalty_seconds} s; "
+        f"tack/gybe time {values.tack_gybe_penalty_seconds} s"
+    )
+
+
+def csv_document(
+    plan: Plan,
+    marks: Sequence[Mark],
+    *,
+    polar: str | None = None,
+    tuning: Tuning | None = None,
+) -> str:
     """Render the plan as a schedule: the gun, then one row per arrival.
 
     The start row carries the sail and conditions in force at the gun and an **empty** flag: a
@@ -335,6 +354,9 @@ def csv_document(plan: Plan, marks: Sequence[Mark], *, polar: str | None = None)
                 "true" if leg.outside_range else "false",
             ]
         )
+    # The tuning values the schedule was priced with (SCRUM-1206), then (when given) the polar
+    # table: the polar line stays the last line, so a reader that stops at the end is not shifted.
+    buffer.write(f"# tuning: {tuning_line(tuning)}\n")
     if polar:
         buffer.write(f"# {polar}\n")
     return buffer.getvalue()
@@ -348,7 +370,13 @@ def _conditions(leg: PlannedLeg) -> str:
     )
 
 
-def _track_description(plan: Plan, boat_name: str, course_name: str, change_margin: float) -> str:
+def _track_description(
+    plan: Plan,
+    boat_name: str,
+    course_name: str,
+    change_margin: float,
+    tuning: Tuning,
+) -> str:
     """The provenance block: what this track is, how it was planned, and what not to trust."""
     warnings = "; ".join(plan.warnings) if plan.warnings else "none"
     # The track is the one thing a reader must not have to guess: a routed plan's line is the
@@ -357,6 +385,7 @@ def _track_description(plan: Plan, boat_name: str, course_name: str, change_marg
     return (
         f"boat: {boat_name}; course: {course_name} ({plan.course_kind}); track: {track}; "
         f"sail-change margin: {format_number(change_margin * 100, 1)}%; "
+        f"{tuning_line(tuning)}; "
         f"warnings: {warnings}; {NOT_A_NAVIGATION_INSTRUCTION}"
     )
 

@@ -79,5 +79,13 @@ def table_rows(
 
 
 def hull_for(session: Session, boat: BoatProfile) -> BoatType | None:
-    """The hull a boat names, or None when no crew stored a hull under that name."""
-    return stored_type(session, boat.type)
+    """The boat type a boat links to (SCRUM-1206); the link, never a name match."""
+    if boat.boat_type_id is None:
+        return None
+    return session.get(BoatType, boat.boat_type_id)
+
+
+def draft_of(session: Session, boat: BoatProfile) -> float | None:
+    """The draft this boat's type carries, or None when the type records none (SCRUM-1206)."""
+    hull = hull_for(session, boat)
+    return None if hull is None else hull.draft_m
