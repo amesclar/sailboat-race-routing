@@ -3863,24 +3863,24 @@ Checked 2026-12-08 against `develop` at `16de769`.
 
 **Goal:** Show that a blocked leg is a gap, the plan goes on and a saved plan keeps the gap.
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
-a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the path or files to
+a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to
 choose in the page.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gap.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gaps.
 
-Why the gap is land and not a current (SCRUM-1361): on the recorded weekend, 7–8 November 2026, no start hour gives a current that beats the boat. The current there is at most about 3.9 kn, and these boats make 4.7 kn or more, so every leg has a ground speed above zero. A land crossing makes the same gap. The current gap stays covered by `apps/api/tests/test_evaluate.py`.
+Why this course (SCRUM-1361, SCRUM-1247): the current-prediction stations cover Puget Sound and the San Juan Islands. `small-rounding-course.gpx` lies in San Francisco Bay, more than 20 nm from every station, so a plan there is refused with `no current-prediction station within 20 nm of ...`. `small-land-crossing-course.gpx` lies in Puget Sound water and gives two gap legs: leg 1 (Start -> West mark) crosses water shallower than the boat needs, and leg 2 (West mark -> East mark) crosses land. The route check names nothing blocking on this course (SCRUM-1163); the gaps come from the plan. The gap model stays covered by `apps/api/tests/test_evaluate.py`.
 
 1. **A blocked leg is a gap, not a refusal.**
    **Action:** With **Route along the water** off, press **Plan the route**.
-   **Expected:** the schedule still comes back, the leg drawn across Alcatraz (leg 2) reads **Gap**, and its warning says why the water blocks it: the track crosses land, names the land grid and the spot where it calls the water shore.
+   **Expected:** the schedule still comes back, leg 1 (Start -> West mark) reads **Gap** with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs), and leg 2 (West mark -> East mark) reads **Gap** with a warning that the track crosses land, names the land grid and the spot where it calls the water shore.
 2. **The plan goes on.**
-   **Action:** Read the legs after the gap and the schedule.
-   **Expected:** every leg after the gap reads **Estimated**, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
+   **Action:** Read the legs after the gaps and the schedule.
+   **Expected:** every leg after the gaps (legs 3 and 4) reads **Estimated**, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
 3. **A plan with no gap says nothing.**
    **Action:** Tick **Route along the water** and press **Plan the route** again.
-   **Expected:** the route bends round Alcatraz, no gap line appears, no estimate sentence appears, and every leg reads planned.
+   **Expected:** the route bends round the shallow water and the land, no gap line appears, no estimate sentence appears, and every leg reads planned.
 4. **No file leaves.**
    **Action:** Plan again with **Route along the water** off, then press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
    **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
