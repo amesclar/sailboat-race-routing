@@ -219,7 +219,7 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
 - **Add boat** now draws two fieldsets: **Dimensions** (Class, Name, LOA, Beam, Draft, Sail
   inventory) and **Crew performance**. The owner's feedback of 25 December 2026
   (`scrum-1357-feedback.md`) sets crew performance to two fields: **Sail change duration** (s,
-  default 90) and **Tack/gybe duration** (s, default 60), agreed.
+  default 90) and **Tack/gybe duration** (s, default 15), agreed.
 - **Add polar**: the fold button opens the file picker; after a file is chosen a line reads
   `<boat type> receives polar <filename>`. The fields are Name (starts "Boat polar"), Source
   (blank shows NA), Table confidence level, TWS row (starts at 0) and TWA column (starts at 0);
