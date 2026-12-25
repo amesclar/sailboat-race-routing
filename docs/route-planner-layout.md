@@ -172,15 +172,17 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
   a whole-row select and **Delete** per row. A click on the folded row expands it.
 - **Boat and polar** folds to one summary row (`<boat> · <boat type> · <polar source>`, or
   `No boat chosen`). Inside are four folds — **Boats**, **Boat types**, **Polars**, **Boat links** —
-  with Boats open on arrival. **Add boat** sits above Edit boat and Delete boat. **Boat types**
-  carries **Add type** in the fold, opening the same Add a type form.
-- **Polars** carries **Upload polar** in the fold; **View chart** and **Delete** are row actions,
-  not fold actions. The upload form names the boat type that receives the table: a polar belongs
-  to the boat type, and a boat reads the polar of its type.
+  with Boats open on arrival. Add boat, Edit boat and Delete boat sit at the right of the Boat
+  field title on one line. **Boat types** carries **Add type** in the fold, opening the same Add
+  a type form.
+- **Polars** carries **Add polar** in the fold; **View chart**, **View table** and **Delete** are
+  row actions, not fold actions. The add form names the boat type that receives the table: a
+  polar belongs to the boat type, and a boat reads the polar of its type.
 - **Boat links** is the read-only view of the chain boat → boat type → polar.
 - **Upload labels** (owner decision): **Upload GPX** and **Upload polar**, consistent with
   Download. The browser-read note is an implementation detail, not user copy. This supersedes the
-  SCRUM-1309 label Import polar.
+  SCRUM-1309 label Import polar. On 25 December 2026 the owner renamed the Polars fold button to
+  **Add polar**; **Upload GPX** stays.
 - **Deleting.** A boat type can be deleted only when no boat uses it; the message names the boat
   or boats. A polar can be deleted only when no saved plan pins it and no boat type uses it as its
   table; the message names the plan or type. A type may have no polar, so deleting the last unused
@@ -194,7 +196,7 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
 - The owner asked for a low-cost working page in place of the static picture, to exercise the flow.
   The [interactive mock-up](route-planner-mockup.html) now answers that: one HTML page in the app's
   dark tokens, no build step and no dependency, with numbered sections (1 states, 2 landing page,
-  3 the modal, 4.1–4.10 notes) and five presets: A no race, B race with no stored courses, C course
+  3 the modal, 4.1–4.14 notes) and five presets: A no race, B race with no stored courses, C course
   and boat chosen, D boat of a type with no polar, E narrow 520 px. The modal folds, selects, adds,
   deletes, reads a real CSV file and draws the polar chart. Section numbers are now used for every
   review note. The SVG stays as the one-page static picture.
@@ -207,23 +209,33 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
   footer (Now, +2h … +10h, shown hour, build), and the **Plan Setup** button that opens the modal
   (a jump link to section 3). No new design: the modal is closed at landing. With missing data the
   page looks the same; the modal opens on the first section that needs a value.
-- **One fold open at a time** stays open until the owner tests it in the page (section 2, Boat and
-  polar, fold strip; preset C is ready). The owner agreed it for the Polars fold and agreed
-  **Boat links**.
-- **Add type** now draws its form fields: Type name, LOA m, Beam m, Draft m, Table file, Source,
-  Header row, TWA column and **Add the type** (as `apps/web/src/AddBoatType.tsx` has them).
+- **One fold open at a time** — agreed by the owner on 25 December 2026: the four fold buttons
+  (Boats, Boat types, Polars, Boat links) open one fold at a time; Add, Edit and Delete forms open
+  and close inside the fold.
+- **Add type** now draws its form fields: Name, LOA, Beam, Draft, a **Boat polar** picker of the
+  existing polars (with a prompt to assign or create a polar), **Create a polar** and **Add the
+  type**. If no polar is assigned, Save warns. The units of LOA, Beam and Draft follow the
+  settings value (m or ft).
 - **Add boat** now draws two fieldsets: **Dimensions** (Class, Name, LOA, Beam, Draft, Sail
-  inventory) and **Crew performance**. Crew performance is new and marked needs agreement, with
-  four proposed fields: Crew count, Crew weight (kg), Sail-change time (s) and Speed factor (%).
-  The app stores no crew performance today (`docs/data-model.md`). The owner is asked to name the
-  fields.
-- **Upload polar**: **Upload polar** in the fold opens the file picker; after a file is chosen a line
-  reads `<boat type> receives polar <filename>`. The existing polar list stays in the fold.
-- **Polar chart timing**: the chart is drawn from the table as soon as the CSV is read, before
-  **Save polar** (answer to the owner's question). The mock draws the preview and the chart together
-  when the file is chosen.
-- **Still open:** one fold open at a time (to test in the page), the crew performance fields, the
-  chart timing, and the narrow 520 px fold strip and stacked rows.
+  inventory) and **Crew performance**. The owner's feedback of 25 December 2026
+  (`scrum-1357-feedback.md`) sets crew performance to two fields: **Sail change duration** (s,
+  default 90) and **Tack/gybe duration** (s, default 60), agreed.
+- **Add polar**: the fold button opens the file picker; after a file is chosen a line reads
+  `<boat type> receives polar <filename>`. The fields are Name (starts "Boat polar"), Source
+  (blank shows NA), Table confidence level, TWS row (starts at 0) and TWA column (starts at 0);
+  the sample button reads **Sample J/120 polar**.
+- **Polar chart timing** (owner, 25 December 2026): the chart is not drawn when the CSV is read.
+  A **View chart** button draws it, and the preview table is limited to the top 10 lines.
+- **Other feedback of 25 December 2026** (all built in the page): the no-race message reads "Race
+  is needed to plan the course. Please save the race."; a race with no saved courses reads "No
+  courses saved for <race name>. Please upload a course GPX file or create a course using the
+  map." with no Close button; polar rows read `<name> - <confidence> - <source>` with NA when the
+  source is blank, and tabular data can be viewed and edited through **View table**; Boat links
+  rows go to the boat in the Boats fold (needs the owner's confirmation against an Edit button);
+  a boat of a type with no polar shows "Boat needs polar to plan course. Please assign a
+  polar."; narrow 520 px is agreed, with the known limit that phone access is not currently
+  supported.
+- **Still open:** only the Boat links row choice (a click goes to the boat, or an Edit button).
 
 ## What SCRUM-892 built
 

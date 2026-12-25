@@ -184,6 +184,12 @@
       .tbl td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--hairline); }
       .tbl tr:last-child td { border-bottom: 0; }
       .tbl tr.chosen td { background: rgba(244, 162, 89, 0.09); }
+      .tbl tr.pick { cursor: pointer; }
+      .tbl tr.pick:hover td { background: rgba(244, 162, 89, 0.05); }
+      .fld-head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 0.6rem; flex-wrap: wrap; }
+      .fld-title { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+      .fld-head .actions { gap: 0.15rem; }
+      .ptbl input { width: 4.2rem; font-size: 0.76rem; padding: 0.12rem 0.3rem; text-align: right; }
 
       /* The landing page picture: the run page as the app opens it, no modal. */
       .landing {
@@ -276,6 +282,8 @@
         </p>
         <p class="note" style="max-width: 75ch">
           Section 2 is the landing page as the app opens it (the 80% case: data for every section).
+          Section 4 lists the changes from the owner feedback of 25 December 2026
+          (<code>scrum-1357-feedback.md</code>) for the final review.
         </p>
         <p class="legend-row">
           <span class="pill ok">agreed</span> settled in the SCRUM-1256 review.
@@ -298,9 +306,9 @@
         <p class="note">
           Each preset resets the mock-up to one screen state. Inside the modal, press the folded rows
           to expand them, press <b>Boats</b>, <b>Boat types</b>, <b>Polars</b> and <b>Boat links</b> to
-          switch folds, and use <b>Add boat</b>, <b>Add type</b>, <b>Upload polar</b>, <b>View chart</b>
-          and <b>Delete</b>. The file picker in <b>Upload polar</b> reads a real CSV file from your
-          computer; <b>Use sample file</b> fills it without a file.
+          switch folds, and use <b>Add boat</b>, <b>Add type</b>, <b>Add polar</b>, <b>View chart</b>,
+          <b>View table</b> and <b>Delete</b>. The file picker in <b>Add polar</b> reads a real CSV file
+          from your computer; <b>Sample J/120 polar</b> fills it without a file.
         </p>
       </section>
 
@@ -419,17 +427,18 @@
       </section>
 
       <section class="card" aria-label="4 Notes and answers">
-        <h2><span class="num">4</span> Notes and answers from the 24 December review</h2>
+        <h2><span class="num">4</span> Notes and answers — feedback of 25 December 2026 (final review)</h2>
 
         <div class="item">
           <span class="no">4.1</span>
           <div>
-            <h3>One fold open at a time <span class="pill na">needs agreement</span></h3>
+            <h3>One fold open at a time <span class="pill ok">agreed</span></h3>
             <p>
               <b>Where to look:</b> section 3, open <b>Boat and polar</b>, then press <b>Boat types</b>,
               <b>Polars</b> and <b>Boat links</b> in the fold strip. Each press closes the fold that was
-              open, so only one fold is open. Boats is open on arrival. With preset C you can test it
-              at once.
+              open, so only one fold is open. This is what "one fold opens at a time" means: the four
+              fold buttons. The Add, Edit and Delete forms open and close inside the fold. Boats is
+              open on arrival. With preset C you can test it at once.
             </p>
           </div>
         </div>
@@ -437,12 +446,15 @@
         <div class="item">
           <span class="no">4.2</span>
           <div>
-            <h3>Add type now shows its form <span class="pill ok">agreed</span></h3>
+            <h3>Add type form <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boat and polar → Boat types → Add type.</b> The form holds the fields from
-              <code>apps/web/src/AddBoatType.tsx</code>: Type name, LOA m, Beam m, Draft m, Table file,
-              Source, Header row, TWA column, and <b>Add the type</b>. In the app the table file is
-              required; this mock also accepts <b>Use sample table</b>.
+              <b>Boat types → Add type.</b> The form now holds <b>Name</b> (was "Type name"), LOA, Beam
+              and Draft, a <b>Boat polar</b> picker of the existing polars, <b>Create a polar</b> (opens
+              the Add polar form), and <b>Add the type</b>. If no polar is assigned, Save warns:
+              <b>Please assign a boat polar or create a polar then assign.</b> The units of LOA, Beam
+              and Draft follow the settings value (m or ft) — an assumption. The line "A hull that is
+              not in the Class list…" was mock-up information only and is no longer on screen. The type
+              list keeps Edit and Delete (agreed).
             </p>
           </div>
         </div>
@@ -450,14 +462,12 @@
         <div class="item">
           <span class="no">4.3</span>
           <div>
-            <h3>Add boat: dimensions and crew performance <span class="pill na">needs agreement</span></h3>
+            <h3>Add boat: dimensions and crew performance <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boat and polar → Boats → Add boat.</b> <b>Dimensions</b> (agreed): Class, Name, LOA, Beam,
-              Draft; Sail inventory stays. <b>Crew performance</b> is new: it holds four proposed fields —
-              <b>Crew count</b>, <b>Crew weight, kg</b>, <b>Sail-change time, s</b> and
-              <b>Speed factor, %</b>. The app stores no crew performance today
-              (<code>docs/data-model.md</code>). Please name the fields you want; they are easy to
-              change before the build ticket opens.
+              <b>Boats → Add boat.</b> <b>Dimensions</b>: Class, Name, LOA, Beam, Draft and Sail
+              inventory. <b>Crew performance</b> now holds your two fields: <b>Sail change duration,
+              s</b> (default 90) and <b>Tack/gybe duration, s</b> (default 60). The four proposed
+              fields are gone.
             </p>
           </div>
         </div>
@@ -465,10 +475,14 @@
         <div class="item">
           <span class="no">4.4</span>
           <div>
-            <h3>Polars: layout agreed, one fold at a time <span class="pill ok">agreed</span></h3>
+            <h3>Polars list <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boat and polar → Polars.</b> <b>Upload polar</b> sits in the fold; <b>View chart</b> and
-              <b>Delete</b> are row actions. The existing polar list stays in the fold.
+              <b>Polars.</b> The fold button is <b>Add polar</b>. Each row reads
+              <code>&lt;name&gt; - &lt;confidence&gt; - &lt;source&gt;</code>, and a blank source shows
+              <b>NA</b>. The "measured / generic" pill and the "source:" text are gone. Row actions:
+              <b>View chart</b>, <b>View table</b> and <b>Delete</b>. <b>View table</b> shows the
+              speeds as a table (TWA rows by TWS columns) and lets you edit them, then <b>Save the
+              table</b> — the tabular view and update you asked for (drawn for this review).
             </p>
           </div>
         </div>
@@ -476,13 +490,12 @@
         <div class="item">
           <span class="no">4.5</span>
           <div>
-            <h3>Is the graph drawn once the CSV is read? <span class="pill na">needs agreement</span></h3>
+            <h3>Chart only on user action <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Yes.</b> The chart is drawn from the table as soon as the CSV is read, before
-              <b>Save polar</b>. In this mock the preview table and the chart appear together when the
-              file is chosen. Try it: <b>Polars → Upload polar → Use sample file</b>, then change
-              <b>True wind speed row</b> or <b>True wind angle column</b> and the chart follows. If you
-              want the chart only after <b>Save polar</b>, say so and I will change it.
+              <b>Add polar → Sample J/120 polar.</b> The chart is no longer drawn when the CSV is
+              read. Press <b>View chart</b> to draw it and <b>Hide chart</b> to close it; changing
+              <b>TWS row</b> or <b>TWA column</b> updates it while it is open. The preview table is
+              limited to the top 10 lines.
             </p>
           </div>
         </div>
@@ -490,12 +503,16 @@
         <div class="item">
           <span class="no">4.6</span>
           <div>
-            <h3>Upload polar behaviour <span class="pill ok">agreed</span></h3>
+            <h3>Add polar form <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Upload polar</b> opens the file picker. After a file is chosen, a line reads
-              <b>&lt;boat type&gt; receives polar &lt;filename&gt;</b> — for example
-              <b>J/120 receives polar j120-sample.csv</b>. The polar belongs to the boat type named,
-              which is the type of the chosen boat.
+              <b>Polars → Add polar.</b> The file field opens the file picker on a click. Under it the
+              line reads <b>Select CSV or XLSX file or use sample</b>, and the sample button reads
+              <b>Sample J/120 polar</b>. The Name field starts with <b>Boat polar</b>. The Source
+              field says a blank shows <b>NA</b>. The confidence heading is <b>Table confidence
+              level</b> with no line below it. The headings are <b>TWS row</b> and <b>TWA column</b>,
+              both start at 0. After a file is chosen a line reads
+              <b>&lt;boat type&gt; receives polar &lt;filename&gt;</b>. No official source is named:
+              plans use data the crew provides; it is not verified and is for planning only.
             </p>
           </div>
         </div>
@@ -517,11 +534,12 @@
         <div class="item">
           <span class="no">4.8</span>
           <div>
-            <h3>Narrow 520 px <span class="pill na">needs agreement</span></h3>
+            <h3>Narrow 520 px <span class="pill ok">agreed</span></h3>
             <p>
               Pick preset <b>E</b>, or tick <b>Narrow 520 px</b> in section 1. The fold strip wraps, the
-              boat field and Upload polar wrap, the upload form fields stack and the preview table
-              scrolls sideways. No horizontal overflow.
+              boat field and Add polar wrap, the upload form fields stack and the preview table
+              scrolls sideways. No horizontal overflow. You will test it more in use. Known
+              limitation: phone access is not currently supported.
             </p>
           </div>
         </div>
@@ -531,9 +549,9 @@
           <div>
             <h3>Section numbers <span class="pill ok">done</span></h3>
             <p>
-              Every page section and review note is numbered from now on (1, 2, 3, 4.1 …). The static
-              SVG stays at <code>docs/route-planner-mockup.svg</code> as the one-page picture; this
-              page is the working version for the flow.
+              Every page section and review note is numbered (1, 2, 3, 4.1 …). The static SVG stays
+              at <code>docs/route-planner-mockup.svg</code> as the one-page picture; this page is the
+              working version for the flow.
             </p>
           </div>
         </div>
@@ -546,8 +564,59 @@
               Section 2 shows the run page as the app opens it, in the 80% case where every section
               has data. The five numbered blocks are the top bar, the chart with the wind layer and
               the course, the conditions readout, the forecast footer, and the <b>Plan Setup</b>
-              button that opens the modal in section 3. Nothing is new: the picture copies the
-              blocks the app shows today.
+              button that opens the modal in section 3.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">4.11</span>
+          <div>
+            <h3>Messages for no race and no courses <span class="pill ok">done</span></h3>
+            <p>
+              <b>Preset A (no race):</b> the bar reads <b>Race is needed to plan the course. Please
+              save the race.</b> <b>Preset B (race, no saved courses):</b> the section reads <b>No
+              courses saved for Puget Sound race. Please upload a course GPX file or create a course
+              using the map.</b> The Close button is hidden while no course is saved; only
+              <b>Upload GPX</b> shows.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">4.12</span>
+          <div>
+            <h3>Boats and Boat types lines <span class="pill ok">done</span></h3>
+            <p>
+              <b>Boats:</b> Add boat, Edit boat and Delete boat now sit at the right of the
+              <b>Boat</b> field title on the same line, with the picker below. <b>Boat types:</b> the
+              line "A hull that is not in the Class list…" is gone from the screen; the form opens
+              from <b>Add type</b>.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">4.13</span>
+          <div>
+            <h3>Boat links rows <span class="pill na">needs agreement</span></h3>
+            <p>
+              <b>Boat links.</b> A click on a row goes to that boat: the boat is chosen and the
+              <b>Boats</b> fold opens, where Edit boat and Delete boat are. There is no separate Edit
+              on the row. Please confirm this, or ask for an Edit button on the row.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">4.14</span>
+          <div>
+            <h3>Boat of a type with no polar <span class="pill ok">agreed</span></h3>
+            <p>
+              <b>Confirmed:</b> the plan knows the boat before the page loads, and the boat shows in
+              the selector (preset D shows Express 37 - New boat). The message is <b>Boat needs polar
+              to plan course. Please assign a polar.</b> It shows in the Boats fold and in the
+              readiness bar.
             </p>
           </div>
         </div>
@@ -559,7 +628,6 @@
 
       const MODEL_DEFAULT = "Automatic — HRRR, then GFS";
       const SAMPLE_CSV = [
-        "J/120 sample polar",
         "TWA,6,10,14,20",
         "0,0,0,0,0",
         "30,3.1,4.0,4.6,5.1",
@@ -686,6 +754,8 @@
           upload: null,
           uploadStatus: "",
           viewChartId: null,
+          viewTableId: null,
+          tableMsg: "",
           barMsg: "",
           footerMsg: "",
         };
@@ -705,21 +775,21 @@
 
       function sampleTypes() {
         return [
-          { name: "J/120", source: "generic seed — not verified", loa: 12.0, beam: 3.65, draft: 2.13, shipped: true },
-          { name: "Melges 24", source: "generic seed — not verified", loa: 7.32, beam: 2.13, draft: 1.22, shipped: true },
-          { name: "Express 37", source: "express37.csv", loa: 11.28, beam: 3.35, draft: 1.83, shipped: false },
+          { name: "J/120", source: "J/120 class table", polarId: 1, loa: 12.0, beam: 3.65, draft: 2.13, shipped: true },
+          { name: "Melges 24", source: "NA", polarId: null, loa: 7.32, beam: 2.13, draft: 1.22, shipped: true },
+          { name: "Express 37", source: "J/120 class table", polarId: 1, loa: 11.28, beam: 3.35, draft: 1.83, shipped: false },
         ];
       }
 
       function samplePolars() {
         return [
-          { id: 1, type: "J/120", name: "J/120 class table", source: "WindRegatta", confidence: "measured", usedByType: true, pinnedBy: "Day one plan", points: pointsOf(SAMPLE_CSV, 1, 0) },
-          { id: 2, type: "J/120", name: "J/120 old estimate", source: "", confidence: "generic", usedByType: false, pinnedBy: null, points: pointsOf(SAMPLE_CSV, 1, 0) },
+          { id: 1, type: "J/120", name: "J/120 class table", source: "WindRegatta", confidence: "measured", usedByType: true, pinnedBy: "Day one plan", points: pointsOf(SAMPLE_CSV, 0, 0) },
+          { id: 2, type: "J/120", name: "J/120 old estimate", source: "", confidence: "generic", usedByType: false, pinnedBy: null, points: pointsOf(SAMPLE_CSV, 0, 0) },
         ];
       }
 
       function sampleBoats() {
-        const crew = { count: 6, weight: 520, change: 45, factor: 100 };
+        const crew = { change: 90, gybe: 60 };
         const sails = "Mainsail, Genoa 1, Genoa 3, Spinnaker medium";
         return [
           { id: 1, type: "J/120", name: "Generic", loa: 39.7, beam: 11.98, draft: 6.99, crew: { ...crew }, sails },
@@ -758,7 +828,7 @@
           S.chosenCourseId = 2;
           S.types = sampleTypes();
           S.boats = [
-            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, crew: { count: 7, weight: 600, change: 45, factor: 100 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
+            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, crew: { change: 90, gybe: 60 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
           ];
           S.chosenBoatId = 3;
           S.polars = samplePolars();
@@ -878,10 +948,11 @@
           '<section class="sec">' +
           '<div class="sec-head"><h3>Available courses</h3>' + OK + '<span class="grow"></span>' +
           '<button type="button" class="btn accent" onclick="A.uploadGpx()">Upload GPX</button>' +
-          '<button type="button" class="btn" onclick="A.foldSection(\'courses\')">Close</button></div>';
+          (empty ? "" : '<button type="button" class="btn" onclick="A.foldSection(\'courses\')">Close</button>') + "</div>";
         if (empty) {
+          const raceName = S.race ? S.race.name : "";
           out +=
-            '<p class="note">No courses stored for this leg yet. An upload or a planned course on screen is kept here.</p>' +
+            '<p class="msg">No courses saved for ' + esc(raceName) + ". Please upload a course GPX file or create a course using the map.</p>" +
             "</section>";
           return out;
         }
@@ -931,7 +1002,7 @@
             '<button type="button" class="fold' + (S.boatFold === key ? " active" : "") + '" onclick="A.setBoatFold(\'' + key + '\')">' + label + "</button>";
         }
         out += "</div>";
-        out += '<p class="note">Boats opens on arrival. ' + OK + " One fold opens at a time. " + NA + "</p>";
+        out += '<p class="note">Boats opens on arrival. ' + OK + " One fold opens at a time. Add, Edit and Delete forms open and close inside the fold. " + OK + "</p>";
         if (S.boatFold === "boats") out += boatsFold();
         if (S.boatFold === "types") out += typesFold();
         if (S.boatFold === "polars") out += polarsFold();
@@ -949,23 +1020,27 @@
         const editing = S.boatForm && S.boatForm.mode === "edit";
         let out = "";
         out +=
-          '<div class="actions">' +
+          '<div class="fld-head">' +
+          '<span class="fld-title">Boat</span>' +
+          '<span class="actions">' +
           '<button type="button" class="link" onclick="A.openBoatForm(\'add\')">Add boat</button>' +
           '<button type="button" class="link" onclick="A.openBoatForm(\'edit\')"' + (boat ? "" : " disabled") + ">Edit boat</button>" +
           '<button type="button" class="link" onclick="A.askDeleteBoat()"' + (boat ? "" : " disabled") + ">Delete boat</button>" +
           " " + OK +
-          "</div>";
+          "</span></div>";
         if (S.boats.length > 0) {
           out +=
             '<div class="grid" style="grid-template-columns: minmax(12rem, 1fr)">' +
-            '<label class="fld">Boat' +
-            '<input list="boat-list" placeholder="Type part of a name, then Enter" value="' + esc(boat ? disp(boat) : "") + '" onchange="A.pickBoatChange(this.value)" onkeydown="A.pickBoatKey(event)">' +
+            '<label class="fld"><span class="small">One type-ahead field: type to narrow the list, arrows move, Enter picks (SCRUM-1311).</span>' +
+            '<input aria-label="Boat" list="boat-list" placeholder="Type part of a name, then Enter" value="' + esc(boat ? disp(boat) : "") + '" onchange="A.pickBoatChange(this.value)" onkeydown="A.pickBoatKey(event)">' +
             '<datalist id="boat-list">' + S.boats.map((b) => '<option value="' + esc(disp(b)) + '"></option>').join("") + "</datalist>" +
             "</label>" +
-            "</div>" +
-            '<p class="note">One type-ahead field: type to narrow the list, arrows move, Enter picks (SCRUM-1311).</p>';
+            "</div>";
         } else {
           out += '<p class="note">No boats stored yet. Press <b>Add boat</b> to add one.</p>';
+        }
+        if (boat && !polarFor(boat)) {
+          out += '<p class="msg">Boat needs polar to plan course. Please assign a polar.</p>';
         }
         if (S.deleteBoat && boat) {
           out +=
@@ -975,7 +1050,7 @@
         }
         if (S.boatForm) {
           const src = editing && boat ? boat : null;
-          const crew = src && src.crew ? src.crew : { count: null, weight: null, change: null, factor: null };
+          const crew = { change: 90, gybe: 60, ...(src && src.crew ? src.crew : {}) };
           const typeOptions = S.types.map((t) => t.name);
           const currentType = src ? src.type : (boat ? boat.type : (typeOptions[0] || ""));
           out +=
@@ -994,13 +1069,10 @@
             '<label class="fld">Beam, ft <input id="bf-beam" type="number" step="0.01" value="' + esc(numVal(src ? src.beam : null)) + '"></label>' +
             '<label class="fld">Draft, ft <input id="bf-draft" type="number" step="0.01" value="' + esc(numVal(src ? src.draft : null)) + '"></label>' +
             "</div></fieldset>" +
-            '<fieldset class="fs na"><legend>Crew performance ' + NA + "</legend>" +
-            '<p class="note">Proposed fields — tell me which crew performance values you want stored with the boat.</p>' +
+            '<fieldset class="fs"><legend>Crew performance ' + OK + "</legend>" +
             '<div class="grid">' +
-            '<label class="fld">Crew count <input id="bf-crew-count" type="number" min="0" step="1" value="' + esc(numVal(crew.count)) + '"></label>' +
-            '<label class="fld">Crew weight, kg <input id="bf-crew-weight" type="number" min="0" step="1" value="' + esc(numVal(crew.weight)) + '"></label>' +
-            '<label class="fld">Sail-change time, s <input id="bf-crew-change" type="number" min="0" step="1" value="' + esc(numVal(crew.change)) + '"></label>' +
-            '<label class="fld">Speed factor, % <input id="bf-crew-factor" type="number" min="1" step="0.5" value="' + esc(numVal(crew.factor)) + '"></label>' +
+            '<label class="fld">Sail change duration, s <input id="bf-crew-change" type="number" min="0" step="1" value="' + esc(numVal(crew.change)) + '"></label>' +
+            '<label class="fld">Tack/gybe duration, s <input id="bf-crew-gybe" type="number" min="0" step="1" value="' + esc(numVal(crew.gybe)) + '"></label>' +
             "</div></fieldset>" +
             '<label class="fld">Sail inventory <textarea id="bf-sails" rows="2" placeholder="Mainsail, Genoa 1, Genoa 3, Spinnaker medium">' + esc(src ? src.sails : "") + "</textarea>" +
             '<span class="small">Comma separated list</span></label>' +
@@ -1017,33 +1089,27 @@
         let out = "";
         out +=
           '<div class="actions">' +
-          '<button type="button" class="btn accent" onclick="A.openTypeForm()">Add type</button>' +
-          '<span class="small">A hull that is not in the Class list, with the table its boats start from.</span> ' + OK +
+          '<button type="button" class="btn accent" onclick="A.openTypeForm()">Add type</button> ' + OK +
           "</div>";
         if (S.typeForm) {
           out +=
             '<form class="form" onsubmit="event.preventDefault();A.saveType()">' +
             '<h4>Add a type ' + OK + "</h4>" +
-            '<p class="note">A hull that is not in the Class list. Its table is read exactly as <b>Import a table</b> reads one, and every boat of the type starts with a copy of it when the boat is saved.</p>' +
             '<div class="grid">' +
-            '<label class="fld">Type name <input id="type-name" placeholder="Express 37"></label>' +
-            '<label class="fld">LOA, m <input id="type-loa" type="number" min="0" step="0.01"></label>' +
-            '<label class="fld">Beam, m <input id="type-beam" type="number" min="0" step="0.01"></label>' +
-            '<label class="fld">Draft, m <input id="type-draft" type="number" min="0" step="0.01"></label>' +
+            '<label class="fld">Name <input id="type-name" placeholder="Express 37"></label>' +
+            '<label class="fld">LOA <input id="type-loa" type="number" min="0" step="0.01"></label>' +
+            '<label class="fld">Beam <input id="type-beam" type="number" min="0" step="0.01"></label>' +
+            '<label class="fld">Draft <input id="type-draft" type="number" min="0" step="0.01"></label>' +
             "</div>" +
-            '<div class="grid">' +
-            '<label class="fld">Table <input id="type-file" type="file" accept=".csv,.xlsx" onchange="A.typeFileChosen(this)"></label>' +
-            '<div class="fld" style="justify-content: flex-end">' +
-            '<button type="button" class="btn" onclick="A.useSampleTypeFile()">Use sample table</button>' +
-            '<span class="small" id="type-file-note">' + (S.typeFile ? "Table chosen: " + esc(S.typeFile) : "No table chosen yet") + "</span>" +
+            '<p class="note">Assumption: the units (m or ft) follow the settings value. The measurements are optional: leave one blank and the boat form keeps the value it shows.</p>' +
+            '<div class="grid" style="grid-template-columns: minmax(12rem, 1fr) auto; align-items: end">' +
+            '<label class="fld">Boat polar <select id="type-polar">' +
+            '<option value="">— choose a polar —</option>' +
+            S.polars.map((p) => '<option value="' + p.id + '">' + esc(p.name + " (" + p.type + ")") + "</option>").join("") +
+            "</select></label>" +
+            '<button type="button" class="btn" onclick="A.createPolarFromType()">Create a polar</button>' +
             "</div>" +
-            "</div>" +
-            '<div class="grid">' +
-            '<label class="fld">Source <input id="type-source" placeholder="express37.csv"></label>' +
-            '<label class="fld">Header row <input id="type-header" type="number" min="0" value="0"></label>' +
-            '<label class="fld">TWA column <input id="type-twa" type="number" min="0" value="0"></label>' +
-            "</div>" +
-            '<p class="note">Row and column are counted from zero. The measurements are optional: leave one blank and the boat form keeps the value it shows. In the app the table file is required; this mock accepts a sample table.</p>' +
+            '<p class="note">Please assign a boat polar or create a polar then assign. If no polar is assigned, Save warns you.</p>' +
             '<p class="msg" id="type-error" style="display: none"></p>' +
             '<div class="actions"><button type="submit" class="btn accent">Add the type</button>' +
             '<button type="button" class="btn" onclick="A.cancelTypeForm()">Cancel</button></div>' +
@@ -1067,11 +1133,36 @@
         return out;
       }
 
+      function polarTableHtml(p) {
+        const pts = p.points || [];
+        if (!pts.length) return '<p class="note">This polar has no table data in the mock.</p>';
+        const twaList = [...new Set(pts.map((q) => q.twa))].sort((a, b) => a - b);
+        const twsList = [...new Set(pts.map((q) => q.tws))].sort((a, b) => a - b);
+        const find = (twa, tws) => pts.find((q) => q.twa === twa && q.tws === tws);
+        let out =
+          '<div class="prev-scroll"><table class="prev ptbl" id="ptable" data-polar="' + p.id + '"><tbody>' +
+          '<tr><td class="small">TWA \\ TWS</td>' +
+          twsList.map((tws) => '<td class="h">' + tws + "</td>").join("") + "</tr>";
+        for (const twa of twaList) {
+          out += '<tr><td class="a">' + twa + "</td>";
+          for (const tws of twsList) {
+            const q = find(twa, tws);
+            out += '<td><input data-twa="' + twa + '" data-tws="' + tws + '" type="number" step="0.1" min="0" value="' + (q ? q.speed : "") + '"></td>';
+          }
+          out += "</tr>";
+        }
+        out += "</tbody></table></div>";
+        out +=
+          '<div class="actions"><button type="button" class="btn accent" onclick="A.savePolarTable(' + p.id + ')">Save the table</button>' +
+          '<span class="small">Edit any speed, then save. Boats of type ' + esc(p.type) + " read this table.</span> " + NA + "</div>";
+        return out;
+      }
+
       function polarsFold() {
         let out = "";
         out +=
           '<div class="actions">' +
-          '<button type="button" class="btn accent" onclick="A.openUpload()">Upload polar</button>' +
+          '<button type="button" class="btn accent" onclick="A.openUpload()">Add polar</button>' +
           '<span class="small">A polar belongs to the boat type, and a boat reads the polar of its type.</span> ' + OK +
           "</div>";
         if (S.uploadStatus) {
@@ -1079,20 +1170,20 @@
         }
         if (S.uploadOpen) out += uploadForm();
         if (S.deletePolarMsg) out += '<p class="msg">' + esc(S.deletePolarMsg) + "</p>";
+        if (S.tableMsg) out += '<p class="msg good">' + esc(S.tableMsg) + "</p>";
         out += '<div class="rows">';
         for (const p of S.polars) {
-          const conf = p.confidence === "measured" ? "measured polar" : p.confidence + " polar";
           out +=
             '<div class="row">' +
             "<span>" +
-            '<span class="pill conf">' + esc(conf) + "</span> " +
-            esc(p.name) + " · source: " + esc(p.source || "source not given") +
+            esc(p.name + " - " + p.confidence + " - " + (p.source || "NA")) +
             ' <span class="tag">type ' + esc(p.type) + "</span>" +
             (p.usedByType ? '<span class="tag">used by type</span>' : "") +
             (p.pinnedBy ? '<span class="tag">pinned by ' + esc(p.pinnedBy) + "</span>" : "") +
             "</span>" +
             '<span style="white-space: nowrap">' +
             '<button type="button" class="link" onclick="A.viewChart(' + p.id + ')">' + (S.viewChartId === p.id ? "Hide chart" : "View chart") + "</button> " +
+            '<button type="button" class="link" onclick="A.viewTable(' + p.id + ')">' + (S.viewTableId === p.id ? "Hide table" : "View table") + "</button> " +
             '<button type="button" class="link" onclick="A.delPolar(' + p.id + ')">Delete</button>' +
             "</span>" +
             "</div>";
@@ -1104,6 +1195,12 @@
             out += '<div class="chart-wrap"><p class="small">' + esc(p.name) + " — boatspeed by true wind angle and true wind speed.</p>" + chartSvg(p.points || []) + "</div>";
           }
         }
+        if (S.viewTableId !== null) {
+          const p = S.polars.find((x) => x.id === S.viewTableId);
+          if (p) {
+            out += '<div class="chart-wrap"><p class="small">' + esc(p.name) + " — table (boatspeed, kn, by TWA and TWS).</p>" + polarTableHtml(p) + "</div>";
+          }
+        }
         return out;
       }
 
@@ -1112,14 +1209,14 @@
         if (S.upload.fileName.toLowerCase().endsWith(".xlsx")) {
           return '<p class="note">Preview is not shown for Excel files. The import reads the first sheet.</p>';
         }
-        const rows = parseRows(S.upload.text).slice(0, 15);
+        const rows = parseRows(S.upload.text).slice(0, 10);
         if (!rows.length) return "";
         const header = Number(S.upload.headerRow);
         const angle = Number(S.upload.twaColumn);
         let out =
-          '<div class="prev-head"><span class="small">Preview</span>' +
-          '<span class="legend"><i class="sw acc"></i>True wind speed row</span>' +
-          '<span class="legend"><i class="sw good"></i>True wind angle column</span> ' + OK + "</div>" +
+          '<div class="prev-head"><span class="small">Preview — top 10 lines</span>' +
+          '<span class="legend"><i class="sw acc"></i>TWS row</span>' +
+          '<span class="legend"><i class="sw good"></i>TWA column</span> ' + OK + "</div>" +
           '<div class="prev-scroll"><table class="prev"><tbody>';
         rows.forEach((row, r) => {
           out += "<tr>";
@@ -1137,11 +1234,21 @@
 
       function uploadChartHtml() {
         if (!S.upload) return "";
-        if (S.upload.fileName.toLowerCase().endsWith(".xlsx")) return "";
+        const show = Boolean(S.upload.showChart);
+        let out =
+          '<div class="actions">' +
+          '<button type="button" class="btn" onclick="A.toggleUploadChart()">' + (show ? "Hide chart" : "View chart") + "</button>" +
+          '<span class="small">The chart is drawn only when you press View chart.</span> ' + OK +
+          "</div>";
+        if (!show) return out;
+        if (S.upload.fileName.toLowerCase().endsWith(".xlsx")) {
+          return out + '<p class="note">Chart is not shown for Excel files in the mock.</p>';
+        }
         const pts = pointsOf(S.upload.text, Number(S.upload.headerRow), Number(S.upload.twaColumn));
         return (
+          out +
           '<div class="chart-wrap">' +
-          '<p class="small">Chart ' + NA + " — drawn as soon as the CSV is read, from the same table. Change the row or column and the chart follows.</p>" +
+          '<p class="small">Chart ' + OK + " — from the same table. Change the row or column and the chart follows.</p>" +
           chartSvg(pts) +
           "</div>"
         );
@@ -1149,30 +1256,29 @@
 
       function uploadForm() {
         const type = typeForPolar();
-        const base = S.upload ? S.upload.fileName.replace(/\.(csv|xlsx)$/i, "") : "";
-        const headerRow = S.upload ? Number(S.upload.headerRow) : 1;
+        const headerRow = S.upload ? Number(S.upload.headerRow) : 0;
         const twaCol = S.upload ? Number(S.upload.twaColumn) : 0;
         let out =
           '<form class="form" onsubmit="event.preventDefault();A.savePolar()">' +
-          '<h4>Upload polar ' + NA + "</h4>" +
-          '<p class="note">Receiving boat type: <b>' + esc(type) + "</b>. A polar belongs to the boat type, and a boat reads the polar of its type.</p>" +
+          '<h4>Add polar ' + OK + "</h4>" +
+          '<p class="note">Receiving boat type: <b>' + esc(type) + "</b>. A polar belongs to the boat type, and a boat reads the polar of its type. Plans use data the crew provides; it is not verified and is for planning only.</p>" +
           '<label class="fld">File <input id="polar-file" type="file" accept=".csv,.xlsx" onchange="A.uploadFile(this)"></label>' +
+          '<span class="small">Select CSV or XLSX file or use sample</span>' +
           '<div class="actions">' +
-          '<button type="button" class="btn" onclick="A.useSampleUpload()">Use sample file (j120-sample.csv)</button>' +
-          '<span class="small">Or press Upload polar and pick a real CSV or XLSX file.</span>' +
+          '<button type="button" class="btn" onclick="A.useSampleUpload()">Sample J/120 polar</button>' +
           "</div>" +
           '<div id="upload-preview">' + previewHtml() + "</div>" +
           '<div id="upload-chart">' + uploadChartHtml() + "</div>" +
           '<div class="grid">' +
-          '<label class="fld">Name <input id="polar-name" value="' + esc(base) + '" placeholder="ORC certificate 2025"></label>' +
-          '<label class="fld">Source <input id="polar-source" placeholder="Where does it come from?"><span class="small">Blank shows “source not given”</span></label>' +
+          '<label class="fld">Name <input id="polar-name" value="Boat polar"></label>' +
+          '<label class="fld">Source <input id="polar-source" placeholder="Where does it come from?"><span class="small">Blank shows “NA”</span></label>' +
           "</div>" +
           '<div class="grid">' +
-          '<label class="fld">Confidence <select id="polar-conf">' +
+          '<label class="fld">Table confidence level <select id="polar-conf">' +
           '<option value="measured">measured</option><option value="generic" selected>generic</option><option value="estimated">estimated</option>' +
-          "</select><span class=\"small\">Applies to this whole table</span></label>" +
-          '<label class="fld">True wind speed row <input id="polar-header" type="number" min="0" value="' + headerRow + '" onchange="A.uploadParam(\'headerRow\', this.value)"><span class="small">Starts at 0</span></label>' +
-          '<label class="fld">True wind angle column <input id="polar-twa" type="number" min="0" value="' + twaCol + '" onchange="A.uploadParam(\'twaColumn\', this.value)"><span class="small">Starts at 0</span></label>' +
+          "</select></label>" +
+          '<label class="fld">TWS row <input id="polar-header" type="number" min="0" value="' + headerRow + '" onchange="A.uploadParam(\'headerRow\', this.value)"></label>' +
+          '<label class="fld">TWA column <input id="polar-twa" type="number" min="0" value="' + twaCol + '" onchange="A.uploadParam(\'twaColumn\', this.value)"></label>' +
           "</div>" +
           '<div class="actions">' +
           '<button type="submit" class="btn accent"' + (S.upload ? "" : " disabled") + ">Save polar</button>" +
@@ -1184,7 +1290,7 @@
 
       function linksFold() {
         let out =
-          '<p class="note">Read-only view of the chain. A boat belongs to a boat type, and a boat type owns one polar table.</p>' +
+          '<p class="note">Click a row to go to that boat in the Boats fold. A boat belongs to a boat type, and a boat type owns one polar table. ' + NA + "</p>" +
           '<table class="tbl"><thead><tr><th>Boat</th><th>Boat type</th><th>Polar</th></tr></thead><tbody>';
         if (!S.boats.length) {
           out += '<tr><td colspan="3" class="small">No boat chosen.</td></tr>';
@@ -1192,7 +1298,7 @@
         for (const b of S.boats) {
           const p = polarFor(b);
           out +=
-            '<tr' + (b.id === S.chosenBoatId ? ' class="chosen"' : "") + ">" +
+            '<tr class="pick' + (b.id === S.chosenBoatId ? " chosen" : "") + '" onclick="A.boatFromLink(' + b.id + ')">' +
             "<td>" + esc(disp(b)) + "</td><td>" + esc(b.type) + "</td><td>" + esc(p ? p.name : "no polar") + "</td></tr>";
         }
         out += "</tbody></table>";
@@ -1251,7 +1357,7 @@
         if (S.race === null) {
           return (
             '<div class="bar">' +
-            '<div class="ticks"><button type="button" class="tick miss" onclick="A.openSection(\'race\')">Race needed — save the race first</button></div>' +
+            '<div class="ticks"><button type="button" class="tick miss" onclick="A.openSection(\'race\')">Race is needed to plan the course. Please save the race.</button></div>' +
             "</div>"
           );
         }
@@ -1265,7 +1371,7 @@
         if (!boat) {
           out += '<button type="button" class="tick miss" onclick="A.openSection(\'boat\')">Boat and polar: No boat chosen</button>';
         } else if (!polar) {
-          out += '<button type="button" class="tick miss" onclick="A.openSection(\'boat\')">The type ' + esc(boat.type) + " has no polar: load a table in Polars, or choose a boat of a type that has one. No plan can be made without it.</button>";
+          out += '<button type="button" class="tick miss" onclick="A.openSection(\'boat\')">Boat needs polar to plan course. Please assign a polar.</button>';
         } else {
           out += '<button type="button" class="tick done" onclick="A.openSection(\'boat\')">Boat and polar chosen</button>';
         }
@@ -1414,10 +1520,8 @@
             beam: numOf("bf-beam"),
             draft: numOf("bf-draft"),
             crew: {
-              count: numOf("bf-crew-count"),
-              weight: numOf("bf-crew-weight"),
               change: numOf("bf-crew-change"),
-              factor: numOf("bf-crew-factor"),
+              gybe: numOf("bf-crew-gybe"),
             },
             sails: val("bf-sails"),
           };
@@ -1462,17 +1566,14 @@
           S.typeFile = "";
           render();
         },
-        typeFileChosen(input) {
-          const file = input.files && input.files[0];
-          if (!file) return;
-          S.typeFile = file.name;
-          const note = document.getElementById("type-file-note");
-          if (note) note.textContent = "Table chosen: " + file.name;
-        },
-        useSampleTypeFile() {
-          S.typeFile = "express37.csv";
-          const note = document.getElementById("type-file-note");
-          if (note) note.textContent = "Table chosen: express37.csv";
+        createPolarFromType() {
+          S.typeForm = false;
+          S.boatFold = "polars";
+          S.uploadOpen = true;
+          S.upload = null;
+          S.uploadStatus = "";
+          S.deletePolarMsg = "";
+          render();
         },
         saveType() {
           const name = val("type-name");
@@ -1484,20 +1585,22 @@
             }
           };
           if (!name) {
-            showError("Type name is required.");
+            showError("Name is required.");
             return;
           }
           if (S.types.some((t) => t.name.toLowerCase() === name.toLowerCase())) {
             showError("A type with that name already exists.");
             return;
           }
-          if (!S.typeFile) {
-            showError("Choose a table file, or use the sample table, first.");
+          const polar = S.polars.find((p) => p.id === Number(val("type-polar")));
+          if (!polar) {
+            showError("Please assign a boat polar or create a polar then assign.");
             return;
           }
           S.types.push({
             name,
-            source: val("type-source") || S.typeFile,
+            source: polar.name,
+            polarId: polar.id,
             loa: numOf("type-loa"),
             beam: numOf("type-beam"),
             draft: numOf("type-draft"),
@@ -1544,21 +1647,48 @@
           if (!file) return;
           const type = typeForPolar();
           if (file.name.toLowerCase().endsWith(".xlsx")) {
-            S.upload = { fileName: file.name, text: "", headerRow: 1, twaColumn: 0 };
+            S.upload = { fileName: file.name, text: "", headerRow: 0, twaColumn: 0, showChart: false };
             S.uploadStatus = type + " receives polar " + file.name;
             render();
             return;
           }
           file.text().then((text) => {
-            S.upload = { fileName: file.name, text, headerRow: 1, twaColumn: 0 };
+            S.upload = { fileName: file.name, text, headerRow: 0, twaColumn: 0, showChart: false };
             S.uploadStatus = type + " receives polar " + file.name;
             render();
           });
         },
         useSampleUpload() {
           const type = typeForPolar();
-          S.upload = { fileName: "j120-sample.csv", text: SAMPLE_CSV, headerRow: 1, twaColumn: 0 };
+          S.upload = { fileName: "j120-sample.csv", text: SAMPLE_CSV, headerRow: 0, twaColumn: 0, showChart: false };
           S.uploadStatus = type + " receives polar j120-sample.csv";
+          render();
+        },
+        toggleUploadChart() {
+          if (!S.upload) return;
+          S.upload.showChart = !S.upload.showChart;
+          paintUpload();
+        },
+        viewTable(id) {
+          S.viewTableId = S.viewTableId === id ? null : id;
+          S.tableMsg = "";
+          render();
+        },
+        savePolarTable(id) {
+          const p = S.polars.find((x) => x.id === id);
+          if (!p) return;
+          const rows = document.querySelectorAll("#ptable input");
+          const points = [];
+          rows.forEach((el) => {
+            const twa = Number(el.getAttribute("data-twa"));
+            const tws = Number(el.getAttribute("data-tws"));
+            const speed = Number(el.value);
+            if (Number.isFinite(twa) && Number.isFinite(tws) && el.value !== "" && Number.isFinite(speed)) {
+              points.push({ twa, tws, speed });
+            }
+          });
+          if (points.length) p.points = points;
+          S.tableMsg = "Table saved for " + p.name + " (mock only).";
           render();
         },
         uploadParam(key, value) {
@@ -1570,8 +1700,7 @@
         savePolar() {
           if (!S.upload) return;
           const type = typeForPolar();
-          const base = S.upload.fileName.replace(/\.(csv|xlsx)$/i, "");
-          const name = val("polar-name") || base || S.upload.fileName;
+          const name = val("polar-name") || "Boat polar";
           const source = val("polar-source");
           const confidence = val("polar-conf") || "generic";
           let points = [];
@@ -1586,7 +1715,7 @@
           S.uploadStatus = type + " receives polar " + S.upload.fileName;
           S.uploadOpen = false;
           S.upload = null;
-          S.viewChartId = points.length ? id : null;
+          S.viewChartId = null;
           render();
         },
         viewChart(id) {
@@ -1603,6 +1732,7 @@
           } else {
             S.polars = S.polars.filter((x) => x.id !== id);
             if (S.viewChartId === id) S.viewChartId = null;
+            if (S.viewTableId === id) S.viewTableId = null;
             S.deletePolarMsg = "";
           }
           render();
@@ -1635,6 +1765,15 @@
         },
         closeModal() {
           S.footerMsg = "The × closes the modal and keeps what was entered (mock only).";
+          render();
+        },
+        boatFromLink(id) {
+          const b = S.boats.find((x) => x.id === id);
+          if (!b) return;
+          S.chosenBoatId = b.id;
+          S.boatFold = "boats";
+          S.open.boat = true;
+          S.deleteBoat = false;
           render();
         },
       };
