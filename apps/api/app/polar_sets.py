@@ -72,6 +72,28 @@ def hull_of(session: Session, type_id: int) -> BoatType:
     return boat_type
 
 
+def assign_table(session: Session, hull: BoatType, polar_set_id: int) -> PolarSet:
+    """Make an existing polar table the hull's one table (SCRUM-1363).
+
+    The polar moves to this hull from whichever hull held it before. A different table the hull
+    held before is removed: a hull carries one table, and the crew chose another.
+    """
+    polar = session.get(PolarSet, polar_set_id)
+    if polar is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"polar set {polar_set_id} not found"
+        )
+    current = table_of(hull)
+    if current is not None and current.id != polar.id:
+        session.delete(current)
+        session.flush()
+        # Drop the deleted row from the loaded collection, so the next read sees only the new table.
+        session.expire(hull, ["polar_sets"])
+    polar.boat_type = hull
+    session.flush()
+    return polar
+
+
 def write_table(
     session: Session,
     hull: BoatType,

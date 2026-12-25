@@ -242,7 +242,9 @@ erDiagram
   reads it. A table uploaded from a boat that differs from its hull's makes the boat its own hull,
   named `<Type> (boat name)` (SCRUM-973). A second upload on the same hull replaces the table and
   raises its `version`. The database and the API still carry the relationship as a list, left
-  from the earlier multi-table design (SCRUM-674); the write path keeps one.
+  from the earlier multi-table design (SCRUM-674); the write path keeps one. A hull can also take
+  an existing polar table by id when it is created or edited, moving the table from its old hull,
+  and a table's speeds can be replaced by id (SCRUM-1363).
 - **A boat names its hull by `type`**, a string matched to `BoatType.name`; it is not a foreign
   key. The sails are each boat's own.
 - **A Mark keeps its provenance.** `MarkSource` holds the quoted SI or NOR text, `MarkPlace` the

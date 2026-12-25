@@ -23,9 +23,10 @@ from app.dependencies import SessionDep, boat_or_404, sail_on_boat
 from app.models import (
     BoatProfile,
     BoatType,
+    PolarSet,
     Sail,
 )
-from app.polar_sets import parsed_cells, write_table
+from app.polar_sets import assign_table, parsed_cells, write_table
 from app.schemas import (
     BoatIn,
     BoatOut,
@@ -70,21 +71,28 @@ def create_boat_type(payload: BoatTypeIn, session: SessionDep) -> BoatType:
     clash = stored_type(session, name)
     if clash is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"the type {clash.name} is already stored")
+    # Checked before anything is written, so a refused table leaves no half-made type behind.
+    cells = None if payload.data is None else parsed_cells(payload)
+    if payload.polar_set_id is not None:
+        source = payload.source.strip() or "polar assigned through the JSON API"
+    else:
+        source = payload.source.strip() or f"{payload.format.upper()} upload through the JSON API"
     boat_type = BoatType(
         name=name,
         loa_m=payload.loa_m,
         beam_m=payload.beam_m,
         draft_m=payload.draft_m,
-        source=payload.source.strip() or f"{payload.format.upper()} upload through the JSON API",
+        source=source,
     )
     session.add(boat_type)
     session.flush()
     # A type may be stored with no table yet (SCRUM-1206): a boat linked to it keeps its no-polar
-    # message and cannot be planned until a table is loaded.
-    if payload.data is not None:
-        boat_type.polar_sets.append(
-            table_rows(parsed_cells(payload), f"{name} polar", boat_type.source, "generic")
-        )
+    # message and cannot be planned until a table is loaded. It may also start from an existing
+    # polar table (SCRUM-1363).
+    if payload.polar_set_id is not None:
+        assign_table(session, boat_type, payload.polar_set_id)
+    elif cells is not None:
+        boat_type.polar_sets.append(table_rows(cells, f"{name} polar", boat_type.source, "generic"))
     session.flush()
     return boat_type
 
@@ -101,13 +109,25 @@ def update_boat_type(type_id: int, payload: BoatTypeIn, session: SessionDep) -> 
         raise HTTPException(status.HTTP_409_CONFLICT, f"the type {clash.name} is already stored")
     # Parsed before the fields are touched: a refused table leaves the stored type as it was.
     cells = None if payload.data is None else parsed_cells(payload)
+    if payload.polar_set_id is not None:
+        # Checked before the fields are touched, for the same reason (SCRUM-1363).
+        polar = session.get(PolarSet, payload.polar_set_id)
+        if polar is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"polar set {payload.polar_set_id} not found",
+            )
     boat_type.name = name
     boat_type.loa_m = payload.loa_m
     boat_type.beam_m = payload.beam_m
     boat_type.draft_m = payload.draft_m
-    boat_type.source = (
-        payload.source.strip() or f"{payload.format.upper()} upload through the JSON API"
-    )
+    if payload.polar_set_id is not None:
+        boat_type.source = payload.source.strip() or "polar assigned through the JSON API"
+        assign_table(session, boat_type, payload.polar_set_id)
+    else:
+        boat_type.source = (
+            payload.source.strip() or f"{payload.format.upper()} upload through the JSON API"
+        )
     if cells is not None:
         table = table_of(boat_type)
         write_table(
