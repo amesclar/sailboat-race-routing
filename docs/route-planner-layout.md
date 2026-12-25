@@ -193,11 +193,20 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
 
 - The owner asked for a low-cost working page in place of the static picture, to exercise the flow.
   The [interactive mock-up](route-planner-mockup.html) now answers that: one HTML page in the app's
-  dark tokens, no build step and no dependency, with numbered sections (1 states, 2 the modal,
-  3.1–3.9 notes) and five presets: A no race, B race with no stored courses, C course and boat
-  chosen, D boat of a type with no polar, E narrow 520 px. The modal folds, selects, adds, deletes,
-  reads a real CSV file and draws the polar chart. Section numbers are now used for every review
-  note. The SVG stays as the one-page static picture.
+  dark tokens, no build step and no dependency, with numbered sections (1 states, 2 landing page,
+  3 the modal, 4.1–4.10 notes) and five presets: A no race, B race with no stored courses, C course
+  and boat chosen, D boat of a type with no polar, E narrow 520 px. The modal folds, selects, adds,
+  deletes, reads a real CSV file and draws the polar chart. Section numbers are now used for every
+  review note. The SVG stays as the one-page static picture.
+- **Landing page picture** (owner request, 25 December 2026): section 2 of the page shows the run
+  page as the app opens it, in the 80% case where every section has data: a race with a stored
+  course, a boat with its polar table and a start time. It draws the five blocks as the app has
+  them today and numbers them: the top bar (title, place search, Overlay, Model, Chart, Depth and
+  Seamarks, Plan Setup, Plan Results, Feedback, Settings), the chart with the wind layer and the
+  course, the conditions readout (Wind, Current, Waves, Tide with source and age), the forecast
+  footer (Now, +2h … +10h, shown hour, build), and the **Plan Setup** button that opens the modal
+  (a jump link to section 3). No new design: the modal is closed at landing. With missing data the
+  page looks the same; the modal opens on the first section that needs a value.
 - **One fold open at a time** stays open until the owner tests it in the page (section 2, Boat and
   polar, fold strip; preset C is ready). The owner agreed it for the Polars fold and agreed
   **Boat links**.
