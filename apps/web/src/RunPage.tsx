@@ -191,7 +191,6 @@ export function RunPage({
     act,
     onPlanned,
     onStoredCourse: course.adoptStoredId,
-    onPickMark: course.setSelectedMark,
     plan,
     setPlan,
     cursor,

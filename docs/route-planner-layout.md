@@ -295,9 +295,10 @@ it is about the course on the chart and not about the press. The hint under the 
 **Plan the route** is the one control, and it is absent rather than grey until the modal holds a
 course of two marks or more, a boat with a polar set and a start time (owner decision on SCRUM-913).
 Each missing piece is named in the bar, in the words of the panel it is chosen in. The press runs the
-route check first: a blocking finding stops the plan with the drawer closed, selects the mark's row
-in the Route check and flies the chart to the mark it names. The drawer's **Check the route** stays
-as the re-check of a plan that already exists; it is not a second way to plan.
+route check first and its findings stay on the chart beside the marks they name; since SCRUM-1284
+they do not stop the plan, so the plan request follows and a leg the water blocks comes back as a
+gap (SCRUM-1105). The drawer's **Check the route** stays as the re-check of a plan that already
+exists; it is not a second way to plan.
 
 ## What SCRUM-955 restored
 

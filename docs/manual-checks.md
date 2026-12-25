@@ -1019,13 +1019,14 @@ the start date and time in **Start**. On this course the Start card shows the re
 current-prediction station within 20 nm of 37.821, -122.448`, and its bottom line reads `Illustrative
 — hand-entered, with no source and no timestamp.` This is expected: the current-station table covers
 Puget Sound and the San Juan Islands, not San Francisco Bay, so no start date or time clears it. It
-does not block **Plan the route**: the route check still runs first and stops on the blocking
-findings before a plan uses the conditions. Open DevTools on its **Network** tab.
+does not block **Plan the route**: the route check runs first and its blocking findings stay on the
+chart, but they do not stop the plan (SCRUM-1284). Open DevTools on its **Network** tab.
 
-**Plan the route** runs the route check first: a blocking finding stops before the plan, so no
-schedule opens and no plan request follows. Once an answer is back, `Route check` sits at the chart's
-upper left (close Plan Setup with **Done** to reach it), and its button reads **Check again**. Marks
-drawn but not stored are stored by the check itself (SCRUM-885).
+**Plan the route** runs the route check first and then sends the plan: a blocking finding no longer
+stops the press, so the schedule opens with a gap for a leg the water blocks and the legs after it
+estimated (SCRUM-1284, SCRUM-1105). Once an answer is back, `Route check` sits at the chart's upper
+left, and its button reads **Check again**. Marks drawn but not stored are stored by the check
+itself (SCRUM-885).
 
 1. **Press Plan the route.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Plan the route** once at the foot of Plan
@@ -1033,8 +1034,9 @@ drawn but not stored are stored by the check itself (SCRUM-885).
    open its **Payload** tab: it names the stored course and all six marks. One press checks the whole
    course, not one mark per press, and each extra press adds one more validation request. Five
    blocking findings come back on the second leg across Alcatraz (four shoal crossings and one land
-   crossing) and one warning. No `POST /api/v1/legs/<leg>/plans` follows and the schedule stays
-   closed. Close Plan Setup with **Done**: the `Route check` panel is at the chart's upper left, reads
+   crossing) and one warning. A `POST /api/v1/legs/<leg>/plans` follows and the schedule opens in the
+   drawer with the leg across Alcatraz marked **Gap** and the legs after it **Estimated**, while Plan
+   Setup closes. The `Route check` panel is at the chart's upper left, reads
    `5 blocking findings, 1 warning`, with a red marker at each blocking finding, the stretch of the
    line nearest them red instead of the route's orange, and the button reading **Check again**.
 2. **Read the order.** Every blocking row comes before every warning, and each row names its waypoint,
@@ -1094,10 +1096,10 @@ the route**). Open DevTools on its **Network** tab.
    and longitude. One press checks the whole course, not one mark per press, and each extra press
    adds one more validation request. On the second leg across Alcatraz, five blocking findings come
    back (four shoal crossings and one land crossing), each with a red marker and the stretch of the
-   line nearest it red instead of the route's orange, plus one warning; no `POST
-   /api/v1/legs/<leg>/plans` follows and the schedule stays closed. Close Plan Setup with **Done**:
-   the `Route check` panel is at the chart's upper left, reads `5 blocking findings, 1 warning`, and
-   its button reads **Check again**.
+   line nearest it red instead of the route's orange, plus one warning. A `POST
+   /api/v1/legs/<leg>/plans` follows and the schedule opens in the drawer with the leg across
+   Alcatraz marked **Gap** and the legs after it **Estimated**. The `Route check` panel is at the
+   chart's upper left, reads `5 blocking findings, 1 warning`, and its button reads **Check again**.
 2. **Read the order.** Every blocking row comes before every warning, and each row names its
    waypoint, its level (`Blocking` / `Warning`), the API's code, its subject and its message word for
    word.
@@ -1326,7 +1328,8 @@ second leg drawn straight across Alcatraz and across a charted shoal. Import it,
    The four marks that carry a description keep it as the mark's comment.
 2. **The straight chords.** Plan with **Route along the water** unticked. The chart draws one chord per pair of marks and the route check reports **five blocking
    findings**: four `crosses_shoal` on NOAA ENC `US5OAKFG` depth areas (0–3.6 m and 3.6–5.4 m) and one
-   `crosses_land` on the OpenStreetMap coastline - Alcatraz.
+   `crosses_land` on the OpenStreetMap coastline - Alcatraz. The plan runs too: the leg across
+   Alcatraz comes back as **Gap** and the legs after it **Estimated** (SCRUM-1284).
 3. **The routed line.** Tick **Route along the water** and plan again. The line bends round the island, and the same
    check reports **one blocking finding**: `crosses_shoal` on the 0–5.4 m area the 1 km depth grid
    cannot resolve. The plan is five legs and 48 minutes at six knots, 4.83 nm; on 2026-12-09 the router
@@ -1957,9 +1960,10 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
    runs the check, it passes, and the schedule appears.
-2. **A course across land fails.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
+2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
    choosing the path its load command printed. The check names land on the leg between West mark and
-   East mark, no schedule is drawn, and the routed plan (when it runs) goes round the island.
+   East mark, the plan still runs, and the schedule shows that leg as **Gap** and the legs after it
+   **Estimated** (SCRUM-1284). With **Route along the water** ticked, the line goes round the island.
 
 ## SCRUM-1076 — the small courses, and the finding each one shows
 
@@ -1977,12 +1981,12 @@ page.
 1. **A clean course passes.**
    **Action:** Import `small-clean-course.gpx` (five marks, 3.4 nm), then press **Plan the route**.
    **Expected:** the check runs, it passes, and the schedule appears.
-2. **A course across land fails.**
+2. **A course across land is a gap.**
    **Action:** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm).
-   **Expected:** the check names land on the leg between West mark and East mark, no schedule is drawn, and the routed plan (when it runs) goes round the island.
+   **Expected:** the check names land on the leg between West mark and East mark, the plan runs, and the schedule shows that leg as **Gap** and the legs after it **Estimated**; with **Route along the water** ticked the line goes round the island.
 3. **The rounding course.**
    **Action:** Import `small-rounding-course.gpx` (six marks, 4.79 nm).
-   **Expected:** the check names the island and the charted shoal on the second leg, and the routed plan goes round both.
+   **Expected:** the check names the island and the charted shoal on the second leg, the plan runs, and with **Route along the water** ticked the line goes round both.
 4. **The two polar tables.**
    **Action:** In a boat's polar view, choose **Import** and pick `polar-sample.csv`.
    **Expected:** the row appears with its source and confidence.
@@ -2384,17 +2388,17 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 3. **One control once the three are set.** With a course of two marks or more, a boat with a polar
    and a start time, exactly one control appears at the bar's right: **Plan the route**. Nothing else
    on the page plans, and the ticks all carry a tick mark. ✅ / ❌
-4. **The check is the first press.** Draw a course that crosses land and press **Plan the route**: no
-   plan is posted and the results drawer does not open. The Route check lists the blocking finding
-   with its mark and reason, that row is selected, and the chart flies to the mark it names.
-   ✅ / ❌
+4. **The check is the first press, and it does not refuse the plan.** Draw a course that crosses
+   land and press **Plan the route**: the check runs first, the plan posts, and the drawer opens with
+   the schedule, its land leg marked **Gap** and the legs after it **Estimated** (SCRUM-1284). The
+   Route check lists the blocking finding with its mark and reason. ✅ / ❌
 5. **A clean check plans.** Fix the mark, then press **Plan the route** again: the check runs, the
    plan posts, and the drawer opens with the schedule. ✅ / ❌
 6. **Check the route stays the re-check.** With a plan on screen, the drawer's **Check the route**
    still checks the marks on screen. It never plans a leg. ✅ / ❌
 
-Steps 1 to 3 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's move to the mark is a
-browser fact only a person sees.
+Steps 1 to 4 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's marker and the gap
+line are browser facts only a person sees.
 
 ## SCRUM-938 — the Olson 25 class baseline
 
@@ -3859,32 +3863,33 @@ Checked 2026-12-08 against `develop` at `16de769`.
 
 **Goal:** Show that a blocked leg is a gap, the plan goes on and a saved plan keeps the gap.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
-`./dev up --recorded`; no data load is needed. Course:
-`Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
+passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
+a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the path or files to
+choose in the page.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gap.
+
+Why the gap is land and not a current (SCRUM-1361): on the recorded weekend, 7–8 November 2026, no start hour gives a current that beats the boat. The current there is at most about 3.9 kn, and these boats make 4.7 kn or more, so every leg has a ground speed above zero. A land crossing makes the same gap. The current gap stays covered by `apps/api/tests/test_evaluate.py`.
 
 1. **A blocked leg is a gap, not a refusal.**
-   **Action:** Plan the first leg with a current that sets against it, hard enough to beat the boat's speed.
-   **Expected:** the schedule still comes back, leg 1 reads **Gap**, and the warnings say why the boat cannot make the step.
+   **Action:** With **Route along the water** off, press **Plan the route**.
+   **Expected:** the schedule still comes back, the leg drawn across Alcatraz (leg 2) reads **Gap**, and its warning says why the water blocks it: the track crosses land, names the land grid and the spot where it calls the water shore.
 2. **The plan goes on.**
-   **Action:** Read the legs after the gap and the card.
-   **Expected:** every leg after the gap reads **Estimated**, and the card says `These legs are estimated. Please update the segment marked "Gap" and replan.`
+   **Action:** Read the legs after the gap and the schedule.
+   **Expected:** every leg after the gap reads **Estimated**, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
 3. **A plan with no gap says nothing.**
-   **Action:** Plan the same course with a slack current.
-   **Expected:** no gap line appears, no estimate sentence appears, and every leg reads planned.
+   **Action:** Tick **Route along the water** and press **Plan the route** again.
+   **Expected:** the route bends round Alcatraz, no gap line appears, no estimate sentence appears, and every leg reads planned.
 4. **No file leaves.**
-   **Action:** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
+   **Action:** Plan again with **Route along the water** off, then press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
    **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
 5. **A saved plan keeps its gap.**
    **Action:** Save the plan, then open it again.
    **Expected:** its legs still read **Gap** and **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
-the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
-schedule, the sentence and the refusals. The chart's three states are SCRUM-1107's section, below.
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states are SCRUM-1107's section, below.
 
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
