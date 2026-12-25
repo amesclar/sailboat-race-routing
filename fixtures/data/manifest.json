@@ -91,6 +91,21 @@
    "proves": "Five marks over 3.4 nm with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs, so the route check passes and the chart draws without a finding."
   },
   {
+   "id": "sample-gpx-course",
+   "kind": "course",
+   "label": "Imported from sample-gpx-course.gpx",
+   "water": "San Juan Islands",
+   "files": [
+    "apps/web/src/fixtures/gpx/sample-gpx-course.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Download sample GPX' (or 'Import a GPX course' and choose apps/web/src/fixtures/gpx/sample-gpx-course.gpx)",
+   "tickets": [
+    "SCRUM-1201"
+   ],
+   "proves": "Five marks over San Juan Islands water whose comments show every note rule: a plain comment sets no rounding side, 'leave the island to port' sets port, 'keep to starboard' sets starboard, and a comment naming both sides sets none and raises the warning for WP04. Importing it reports five marks and two rounding sides taken from notes."
+  },
+  {
    "id": "round-whidbey-2026-navionics-rte",
    "kind": "course",
    "label": "Imported from round-whidbey-2026-navionics-rte.gpx",

@@ -1,4 +1,4 @@
-// The GPX import, measured against the ten committed fixtures and the refusals the contract names.
+// The GPX import, measured against the eleven committed fixtures and the refusals the contract names.
 //
 // The fixtures are imported verbatim (`?raw`), so a test parses exactly the bytes whose checksums
 // are recorded in apps/web/src/fixtures/gpx/README.md.
@@ -10,6 +10,7 @@ import marksOnly from "./fixtures/gpx/marks-only-wpt.gpx?raw";
 import plannerExport from "./fixtures/gpx/planner-export-sample-course.gpx?raw";
 import plotterTrack from "./fixtures/gpx/plotter-track-multi-segment.gpx?raw";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
+import sampleGpx from "./fixtures/gpx/sample-gpx-course.gpx?raw";
 import smallClean from "./fixtures/gpx/small-clean-course.gpx?raw";
 import smallLand from "./fixtures/gpx/small-land-crossing-course.gpx?raw";
 import smallRounding from "./fixtures/gpx/small-rounding-course.gpx?raw";
@@ -21,6 +22,7 @@ const FIXTURES = {
   "2026-RTC-NOR-SI-course-day1.gpx": rtcDay1,
   "2026-RTC-NOR-SI-course-day2.gpx": rtcDay2,
   "round-whidbey-2026-navionics-rte.gpx": roundWhidbey,
+  "sample-gpx-course.gpx": sampleGpx,
   "planner-export-sample-course.gpx": plannerExport,
   "plotter-track-multi-segment.gpx": plotterTrack,
   "marks-only-wpt.gpx": marksOnly,
@@ -79,6 +81,46 @@ describe("the two small courses for a manual round (SCRUM-926)", () => {
     expect(imported.waypoints).toHaveLength(5);
     expect(imported.waypoints[2]?.name).toBe("East mark");
     expect(imported.waypoints[2]?.note).toBe("the leg before this one crosses land");
+  });
+});
+
+describe("the sample course offered for download (SCRUM-1201)", () => {
+  it("reads five marks and takes each rounding side the notes state", () => {
+    const imported = parseCourseGpx(fixture("sample-gpx-course.gpx"));
+
+    expect(imported.shape).toBe("route");
+    expect(imported.waypoints).toHaveLength(5);
+    expect(imported.waypoints.map((mark) => mark.name)).toEqual([
+      "Start - Lydia Shoal",
+      "James Island",
+      "Kellett Ledge",
+      "Colville Island",
+      "Finish - Mosquito Pass",
+    ]);
+    expect(imported.waypoints.map((mark) => mark.rounding)).toEqual([
+      undefined,
+      "port",
+      "starboard",
+      undefined,
+      undefined,
+    ]);
+    expect(imported.waypoints.map((mark) => mark.note)).toEqual([
+      "start line, west end; no rounding instruction",
+      "leave the island to port",
+      "keep to starboard",
+      "the course chart names both sides: leave it to port or to starboard",
+      "finish line, off Mosquito Pass",
+    ]);
+  });
+
+  it("warns for the two sides taken from notes and for the mark that names both", () => {
+    const imported = parseCourseGpx(fixture("sample-gpx-course.gpx"));
+
+    expect(imported.summary).toBe("Read 5 marks from the route.");
+    expect(imported.warnings).toEqual([
+      "2 marks took their rounding side from their note; check them on the chart",
+      "1 mark names both port and starboard, so no rounding side was set: WP04",
+    ]);
   });
 });
 
