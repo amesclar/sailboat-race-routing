@@ -3,7 +3,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
-import { GpxImport } from "./GpxImport";
+import sampleGpx from "./fixtures/gpx/sample-gpx-course.gpx?raw";
+import { GpxImport, SampleGpxDownload } from "./GpxImport";
 import { MAX_GPX_BYTES } from "./gpx";
 
 function chosen(text: string, name = "course.gpx"): File {
@@ -67,5 +68,20 @@ describe("importing a course", () => {
 
     expect(onImport).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the sample course download (SCRUM-1201)", () => {
+  it("offers the sample file with its own name and the fixture's content", async () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    render(<SampleGpxDownload />);
+
+    const link = screen.getByRole("link", { name: "Download sample GPX" });
+    expect(link).toHaveAttribute("download", "sample-gpx-course.gpx");
+    expect(link).toHaveAttribute("href", String(create.mock.results[0]?.value));
+
+    const blob = create.mock.calls[0]?.[0] as Blob;
+    expect(await blob.text()).toBe(sampleGpx);
+    expect(sampleGpx).toContain("<name>Colville Island</name>");
   });
 });

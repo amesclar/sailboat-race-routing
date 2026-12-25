@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Invented for SCRUM-1201">
+  <metadata>
+    <name>Sample GPX course with comments and rounding sides</name>
+    <desc>NOT a real recording and not a real race. A sample course for SCRUM-1201 that shows what the GPX import reads from each mark's comment: a plain comment sets no rounding side; "leave the island to port" sets port; "keep to starboard" sets starboard; and a comment that names both sides sets no side and raises the warning for WP04. Five marks over San Juan Islands water the shipped depth chart records.</desc>
+  </metadata>
+  <rte>
+    <name>Sample course with comments and rounding sides</name>
+    <rtept lat="48.6012" lon="-122.7791">
+      <name>Start - Lydia Shoal</name>
+      <cmt>start line, west end; no rounding instruction</cmt>
+    </rtept>
+    <rtept lat="48.5126" lon="-122.7752">
+      <name>James Island</name>
+      <cmt>leave the island to port</cmt>
+    </rtept>
+    <rtept lat="48.4507" lon="-122.7863">
+      <name>Kellett Ledge</name>
+      <cmt>keep to starboard</cmt>
+    </rtept>
+    <rtept lat="48.4151" lon="-122.8218">
+      <name>Colville Island</name>
+      <cmt>the course chart names both sides: leave it to port or to starboard</cmt>
+    </rtept>
+    <rtept lat="48.5783" lon="-123.1730">
+      <name>Finish - Mosquito Pass</name>
+      <cmt>finish line, off Mosquito Pass</cmt>
+    </rtept>
+  </rte>
+</gpx>

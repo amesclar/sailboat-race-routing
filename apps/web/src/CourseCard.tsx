@@ -5,7 +5,7 @@
 import type { Leg } from "./api";
 import { CourseLibrary } from "./CourseLibrary";
 import { DuplicateCourse } from "./DuplicateCourse";
-import { GpxImport } from "./GpxImport";
+import { GpxImport, SampleGpxDownload } from "./GpxImport";
 import { type Units, formatDistance } from "./units";
 import { courseDistanceNm } from "./waypoints";
 import type { useCourse } from "./useCourse";
@@ -67,6 +67,7 @@ export function CourseCard({
           (SCRUM-975). */}
       <div className="flex flex-wrap items-center gap-3">
         <GpxImport disabled={busy} onImport={offerImport} />
+        <SampleGpxDownload />
         {/* The note about the file sits with the control that chooses it (SCRUM-1016). */}
         <span className="max-w-[60ch] text-sm text-muted" data-testid="gpx-note">
           A GPX file is read in this browser and is never uploaded.

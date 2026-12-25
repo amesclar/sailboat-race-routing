@@ -62,6 +62,7 @@ set is named the same way: `load` prints its full absolute path to choose in **I
 | `small-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
 | `small-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
 | `small-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
+| `sample-gpx-course` | Five marks over San Juan Islands water with comments that show each note rule: a plain comment, leave to port, keep to starboard, and one naming both sides; the file behind **Download sample GPX** | SCRUM-1201 |
 | `2026-RTC-NOR-SI-course-day1` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
 | `day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
 | `day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
