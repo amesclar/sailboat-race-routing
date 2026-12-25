@@ -466,7 +466,7 @@
             <p>
               <b>Boats → Add boat.</b> <b>Dimensions</b>: Type (was Class), Name, LOA, Beam, Draft and Sail
               inventory. <b>Crew performance</b> now holds your two fields: <b>Sail change duration,
-              s</b> (default 90) and <b>Tack/gybe duration, s</b> (default 60). The four proposed
+              s</b> (default 90) and <b>Tack/gybe duration, s</b> (default 15). The four proposed
               fields are gone.
             </p>
           </div>
@@ -818,7 +818,7 @@
       }
 
       function sampleBoats() {
-        const crew = { change: 90, gybe: 60 };
+        const crew = { change: 90, gybe: 15 };
         const sails = "Mainsail, Genoa 1, Genoa 3, Spinnaker medium";
         return [
           { id: 1, type: "J/120", name: "Generic", loa: 39.7, beam: 11.98, draft: 6.99, crew: { ...crew }, sails },
@@ -857,7 +857,7 @@
           S.chosenCourseId = 2;
           S.types = sampleTypes();
           S.boats = [
-            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, crew: { change: 90, gybe: 60 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
+            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, crew: { change: 90, gybe: 15 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
           ];
           S.chosenBoatId = 3;
           S.polars = samplePolars();
@@ -1079,7 +1079,7 @@
         }
         if (S.boatForm) {
           const src = editing && boat ? boat : null;
-          const crew = { change: 90, gybe: 60, ...(src && src.crew ? src.crew : {}) };
+          const crew = { change: 90, gybe: 15, ...(src && src.crew ? src.crew : {}) };
           const typeOptions = S.types.map((t) => t.name);
           const currentType = src ? src.type : (boat ? boat.type : (typeOptions[0] || ""));
           out +=
