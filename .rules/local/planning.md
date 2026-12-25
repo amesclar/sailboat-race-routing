@@ -3,6 +3,9 @@
 - **A change rides its owning ticket.** A ticket is the unit of work: its branch, commit, pull
   request and follow-ups stay on it until it is Done. Open a new ticket only for a new outcome;
   after Done, follow-ups go in one new ticket grouped by theme, not one per commit.
+- **A test-step fix rides the round test ticket** (owner decision, 2026-12-25). A wrong step, setup
+  or test-data line in `docs/manual-checks.md` is not a new outcome: it goes under the master test
+  ticket of the round, or the key test ticket where key tickets hold the steps. No new ticket.
 - **Delivery phase** (owner decision, 2026-12-23): a required select field at create, with values
   `MVP`, `MVP +1` and `Not Applicable`. Set it on every new ticket; a ticket without a value goes
   on the next report for the owner.
