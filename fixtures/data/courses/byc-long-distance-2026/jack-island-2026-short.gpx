@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 BYC Jack Island Race, short course</name>
+    <desc>2026 BYC Long-Distance Series, Jack Island Race, short course, 20.00 nm. Built from the 2026 BYC Sailing Instructions, Addendum B, race 6 (SCRUM-1359). Positions are charted USCG aids to navigation from the 13th District Light List and island reference points, not race-day positions. Each mark's comment states its rounding side or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 BYC Jack Island Race, short course</name>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Start - GP Outfall - Buoy</name>
+      <cmt>Start: GP Outfall buoy, regular start (SI 22.1) or rabbit start (SI 22.2). SI 6.3: do not cross the start-finish line until the last leg.</cmt>
+    </rtept>
+    <rtept lat="48.633240" lon="-122.622700">
+      <name>Viti Rocks Light</name>
+      <cmt>Keep to port: Viti Rocks Light (LLNR 19200).</cmt>
+    </rtept>
+    <rtept lat="48.604510" lon="-122.630130">
+      <name>Bellingham Channel Buoy - 8</name>
+      <cmt>Keep to port: Bellingham Channel Buoy 8.</cmt>
+    </rtept>
+    <rtept lat="48.610300" lon="-122.606200">
+      <name>Vendovi Island</name>
+      <cmt>Keep to port: Vendovi Island.</cmt>
+    </rtept>
+    <rtept lat="48.608840" lon="-122.598460">
+      <name>Vendovi Island - Light 2</name>
+      <cmt>Keep to port. Halfway: record halfway GPS time when bearing 270° M within 2 NM. At Vendovi Island Light 2.</cmt>
+    </rtept>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Finish - GP Outfall - Buoy</name>
+      <cmt>Finish: GP Outfall buoy between the race committee boat and the finish pin from the last mark (SI 23.1), or within one boat length of the buoy bearing 270° M if no RC boat (SI 23.2).</cmt>
+    </rtept>
+  </rte>
+</gpx>

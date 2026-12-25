@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 BYC Vendovi Island Race, short course</name>
+    <desc>2026 BYC Long-Distance Series, Vendovi Island Race, short course, 13.50 nm. Built from the 2026 BYC Sailing Instructions, Addendum B, race 1 (SCRUM-1359). Positions are charted USCG aids to navigation from the 13th District Light List and island reference points, not race-day positions. Each mark's comment states its rounding side or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 BYC Vendovi Island Race, short course</name>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Start - GP Outfall - Buoy</name>
+      <cmt>Start: GP Outfall buoy, regular start (SI 22.1) or rabbit start (SI 22.2). SI 6.3: do not cross the start-finish line until the last leg.</cmt>
+    </rtept>
+    <rtept lat="48.652800" lon="-122.584300">
+      <name>Eliza Island</name>
+      <cmt>Keep to port: Eliza Island, the first mark of the short course.</cmt>
+    </rtept>
+    <rtept lat="48.643640" lon="-122.578240">
+      <name>Eliza Rocks - Junction Light</name>
+      <cmt>Keep to port. Halfway: record halfway GPS time when bearing 0° M within 1 NM.</cmt>
+    </rtept>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Finish - GP Outfall - Buoy</name>
+      <cmt>Finish: GP Outfall buoy between the race committee boat and the finish pin from the last mark (SI 23.1), or within one boat length of the buoy bearing 270° M if no RC boat (SI 23.2).</cmt>
+    </rtept>
+  </rte>
+</gpx>

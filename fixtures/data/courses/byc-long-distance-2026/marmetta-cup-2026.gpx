@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 BYC Marmetta Cup Pursuit Race, course</name>
+    <desc>2026 BYC Long-Distance Series, Marmetta Cup Pursuit Race, course, 20.00 nm. Built from the 2026 BYC Sailing Instructions, Addendum B, race 4 (SCRUM-1359). Positions are charted USCG aids to navigation from the 13th District Light List and island reference points, not race-day positions. Each mark's comment states its rounding side or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 BYC Marmetta Cup Pursuit Race, course</name>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Start - GP Outfall - Buoy</name>
+      <cmt>Start: GP Outfall buoy. Pursuit race, reverse start; the scratch boat starts at 10:05. SI 6.3: do not cross the start-finish line until the last leg.</cmt>
+    </rtept>
+    <rtept lat="48.578900" lon="-122.596340">
+      <name>Padilla Bay Lighted Bell Buoy - 4</name>
+      <cmt>Keep to port: Padilla Bay Lighted Bell Buoy 4. The SI marks this * but prints no halfway note for this race.</cmt>
+    </rtept>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Finish - GP Outfall - Buoy</name>
+      <cmt>Finish: GP Outfall buoy between the race committee boat and the finish pin from the last mark (SI 23.1), or within one boat length of the buoy bearing 270° M if no RC boat (SI 23.2).</cmt>
+    </rtept>
+  </rte>
+</gpx>

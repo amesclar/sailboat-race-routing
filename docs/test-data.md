@@ -67,6 +67,17 @@ set is named the same way: `load` prints its full absolute path to choose in **I
 | `day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
 | `day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
 | `day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
+| `vendovi-island-2026-short` | The 2026 BYC Vendovi Island Race, short course: 4 marks in the SI's order, two port roundings, the halfway note on Eliza Rocks Junction Light, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `vendovi-island-2026-long` | The Vendovi Island long course: 4 marks, two port roundings, the halfway note on Vendovi Island Light 2, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `governors-point-2026-short` | The 2026 BYC Governor's Point Race, short course: 4 marks, two port roundings, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `governors-point-2026-long` | The Governor's Point long course: 4 marks, two port roundings, start and finish at the GP Outfall buoy; the SI's star on Chuckanut Island has no printed halfway note | SCRUM-1359 |
+| `point-roberts-2026-short` | The 2026 BYC Point Roberts Race, short course: 5 marks, two starboard and one port rounding, the halfway note on Village Point Light 18, and a finish at the last rounding mark, Point Roberts Buoy #4 | SCRUM-1359 |
+| `point-roberts-2026-long` | The Point Roberts long course: 7 marks, two starboard roundings on the way north, three port roundings on the return, the halfway note on Point Roberts Buoy #4, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `marmetta-cup-2026` | The 2026 BYC Marmetta Cup Pursuit course: 3 marks, Padilla Bay Lighted Bell Buoy 4 kept to port, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `round-lummi-2026-cw` | The 2026 BYC Round Lummi clockwise course: 4 marks, Lummi Island kept to starboard, the halfway note on Village Point Light 18, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `round-lummi-2026-ccw` | The Round Lummi counter-clockwise course: the same marks as the CW file, with Lummi Island kept to port | SCRUM-1359 |
+| `jack-island-2026-short` | The 2026 BYC Jack Island Race, short course as the SI prints it: 6 marks and four port roundings around Viti Rocks and Vendovi Island, with start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `jack-island-2026-long` | The Jack Island long course: 5 marks, three port roundings on Viti Rocks Light, Jack Island and Padilla Bay Lighted Bell Buoy 4, the halfway note on the buoy, start and finish at the GP Outfall buoy | SCRUM-1359 |
 | `round-whidbey-2026` | The 2026 Round Whidbey 65 nm course from the SI: seven marks, the four green buoys kept to port, from the committee boat off West Beach to the entrance of Oak Harbor | SCRUM-1079 |
 | `round-whidbey-2026-sprint` | The sprint course the same SI sets: five marks, the same buoys to port, over a shorter run | SCRUM-1079 |
 | `round-whidbey-2026-along-whidbey` | The alternate course, "along Whidbey", for a day the committee will not send the fleet out Deception Pass: three marks down the east side | SCRUM-1079 |

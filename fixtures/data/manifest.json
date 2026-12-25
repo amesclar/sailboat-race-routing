@@ -311,6 +311,180 @@
    ],
    "proves": "The alternate Along Whidbey course: three marks from the water off Hoypus Point, down the east side of Whidbey Island, round Gedney Island with no rounding side so a plan can try both, and the same finish on latitude 48 15.44 N west of R-2. The SI says about 54 nm; its chords are 45.4 nm.",
    "label": "Imported from round-whidbey-2026-along-whidbey.gpx"
+  },
+  {
+   "id": "vendovi-island-2026-short",
+   "kind": "course",
+   "label": "Imported from vendovi-island-2026-short.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-03-14",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Vendovi Island short course: 4 marks in the SI's order, two port roundings, the halfway note on Eliza Rocks Junction Light, and start and finish at the GP Outfall buoy. The SI scores it at 13.50 nm."
+  },
+  {
+   "id": "vendovi-island-2026-long",
+   "kind": "course",
+   "label": "Imported from vendovi-island-2026-long.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-03-14",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Vendovi Island long course: 4 marks in the SI's order, two port roundings, the halfway note on Vendovi Island Light 2, and start and finish at the GP Outfall buoy. The SI scores it at 18.00 nm."
+  },
+  {
+   "id": "governors-point-2026-short",
+   "kind": "course",
+   "label": "Imported from governors-point-2026-short.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-04-18",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Governor's Point short course: 4 marks in the SI's order, two port roundings, and start and finish at the GP Outfall buoy. The SI scores it at 12.00 nm."
+  },
+  {
+   "id": "governors-point-2026-long",
+   "kind": "course",
+   "label": "Imported from governors-point-2026-long.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-04-18",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Governor's Point long course: 4 marks in the SI's order, two port roundings, and start and finish at the GP Outfall buoy. The SI marks Chuckanut Island with a star but prints no halfway note. The SI scores it at 19.00 nm."
+  },
+  {
+   "id": "point-roberts-2026-short",
+   "kind": "course",
+   "label": "Imported from point-roberts-2026-short.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-06-13",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-short.gpx"
+   ],
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-short.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Point Roberts short course: 5 marks in the SI's order, two starboard roundings on Viti Rocks and Lummi Island, the halfway note on Village Point Light 18, and a finish at the last rounding mark, Point Roberts Buoy #4. The SI scores it at 32.10 nm. Its last mark lies north of the shipped San Juan depth chart, so this set names no depth chart."
+  },
+  {
+   "id": "point-roberts-2026-long",
+   "kind": "course",
+   "label": "Imported from point-roberts-2026-long.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-06-13",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-long.gpx"
+   ],
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-long.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Point Roberts long course: 7 marks in the SI's order, Viti Rocks and Lummi Island kept to starboard on the way north, Point Roberts Buoy #4 kept to port with the halfway note, Lummi Island and Viti Rocks kept to port on the return, and start and finish at the GP Outfall buoy. The SI scores it at 64.20 nm. Its northern mark lies north of the shipped San Juan depth chart, so this set names no depth chart."
+  },
+  {
+   "id": "marmetta-cup-2026",
+   "kind": "course",
+   "label": "Imported from marmetta-cup-2026.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-09-05",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Marmetta Cup Pursuit course: 3 marks in the SI's order, Padilla Bay Lighted Bell Buoy 4 kept to port, and start and finish at the GP Outfall buoy. The SI marks the buoy with a star but prints no halfway note. The SI lists the course at 20.00 nm."
+  },
+  {
+   "id": "round-lummi-2026-cw",
+   "kind": "course",
+   "label": "Imported from round-lummi-2026-cw.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-10-10",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Round Lummi clockwise course: 4 marks in the SI's order with Lummi Island kept to starboard, the halfway note on Village Point Light 18, and start and finish at the GP Outfall buoy. The SI scores it at 28.00 nm."
+  },
+  {
+   "id": "round-lummi-2026-ccw",
+   "kind": "course",
+   "label": "Imported from round-lummi-2026-ccw.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-10-10",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Round Lummi counter-clockwise course: 4 marks in the SI's order with Lummi Island kept to port, the halfway note on Village Point Light 18, and start and finish at the GP Outfall buoy. The SI scores it at 28.00 nm."
+  },
+  {
+   "id": "jack-island-2026-short",
+   "kind": "course",
+   "label": "Imported from jack-island-2026-short.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-10-24",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Jack Island short course as the SI prints it: 6 marks in the SI's order, four port roundings on Viti Rocks Light, Bellingham Channel Buoy 8, Vendovi Island and Vendovi Island Light 2, and start and finish at the GP Outfall buoy. The SI scores it at 20.00 nm."
+  },
+  {
+   "id": "jack-island-2026-long",
+   "kind": "course",
+   "label": "Imported from jack-island-2026-long.gpx",
+   "water": "Bellingham Bay",
+   "day": "2026-10-24",
+   "files": [
+    "fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx",
+   "tickets": [
+    "SCRUM-1359"
+   ],
+   "proves": "The Jack Island long course: 5 marks in the SI's order, three port roundings on Viti Rocks Light, Jack Island and Padilla Bay Lighted Bell Buoy 4, the halfway note on the buoy, and start and finish at the GP Outfall buoy. The SI scores it at 22.50 nm."
   }
  ]
 }
