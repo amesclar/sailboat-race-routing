@@ -464,7 +464,7 @@
           <div>
             <h3>Add boat: dimensions and crew performance <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boats → Add boat.</b> <b>Dimensions</b>: Class, Name, LOA, Beam, Draft and Sail
+              <b>Boats → Add boat.</b> <b>Dimensions</b>: Type (was Class), Name, LOA, Beam, Draft and Sail
               inventory. <b>Crew performance</b> now holds your two fields: <b>Sail change duration,
               s</b> (default 90) and <b>Tack/gybe duration, s</b> (default 60). The four proposed
               fields are gone.
@@ -599,11 +599,11 @@
         <div class="item">
           <span class="no">4.13</span>
           <div>
-            <h3>Boat links rows <span class="pill na">needs agreement</span></h3>
+            <h3>Boat links rows <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boat links.</b> A click on a row goes to that boat: the boat is chosen and the
-              <b>Boats</b> fold opens, where Edit boat and Delete boat are. There is no separate Edit
-              on the row. Please confirm this, or ask for an Edit button on the row.
+              <b>Boat links.</b> Agreed: a click on a row goes to that boat — the boat is chosen and
+              the <b>Boats</b> fold opens, where Edit boat and Delete boat are. There is no separate
+              Edit on the row.
             </p>
           </div>
         </div>
@@ -617,6 +617,35 @@
               the selector (preset D shows Express 37 - New boat). The message is <b>Boat needs polar
               to plan course. Please assign a polar.</b> It shows in the Boats fold and in the
               readiness bar.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">4.15</span>
+          <div>
+            <h3>Boat links: the next step <span class="pill na">needs agreement</span></h3>
+            <p>
+              The chain is <b>boat → boat type → polar</b>: a boat reads the polar of its boat type.
+              From the user's view, "change the boat's polar" means change the boat's type. The
+              fold now says this, and each row adds <b>Edit polar</b> (opens that table in the
+              Polars fold) or <b>Add polar</b> when the type has no polar (opens the Add polar
+              form). A row press still goes to the boat in the Boats fold, where the Edit boat form
+              now says how the polar follows the type (note 4.16). Please agree these links and the
+              wording.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">4.16</span>
+          <div>
+            <h3>Boat form: Type, not Class <span class="pill ok">agreed</span></h3>
+            <p>
+              <b>Boats → Add boat and Edit boat.</b> The field <b>Class</b> is now <b>Type</b>, to
+              match the other words for boat type. A line under it reads <b>Polars are assigned
+              through boat type. Please change boat type to change polar.</b> The app's boat card
+              changes with the Plan Setup build.
             </p>
           </div>
         </div>
@@ -1058,11 +1087,12 @@
             '<h4>' + (editing ? "Edit boat" : "Add boat") + " " + OK + "</h4>" +
             '<p class="note">The hull the polar is estimated from. Dimensions and crew performance are stored with the boat.</p>' +
             '<div class="grid">' +
-            '<label class="fld">Class <select id="bf-class">' +
+            '<label class="fld">Type <select id="bf-class">' +
             typeOptions.map((t) => '<option' + (t === currentType ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
             "</select></label>" +
             '<label class="fld">Name <input id="bf-name" value="' + esc(src ? src.name : "") + '" placeholder="Sailboat"></label>' +
             "</div>" +
+            '<p class="note">Polars are assigned through boat type. Please change boat type to change polar.</p>' +
             '<fieldset class="fs"><legend>Dimensions ' + OK + "</legend>" +
             '<div class="grid">' +
             '<label class="fld">LOA, ft <input id="bf-loa" type="number" step="0.01" value="' + esc(numVal(src ? src.loa : null)) + '"></label>' +
@@ -1290,7 +1320,7 @@
 
       function linksFold() {
         let out =
-          '<p class="note">Click a row to go to that boat in the Boats fold. A boat belongs to a boat type, and a boat type owns one polar table. ' + NA + "</p>" +
+          '<p class="note">The chain is <b>boat → boat type → polar</b>: a boat reads the polar of its boat type. Press a row to go to that boat in the Boats fold (agreed). To change the polar: press <b>Edit polar</b> to open the table in the Polars fold, or press <b>Add polar</b> when the type has none. To give the boat a different polar, change its type: press the row, then Edit boat. ' + OK + " " + NA + "</p>" +
           '<table class="tbl"><thead><tr><th>Boat</th><th>Boat type</th><th>Polar</th></tr></thead><tbody>';
         if (!S.boats.length) {
           out += '<tr><td colspan="3" class="small">No boat chosen.</td></tr>';
@@ -1299,7 +1329,11 @@
           const p = polarFor(b);
           out +=
             '<tr class="pick' + (b.id === S.chosenBoatId ? " chosen" : "") + '" onclick="A.boatFromLink(' + b.id + ')">' +
-            "<td>" + esc(disp(b)) + "</td><td>" + esc(b.type) + "</td><td>" + esc(p ? p.name : "no polar") + "</td></tr>";
+            "<td>" + esc(disp(b)) + "</td><td>" + esc(b.type) + "</td><td>" +
+            (p
+              ? esc(p.name) + ' <button type="button" class="link" onclick="event.stopPropagation();A.editPolarFromLink(' + p.id + ')">Edit polar</button>'
+              : 'no polar <button type="button" class="link" onclick="event.stopPropagation();A.addPolarFromLink()">Add polar</button>') +
+            "</td></tr>";
         }
         out += "</tbody></table>";
         return out;
@@ -1775,6 +1809,24 @@
           S.open.boat = true;
           S.deleteBoat = false;
           render();
+        },
+        editPolarFromLink(id) {
+          const p = S.polars.find((x) => x.id === id);
+          if (!p) return;
+          S.boatFold = "polars";
+          S.open.boat = true;
+          S.viewChartId = null;
+          S.viewTableId = p.id;
+          S.tableMsg = "";
+          S.deletePolarMsg = "";
+          render();
+        },
+        addPolarFromLink() {
+          S.boatFold = "polars";
+          S.open.boat = true;
+          S.deletePolarMsg = "";
+          S.tableMsg = "";
+          A.openUpload();
         },
       };
 

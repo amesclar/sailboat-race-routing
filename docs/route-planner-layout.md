@@ -231,11 +231,18 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
   courses saved for <race name>. Please upload a course GPX file or create a course using the
   map." with no Close button; polar rows read `<name> - <confidence> - <source>` with NA when the
   source is blank, and tabular data can be viewed and edited through **View table**; Boat links
-  rows go to the boat in the Boats fold (needs the owner's confirmation against an Edit button);
-  a boat of a type with no polar shows "Boat needs polar to plan course. Please assign a
-  polar."; narrow 520 px is agreed, with the known limit that phone access is not currently
-  supported.
-- **Still open:** only the Boat links row choice (a click goes to the boat, or an Edit button).
+  rows go to the boat in the Boats fold (agreed by the owner on 25 December 2026, with no
+  separate Edit on the row); a boat of a type with no polar shows "Boat needs polar to plan
+  course. Please assign a polar."; narrow 520 px is agreed, with the known limit that phone access
+  is not currently supported.
+- **Owner feedback of 25 December 2026, second round (notes 4.15 and 4.16):** the chain is boat →
+  boat type → polar, so "change the boat's polar" means change the boat's type. Boat links now
+  names the chain and adds **Edit polar** per row (opens that table in the Polars fold) or **Add
+  polar** when the type has none (opens the Add polar form) — proposed, needs agreement. In the Add
+  boat and Edit boat forms the field **Class** is now **Type**, with the line "Polars are assigned
+  through boat type. Please change boat type to change polar."; the app's boat card changes with
+  the Plan Setup build.
+- **Still open:** the Boat links next-step links and wording (note 4.15).
 
 ## What SCRUM-892 built
 
