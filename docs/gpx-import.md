@@ -146,6 +146,13 @@ stopped on or the point whose position is wrong. A note the file carried is kept
 (`Waypoint.note`), and the side it names becomes the mark's constraint; showing and editing the note
 is SCRUM-758.
 
+**Download sample GPX** sits beside **Import a GPX course** in the course card (SCRUM-1201) and
+saves `sample-gpx-course.gpx`, the five-mark fixture in `apps/web/src/fixtures/gpx/`, without asking
+the server. Each mark shows one rule of section 7: a plain comment sets no side, a note leaves James
+Island to port, a note keeps Kellett Ledge to starboard, a note naming both sides sets no side and
+raises the warning for WP04, and the finish carries a plain note. A press only downloads the file;
+it stores no course on the leg.
+
 An import is stored, not only drawn: the file becomes a **Verified course** on the leg with
 `Imported from <file name>` as its provenance, so it appears in the planning modal's **Available
 courses** list and can be chosen again, planned by its id, or deleted (SCRUM-766). Choosing a stored
