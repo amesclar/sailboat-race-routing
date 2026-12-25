@@ -3863,32 +3863,33 @@ Checked 2026-12-08 against `develop` at `16de769`.
 
 **Goal:** Show that a blocked leg is a gap, the plan goes on and a saved plan keeps the gap.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
-`./dev up --recorded`; no data load is needed. Course:
-`Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
+**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
+passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
+a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the path or files to
+choose in the page.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gap.
+
+Why the gap is land and not a current (SCRUM-1361): on the recorded weekend, 7–8 November 2026, no start hour gives a current that beats the boat. The current there is at most about 3.9 kn, and these boats make 4.7 kn or more, so every leg has a ground speed above zero. A land crossing makes the same gap. The current gap stays covered by `apps/api/tests/test_evaluate.py`.
 
 1. **A blocked leg is a gap, not a refusal.**
-   **Action:** Plan the first leg with a current that sets against it, hard enough to beat the boat's speed.
-   **Expected:** the schedule still comes back, leg 1 reads **Gap**, and the warnings say why the boat cannot make the step.
+   **Action:** With **Route along the water** off, press **Plan the route**.
+   **Expected:** the schedule still comes back, the leg drawn across Alcatraz (leg 2) reads **Gap**, and its warning says why the water blocks it: the track crosses land, names the land grid and the spot where it calls the water shore.
 2. **The plan goes on.**
-   **Action:** Read the legs after the gap and the card.
-   **Expected:** every leg after the gap reads **Estimated**, and the card says `These legs are estimated. Please update the segment marked "Gap" and replan.`
+   **Action:** Read the legs after the gap and the schedule.
+   **Expected:** every leg after the gap reads **Estimated**, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
 3. **A plan with no gap says nothing.**
-   **Action:** Plan the same course with a slack current.
-   **Expected:** no gap line appears, no estimate sentence appears, and every leg reads planned.
+   **Action:** Tick **Route along the water** and press **Plan the route** again.
+   **Expected:** the route bends round Alcatraz, no gap line appears, no estimate sentence appears, and every leg reads planned.
 4. **No file leaves.**
-   **Action:** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
+   **Action:** Plan again with **Route along the water** off, then press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
    **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
 5. **A saved plan keeps its gap.**
    **Action:** Save the plan, then open it again.
    **Expected:** its legs still read **Gap** and **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
-the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
-schedule, the sentence and the refusals. The chart's three states are SCRUM-1107's section, below.
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states are SCRUM-1107's section, below.
 
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
