@@ -3,7 +3,8 @@
 **Status:** built in SCRUM-892, and note 9's removals are built in SCRUM-891. The current picture is
 the collapsible single column agreed on 22 December 2026 (SCRUM-1256) and refined on 24 December
 2026 (SCRUM-1357): the [mockup](route-planner-mockup.svg) shows it at desktop and narrow width, in
-the app's dark tokens, with each part tagged agreed or needs agreement. The class search of note 13
+the app's dark tokens, with each part tagged agreed or needs agreement, and the [interactive
+mock-up](route-planner-mockup.html) lets the owner press through the states and folds. The class search of note 13
 and **Find at ORC** are gone (SCRUM-1213); the one-field boat selector is SCRUM-1311, the Race
 section and its summary are SCRUM-1218, and the race and leg list is SCRUM-1257.
 
@@ -188,11 +189,32 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
   delete), each in a later iteration, each with its UX ticket opened when the API is done.
 - **Start** keeps the conditions inside it; there is no fifth section.
 
-**Still open on this picture:**
+**Owner comments on the picture (24 December 2026) and what follows:**
 
-- one fold open at a time inside Boat and polar (Boats on arrival is agreed);
-- the **Upload polar** form, preview and chart, which the owner held until the picture was seen;
-- the narrow 520 px fold strip (two rows) and the stacked rows.
+- The owner asked for a low-cost working page in place of the static picture, to exercise the flow.
+  The [interactive mock-up](route-planner-mockup.html) now answers that: one HTML page in the app's
+  dark tokens, no build step and no dependency, with numbered sections (1 states, 2 the modal,
+  3.1–3.9 notes) and five presets: A no race, B race with no stored courses, C course and boat
+  chosen, D boat of a type with no polar, E narrow 520 px. The modal folds, selects, adds, deletes,
+  reads a real CSV file and draws the polar chart. Section numbers are now used for every review
+  note. The SVG stays as the one-page static picture.
+- **One fold open at a time** stays open until the owner tests it in the page (section 2, Boat and
+  polar, fold strip; preset C is ready). The owner agreed it for the Polars fold and agreed
+  **Boat links**.
+- **Add type** now draws its form fields: Type name, LOA m, Beam m, Draft m, Table file, Source,
+  Header row, TWA column and **Add the type** (as `apps/web/src/AddBoatType.tsx` has them).
+- **Add boat** now draws two fieldsets: **Dimensions** (Class, Name, LOA, Beam, Draft, Sail
+  inventory) and **Crew performance**. Crew performance is new and marked needs agreement, with
+  four proposed fields: Crew count, Crew weight (kg), Sail-change time (s) and Speed factor (%).
+  The app stores no crew performance today (`docs/data-model.md`). The owner is asked to name the
+  fields.
+- **Upload polar**: **Upload polar** in the fold opens the file picker; after a file is chosen a line
+  reads `<boat type> receives polar <filename>`. The existing polar list stays in the fold.
+- **Polar chart timing**: the chart is drawn from the table as soon as the CSV is read, before
+  **Save polar** (answer to the owner's question). The mock draws the preview and the chart together
+  when the file is chosen.
+- **Still open:** one fold open at a time (to test in the page), the crew performance fields, the
+  chart timing, and the narrow 520 px fold strip and stacked rows.
 
 ## What SCRUM-892 built
 

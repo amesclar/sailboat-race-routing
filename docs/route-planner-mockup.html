@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan Setup — interactive mock-up (SCRUM-1357)</title>
+    <style>
+      /* The app's dark tokens (apps/web/src/index.css). A review page only: no page code changes. */
+      :root {
+        --ink: #e8eef4;
+        --muted: #8fa6ba;
+        --sea: #0b1f2f;
+        --panel: #12293c;
+        --accent: #f4a259;
+        --hairline: #1d3d55;
+        --chart: #0d2233;
+        --good: #7fd1a8;
+        --alert-edge: #7f2b2b;
+        --alert-bg: #3a1a1a;
+        --alert-ink: #ffd7d7;
+        --warn-bg: #2a2118;
+        --warn-ink: #ffd7a8;
+        --warn-edge: #d98b3a;
+        --bg: #071724;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 62rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+      h1 { margin: 0 0 0.35rem; font-size: 1.4rem; }
+      h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.8rem; font-size: 1.1rem; }
+      .num {
+        display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem;
+        border-radius: 0.45rem; background: var(--accent); color: #071724;
+        font-size: 0.95rem; font-weight: 700; padding: 0 0.35rem;
+      }
+      .card {
+        background: var(--panel); border: 1px solid var(--hairline);
+        border-radius: 0.8rem; padding: 1.25rem 1.5rem;
+      }
+      .note { margin: 0; color: var(--muted); font-size: 0.82rem; }
+      .small { font-size: 0.76rem; color: var(--muted); }
+      .legend-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin: 0 0 0.7rem; font-size: 0.8rem; color: var(--muted); }
+      .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.7rem; }
+      .preset {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; color: var(--ink);
+        border-radius: 0.45rem; padding: 0.35rem 0.7rem; font: inherit; font-size: 0.82rem;
+      }
+      .preset:hover { border-color: var(--accent); }
+      .preset.active { border-color: var(--accent); color: var(--accent); background: rgba(244, 162, 89, 0.1); }
+      .narrow-tog { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.82rem; color: var(--muted); margin-left: auto; }
+      .narrow-tog input { width: auto; }
+
+      /* The modal, as the app draws it: 56 rem on desktop, 520 px narrow. */
+      .modal {
+        background: var(--panel); border: 1px solid var(--hairline); border-radius: 0.8rem;
+        max-width: 896px; width: 100%; margin: 0 auto; padding: 1rem 1.1rem;
+        display: flex; flex-direction: column; gap: 0.9rem;
+      }
+      .modal.narrow { max-width: 520px; }
+      .modal-head { display: flex; align-items: center; gap: 0.7rem; }
+      .modal-head h2 { margin: 0; font-size: 1.2rem; }
+      .modal-head .api { margin-left: auto; color: var(--accent); font-size: 0.78rem; text-decoration: none; }
+      .modal-body { display: flex; flex-direction: column; gap: 0.75rem; }
+      .sec {
+        border: 1px solid var(--hairline); border-radius: 0.7rem; padding: 0.85rem 1rem;
+        display: flex; flex-direction: column; gap: 0.65rem;
+      }
+      .sec.folded { cursor: pointer; }
+      .sec.folded:hover { border-color: var(--accent); }
+      .sec-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+      .sec-head h3 { margin: 0; font-size: 1.12rem; }
+      .grow { flex: 1; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.86rem; }
+      .btn {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; color: var(--muted);
+        border-radius: 0.4rem; padding: 0.25rem 0.7rem; font: inherit; font-size: 0.8rem;
+      }
+      .btn:hover { border-color: var(--accent); color: var(--accent); }
+      .btn.accent { border-color: var(--accent); color: var(--accent); }
+      .btn:disabled { opacity: 0.45; cursor: default; border-color: var(--hairline); color: var(--muted); }
+      .link {
+        cursor: pointer; border: 0; background: transparent; color: var(--muted);
+        text-decoration: underline; font: inherit; font-size: 0.8rem; padding: 0.1rem 0.25rem;
+      }
+      .link:hover { color: var(--accent); }
+      .pill {
+        display: inline-block; border-radius: 999px; border: 1px solid; padding: 0.02rem 0.5rem;
+        font-size: 0.7rem; font-weight: 600; white-space: nowrap;
+      }
+      .pill.ok { color: var(--good); border-color: var(--good); }
+      .pill.na { color: var(--warn-ink); border-color: var(--warn-edge); background: var(--warn-bg); }
+      .pill.conf { color: var(--accent); border-color: var(--accent); }
+      .fold-strip { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+      .fold {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; color: var(--muted);
+        border-radius: 0.4rem; padding: 0.3rem 0.75rem; font: inherit; font-size: 0.82rem;
+      }
+      .fold:hover { border-color: var(--accent); }
+      .fold.active { border-color: var(--accent); color: var(--accent); }
+      .form {
+        display: flex; flex-direction: column; gap: 0.7rem;
+        border: 1px dashed var(--hairline); border-radius: 0.6rem; padding: 0.8rem;
+      }
+      .form h4 { margin: 0; font-size: 0.95rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+      .fs {
+        border: 1px solid var(--hairline); border-radius: 0.55rem; padding: 0.5rem 0.75rem 0.7rem;
+        margin: 0; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0;
+      }
+      .fs legend {
+        font-size: 0.76rem; color: var(--muted); font-weight: 600; padding: 0 0.25rem;
+        display: flex; gap: 0.4rem; align-items: center;
+      }
+      .fs.na { border-color: var(--warn-edge); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+      label.fld { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--muted); min-width: 0; }
+      input, select, textarea {
+        font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--sea);
+        border: 1px solid var(--hairline); border-radius: 0.4rem; padding: 0.3rem 0.5rem;
+        width: 100%; min-width: 0;
+      }
+      input[type="checkbox"] { width: auto; }
+      input[type="file"] { padding: 0.2rem; }
+      textarea { min-height: 3rem; resize: vertical; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .rows { display: flex; flex-direction: column; border: 1px solid var(--hairline); border-radius: 0.55rem; overflow: hidden; }
+      .rows.scroll { max-height: 15rem; overflow-y: auto; }
+      .row {
+        display: flex; gap: 0.6rem; align-items: center; justify-content: space-between;
+        padding: 0.45rem 0.65rem; border-top: 1px solid var(--hairline); font-size: 0.82rem;
+      }
+      .row:first-child { border-top: 0; }
+      .row.pick { cursor: pointer; }
+      .row.pick:hover { background: rgba(244, 162, 89, 0.05); }
+      .row.chosen { background: rgba(244, 162, 89, 0.09); }
+      .tag { font-size: 0.68rem; border: 1px solid var(--hairline); border-radius: 0.3rem; padding: 0 0.3rem; color: var(--muted); margin-left: 0.3rem; }
+      .msg {
+        margin: 0; font-size: 0.8rem; color: var(--warn-ink); background: var(--warn-bg);
+        border: 1px solid var(--warn-edge); border-radius: 0.45rem; padding: 0.35rem 0.6rem;
+      }
+      .msg.good { color: var(--good); background: rgba(127, 209, 168, 0.08); border-color: var(--good); }
+      .depth {
+        border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.65rem 0.8rem;
+        display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start;
+      }
+      .bar {
+        border-top: 1px solid var(--hairline); padding-top: 0.7rem;
+        display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      }
+      .ticks { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1; min-width: 0; }
+      .tick {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; border-radius: 0.4rem;
+        padding: 0.25rem 0.55rem; font: inherit; font-size: 0.75rem; color: var(--muted); text-align: left;
+      }
+      .tick.done { color: var(--good); border-color: rgba(127, 209, 168, 0.5); }
+      .tick.miss { color: var(--warn-ink); border-color: var(--warn-edge); }
+      .footer {
+        display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; align-items: center;
+        border-top: 1px solid var(--hairline); padding-top: 0.7rem;
+      }
+      .prev-head { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.76rem; color: var(--muted); }
+      .legend { display: inline-flex; gap: 0.3rem; align-items: center; color: var(--ink); }
+      .sw { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 0.15rem; border: 1px solid; }
+      .sw.acc { border-color: var(--accent); background: rgba(244, 162, 89, 0.25); }
+      .sw.good { border-color: var(--good); background: rgba(127, 209, 168, 0.2); }
+      .prev-scroll {
+        max-height: 16rem; overflow: auto; border: 1px solid var(--hairline); border-radius: 0.5rem;
+        background: var(--chart); padding: 0.4rem 0.5rem; margin-top: 0.35rem;
+      }
+      .prev { border-collapse: collapse; font-size: 0.74rem; }
+      .prev td { padding: 0.1rem 0.4rem; border: 1px solid transparent; white-space: nowrap; color: var(--muted); border-radius: 0.2rem; }
+      .prev td.h { color: var(--ink); border-color: rgba(244, 162, 89, 0.6); background: rgba(244, 162, 89, 0.15); }
+      .prev td.a { color: var(--ink); border-color: rgba(127, 209, 168, 0.6); background: rgba(127, 209, 168, 0.15); }
+      .prev td.ha { color: var(--ink); border-color: var(--accent); background: rgba(244, 162, 89, 0.28); font-weight: 600; }
+      .chart { width: 100%; height: auto; border-radius: 0.5rem; background: var(--chart); display: block; }
+      .chart-wrap { display: flex; flex-direction: column; gap: 0.35rem; }
+      .tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+      .tbl th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.74rem; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--hairline); }
+      .tbl td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--hairline); }
+      .tbl tr:last-child td { border-bottom: 0; }
+      .tbl tr.chosen td { background: rgba(244, 162, 89, 0.09); }
+
+      /* Numbered review notes. */
+      .item { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.5rem; padding: 0.65rem 0; border-top: 1px solid var(--hairline); }
+      .item:first-of-type { border-top: 0; padding-top: 0; }
+      .item .no { color: var(--accent); font-weight: 700; font-size: 0.86rem; }
+      .item h3 { margin: 0 0 0.15rem; font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .item p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.84rem; }
+      .item p b { color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Plan Setup — interactive mock-up (SCRUM-1357)</h1>
+        <p class="note" style="max-width: 75ch">
+          The collapsible single column agreed in the SCRUM-1256 review (24 December 2026), drawn in
+          the app's dark tokens (<code>apps/web/src/index.css</code>). This page is a low-cost
+          prototype for the owner's picture review: press the buttons, open the folds and move
+          through the flow. No page code changes.
+        </p>
+        <p class="legend-row">
+          <span class="pill ok">agreed</span> settled in the SCRUM-1256 review.
+          <span class="pill na">needs agreement</span> drawn for this review: please confirm or change.
+        </p>
+      </header>
+
+      <section class="card" aria-label="1 States">
+        <h2><span class="num">1</span> States — pick one, then use the modal in section 2</h2>
+        <div class="presets">
+          <button type="button" class="preset" data-preset="a" onclick="A.preset('a')">A · No race</button>
+          <button type="button" class="preset" data-preset="b" onclick="A.preset('b')">B · Race, no stored courses</button>
+          <button type="button" class="preset" data-preset="c" onclick="A.preset('c')">C · Course and boat chosen (as the picture)</button>
+          <button type="button" class="preset" data-preset="d" onclick="A.preset('d')">D · Boat of a type with no polar</button>
+          <button type="button" class="preset" data-preset="e" onclick="A.preset('e')">E · Narrow 520 px (as the picture)</button>
+          <label class="narrow-tog">
+            <input type="checkbox" id="narrow-box" onchange="A.setNarrow(this.checked)" /> Narrow 520 px
+          </label>
+        </div>
+        <p class="note">
+          Each preset resets the mock-up to one screen state. Inside the modal, press the folded rows
+          to expand them, press <b>Boats</b>, <b>Boat types</b>, <b>Polars</b> and <b>Boat links</b> to
+          switch folds, and use <b>Add boat</b>, <b>Add type</b>, <b>Upload polar</b>, <b>View chart</b>
+          and <b>Delete</b>. The file picker in <b>Upload polar</b> reads a real CSV file from your
+          computer; <b>Use sample file</b> fills it without a file.
+        </p>
+      </section>
+
+      <section class="card" aria-label="2 Plan Setup modal">
+        <h2><span class="num">2</span> Plan Setup — press the controls to move through the flow</h2>
+        <div id="modal" class="modal" role="group" aria-label="Plan Setup"></div>
+      </section>
+
+      <section class="card" aria-label="3 Notes and answers">
+        <h2><span class="num">3</span> Notes and answers from the 24 December review</h2>
+
+        <div class="item">
+          <span class="no">3.1</span>
+          <div>
+            <h3>One fold open at a time <span class="pill na">needs agreement</span></h3>
+            <p>
+              <b>Where to look:</b> section 2, open <b>Boat and polar</b>, then press <b>Boat types</b>,
+              <b>Polars</b> and <b>Boat links</b> in the fold strip. Each press closes the fold that was
+              open, so only one fold is open. Boats is open on arrival. With preset C you can test it
+              at once.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.2</span>
+          <div>
+            <h3>Add type now shows its form <span class="pill ok">agreed</span></h3>
+            <p>
+              <b>Boat and polar → Boat types → Add type.</b> The form holds the fields from
+              <code>apps/web/src/AddBoatType.tsx</code>: Type name, LOA m, Beam m, Draft m, Table file,
+              Source, Header row, TWA column, and <b>Add the type</b>. In the app the table file is
+              required; this mock also accepts <b>Use sample table</b>.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.3</span>
+          <div>
+            <h3>Add boat: dimensions and crew performance <span class="pill na">needs agreement</span></h3>
+            <p>
+              <b>Boat and polar → Boats → Add boat.</b> <b>Dimensions</b> (agreed): Class, Name, LOA, Beam,
+              Draft; Sail inventory stays. <b>Crew performance</b> is new: it holds four proposed fields —
+              <b>Crew count</b>, <b>Crew weight, kg</b>, <b>Sail-change time, s</b> and
+              <b>Speed factor, %</b>. The app stores no crew performance today
+              (<code>docs/data-model.md</code>). Please name the fields you want; they are easy to
+              change before the build ticket opens.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.4</span>
+          <div>
+            <h3>Polars: layout agreed, one fold at a time <span class="pill ok">agreed</span></h3>
+            <p>
+              <b>Boat and polar → Polars.</b> <b>Upload polar</b> sits in the fold; <b>View chart</b> and
+              <b>Delete</b> are row actions. The existing polar list stays in the fold.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.5</span>
+          <div>
+            <h3>Is the graph drawn once the CSV is read? <span class="pill na">needs agreement</span></h3>
+            <p>
+              <b>Yes.</b> The chart is drawn from the table as soon as the CSV is read, before
+              <b>Save polar</b>. In this mock the preview table and the chart appear together when the
+              file is chosen. Try it: <b>Polars → Upload polar → Use sample file</b>, then change
+              <b>True wind speed row</b> or <b>True wind angle column</b> and the chart follows. If you
+              want the chart only after <b>Save polar</b>, say so and I will change it.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.6</span>
+          <div>
+            <h3>Upload polar behaviour <span class="pill ok">agreed</span></h3>
+            <p>
+              <b>Upload polar</b> opens the file picker. After a file is chosen, a line reads
+              <b>&lt;boat type&gt; receives polar &lt;filename&gt;</b> — for example
+              <b>J/120 receives polar j120-sample.csv</b>. The polar belongs to the boat type named,
+              which is the type of the chosen boat.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.7</span>
+          <div>
+            <h3>Deletes <span class="pill ok">agreed</span></h3>
+            <p>
+              <b>Boat types:</b> a type with boats refuses Delete and names them (J/120 names
+              J/120 - Generic and Bluebird); an unused shipped class type refuses Delete; an unused
+              type the crew added is removed. <b>Polars:</b> a polar that a boat type uses as its table
+              refuses and names the type; an unused, unpinned polar is removed, so the last unused
+              polar can go. Boat type delete ships with SCRUM-1358 and polar delete with SCRUM-1356.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.8</span>
+          <div>
+            <h3>Narrow 520 px <span class="pill na">needs agreement</span></h3>
+            <p>
+              Pick preset <b>E</b>, or tick <b>Narrow 520 px</b> in section 1. The fold strip wraps, the
+              boat field and Upload polar wrap, the upload form fields stack and the preview table
+              scrolls sideways. No horizontal overflow.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.9</span>
+          <div>
+            <h3>Section numbers <span class="pill ok">done</span></h3>
+            <p>
+              Every page section and review note is numbered from now on (1, 2, 3.1 …). The static
+              SVG stays at <code>docs/route-planner-mockup.svg</code> as the one-page picture; this
+              page is the working version for the flow.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      const MODEL_DEFAULT = "Automatic — HRRR, then GFS";
+      const SAMPLE_CSV = [
+        "J/120 sample polar",
+        "TWA,6,10,14,20",
+        "0,0,0,0,0",
+        "30,3.1,4.0,4.6,5.1",
+        "45,4.6,5.6,6.3,6.7",
+        "60,5.4,6.5,7.2,7.6",
+        "75,5.8,6.9,7.6,8.1",
+        "90,6.0,7.1,7.8,8.3",
+        "110,5.8,6.9,7.7,8.2",
+        "120,5.6,6.7,7.5,8.0",
+        "135,5.1,6.2,7.0,7.6",
+        "150,4.6,5.7,6.5,7.1",
+        "165,3.9,5.0,5.8,6.4",
+        "180,3.2,4.2,4.9,5.5",
+      ].join("\n");
+
+      const OK = '<span class="pill ok">agreed</span>';
+      const NA = '<span class="pill na">needs agreement</span>';
+
+      function esc(value) {
+        return String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      }
+
+      function fmtDate(value) {
+        if (!value) return "";
+        const parts = value.split("-");
+        return parts.length === 3 ? parts[1] + "/" + parts[2] + "/" + parts[0] : value;
+      }
+
+      function cellsOf(line) {
+        const delimiter = line.includes(";") ? ";" : line.includes("\t") ? "\t" : ",";
+        return line.split(delimiter).map((cell) => cell.trim().replace(/^["']+|["']+$/g, ""));
+      }
+
+      function parseRows(text) {
+        return text
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0 && !line.startsWith("#"))
+          .map(cellsOf);
+      }
+
+      /** Read the grid into points: one per true wind angle and true wind speed cell. */
+      function pointsOf(text, headerRow, twaColumn) {
+        const rows = parseRows(text);
+        const header = rows[headerRow] || [];
+        const twsList = header.slice(twaColumn + 1).map(Number);
+        const points = [];
+        for (let r = headerRow + 1; r < rows.length; r += 1) {
+          const row = rows[r];
+          if (row[twaColumn] === undefined || row[twaColumn] === "") continue;
+          const twa = Number(row[twaColumn]);
+          if (!Number.isFinite(twa)) continue;
+          for (let c = twaColumn + 1; c < row.length; c += 1) {
+            const tws = twsList[c - (twaColumn + 1)];
+            if (row[c] === undefined || row[c] === "") continue;
+            const speed = Number(row[c]);
+            if (Number.isFinite(tws) && Number.isFinite(speed)) points.push({ twa, tws, speed });
+          }
+        }
+        return points;
+      }
+
+      function chartSvg(points) {
+        if (!points.length) {
+          return '<p class="note">No speeds could be read with these row and column numbers.</p>';
+        }
+        const W = 640;
+        const H = 360;
+        const P = { t: 16, r: 56, b: 44, l: 52 };
+        const top = Math.max(2, Math.ceil(Math.max(...points.map((p) => p.speed)) / 2) * 2);
+        const x = (twa) => P.l + (Math.min(180, Math.max(0, twa)) / 180) * (W - P.l - P.r);
+        const y = (speed) => H - P.b - (Math.max(0, speed) / top) * (H - P.t - P.b);
+        const byTws = new Map();
+        for (const p of points) {
+          if (!byTws.has(p.tws)) byTws.set(p.tws, []);
+          byTws.get(p.tws).push(p);
+        }
+        let out = '<svg viewBox="0 0 ' + W + " " + H + '" class="chart" role="img" aria-label="Boat speed by true wind angle and true wind speed">';
+        for (let speed = 0; speed <= top; speed += 2) {
+          out += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y(speed) + '" y2="' + y(speed) + '" stroke="#1d3d55" stroke-width="1"/>';
+          out += '<text x="' + (P.l - 8) + '" y="' + (y(speed) + 4) + '" text-anchor="end" fill="#8fa6ba" font-size="11">' + speed + "</text>";
+        }
+        for (const angle of [0, 30, 60, 90, 120, 150, 180]) {
+          out += '<line x1="' + x(angle) + '" x2="' + x(angle) + '" y1="' + P.t + '" y2="' + (H - P.b) + '" stroke="#1d3d55" stroke-width="1"/>';
+          out += '<text x="' + x(angle) + '" y="' + (H - P.b + 16) + '" text-anchor="middle" fill="#8fa6ba" font-size="11">' + angle + "°</text>";
+        }
+        out += '<text x="' + ((W + P.l - P.r) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#8fa6ba" font-size="11">true wind angle</text>';
+        out += '<text x="12" y="' + (P.t + 4) + '" text-anchor="start" fill="#8fa6ba" font-size="11" transform="rotate(-90 12 ' + (P.t + 4) + ')">boatspeed, kn</text>';
+        for (const [tws, curve] of [...byTws.entries()].sort((a, b) => a[0] - b[0])) {
+          const pts = [...curve].sort((a, b) => a.twa - b.twa);
+          out += '<polyline fill="none" stroke="#f4a259" stroke-width="2" stroke-linejoin="round" points="' + pts.map((p) => x(p.twa) + "," + y(p.speed)).join(" ") + '"/>';
+          const last = pts[pts.length - 1];
+          out += '<text x="' + (x(last.twa) + 6) + '" y="' + (y(last.speed) + 4) + '" fill="#f4a259" font-size="10">' + tws + " kn</text>";
+        }
+        return out + "</svg>";
+      }
+
+      /* ---------- State ---------- */
+
+      let S = null;
+
+      function blankState() {
+        return {
+          preset: "",
+          narrow: false,
+          race: null,
+          courses: [],
+          chosenCourseId: null,
+          boats: [],
+          chosenBoatId: null,
+          types: [],
+          polars: [],
+          start: { date: "", time: "", model: MODEL_DEFAULT, route: false },
+          open: { race: false, courses: false, boat: false, start: false },
+          boatFold: "boats",
+          boatForm: null,
+          deleteBoat: false,
+          typeForm: false,
+          typeFile: "",
+          deleteTypeMsg: "",
+          deletePolarMsg: "",
+          deleteCourseMsg: "",
+          uploadOpen: false,
+          upload: null,
+          uploadStatus: "",
+          viewChartId: null,
+          barMsg: "",
+          footerMsg: "",
+        };
+      }
+
+      const RACE = { name: "Puget Sound race", date: "2026-12-19", leg: "Day one" };
+
+      function sampleCourses() {
+        return [
+          { id: 1, name: "Official course", marks: 20, nm: 24.6, version: 1, stored: "2026-12-18", inUse: true },
+          { id: 2, name: "Verified course", marks: 20, nm: 24.6, version: 2, stored: "2026-12-20", inUse: false },
+          { id: 3, name: "Verified course", marks: 12, nm: 18.2, version: 2, stored: "2026-12-20", inUse: false },
+          { id: 4, name: "Verified course", marks: 8, nm: 9.4, version: 1, stored: "2026-12-21", inUse: false },
+          { id: 5, name: "Verified course", marks: 6, nm: 7.1, version: 1, stored: "2026-12-22", inUse: false },
+        ];
+      }
+
+      function sampleTypes() {
+        return [
+          { name: "J/120", source: "generic seed — not verified", loa: 12.0, beam: 3.65, draft: 2.13, shipped: true },
+          { name: "Melges 24", source: "generic seed — not verified", loa: 7.32, beam: 2.13, draft: 1.22, shipped: true },
+          { name: "Express 37", source: "express37.csv", loa: 11.28, beam: 3.35, draft: 1.83, shipped: false },
+        ];
+      }
+
+      function samplePolars() {
+        return [
+          { id: 1, type: "J/120", name: "J/120 class table", source: "WindRegatta", confidence: "measured", usedByType: true, pinnedBy: "Day one plan", points: pointsOf(SAMPLE_CSV, 1, 0) },
+          { id: 2, type: "J/120", name: "J/120 old estimate", source: "", confidence: "generic", usedByType: false, pinnedBy: null, points: pointsOf(SAMPLE_CSV, 1, 0) },
+        ];
+      }
+
+      function sampleBoats() {
+        const crew = { count: 6, weight: 520, change: 45, factor: 100 };
+        const sails = "Mainsail, Genoa 1, Genoa 3, Spinnaker medium";
+        return [
+          { id: 1, type: "J/120", name: "Generic", loa: 39.7, beam: 11.98, draft: 6.99, crew: { ...crew }, sails },
+          { id: 2, type: "J/120", name: "Bluebird", loa: 39.7, beam: 11.98, draft: 6.99, crew: { ...crew }, sails },
+        ];
+      }
+
+      function preset(name) {
+        S = blankState();
+        S.preset = name;
+        if (name === "a") {
+          S.open.race = true;
+          S.types = sampleTypes();
+        }
+        if (name === "b") {
+          S.race = { ...RACE };
+          S.types = sampleTypes();
+          S.open.courses = true;
+        }
+        if (name === "c" || name === "e") {
+          S.race = { ...RACE };
+          S.courses = sampleCourses();
+          S.chosenCourseId = 2;
+          S.types = sampleTypes();
+          S.boats = sampleBoats();
+          S.chosenBoatId = 1;
+          S.polars = samplePolars();
+          S.start = { date: "2026-12-08", time: "10:00", model: MODEL_DEFAULT, route: false };
+          S.open.boat = true;
+          S.boatFold = "boats";
+          if (name === "e") S.narrow = true;
+        }
+        if (name === "d") {
+          S.race = { ...RACE };
+          S.courses = sampleCourses();
+          S.chosenCourseId = 2;
+          S.types = sampleTypes();
+          S.boats = [
+            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, crew: { count: 7, weight: 600, change: 45, factor: 100 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
+          ];
+          S.chosenBoatId = 3;
+          S.polars = samplePolars();
+          S.start = { date: "2026-12-08", time: "10:00", model: MODEL_DEFAULT, route: false };
+          S.open.boat = true;
+          S.boatFold = "boats";
+        }
+        render();
+      }
+
+      /* ---------- Derived values ---------- */
+
+      const chosenBoat = () => S.boats.find((b) => b.id === S.chosenBoatId) || null;
+      const chosenCourse = () => S.courses.find((c) => c.id === S.chosenCourseId) || null;
+      const disp = (b) => b.type + " - " + b.name;
+      const typePolar = (type) => S.polars.find((p) => p.type === type && p.usedByType) || null;
+      const polarFor = (boat) => (boat ? typePolar(boat.type) : null);
+      const boatsOfType = (type) => S.boats.filter((b) => b.type === type);
+      const typeForPolar = () => {
+        const boat = chosenBoat();
+        return boat ? boat.type : (S.types[0] ? S.types[0].name : "J/120");
+      };
+      function nextId() {
+        const ids = [...S.boats, ...S.courses, ...S.polars].map((x) => x.id);
+        return ids.length ? Math.max(...ids) + 1 : 1;
+      }
+
+      /* ---------- Rendering: modal ---------- */
+
+      function modalHtml() {
+        const parts = [];
+        parts.push(
+          '<div class="modal-head">' +
+            '<h2 id="modal-title">Plan Setup</h2>' +
+            '<a class="api" href="#" onclick="return false">API health</a>' +
+            '<button type="button" class="btn" aria-label="Close Plan Setup" onclick="A.closeModal()">×</button>' +
+          "</div>"
+        );
+        parts.push('<div class="modal-body">');
+        parts.push(raceSection());
+        if (S.race !== null) {
+          parts.push(coursesSection());
+          parts.push(boatSection());
+          parts.push(startSection());
+          parts.push(depthNotice());
+        }
+        parts.push("</div>");
+        parts.push(barHtml());
+        parts.push(footerHtml());
+        return parts.join("");
+      }
+
+      function pillFor(kind) {
+        return kind === "na" ? NA : OK;
+      }
+
+      function raceSection() {
+        if (S.race === null) {
+          return (
+            '<section class="sec">' +
+            '<div class="sec-head"><h3>Race</h3>' + OK + "</div>" +
+            '<p class="note">One leg to plan. The course is drawn below. No race yet: only this section shows.</p>' +
+            '<form class="form" onsubmit="event.preventDefault();A.saveRace()">' +
+            '<div class="grid">' +
+            '<label class="fld">Race <input id="race-name" value="' + esc(RACE.name) + '"></label>' +
+            '<label class="fld">Date <input id="race-date" type="date" value="' + esc(RACE.date) + '"></label>' +
+            '<label class="fld">Leg <input id="race-leg" value="' + esc(RACE.leg) + '"></label>' +
+            "</div>" +
+            '<div class="actions"><button type="submit" class="btn accent">Save the race</button></div>' +
+            "</form>" +
+            "</section>"
+          );
+        }
+        const r = S.race;
+        const summary = esc(r.name + " · " + fmtDate(r.date) + " · " + r.leg);
+        if (!S.open.race) {
+          return (
+            '<section class="sec folded" onclick="A.openSection(\'race\')">' +
+            '<div class="sec-head"><h3>Race</h3>' + OK + '<span class="grow"></span>' +
+            '<button type="button" class="btn" onclick="event.stopPropagation();A.openSection(\'race\')">Change</button></div>' +
+            '<p class="summary">' + summary + "</p>" +
+            "</section>"
+          );
+        }
+        return (
+          '<section class="sec">' +
+          '<div class="sec-head"><h3>Race</h3>' + OK + '<span class="grow"></span>' +
+          '<button type="button" class="btn" onclick="A.foldSection(\'race\')">Close</button></div>' +
+          '<form class="form" onsubmit="event.preventDefault();A.saveRace()">' +
+          '<div class="grid">' +
+          '<label class="fld">Race <input id="race-name" value="' + esc(r.name) + '"></label>' +
+          '<label class="fld">Date <input id="race-date" type="date" value="' + esc(r.date) + '"></label>' +
+          '<label class="fld">Leg <input id="race-leg" value="' + esc(r.leg) + '"></label>' +
+          "</div>" +
+          '<div class="actions"><button type="submit" class="btn accent">Save the race</button></div>' +
+          "</form>" +
+          "</section>"
+        );
+      }
+
+      function coursesSection() {
+        const course = chosenCourse();
+        const empty = S.courses.length === 0;
+        if (!S.open.courses) {
+          const summary = course
+            ? esc(course.name + " · " + course.marks + " marks · " + course.nm + " nm")
+            : S.courses.length + " available courses";
+          return (
+            '<section class="sec folded" onclick="A.openSection(\'courses\')">' +
+            '<div class="sec-head"><h3>Available courses</h3>' + OK + '<span class="grow"></span>' +
+            '<button type="button" class="btn" onclick="event.stopPropagation();A.openSection(\'courses\')">Change</button></div>' +
+            '<p class="summary">' + summary + "</p>" +
+            "</section>"
+          );
+        }
+        let out =
+          '<section class="sec">' +
+          '<div class="sec-head"><h3>Available courses</h3>' + OK + '<span class="grow"></span>' +
+          '<button type="button" class="btn accent" onclick="A.uploadGpx()">Upload GPX</button>' +
+          '<button type="button" class="btn" onclick="A.foldSection(\'courses\')">Close</button></div>';
+        if (empty) {
+          out +=
+            '<p class="note">No courses stored for this leg yet. An upload or a planned course on screen is kept here.</p>' +
+            "</section>";
+          return out;
+        }
+        out += '<div class="rows scroll">';
+        for (const c of S.courses) {
+          const chosen = c.id === S.chosenCourseId;
+          out +=
+            '<div class="row pick' + (chosen ? " chosen" : "") + '" onclick="A.pickCourse(' + c.id + ')">' +
+            "<span>" + esc(c.name + " · " + c.marks + " marks · " + c.nm + " nm · v" + c.version + " · stored " + c.stored) +
+            (c.inUse ? '<span class="tag">in use</span>' : "") +
+            (chosen ? '<span class="tag">chosen</span>' : "") +
+            "</span>" +
+            '<button type="button" class="btn" onclick="event.stopPropagation();A.delCourse(' + c.id + ')">Delete</button>' +
+            "</div>";
+        }
+        out += "</div>";
+        out += '<p class="note">Click a row to plan it, press it again to clear the choice, or delete the ones you no longer need.</p>';
+        out += '<p class="note">Click the water to add a mark.</p>';
+        if (S.deleteCourseMsg) out += '<p class="msg">' + esc(S.deleteCourseMsg) + "</p>";
+        out += "</section>";
+        return out;
+      }
+
+      function boatSection() {
+        const boat = chosenBoat();
+        const polar = polarFor(boat);
+        const summary = boat
+          ? esc(disp(boat) + " · " + boat.type + " · " + (polar ? polar.name : "no polar"))
+          : "No boat chosen";
+        if (!S.open.boat) {
+          return (
+            '<section class="sec folded" onclick="A.openSection(\'boat\')">' +
+            '<div class="sec-head"><h3>Boat and polar</h3>' + OK + '<span class="grow"></span>' +
+            '<button type="button" class="btn" onclick="event.stopPropagation();A.openSection(\'boat\')">Change</button></div>' +
+            '<p class="summary">' + summary + "</p>" +
+            "</section>"
+          );
+        }
+        let out =
+          '<section class="sec">' +
+          '<div class="sec-head"><h3>Boat and polar</h3>' + OK + '<span class="grow"></span>' +
+          '<button type="button" class="btn" onclick="A.foldSection(\'boat\')">Close</button></div>' +
+          '<p class="summary">' + summary + "</p>";
+        out += '<div class="fold-strip">';
+        for (const [key, label] of [["boats", "Boats"], ["types", "Boat types"], ["polars", "Polars"], ["links", "Boat links"]]) {
+          out +=
+            '<button type="button" class="fold' + (S.boatFold === key ? " active" : "") + '" onclick="A.setBoatFold(\'' + key + '\')">' + label + "</button>";
+        }
+        out += "</div>";
+        out += '<p class="note">Boats opens on arrival. ' + OK + " One fold opens at a time. " + NA + "</p>";
+        if (S.boatFold === "boats") out += boatsFold();
+        if (S.boatFold === "types") out += typesFold();
+        if (S.boatFold === "polars") out += polarsFold();
+        if (S.boatFold === "links") out += linksFold();
+        out += "</section>";
+        return out;
+      }
+
+      function numVal(v) {
+        return v === null || v === undefined || v === "" ? "" : String(v);
+      }
+
+      function boatsFold() {
+        const boat = chosenBoat();
+        const editing = S.boatForm && S.boatForm.mode === "edit";
+        let out = "";
+        out +=
+          '<div class="actions">' +
+          '<button type="button" class="link" onclick="A.openBoatForm(\'add\')">Add boat</button>' +
+          '<button type="button" class="link" onclick="A.openBoatForm(\'edit\')"' + (boat ? "" : " disabled") + ">Edit boat</button>" +
+          '<button type="button" class="link" onclick="A.askDeleteBoat()"' + (boat ? "" : " disabled") + ">Delete boat</button>" +
+          " " + OK +
+          "</div>";
+        if (S.boats.length > 0) {
+          out +=
+            '<div class="grid" style="grid-template-columns: minmax(12rem, 1fr)">' +
+            '<label class="fld">Boat' +
+            '<input list="boat-list" placeholder="Type part of a name, then Enter" value="' + esc(boat ? disp(boat) : "") + '" onchange="A.pickBoatChange(this.value)" onkeydown="A.pickBoatKey(event)">' +
+            '<datalist id="boat-list">' + S.boats.map((b) => '<option value="' + esc(disp(b)) + '"></option>').join("") + "</datalist>" +
+            "</label>" +
+            "</div>" +
+            '<p class="note">One type-ahead field: type to narrow the list, arrows move, Enter picks (SCRUM-1311).</p>';
+        } else {
+          out += '<p class="note">No boats stored yet. Press <b>Add boat</b> to add one.</p>';
+        }
+        if (S.deleteBoat && boat) {
+          out +=
+            '<p class="msg">Delete ' + esc(disp(boat)) + "? A saved plan keeps its own numbers. " +
+            '<button type="button" class="btn" onclick="A.confirmDeleteBoat()">Delete it</button> ' +
+            '<button type="button" class="btn" onclick="A.cancelDeleteBoat()">Keep it</button></p>';
+        }
+        if (S.boatForm) {
+          const src = editing && boat ? boat : null;
+          const crew = src && src.crew ? src.crew : { count: null, weight: null, change: null, factor: null };
+          const typeOptions = S.types.map((t) => t.name);
+          const currentType = src ? src.type : (boat ? boat.type : (typeOptions[0] || ""));
+          out +=
+            '<form class="form" onsubmit="event.preventDefault();A.saveBoat()">' +
+            '<h4>' + (editing ? "Edit boat" : "Add boat") + " " + OK + "</h4>" +
+            '<p class="note">The hull the polar is estimated from. Dimensions and crew performance are stored with the boat.</p>' +
+            '<div class="grid">' +
+            '<label class="fld">Class <select id="bf-class">' +
+            typeOptions.map((t) => '<option' + (t === currentType ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
+            "</select></label>" +
+            '<label class="fld">Name <input id="bf-name" value="' + esc(src ? src.name : "") + '" placeholder="Sailboat"></label>' +
+            "</div>" +
+            '<fieldset class="fs"><legend>Dimensions ' + OK + "</legend>" +
+            '<div class="grid">' +
+            '<label class="fld">LOA, ft <input id="bf-loa" type="number" step="0.01" value="' + esc(numVal(src ? src.loa : null)) + '"></label>' +
+            '<label class="fld">Beam, ft <input id="bf-beam" type="number" step="0.01" value="' + esc(numVal(src ? src.beam : null)) + '"></label>' +
+            '<label class="fld">Draft, ft <input id="bf-draft" type="number" step="0.01" value="' + esc(numVal(src ? src.draft : null)) + '"></label>' +
+            "</div></fieldset>" +
+            '<fieldset class="fs na"><legend>Crew performance ' + NA + "</legend>" +
+            '<p class="note">Proposed fields — tell me which crew performance values you want stored with the boat.</p>' +
+            '<div class="grid">' +
+            '<label class="fld">Crew count <input id="bf-crew-count" type="number" min="0" step="1" value="' + esc(numVal(crew.count)) + '"></label>' +
+            '<label class="fld">Crew weight, kg <input id="bf-crew-weight" type="number" min="0" step="1" value="' + esc(numVal(crew.weight)) + '"></label>' +
+            '<label class="fld">Sail-change time, s <input id="bf-crew-change" type="number" min="0" step="1" value="' + esc(numVal(crew.change)) + '"></label>' +
+            '<label class="fld">Speed factor, % <input id="bf-crew-factor" type="number" min="1" step="0.5" value="' + esc(numVal(crew.factor)) + '"></label>' +
+            "</div></fieldset>" +
+            '<label class="fld">Sail inventory <textarea id="bf-sails" rows="2" placeholder="Mainsail, Genoa 1, Genoa 3, Spinnaker medium">' + esc(src ? src.sails : "") + "</textarea>" +
+            '<span class="small">Comma separated list</span></label>' +
+            '<div class="actions">' +
+            '<button type="submit" class="btn accent">' + (editing ? "Save the changes" : "Save the boat") + "</button>" +
+            '<button type="button" class="btn" onclick="A.cancelBoatForm()">Cancel</button>' +
+            "</div>" +
+            "</form>";
+        }
+        return out;
+      }
+
+      function typesFold() {
+        let out = "";
+        out +=
+          '<div class="actions">' +
+          '<button type="button" class="btn accent" onclick="A.openTypeForm()">Add type</button>' +
+          '<span class="small">A hull that is not in the Class list, with the table its boats start from.</span> ' + OK +
+          "</div>";
+        if (S.typeForm) {
+          out +=
+            '<form class="form" onsubmit="event.preventDefault();A.saveType()">' +
+            '<h4>Add a type ' + OK + "</h4>" +
+            '<p class="note">A hull that is not in the Class list. Its table is read exactly as <b>Import a table</b> reads one, and every boat of the type starts with a copy of it when the boat is saved.</p>' +
+            '<div class="grid">' +
+            '<label class="fld">Type name <input id="type-name" placeholder="Express 37"></label>' +
+            '<label class="fld">LOA, m <input id="type-loa" type="number" min="0" step="0.01"></label>' +
+            '<label class="fld">Beam, m <input id="type-beam" type="number" min="0" step="0.01"></label>' +
+            '<label class="fld">Draft, m <input id="type-draft" type="number" min="0" step="0.01"></label>' +
+            "</div>" +
+            '<div class="grid">' +
+            '<label class="fld">Table <input id="type-file" type="file" accept=".csv,.xlsx" onchange="A.typeFileChosen(this)"></label>' +
+            '<div class="fld" style="justify-content: flex-end">' +
+            '<button type="button" class="btn" onclick="A.useSampleTypeFile()">Use sample table</button>' +
+            '<span class="small" id="type-file-note">' + (S.typeFile ? "Table chosen: " + esc(S.typeFile) : "No table chosen yet") + "</span>" +
+            "</div>" +
+            "</div>" +
+            '<div class="grid">' +
+            '<label class="fld">Source <input id="type-source" placeholder="express37.csv"></label>' +
+            '<label class="fld">Header row <input id="type-header" type="number" min="0" value="0"></label>' +
+            '<label class="fld">TWA column <input id="type-twa" type="number" min="0" value="0"></label>' +
+            "</div>" +
+            '<p class="note">Row and column are counted from zero. The measurements are optional: leave one blank and the boat form keeps the value it shows. In the app the table file is required; this mock accepts a sample table.</p>' +
+            '<p class="msg" id="type-error" style="display: none"></p>' +
+            '<div class="actions"><button type="submit" class="btn accent">Add the type</button>' +
+            '<button type="button" class="btn" onclick="A.cancelTypeForm()">Cancel</button></div>' +
+            "</form>";
+        }
+        for (const t of S.types) {
+          const n = boatsOfType(t.name).length;
+          out +=
+            '<div class="row">' +
+            "<span><b>" + esc(t.name) + "</b> — " + esc(t.source) + ' <span class="tag">' + n + (n === 1 ? " boat" : " boats") + "</span></span>" +
+            '<span style="white-space: nowrap">' +
+            '<button type="button" class="link" onclick="A.editType(\'' + esc(t.name).replace(/'/g, "") + '\')">Edit</button> ' +
+            '<button type="button" class="link" onclick="A.delType(\'' + esc(t.name).replace(/'/g, "") + '\')">Delete</button>' +
+            "</span>" +
+            "</div>";
+        }
+        if (S.deleteTypeMsg) {
+          out += '<p class="msg">' + esc(S.deleteTypeMsg) + "</p>";
+        }
+        out += '<p class="note">' + OK + " A boat type can be deleted only when no boat uses it. Delete for a boat type ships with SCRUM-1358 and its UX ticket, in a later iteration.</p>";
+        return out;
+      }
+
+      function polarsFold() {
+        let out = "";
+        out +=
+          '<div class="actions">' +
+          '<button type="button" class="btn accent" onclick="A.openUpload()">Upload polar</button>' +
+          '<span class="small">A polar belongs to the boat type, and a boat reads the polar of its type.</span> ' + OK +
+          "</div>";
+        if (S.uploadStatus) {
+          out += '<p class="msg good" role="status">' + esc(S.uploadStatus) + "</p>";
+        }
+        if (S.uploadOpen) out += uploadForm();
+        if (S.deletePolarMsg) out += '<p class="msg">' + esc(S.deletePolarMsg) + "</p>";
+        out += '<div class="rows">';
+        for (const p of S.polars) {
+          const conf = p.confidence === "measured" ? "measured polar" : p.confidence + " polar";
+          out +=
+            '<div class="row">' +
+            "<span>" +
+            '<span class="pill conf">' + esc(conf) + "</span> " +
+            esc(p.name) + " · source: " + esc(p.source || "source not given") +
+            ' <span class="tag">type ' + esc(p.type) + "</span>" +
+            (p.usedByType ? '<span class="tag">used by type</span>' : "") +
+            (p.pinnedBy ? '<span class="tag">pinned by ' + esc(p.pinnedBy) + "</span>" : "") +
+            "</span>" +
+            '<span style="white-space: nowrap">' +
+            '<button type="button" class="link" onclick="A.viewChart(' + p.id + ')">' + (S.viewChartId === p.id ? "Hide chart" : "View chart") + "</button> " +
+            '<button type="button" class="link" onclick="A.delPolar(' + p.id + ')">Delete</button>' +
+            "</span>" +
+            "</div>";
+        }
+        out += "</div>";
+        if (S.viewChartId !== null) {
+          const p = S.polars.find((x) => x.id === S.viewChartId);
+          if (p) {
+            out += '<div class="chart-wrap"><p class="small">' + esc(p.name) + " — boatspeed by true wind angle and true wind speed.</p>" + chartSvg(p.points || []) + "</div>";
+          }
+        }
+        return out;
+      }
+
+      function previewHtml() {
+        if (!S.upload) return "";
+        if (S.upload.fileName.toLowerCase().endsWith(".xlsx")) {
+          return '<p class="note">Preview is not shown for Excel files. The import reads the first sheet.</p>';
+        }
+        const rows = parseRows(S.upload.text).slice(0, 15);
+        if (!rows.length) return "";
+        const header = Number(S.upload.headerRow);
+        const angle = Number(S.upload.twaColumn);
+        let out =
+          '<div class="prev-head"><span class="small">Preview</span>' +
+          '<span class="legend"><i class="sw acc"></i>True wind speed row</span>' +
+          '<span class="legend"><i class="sw good"></i>True wind angle column</span> ' + OK + "</div>" +
+          '<div class="prev-scroll"><table class="prev"><tbody>';
+        rows.forEach((row, r) => {
+          out += "<tr>";
+          row.forEach((cell, c) => {
+            const isHead = r === header;
+            const isAngle = c === angle;
+            const cls = isHead && isAngle ? "ha" : isHead ? "h" : isAngle ? "a" : "";
+            out += '<td class="' + cls + '">' + esc(cell || "—") + "</td>";
+          });
+          out += "</tr>";
+        });
+        out += "</tbody></table></div>";
+        return out;
+      }
+
+      function uploadChartHtml() {
+        if (!S.upload) return "";
+        if (S.upload.fileName.toLowerCase().endsWith(".xlsx")) return "";
+        const pts = pointsOf(S.upload.text, Number(S.upload.headerRow), Number(S.upload.twaColumn));
+        return (
+          '<div class="chart-wrap">' +
+          '<p class="small">Chart ' + NA + " — drawn as soon as the CSV is read, from the same table. Change the row or column and the chart follows.</p>" +
+          chartSvg(pts) +
+          "</div>"
+        );
+      }
+
+      function uploadForm() {
+        const type = typeForPolar();
+        const base = S.upload ? S.upload.fileName.replace(/\.(csv|xlsx)$/i, "") : "";
+        const headerRow = S.upload ? Number(S.upload.headerRow) : 1;
+        const twaCol = S.upload ? Number(S.upload.twaColumn) : 0;
+        let out =
+          '<form class="form" onsubmit="event.preventDefault();A.savePolar()">' +
+          '<h4>Upload polar ' + NA + "</h4>" +
+          '<p class="note">Receiving boat type: <b>' + esc(type) + "</b>. A polar belongs to the boat type, and a boat reads the polar of its type.</p>" +
+          '<label class="fld">File <input id="polar-file" type="file" accept=".csv,.xlsx" onchange="A.uploadFile(this)"></label>' +
+          '<div class="actions">' +
+          '<button type="button" class="btn" onclick="A.useSampleUpload()">Use sample file (j120-sample.csv)</button>' +
+          '<span class="small">Or press Upload polar and pick a real CSV or XLSX file.</span>' +
+          "</div>" +
+          '<div id="upload-preview">' + previewHtml() + "</div>" +
+          '<div id="upload-chart">' + uploadChartHtml() + "</div>" +
+          '<div class="grid">' +
+          '<label class="fld">Name <input id="polar-name" value="' + esc(base) + '" placeholder="ORC certificate 2025"></label>' +
+          '<label class="fld">Source <input id="polar-source" placeholder="Where does it come from?"><span class="small">Blank shows “source not given”</span></label>' +
+          "</div>" +
+          '<div class="grid">' +
+          '<label class="fld">Confidence <select id="polar-conf">' +
+          '<option value="measured">measured</option><option value="generic" selected>generic</option><option value="estimated">estimated</option>' +
+          "</select><span class=\"small\">Applies to this whole table</span></label>" +
+          '<label class="fld">True wind speed row <input id="polar-header" type="number" min="0" value="' + headerRow + '" onchange="A.uploadParam(\'headerRow\', this.value)"><span class="small">Starts at 0</span></label>' +
+          '<label class="fld">True wind angle column <input id="polar-twa" type="number" min="0" value="' + twaCol + '" onchange="A.uploadParam(\'twaColumn\', this.value)"><span class="small">Starts at 0</span></label>' +
+          "</div>" +
+          '<div class="actions">' +
+          '<button type="submit" class="btn accent"' + (S.upload ? "" : " disabled") + ">Save polar</button>" +
+          '<button type="button" class="btn" onclick="A.closeUpload()">Cancel</button>' +
+          "</div>" +
+          "</form>";
+        return out;
+      }
+
+      function linksFold() {
+        let out =
+          '<p class="note">Read-only view of the chain. A boat belongs to a boat type, and a boat type owns one polar table.</p>' +
+          '<table class="tbl"><thead><tr><th>Boat</th><th>Boat type</th><th>Polar</th></tr></thead><tbody>';
+        if (!S.boats.length) {
+          out += '<tr><td colspan="3" class="small">No boat chosen.</td></tr>';
+        }
+        for (const b of S.boats) {
+          const p = polarFor(b);
+          out +=
+            '<tr' + (b.id === S.chosenBoatId ? ' class="chosen"' : "") + ">" +
+            "<td>" + esc(disp(b)) + "</td><td>" + esc(b.type) + "</td><td>" + esc(p ? p.name : "no polar") + "</td></tr>";
+        }
+        out += "</tbody></table>";
+        return out;
+      }
+
+      function startSection() {
+        const st = S.start;
+        const set = Boolean(st.date && st.time);
+        const summary = set ? esc(fmtDate(st.date) + " " + st.time + " · " + st.model) : "No start time set";
+        if (!S.open.start) {
+          return (
+            '<section class="sec folded" onclick="A.openSection(\'start\')">' +
+            '<div class="sec-head"><h3>Start</h3>' + OK + '<span class="grow"></span>' +
+            '<button type="button" class="btn" onclick="event.stopPropagation();A.openSection(\'start\')">Change</button></div>' +
+            '<p class="summary">' + summary + "</p>" +
+            "</section>"
+          );
+        }
+        const models = [MODEL_DEFAULT, "HRRR", "RRFS", "GFS"];
+        return (
+          '<section class="sec">' +
+          '<div class="sec-head"><h3>Start</h3>' + OK + '<span class="grow"></span>' +
+          '<button type="button" class="btn" onclick="A.foldSection(\'start\')">Close</button></div>' +
+          '<form class="form" onsubmit="event.preventDefault();A.saveStart()">' +
+          '<div class="grid">' +
+          '<label class="fld">Forecast model <select id="st-model">' +
+          models.map((m) => '<option' + (m === st.model ? " selected" : "") + ">" + esc(m) + "</option>").join("") +
+          "</select></label>" +
+          '<label class="fld">Start date <input id="st-date" type="date" value="' + esc(st.date) + '"></label>' +
+          '<label class="fld">Start time <input id="st-time" type="time" value="' + esc(st.time) + '"></label>' +
+          "</div>" +
+          '<p class="note">Wind, current and waves are read at the start and at each point along the route.</p>' +
+          '<p class="note">Tide and waves preview: 0.6 ft tide at 10:00, waves 0.4 ft — a reading, not an input.</p>' +
+          '<label class="fld" style="flex-direction: row; gap: 0.4rem; align-items: center">' +
+          '<input id="st-route" type="checkbox"' + (st.route ? " checked" : "") + "> Route along the water</label>" +
+          '<p class="small">Off — the plan follows straight lines between the marks. On — the plan follows the water, so the GPX and the CSV show the line found.</p>' +
+          '<div class="actions"><button type="submit" class="btn accent">Save the start</button></div>' +
+          "</form>" +
+          "</section>"
+        );
+      }
+
+      function depthNotice() {
+        return (
+          '<div class="depth">' +
+          '<b>Water depth is not checked for this course</b> ' + OK +
+          '<p class="note">The recorded depth covers San Francisco Bay and San Juan Islands only.</p>' +
+          '<button type="button" class="btn" onclick="A.depthPress()">Record water depth for this course</button>' +
+          (S.depthMsg ? '<p class="msg good">' + esc(S.depthMsg) + "</p>" : "") +
+          "</div>"
+        );
+      }
+
+      function barHtml() {
+        if (S.race === null) {
+          return (
+            '<div class="bar">' +
+            '<div class="ticks"><button type="button" class="tick miss" onclick="A.openSection(\'race\')">Race needed — save the race first</button></div>' +
+            "</div>"
+          );
+        }
+        const course = chosenCourse();
+        const boat = chosenBoat();
+        const polar = polarFor(boat);
+        let out = '<div class="bar"><div class="ticks">';
+        out += course
+          ? '<button type="button" class="tick done" onclick="A.openSection(\'courses\')">Course chosen · ' + course.marks + " marks</button>"
+          : '<button type="button" class="tick miss" onclick="A.openSection(\'courses\')">Course chosen</button>';
+        if (!boat) {
+          out += '<button type="button" class="tick miss" onclick="A.openSection(\'boat\')">Boat and polar: No boat chosen</button>';
+        } else if (!polar) {
+          out += '<button type="button" class="tick miss" onclick="A.openSection(\'boat\')">The type ' + esc(boat.type) + " has no polar: load a table in Polars, or choose a boat of a type that has one. No plan can be made without it.</button>";
+        } else {
+          out += '<button type="button" class="tick done" onclick="A.openSection(\'boat\')">Boat and polar chosen</button>';
+        }
+        out += S.start.date && S.start.time
+          ? '<button type="button" class="tick done" onclick="A.openSection(\'start\')">Start time set</button>'
+          : '<button type="button" class="tick miss" onclick="A.openSection(\'start\')">Start time: set the start date and time in Start</button>';
+        out += "</div>";
+        const ready = Boolean(course && boat && polar && S.start.date && S.start.time);
+        if (ready) out += '<button type="button" class="btn accent" onclick="A.plan()">Plan the route</button>';
+        out += "</div>";
+        if (S.barMsg) out += '<p class="msg good">' + esc(S.barMsg) + "</p>";
+        return out;
+      }
+
+      function footerHtml() {
+        return (
+          '<div class="footer">' +
+          (S.footerMsg ? '<span class="small">' + esc(S.footerMsg) + "</span>" : "") +
+          '<button type="button" class="btn" onclick="A.cancel()">Cancel</button>' +
+          '<button type="button" class="btn accent" onclick="A.done()">Done</button>' +
+          "</div>"
+        );
+      }
+
+      function render() {
+        const modal = document.getElementById("modal");
+        modal.innerHTML = modalHtml();
+        modal.className = "modal" + (S.narrow ? " narrow" : "");
+        const box = document.getElementById("narrow-box");
+        if (box) box.checked = S.narrow;
+        document.querySelectorAll("[data-preset]").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-preset") === S.preset);
+        });
+      }
+
+      function val(id) {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : "";
+      }
+
+      function numOf(id) {
+        const text = val(id);
+        if (text === "") return null;
+        const n = Number(text);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function paintUpload() {
+        const preview = document.getElementById("upload-preview");
+        if (preview) preview.innerHTML = previewHtml();
+        const chart = document.getElementById("upload-chart");
+        if (chart) chart.innerHTML = uploadChartHtml();
+      }
+
+      /* ---------- Actions (called by the inline handlers) ---------- */
+
+      const A = {
+        preset(name) {
+          preset(name);
+        },
+        setNarrow(value) {
+          S.narrow = value;
+          render();
+        },
+        openSection(key) {
+          if (key !== "race" && S.race === null) return;
+          S.open[key] = true;
+          render();
+        },
+        foldSection(key) {
+          if (key === "courses" && S.courses.length === 0) return;
+          S.open[key] = false;
+          render();
+        },
+        saveRace() {
+          S.race = { name: val("race-name") || RACE.name, date: val("race-date"), leg: val("race-leg") || RACE.leg };
+          S.open.race = false;
+          if (S.courses.length === 0) S.open.courses = true;
+          render();
+        },
+        uploadGpx() {
+          const id = nextId();
+          S.courses.unshift({ id, name: "Uploaded course", marks: 20, nm: 24.6, version: 1, stored: "2026-12-24", inUse: false });
+          S.chosenCourseId = id;
+          S.deleteCourseMsg = "";
+          render();
+        },
+        pickCourse(id) {
+          S.chosenCourseId = S.chosenCourseId === id ? null : id;
+          render();
+        },
+        delCourse(id) {
+          const c = S.courses.find((x) => x.id === id);
+          if (!c) return;
+          if (c.inUse) {
+            S.deleteCourseMsg = "Cannot delete " + c.name + ": a saved plan uses this course.";
+          } else {
+            S.courses = S.courses.filter((x) => x.id !== id);
+            if (S.chosenCourseId === id) S.chosenCourseId = null;
+            S.deleteCourseMsg = "";
+          }
+          render();
+        },
+        setBoatFold(fold) {
+          S.boatFold = fold;
+          S.deleteTypeMsg = "";
+          S.deletePolarMsg = "";
+          render();
+        },
+        pickBoatChange(value) {
+          const b = S.boats.find((x) => disp(x) === value.trim());
+          if (b) {
+            S.chosenBoatId = b.id;
+            S.deleteBoat = false;
+            S.boatForm = null;
+            render();
+          }
+        },
+        pickBoatKey(event) {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          const q = event.target.value.trim().toLowerCase();
+          const b = S.boats.find((x) => disp(x).toLowerCase().includes(q));
+          if (b) {
+            S.chosenBoatId = b.id;
+            S.deleteBoat = false;
+            render();
+          }
+        },
+        openBoatForm(mode) {
+          if (mode === "edit" && !chosenBoat()) return;
+          S.boatForm = { mode };
+          S.deleteBoat = false;
+          S.boatFold = "boats";
+          render();
+        },
+        cancelBoatForm() {
+          S.boatForm = null;
+          render();
+        },
+        saveBoat() {
+          const rec = {
+            type: val("bf-class") || (S.types[0] ? S.types[0].name : ""),
+            name: val("bf-name") || "Sailboat",
+            loa: numOf("bf-loa"),
+            beam: numOf("bf-beam"),
+            draft: numOf("bf-draft"),
+            crew: {
+              count: numOf("bf-crew-count"),
+              weight: numOf("bf-crew-weight"),
+              change: numOf("bf-crew-change"),
+              factor: numOf("bf-crew-factor"),
+            },
+            sails: val("bf-sails"),
+          };
+          if (S.boatForm && S.boatForm.mode === "edit" && chosenBoat()) {
+            Object.assign(chosenBoat(), rec);
+          } else {
+            const id = nextId();
+            S.boats.push({ id, ...rec });
+            S.chosenBoatId = id;
+          }
+          S.boatForm = null;
+          S.deleteBoat = false;
+          render();
+        },
+        askDeleteBoat() {
+          if (!chosenBoat()) return;
+          S.deleteBoat = true;
+          S.boatForm = null;
+          render();
+        },
+        cancelDeleteBoat() {
+          S.deleteBoat = false;
+          render();
+        },
+        confirmDeleteBoat() {
+          const boat = chosenBoat();
+          if (!boat) return;
+          S.boats = S.boats.filter((b) => b.id !== boat.id);
+          S.chosenBoatId = S.boats.length ? S.boats[0].id : null;
+          S.deleteBoat = false;
+          S.boatForm = null;
+          render();
+        },
+        openTypeForm() {
+          S.typeForm = true;
+          S.typeFile = "";
+          S.deleteTypeMsg = "";
+          render();
+        },
+        cancelTypeForm() {
+          S.typeForm = false;
+          S.typeFile = "";
+          render();
+        },
+        typeFileChosen(input) {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          S.typeFile = file.name;
+          const note = document.getElementById("type-file-note");
+          if (note) note.textContent = "Table chosen: " + file.name;
+        },
+        useSampleTypeFile() {
+          S.typeFile = "express37.csv";
+          const note = document.getElementById("type-file-note");
+          if (note) note.textContent = "Table chosen: express37.csv";
+        },
+        saveType() {
+          const name = val("type-name");
+          const error = document.getElementById("type-error");
+          const showError = (text) => {
+            if (error) {
+              error.style.display = "";
+              error.textContent = text;
+            }
+          };
+          if (!name) {
+            showError("Type name is required.");
+            return;
+          }
+          if (S.types.some((t) => t.name.toLowerCase() === name.toLowerCase())) {
+            showError("A type with that name already exists.");
+            return;
+          }
+          if (!S.typeFile) {
+            showError("Choose a table file, or use the sample table, first.");
+            return;
+          }
+          S.types.push({
+            name,
+            source: val("type-source") || S.typeFile,
+            loa: numOf("type-loa"),
+            beam: numOf("type-beam"),
+            draft: numOf("type-draft"),
+            shipped: false,
+          });
+          S.typeForm = false;
+          S.typeFile = "";
+          render();
+        },
+        editType(name) {
+          S.deleteTypeMsg = "Edit for a boat type is not built in the app yet. This mock shows the type list with Delete only.";
+          render();
+        },
+        delType(name) {
+          const boats = boatsOfType(name);
+          const type = S.types.find((t) => t.name === name);
+          if (boats.length > 0) {
+            S.deleteTypeMsg =
+              "Cannot delete " + name + ": " + boats.length + (boats.length === 1 ? " boat uses" : " boats use") +
+              " this type (" + boats.map(disp).join(", ") + ").";
+          } else if (type && type.shipped) {
+            S.deleteTypeMsg = "Cannot delete " + name + ": it is a shipped class type.";
+          } else {
+            S.types = S.types.filter((t) => t.name !== name);
+            if (S.boatForm && S.boatForm.mode === "edit") S.boatForm = null;
+            S.deleteTypeMsg = "";
+          }
+          render();
+        },
+        openUpload() {
+          S.uploadOpen = true;
+          S.upload = null;
+          S.uploadStatus = "";
+          S.deletePolarMsg = "";
+          render();
+        },
+        closeUpload() {
+          S.uploadOpen = false;
+          S.upload = null;
+          render();
+        },
+        uploadFile(input) {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          const type = typeForPolar();
+          if (file.name.toLowerCase().endsWith(".xlsx")) {
+            S.upload = { fileName: file.name, text: "", headerRow: 1, twaColumn: 0 };
+            S.uploadStatus = type + " receives polar " + file.name;
+            render();
+            return;
+          }
+          file.text().then((text) => {
+            S.upload = { fileName: file.name, text, headerRow: 1, twaColumn: 0 };
+            S.uploadStatus = type + " receives polar " + file.name;
+            render();
+          });
+        },
+        useSampleUpload() {
+          const type = typeForPolar();
+          S.upload = { fileName: "j120-sample.csv", text: SAMPLE_CSV, headerRow: 1, twaColumn: 0 };
+          S.uploadStatus = type + " receives polar j120-sample.csv";
+          render();
+        },
+        uploadParam(key, value) {
+          if (!S.upload) return;
+          const n = Number(value);
+          S.upload[key] = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+          paintUpload();
+        },
+        savePolar() {
+          if (!S.upload) return;
+          const type = typeForPolar();
+          const base = S.upload.fileName.replace(/\.(csv|xlsx)$/i, "");
+          const name = val("polar-name") || base || S.upload.fileName;
+          const source = val("polar-source");
+          const confidence = val("polar-conf") || "generic";
+          let points = [];
+          if (!S.upload.fileName.toLowerCase().endsWith(".xlsx")) {
+            points = pointsOf(S.upload.text, Number(S.upload.headerRow), Number(S.upload.twaColumn));
+          }
+          S.polars.forEach((p) => {
+            if (p.type === type) p.usedByType = false;
+          });
+          const id = nextId();
+          S.polars.push({ id, type, name, source, confidence, usedByType: true, pinnedBy: null, points });
+          S.uploadStatus = type + " receives polar " + S.upload.fileName;
+          S.uploadOpen = false;
+          S.upload = null;
+          S.viewChartId = points.length ? id : null;
+          render();
+        },
+        viewChart(id) {
+          S.viewChartId = S.viewChartId === id ? null : id;
+          render();
+        },
+        delPolar(id) {
+          const p = S.polars.find((x) => x.id === id);
+          if (!p) return;
+          if (p.usedByType) {
+            S.deletePolarMsg = "Cannot delete " + p.name + ": boat type " + p.type + " uses it as its table.";
+          } else if (p.pinnedBy) {
+            S.deletePolarMsg = "Cannot delete " + p.name + ": saved plan " + p.pinnedBy + " pins it.";
+          } else {
+            S.polars = S.polars.filter((x) => x.id !== id);
+            if (S.viewChartId === id) S.viewChartId = null;
+            S.deletePolarMsg = "";
+          }
+          render();
+        },
+        saveStart() {
+          S.start = {
+            model: val("st-model") || MODEL_DEFAULT,
+            date: val("st-date"),
+            time: val("st-time"),
+            route: Boolean(document.getElementById("st-route") && document.getElementById("st-route").checked),
+          };
+          S.open.start = false;
+          render();
+        },
+        depthPress() {
+          S.depthMsg = "Mock only: in the app this records the water depth for the course on screen.";
+          render();
+        },
+        plan() {
+          S.barMsg = "Mock only: in the app Plan the route runs the route check first, then plans the leg.";
+          render();
+        },
+        cancel() {
+          S.footerMsg = "Cancel puts back what the modal was opened with (mock only).";
+          render();
+        },
+        done() {
+          S.footerMsg = "Done leaves the modal and keeps what was entered (mock only).";
+          render();
+        },
+        closeModal() {
+          S.footerMsg = "The × closes the modal and keeps what was entered (mock only).";
+          render();
+        },
+      };
+
+      window.A = A;
+      preset("c");
+    </script>
+  </body>
+</html>
