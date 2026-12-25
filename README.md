@@ -79,6 +79,12 @@ weather models are also too coarse to see a pass, and no route has been compared
   chart at its point and minute, with a tick box beside **Weather glyphs** (SCRUM-840).
 - **Deliverables**: a standards-valid GPX 1.1 file, a CSV and a printable plan for the cockpit —
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
+- **The Plan Results schedule** — **delivered** (SCRUM-1355): one table per plan in the owner's
+  fixed order — Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance and ETA. Tack is read from the
+  wind direction and the leg course (P when the wind comes from the left side, S from the right; a
+  downwind leg names the wind side, and a leg with no wind reads a dash), SOG is the speed over the
+  ground and SOW the speed through the water, and the table scrolls sideways with the Leg column
+  pinned. The Wind ° column and the totals sentence under the table are gone.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
