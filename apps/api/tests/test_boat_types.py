@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.boat_types import folded, stored_type
 from app.config import Settings
 from app.main import create_app
+from tests.boat_helpers import add_boat
 
 # A two-by-three table as a crew's own CSV: the shape the parser already reads.
 CSV = """TWA,6,10,14
@@ -50,9 +51,7 @@ def _add_type(client: TestClient, **overrides: object) -> dict[str, Any]:
 
 
 def _boat(client: TestClient, name: str, hull: str = "Express 37") -> dict[str, Any]:
-    response = client.post("/v1/boats", json={"name": name, "type": hull})
-    assert response.status_code == 201, response.text
-    return dict(response.json())
+    return add_boat(client, name, hull)
 
 
 def _polars(client: TestClient, boat_id: int) -> list[dict[str, Any]]:
@@ -290,12 +289,19 @@ def test_a_name_already_stored_is_refused(client: TestClient) -> None:
     ] == ["Express 37"]
 
 
-def test_a_boat_reads_the_hull_table_when_the_hull_arrives(client: TestClient) -> None:
-    """A boat names its hull, so a hull stored later is the table it reads."""
-    boat = _boat(client, "Early")
+def test_a_boat_linked_to_a_type_with_no_table_reads_it_when_it_arrives(
+    client: TestClient,
+) -> None:
+    """A type may exist with no table (SCRUM-1206); its boats read the table once it is loaded."""
+    hull = client.post("/v1/boat-types", json={"name": "Express 37"}).json()
+    boat = client.post("/v1/boats", json={"name": "Early", "boat_type_id": hull["id"]}).json()
     assert _polars(client, boat["id"]) == []
 
-    _add_type(client)
+    loaded = client.put(
+        f"/v1/boat-types/{hull['id']}",
+        json={"name": "Express 37", "format": "csv", "data": CSV, "source": "express37.csv"},
+    )
+    assert loaded.status_code == 200, loaded.text
 
     assert [row["name"] for row in _polars(client, boat["id"])] == ["Express 37 polar"]
     response = client.post(f"/v1/boats/{boat['id']}/polar-sets/seed")

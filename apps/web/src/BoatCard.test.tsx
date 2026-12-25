@@ -173,8 +173,15 @@ describe("BoatCard", () => {
     expect(screen.queryByTestId("search-polar-class")).toBeNull();
   });
 
-  it("offers the three hulls, and a hull seeds its own dimensions (SCRUM-947)", async () => {
-    mockApi(ROUTES);
+  it("offers the stored boat types by id and shows the tuning fields (SCRUM-1206)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 },
+      { ...STORED_TYPE, id: 2, name: "San Juan 24", loa_m: 7.32, beam_m: 2.13, draft_m: 1.22 },
+      { ...STORED_TYPE, id: 3, name: "Olson 25", loa_m: 7.62, beam_m: 2.51, draft_m: 1.37 },
+    ];
+    mockApi((method, url, body) =>
+      url === "/api/v1/boat-types" ? { body: types } : ROUTES(method, url, body),
+    );
     render(<BoatHarness />);
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
@@ -184,12 +191,16 @@ describe("BoatCard", () => {
       "San Juan 24",
       "Olson 25",
     ]);
+    expect(select.value).toBe("1");
 
-    fireEvent.change(select, { target: { value: "Olson 25" } });
+    fireEvent.change(select, { target: { value: "3" } });
 
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(7.62);
-    expect(screen.getByLabelText(/^Beam/)).toHaveValue(2.51);
-    expect(screen.getByLabelText(/^Draft/)).toHaveValue(1.37);
+    expect(select.value).toBe("3");
+    // Dimensions live on the boat type only: the boat form has no length fields (SCRUM-1206).
+    expect(screen.queryByLabelText(/^LOA/)).toBeNull();
+    expect(screen.getByTestId("boat-adjustment")).toHaveValue(1);
+    expect(screen.getByTestId("boat-sail-change")).toHaveValue(90);
+    expect(screen.getByTestId("boat-tack-gybe")).toHaveValue(15);
   });
 
   it("shows each seeded class once when the store returns its class rows (SCRUM-1230)", async () => {
@@ -222,15 +233,10 @@ describe("BoatCard", () => {
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     const select = screen.getByTestId("boat-type") as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "J/120",
-      "San Juan 24",
-      "Olson 25",
-      "Express 37",
-    ]);
+    expect([...select.options].map((option) => option.text)).toEqual(["Express 37"]);
 
-    fireEvent.change(select, { target: { value: "Express 37" } });
-    expect(screen.getByLabelText(/^LOA/)).toHaveValue(11.28);
+    fireEvent.change(select, { target: { value: String(STORED_TYPE.id) } });
+    expect(select.value).toBe(String(STORED_TYPE.id));
 
     fireEvent.click(screen.getByTestId("add-boat-type"));
 
@@ -238,9 +244,12 @@ describe("BoatCard", () => {
   });
 
   it("adds a boat from the list, selects it and closes the form", async () => {
-    const created = { id: 9, name: "J/111" };
+    const created = { id: 9, name: "J/111", type: "J/120", boat_type_id: 1 };
     const { posted } = mockApi((method, url) => {
       if (method === "GET" && url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boat-types") {
+        return { body: [{ ...STORED_TYPE, id: 1, name: "J/120", source: "class" }] };
+      }
       if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: created };
       if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
       if (url === "/api/v1/boats/9/polar-sets") return { body: [] };
@@ -260,29 +269,45 @@ describe("BoatCard", () => {
       "J/120 - J/120",
     ]);
     expect(select.value).toBe("9");
-    // The form says which hull it is saving, so the label has one to read (SCRUM-676).
-    expect(
-      (posted.find((call) => call.url === "/api/v1/boats")?.body as { type?: string }).type,
-    ).toBe("J/120");
+    // The form links the boat to its stored type by id (SCRUM-1206): no name matching, no dims.
+    const body = posted.find((call) => call.url === "/api/v1/boats")?.body as {
+      boat_type_id?: number;
+    };
+    expect(body.boat_type_id).toBe(1);
     expect(screen.queryByTestId("create-boat-run")).toBeNull();
   });
 
-  it("reads the hull in feet and posts metres when the page is set to feet", async () => {
+  it("posts the boat's tuning values and the margin as a fraction (SCRUM-1206)", async () => {
     const { posted } = mockApi((method, url) => {
       // No boat yet, so the card offers the form this test types into.
       if (method === "GET" && url === "/api/v1/boats") return { body: [] };
+      if (url === "/api/v1/boat-types") {
+        return { body: [{ ...STORED_TYPE, id: 1, name: "J/120", source: "class" }] };
+      }
       if (method === "POST" && url === "/api/v1/boats") return { status: 201, body: BOAT };
       return ROUTES(method, url, null);
     });
     render(<BoatHarness units={PRESET_UNITS.imperial} />);
 
-    const loa = (await screen.findByLabelText(/loa, ft/i)) as HTMLInputElement;
-    expect(loa.value).toBe("39.67");
-    fireEvent.submit(loa.closest("form") as HTMLFormElement);
+    fireEvent.change(await screen.findByTestId("boat-adjustment"), { target: { value: "0.9" } });
+    fireEvent.change(screen.getByTestId("boat-margin"), { target: { value: "7.5" } });
+    fireEvent.change(screen.getByTestId("boat-sail-change"), { target: { value: "120" } });
+    fireEvent.change(screen.getByTestId("boat-tack-gybe"), { target: { value: "30" } });
+    fireEvent.click(screen.getByTestId("create-boat-run"));
 
     await waitFor(() => expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true));
-    const body = posted.find((call) => call.url === "/api/v1/boats")?.body as { loa_m: number };
-    expect(body.loa_m).toBeCloseTo(12.09, 2);
+    const body = posted.find((call) => call.url === "/api/v1/boats")?.body as {
+      boat_type_id: number;
+      adjustment_factor: number;
+      change_margin: number;
+      sail_change_penalty_seconds: number;
+      tack_gybe_penalty_seconds: number;
+    };
+    expect(body.boat_type_id).toBe(1);
+    expect(body.adjustment_factor).toBeCloseTo(0.9, 3);
+    expect(body.change_margin).toBeCloseTo(0.075, 4);
+    expect(body.sail_change_penalty_seconds).toBe(120);
+    expect(body.tack_gybe_penalty_seconds).toBe(30);
   });
 });
 

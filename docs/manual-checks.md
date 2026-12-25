@@ -4213,3 +4213,35 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1206 — boat tuning, the boat-type link and the planning model version
+
+**Goal:** Show that a boat owns its four tuning values, links to a stored boat type by id, and a saved plan pins the values and the model version it was planned under.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
+
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**.
+
+1. **The four tuning fields sit in the boat form.** Press **Edit boat**. The form shows Boat and sail age adjustment `1.00`, Sail-change margin `2` %, Crew sail-change time `90` s and Tack/gybe time `15` s; Class lists the stored boat types by name; no LOA, Beam or Draft field is on the boat form. ✅ / ❌
+2. **A boat edit saves its own values.** Change Boat and sail age adjustment to `0.90`, press **Save the changes**, press **Plan the route** and **Save this plan**. The arrival is later than a plan made at 1.00, and the saved plan's inputs carry adjustment 0.90 with margin 0.02, 90 s and 15 s. ✅ / ❌
+3. **A request override changes the plan, not the boat.** Plan again with the page's sail-change margin changed, open the boat with **Edit boat**: the boat still shows its own margin. ✅ / ❌
+4. **A type with no polar table cannot be planned.** Press **Add a type** and make a type with no file, add a boat of that type and choose it. The card reads `The type <name> has no polar`, and **Plan the route** is refused with that sentence. ✅ / ❌
+5. **An older saved plan shows the model note.** Open a plan saved before this build from **Saved plans**. The plan shows the note that the planning model version changed, names boat and sail age adjustment, crew sail-change time and sail-change margin from the boat, and asks the crew to plan the route again; its PDF prints adjustment `1.00` and `0 s` for both times. ✅ / ❌
+
+Covered by `apps/api/tests/test_boat_tuning.py`, `apps/api/tests/test_saved_plans.py`, `apps/web/src/BoatCard.test.tsx` and `apps/web/src/RunPage.test.tsx`.
+
+## SCRUM-1363 — assign an existing polar table to a boat type and edit its speeds
+
+**Goal:** Show that a boat type takes an existing polar table or none, and that a polar table's speeds can be replaced.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
+
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**. The API is on `http://localhost:8000`; use a JSON content type on every call, and read the ids from `GET /v1/boat-types` and `GET /v1/boat-types/<id>/polar-sets`.
+
+1. **A type starts from an existing polar.** `POST /v1/boat-types` with `{"name":"Test 30","polar_set_id":<id>}` answers 201 with the chosen `polar_set_id` and `polar_name`; `GET /v1/boat-types` shows the type with that `polar_set_id`, and the type that held the polar before shows `polar_set_id: null`. ✅ / ❌
+2. **A type with no polar is allowed.** `POST /v1/boat-types` with `{"name":"No table"}` answers 201 with `polar_set_id: null` and `polar_name: null`. ✅ / ❌
+3. **Both a file and a polar are refused.** `POST /v1/boat-types` with `data` and `polar_set_id` answers 422. An unknown `polar_set_id` answers 422 and makes no type. ✅ / ❌
+4. **Edit assigns another polar.** `PUT /v1/boat-types/<id>` with `{"name":"Test 30","polar_set_id":<other>}` answers 200; a boat of the type reads the new table and the old table is gone. An unknown `polar_set_id` answers 422 and leaves the type as it was. ✅ / ❌
+5. **A table's speeds can be replaced.** `PUT /v1/polar-sets/<id>` with `{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3}, ...]}` answers 200, `version` rises by one, and `GET /v1/boats/<boat id>/polar-sets/<id>/speed?twa=30&tws=6` returns the new speed. A gap or a repeated cell answers 400; an unknown polar answers 404. ✅ / ❌
+
+Covered by `apps/api/tests/test_boat_type_polar.py`.

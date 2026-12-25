@@ -483,7 +483,7 @@ def test_a_placed_mark_records_the_library_place_and_whether_this_race_moved_it(
         assert library is not None
         assert library.latitude == pytest.approx(47.4), "the library keeps its own position"
 
-    boat = client.post("/v1/boats", json={"name": "Margaret II"}).json()
+    boat = __import__("tests.boat_helpers", fromlist=["add_boat"]).add_boat(client, "Margaret II")
     polar = upload_generic_polar(client, boat["id"])
     run = client.post(
         "/v1/runs",

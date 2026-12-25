@@ -146,6 +146,20 @@ class PolarTable:
         )
         return _lerp(low, high, wind_fraction), outside
 
+    def scaled(self, factor: float) -> PolarTable:
+        """The same grid with every speed multiplied by `factor` (SCRUM-1206).
+
+        The boat and sail age adjustment scales the polar once per plan; a factor of 1 returns the
+        table unchanged, so a boat with no adjustment reads the source numbers exactly.
+        """
+        if factor == 1.0:
+            return self
+        return PolarTable(
+            twa=self.twa,
+            tws=self.tws,
+            speeds=tuple(tuple(speed * factor for speed in row) for row in self.speeds),
+        )
+
     def rows(self) -> list[tuple[float, float, float]]:
         """The grid as (TWA, TWS, speed) cells, which is what the API stores and serves."""
         return [

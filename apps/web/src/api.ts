@@ -9,10 +9,13 @@ export type Boat = {
   name: string;
   /** The hull, as the API stores it: `J/120` for the class boat (SCRUM-676). */
   type?: string;
-  /** The three dimensions the form edits, in metres, and when the boat was saved (SCRUM-966). */
-  loa_m?: number | null;
-  beam_m?: number | null;
-  draft_m?: number | null;
+  /** The boat type it links to (SCRUM-1206); its dimensions live there. */
+  boat_type_id?: number | null;
+  /** The four tuning values: the boat's own, unless a plan request overrides them. */
+  adjustment_factor?: number;
+  change_margin?: number;
+  sail_change_penalty_seconds?: number;
+  tack_gybe_penalty_seconds?: number;
   created_at?: string;
   /** The sails the boat carries, in the crew's order (SCRUM-1011). */
   sails?: { name: string }[];
@@ -375,6 +378,14 @@ export type SavedPlanInputs = {
   conditions: Conditions;
   conditions_source: ConditionsSource | null;
   change_margin: number;
+  /** The effective tuning values the plan was priced with (SCRUM-1206). */
+  tuning?: {
+    adjustment_factor: number;
+    change_margin: number;
+    sail_change_penalty_seconds: number;
+    tack_gybe_penalty_seconds: number;
+  };
+  planning_model_version?: number;
   step_seconds: number;
   route: boolean;
   time_zone: string;
@@ -397,6 +408,8 @@ export type SavedPlan = {
   created_at: string;
   plan: Plan & { legs: (PlannedLeg & { points: SavedTrackPoint[] })[] };
   inputs: SavedPlanInputs;
+  /** Set when the plan was saved under an older planning model version (SCRUM-1206). */
+  model_note?: string | null;
 };
 
 /** The API's `detail`, when it refused with one: that sentence is meant for the person. */
