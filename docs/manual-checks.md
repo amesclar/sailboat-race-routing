@@ -233,12 +233,12 @@ in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
-**Done** so the course and the plan are on the chart.
+**Start date** to today and **Start time** a few hours ahead, press **Plan the route**. The window
+closes and the course and the plan are on the chart.
 
 The data command prints the path to choose; it does not put the course on the chart. On the run page,
 open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
-and a start time, press **Plan the route**, then press **Done**. The course now has five marks on the
+and a start time, press **Plan the route**. The course now has five marks on the
 chart and the plan is on screen.
 
 The zoom column is the vertical control at the lower right, above the chart credit: `+`, the level,
@@ -282,13 +282,13 @@ to choose in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done** so the twelve marks and the route line are on the chart. Leave the **Weather glyphs** box
+**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**. The window
+closes and the twelve marks and the route line are on the chart. Leave the **Weather glyphs** box
 for step 5.
 
 The data command prints the path to choose; it does not put the course on the chart. On the run page,
 open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
-and a start time, press **Plan the route**, then press **Done**. The twelve marks and the plan are now
+and a start time, press **Plan the route**. The twelve marks and the plan are now
 on screen.
 
 The zoom column is the vertical control at the lower right, above the chart credit: `+`, the level,
@@ -317,8 +317,8 @@ chart has at least two marks.
 
 >>> SCRUM-843 — the time cursor
 
-4. **Start from a plan on screen.** Open **Plan Setup**, press **Plan the route**, then press
-   **Done** so the plan covers the course now on the chart. Set the **Time** slider to its left end
+4. **Start from a plan on screen.** Open **Plan Setup**, press **Plan the route** so the plan covers
+   the course now on the chart. Set the **Time** slider to its left end
    (`start`): the bar sits at the chart's lower left, the clock reads the start time, and **−10 min**
    is disabled.
 5. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
@@ -501,8 +501,7 @@ command prints the GPX path to choose in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
+**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
 Open DevTools on its **Network** tab.
 
 >>> SCRUM-843 — the time cursor
@@ -745,8 +744,8 @@ mismatch is a stop test and goes to triage.
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00. Open DevTools on its **Network** tab and
-keep it open, so it records the requests. Press **Plan the route**, then press **Done** so the plan and
-its conditions line are on screen.
+keep it open, so it records the requests. Press **Plan the route**. The window closes and the plan
+and its conditions line are on screen.
 
 1. **The model is named.**
    **Action:** Read the plan's conditions line, then open the `/v1/conditions` response for those hours in the open **Network** tab.
@@ -816,8 +815,7 @@ in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
-**Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer with
+**Start date** to today and **Start time** a few hours ahead, press **Plan the route**. Press the **Plan Results** button at the top bar's right to show the schedule drawer with
 its **Saved plans** card. Open DevTools on its **Network** tab.
 
 >>> SCRUM-892 — the planning modal's one column
@@ -1209,8 +1207,7 @@ in the repository root for the depth request the steps name.
 
 **Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
 printed path (answer **Replace them** if asked), open **Plan Setup**, choose `J/120 - Generic` in
-**Boat and polar**, leave **Start** at today's date and 10:00, press **Plan the route**, then press
-**Done**.
+**Boat and polar**, leave **Start** at today's date and 10:00, press **Plan the route**.
 
 - Fresh stack on the sample course (San Francisco Bay): the planning modal shows no depth notice.
 - Import or draw a course with a mark outside both boxes (for example round Vancouver Island): the
@@ -1421,7 +1418,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 
 Open a course with a few marks on the chart, at chart size.
 
@@ -1452,7 +1449,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 Leave the chart at its default view.
 
 Import a course whose notes name sides (for example `2026-RTC-NOR-SI-course-day1.gpx`) and look at the
@@ -1480,7 +1477,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 Leave the chart at its default view.
 
 >>> SCRUM-848 — the side's letter on the side it names
@@ -1507,8 +1504,7 @@ import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to 7 November 2026, 10:00, press **Plan the route**, then press **Done**.
-Press the **Plan Results** button in the top bar to open the schedule drawer.
+and polar**, set **Start** to 7 November 2026, 10:00, press **Plan the route**. Press the **Plan Results** button in the top bar to open the schedule drawer.
 
 Plan a leg with the stock J/120 and a course that runs both upwind and downwind.
 
@@ -1678,8 +1674,8 @@ import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to an hour that gives a leg a long warning, press **Plan the route**,
-then press **Done**. Press the **Plan Results** button in the top bar to open the schedule drawer,
+and polar**, set **Start** to an hour that gives a leg a long warning, press **Plan the route**.
+Press the **Plan Results** button in the top bar to open the schedule drawer,
 and drag its edge narrow.
 
 Plan a leg whose warning is long: an upwind leg inside the polar's edge, or a start time outside the
@@ -1705,8 +1701,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
-The plan is on the chart and the export row holds **Print**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**. The plan is on the chart and the export row holds **Print**.
 
 Plan a course with four marks: one plain, one kept to port, one kept to starboard and one with a
 comment. Print the plan (`Print` in the export row) and put the paper beside the screen.
