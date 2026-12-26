@@ -768,8 +768,8 @@ and its conditions line are on screen.
    **Action:** Compare the time after `retrieved` in the line with the `Date` header of the `/api/v1/conditions` request in the **Headers** tab, and with the race start.
    **Expected:** the time after `retrieved` is when you read the copy: the same date, hour and minute as the `Date` header. It is not the start of the race (7 November 2026, 10:00). If step 2 named a data date, that time is a different time from the time after `retrieved`, or it is the run the source published.
 4. **The print agrees.**
-   **Action:** Print the plan and find `Source of the conditions:`.
-   **Expected:** it carries the same sentence as the plan's conditions line, beside the source, the mode and the resolution. No line on the sheet calls the retrieval time a data date.
+   **Action:** In the Schedule window, press **Print the plan**, and in the print preview find the page that holds the **Schedule** heading and its conditions line `Wind and current:`. (The **Printable plan (PDF)** export carries the same fact in a sentence that starts `Source of the conditions:`.)
+   **Expected:** the printed line reads the same as the Schedule line on screen, including `The model gives no data date.` No line on the sheet calls the time after `retrieved` a data date.
 5. **The conditions box agrees.**
    **Action:** Open **Plan Setup**, open **Tide and waves**, and read the source line.
    **Expected:** the line names the same model and then either `Data date …` or `The model gives no data date.`
