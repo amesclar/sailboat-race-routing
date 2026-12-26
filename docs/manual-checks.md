@@ -2009,10 +2009,10 @@ triage.
    **Action:** Run `./dev data load small-clean-course`, then import `small-clean-course.gpx` (five marks, 3.4 nm) and press **Plan the route**.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
-   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm) and press **Plan the route**.
+   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
    **Expected:** the schedule still comes back: leg 1 (Start -> West mark) reads **Gap** with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) reads **Gap** with a warning that names land, and legs 3 and 4 read **Estimated**. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg reads **Gap**.
 3. **The rounding course.**
-   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks, 4.79 nm).
+   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**).
    **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
 4. **The two polar tables.**
    **Action:** Run `./dev data load polar-sample; ./dev data load polar-sample-broken`; each load names the file to pick in the boat's polar view. In the boat's polar view, choose **Import** and pick `polar-sample.csv`.
