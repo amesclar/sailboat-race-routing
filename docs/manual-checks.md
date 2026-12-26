@@ -3731,11 +3731,11 @@ checkout and the page is a stop test and goes to triage. Then run `./dev data lo
 prints the course path for the page to import. A terminal in the repository root, so `./dev data list` names the three
 sets and `./dev data paths <id>` prints each path. A fresh seeded store with its three boats.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course. **Plan Setup** covers the chart; press **Done** at its foot to close it and see the chart. Do not press **Plan the route** until step 6.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
 
 1. **The import.**
-   **Action:** Press **Import a GPX course** and choose the path the load command printed. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Then press **Done** at the foot of **Plan Setup** to close the modal and see the chart. Do not press **Plan the route** yet.
-   **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the chart fits the course. On the chart `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds. `WP01` (Start - Deception Pass), `WP05` (Scatchet Head line) and `WP07` (Finish - Oak Harbor line) are neutral circles. No mark shows **S**.
+   **Action:** Press **Import a GPX course** and choose the path the load command printed. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
+   **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the whole course is visible on the chart. All seven marks are on the chart: `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds. `WP01` (Start - Deception Pass), `WP05` (Scatchet Head line) and `WP07` (Finish - Oak Harbor line) are neutral circles. No mark shows **S**.
 2. **The four buoys are roundings.**
    **Action:** On the chart, look at `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy). Open one.
    **Expected:** they are **P** diamonds, and the open one reads as keep to port. The start, the halfway line and the finish are neutral circles.
