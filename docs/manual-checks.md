@@ -2007,7 +2007,7 @@ triage.
    **Action:** Run `./dev data load small-clean-course`, then import `small-clean-course.gpx` (five marks, 3.4 nm) and press **Plan the route**.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
-   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm).
+   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm) and press **Plan the route**.
    **Expected:** the check names land on the leg between West mark and East mark, the plan runs, and the schedule shows that leg as **Gap** and the legs after it **Estimated**; with **Route along the water** ticked the line goes round the island.
 3. **The rounding course.**
    **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks, 4.79 nm).
