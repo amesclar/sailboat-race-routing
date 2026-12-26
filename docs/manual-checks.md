@@ -1987,7 +1987,7 @@ Both files are printed by their load commands. They are invented, not a race's m
 1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
    runs the check, it passes, and the schedule appears.
 2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
-   choosing the path its load command printed. The check names land on the leg between West mark and
+   choosing the path its load command printed, and press **Plan the route**. The check names land on the leg between West mark and
    East mark, the plan still runs, and the schedule shows that leg as **Gap** and the legs after it
    **Estimated** (SCRUM-1284). With **Route along the water** ticked, the line goes round the island.
 
