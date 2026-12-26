@@ -740,15 +740,17 @@ is `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`, w
 stack runs. The version check passes (`./dev version` agrees with the page footer and the checkout); a version
 mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
+**Initial app state:** Open the run page on 5173. Open DevTools on its **Network** tab and keep it
+open, so it records the requests. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00. Open DevTools on its **Network** tab and
-keep it open, so it records the requests. Press **Plan the route**. The window closes and the plan
+**Start date** to 7 November 2026 and **Start time** to 10:00. The page requests `/api/v1/conditions`
+as soon as the course and the start are set; if the tab shows no such request, reload the page and
+set them again with DevTools open. Press **Plan the route**. The window closes and the plan
 and its conditions line are on screen.
 
 1. **The model is named.**
-   **Action:** In the **Schedule** window, read the conditions line under the heading **Schedule**, the line that starts `Wind and current:`. Then open the `/v1/conditions` response for those hours in the open **Network** tab.
+   **Action:** In the **Schedule** window, read the conditions line under the heading **Schedule**, the line that starts `Wind and current:`. Then open the `/api/v1/conditions` request for those hours in the open **Network** tab and read its response.
    **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` The model, mode, resolution and time match the response: `wind.source`, `wind.mode`, `wind.resolution_km` and `wind.retrieved_at` agree with the line. The wind, current and tide numbers depend on the hour and the place.
 2. **The data date.**
    **Action:** Read the same line.
