@@ -3725,8 +3725,7 @@ The eyes settle the letters, the finish lines and the distances the directions d
 
 **Goal:** Show that the Round Whidbey courses import with their roundings and lines.
 
-**System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network for the May 2026 plan in step
-6. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
+**System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
 checkout and the page is a stop test and goes to triage. Then run `./dev data load round-whidbey-2026`; the load
 prints the course path for the page to import. A terminal in the repository root, so `./dev data list` names the three
 sets and `./dev data paths <id>` prints each path. A fresh seeded store with its three boats.
@@ -3750,11 +3749,11 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
 5. **The alternate has no side at Gedney.**
    **Action:** Open **Plan Setup**. Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the status line, then close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
    **Expected:** the status line reads `Read 3 marks from the route.` and no rounding side appears. `WP02` (Gedney Island mark) is a neutral circle, and a plan may pass either side of it; the finish is the same Oak Harbor line.
-6. **The chords and the water.**
-   **Action:** Open **Plan Setup**. Run `./dev data paths round-whidbey-2026` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. With a 2 m draft and **Route along the water** ticked, read the rows in **Available courses**, set the start in **Start** to 30 May 2026, and press **Plan the route**.
-   **Expected:** the **Available courses** rows name the drawn chords: 62.0 nm (7 marks), 35.9 nm (5 marks) and 45.4 nm (3 marks), against 65, 36 and about 54 in the SI. The full 7-mark Round Whidbey course is in use. The plan stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: every mark of the Round Whidbey course is 28 to 33 nm from the nearest current station.
+6. **The chords.**
+   **Action:** Open **Plan Setup**. Run `./dev data paths round-whidbey-2026` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the rows in **Available courses**; do not press **Plan the route**.
+   **Expected:** the **Available courses** rows name the drawn chords: 62.0 nm (7 marks), 35.9 nm (5 marks) and 45.4 nm (3 marks), against 65, 36 and about 54 in the SI. The full 7-mark Round Whidbey course is in use. The routed line round Whidbey and the plan wait on the SCRUM-1369 retest.
 
-The line round Whidbey Island and the 1 km shore-cell check move to the retest when the Round Whidbey and BYC stations and depth boxes land (SCRUM-1369). Steps 1 to 5 prove this key's goal, the imports with their roundings and lines.
+The line round Whidbey Island and the 1 km shore-cell check move to the retest when the Round Whidbey and BYC stations and depth boxes land (SCRUM-1369). Steps 1 to 6 prove this key's goal, the imports with their roundings, lines and chord lengths.
 
 The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
 the check in
