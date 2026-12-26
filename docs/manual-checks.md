@@ -71,8 +71,7 @@ Run these commands to prepare the stack:
 When the checkout already holds the branch under test and is current, `./dev up` starts the stack
 in place of `./dev reset`. Then open <http://localhost:5173/> and wait for the chart to paint.
 
-**Start the stack before the data load.** Run the commands above first, then `./dev data load <id>`
-for the set the **System setup** names. The load prints the path or files to choose in the page, or
+**Start the stack before the data load.** Run the commands above first, then the `./dev data load <id>` commands a step names. The load prints the path or files to choose in the page, or
 it posts the course and the saved plan to the running stack; a load before the stack starts fails.
 The version check comes before the load too: a mismatch between the checkout and the page is a stop
 test and goes to triage.
@@ -106,6 +105,14 @@ outside the app — a renamed copy, a screenshot, a plain text file — the sect
 **Prepare test data** block directly after **System setup** and before **Initial app state**. The
 tester does the outside-app work first, then the in-app **Initial app state**. Do not put preparation
 between **Initial app state** and step 1 (SCRUM-1293).
+
+**A step that needs data loads it.** A **System setup** names the data labels and the stack start,
+and carries no `./dev data load` command. The first step that uses a data set runs
+`./dev data load <id>` in its **Action**, before the action that uses it; the load prints the path
+or file to choose in the page. A set the whole section uses is loaded once, in the step that first
+uses it, usually step 1; later steps use the data already loaded. When a step needs a different set
+— another course, or a file that overrides the last — that step runs its own load. The `<id>` is a
+set id in `fixtures/data/manifest.json`; `./dev data list` names every set (SCRUM-1076).
 
 **File picker actions stay together.** When a step opens a file picker, the Action says to open it,
 note what the picker shows — for example files greyed out — choose the file or files, and confirm;
@@ -1990,23 +1997,23 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 **System setup:** `Imported from small-land-crossing-course.gpx`, `Imported from small-clean-course.gpx` and `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
-triage. Then run `./dev data load small-land-crossing-course; ./dev data load small-clean-course; ./dev data load small-rounding-course`; each load prints the path of its GPX file to choose in the page.
+triage.
 
 **Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and step 4 imports the polar tables.
 
 >>> SCRUM-926 — two small courses for a round
 
 1. **A clean course passes.**
-   **Action:** Import `small-clean-course.gpx` (five marks, 3.4 nm), then press **Plan the route**.
+   **Action:** Run `./dev data load small-clean-course`, then import `small-clean-course.gpx` (five marks, 3.4 nm) and press **Plan the route**.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
-   **Action:** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm).
+   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm).
    **Expected:** the check names land on the leg between West mark and East mark, the plan runs, and the schedule shows that leg as **Gap** and the legs after it **Estimated**; with **Route along the water** ticked the line goes round the island.
 3. **The rounding course.**
-   **Action:** Import `small-rounding-course.gpx` (six marks, 4.79 nm).
+   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks, 4.79 nm).
    **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
 4. **The two polar tables.**
-   **Action:** In a boat's polar view, choose **Import** and pick `polar-sample.csv`.
+   **Action:** Run `./dev data load polar-sample; ./dev data load polar-sample-broken`; each load names the file to pick in the boat's polar view. In the boat's polar view, choose **Import** and pick `polar-sample.csv`.
    **Expected:** the row appears with its source and confidence.
    **Action:** Choose **Import** and pick `polar-sample-broken.csv`.
    **Expected:** the importer refuses it and names the reason.
