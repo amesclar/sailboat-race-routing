@@ -60,8 +60,8 @@ set is named the same way: `load` prints its full absolute path to choose in **I
 | `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
 
 | `small-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
-| `small-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
-| `small-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
+| `small-land-crossing-course` | Five marks: leg 1 (Start to West mark) crosses water 5.4 m deep, shallower than a 2 m draft boat needs, and West mark to East mark crosses an island, so the plan marks two gaps and the route check names land | SCRUM-1076, SCRUM-1107 |
+| `small-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it; the plan stops on water current because no station is within 20 nm (SCRUM-1368) | SCRUM-1076 |
 | `2026-RTC-NOR-SI-course-day1` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
 | `day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
 | `day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
