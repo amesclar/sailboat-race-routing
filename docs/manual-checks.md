@@ -134,6 +134,10 @@ request, pick **Copy**, then **Copy response** (or **Copy request** for the **Pa
 it into a file, and run the command. The Expected asks for every line to read `PASS`. A value the
 tester reads on the screen against the response stays an eye check (SCRUM-1385).
 
+**No background in a section.** A section holds the goal, the setup, the initial app state and the
+steps. Do not add a paragraph that explains why the course or the data was chosen; `docs/test-data.md`
+and the tickets it names hold that (SCRUM-1247).
+
 **A step says its rule, then its Action and Expected.** A numbered step opens with a bold sentence
 naming the one thing it proves. Then **Action:** says where to start and what to choose or press, in
 order. Then **Expected:** says what to look for in the words the screen uses, including what must be
@@ -3887,7 +3891,6 @@ choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gaps.
 
-Why this course (SCRUM-1361, SCRUM-1247): the current-prediction stations cover Puget Sound and the San Juan Islands. `small-rounding-course.gpx` lies in San Francisco Bay, more than 20 nm from every station, so a plan there is refused with `no current-prediction station within 20 nm of ...`. `small-land-crossing-course.gpx` lies in Puget Sound water and gives two gap legs: leg 1 (Start -> West mark) crosses water shallower than the boat needs, and leg 2 (West mark -> East mark) crosses land. The route check names nothing blocking on this course (SCRUM-1163); the gaps come from the plan. The gap model stays covered by `apps/api/tests/test_evaluate.py`.
 
 1. **A blocked leg is a gap, not a refusal.**
    **Action:** With **Route along the water** off, press **Plan the route**.
@@ -3998,7 +4001,6 @@ choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
-Why this course (SCRUM-1361, SCRUM-1247): `small-rounding-course.gpx` lies in San Francisco Bay, more than 20 nm from every current-prediction station, so a plan there is refused with `no current-prediction station within 20 nm of ...` (SCRUM-1368). `small-land-crossing-course.gpx` lies in Puget Sound water, 16.5 nm from the nearest station and inside the Admiralty Inlet and Puget Sound depth box. With **Route along the water** off it gives a gap for shallow water on leg 1 and a gap for land on leg 2, so the chart shows the gap and estimated states. With it ticked the plan runs with no gap, so the chart shows the planned state.
 
 The schedule's two gap legs (shallow water on leg 1, land on leg 2) and the estimated legs after
 them are checked under SCRUM-1105 on the same course; the steps here start from that plan and read
