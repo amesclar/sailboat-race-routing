@@ -1,7 +1,11 @@
-# Chat file ownership for 0.2.7
+# Chat file ownership for parallel chats
 
 Use this page at the start of each parallel chat. Point the chat here and name the chat it is.
 Before archiving a chat, use [chat-wrapup.md](chat-wrapup.md).
+
+Chat names use `<version>-<role>`: `x.x.x-dev`, `x.x.x-mt`, `x.x.x-ux` and `x.x.x-other`, where
+`x.x.x` is the iteration version (for example `0.2.7-mt`). Each new iteration opens new chats with
+its own version in the name.
 
 Suggested start line:
 
@@ -11,55 +15,55 @@ Suggested start line:
 
 | Chat | Owns | Main files and tickets |
 | --- | --- | --- |
-| `0.2.7-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
-| `0.2.7-mt` | Manual testing, test steps and data, round tickets and triage. | `docs/manual-checks.md`, `docs/manual-rounds.json`, `docs/retro/YYYY-MM-DD-0.2.7-mt.md`, the master and key test tickets. Sends code findings to `0.2.7-dev`. |
-| `0.2.7-ux` | Mock-ups, screen reviews, flow and use-case notes. | Mock-up HTML pages, design and review docs, `docs/retro/YYYY-MM-DD-0.2.7-ux.md`. No app code, test steps or release files. |
-| `0.2.7-other` | Side-line work outside app features. | SCRUM-1375, SI/NOR course documents and GPX, course fixtures, its own docs, `docs/retro/YYYY-MM-DD-0.2.7-other.md`. No release or test files. |
+| `x.x.x-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
+| `x.x.x-mt` | Manual testing, test steps and data, round tickets and triage. | `docs/manual-checks.md`, `docs/manual-rounds.json`, `docs/retro/YYYY-MM-DD-x.x.x-mt.md`, the master and key test tickets. Sends code findings to `x.x.x-dev`. |
+| `x.x.x-ux` | Mock-ups, screen reviews, flow and use-case notes. | Mock-up HTML pages, design and review docs, `docs/retro/YYYY-MM-DD-x.x.x-ux.md`. No app code, test steps or release files. |
+| `x.x.x-other` | Side-line work outside app features. | SCRUM-1375, SI/NOR course documents and GPX, course fixtures, its own docs, `docs/retro/YYYY-MM-DD-x.x.x-other.md`. No release or test files. |
 
 ## Shared files
 
-- **`docs/README.md`:** `0.2.7-dev` owns the page. Each chat adds only its own row in its pull
+- **`docs/README.md`:** `x.x.x-dev` owns the page. Each chat adds only its own row in its pull
   request and rebases on `develop` before merge. If two chats add rows together, the second chat
   resolves the conflict and re-runs `python3 scripts/rules.py check`.
-- **`docs/retro/`:** each chat owns its own input file `docs/retro/YYYY-MM-DD-<chat>.md`. `0.2.7-dev`
+- **`docs/retro/`:** each chat owns its own input file `docs/retro/YYYY-MM-DD-<chat>.md`. `x.x.x-dev`
   owns the final `docs/retro/YYYY-MM-DD.md`.
-- **`docs/manual-checks.md` and `docs/manual-rounds.json`:** only `0.2.7-mt`. Other chats send a
-  step or data change to `0.2.7-mt`.
-- **`docs/release-notes.md`, `VERSION`, both manifests and `docs/freeze.json`:** only `0.2.7-dev`.
+- **`docs/manual-checks.md` and `docs/manual-rounds.json`:** only `x.x.x-mt`. Other chats send a
+  step or data change to `x.x.x-mt`.
+- **`docs/release-notes.md`, `VERSION`, both manifests and `docs/freeze.json`:** only `x.x.x-dev`.
 - **`.rules/**` and `docs/rules/**`:** one chat changes the source, runs
   `python3 scripts/rules.py render`, and names the change to the others.
 
 ## Chat-specific guidelines
 
-### `0.2.7-dev`
+### `x.x.x-dev`
 
 - Own the code merges, the release cut and the held pull requests.
-- Do not edit test steps. Send a step or data change to `0.2.7-mt`.
+- Do not edit test steps. Send a step or data change to `x.x.x-mt`.
 - Clear `docs/freeze.json` after the owner closes the master test ticket.
 - Own the final retrospective and include each chat's input page.
 - Keep `docs/README.md` in step with the docs changes.
 
-### `0.2.7-mt`
+### `x.x.x-mt`
 
 - Own the manual test steps, test data, master ticket and key test tickets.
-- Send code findings to `0.2.7-dev`. Do not edit app code, release files or shared docs.
+- Send code findings to `x.x.x-dev`. Do not edit app code, release files or shared docs.
 - Use a key test ticket for each key. Load steps at key start and update the master summary table.
-- Write `docs/retro/YYYY-MM-DD-0.2.7-mt.md` before archive, using `docs/chat-wrapup.md`.
+- Write `docs/retro/YYYY-MM-DD-x.x.x-mt.md` before archive, using `docs/chat-wrapup.md`.
 
-### `0.2.7-ux`
+### `x.x.x-ux`
 
 - Own mock-ups, screen reviews, flow and use-case notes.
-- Do not edit app code, test steps or release files. Send code changes to `0.2.7-dev`, and test-step
-  changes to `0.2.7-mt`.
+- Do not edit app code, test steps or release files. Send code changes to `x.x.x-dev`, and test-step
+  changes to `x.x.x-mt`.
 - Record each agreed design decision in the design or review doc.
-- Write `docs/retro/YYYY-MM-DD-0.2.7-ux.md` before archive, using `docs/chat-wrapup.md`.
+- Write `docs/retro/YYYY-MM-DD-x.x.x-ux.md` before archive, using `docs/chat-wrapup.md`.
 
-### `0.2.7-other`
+### `x.x.x-other`
 
 - Own side-line work outside app features: SCRUM-1375, the SI/NOR course documents and GPX, and the
   course fixtures.
-- Do not edit release or test files. Send app code changes to `0.2.7-dev`.
-- Write `docs/retro/YYYY-MM-DD-0.2.7-other.md` before archive, using `docs/chat-wrapup.md`.
+- Do not edit release or test files. Send app code changes to `x.x.x-dev`.
+- Write `docs/retro/YYYY-MM-DD-x.x.x-other.md` before archive, using `docs/chat-wrapup.md`.
 
 ## Rules
 
@@ -68,6 +72,7 @@ Suggested start line:
 - If you need a change outside your list, name the file and the owning chat. Do not edit it.
 - Rebase on `develop` and merge one pull request at a time.
 - Write your findings page before archive, as `docs/chat-wrapup.md` says.
-- This table is for the 0.2.7 parallel chats. Update it when the chats or owners change.
+- This table is for the parallel chats of the current iteration. Update it when the chats or owners
+  change; a new iteration uses its own version in the chat names.
 - The decisions behind this table are in
   [plans/iteration-0-2-7-2026-12-26.md](plans/iteration-0-2-7-2026-12-26.md).
