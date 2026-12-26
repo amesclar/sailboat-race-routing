@@ -1987,9 +1987,11 @@ Both files are printed by their load commands. They are invented, not a race's m
 1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
    runs the check, it passes, and the schedule appears.
 2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
-   choosing the path its load command printed, and press **Plan the route**. The check names land on the leg between West mark and
-   East mark, the plan still runs, and the schedule shows that leg as **Gap** and the legs after it
-   **Estimated** (SCRUM-1284). With **Route along the water** ticked, the line goes round the island.
+   choosing the path its load command printed, and press **Plan the route**. The plan still runs: leg 1
+   (Start to West mark) reads **Gap** with shallow water (5.4 m, shallower than the 6.4 m this boat
+   needs), leg 2 (West mark to East mark) reads **Gap** with land, and legs 3 and 4 read **Estimated**
+   (SCRUM-1284). With **Route along the water** ticked and **Plan the route** pressed again, the line
+   goes round the shallow water and the island.
 
 ## SCRUM-1076 — the small courses, and the finding each one shows
 
@@ -2008,7 +2010,7 @@ triage.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
    **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm) and press **Plan the route**.
-   **Expected:** the check names land on the leg between West mark and East mark, the plan runs, and the schedule shows that leg as **Gap** and the legs after it **Estimated**; with **Route along the water** ticked the line goes round the island.
+   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) reads **Gap** with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) reads **Gap** with a warning that names land, and legs 3 and 4 read **Estimated**. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg reads **Gap**.
 3. **The rounding course.**
    **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks, 4.79 nm).
    **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
