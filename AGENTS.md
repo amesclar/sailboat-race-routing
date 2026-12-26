@@ -389,6 +389,10 @@ in the change that lifts the number to 80, which means a real browser suite for 
   development points. We compare both with the prior iteration.
 - **One refactor ticket per iteration at most.** It covers a code area the planned work does not
   touch. More needs the owner's word; if no area fits, the `dev-iteration` ticket says so.
+- **Agree the ticket breakdown first** (owner decision, 2026-12-26, SCRUM-1374): in a planning or
+  review chat, do not create tickets while questions are open. Converge with the owner on a running
+  summary, then create the agreed tickets with estimates. A concrete defect or blocker is still a
+  ticket.
 
 <!-- .rules/local/quality-gates.md -->
 # Quality gates
