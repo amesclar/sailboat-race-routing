@@ -389,10 +389,9 @@ in the change that lifts the number to 80, which means a real browser suite for 
   development points. We compare both with the prior iteration.
 - **One refactor ticket per iteration at most.** It covers a code area the planned work does not
   touch. More needs the owner's word; if no area fits, the `dev-iteration` ticket says so.
-- **Agree the ticket breakdown first** (owner decision, 2026-12-26, SCRUM-1374): in a planning or
-  review chat, do not create tickets while questions are open. Converge with the owner on a running
-  summary, then create the agreed tickets with estimates. A concrete defect or blocker is still a
-  ticket.
+- **Agree the ticket breakdown first** (2026-12-26, SCRUM-1374): in a planning or review chat, do
+  not create tickets while questions are open. Converge on a summary, then create the agreed tickets
+  with estimates. A concrete defect or blocker is still a ticket.
 
 <!-- .rules/local/quality-gates.md -->
 # Quality gates
@@ -408,9 +407,9 @@ in the change that lifts the number to 80, which means a real browser suite for 
   requirement asks for 0 approving reviews: the repository has one maintainer and GitHub does not let an
   author approve their own pull request, so a higher count would block every merge. The rule against
   direct pushes is now enforced rather than remembered.
-- **The product gates exist from SCRUM-602.** `.github/workflows/gates.yml` runs build, lint, types,
-  tests with coverage and the dependency audit for both apps, in the exact form `.rules/stack.md`
-  documents. They run on every pull request and on every push to `develop` and `master`.
+- **Product gates (SCRUM-602).** `.github/workflows/gates.yml` runs build, lint, types, tests with
+  coverage and the dependency audit for both apps, in the exact form `.rules/stack.md` documents,
+  on every pull request and push to `develop` or `master`.
 - **The images build in CI from SCRUM-622.** `.github/workflows/images.yml` builds `apps/api` and
   `apps/web` with Buildx on every pull request and on every push to `develop` and `master`, with no
   registry credentials and a layer cache per app. It is advisory for the same reason as the gate jobs.
@@ -433,9 +432,8 @@ in the change that lifts the number to 80, which means a real browser suite for 
   workflow — `python3 -m unittest discover -s scripts/tests` — which holds each copy against its pin
   without the network, and `./dev verify` runs it. All three are advisory, like the gate jobs.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
-  advisory until the branch-protection rule lists them, so a red product gate does not block a merge
-  on its own; the reviewer is currently the enforcement for those. Adding them to the required checks
-  changes the repository's merge rules, so it waits for the owner's word.
+  advisory until branch protection lists them, so a red product gate does not block a merge; the
+  reviewer enforces them. Adding them to required checks waits for the owner's word.
 
 ## Test data
 
@@ -493,13 +491,12 @@ in the change that lifts the number to 80, which means a real browser suite for 
   there.
 - **`develop` is the repository's default branch**, so a fresh clone with no arguments lands on the
   maintained tree.
-- **The split exists from the start, on purpose.** The repository has no code yet; without the split the
-  first feature would land on the release branch and every release would need a branch cut from it.
-- **The history before this split is pre-convention:** one `Initial commit` with no ticket key and no
-  pull request, then the onboarding merge. That is the shape the repository was created in, not drift.
-  The convention starts at the onboarding epic in Jira; every change after it carries its ticket key.
-- **Why:** one integration branch takes many small merges; the release branch takes only reviewed
-  releases.
+- **The split exists from the start.** Without it the first feature would land on the release branch
+  and every release would need a branch cut from it.
+- **History before the split is pre-convention:** one `Initial commit` with no ticket key and no pull
+  request, then the onboarding merge. The convention starts at the onboarding epic in Jira; every
+  change after it carries its ticket key.
+- **Why:** `develop` takes many small merges; `master` takes only reviewed releases.
 
 ---
 
