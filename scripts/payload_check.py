@@ -287,7 +287,7 @@ def check_polar_id(docs: list[Any]) -> list[CHECK]:
 
 
 CASES: dict[str, tuple[int, Case]] = {
-    "SCRUM-659.1": (1, check_validation(2)),
+    "SCRUM-659.1": (1, check_validation(6)),
     "SCRUM-839.1": (1, check_saved_plan),
     "SCRUM-999.1": (1, check_saved_plan),
     "SCRUM-1004.1": (1, check_validation(6)),

@@ -197,10 +197,19 @@ class Validation(Run):
         ],
     }
 
-    def test_two_marks_pass_the_check_step(self) -> None:
-        status, out, _ = self.call("SCRUM-659.1", *self.files(self.BODY))
+    def test_six_marks_pass_the_check_step(self) -> None:
+        body = {
+            "course_id": 4,
+            "positions": [{"latitude": 48.4 + i / 100, "longitude": -122.8} for i in range(6)],
+        }
+        status, out, _ = self.call("SCRUM-659.1", *self.files(body))
         self.assertEqual(status, 0)
-        self.assertIn("at least 2 marks (2 found)", out)
+        self.assertIn("at least 6 marks (6 found)", out)
+
+    def test_fewer_than_six_marks_fails_the_check_step(self) -> None:
+        status, out, _ = self.call("SCRUM-659.1", *self.files(self.BODY))
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL  positions holds at least 6 marks (2 found)", out)
 
     def test_six_marks_pass_the_landing_step(self) -> None:
         body = {
