@@ -201,6 +201,197 @@
    "label": "Imported from san-juan-6-marks.gpx"
   },
   {
+   "id": "lawson-reef-2026",
+   "kind": "course",
+   "label": "Imported from lawson-reef-2026.gpx",
+   "water": "Lopez Sound",
+   "day": "2026-03-28",
+   "files": [
+    "fixtures/data/courses/ayc-center-strait-series-2026/lawson-reef-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-center-strait-series-2026/lawson-reef-2026.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 AYC Center Strait Series Lawson Reef Race: 4 marks from the Guemes Channel West Entrance, with Lawson Reef RG Mark and R2 Bell Buoy kept to starboard, then the same line as the finish. The SI scores it at 20.6 nm, short course 8.9 nm."
+  },
+  {
+   "id": "smith-island-2026",
+   "kind": "course",
+   "label": "Imported from smith-island-2026.gpx",
+   "water": "Strait of Juan de Fuca",
+   "day": "2026-04-11",
+   "files": [
+    "fixtures/data/courses/ayc-center-strait-series-2026/smith-island-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-center-strait-series-2026/smith-island-2026.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 AYC Center Strait Series Doug Fryer Memorial Smith Island Race: 3 marks from the Guemes Channel West Entrance, Smith Island kept to port, and the same line as the finish. The SI scores it at 29 nm, short course 14.5 nm."
+  },
+  {
+   "id": "davidson-rock-2026",
+   "kind": "course",
+   "label": "Imported from davidson-rock-2026.gpx",
+   "water": "Lopez Sound",
+   "day": "2026-04-25",
+   "files": [
+    "fixtures/data/courses/ayc-center-strait-series-2026/davidson-rock-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-center-strait-series-2026/davidson-rock-2026.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 AYC Center Strait Series Davidson Rock (Rum Race): 3 marks from the Guemes Channel West Entrance, Davidson Rock Light kept to port, and the same line as the finish. The SI scores it at 20.1 nm, short course 9.5 nm."
+  },
+  {
+   "id": "northern-century-2026",
+   "kind": "course",
+   "label": "Imported from northern-century-2026.gpx",
+   "water": "Fidalgo Bay and Point Roberts",
+   "day": "2026-09-05",
+   "files": [
+    "fixtures/data/courses/ayc-northern-century-2026/northern-century-2026.gpx"
+   ],
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-northern-century-2026/northern-century-2026.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 AYC Northern Century: 4 marks from Fidalgo Bay east of Cap Sante, Point Roberts R4 and Hein Bank G1 both kept to port with their rounding bearings, and the virtual finish west of Burrows Island Light. The SI scores it at 99.5 nm. Point Roberts lies north of the shipped San Juan depth chart, so this set names no depth chart."
+  },
+  {
+   "id": "northern-50-2026",
+   "kind": "course",
+   "label": "Imported from northern-50-2026.gpx",
+   "water": "Fidalgo Bay and Alden Bank",
+   "day": "2026-09-05",
+   "files": [
+    "fixtures/data/courses/ayc-northern-century-2026/northern-50-2026.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-northern-century-2026/northern-50-2026.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 AYC Northern 50: 3 marks from Fidalgo Bay east of Cap Sante, Alden Bank Junction Lighted Gong Buoy A kept to port, and the virtual finish west of Burrows Island Light. The SI scores it at 49.6 nm."
+  },
+  {
+   "id": "benson-cup-2026-cw",
+   "kind": "course",
+   "label": "Imported from benson-cup-2026-cw.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-10-03",
+   "files": [
+    "fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-cw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-cw.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Benson Cup clockwise: 3 marks from Spring Passage off Jones Island, round Waldron Island kept to starboard, and the same line as the finish. The SI scores it at 15 nm."
+  },
+  {
+   "id": "benson-cup-2026-ccw",
+   "kind": "course",
+   "label": "Imported from benson-cup-2026-ccw.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-10-03",
+   "files": [
+    "fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-ccw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-ccw.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Benson Cup counter-clockwise: 3 marks from Spring Passage off Jones Island, round Waldron Island kept to port, and the same line as the finish. It holds the clockwise course's marks; only the Waldron side differs. The SI scores it at 15 nm."
+  },
+  {
+   "id": "benson-cup-2026-short",
+   "kind": "course",
+   "label": "Imported from benson-cup-2026-short.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-10-03",
+   "files": [
+    "fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-short.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-short.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Benson Cup alternate short course: 4 marks from Spring Passage, Flat Top Island and Jones Island both kept to port, and a finish by crossing the start line sailing north. Scored on time-on-time; the SI prints no short distance."
+  },
+  {
+   "id": "round-orcas-2026-cw",
+   "kind": "course",
+   "label": "Imported from round-orcas-2026-cw.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-06-20",
+   "files": [
+    "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-cw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-cw.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Round Orcas clockwise: 3 marks from off the Orcas ferry landing, Orcas Island kept to starboard, and a finish in West Sound at the OIYC dock. The SI scores it at 34 nm."
+  },
+  {
+   "id": "round-orcas-2026-ccw",
+   "kind": "course",
+   "label": "Imported from round-orcas-2026-ccw.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-06-20",
+   "files": [
+    "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-ccw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-ccw.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Round Orcas counter-clockwise: 3 marks from off the Orcas ferry landing, Orcas Island kept to port, and a finish in West Sound at the OIYC dock. It holds the clockwise course's marks; only the Orcas side differs. The SI scores it at 31.5 nm."
+  },
+  {
+   "id": "round-orcas-2026-short-ccw",
+   "kind": "course",
+   "label": "Imported from round-orcas-2026-short-ccw.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-06-20",
+   "files": [
+    "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-ccw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-ccw.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Round Orcas shortened counter-clockwise course: 3 marks from off the Orcas ferry landing, South Peapod Rock kept to port, and a finish in West Sound at the OIYC dock. The SI scores it at 19.5 nm."
+  },
+  {
+   "id": "round-orcas-2026-short-cw",
+   "kind": "course",
+   "label": "Imported from round-orcas-2026-short-cw.gpx",
+   "water": "San Juan Islands",
+   "day": "2026-06-20",
+   "files": [
+    "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-cw.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-cw.gpx",
+   "tickets": [
+    "SCRUM-1375"
+   ],
+   "proves": "The 2026 OIYC Round Orcas shortened clockwise course: 3 marks from off the Orcas ferry landing, Flat Top Island kept to port, and a finish in West Sound at the OIYC dock. The SI scores it at 15.1 nm."
+  },
+  {
    "id": "day-1-long",
    "kind": "course",
    "water": "San Juan Islands",

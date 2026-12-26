@@ -1044,6 +1044,78 @@
         </p>
       </section>
 
+      <section class="card" aria-label="Water current and depth not available">
+        <div>
+          <h1>Water current and water depth not available<span class="bubble">13</span><span class="agreed">Agreed wording — 25 Dec 2026 (owner)</span></h1>
+          <p class="summary">
+            Two messages with the same words and the correct tense: the planning message
+            (<b>future</b>), shown when <b>Plan the route</b> is pressed and no current station is
+            within 20 nm of a mark (SCRUM-1373, the Plan Setup notice), and the plan results warning
+            (<b>present</b>), shown on a plan that runs with zero drift after SCRUM-1368. The depth
+            sentence is shown only when the course is outside the depth boxes. Inside a depth box
+            (San Francisco Bay, San Juan Islands, Admiralty Inlet and Puget Sound) depth data
+            exists and is checked, so the sentence is left off.
+          </p>
+        </div>
+
+        <div class="grid2">
+          <div class="crop tall" aria-label="Planning message, outside the depth boxes">
+            <div class="panel-body">
+              <h3>Plan Results</h3>
+              <div class="nopolar">
+                <b>Water current data is not available for this area.</b> No water current station
+                is within 20 nm of this course. The plan will use wind and wave data only.
+                <b>Water depth data is not available for this area,</b> so shallow water is not
+                warned.
+              </div>
+              <p class="note">Planning message (future tense). Outside the depth boxes. No plan is made until SCRUM-1368 turns this into a plan with zero drift (SCRUM-1373).</p>
+            </div>
+          </div>
+          <div class="crop tall" aria-label="Plan results warning, outside the depth boxes">
+            <div class="panel-body">
+              <h3>Plan Results</h3>
+              <div class="warnblock" aria-label="Warnings">
+                <span><b>Water current data is not available for this area.</b> No water current
+                station is within 20 nm of this course. The plan uses wind and wave data only and
+                assumes zero drift. <b>Water depth data is not available for this area,</b> so
+                shallow water is not warned.</span>
+              </div>
+              <p class="note">Plan results warning (present tense), after SCRUM-1368. Outside the depth boxes. Zero drift means the current is taken as 0 kn on every leg.</p>
+            </div>
+          </div>
+          <div class="crop tall" aria-label="Planning message, inside a depth box">
+            <div class="panel-body">
+              <h3>Plan Results</h3>
+              <div class="nopolar">
+                <b>Water current data is not available for this area.</b> No water current station
+                is within 20 nm of this course. The plan will use wind and wave data only.
+              </div>
+              <p class="note">Planning message (future tense), inside a depth box. The depth sentence is left off because depth data exists there and is checked. Example: small-rounding-course in San Francisco Bay.</p>
+            </div>
+          </div>
+          <div class="crop tall" aria-label="Plan results warning, inside a depth box">
+            <div class="panel-body">
+              <h3>Plan Results</h3>
+              <div class="warnblock" aria-label="Warnings">
+                <span><b>Water current data is not available for this area.</b> No water current
+                station is within 20 nm of this course. The plan uses wind and wave data only and
+                assumes zero drift.</span>
+              </div>
+              <p class="note">Plan results warning (present tense), inside a depth box. After SCRUM-1368.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="note">
+          A plan results warning replaces the old refusal (HTTP 422 <code>no current-prediction
+          station within 20 nm of …</code>) and sits in the warning block under the usage sentence, as
+          part 2 draws. Wind still blocks a plan; tide and waves warn only. The answer to the owner's
+          question: the message appears after the <b>Plan the route</b> press. In 0.2.6 the request is
+          refused, so there is no plan; in 0.2.7 the plan runs with zero drift and the message is a
+          warning on the plan results; the Plan Setup notice is the same message before the request.
+        </p>
+      </section>
+
       <section class="card" aria-label="Screen 4, narrow and tablet width">
         <div>
           <h1>Narrow and tablet width<span class="bubble">9</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
@@ -1353,6 +1425,7 @@ not for navigation: a suggested route over public chart and forecast services…
             <tr><td>10</td><td><b>The states.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. No plan for the current inputs: a sentence says the inputs changed (for example the boat is now Olson 25), so the plan on screen does not apply. No polar: the API's sentence under it (SCRUM-1092), as today.</td></tr>
             <tr><td>12</td><td><b>Show inputs opened.</b> The header line's <b>Show inputs</b> opens a block under the header with the plan's inputs: boat and hull, polar table with source and confidence, course with kind, version and mark count, start date and time with the zone, weather model, sail-change margin, crew sail-change time, tack/gybe time, the route flag and the conditions source line. A fresh plan reads the plan snapshot; an opened saved plan reads its saved inputs. A missing old field reads <b>Not recorded</b>. The block closes with <b>Hide inputs</b>.</td></tr>
             <tr><td>11</td><td><b>The samples of the outputs.</b> Four cards from the real generators on the sample plan: an Export GPX excerpt (waypoints and track), an Export CSV excerpt (header and rows, polar line), two PDF pages (page 1 cockpit sheet, page 2 full plan), and a picture of the browser print of the screen (chart picture and tables).</td></tr>
+            <tr><td>13</td><td><b>Water current and water depth not available.</b> Two messages with the same words and the correct tense: the planning message (future) on the <b>Plan the route</b> press when no current station is within 20 nm (SCRUM-1373), and the plan results warning (present) on a plan that runs with zero drift after SCRUM-1368. The depth sentence appears only when the course is outside the depth boxes; inside a box depth data exists and is checked. Wind still blocks a plan.</td></tr>
           </tbody>
         </table>
       </section>
@@ -1408,6 +1481,11 @@ not for navigation: a suggested route over public chart and forecast services…
               <td>Tacks and gybes on the track</td>
               <td>Not drawn here: the marks on a routed track are SCRUM-1124 (in progress, linked Relates to SCRUM-1312) and the router penalty is SCRUM-1207. The plan time slider in the footer moves the boat and the highlighted row (SCRUM-1024)</td>
               <td>None</td>
+            </tr>
+            <tr>
+              <td>Water current and water depth messages</td>
+              <td>Same words for the planning message (future, SCRUM-1373) and the plan results warning (present, SCRUM-1368); the depth sentence only outside the depth boxes (part 13)</td>
+              <td>None — wording agreed 25 Dec 2026 (owner)</td>
             </tr>
           </tbody>
         </table>
