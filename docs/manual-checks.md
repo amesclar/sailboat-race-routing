@@ -1988,10 +1988,9 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 **Goal:** Show that each small test course loads and shows the finding it was made for.
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `Imported from small-land-crossing-course.gpx`, `Imported from small-clean-course.gpx` and `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
-triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the
-page.
+triage. Then run `./dev data load small-land-crossing-course; ./dev data load small-clean-course; ./dev data load small-rounding-course`; each load prints the path of its GPX file to choose in the page.
 
 **Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and step 4 imports the polar tables.
 
