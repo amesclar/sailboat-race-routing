@@ -1,6 +1,7 @@
 # Chat file ownership for 0.2.7
 
 Use this page at the start of each parallel chat. Point the chat here and name the chat it is.
+Before archiving a chat, use [chat-wrapup.md](chat-wrapup.md).
 
 Suggested start line:
 
@@ -10,10 +11,55 @@ Suggested start line:
 
 | Chat | Owns | Main files and tickets |
 | --- | --- | --- |
-| `0.2.7-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/plans/**`, `.rules/**` and `docs/rules/**`. |
-| `0.2.7-mt` | Manual testing, test steps and data, round tickets and triage. | `docs/manual-checks.md`, `docs/manual-rounds.json`, the master and key test tickets. Sends code findings to `0.2.7-dev`. |
-| `0.2.7-ux` | Mock-ups, screen reviews, flow and use-case notes. | Mock-up HTML pages, design and review docs. No app code, test steps or release files. |
-| `0.2.7-other` | Side-line work outside app features. | SCRUM-1375, SI/NOR course documents and GPX, course fixtures, and its own docs. No release or test files. |
+| `0.2.7-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
+| `0.2.7-mt` | Manual testing, test steps and data, round tickets and triage. | `docs/manual-checks.md`, `docs/manual-rounds.json`, `docs/retro/YYYY-MM-DD-0.2.7-mt.md`, the master and key test tickets. Sends code findings to `0.2.7-dev`. |
+| `0.2.7-ux` | Mock-ups, screen reviews, flow and use-case notes. | Mock-up HTML pages, design and review docs, `docs/retro/YYYY-MM-DD-0.2.7-ux.md`. No app code, test steps or release files. |
+| `0.2.7-other` | Side-line work outside app features. | SCRUM-1375, SI/NOR course documents and GPX, course fixtures, its own docs, `docs/retro/YYYY-MM-DD-0.2.7-other.md`. No release or test files. |
+
+## Shared files
+
+- **`docs/README.md`:** `0.2.7-dev` owns the page. Each chat adds only its own row in its pull
+  request and rebases on `develop` before merge. If two chats add rows together, the second chat
+  resolves the conflict and re-runs `python3 scripts/rules.py check`.
+- **`docs/retro/`:** each chat owns its own input file `docs/retro/YYYY-MM-DD-<chat>.md`. `0.2.7-dev`
+  owns the final `docs/retro/YYYY-MM-DD.md`.
+- **`docs/manual-checks.md` and `docs/manual-rounds.json`:** only `0.2.7-mt`. Other chats send a
+  step or data change to `0.2.7-mt`.
+- **`docs/release-notes.md`, `VERSION`, both manifests and `docs/freeze.json`:** only `0.2.7-dev`.
+- **`.rules/**` and `docs/rules/**`:** one chat changes the source, runs
+  `python3 scripts/rules.py render`, and names the change to the others.
+
+## Chat-specific guidelines
+
+### `0.2.7-dev`
+
+- Own the code merges, the release cut and the held pull requests.
+- Do not edit test steps. Send a step or data change to `0.2.7-mt`.
+- Clear `docs/freeze.json` after the owner closes the master test ticket.
+- Own the final retrospective and include each chat's input page.
+- Keep `docs/README.md` in step with the docs changes.
+
+### `0.2.7-mt`
+
+- Own the manual test steps, test data, master ticket and key test tickets.
+- Send code findings to `0.2.7-dev`. Do not edit app code, release files or shared docs.
+- Use a key test ticket for each key. Load steps at key start and update the master summary table.
+- Write `docs/retro/YYYY-MM-DD-0.2.7-mt.md` before archive, using `docs/chat-wrapup.md`.
+
+### `0.2.7-ux`
+
+- Own mock-ups, screen reviews, flow and use-case notes.
+- Do not edit app code, test steps or release files. Send code changes to `0.2.7-dev`, and test-step
+  changes to `0.2.7-mt`.
+- Record each agreed design decision in the design or review doc.
+- Write `docs/retro/YYYY-MM-DD-0.2.7-ux.md` before archive, using `docs/chat-wrapup.md`.
+
+### `0.2.7-other`
+
+- Own side-line work outside app features: SCRUM-1375, the SI/NOR course documents and GPX, and the
+  course fixtures.
+- Do not edit release or test files. Send app code changes to `0.2.7-dev`.
+- Write `docs/retro/YYYY-MM-DD-0.2.7-other.md` before archive, using `docs/chat-wrapup.md`.
 
 ## Rules
 
@@ -21,6 +67,7 @@ Suggested start line:
 - If no chat owns a file, ask the owner before you edit it.
 - If you need a change outside your list, name the file and the owning chat. Do not edit it.
 - Rebase on `develop` and merge one pull request at a time.
+- Write your findings page before archive, as `docs/chat-wrapup.md` says.
 - This table is for the 0.2.7 parallel chats. Update it when the chats or owners change.
 - The decisions behind this table are in
   [plans/iteration-0-2-7-2026-12-26.md](plans/iteration-0-2-7-2026-12-26.md).
