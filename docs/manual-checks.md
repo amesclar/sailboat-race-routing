@@ -4000,22 +4000,20 @@ choose in the page.
 
 Why this course (SCRUM-1361, SCRUM-1247): `small-rounding-course.gpx` lies in San Francisco Bay, more than 20 nm from every current-prediction station, so a plan there is refused with `no current-prediction station within 20 nm of ...` (SCRUM-1368). `small-land-crossing-course.gpx` lies in Puget Sound water, 16.5 nm from the nearest station and inside the Admiralty Inlet and Puget Sound depth box. With **Route along the water** off it gives a gap for shallow water on leg 1 and a gap for land on leg 2, so the chart shows the gap and estimated states. With it ticked the plan runs with no gap, so the chart shows the planned state.
 
-1. **Shallow water is a gap.**
-   **Action:** With **Route along the water** off, press **Plan the route**.
-   **Expected:** the schedule comes back, and leg 1 (Start -> West mark) reads **Gap** with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs).
-2. **Land is a gap.**
-   **Action:** Read leg 2 in the same schedule.
-   **Expected:** leg 2 (West mark -> East mark) reads **Gap** with a warning that the track crosses land, names the land grid and the spot where it calls the water shore, and the legs after the gaps (legs 3 and 4) read **Estimated**.
-3. **The chart's gap and estimated states.**
-   **Action:** Close the schedule drawer with its **×** and look at the chart.
-   **Expected:** the two gap legs are short dashes, and the estimated legs after them are long dashes.
-4. **Without colour.**
+The schedule's two gap legs (shallow water on leg 1, land on leg 2) and the estimated legs after
+them are checked under SCRUM-1105 on the same course; the steps here start from that plan and read
+the chart.
+
+1. **The chart's gap and estimated states.**
+   **Action:** With **Route along the water** off, press **Plan the route**, close the schedule drawer with its **×**, and look at the chart.
+   **Expected:** the two gap legs are short dashes, and the legs after them are long dashes.
+2. **Without colour.**
    **Action:** At arm's length, and with the screen's colour turned down, look at the two gap legs and the estimated legs on the chart.
    **Expected:** the gap legs and the estimated legs are still told apart by their dashes.
-5. **The chart's planned state.**
+3. **The chart's planned state.**
    **Action:** Open **Plan Setup**, tick **Route along the water**, press **Plan the route**, and close the schedule drawer with its **×**.
    **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line.
-6. **The key.**
+4. **The key.**
    **Action:** Open the schedule drawer and read the key above the table.
    **Expected:** the key names all three: Planned, Gap, Estimated, each with its own line sample.
 
