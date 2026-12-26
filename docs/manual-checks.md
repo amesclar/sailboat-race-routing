@@ -744,8 +744,9 @@ mismatch is a stop test and goes to triage.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done** so the plan and its conditions line are on screen. Open DevTools on its **Network** tab.
+**Start date** to 7 November 2026 and **Start time** to 10:00. Open DevTools on its **Network** tab and
+keep it open, so it records the requests. Press **Plan the route**, then press **Done** so the plan and
+its conditions line are on screen.
 
 1. **The model is named.**
    **Action:** Read the plan's conditions line, then open the `/v1/conditions` response for those hours in the open **Network** tab.
