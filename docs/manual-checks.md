@@ -2001,7 +2001,7 @@ Both files are printed by their load commands. They are invented, not a race's m
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and step 4 imports the polar tables.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and steps 4 and 5 import the polar tables.
 
 >>> SCRUM-926 — two small courses for a round
 
@@ -2014,10 +2014,11 @@ triage.
 3. **The rounding course.**
    **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**).
    **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
-4. **The two polar tables.**
+4. **A good polar table loads.**
    **Action:** Run `./dev data load polar-sample; ./dev data load polar-sample-broken`; each load names the file to pick in the boat's polar view. In the boat's polar view, choose **Import** and pick `polar-sample.csv`.
    **Expected:** the row appears with its source and confidence.
-   **Action:** Choose **Import** and pick `polar-sample-broken.csv`.
+5. **A broken polar table is refused.**
+   **Action:** In the boat's polar view, choose **Import** and pick `polar-sample-broken.csv`.
    **Expected:** the importer refuses it and names the reason.
 
 The plan on `small-rounding-course` is refused today because no current station is within 20 nm of its marks (SCRUM-1368). Step 3 still proves the check names the island and the shoal. The routed line round both moves to the SCRUM-1368 retest, with the recorded set that has no water current in range (SCRUM-1371). The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
