@@ -3704,15 +3704,15 @@ the load prints the path or files to choose in the page.
    **Action:** In **Import a GPX course**, choose the path the load command printed.
    **Expected:** the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
 2. **The Saturday course, short.**
-   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**.
+   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
 3. **The Sunday pair.**
-   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**.
+   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy.
-   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**.
+   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** seven marks, five of them starboard, finishing on the Patos Lighthouse line.
 4. **A plan runs on the weekend.**
-   **Action:** For each course, set a start on 7 November 2026 in **Start** and press **Plan the route**.
+   **Action:** For each course, click its row in **Available courses** so it is marked **in use**, set a start on 7 November 2026 in **Start**, and press **Plan the route**.
    **Expected:** the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
 5. **The sides read on the chart.**
    **Action:** Close the schedule drawer with its **×** and look at the chart at chart size.
@@ -3733,7 +3733,7 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
 
 1. **The import.**
-   **Action:** Press **Import a GPX course**, choose the path the load command printed, and answer **Replace them with the file**.
+   **Action:** Press **Import a GPX course** and choose the path the load command printed. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the chart fits the course.
 2. **The four buoys are roundings.**
    **Action:** On the chart, look at `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy). Open one.
@@ -3744,10 +3744,10 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
    **Action:** Open `WP07` (Finish - Oak Harbor line).
    **Expected:** it is a circle, and its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose about the buoy.
 4. **The sprint ends on the line.**
-   **Action:** Run `./dev data paths round-whidbey-2026-sprint` and import the path it prints.
+   **Action:** Run `./dev data paths round-whidbey-2026-sprint` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** the status line reads `Read 5 marks from the route. 3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet Head line`. This is the course the SI scores at 36 nm, not the first part of the 65 nm one.
 5. **The alternate has no side at Gedney.**
-   **Action:** Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints.
+   **Action:** Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** the status line reads `Read 3 marks from the route.` and no rounding side appears. `WP02` (Gedney Island mark) is a neutral circle, and a plan may pass either side of it; the finish is the same Oak Harbor line.
 6. **The chords and the water.**
    **Action:** With a 2 m draft and **Route along the water** ticked, read the course row, set the start in **Start** to 30 May 2026, and press **Plan the route**.
