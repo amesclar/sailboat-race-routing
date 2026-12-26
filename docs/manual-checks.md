@@ -748,11 +748,11 @@ keep it open, so it records the requests. Press **Plan the route**. The window c
 and its conditions line are on screen.
 
 1. **The model is named.**
-   **Action:** Read the plan's conditions line, then open the `/v1/conditions` response for those hours in the open **Network** tab.
-   **Expected:** the line names the model that answered, its mode, its resolution and the time the copy was read. The model is the same one the Network response names.
+   **Action:** In the **Schedule** window, read the conditions line under the heading **Schedule**, the line that starts `Wind and current:`. Then open the `/v1/conditions` response for those hours in the open **Network** tab.
+   **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` The model, mode, resolution and time match the response: `wind.source`, `wind.mode`, `wind.resolution_km` and `wind.retrieved_at` agree with the line. The wind, current and tide numbers depend on the hour and the place.
 2. **The data date.**
    **Action:** Read the same line.
-   **Expected:** it carries one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
+   **Expected:** the line ends with one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
 3. **Not the time we asked.**
    **Action:** Compare the time after `retrieved` with the data date from step 2.
    **Expected:** the time after `retrieved` is when the copy was read. If step 2 named a data date, it is a different time from that one, or it is the run the source published.
