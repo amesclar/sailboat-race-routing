@@ -1986,12 +1986,14 @@ page.
    **Expected:** the check names land on the leg between West mark and East mark, the plan runs, and the schedule shows that leg as **Gap** and the legs after it **Estimated**; with **Route along the water** ticked the line goes round the island.
 3. **The rounding course.**
    **Action:** Import `small-rounding-course.gpx` (six marks, 4.79 nm).
-   **Expected:** the check names the island and the charted shoal on the second leg, the plan runs, and with **Route along the water** ticked the line goes round both.
+   **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
 4. **The two polar tables.**
    **Action:** In a boat's polar view, choose **Import** and pick `polar-sample.csv`.
    **Expected:** the row appears with its source and confidence.
    **Action:** Choose **Import** and pick `polar-sample-broken.csv`.
    **Expected:** the importer refuses it and names the reason.
+
+The plan on `small-rounding-course` is refused today because no current station is within 20 nm of its marks (SCRUM-1368). Step 3 still proves the check names the island and the shoal. The routed line round both moves to the SCRUM-1368 retest, with the recorded set that has no water current in range (SCRUM-1371). The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
 ## SCRUM-928 — the bars and the start card
 
 **Goal:** Show that the readiness bar names its ticks and the start card names the model.
@@ -3720,11 +3722,11 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
 5. **The alternate has no side at Gedney.**
    **Action:** Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints.
    **Expected:** the status line reads `Read 3 marks from the route.` and no rounding side appears. `WP02` (Gedney Island mark) is a neutral circle, and a plan may pass either side of it; the finish is the same Oak Harbor line.
-6. **The water, the grid and the distance.**
-   **Action:** With a 2 m draft and **Route along the water** ticked, plan each leg and close the schedule drawer with its **×**.
-   **Expected:** the line runs round Whidbey Island, and no mark sits on a shore cell of the 1 km land grid. The chords between the seven marks cut the island on the last leg; the plan goes round the water instead.
-   **Action:** Read the course row, set the start in **Start** to 30 May 2026, and press **Plan the route**.
-   **Expected:** the course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65, 36 and about 54 in the SI, and the May plan asks the forecast service.
+6. **The chords and the water.**
+   **Action:** With a 2 m draft and **Route along the water** ticked, read the course row, set the start in **Start** to 30 May 2026, and press **Plan the route**.
+   **Expected:** the course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65, 36 and about 54 in the SI. The plan stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: every mark of the Round Whidbey course is 28 to 33 nm from the nearest current station.
+
+The line round Whidbey Island and the 1 km shore-cell check move to the retest when the Round Whidbey and BYC stations and depth boxes land (SCRUM-1369). Steps 1 to 5 prove this key's goal, the imports with their roundings and lines.
 
 The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
 the check in
@@ -3974,30 +3976,38 @@ layout is an eye check.
 
 **Goal:** Show that land or shallow water makes a gap and the chart marks the three states.
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
-a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the path or files to
+a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to
 choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
-1. **Land is a gap.**
+Why this course (SCRUM-1361, SCRUM-1247): `small-rounding-course.gpx` lies in San Francisco Bay, more than 20 nm from every current-prediction station, so a plan there is refused with `no current-prediction station within 20 nm of ...` (SCRUM-1368). `small-land-crossing-course.gpx` lies in Puget Sound water, 16.5 nm from the nearest station and inside the Admiralty Inlet and Puget Sound depth box. With **Route along the water** off it gives a gap for shallow water on leg 1 and a gap for land on leg 2, so the chart shows the gap and estimated states. With it ticked the plan runs with no gap, so the chart shows the planned state.
+
+1. **Shallow water is a gap.**
    **Action:** With **Route along the water** off, press **Plan the route**.
-   **Expected:** the leg drawn across Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where it calls the water shore.
-2. **The chart's three states.**
+   **Expected:** the schedule comes back, and leg 1 (Start -> West mark) reads **Gap** with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs).
+2. **Land is a gap.**
+   **Action:** Read leg 2 in the same schedule.
+   **Expected:** leg 2 (West mark -> East mark) reads **Gap** with a warning that the track crosses land, names the land grid and the spot where it calls the water shore, and the legs after the gaps (legs 3 and 4) read **Estimated**.
+3. **The chart's gap and estimated states.**
    **Action:** Close the schedule drawer with its **×** and look at the chart.
-   **Expected:** a planned leg is a solid line, the gap is short dashes and the estimated legs are long dashes.
-3. **The key.**
+   **Expected:** the two gap legs are short dashes, and the estimated legs after them are long dashes.
+4. **Without colour.**
+   **Action:** At arm's length, and with the screen's colour turned down, look at the two gap legs and the estimated legs on the chart.
+   **Expected:** the gap legs and the estimated legs are still told apart by their dashes.
+5. **The chart's planned state.**
+   **Action:** Open **Plan Setup**, tick **Route along the water**, press **Plan the route**, and close the schedule drawer with its **×**.
+   **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line.
+6. **The key.**
    **Action:** Open the schedule drawer and read the key above the table.
    **Expected:** the key names all three: Planned, Gap, Estimated, each with its own line sample.
-4. **Without colour.**
-   **Action:** At arm's length, and with the screen's colour turned down, look at the three legs and the key.
-   **Expected:** the three legs are still told apart by their dashes and by the key's words.
 
 The land grid and the depth grid, with the boat's draft times three, are read by
 `apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
 `apps/web/src/planStates.test.ts` and `apps/web/src/PlanStateKey.test.tsx`. Where the dashes land on
-the water is the eye check above.
+the water is the eye check above. The SCRUM-1368 retest covers the same states on `small-rounding-course` once a plan runs there with zero drift.
 
 ## SCRUM-1111 — `./dev down -v` removes the store
 

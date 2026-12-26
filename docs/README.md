@@ -42,6 +42,7 @@ tracker, which is the plan of record; this directory keeps only what the code is
 | Page | What it records |
 | --- | --- |
 | [plans/iteration-mvp-2026-12-23.md](plans/iteration-mvp-2026-12-23.md) | The agreed MVP iteration process (owner discussion, 2026-12-23, and manual test ticket process, 2026-12-24): the MVP statement and screen priority list, the Delivery phase field, the ticket rule, reporting and triggers, the freeze and held-change rule, the round tickets and epics, the master and key test tickets from 0.2.7, the ticket shuffle, the refactor allowance, and the list of next steps. The tracker stays the plan of record; this page records the agreement. |
+| [plans/water-current-coverage-2026-12-25.md](plans/water-current-coverage-2026-12-25.md) | Water current coverage, test data and missing-data messages (owner agreement, 2026-12-25): the stations and depth boxes ticket for the Round Whidbey and BYC courses (SCRUM-1369), the three test-data tickets (SCRUM-1370, SCRUM-1371, SCRUM-1372), the Plan Setup notice (SCRUM-1373), the raised SCRUM-1368 outline (zero drift, depth sentence, wind still blocks), the agreed words for the planning message and the plan results warning, the step changes for SCRUM-1107, SCRUM-1076 step 3 and SCRUM-1079 step 6, and which 0.2.6 keys could run meanwhile. |
 
 ## Releases
 
