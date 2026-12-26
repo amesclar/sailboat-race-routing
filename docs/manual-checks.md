@@ -752,7 +752,7 @@ and its conditions line are on screen.
 
 1. **The model is named.**
    **Action:** In the **Schedule** window, read the conditions line under the heading **Schedule**, the line that starts `Wind and current:`. Then open the `/api/v1/conditions` request for those hours in the open **Network** tab and read its response.
-   **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` The model, mode, resolution and time match the response: `wind.source`, `wind.mode`, `wind.resolution_km` and `wind.retrieved_at` agree with the line. The wind, current and tide numbers depend on the hour and the place.
+   **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` In the **Network** tab, pick the request, open **Preview**, open `wind`, and check that it agrees with the line: the same model name, the mode `archived`, the resolution `3 km`, and the same time after `retrieved`. The wind, current and tide numbers depend on the hour and the place.
 2. **The data date.**
    **Action:** Read the same line.
    **Expected:** the line ends with one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
