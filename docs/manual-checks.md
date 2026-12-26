@@ -745,8 +745,9 @@ open, so it records the requests. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00. The page requests `/api/v1/conditions`
-as soon as the course and the start are set; if the tab shows no such request, reload the page and
-set them again with DevTools open. Press **Plan the route**. The window closes and the plan
+only when the course, the start or the model changes, not when **Plan the route** is pressed. If the
+tab shows no such request, change **Start time** to another hour and back to 10:00 with DevTools
+open. Press **Plan the route**. The window closes and the plan
 and its conditions line are on screen.
 
 1. **The model is named.**
