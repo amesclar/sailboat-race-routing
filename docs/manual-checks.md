@@ -4007,13 +4007,13 @@ them are checked under SCRUM-1105 on the same course; the steps here start from 
 the chart.
 
 1. **The chart's gap and estimated states.**
-   **Action:** With **Route along the water** off, press **Plan the route**, close the schedule drawer with its **×**, and look at the chart.
+   **Action:** With **Route along the water** off, press **Plan the route**. When the plan comes back, **Plan Setup** closes and the schedule opens in the drawer; close the drawer with its **×** and look at the chart.
    **Expected:** the two gap legs are short dashes, and the legs after them are long dashes.
 2. **Without colour.**
    **Action:** At arm's length, and with the screen's colour turned down, look at the two gap legs and the estimated legs on the chart.
    **Expected:** the gap legs and the estimated legs are still told apart by their dashes.
 3. **The chart's planned state.**
-   **Action:** Open **Plan Setup**, tick **Route along the water**, press **Plan the route**, and close the schedule drawer with its **×**.
+   **Action:** Open **Plan Setup**, tick **Route along the water**, and press **Plan the route**. When the plan comes back, **Plan Setup** closes; close the schedule drawer with its **×**.
    **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line.
 4. **The key.**
    **Action:** Open the schedule drawer and read the key above the table.
