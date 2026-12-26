@@ -126,6 +126,14 @@ press **Fetch/XHR**, type the word in **Filter**, clear the list before the acti
 made, and open the tab it reads (**Payload** or **Headers**). It names the **Status** and **Method**
 columns it reads a value from. The reader does not have to know DevTools (SCRUM-1196).
 
+**A step that checks fixed values in a response names its check case.** When a step asks the tester
+to compare values in a JSON response or request body with fixed words, the Expected names the case
+to run: `./dev check <case> <file>`, where `<case>` is the key test ticket and the step number, such
+as `SCRUM-1106.1`. The tester saves the JSON to a file: in the **Network** tab, right-click the
+request, pick **Copy**, then **Copy response** (or **Copy request** for the **Payload** tab), paste
+it into a file, and run the command. The Expected asks for every line to read `PASS`. A value the
+tester reads on the screen against the response stays an eye check (SCRUM-1385).
+
 **A step says its rule, then its Action and Expected.** A numbered step opens with a bold sentence
 naming the one thing it proves. Then **Action:** says where to start and what to choose or press, in
 order. Then **Expected:** says what to look for in the words the screen uses, including what must be
@@ -752,7 +760,7 @@ and its conditions line are on screen.
 
 1. **The model is named.**
    **Action:** In the **Schedule** window, read the conditions line under the heading **Schedule**, the line that starts `Wind and current:`. Then open the `/api/v1/conditions` request for those hours in the open **Network** tab and read its response.
-   **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` In the **Network** tab, pick the request, open **Preview**, open `wind`, and check that it agrees with the line: the same model name, the mode `archived`, the resolution `3 km`, and the same time after `retrieved`. The wind, current and tide numbers depend on the hour and the place.
+   **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` In the **Network** tab, right-click the `/api/v1/conditions` request, pick **Copy**, then **Copy response**, and paste it into a file. Run `./dev check SCRUM-1106.1 <file>`: every line reads `PASS`, and the model, mode, resolution and time in those lines are the ones the line shows. The wind, current and tide numbers depend on the hour and the place.
 2. **The data date.**
    **Action:** Read the same line.
    **Expected:** the line ends with one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
@@ -952,7 +960,9 @@ Plan the sample course, then with the schedule open in the drawer:
    `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
    with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
-   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   and `request` holds the plan's inputs. Right-click the request, pick **Copy**, then **Copy
+   request**, and paste it into a file. Run `./dev check SCRUM-839.1 <file>`: every line reads
+   `PASS`. The new row appears in the **Saved plans** list marked
    `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
    and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 2. **A second save, unnamed.** Clear the name field and save again: the row is named `Plan <start>`
@@ -985,7 +995,9 @@ bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the ca
    `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
    with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
-   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   and `request` holds the plan's inputs. Right-click the request, pick **Copy**, then **Copy
+   request**, and paste it into a file. Run `./dev check SCRUM-999.1 <file>`: every line reads
+   `PASS`. The new row appears in the **Saved plans** list marked
    `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
    and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 2. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
@@ -1033,7 +1045,9 @@ itself (SCRUM-885).
 1. **Press Plan the route.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Plan the route** once at the foot of Plan
    Setup: one row appears with method `POST` and URL `/api/v1/legs/<leg>/validation`. Press it and
-   open its **Payload** tab: it names the stored course and all six marks. One press checks the whole
+   open its **Payload** tab: it names the stored course and all six marks. Right-click the request,
+   pick **Copy**, then **Copy request**, and paste it into a file. Run `./dev check SCRUM-659.1
+   <file>`: every line reads `PASS`. One press checks the whole
    course, not one mark per press, and each extra press adds one more validation request. Five
    blocking findings come back on the second leg across Alcatraz (four shoal crossings and one land
    crossing) and one warning. A `POST /api/v1/legs/<leg>/plans` follows and the schedule opens in the
@@ -1094,8 +1108,10 @@ the route**). Open DevTools on its **Network** tab.
 1. **Press Plan the route.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Plan the route** once: one row appears with
    method `POST` and URL `/api/v1/legs/<leg>/validation`. Press it and open its **Payload** tab: it
-   names the stored course and all six marks, and a marker appears at each finding's own latitude
-   and longitude. One press checks the whole course, not one mark per press, and each extra press
+   names the stored course and all six marks. Right-click the request, pick **Copy**, then **Copy
+   request**, and paste it into a file. Run `./dev check SCRUM-1004.1 <file>`: every line reads
+   `PASS`. A marker appears at each finding's own latitude and longitude. One press checks the whole
+   course, not one mark per press, and each extra press
    adds one more validation request. On the second leg across Alcatraz, five blocking findings come
    back (four shoal crossings and one land crossing), each with a red marker and the stretch of the
    line nearest it red instead of the route's orange, plus one warning. A `POST
@@ -3781,7 +3797,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
    **Expected:** the schedule shows a wind and a speed, and the leg's note says nothing about a short forecast.
 2. **The leg carries both ends.**
    **Action:** In the **Network** tab, open the plan response.
-   **Expected:** the leg has `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the two posted hours either side of the arrival time.
+   **Expected:** the leg has `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its arrival. Right-click the plan request, pick **Copy**, then **Copy response**, and paste it into a file. Run `./dev check SCRUM-1103.2 <file>`: every line reads `PASS`, and a leg of more than two hours differs at its twin ends. The arrival reading matches the two posted hours either side of the arrival time.
 
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is that a
 plan on the recording reads quietly. The short-forecast note is not in the eye check: the recorded
@@ -3806,7 +3822,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
    **Expected:** the note reads `leg n (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The leg's own **Sail** cell still shows the sail it started with.
 2. **The point is on the leg.**
    **Action:** In the **Network** tab, open the plan response.
-   **Expected:** the leg carries `sail_changes`, and each entry's latitude and longitude sit between that leg's two marks.
+   **Expected:** the leg carries `sail_changes`. Right-click the plan request, pick **Copy**, then **Copy response**, and paste it into a file. Run `./dev check SCRUM-1104.2 <file>`: every line reads `PASS`. On the chart the latitude and longitude of each entry sit between that leg's two marks.
 3. **The chart marks it.**
    **Action:** Close the schedule drawer with its **×**, then tick **Sail changes** in the legend at the chart's upper left.
    **Expected:** a chip sits at that point with the sail and the distance, between the two marks rather than on one.
@@ -4064,7 +4080,7 @@ fine). Press **Import a GPX course**, choose the path the clean-course command p
    **Action:** In **Plan Setup**, choose `San Juan 24 - Generic` in **Boat and polar**, open the import form under **Polar sets**, choose `polar-sample.csv` with Source empty, and press **Import polar**.
    **Expected:** the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once.
    **Action:** Press **Plan the route**.
-   **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id: the import response in the same tab, and the boat's polar sets from `GET /v1/boats/<boat id>/polar-sets`, give the new `polar-sample` row's `id`.
+   **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id. Save three files from the **Network** tab: the import response (right-click the import request, pick **Copy**, then **Copy response**), the boat's polar sets list (right-click the `GET /v1/boats/<boat id>/polar-sets` request and do the same), and the plan request body (right-click the plan request, pick **Copy**, then **Copy request**). Run `./dev check SCRUM-1211.2 <import> <polar-sets> <plan-request>`: every line reads `PASS`.
 
 Covered by `apps/web/src/RunPage.test.tsx`.
 
