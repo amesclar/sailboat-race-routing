@@ -464,10 +464,12 @@
           <div>
             <h3>Add boat: dimensions and crew performance <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boats → Add boat.</b> <b>Dimensions</b>: Type (was Class), Name, LOA, Beam, Draft and Sail
-              inventory. <b>Crew performance</b> now holds your two fields: <b>Sail change duration,
-              s</b> (default 90) and <b>Tack/gybe duration, s</b> (default 15). The four proposed
-              fields are gone.
+              <b>Boats → Add boat.</b> <b>Dimensions</b>: Type (was Class), Name, LOA, Beam, Draft,
+              <b>Boat/Sail age correction</b> (number, default 1, hint "Adjustment factor for
+              boat/sail age &gt;1 is better than polar performance") and Sail inventory.
+              <b>Crew performance</b> holds two fields: <b>Sail change duration, s</b> (default 90)
+              and <b>Tack/gybe duration, s</b> (default 15). The sail-change margin stays its own
+              control outside the boat form. The owner confirmed this field set on 25 December 2026.
             </p>
           </div>
         </div>
@@ -821,8 +823,8 @@
         const crew = { change: 90, gybe: 15 };
         const sails = "Mainsail, Genoa 1, Genoa 3, Spinnaker medium";
         return [
-          { id: 1, type: "J/120", name: "Generic", loa: 39.7, beam: 11.98, draft: 6.99, crew: { ...crew }, sails },
-          { id: 2, type: "J/120", name: "Bluebird", loa: 39.7, beam: 11.98, draft: 6.99, crew: { ...crew }, sails },
+          { id: 1, type: "J/120", name: "Generic", loa: 39.7, beam: 11.98, draft: 6.99, age: 1, crew: { ...crew }, sails },
+          { id: 2, type: "J/120", name: "Bluebird", loa: 39.7, beam: 11.98, draft: 6.99, age: 1, crew: { ...crew }, sails },
         ];
       }
 
@@ -857,7 +859,7 @@
           S.chosenCourseId = 2;
           S.types = sampleTypes();
           S.boats = [
-            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, crew: { change: 90, gybe: 15 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
+            { id: 3, type: "Express 37", name: "New boat", loa: 37, beam: 11, draft: 6, age: 1, crew: { change: 90, gybe: 15 }, sails: "Mainsail, Genoa 1, Spinnaker medium" },
           ];
           S.chosenBoatId = 3;
           S.polars = samplePolars();
@@ -1098,6 +1100,8 @@
             '<label class="fld">LOA, ft <input id="bf-loa" type="number" step="0.01" value="' + esc(numVal(src ? src.loa : null)) + '"></label>' +
             '<label class="fld">Beam, ft <input id="bf-beam" type="number" step="0.01" value="' + esc(numVal(src ? src.beam : null)) + '"></label>' +
             '<label class="fld">Draft, ft <input id="bf-draft" type="number" step="0.01" value="' + esc(numVal(src ? src.draft : null)) + '"></label>' +
+            '<label class="fld">Boat/Sail age correction <input id="bf-age" type="number" min="0.5" max="1.5" step="0.01" value="' + esc(numVal(src && src.age !== null && src.age !== undefined ? src.age : 1)) + '">' +
+            '<span class="small">Adjustment factor for boat/sail age &gt;1 is better than polar performance</span></label>' +
             "</div></fieldset>" +
             '<fieldset class="fs"><legend>Crew performance ' + OK + "</legend>" +
             '<div class="grid">' +
@@ -1547,12 +1551,14 @@
           render();
         },
         saveBoat() {
+          const age = numOf("bf-age");
           const rec = {
             type: val("bf-class") || (S.types[0] ? S.types[0].name : ""),
             name: val("bf-name") || "Sailboat",
             loa: numOf("bf-loa"),
             beam: numOf("bf-beam"),
             draft: numOf("bf-draft"),
+            age: age === null ? 1 : age,
             crew: {
               change: numOf("bf-crew-change"),
               gybe: numOf("bf-crew-gybe"),

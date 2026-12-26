@@ -216,10 +216,17 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
   existing polars (with a prompt to assign or create a polar), **Create a polar** and **Add the
   type**. If no polar is assigned, Save warns. The units of LOA, Beam and Draft follow the
   settings value (m or ft).
-- **Add boat** now draws two fieldsets: **Dimensions** (Class, Name, LOA, Beam, Draft, Sail
-  inventory) and **Crew performance**. The owner's feedback of 25 December 2026
-  (`scrum-1357-feedback.md`) sets crew performance to two fields: **Sail change duration** (s,
-  default 90) and **Tack/gybe duration** (s, default 15), agreed.
+- **Add boat** now draws two fieldsets: **Dimensions** (Type, Name, LOA, Beam, Draft,
+  **Boat/Sail age correction** and Sail inventory) and **Crew performance**. The owner's feedback
+  of 25 December 2026 (`scrum-1357-feedback.md`) sets crew performance to two fields: **Sail
+  change duration** (s, default 90) and **Tack/gybe duration** (s, default 15), agreed.
+- **Boat form field set** (owner decision, 25 December 2026): the boat form keeps LOA, Beam and
+  Draft and adds **Boat/Sail age correction** (number, default 1, hint "Adjustment factor for
+  boat/sail age >1 is better than polar performance"); **Crew performance** holds **Sail change
+  duration, s** (default 90) and **Tack/gybe duration, s** (default 15); Type (note 4.16) and
+  Sail inventory stay. The sail-change margin stays its own control outside the boat form
+  (SCRUM-1028). This is the form SCRUM-1365 builds on SCRUM-1206's API, in place of the SCRUM-1206
+  form (no dimensions, margin in the form, label "Boat and sail age adjustment").
 - **Add polar**: the fold button opens the file picker; after a file is chosen a line reads
   `<boat type> receives polar <filename>`. The fields are Name (starts "Boat polar"), Source
   (blank shows NA), Table confidence level, TWS row (starts at 0) and TWA column (starts at 0);
