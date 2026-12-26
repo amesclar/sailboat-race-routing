@@ -4238,3 +4238,38 @@ in **Boat and polar**.
 
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
+
+## SCRUM-1375 — the 2026 AYC and OIYC courses
+
+**Goal:** Show that the twelve 2026 AYC and OIYC course fixtures import with their notes and
+rounding sides.
+
+**System setup:** `Imported from lawson-reef-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current).
+`./dev version` checks live weather and needs the network for the 2026 race dates in step 5. The
+version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch
+between the checkout and the page is a stop test and goes to triage. Then run `./dev data load
+lawson-reef-2026`; the load prints the path to choose in the page. A terminal in the repository
+root, so `./dev data list` names the twelve sets and `./dev data paths <id>` prints each path. A
+fresh seeded store with its three boats.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
+
+1. **The Center Strait Series.**
+   **Action:** Run `./dev data load lawson-reef-2026`, import the path it prints, then do the same for `smith-island-2026` and `davidson-rock-2026`.
+   **Expected:** Lawson Reef reads 4 marks and 2 rounding sides from notes (both starboard), Smith Island reads 3 marks and 1 side (port), and Davidson Rock reads 3 marks and 1 side (port). Each starts and finishes at the Guemes Channel West Entrance.
+2. **The Northern Century and Northern 50.**
+   **Action:** Import `northern-century-2026`, then `northern-50-2026`.
+   **Expected:** The Northern Century reads 4 marks and 2 port sides, with the finish west of Burrows Island Light. The Northern 50 reads 3 marks and 1 port side, with the same start and finish. The Northern Century names no depth chart.
+3. **The Benson Cup.**
+   **Action:** Import `benson-cup-2026-cw`, then `benson-cup-2026-ccw`, then `benson-cup-2026-short`.
+   **Expected:** The two full courses read 3 marks and 1 side each: starboard on Waldron Island for CW and port for CCW. The short course reads 4 marks and 2 port sides on Flat Top Island and Jones Island.
+4. **Round Orcas.**
+   **Action:** Import `round-orcas-2026-cw`, `round-orcas-2026-ccw`, `round-orcas-2026-short-ccw` and `round-orcas-2026-short-cw`.
+   **Expected:** Each reads 3 marks and 1 side: starboard on Orcas Island for the full CW course, port for the full CCW course, port on South Peapod Rock for the shortened CCW course, and port on Flat Top Island for the shortened CW course. Each finishes in West Sound.
+5. **A plan runs on a race date.**
+   **Action:** With the network, set a start on the race date for one course and press **Plan the route**.
+   **Expected:** The schedule appears with no message about missing data. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
+
+The marks, the sides, the source checksums and the chord lengths are covered by each folder's
+README check under `fixtures/data/courses/ayc-center-strait-series-2026`,
+`ayc-northern-century-2026`, `oiyc-benson-cup-2026` and `oiyc-round-orcas-2026`.
