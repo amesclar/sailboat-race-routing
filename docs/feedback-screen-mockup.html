@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback screen mock-up — SCRUM-1406</title>
+<style>
+  :root {
+    --sea: #0b1c26; --panel: #12242f; --ink: #e8f0f4; --muted: #9fb3bf; --hairline: #2a4150;
+    --accent: #6aa9c9; --scrim: rgba(4, 10, 14, 0.72); --alert: #e0705f; --warn: #e3b04b;
+    --ok: #6fbf8f; --chip: #183441;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #08141b; color: var(--ink); font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 40px 0 10px; border-bottom: 1px solid var(--hairline); padding-bottom: 6px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 6px 0; }
+  a { color: var(--accent); }
+  .meta { color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+  .tag.agreed { background: #16382c; color: var(--ok); border: 1px solid #2b6a51; }
+  .tag.open { background: #3a2f14; color: var(--warn); border: 1px solid #7a6326; }
+  .card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 9px; border-bottom: 1px solid var(--hairline); }
+  th { color: var(--muted); font-weight: 600; }
+  code { background: #0e1f29; border: 1px solid var(--hairline); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+  .uc { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+  /* mock-up stage */
+  .stage { position: relative; width: 100%; max-width: 1160px; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; border: 1px solid var(--hairline); background: #0d2a3a; }
+  .stage .chart { position: absolute; inset: 0; background:
+      radial-gradient(ellipse at 30% 40%, #1d4a5e 0%, transparent 55%),
+      radial-gradient(ellipse at 72% 68%, #234f5a 0%, transparent 50%),
+      linear-gradient(180deg, #12384a, #0d2a3a); }
+  .stage .chart::after { content: "chart under the scrim — Soundings, marks and the planned route"; position: absolute; left: 16px; bottom: 14px; color: rgba(232,240,244,0.45); font-size: 12px; }
+  .stage .scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .stage.short { aspect-ratio: 16 / 7; }
+
+  /* dialog */
+  .dlg { width: min(32rem, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 1px solid var(--hairline); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.45); }
+  .dlg h2 { border: 0; margin: 0; padding: 0; font-size: 20px; font-weight: 700; }
+  .dlg.compact { width: min(28rem, 100%); }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 13px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--sea); border: 1px solid var(--hairline); border-radius: 6px; padding: 6px 8px; width: 100%; }
+  textarea { resize: vertical; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0; }
+  .file-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-row input[type=file] { width: auto; flex: 1 1 160px; }
+  .attach { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .attach li { display: flex; align-items: center; gap: 8px; background: #0e1f29; border: 1px solid var(--hairline); border-radius: 6px; padding: 5px 8px; }
+  .attach .name { flex: 1; overflow-wrap: anywhere; }
+  .attach .size { color: var(--muted); font-size: 12px; }
+  .btn { cursor: pointer; font: inherit; border-radius: 6px; padding: 7px 14px; border: 1px solid var(--accent); background: transparent; color: var(--accent); white-space: nowrap; }
+  .btn.primary { background: var(--accent); color: #06202c; border-color: var(--accent); font-weight: 600; }
+  .btn.ghost { border-color: transparent; color: var(--muted); }
+  .btn.small { padding: 2px 9px; font-size: 12px; }
+  .btn[disabled] { opacity: 0.5; cursor: default; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+  .error { display: flex; gap: 8px; align-items: flex-start; color: #ffd9d2; background: #3a1a16; border: 1px solid var(--alert); border-left: 3px solid var(--alert); border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+  .error strong { color: var(--alert); }
+  .strip { border-top: 1px solid var(--hairline); padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .strip .badge { background: var(--chip); border: 1px solid var(--hairline); border-radius: 6px; padding: 4px 8px; color: var(--ink); }
+  .note { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; background: var(--panel); border: 1px solid var(--hairline); border-radius: 8px; padding: 6px 12px; font-size: 12px; color: var(--muted); max-width: 92%; text-align: center; }
+  .callout { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; color: var(--muted); margin: 8px 0; }
+  .callout.open { border-left-color: var(--warn); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+  .mini { background: var(--sea); border: 1px solid var(--hairline); border-radius: 10px; padding: 14px; }
+  .mini .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Feedback screen mock-up</h1>
+<p class="meta">
+  <a href="https://nehes.atlassian.net/browse/SCRUM-1406">SCRUM-1406</a> · parent SCRUM-1337 (UX MVP) · chat <code>0.2.7-ux</code> · recorded 2026-12-27 ·
+  HTML mock-up only — no app code changes.
+</p>
+<p class="meta">
+  Built on the existing surfaces: <code>apps/web/src/FeedbackPanes.tsx</code> (the pane, the filed panel, the unavailable panel, the copy strip) and the copied
+  dialog in <code>apps/web/src/vendor/feedback/FeedbackDialog.tsx</code> (the form fields and the Send flow). The copy stays the tagged bytes; the pane dresses it.
+  Feedback comments come from SCRUM-1253, SCRUM-1254, SCRUM-1255, SCRUM-1297 and SCRUM-1298.
+</p>
+<div class="legend">
+  <span class="tag agreed">agreed — owner comment</span>
+  <span class="tag open">needs agreement</span>
+</div>
+
+<h2>Use cases</h2>
+<table>
+  <tr><th>Use case</th><th>The crew does</th><th>The screen must do</th></tr>
+  <tr><td class="uc">UC-1</td><td>Presses the Feedback icon in the top bar and writes a report.</td><td>Open the dialog over the chart: what it is about, a subject, what happened, an optional email, optional files. Close returns to the chart with nothing sent.</td></tr>
+  <tr><td class="uc">UC-2</td><td>Attaches a screenshot, a log or a PDF — picks files, drops them or pastes a screenshot. Or presses <b>Send this view</b>.</td><td>List each file with its name and size and a <b>Remove</b> button; shrink a large image and say so; <b>Send this view</b> attaches the current chart view without the feedback dialog on it.</td></tr>
+  <tr><td class="uc">UC-3</td><td>Adds a file that is refused, or Send fails, or the endpoint rate-limits.</td><td>An error that stands out (alert colour and border), naming the file or the reason in plain words; the form keeps what was typed; a wait sentence on 429.</td></tr>
+  <tr><td class="uc">UC-4</td><td>Opens Feedback on a build that cannot file a report.</td><td>No form. Say the build cannot file, name the unset setting, show the request as a copy block, and put the build stamp under the panel.</td></tr>
+  <tr><td class="uc">UC-5</td><td>Sends a report that the endpoint accepts.</td><td>The app's own answer replaces the form — <b>Thank you</b>, <b>Your feedback has been logged.</b>, <b>Close</b> — with no copy strip and no tracker words.</td></tr>
+</table>
+
+<h2>Screen — the Feedback dialog over the chart (UC-1, UC-2)</h2>
+<div class="stage">
+  <div class="chart"></div>
+  <div class="scrim">
+    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+      <h2 id="fb-title">Send feedback</h2>
+      <fieldset>
+        <label>What is this about?
+          <select><option>Something is wrong</option><option>An idea</option><option>Something else</option></select>
+        </label>
+        <label>Subject
+          <textarea rows="1">Depth shading hides the 10 m contour near WP03</textarea>
+        </label>
+        <label>What happened?
+          <textarea rows="4">On the 0.2.6 build, with the Depth overlay on, the 10 m contour around WP03 is hard to see. You can paste a screenshot here.</textarea>
+        </label>
+        <label>Your email, if you want a reply
+          <input type="email" placeholder="Optional">
+        </label>
+        <label>Screenshots or logs
+          <div class="file-row">
+            <input type="file" value="Choose files" aria-label="Files selected: no files yet">
+            <span class="hint">or drop files here</span>
+          </div>
+        </label>
+        <p class="hint">Screenshots, logs, PDF or plain text. Shrunk when full size is too large.</p>
+        <ul class="attach" aria-label="Attachments">
+          <li><span class="name">contour-near-wp03.png</span><span class="size">412 KB</span><button class="btn small" type="button">Remove</button></li>
+          <li><span class="name">route-log.txt</span><span class="size">2 KB</span><button class="btn small" type="button">Remove</button></li>
+        </ul>
+        <div class="actions">
+          <button class="btn primary" type="button">Send this view</button>
+          <span class="hint" style="margin-right:auto">Adds the chart as it shows now, without this dialog.</span>
+        </div>
+        <div class="strip">
+          <span>Copy for chat or a ticket</span>
+          <span class="badge">Sailboat race routing · 0.2.7 · build 52a7603</span>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button">Close</button>
+          <button class="btn primary" type="button">Send</button>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+</div>
+<p class="callout"><b>What changed against the dialog as built (UC-1, UC-2).</b> The <code>Version {appVersion}</code> line inside the dialog is removed: the build stamp lives in the copy strip under the form, inside the dialog panel and above the buttons. The standalone “You can also paste a screenshot.” line is merged into the What happened? hint. <b>Send this view</b> is added to the action row and captures the chart without the dialog in it. The copy strip moves from the scrim below the panel to the bottom of the dialog itself, so it never sits under a narrow screen. <span class="tag agreed">agreed</span></p>
+
+<h3>Narrow width (phone, 390 px)</h3>
+<div class="stage short" style="max-width: 420px; aspect-ratio: 9 / 14;">
+  <div class="chart"></div>
+  <div class="scrim" style="padding: 10px;">
+    <div class="dlg" style="padding: 14px; gap: 9px;">
+      <h2 style="font-size: 18px;">Send feedback</h2>
+      <label>What is this about? <select><option>Something is wrong</option></select></label>
+      <label>Subject <textarea rows="1">Depth shading hides the 10 m contour</textarea></label>
+      <label>What happened? <textarea rows="3">The 10 m contour near WP03 is hard to see.</textarea></label>
+      <label>Screenshots or logs <span class="hint">Choose files or drop them here.</span></label>
+      <div class="strip"><span>Copy for chat or a ticket</span><span class="badge">0.2.7 · 52a7603</span></div>
+      <div class="actions">
+        <button class="btn" type="button">Close</button>
+        <button class="btn" type="button">Send this view</button>
+        <button class="btn primary" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="callout">The dialog stays <code>min(32rem, 100%)</code>, scrolls inside the viewport, and the action row wraps to one button per line when needed. <b>Close</b> stays first in tab order. <span class="tag open">needs agreement — button order on narrow width</span></p>
+
+<h2>States — errors and sending (UC-3)</h2>
+<div class="split">
+  <div class="mini">
+    <div class="label">Refused file — error row stands out</div>
+    <div class="dlg" style="box-shadow:none; padding:12px; gap:8px;">
+      <ul class="attach">
+        <li><span class="name">contour-near-wp03.png</span><span class="size">412 KB</span><button class="btn small" type="button">Remove</button></li>
+      </ul>
+      <div class="error" role="alert"><strong>!</strong><span><b>chart-export.heic</b> was not added: this file type is not accepted. Use PNG, JPEG, WebP, PDF, plain text or a log file.</span></div>
+      <p class="hint">The files already listed stay. The form keeps everything typed.</p>
+    </div>
+    <p class="callout">Each refused file gets its own red row naming the file and the accepted types; too large and unreadable files read the same way. <span class="tag agreed">agreed</span></p>
+  </div>
+  <div class="mini">
+    <div class="label">Send failed — alert beside the buttons</div>
+    <div class="dlg" style="box-shadow:none; padding:12px; gap:8px;">
+      <div class="error" role="alert"><strong>!</strong><span>The report could not be filed. Check your connection, then press Send again. What you typed is still here.</span></div>
+      <div class="actions"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Send</button></div>
+    </div>
+    <div class="label" style="margin-top:14px;">Too many reports — wait sentence</div>
+    <div class="dlg" style="box-shadow:none; padding:12px; gap:8px;">
+      <div class="error" role="alert"><strong>!</strong><span>Too many reports were sent in a short time. Wait about a minute, then press Send again. What you typed is still here.</span></div>
+      <div class="actions"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Send</button></div>
+    </div>
+    <div class="label" style="margin-top:14px;">Sending</div>
+    <div class="actions"><button class="btn" type="button" disabled>Sending…</button></div>
+    <p class="callout">Send shows <b>Sending…</b> and is disabled until the answer. The raw failure code stays out of the sentence; it is for the log. <span class="tag agreed">agreed</span></p>
+  </div>
+</div>
+
+<h2>Screen — filed: the app's own answer (UC-5)</h2>
+<div class="stage short">
+  <div class="chart"></div>
+  <div class="scrim">
+    <div class="dlg compact" role="dialog" aria-modal="true" aria-labelledby="fb-filed-title">
+      <h2 id="fb-filed-title">Thank you</h2>
+      <p>Your feedback has been logged.</p>
+      <div class="actions"><button class="btn primary" type="button" autofocus>Close</button></div>
+    </div>
+  </div>
+</div>
+<p class="callout">The form is replaced whole; the copy strip goes with the form, not with the acknowledgement. No issue key, no tracker words, no link to the tracker. Escape and Close both dismiss. <span class="tag agreed">agreed</span></p>
+
+<h2>Screen — unavailable build (UC-4)</h2>
+<div class="stage short">
+  <div class="chart"></div>
+  <div class="scrim">
+    <div class="dlg compact" role="dialog" aria-modal="true" aria-labelledby="fb-unavail-title">
+      <h2 id="fb-unavail-title">Feedback</h2>
+      <p>This build cannot file a report: the feedback endpoint is not configured here.</p>
+      <div class="error" role="alert"><strong>!</strong><span>The setting <code>FEEDBACK_ENDPOINT</code> is not set for this build. Nothing was sent.</span></div>
+      <p>Copy the block below into chat or a ticket.</p>
+      <pre style="margin:0; background:#0e1f29; border:1px solid var(--hairline); border-radius:6px; padding:8px; font-size:11px; white-space:pre-wrap; max-height:120px; overflow:auto;">{ "type": "bug", "subject": "…", "comments": "…", "appVersion": "0.2.7", "page": "…", "viewport": "…" }</pre>
+      <div class="actions"><button class="btn primary" type="button">Close</button></div>
+    </div>
+  </div>
+  <div class="note">Copy for chat or a ticket: Sailboat race routing · 0.2.7 · build 52a7603</div>
+</div>
+<p class="callout">The unavailable panel names the unset setting in plain words instead of a generic message, offers the request as a copy block, and keeps the build stamp one glance under the panel. <span class="tag agreed">agreed</span></p>
+
+<h2>Decisions and questions</h2>
+<table>
+  <tr><th>Part</th><th>Decision in this mock-up</th><th>Tag</th></tr>
+  <tr><td>Fields and order: What is this about?, Subject, What happened?, email, Screenshots or logs, attachments, actions.</td><td>As built and as the copied dialog renders; the pane styles them.</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Version line</td><td>Removed from inside the form; the build stamp is the copy strip at the bottom of the dialog.</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Paste hint</td><td>Merged into the What happened? hint: “You can paste a screenshot here.”</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Copy strip</td><td>Inside the dialog panel, above the Close and Send row; leaves with the form in the filed state.</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Send this view</td><td>Captures the chart as it shows now (no dialog, no scrim) and adds it to the attachment list as <code>view.png</code>, with the same size and shrink rules.</td><td><span class="tag open">needs agreement — where the button sits</span></td></tr>
+  <tr><td>Refused, too-large or unreadable file</td><td>One red alert row per refused file, naming the file and the accepted types; added files stay.</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Send failure</td><td>Red alert row in place, form kept, plain sentence; raw code to the log only.</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Rate limit (429)</td><td>Plain wait sentence in the same alert style; the typed report stays.</td><td><span class="tag open">needs agreement — wait length wording</span></td></tr>
+  <tr><td>Filed state</td><td>Thank you / Your feedback has been logged. / Close; no copy strip, no tracker words.</td><td><span class="tag agreed">agreed</span></td></tr>
+  <tr><td>Unavailable state</td><td>Names the unset setting; copy block of the request; build stamp under the panel.</td><td><span class="tag open">needs agreement — the setting name to print</span></td></tr>
+</table>
+
+<h3>Questions for the owner</h3>
+<ol>
+  <li><b>Send this view placement.</b> Recommended: a secondary button at the right of the attachment block, above the copy strip, so it sits with the other file actions and not next to Send. Other option: beside Send in the action row. <span class="tag open">needs agreement</span></li>
+  <li><b>Rate limit wording.</b> Recommended: “Wait about a minute, then press Send again.” Should it name the wait the endpoint returns, or keep “about a minute”? <span class="tag open">needs agreement</span></li>
+  <li><b>Unavailable setting name.</b> Recommended: name the unset setting as the server reports it (<code>FEEDBACK_ENDPOINT</code>). Is one fixed name enough, or should the panel stay generic when the server does not say? <span class="tag open">needs agreement</span></li>
+  <li><b>Narrow action order.</b> Recommended: Close, Send this view, Send; Close stays first in tab order. Accept? <span class="tag open">needs agreement</span></li>
+</ol>
+<p class="meta">No page code changes here. The code work stays in the Feedback tickets (SCRUM-1253, SCRUM-1254, SCRUM-1255, SCRUM-1297, SCRUM-1298) and is not started by this mock-up.</p>
+</div>
+</body>
+</html>
