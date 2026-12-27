@@ -432,6 +432,7 @@ class TheSetupAndState(unittest.TestCase):
         self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
         manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
         self.sets = [entry["label"] for entry in manifest["sets"]]
+        self.ids = [entry["id"] for entry in manifest["sets"]]
 
     def test_every_check_has_its_two_lines(self) -> None:
         self.assertEqual(manual_checks.untagged(self.found), [])
@@ -511,7 +512,27 @@ class TheSetupAndState(unittest.TestCase):
 
     def test_every_setup_line_names_one_set(self) -> None:
         for title, label in manual_checks.labels(self.found):
-            self.assertIn(label, self.sets, title)
+            if label:
+                self.assertIn(label, self.sets, title)
+
+    def test_every_data_load_names_a_manifest_set(self) -> None:
+        # SCRUM-1076: a step loads its own data, so every load id is checked against the manifest.
+        page = PAGE.read_text(encoding="utf-8")
+        loads = re.findall(r"`\./dev data load ([^`;]+)", page)
+        self.assertTrue(loads)
+        for name in loads:
+            name = name.strip()
+            if name.startswith("<"):
+                continue  # the placeholder in the writing rules
+            self.assertIn(name, self.ids, name)
+
+    def test_the_page_states_the_load_in_step_rule(self) -> None:
+        # SCRUM-1076: a load sits in the step that uses the data, not in System setup.
+        page = PAGE.read_text(encoding="utf-8")
+        self.assertIn("**A step that needs data loads it.**", page)
+        rule = page.split("**A step that needs data loads it.**", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("carries no `./dev data load` command", rule)
+        self.assertIn("SCRUM-1076", rule)
 
     def test_no_setup_line_names_a_path(self) -> None:
         self.assertEqual(manual_checks.paths(self.found), [])

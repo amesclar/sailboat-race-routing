@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 AYC Center Strait Series, Davidson Rock (Rum Race)</name>
+    <desc>2026 AYC Center Strait Series, Davidson Rock (Rum Race), 20.1 nm, short course 9.5 nm. Built from the sailing instructions the owner supplied for SCRUM-1375. Positions are charted USCG aids to navigation from the 13th District Light List, not race-day positions. Each mark's comment states its rounding side or its finish or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 AYC Center Strait Series, Davidson Rock (Rum Race)</name>
+    <rtept lat="48.520595" lon="-122.654730">
+      <name>Start - Guemes Channel West Entrance</name>
+      <cmt>Start: between Guemes Channel Lighted Buoy 3 and Lighted Buoy 4.</cmt>
+    </rtept>
+    <rtept lat="48.413290" lon="-122.812010">
+      <name>Davidson Rock Light</name>
+      <cmt>Leave Davidson Rock Light to port.</cmt>
+    </rtept>
+    <rtept lat="48.520595" lon="-122.654730">
+      <name>Finish - Guemes Channel West Entrance</name>
+      <cmt>Finish between Guemes Channel G3 and R4; log your GPS finish time.</cmt>
+    </rtept>
+  </rte>
+</gpx>
