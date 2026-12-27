@@ -33,6 +33,12 @@ class PolarSetIn(BaseModel):
     points: list[PolarPointIn] = Field(min_length=1)
 
 
+class PolarTableIn(BaseModel):
+    """The speeds of one polar table, as the table editor sends them (SCRUM-1363)."""
+
+    points: list[PolarPointIn] = Field(min_length=1)
+
+
 class PolarSetOut(BaseModel):
     """A stored performance table, with the hull that owns it (SCRUM-973)."""
 
