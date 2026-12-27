@@ -2,7 +2,15 @@
 // form that adds or edits a boat. Its state lives in `useBoats`; the card draws it and reports the
 // chosen boat and polar to the page, which is all the plan needs from here.
 
-import { type ReactElement, type ReactNode, cloneElement, isValidElement, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  isValidElement,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { AddBoatType } from "./AddBoatType";
 import { boatType } from "./boats";
@@ -56,7 +64,19 @@ export function BoatCard({
     deleteBoat,
     reloadAfterPolar,
   } = boat;
-  const boatQuery = boatFilter.trim().toLowerCase();
+  // One type-ahead field replaces the filter and the pulldown (SCRUM-1311). While the crew types,
+  // the words in the field are only a filter: the chosen boat, its polar and the plan keep naming
+  // the chosen boat until a row is picked. When the field shows the chosen boat, the list offers
+  // every boat with the chosen one active.
+  const chosenLabel = chosenBoat === null ? "" : (boatNames.get(chosenBoat.id) ?? chosenBoat.name);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [typing, setTyping] = useState(false);
+  const listId = useId();
+  const fieldId = useId();
+  const host = useRef<HTMLDivElement>(null);
+  const fieldText = typing ? boatFilter : chosenLabel;
+  const boatQuery = typing ? boatFilter.trim().toLowerCase() : "";
   // The filter reads the boat's name and its class (SCRUM-1094): a crew that types "ol" finds an
   // Olson 25 whose own name holds no such letters, as the round expected of a search by class.
   const shownBoats =
@@ -67,6 +87,23 @@ export function BoatCard({
             candidate.name.toLowerCase().includes(boatQuery) ||
             boatType(candidate).toLowerCase().includes(boatQuery),
         );
+  const chosenIndex = Math.max(
+    0,
+    shownBoats.findIndex((candidate) => candidate.id === boatId),
+  );
+  const openAtChosen = () => {
+    setOpen(true);
+    if (!typing) {
+      setActive(chosenIndex);
+    }
+  };
+  const pickBoat = (id: number) => {
+    chooseBoat(id);
+    setOpen(false);
+    setTyping(false);
+    setBoatFilter("");
+    setActive(0);
+  };
   const margin = Number(marginPercent);
   // The names the plan can choose, and the ones this inventory holds that it cannot (SCRUM-1030):
   // the field suggests the table's sails, and the note beside it names a typed name the plan will
@@ -164,44 +201,119 @@ export function BoatCard({
       </p>
       {boats.length > 0 ? (
         <div className="flex flex-col gap-2">
-          {/* Two ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
-              the crew's own table. The filter and the list share one field (SCRUM-955). */}
+          {/* Two ways to give a boat, on one row (SCRUM-892, note 18): the type-ahead field
+              first, then the crew's own table. The filter and the list share one field
+              (SCRUM-955), and the list follows the combobox pattern of PlaceSearch.tsx
+              (SCRUM-1311). */}
           {/* The row wraps and never grows past the card, so a narrow window keeps the field and
               the button in reach (SCRUM-1094). */}
           <div className="flex min-w-0 flex-wrap items-end gap-3">
-            <div className="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1 text-[0.8rem] text-muted">
-              Boat
-              <input
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                aria-label="Filter the boats"
-                data-testid="boat-filter"
-                placeholder="Type part of a name, then Enter"
-                value={boatFilter}
-                disabled={busy}
-                onChange={(event) => setBoatFilter(event.target.value)}
-                onKeyDown={(event) => {
-                  const first = shownBoats[0];
-                  if (event.key === "Enter" && first !== undefined) {
-                    event.preventDefault();
-                    chooseBoat(first.id);
+            <div
+              ref={host}
+              className="relative flex min-w-0 flex-1 basis-[12rem] flex-col gap-1 text-[0.8rem] text-muted"
+              onBlur={(event) => {
+                // A click on a boat row happens inside this host; anything else closes the list
+                // and puts the chosen boat back in the field.
+                if (!host.current?.contains(event.relatedTarget as Node | null)) {
+                  setOpen(false);
+                  setTyping(false);
+                  setBoatFilter("");
+                }
+              }}
+            >
+              <label className="flex flex-col gap-1" htmlFor={fieldId}>
+                Boat
+                <input
+                  id={fieldId}
+                  className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                  role="combobox"
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    open && shownBoats.length > 0 ? `${listId}-${active}` : undefined
                   }
-                }}
-              />
-              <select
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                aria-label="Boat"
-                data-testid="select-boat"
-                value={boatId ?? ""}
-                disabled={busy}
-                onChange={(event) => chooseBoat(Number(event.target.value))}
-              >
-                {shownBoats.map((shown) => (
-                  <option key={shown.id} value={shown.id}>
-                    {boatNames.get(shown.id) ?? shown.name}
-                  </option>
-                ))}
-              </select>
-              {shownBoats.length === 0 ? <span>No boat matches</span> : null}
+                  data-testid="boat-selector"
+                  placeholder="Type a boat name or class"
+                  autoComplete="off"
+                  value={fieldText}
+                  disabled={busy}
+                  onFocus={openAtChosen}
+                  onChange={(event) => {
+                    setTyping(true);
+                    setBoatFilter(event.target.value);
+                    setOpen(true);
+                    setActive(0);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      if (open) {
+                        event.preventDefault();
+                      }
+                      setOpen(false);
+                      setTyping(false);
+                      setBoatFilter("");
+                      return;
+                    }
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      if (!open) {
+                        openAtChosen();
+                        return;
+                      }
+                      if (shownBoats.length === 0) {
+                        return;
+                      }
+                      const step = event.key === "ArrowDown" ? 1 : -1;
+                      setActive((index) => (index + step + shownBoats.length) % shownBoats.length);
+                      return;
+                    }
+                    if (event.key === "Enter" && open) {
+                      const pick = shownBoats[active];
+                      if (pick !== undefined) {
+                        event.preventDefault();
+                        pickBoat(pick.id);
+                      }
+                    }
+                  }}
+                />
+              </label>
+              {open ? (
+                <div className="absolute left-0 top-[calc(100%+0.3rem)] z-20 w-full min-w-[14rem] rounded-[0.4rem] border border-hairline bg-panel p-[0.3rem] shadow-lg">
+                  <ul
+                    id={listId}
+                    role="listbox"
+                    aria-label="Boats"
+                    className="m-0 flex list-none flex-col p-0"
+                  >
+                    {shownBoats.map((shown, index) => (
+                      <li key={shown.id} role="none">
+                        <button
+                          type="button"
+                          role="option"
+                          id={`${listId}-${index}`}
+                          aria-selected={index === active}
+                          className={`flex w-full cursor-pointer items-center rounded-[0.3rem] border-0 bg-transparent px-[0.4rem] py-[0.25rem] text-left text-[0.8rem] ${
+                            index === active ? "bg-sea text-ink" : "text-ink hover:bg-sea"
+                          }`}
+                          onMouseEnter={() => setActive(index)}
+                          onClick={() => pickBoat(shown.id)}
+                        >
+                          {boatNames.get(shown.id) ?? shown.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {shownBoats.length === 0 ? (
+                    <p
+                      className="m-0 px-[0.4rem] py-[0.2rem] text-[0.8rem] text-muted"
+                      role="status"
+                    >
+                      No boat matches
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             <button
               type="button"
