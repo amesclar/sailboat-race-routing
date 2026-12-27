@@ -183,22 +183,25 @@ describe("PlanPrint", () => {
     );
   });
 
-  it("prints the schedule's wind and current as compass points when the setting asks (SCRUM-1272)", () => {
+  it("prints the schedule's current as compass points when the setting asks (SCRUM-1272, SCRUM-1355)", () => {
     show({ bearings: "cardinal" });
 
     const sheet = screen.getByTestId("print-plan-view");
-    expect(sheet).toHaveTextContent("Wind (cardinal)");
-    expect(sheet).toHaveTextContent("SSW");
-    expect(sheet).not.toHaveTextContent("205°");
+    // The printed sheet reuses the screen's schedule: the wind is read as TWS and TWA, and the
+    // current keeps the chosen bearing format.
+    expect(sheet).toHaveTextContent("CUR (cardinal)");
+    expect(sheet).toHaveTextContent("NNE");
+    expect(sheet).not.toHaveTextContent("014°");
+    expect(sheet).not.toHaveTextContent("Wind (cardinal)");
   });
 
-  it("prints the schedule's directions as barbs when the setting asks (SCRUM-1272)", () => {
+  it("prints the schedule's current as a barb when the setting asks (SCRUM-1272, SCRUM-1355)", () => {
     show({ bearings: "barbs" });
 
     const first = within(screen.getByTestId("leg-1"));
-    expect(first.getByTestId("schedule-wind-barb")).toBeInTheDocument();
     expect(first.getByTestId("schedule-current-chevron")).toBeInTheDocument();
-    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°, SSW");
+    expect(first.queryByTestId("schedule-wind-barb")).toBeNull();
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("014°, NNE");
   });
 
   it("tells the page when the picture is ready to print, not before (SCRUM-877)", () => {
