@@ -31,7 +31,12 @@ from app.models import Base
 from app.routing_api import router as routing_router
 from app.security_headers import SecurityHeaders
 from app.seed import seed_generic_boats
-from app.upgrade import add_missing_columns, move_polars_to_hulls, rewrite_estimated_sources
+from app.upgrade import (
+    add_boat_tuning_and_type_link,
+    add_missing_columns,
+    move_polars_to_hulls,
+    rewrite_estimated_sources,
+)
 from app.validation_api import router as validation_router
 from app.weather import (
     CachedSource,
@@ -99,6 +104,9 @@ def create_app(
     # The seeded class-table source loses its old ORC/PHRF wording on a store from before
     # SCRUM-1213; a fresh store is seeded with the neutral sentence below.
     rewrite_estimated_sources(engine)
+    # The boat tuning values and the boat-type link (SCRUM-1206): existing boats read 1.00, 0.02,
+    # 90 s and 15 s and link to their type; a fresh store is unchanged.
+    add_boat_tuning_and_type_link(engine)
     application.state.session_factory = build_session_factory(engine)
     # The hulls this build holds a table for start as generic boats, so a fresh store offers a
     # boat to plan with (SCRUM-947). A hull the store already has is left alone.

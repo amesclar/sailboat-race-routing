@@ -8,6 +8,12 @@ from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.boat_tuning import (
+    ADJUSTMENT_FACTOR_DEFAULT,
+    CHANGE_MARGIN_DEFAULT,
+    SAIL_CHANGE_PENALTY_SECONDS_DEFAULT,
+    TACK_GYBE_PENALTY_SECONDS_DEFAULT,
+)
 from app.boat_types import (
     stored_type,
     table_of,
@@ -73,9 +79,12 @@ def create_boat_type(payload: BoatTypeIn, session: SessionDep) -> BoatType:
     )
     session.add(boat_type)
     session.flush()
-    boat_type.polar_sets.append(
-        table_rows(parsed_cells(payload), f"{name} polar", boat_type.source, "generic")
-    )
+    # A type may be stored with no table yet (SCRUM-1206): a boat linked to it keeps its no-polar
+    # message and cannot be planned until a table is loaded.
+    if payload.data is not None:
+        boat_type.polar_sets.append(
+            table_rows(parsed_cells(payload), f"{name} polar", boat_type.source, "generic")
+        )
     session.flush()
     return boat_type
 
@@ -91,7 +100,7 @@ def update_boat_type(type_id: int, payload: BoatTypeIn, session: SessionDep) -> 
     if clash is not None and clash.id != boat_type.id:
         raise HTTPException(status.HTTP_409_CONFLICT, f"the type {clash.name} is already stored")
     # Parsed before the fields are touched: a refused table leaves the stored type as it was.
-    cells = parsed_cells(payload)
+    cells = None if payload.data is None else parsed_cells(payload)
     boat_type.name = name
     boat_type.loa_m = payload.loa_m
     boat_type.beam_m = payload.beam_m
@@ -99,15 +108,21 @@ def update_boat_type(type_id: int, payload: BoatTypeIn, session: SessionDep) -> 
     boat_type.source = (
         payload.source.strip() or f"{payload.format.upper()} upload through the JSON API"
     )
-    table = table_of(boat_type)
-    write_table(
-        session,
-        boat_type,
-        f"{name} polar",
-        boat_type.source,
-        table.confidence if table is not None else "generic",
-        cells,
-    )
+    if cells is not None:
+        table = table_of(boat_type)
+        write_table(
+            session,
+            boat_type,
+            f"{name} polar",
+            boat_type.source,
+            table.confidence if table is not None else "generic",
+            cells,
+        )
+    # A rename shows on every boat linked to the type at once (SCRUM-1206): the list label each
+    # boat row carries follows the link.
+    linked = select(BoatProfile).where(BoatProfile.boat_type_id == boat_type.id)
+    for boat in session.scalars(linked):
+        boat.type = name
     return boat_type
 
 
@@ -118,12 +133,33 @@ def create_boat(payload: BoatIn, session: SessionDep) -> BoatProfile:
     A boat of a type a crew added starts with its copy of that type's default table (SCRUM-951),
     so it can be planned with at once. Only the J/120 has a seed: every other table is uploaded.
     """
+    boat_type = session.get(BoatType, payload.boat_type_id)
+    if boat_type is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"boat type {payload.boat_type_id} not found"
+        )
     boat = BoatProfile.create(
         payload.name,
-        boat_type=payload.type,
-        loa_m=payload.loa_m,
-        beam_m=payload.beam_m,
-        draft_m=payload.draft_m,
+        boat_type_id=boat_type.id,
+        type_name=boat_type.name,
+        adjustment_factor=(
+            ADJUSTMENT_FACTOR_DEFAULT
+            if payload.adjustment_factor is None
+            else payload.adjustment_factor
+        ),
+        change_margin=(
+            CHANGE_MARGIN_DEFAULT if payload.change_margin is None else payload.change_margin
+        ),
+        sail_change_penalty_seconds=(
+            SAIL_CHANGE_PENALTY_SECONDS_DEFAULT
+            if payload.sail_change_penalty_seconds is None
+            else payload.sail_change_penalty_seconds
+        ),
+        tack_gybe_penalty_seconds=(
+            TACK_GYBE_PENALTY_SECONDS_DEFAULT
+            if payload.tack_gybe_penalty_seconds is None
+            else payload.tack_gybe_penalty_seconds
+        ),
     )
     if payload.sails is not None:
         _set_inventory(session, boat, payload.sails)
@@ -153,6 +189,15 @@ def update_boat(boat_id: int, payload: BoatPatch, session: SessionDep) -> BoatPr
     changes = payload.model_dump(exclude_unset=True)
     # The inventory is rows, not a column, so it is written by its own helper (SCRUM-1011).
     sails = changes.pop("sails", None)
+    type_id = changes.pop("boat_type_id", None)
+    if type_id is not None:
+        boat_type = session.get(BoatType, type_id)
+        if boat_type is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"boat type {type_id} not found"
+            )
+        boat.boat_type_id = boat_type.id
+        boat.type = boat_type.name
     for field, value in changes.items():
         if value is not None:
             setattr(boat, field, value)

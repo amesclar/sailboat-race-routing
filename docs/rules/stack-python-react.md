@@ -147,6 +147,17 @@ the app reads no table from another site. A boat a crew adds with no table still
 polar panel says `The type <name> has no polar.` and names the upload below and the choice of a boat
 of a type that has one, and the form is open under it.
 
+**The boat carries the tuning values and links to its type** (SCRUM-1206). `BoatProfile` holds
+`adjustment_factor` (0.5 to 1.5, default 1.00), `change_margin` (0 to below 1, default 0.02),
+`sail_change_penalty_seconds` (0 to 600, default 90) and `tack_gybe_penalty_seconds` (0 to 180,
+default 15). A plan or route request may override any of them; the saved plan pins the effective
+values and `PLANNING_MODEL_VERSION` (SCRUM-1206, `app/planning_model.py`), and an older saved plan
+reads as version 1 with adjustment 1.00 and penalties 0/0. `BoatProfile.boat_type_id` is a foreign
+key to `boat_types.id`: `hull_for` reads the link, never a name match, and dimensions live on the
+boat type only. `apps/api/app/upgrade.py` adds the columns and backfills the link on every boot.
+The adjustment factor scales the polar once in `app/evaluate.py` and once in `app/route_course.py`
+through `PolarTable.scaled`; the crew sail-change time enters the mid-leg ETA check in `SailAlong`.
+
 **The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
 hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
 each boat's own. `GET /v1/boats/{id}/polar-sets` answers the hull's table, and the same table is

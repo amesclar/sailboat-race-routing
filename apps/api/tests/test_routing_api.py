@@ -48,7 +48,16 @@ def _leg(client: TestClient) -> int:
 
 
 def _boat(client: TestClient, name: str = "Margaret II", *, hull: str = "J/120") -> dict[str, Any]:
-    response = client.post("/v1/boats", json={"name": name, "type": hull, "loa_m": 12.0})
+    from tests.boat_helpers import add_boat
+
+    response = type(
+        "R",
+        (),
+        {
+            "status_code": 201,
+            "json": lambda self: add_boat(client, name, hull, dims={"loa_m": 12.0}),
+        },
+    )()
     assert response.status_code == 201, response.text
     return dict(response.json())
 

@@ -26,6 +26,11 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from app.boat_tuning import (
+    LABEL_ADJUSTMENT_FACTOR,
+    LABEL_SAIL_CHANGE_PENALTY,
+    SAIL_CHANGE_PENALTY_SECONDS_MAX,
+)
 from app.depth_mask import DepthGrid
 from app.exports import waypoint_labels
 from app.geo import distance_nm
@@ -430,6 +435,8 @@ def evaluate(
     starts_at: datetime,
     step_seconds: float = DEFAULT_STEP_SECONDS,
     change_margin: float = CHANGE_MARGIN,
+    adjustment_factor: float = 1.0,
+    sail_change_penalty_seconds: int = 90,
     course_kind: str = "official",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
@@ -464,9 +471,21 @@ def evaluate(
         raise ValueError(f"step {step_seconds!r} must be a positive number of seconds")
     if not 0 <= change_margin < 1:
         raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
+    if not math.isfinite(adjustment_factor) or not 0.5 <= adjustment_factor <= 1.5:
+        raise ValueError(
+            f"{LABEL_ADJUSTMENT_FACTOR} must be between 0.5 and 1.5, not {adjustment_factor!r}"
+        )
+    if not 0 <= sail_change_penalty_seconds <= SAIL_CHANGE_PENALTY_SECONDS_MAX:
+        raise ValueError(
+            f"{LABEL_SAIL_CHANGE_PENALTY} must be between 0 and "
+            f"{SAIL_CHANGE_PENALTY_SECONDS_MAX} seconds, not {sail_change_penalty_seconds}"
+        )
     if not rules:
         raise ValueError("the crossover table is empty; a leg cannot be given a sail")
 
+    # The boat and sail age adjustment scales the polar once, here (SCRUM-1206): every speed both
+    # the fixed track and its sail walk read is the adjusted table's, never a second factor.
+    polar = polar.scaled(adjustment_factor)
     legs: list[PlannedLeg] = []
     warnings: list[str] = []
     in_force: SailRule | None = None
@@ -568,6 +587,8 @@ def evaluate(
                 index,
                 cursor,
                 inventory=inventory,
+                leg_nm=leg_distance,
+                sail_change_penalty_seconds=sail_change_penalty_seconds,
             )
             try:
                 walked = _walk_series(
@@ -905,6 +926,8 @@ class SailAlong:
         leg: int,
         start_moment: datetime,
         inventory: Sequence[str] | None = None,
+        leg_nm: float = 0.0,
+        sail_change_penalty_seconds: int = 0,
     ) -> None:
         self.start_moment = start_moment
         self.leg_bearing = leg_bearing
@@ -914,6 +937,8 @@ class SailAlong:
         self.change_margin = change_margin
         self.leg = leg
         self.inventory = inventory
+        self.leg_nm = leg_nm
+        self.sail_change_penalty_seconds = sail_change_penalty_seconds
         self.changes: list[tuple[SailRule, float, float]] = []
         self.suppressed: tuple[SailRule, SailRule, float, float] | None = None
 
@@ -926,7 +951,7 @@ class SailAlong:
             current = next((rule for rule in covering if rule.sail == self.in_force.sail), None)
             # A sail outside its own band is not worth keeping whatever the margin says, because
             # there is nothing to compare it with; that is the leg's starting choice too.
-            if current is None or candidate.factor > current.factor + self.change_margin:
+            if current is None or self._earns_change(current, candidate, reading, covered_nm):
                 self.in_force = candidate
                 self.changes.append(
                     (candidate, (moment - self.start_moment).total_seconds(), covered_nm)
@@ -939,6 +964,34 @@ class SailAlong:
                     covered_nm,
                 )
         return _ground_speed_for(reading, self.leg_bearing, self.polar, self.in_force.factor)
+
+    def _earns_change(
+        self,
+        current: SailRule,
+        candidate: SailRule,
+        reading: Conditions,
+        covered_nm: float,
+    ) -> bool:
+        """Whether a change beats the margin and still pays after the crew's sail-change time.
+
+        The crew's sail-change time (SCRUM-1206) is charged once per change: the rest of the leg at
+        the candidate's speed plus the penalty must beat the rest of the leg at the current sail's
+        speed. A zero penalty leaves the margin alone, which is the check the plan always ran.
+        """
+        if not candidate.factor > current.factor + self.change_margin:
+            return False
+        if self.sail_change_penalty_seconds <= 0 or self.leg_nm <= 0:
+            return True
+        remaining = max(0.0, self.leg_nm - covered_nm)
+        now = _ground_speed_for(reading, self.leg_bearing, self.polar, current.factor)
+        after = _ground_speed_for(reading, self.leg_bearing, self.polar, candidate.factor)
+        # The candidate is the faster sail, so it never makes less good than the current one: when
+        # the current sail cannot get there at all, any change is worth making.
+        if now <= 0:
+            return True
+        seconds_now = remaining / now * 3600.0
+        seconds_after = remaining / after * 3600.0 + self.sail_change_penalty_seconds
+        return seconds_after < seconds_now
 
 
 def _walk_series(
