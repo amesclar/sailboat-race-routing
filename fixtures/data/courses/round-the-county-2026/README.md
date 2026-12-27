@@ -96,8 +96,8 @@ The page parses a GPX in the browser, so a course is imported by hand and not po
 
 ```sh
 ./dev data list                                   # the four ids beside every other set
-./dev data paths rtc-2026-day-1-long              # the file the course is made of
-./dev data load rtc-2026-day-1-long               # prints the full path to choose
+.dev data paths day-1-long                        # the file the course is made of
+.dev data load day-1-long                         # prints the full path to choose
 ```
 
 Then, on the run page, press **Import a GPX course**, choose the path the command printed, and answer

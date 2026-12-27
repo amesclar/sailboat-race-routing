@@ -81,16 +81,18 @@ def select(found: list[Section], wanted: list[str]) -> list[Section]:
 
 
 KEY = re.compile(r"SCRUM-\d+")
-START = "**Start:**"
-DATA = "**Data:**"
-# Setup and prose, not a check: these carry no Start and no Data (SCRUM-1090).
+GOAL = "**Goal:**"
+SYSTEM_SETUP = "**System setup:**"
+INITIAL_STATE = "**Initial app state:**"
+# Setup and prose, not a check: these carry no System setup and no Initial app state (SCRUM-1090, SCRUM-1192).
 NOT_A_CHECK = (
     "Every test plan starts here",
+    "How a test section is written",
     "Before you start: which port is which",
     "Am I testing this commit?",
     "Why some of this is not automated",
 )
-LABEL = re.compile(r"^\*\*Data:\*\* `(?P<label>[^`]+)`")
+LABEL = re.compile(r"^\*\*System setup:\*\* `(?P<label>[^`]+)`")
 
 
 def keys(section: Section) -> list[str]:
@@ -122,18 +124,38 @@ def checks(found: list[Section]) -> list[Section]:
     return [section for section in found if not section.title.startswith(NOT_A_CHECK)]
 
 
-def untagged(found: list[Section]) -> list[str]:
-    """Every check that leaves out its Start or its Data line (SCRUM-1090)."""
+def goalless(found: list[Section]) -> list[str]:
+    """Every check that leaves out its one Goal line at the top (SCRUM-1164)."""
     said: list[str] = []
     for section in checks(found):
-        for prefix, name in ((START, "Start"), (DATA, "Data")):
-            if not any(line.startswith(prefix) for line in section.body):
+        lines = [line for line in section.body if line.startswith(GOAL)]
+        first = next((line for line in section.body if line.strip()), "")
+        if not lines:
+            said.append(f"{section.title}: no Goal line")
+        elif len(lines) > 1:
+            said.append(f"{section.title}: {len(lines)} Goal lines")
+        elif not lines[0][len(GOAL) :].strip():
+            said.append(f"{section.title}: no Goal text")
+        elif not first.startswith(GOAL):
+            said.append(f"{section.title}: the Goal line is not first")
+    return said
+
+
+def untagged(found: list[Section]) -> list[str]:
+    """Every check that leaves out its System setup or its Initial app state line (SCRUM-1090, SCRUM-1192)."""
+    said: list[str] = []
+    for section in checks(found):
+        for prefix, name in ((SYSTEM_SETUP, "System setup"), (INITIAL_STATE, "Initial app state")):
+            lines = [line for line in section.body if line.startswith(prefix)]
+            if not lines:
                 said.append(f"{section.title}: no {name} line")
+            elif not any(line[len(prefix) :].strip() for line in lines):
+                said.append(f"{section.title}: no {name} text")
     return said
 
 
 def labels(found: list[Section]) -> list[tuple[str, str]]:
-    """Each check's Data label, as (heading, the set label it names or '')."""
+    """Each check's System setup data label, as (heading, the set label it names or '')."""
     found_labels: list[tuple[str, str]] = []
     for section in checks(found):
         label = ""
@@ -147,14 +169,35 @@ def labels(found: list[Section]) -> list[tuple[str, str]]:
 
 
 def paths(found: list[Section]) -> list[str]:
-    """Every Data line that names a path, with the `./dev` command allowed (SCRUM-1090)."""
+    """Every System setup line that names a path, with the `./dev` command allowed (SCRUM-1090)."""
     said: list[str] = []
     for section in found:
         for line in section.body:
-            if line.startswith(DATA):
+            if line.startswith(SYSTEM_SETUP):
                 for word in line.replace("./dev", "").split():
                     if "/" in word:
                         said.append(f"{section.title}: {word} is a path; name the set instead")
+    return said
+
+
+NETWORK = re.compile(r"network tab|network panel|devtools", re.IGNORECASE)
+
+
+def network_tabs(found: list[Section]) -> list[str]:
+    """Every check that reads the Network tab without opening it in Initial app state (SCRUM-1195)."""
+    said: list[str] = []
+    for section in checks(found):
+        body = section.body
+        start = next((i for i, line in enumerate(body) if line.startswith(INITIAL_STATE)), None)
+        if start is None:
+            continue  # untagged() names the missing Initial app state
+        end = start + 1
+        while end < len(body) and body[end].strip():
+            end += 1
+        initial = "\n".join(body[start:end])
+        rest = "\n".join(body[:start] + body[end:])
+        if NETWORK.search(rest) and "Network** tab" not in initial:
+            said.append(f"{section.title}: the Network tab is read but not opened in Initial app state")
     return said
 
 

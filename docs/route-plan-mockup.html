@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Use case 2, route planning and plan editing — mockup (SCRUM-1190)</title>
+    <style>
+      /* A static picture for review: no script, no network, no fonts beyond the system's. Drawn at a
+         1440 x 900 window for SCRUM-1190, the tight case. */
+      :root {
+        --ink: #1d2433;
+        --muted: #5b6478;
+        --hairline: #d7dce5;
+        --panel: #ffffff;
+        --sea: #e8eef6;
+        --accent: #1f6feb;
+        --teal: #0b7285;
+        --alert: #b42318;
+        --warn: #8a5a00;
+        --warn-bg: #fdf6e3;
+        --alert-bg: #fdecea;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: #f4f7fb;
+        color: var(--ink);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner {
+        border: 1px solid var(--hairline);
+        background: #fffbe9;
+        border-radius: 0.6rem;
+        padding: 0.75rem 1rem;
+        color: var(--warn);
+        font-size: 0.9rem;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.8rem;
+        padding: 1.25rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 68ch; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 68ch; }
+      .muted { color: var(--muted); }
+      .small { font-size: 0.8rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      .bubble {
+        display: inline-grid;
+        place-items: center;
+        width: 1.2rem;
+        height: 1.2rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.66rem;
+        font-weight: 700;
+        vertical-align: middle;
+        margin-left: 0.28rem;
+        line-height: 1;
+        flex: none;
+      }
+      /* The browser window the mockup is drawn in. */
+      .screen {
+        position: relative;
+        height: 40rem;
+        border-radius: 0.7rem;
+        border: 1px solid var(--hairline);
+        overflow: hidden;
+        background: #dfeaf4;
+      }
+      .screen-label {
+        position: absolute;
+        right: 0.6rem;
+        bottom: 4.5rem;
+        font-size: 0.58rem;
+        color: var(--muted);
+        z-index: 2;
+        background: rgba(255, 255, 255, 0.78);
+        padding: 0 0.25rem;
+        border-radius: 0.2rem;
+      }
+      .chart { position: absolute; left: 0; right: 0; top: 2.05rem; bottom: 4.1rem; overflow: hidden; }
+      .map { width: 100%; height: 100%; display: block; font: 11px/1.1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .map .island { fill: #f2efe4; stroke: #c9c1a6; stroke-width: 1.2; }
+      .map .island-name { fill: #8c8266; font-size: 12px; font-style: italic; }
+      .map .island-name.small { font-size: 9px; }
+      .map .place-label { fill: #35506e; font-size: 10px; font-weight: 600; }
+      .map .water-label { fill: #5d7b98; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; font-style: italic; }
+      .map .water-label.small { font-size: 9px; letter-spacing: 0.06em; }
+      .map .chart-label { fill: #35506e; font-size: 10px; font-weight: 600; }
+      .map .accent-text { fill: #1f6feb; }
+      .map .warn { fill: #8a5a00; }
+      .map .teal { fill: #0b7285; }
+      .map .mark-label { fill: #1d2433; font-size: 10px; font-weight: 700; }
+      .map .mark-label.muted { fill: #6b7688; font-weight: 500; }
+      .map .mark-label.warn { fill: #8a5a00; font-weight: 600; }
+      .map .route { fill: none; stroke: #1f6feb; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+      .map .route-old { fill: none; stroke: #8b96a8; stroke-width: 2.4; stroke-dasharray: 5 4; stroke-linecap: round; }
+      .map .user-course { fill: none; stroke: #0b7285; stroke-width: 3; stroke-dasharray: 8 4; stroke-linecap: round; stroke-linejoin: round; }
+      .map .course-box { fill: rgba(31, 111, 235, 0.06); stroke: #1f6feb; stroke-width: 1.4; stroke-dasharray: 6 4; }
+      .map .margin-box { fill: rgba(31, 111, 235, 0.04); stroke: #1f6feb; stroke-width: 1.2; stroke-dasharray: 2 4; }
+
+      /* The shell: top bar, footer time control and floating panels. */
+      .topbar {
+        position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+        display: flex; align-items: center; gap: 0.3rem;
+        padding: 0.3rem 0.5rem; font-size: 0.62rem; white-space: nowrap;
+        background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--hairline);
+      }
+      .brand { font-size: 0.72rem; letter-spacing: -0.01em; }
+      .field { border: 1px solid var(--hairline); border-radius: 0.3rem; padding: 0.1rem 0.32rem; color: var(--muted); background: #f8fafd; }
+      .field b { color: var(--ink); font-weight: 600; }
+      .field.search { color: #8a95a6; min-width: 5.2rem; }
+      .field.model { border-color: #b9cdf3; background: #f2f7fe; }
+      .check { color: var(--muted); display: inline-flex; align-items: center; gap: 0.15rem; }
+      .check input { margin: 0; width: 0.65rem; height: 0.65rem; }
+      .spacer { flex: 1; }
+      .btn-sm { border: 1px solid var(--hairline); border-radius: 0.3rem; padding: 0.1rem 0.38rem; font-size: 0.64rem; color: var(--ink); background: #fff; }
+      .btn-sm.icon { color: var(--muted); }
+      .btn { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 0.3rem; padding: 0.12rem 0.45rem; font-size: 0.62rem; white-space: nowrap; }
+      .btn.primary { background: var(--accent); color: #fff; }
+      .btn.plain { border-color: var(--hairline); color: var(--muted); }
+      .btn.ghost { border-color: var(--hairline); color: var(--ink); background: #fff; }
+      .btn.warn { border-color: #d9a441; color: #7a5200; background: #fff; }
+
+      .timebar {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+        background: rgba(255, 255, 255, 0.97); border-top: 1px solid var(--hairline);
+        padding: 0.32rem 0.55rem 0.36rem; display: flex; flex-direction: column; gap: 0.24rem;
+        font-size: 0.66rem;
+      }
+      .time-row { display: flex; align-items: center; gap: 0.4rem; }
+      .clock-label { font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+      .clock-now { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .rel { color: var(--muted); white-space: nowrap; }
+      .end { color: var(--muted); font-size: 0.58rem; white-space: nowrap; }
+      .slider { position: relative; flex: 1 1 6rem; min-width: 4rem; height: 0.3rem; background: #e3e9f2; border-radius: 999px; }
+      .slider .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 999px; }
+      .slider .knob { position: absolute; top: 50%; width: 0.72rem; height: 0.72rem; border-radius: 999px; background: #fff; border: 2px solid var(--accent); transform: translate(-50%, -50%); }
+      .band { color: var(--muted); font-size: 0.6rem; white-space: nowrap; }
+      .reading-row { display: flex; flex-wrap: wrap; gap: 0.15rem 0.85rem; font-size: 0.6rem; color: var(--muted); }
+      .reading-row b { color: var(--ink); font-weight: 600; }
+
+      .float {
+        position: absolute; z-index: 2;
+        background: #fff; border: 1px solid var(--hairline); border-radius: 0.55rem;
+        box-shadow: 0 6px 18px rgba(29, 36, 51, 0.16); padding: 0.5rem 0.6rem;
+        font-size: 0.68rem; line-height: 1.35;
+      }
+      .float h3 { margin: 0 0 0.2rem; font-size: 0.78rem; }
+      .float p { margin: 0 0 0.3rem; }
+      .float .actions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; align-items: center; }
+      .float .muted { font-size: 0.62rem; }
+      .plan-head { top: 2.4rem; left: 0.6rem; width: 20rem; }
+      .plan-head.edit { width: 16.4rem; top: 5.4rem; }
+      .prompt { top: 2.4rem; right: 0.6rem; width: 19rem; border-color: #b9cdf3; }
+      .legend { left: 0.6rem; bottom: 4.5rem; padding: 0.4rem 0.5rem; font-size: 0.6rem; box-shadow: none; background: rgba(255, 255, 255, 0.92); max-width: 21rem; }
+      .legend .row { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+      .sw { display: inline-block; width: 0.75rem; height: 0.4rem; border-radius: 0.15rem; }
+      .pill { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 0.38rem; font-size: 0.58rem; line-height: 1.35; vertical-align: middle; }
+      .pill.grey { border-color: var(--hairline); color: var(--muted); }
+      .pill.warn { border-color: #d9a441; color: #7a5200; background: var(--warn-bg); }
+      .pill.teal { border-color: var(--teal); color: var(--teal); }
+      .glyph { display: inline-block; border: 1px solid var(--hairline); border-radius: 0.3rem; padding: 0 0.3rem; font-size: 0.58rem; color: var(--muted); background: #fff; margin-left: 0.2rem; }
+      .glyph.changed { border-color: #d9a441; color: #7a5200; background: var(--warn-bg); }
+      .glyph.new { border-color: var(--accent); color: var(--accent); background: #f2f7fe; }
+      .unsaved {
+        position: absolute; z-index: 4; top: 2.35rem; left: 17.6rem; width: 28rem;
+        display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;
+        background: var(--warn-bg); border: 1px solid #e2c56b; border-radius: 0.45rem;
+        padding: 0.32rem 0.5rem; font-size: 0.68rem; color: #7a5200;
+        box-shadow: 0 4px 12px rgba(29, 36, 51, 0.12);
+      }
+      .alert-dialog {
+        position: absolute; z-index: 6; top: 47%; left: 50%; transform: translate(-50%, -50%);
+        width: 25rem; background: #fff; border: 1px solid var(--hairline); border-radius: 0.6rem;
+        box-shadow: 0 16px 40px rgba(29, 36, 51, 0.3); padding: 0.75rem 0.85rem; font-size: 0.72rem;
+      }
+      .alert-dialog h3 { margin: 0 0 0.3rem; font-size: 0.86rem; }
+      .alert-dialog p { margin: 0 0 0.35rem; color: var(--muted); }
+      .alert-dialog .actions { display: flex; align-items: center; gap: 0.35rem; justify-content: flex-end; margin-top: 0.5rem; }
+      .scrim { position: absolute; inset: 0; background: rgba(29, 36, 51, 0.18); z-index: 5; }
+      .drawer {
+        position: absolute; top: 2.05rem; right: 0; bottom: 0; width: 21rem; z-index: 4;
+        background: #fff; border-left: 1px solid var(--hairline);
+        padding: 0.55rem 0.65rem 0.6rem; display: flex; flex-direction: column; gap: 0.42rem;
+        font-size: 0.66rem; overflow: hidden; box-shadow: -8px 0 22px rgba(29, 36, 51, 0.14);
+      }
+      .drawer-head { display: flex; align-items: center; gap: 0.35rem; }
+      .drawer-head strong { font-size: 0.86rem; }
+      .drawer-head .spacer { flex: 1; }
+      .fieldset { border: 1px solid var(--hairline); border-radius: 0.45rem; padding: 0.4rem 0.5rem 0.45rem; display: flex; flex-direction: column; gap: 0.28rem; }
+      .fieldset h3 { margin: 0; font-size: 0.7rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); }
+      .frow { display: flex; align-items: center; gap: 0.35rem; }
+      .frow .lbl { color: var(--muted); width: 5.8rem; flex: none; }
+      .input { flex: 1; border: 1px solid var(--hairline); border-radius: 0.28rem; background: #fff; padding: 0.12rem 0.3rem; font-size: 0.66rem; color: var(--ink); white-space: nowrap; overflow: hidden; }
+      .input b { font-weight: 600; }
+      .state-box { border: 1px solid #f0b4ad; background: var(--alert-bg); border-radius: 0.4rem; padding: 0.32rem 0.42rem; color: #8c1d14; display: flex; flex-direction: column; gap: 0.18rem; }
+      .state-box.stale { border-color: #e2c56b; background: var(--warn-bg); color: #7a5200; }
+      .state-box .state-title { font-weight: 700; font-size: 0.64rem; display: flex; align-items: center; gap: 0.3rem; }
+      .state-box .actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.12rem; }
+      .pinned { display: flex; align-items: center; gap: 0.35rem; font-size: 0.62rem; color: var(--muted); border-top: 1px solid var(--hairline); padding-top: 0.35rem; margin-top: auto; }
+      .pinned .ticks { flex: 1; }
+      .pinned .ok { color: var(--ink); }
+      .notice { color: var(--muted); font-size: 0.58rem; border: 1px solid var(--hairline); border-radius: 0.35rem; padding: 0.25rem 0.35rem; background: #f8fafd; }
+
+      .compact-row { display: flex; gap: 1.1rem; align-items: flex-start; flex-wrap: wrap; }
+      .narrow {
+        position: relative; width: 17rem; height: 20rem; flex: none;
+        border: 1px solid var(--hairline); border-radius: 0.55rem; overflow: hidden;
+        background: #dfeaf4; font-size: 0.6rem;
+      }
+      .narrow .n-top { height: 1.5rem; background: #fff; border-bottom: 1px solid var(--hairline); display: flex; align-items: center; gap: 0.3rem; padding: 0 0.4rem; font-weight: 700; font-size: 0.64rem; }
+      .narrow .n-sheet { position: absolute; top: 1.5rem; left: 0; right: 0; bottom: 0; background: #fff; padding: 0.4rem; display: flex; flex-direction: column; gap: 0.3rem; overflow: hidden; }
+      .narrow .fieldset { padding: 0.3rem 0.35rem; }
+      .narrow .input { font-size: 0.58rem; padding: 0.08rem 0.25rem; }
+      .narrow .state-box { font-size: 0.55rem; padding: 0.24rem 0.3rem; }
+      .narrow .btn { font-size: 0.56rem; }
+      .narrow .pinned { font-size: 0.55rem; }
+
+      /* The printed sheet. */
+      .screen.paperwrap { background: #e9e6df; padding: 0.5rem; }
+      .paper {
+        background: #fff; color: #000; border: 1px solid #000; height: 100%;
+        padding: 0.55rem 0.65rem; display: flex; flex-direction: column; gap: 0.35rem;
+        font-size: 0.62rem; line-height: 1.3; overflow: hidden;
+      }
+      .paper h1 { font-size: 0.95rem; margin: 0; }
+      .paper h2 { font-size: 0.72rem; margin: 0 0 0.15rem; }
+      .paper .meta { margin: 0; }
+      .paper .notice-box { border: 1px solid #000; padding: 0.18rem 0.3rem; font-size: 0.58rem; }
+      .paper .columns { display: grid; grid-template-columns: 1.02fr 1fr; gap: 0.55rem; min-height: 0; }
+      .paper .columns > div { min-width: 0; }
+      .paper .chartpic { border: 1px solid #000; height: 12.6rem; overflow: hidden; }
+      .paper .chartpic .map { filter: grayscale(0.25); }
+      .paper table { border-collapse: collapse; width: 100%; font-size: 0.56rem; font-variant-numeric: tabular-nums; }
+      .paper th, .paper td { border: 1px solid #000; padding: 0.1rem 0.18rem; text-align: left; white-space: nowrap; }
+      .paper th { background: #f1f1f1; font-weight: 700; }
+      .paper tr.change td { background: #eef5ff; font-style: italic; }
+      .paper .caption { font-size: 0.54rem; margin: 0.15rem 0 0; }
+      .paper .right h2 { margin-top: 0.25rem; }
+
+      .states { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
+      .state {
+        position: relative; border: 1px solid var(--hairline); border-radius: 0.6rem;
+        padding: 0.6rem 0.7rem; padding-right: 2rem; background: #f8fafd; font-size: 0.74rem;
+        display: flex; flex-direction: column; gap: 0.35rem;
+      }
+      .state > .bubble { position: absolute; top: 0.55rem; right: 0.55rem; margin: 0; }
+      .state h3 { margin: 0; font-size: 0.8rem; }
+      .state .muted { font-size: 0.68rem; }
+      .state-bar { background: var(--warn-bg); border: 1px solid #e2c56b; color: #7a5200; border-radius: 0.4rem; padding: 0.3rem 0.45rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+      .state-bar.red { background: var(--alert-bg); border-color: #f0b4ad; color: #8c1d14; }
+      .state-dialog { background: #fff; border: 1px solid var(--hairline); border-radius: 0.45rem; padding: 0.45rem 0.55rem; box-shadow: 0 4px 12px rgba(29, 36, 51, 0.14); }
+      .state-dialog h4 { margin: 0 0 0.2rem; font-size: 0.76rem; }
+      .state-dialog .actions { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.3rem; }
+
+      table.why { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+      .why td, .why th { border-top: 1px solid var(--hairline); padding: 0.4rem 0.45rem; vertical-align: top; text-align: left; }
+      .why th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-top: 0; }
+      .why td:first-child { white-space: nowrap; color: var(--muted); width: 2rem; }
+      .why td b { color: var(--ink); }
+      .settled { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.5rem 1.1rem; margin: 0; padding-left: 1.05rem; font-size: 0.84rem; }
+      .settled li { margin: 0.1rem 0; }
+      .question { border-top: 1px solid var(--hairline); padding-top: 0.75rem; }
+      .question:first-of-type { border-top: 0; padding-top: 0; }
+      .question h2 { display: flex; align-items: center; gap: 0.3rem; }
+      .question ul { margin: 0.2rem 0 0; padding-left: 1.15rem; font-size: 0.86rem; }
+      .question li { margin: 0.18rem 0; }
+      .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.7rem; }
+      .box { border: 1px solid var(--hairline); border-radius: 0.55rem; padding: 0.6rem 0.7rem; font-size: 0.84rem; }
+      .box h3 { font-size: 0.82rem; margin: 0 0 0.25rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mockup for SCRUM-1190: use case 2, what-if route planning and plan editing on the
+        weather map. Nothing on this page is built. Mark any numbered part with
+        <code>accept</code> or <code>change — what</code>; a part with no mark is not built.
+        The margin of the weather grid (at least one grid cell) was settled by the owner on
+        2026-12-16; the other margin options stay as notes. All figures and the chart are
+        illustrative and come from no run.
+      </p>
+
+      <section class="card" aria-label="Settled decisions carried into this mockup">
+        <h1>What this mockup carries forward</h1>
+        <ul class="settled">
+          <li><b>One shell, one weather state, one clock.</b> Use case 2 keeps use case 1's top bar, overlay, model selector and time control; the clock is labelled <b>Plan time</b> here and <b>Forecast time</b> on the map (SCRUM-1191).</li>
+          <li><b>Grid margin, settled:</b> the weather grid covers the course box plus <b>at least one grid cell</b> (owner, 2026-12-16). It has more points than the course legs.</li>
+          <li><b>A saved plan keeps its weather:</b> model, start time and readings. Opening it shows those, not the live map time.</li>
+          <li><b>Updating weather is asked, not done:</b> "Would you like weather updated to current predictions for HRRR?" is user-initiated and never runs at start-up.</li>
+          <li><b>Editing a saved plan pauses:</b> "You are changing a saved plan" with Cancel / Save as / Save, then an unsaved-changes banner, a changed-plan glyph and easy access to Replan.</li>
+          <li><b>Missing or stale weather is highlighted in Plan Setup</b> when the start is entered.</li>
+          <li><b>The fixed Conditions card is dropped.</b> Tide, waves and source details move into Plan Setup and the weather details area.</li>
+          <li><b>Print:</b> weather at waypoints and sail changes in the plan table; no glyphs on the map print; no time-range wind-map print in this first version.</li>
+          <li><b>Model list and grid look</b> follow SCRUM-1187, SCRUM-1188 and SCRUM-1189. This mockup draws HRRR (3 km, 48 h), RRFS (3 km, 84 h) and GFS (13 km, 16 days) as the working list.</li>
+        </ul>
+      </section>
+
+      <section class="card" aria-label="Screen 1, a saved plan opens">
+        <div>
+          <h1>A saved plan opens on its own weather<span class="bubble">3</span><span class="bubble">4</span></h1>
+          <p class="summary">
+            "Saturday race" opens with the model, start time and weather it was planned with, not
+            the live map clock. Its grid covers the course box plus one grid cell, so the crew can
+            see more weather than the legs sample. The crew may ask for current predictions; the
+            prompt waits in the corner and nothing is fetched until they answer.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+      <strong class="brand">Sailboat race routing</strong>
+      <span class="field search">Search a place…</span>
+      <span class="field">Overlay <b>Wind ▾</b></span>
+      <span class="field model">Model <b>HRRR · 3 km · 48 h ▾</b><span class="bubble">1</span></span>
+      <span class="field">Chart <b>NOAA ENC ▾</b></span>
+      <label class="check"><input type="checkbox" checked /> Weather glyphs</label>
+      <label class="check"><input type="checkbox" checked /> Sail changes</label>
+      <span class="spacer"></span>
+      <span class="btn-sm">Plan Setup</span>
+      <span class="btn-sm icon">Results</span>
+      <span class="btn-sm icon">Feedback</span>
+      <span class="btn-sm icon">Settings</span>
+    </div>
+          <div class="chart">
+            <svg class="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands with the weather grid and course">
+      <defs>
+        <g id="arrow"><path d="M0 7 L0 -4 M-3.4 -0.2 L0 -5.2 L3.4 -0.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g id="barb"><line x1="0" y1="0" x2="0" y2="-12" stroke="currentColor" stroke-width="1.3"/><line x1="0" y1="-12" x2="4" y2="-9.5" stroke="currentColor" stroke-width="1.2"/><line x1="0" y1="-8.5" x2="4" y2="-6" stroke="currentColor" stroke-width="1.2"/></g>
+        <marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a5a00"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#dfeaf4"/>
+      <polygon class="island" points="292,186 334,150 392,142 436,166 462,208 448,252 468,288 452,332 470,372 432,404 376,414 330,392 302,350 268,318 258,268 272,226"/><polygon class="island" points="478,76 540,44 620,40 700,62 736,98 700,132 636,142 580,128 520,136 482,112"/><polygon class="island" points="494,176 532,158 566,170 562,206 526,218 498,202"/><polygon class="island" points="524,392 568,360 634,354 692,376 716,420 686,470 620,492 558,476 530,438"/>
+      
+      <text x="336" y="270" class="island-name">San Juan Island</text>
+      <text x="590" y="96" class="island-name">Orcas Island</text>
+      <text x="616" y="428" class="island-name">Lopez Island</text>
+      <text x="520" y="194" class="island-name small">Shaw I.</text>
+      <circle cx="452" cy="298" r="2.4" fill="#35506e"/>
+      <text x="352" y="310" class="place-label">Friday Harbor</text>
+      <text x="516" y="238" class="water-label small">Wasp Passage</text>
+      <text x="796" y="316" class="water-label">Haro Strait</text>
+      <text x="70" y="522" class="water-label small">San Juan Channel</text>
+      <line x1="850" y1="518" x2="921" y2="518" stroke="#35506e" stroke-width="2"/>
+      <line x1="850" y1="512" x2="850" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <line x1="921" y1="512" x2="921" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <text x="856" y="508" class="chart-label">2 NM</text>
+    
+      <rect class="margin-box" x="402.5" y="178" width="345" height="230"/><rect class="course-box" x="460" y="235.5" width="230" height="115"/><text x="466" y="228" class="chart-label accent-text">course box</text><text x="410" y="398" class="chart-label accent-text">+ one grid cell margin</text><g transform="translate(402.5 178.0) rotate(43.5)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 178.0) rotate(41.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 178.0) rotate(38.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 178.0) rotate(35.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 178.0) rotate(32.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 178.0) rotate(30.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 178.0) rotate(28.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 235.5) rotate(40.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 235.5) rotate(38.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 235.5) rotate(35.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 235.5) rotate(32.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 235.5) rotate(29.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 235.5) rotate(27.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 235.5) rotate(26.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 293.0) rotate(38.5)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 293.0) rotate(36.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 293.0) rotate(33.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 293.0) rotate(30.1)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 293.0) rotate(27.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 293.0) rotate(25.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 293.0) rotate(23.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 350.5) rotate(36.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 350.5) rotate(34.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 350.5) rotate(31.5)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 350.5) rotate(28.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 350.5) rotate(25.7)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 350.5) rotate(23.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 350.5) rotate(22.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 408.0) rotate(36.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 408.0) rotate(33.8)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 408.0) rotate(30.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 408.0) rotate(27.9)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 408.0) rotate(25.1)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 408.0) rotate(22.9)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 408.0) rotate(21.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><path class="route" d="M478 290 Q512 280 548 268 T620 248 Q648 256 672 280"/><g transform="translate(491 279) rotate(218)" color="#1d2433"><use href="#barb"/></g><g transform="translate(561 257) rotate(218)" color="#1d2433"><use href="#barb"/></g><g transform="translate(633 237) rotate(218)" color="#1d2433"><use href="#barb"/></g><g transform="translate(685 269) rotate(218)" color="#1d2433"><use href="#barb"/></g><circle cx="478" cy="290" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="488" y="306" class="mark-label">WP01</text><circle cx="548" cy="268" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="558" y="272" class="mark-label">WP02</text><circle cx="620" cy="248" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="630" y="250" class="mark-label">WP03</text><circle cx="672" cy="280" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="682" y="296" class="mark-label">WP04</text>
+    </svg>
+          </div>
+
+          <div class="float plan-head">
+            <h3>Saturday race <span class="glyph">saved</span> <span class="pill grey">J/120 — Margaret II</span></h3>
+            <p class="muted">4 marks · 5.9 nm · 3 h 40 m · start Sat 7 Nov 2026 09:00 PST · arrive 13:40</p>
+            <p class="muted"><b>Weather used:</b> HRRR (3 km, 48 h) · forecast band 07:00 → 21:00 Sat 7 Nov · read 8 Nov 18:20 PST<span class="bubble">3</span></p>
+            <div class="actions">
+              <span class="btn plain">Saved plans</span>
+              <span class="btn plain">Plan Setup</span>
+              <span class="btn">Replan</span>
+            </div>
+          </div>
+
+          <div class="float prompt">
+            <h3>Plan weather<span class="bubble">4</span></h3>
+            <p>Would you like weather updated to current predictions for HRRR?</p>
+            <p class="muted">This plan was made with HRRR for Sat 7 Nov 09:00–13:40. Updating re-plans with the newest HRRR run (Tue 16 Dec 20:00 PST); the saved plan changes only if you save.</p>
+            <div class="actions">
+              <span class="btn primary">Update weather</span>
+              <span class="btn plain">Keep saved weather</span>
+            </div>
+          </div>
+
+          <div class="float legend">
+            <div class="row"><b>Wind kt</b>
+              <span class="sw" style="background:#3b82c4"></span>4–8
+              <span class="sw" style="background:#2f9e73"></span>8–11
+              <span class="sw" style="background:#c9a227"></span>11–14
+              <span class="sw" style="background:#d97706"></span>14–17
+              <span class="sw" style="background:#c0392b"></span>17+
+            </div>
+            <div class="row">Grid: course box + 1 grid cell margin · 35 points · 1.6 NM (one HRRR cell) · 3 legs<span class="bubble">2</span></div>
+          </div>
+
+          <div class="timebar">
+      <div class="time-row">
+        <span class="clock-label">Plan time<span class="bubble">5</span></span>
+        <span class="clock-now">10:30 Sat 7 Nov</span>
+        <span class="rel">+1 h 30 m after start</span>
+        <span class="end">start 09:00</span>
+        <span class="slider"><span class="fill" style="width:40%"></span><span class="knob" style="left:40%"></span></span>
+        <span class="end">finish 13:40</span>
+        <span class="band">HRRR · weather used by this plan: 07:00 → 21:00 Sat 7 Nov</span>
+        <span class="btn ghost">Weather details ▸<span class="bubble">12</span></span>
+      </div>
+      <div class="reading-row"><span>Leg <b>WP01 → WP02</b></span><span>Sail <b>Genoa 2</b></span><span>Wind <b>212° at 11.4 kt</b></span><span>Current <b>168° at 0.30 kt</b></span><span>Waves <b>0.2 m ref. only</b></span><span>Ground <b>6.2 kt</b></span></div>
+    </div>
+          <span class="screen-label">1440 × 900 browser window, drawn full size · chart illustrative</span>
+        </div>
+
+        <p class="note">
+          The map's own Forecast time stays where the crew left it (for example Thu 17 Dec 08:00)
+          while the plan is open; entering and leaving plan mode does not move it. The plan's own
+          clock runs over the plan, from its start to its finish.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Screen 2, Plan Setup and weather states">
+        <div>
+          <h1>Plan Setup: start, model and missing or stale weather<span class="bubble">6</span><span class="bubble">7</span></h1>
+          <p class="summary">
+            Plan Setup opens as a drawer over the chart, so the crew still sees the map. When the
+            start date is entered, the Start card checks the chosen model's reach and the age of
+            the weather, and says what is wrong in place, with the buttons that fix it.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+      <strong class="brand">Sailboat race routing</strong>
+      <span class="field search">Search a place…</span>
+      <span class="field">Overlay <b>Wind ▾</b></span>
+      <span class="field model">Model <b>HRRR · 3 km · 48 h ▾</b></span>
+      <span class="field">Chart <b>NOAA ENC ▾</b></span>
+      <label class="check"><input type="checkbox" checked /> Weather glyphs</label>
+      <label class="check"><input type="checkbox" checked /> Sail changes</label>
+      <span class="spacer"></span>
+      <span class="btn-sm">Plan Setup</span>
+      <span class="btn-sm icon">Results</span>
+      <span class="btn-sm icon">Feedback</span>
+      <span class="btn-sm icon">Settings</span>
+    </div>
+          <div class="chart">
+            <svg class="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands with the weather grid and course">
+      <defs>
+        <g id="arrow"><path d="M0 7 L0 -4 M-3.4 -0.2 L0 -5.2 L3.4 -0.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g id="barb"><line x1="0" y1="0" x2="0" y2="-12" stroke="currentColor" stroke-width="1.3"/><line x1="0" y1="-12" x2="4" y2="-9.5" stroke="currentColor" stroke-width="1.2"/><line x1="0" y1="-8.5" x2="4" y2="-6" stroke="currentColor" stroke-width="1.2"/></g>
+        <marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a5a00"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#dfeaf4"/>
+      <polygon class="island" points="292,186 334,150 392,142 436,166 462,208 448,252 468,288 452,332 470,372 432,404 376,414 330,392 302,350 268,318 258,268 272,226"/><polygon class="island" points="478,76 540,44 620,40 700,62 736,98 700,132 636,142 580,128 520,136 482,112"/><polygon class="island" points="494,176 532,158 566,170 562,206 526,218 498,202"/><polygon class="island" points="524,392 568,360 634,354 692,376 716,420 686,470 620,492 558,476 530,438"/>
+      
+      <text x="336" y="270" class="island-name">San Juan Island</text>
+      <text x="590" y="96" class="island-name">Orcas Island</text>
+      <text x="616" y="428" class="island-name">Lopez Island</text>
+      <text x="520" y="194" class="island-name small">Shaw I.</text>
+      <circle cx="452" cy="298" r="2.4" fill="#35506e"/>
+      <text x="352" y="310" class="place-label">Friday Harbor</text>
+      <text x="516" y="238" class="water-label small">Wasp Passage</text>
+      <text x="796" y="316" class="water-label">Haro Strait</text>
+      <text x="70" y="522" class="water-label small">San Juan Channel</text>
+      <line x1="850" y1="518" x2="921" y2="518" stroke="#35506e" stroke-width="2"/>
+      <line x1="850" y1="512" x2="850" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <line x1="921" y1="512" x2="921" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <text x="856" y="508" class="chart-label">2 NM</text>
+    
+      <g transform="translate(52.0 46.0) rotate(44.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 46.0) rotate(47.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 46.0) rotate(49.4)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 46.0) rotate(50.5)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 46.0) rotate(50.5)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(362.0 46.0) rotate(49.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(424.0 46.0) rotate(47.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 46.0) rotate(44.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 46.0) rotate(35.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 46.0) rotate(33.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 46.0) rotate(32.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 46.0) rotate(33.1)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 46.0) rotate(34.7)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 108.0) rotate(42.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 108.0) rotate(45.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 108.0) rotate(47.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 108.0) rotate(48.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 108.0) rotate(48.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(362.0 108.0) rotate(47.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(424.0 108.0) rotate(45.5)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 108.0) rotate(31.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 108.0) rotate(31.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 108.0) rotate(31.5)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 108.0) rotate(33.2)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 170.0) rotate(40.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 170.0) rotate(43.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 170.0) rotate(45.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 170.0) rotate(46.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 170.0) rotate(46.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 170.0) rotate(40.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 170.0) rotate(33.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 170.0) rotate(31.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 170.0) rotate(29.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 170.0) rotate(28.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 170.0) rotate(29.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 170.0) rotate(30.7)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 232.0) rotate(37.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 232.0) rotate(40.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 232.0) rotate(42.5)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 232.0) rotate(43.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 232.0) rotate(37.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(548.0 232.0) rotate(34.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 232.0) rotate(30.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 232.0) rotate(28.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 232.0) rotate(26.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 232.0) rotate(25.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 232.0) rotate(26.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 232.0) rotate(27.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 294.0) rotate(34.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 294.0) rotate(37.8)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 294.0) rotate(39.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 294.0) rotate(41.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 294.0) rotate(34.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(548.0 294.0) rotate(31.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 294.0) rotate(28.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 294.0) rotate(25.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 294.0) rotate(23.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 294.0) rotate(23.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 294.0) rotate(23.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 294.0) rotate(25.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 356.0) rotate(33.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 356.0) rotate(36.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 356.0) rotate(38.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 356.0) rotate(39.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 356.0) rotate(39.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 356.0) rotate(33.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(548.0 356.0) rotate(29.7)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 356.0) rotate(26.6)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 356.0) rotate(24.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 356.0) rotate(22.2)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 356.0) rotate(21.5)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 356.0) rotate(22.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 356.0) rotate(23.6)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 418.0) rotate(32.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 418.0) rotate(35.6)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 418.0) rotate(37.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 418.0) rotate(38.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 418.0) rotate(38.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(362.0 418.0) rotate(37.6)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(424.0 418.0) rotate(35.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 418.0) rotate(32.5)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 418.0) rotate(21.7)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 418.0) rotate(21.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 418.0) rotate(21.5)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 418.0) rotate(23.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g>
+    </svg>
+          </div>
+          <div class="float legend" style="max-width: 17rem">
+            <div class="row">Forecast map grid follows the visible map · HRRR · forecast window 48 h<span class="bubble">2</span></div>
+          </div>
+
+          <div class="drawer">
+            <div class="drawer-head">
+              <strong>Plan Setup</strong><span class="bubble">7</span>
+              <span class="spacer"></span>
+              <span class="btn plain">Cancel</span>
+              <span class="btn primary">Done</span>
+            </div>
+
+            <div class="fieldset">
+              <h3>Course</h3>
+              <div class="frow"><span class="lbl">Available courses</span><span class="input">Round the County — Day 1 <b>▾</b></span></div>
+              <div class="frow"><span class="lbl"></span><span class="btn plain">GPX import</span><span class="muted">✓ Course chosen · 4 marks · 5.9 nm</span></div>
+            </div>
+
+            <div class="fieldset">
+              <h3>Boat and polar</h3>
+              <div class="frow"><span class="lbl">Boat</span><span class="input">J/120 — Margaret II <b>▾</b></span></div>
+              <div class="frow"><span class="lbl">Polar</span><span class="input">J/120 class table (measured)</span></div>
+              <div class="frow"><span class="lbl">Sail-change margin</span><span class="input">10 %</span></div>
+            </div>
+
+            <div class="fieldset">
+              <h3>Start</h3>
+              <div class="frow"><span class="lbl">Model</span><span class="input"><b>HRRR · 3 km · 48 h</b> ▾</span></div>
+              <div class="frow"><span class="lbl">Start date</span><span class="input"><b>2026-12-19</b></span><span class="lbl" style="width:auto">Start time</span><span class="input"><b>09:00</b> PST</span></div>
+
+              <div class="state-box">
+                <span class="state-title">Missing — the date is outside the model's reach<span class="bubble">6</span></span>
+                <span>HRRR has no data for Sat 19 Dec 09:00. HRRR covers 48 h ahead: Wed 16 Dec 20:00 → Fri 18 Dec 20:00 PST.</span>
+                <div class="actions">
+                  <span class="btn primary">Switch to GFS · 16 days</span>
+                  <span class="btn plain">Change start date</span>
+                </div>
+              </div>
+
+              <div class="state-box stale">
+                <span class="state-title">Stale — the stored weather is older than the newest run<span class="bubble">6</span></span>
+                <span>The weather for this start is from an older HRRR run (06:00, 14 h old). HRRR updates hourly.</span>
+                <div class="actions">
+                  <span class="btn">Refresh weather</span>
+                  <span class="btn plain">Keep this weather</span>
+                </div>
+              </div>
+
+              <div class="notice">
+                Weather grid: course box plus <b>one grid cell</b> margin — 35 points at 1.6 NM
+                (one HRRR cell), more than the 3 course legs.<span class="bubble">2</span>
+              </div>
+            </div>
+
+            <label class="check"><input type="checkbox" checked /> Route along the water</label>
+            <div class="notice">A planned route is a suggestion and not a navigation instruction.</div>
+
+            <div class="pinned">
+              <span class="ticks"><span class="ok">✓ Course chosen</span> · <span class="ok">✓ Boat and polar</span> · <span>○ Start time</span></span>
+              <span class="btn primary">Plan the route</span>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="compact-row">
+          <div class="narrow" aria-label="Narrow window compaction">
+            <div class="n-top">Sailboat race routing <span style="margin-left:auto">☰</span></div>
+            <div class="n-sheet">
+              <strong style="font-size:.7rem">Plan Setup</strong>
+              <div class="fieldset">
+                <h3 style="font-size:.55rem">Course</h3>
+                <div class="input">Round the County — Day 1 ▾</div>
+                <div class="input">Boat: J/120 — Margaret II</div>
+              </div>
+              <div class="fieldset">
+                <h3 style="font-size:.55rem">Start</h3>
+                <div class="input">HRRR · 3 km · 48 h ▾</div>
+                <div class="input">2026-12-19 · 09:00 PST</div>
+                <div class="state-box">
+                  <span>HRRR has no data for Sat 19 Dec 09:00. Covers 48 h ahead.</span>
+                  <div class="actions"><span class="btn primary">Switch to GFS</span></div>
+                </div>
+              </div>
+              <div class="pinned">
+                <span class="ticks">✓ Course · ✓ Boat · ○ Start</span>
+              </div>
+              <div style="display:flex;gap:.25rem"><span class="btn plain">Cancel</span><span class="btn primary" style="flex:1;text-align:center">Plan the route</span></div>
+            </div>
+          </div>
+          <div>
+            <h2>Narrow window compaction<span class="bubble">7</span></h2>
+            <p class="note" style="margin-bottom:.4rem">
+              At 1440 × 900 the drawer keeps the chart visible on the left. In a narrow window it
+              becomes a full-height sheet, the top bar folds the place search, chart picker and
+              overlay behind one menu, and Plan the route stays pinned at the bottom.
+            </p>
+            <p class="note">
+              The weather check sits <b>inside the Start card</b>, directly under the date and time
+              it checks, so a crew sees it when entering the start. The two boxes above show both
+              states in one drawer for review; in the build only the state that applies is drawn.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Screen 3, editing a saved plan">
+        <div>
+          <h1>Editing a saved plan pauses, then shows what is unsaved<span class="bubble">8</span><span class="bubble">10</span></h1>
+          <p class="summary">
+            Moving WP02 changes the plan. The alert asks the crew to acknowledge that they are
+            changing a saved plan, with three clear ways out. After that the page carries an
+            unsaved-changes banner, a changed glyph beside the plan name and an easy Replan button.
+            The weather stays the plan's own: moving a mark fetches nothing.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+      <strong class="brand">Sailboat race routing</strong>
+      <span class="field search">Search a place…</span>
+      <span class="field">Overlay <b>Wind ▾</b></span>
+      <span class="field model">Model <b>HRRR · 3 km · 48 h ▾</b></span>
+      <span class="field">Chart <b>NOAA ENC ▾</b></span>
+      <label class="check"><input type="checkbox" checked /> Weather glyphs</label>
+      <label class="check"><input type="checkbox" checked /> Sail changes</label>
+      <span class="spacer"></span>
+      <span class="btn-sm">Plan Setup</span>
+      <span class="btn-sm icon">Results</span>
+      <span class="btn-sm icon">Feedback</span>
+      <span class="btn-sm icon">Settings</span>
+    </div>
+          <div class="chart">
+            <svg class="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands with the weather grid and course">
+      <defs>
+        <g id="arrow"><path d="M0 7 L0 -4 M-3.4 -0.2 L0 -5.2 L3.4 -0.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g id="barb"><line x1="0" y1="0" x2="0" y2="-12" stroke="currentColor" stroke-width="1.3"/><line x1="0" y1="-12" x2="4" y2="-9.5" stroke="currentColor" stroke-width="1.2"/><line x1="0" y1="-8.5" x2="4" y2="-6" stroke="currentColor" stroke-width="1.2"/></g>
+        <marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a5a00"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#dfeaf4"/>
+      <polygon class="island" points="292,186 334,150 392,142 436,166 462,208 448,252 468,288 452,332 470,372 432,404 376,414 330,392 302,350 268,318 258,268 272,226"/><polygon class="island" points="478,76 540,44 620,40 700,62 736,98 700,132 636,142 580,128 520,136 482,112"/><polygon class="island" points="494,176 532,158 566,170 562,206 526,218 498,202"/><polygon class="island" points="524,392 568,360 634,354 692,376 716,420 686,470 620,492 558,476 530,438"/>
+      
+      <text x="336" y="270" class="island-name">San Juan Island</text>
+      <text x="590" y="96" class="island-name">Orcas Island</text>
+      <text x="616" y="428" class="island-name">Lopez Island</text>
+      <text x="520" y="194" class="island-name small">Shaw I.</text>
+      <circle cx="452" cy="298" r="2.4" fill="#35506e"/>
+      <text x="352" y="310" class="place-label">Friday Harbor</text>
+      <text x="516" y="238" class="water-label small">Wasp Passage</text>
+      <text x="796" y="316" class="water-label">Haro Strait</text>
+      <text x="70" y="522" class="water-label small">San Juan Channel</text>
+      <line x1="850" y1="518" x2="921" y2="518" stroke="#35506e" stroke-width="2"/>
+      <line x1="850" y1="512" x2="850" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <line x1="921" y1="512" x2="921" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <text x="856" y="508" class="chart-label">2 NM</text>
+    
+      <rect class="margin-box" x="402.5" y="178" width="345" height="230"/><rect class="course-box" x="460" y="235.5" width="230" height="115"/><text x="466" y="228" class="chart-label accent-text">course box</text><text x="410" y="398" class="chart-label accent-text">+ one grid cell margin</text><g transform="translate(402.5 178.0) rotate(43.5)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 178.0) rotate(41.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 178.0) rotate(38.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 178.0) rotate(35.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 178.0) rotate(32.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 178.0) rotate(30.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 178.0) rotate(28.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 235.5) rotate(40.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 235.5) rotate(38.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 235.5) rotate(35.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 235.5) rotate(32.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 235.5) rotate(29.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 235.5) rotate(27.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 235.5) rotate(26.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 293.0) rotate(38.5)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 293.0) rotate(36.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 293.0) rotate(33.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 293.0) rotate(30.1)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 293.0) rotate(27.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 293.0) rotate(25.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 293.0) rotate(23.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 350.5) rotate(36.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 350.5) rotate(34.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 350.5) rotate(31.5)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 350.5) rotate(28.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 350.5) rotate(25.7)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 350.5) rotate(23.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 350.5) rotate(22.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(402.5 408.0) rotate(36.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(460.0 408.0) rotate(33.8)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(517.5 408.0) rotate(30.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(575.0 408.0) rotate(27.9)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(632.5 408.0) rotate(25.1)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(690.0 408.0) rotate(22.9)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(747.5 408.0) rotate(21.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><path class="route-old" d="M478 290 Q512 280 548 268 T620 248 Q648 256 672 280"/><path class="route" d="M478 290 Q520 276 558 256 T620 248 Q648 258 672 280"/><circle cx="548" cy="268" r="6" fill="#fff" stroke="#8b96a8" stroke-width="1.8" stroke-dasharray="3 2"/><text x="548" y="288" class="mark-label muted">WP02 saved</text><line x1="548" y1="268" x2="558" y2="256" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="2 2" marker-end="url(#tip)"/><text x="566" y="252" class="mark-label warn">moved 0.4 NM NE</text><circle cx="478" cy="290" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="488" y="306" class="mark-label">WP01</text><circle cx="558" cy="256" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="568" y="252" class="mark-label">WP02</text><circle cx="620" cy="248" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="630" y="250" class="mark-label">WP03</text><circle cx="672" cy="280" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="682" y="296" class="mark-label">WP04</text>
+    </svg>
+          </div>
+
+          <div class="unsaved" role="status">
+            <strong>Unsaved changes</strong> — you are editing saved plan "Saturday race".<span class="bubble">9</span>
+            <span style="margin-left:auto; display:flex; gap:.3rem">
+              <span class="btn warn">Discard</span>
+              <span class="btn plain">Save as…</span>
+              <span class="btn primary">Save</span>
+            </span>
+          </div>
+
+          <div class="float plan-head edit">
+            <h3>Saturday race <span class="glyph changed">✎ changed</span><span class="bubble">9</span></h3>
+            <p class="muted">J/120 — Margaret II · 4 marks · 5.9 nm · start 09:00 Sat 7 Nov</p>
+            <p class="muted"><b>Weather used:</b> HRRR · 07:00 → 21:00 Sat 7 Nov · read 8 Nov 18:20 (kept)</p>
+            <div class="actions">
+              <span class="btn primary">Replan</span>
+              <span class="btn plain">Plan Setup</span>
+              <span class="btn plain">Saved plans</span>
+            </div>
+            <p class="muted" style="margin-top:.3rem">New plans show a <span class="glyph new">＋ new</span> glyph; a changed saved plan shows <span class="glyph changed">✎ changed</span>.</p>
+          </div>
+
+          <div class="legend" style="bottom:4.5rem; left:.6rem">
+            <div class="row">✎ WP02 moved 0.4 NM NE. Old route dashed; new route solid. Weather stays HRRR for this plan, forward and back in time.<span class="bubble">5</span></div>
+          </div>
+
+          <div class="scrim"></div>
+          <div class="alert-dialog" role="alertdialog">
+            <h3>You are changing a saved plan<span class="bubble">8</span></h3>
+            <p>You moved WP02. "Saturday race" keeps its saved route, model and weather until you decide.</p>
+            <p><b>Save</b> writes your changes to "Saturday race". <b>Save as…</b> keeps the saved plan as it was and stores this as a new plan. <b>Cancel</b> puts WP02 back.</p>
+            <p class="muted">Weather: HRRR for Sat 7 Nov 09:00–13:40, kept with the plan. Refresh weather stays available from the Plan Setup drawer.</p>
+            <div class="actions">
+              <span class="btn plain">Cancel</span>
+              <span class="btn">Save as…</span>
+              <span class="btn primary">Save</span>
+            </div>
+          </div>
+
+          <div class="timebar">
+      <div class="time-row">
+        <span class="clock-label">Plan time<span class="bubble">5</span></span>
+        <span class="clock-now">10:30 Sat 7 Nov</span>
+        <span class="rel">+1 h 30 m after start</span>
+        <span class="end">start 09:00</span>
+        <span class="slider"><span class="fill" style="width:40%"></span><span class="knob" style="left:40%"></span></span>
+        <span class="end">finish 13:40</span>
+        <span class="band">HRRR · weather used by this plan: 07:00 → 21:00 Sat 7 Nov</span>
+        <span class="btn ghost">Weather details ▸<span class="bubble">12</span></span>
+      </div>
+      <div class="reading-row"><span>Leg <b>WP01 → WP02</b></span><span>Sail <b>Genoa 2</b></span><span>Wind <b>212° at 11.4 kt</b></span><span>Current <b>168° at 0.30 kt</b></span><span>Waves <b>0.2 m ref. only</b></span><span>Ground <b>6.2 kt</b></span></div>
+    </div>
+          <span class="screen-label">1440 × 900 · edit acknowledgement over the chart</span>
+        </div>
+
+        <p class="note">
+          The alert and the banner are both drawn on this screen for review; in use, the alert
+          appears when the first edit is made and closes on one of its three buttons, and the
+          banner stays while changes remain unsaved. Replan is drawn in the plan header and stays
+          reachable while the alert is open; its place is part 10.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Screen 4, the plan removed">
+        <div>
+          <h1>The plan goes, the weather stays<span class="bubble">11</span><span class="bubble">12</span></h1>
+          <p class="summary">
+            Removing the plan leaves the map as use case 1 with a user-drawn course: no legs, no
+            schedule, no sail plan. The weather layer and glyphs stay, the clock returns to
+            Forecast time over the map's own window, and tide, waves and source details open from
+            Weather details instead of a fixed Conditions card.
+          </p>
+        </div>
+
+        <div class="screen">
+          <div class="topbar">
+      <strong class="brand">Sailboat race routing</strong>
+      <span class="field search">Search a place…</span>
+      <span class="field">Overlay <b>Wind ▾</b></span>
+      <span class="field model">Model <b>HRRR · 3 km · 48 h ▾</b></span>
+      <span class="field">Chart <b>NOAA ENC ▾</b></span>
+      <label class="check"><input type="checkbox" checked /> Weather glyphs</label>
+      <label class="check"><input type="checkbox" checked /> Sail changes</label>
+      <span class="spacer"></span>
+      <span class="btn-sm">Plan Setup</span>
+      <span class="btn-sm icon">Results</span>
+      <span class="btn-sm icon">Feedback</span>
+      <span class="btn-sm icon">Settings</span>
+    </div>
+          <div class="chart">
+            <svg class="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands with the weather grid and course">
+      <defs>
+        <g id="arrow"><path d="M0 7 L0 -4 M-3.4 -0.2 L0 -5.2 L3.4 -0.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g id="barb"><line x1="0" y1="0" x2="0" y2="-12" stroke="currentColor" stroke-width="1.3"/><line x1="0" y1="-12" x2="4" y2="-9.5" stroke="currentColor" stroke-width="1.2"/><line x1="0" y1="-8.5" x2="4" y2="-6" stroke="currentColor" stroke-width="1.2"/></g>
+        <marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a5a00"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#dfeaf4"/>
+      <polygon class="island" points="292,186 334,150 392,142 436,166 462,208 448,252 468,288 452,332 470,372 432,404 376,414 330,392 302,350 268,318 258,268 272,226"/><polygon class="island" points="478,76 540,44 620,40 700,62 736,98 700,132 636,142 580,128 520,136 482,112"/><polygon class="island" points="494,176 532,158 566,170 562,206 526,218 498,202"/><polygon class="island" points="524,392 568,360 634,354 692,376 716,420 686,470 620,492 558,476 530,438"/>
+      
+      <text x="336" y="270" class="island-name">San Juan Island</text>
+      <text x="590" y="96" class="island-name">Orcas Island</text>
+      <text x="616" y="428" class="island-name">Lopez Island</text>
+      <text x="520" y="194" class="island-name small">Shaw I.</text>
+      <circle cx="452" cy="298" r="2.4" fill="#35506e"/>
+      <text x="352" y="310" class="place-label">Friday Harbor</text>
+      <text x="516" y="238" class="water-label small">Wasp Passage</text>
+      <text x="796" y="316" class="water-label">Haro Strait</text>
+      <text x="70" y="522" class="water-label small">San Juan Channel</text>
+      <line x1="850" y1="518" x2="921" y2="518" stroke="#35506e" stroke-width="2"/>
+      <line x1="850" y1="512" x2="850" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <line x1="921" y1="512" x2="921" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <text x="856" y="508" class="chart-label">2 NM</text>
+    
+      <g transform="translate(52.0 46.0) rotate(44.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 46.0) rotate(47.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 46.0) rotate(49.4)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 46.0) rotate(50.5)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 46.0) rotate(50.5)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(362.0 46.0) rotate(49.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(424.0 46.0) rotate(47.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 46.0) rotate(44.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 46.0) rotate(35.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 46.0) rotate(33.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 46.0) rotate(32.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 46.0) rotate(33.1)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 46.0) rotate(34.7)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 108.0) rotate(42.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 108.0) rotate(45.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 108.0) rotate(47.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 108.0) rotate(48.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 108.0) rotate(48.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(362.0 108.0) rotate(47.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(424.0 108.0) rotate(45.5)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 108.0) rotate(31.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 108.0) rotate(31.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 108.0) rotate(31.5)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 108.0) rotate(33.2)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 170.0) rotate(40.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 170.0) rotate(43.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 170.0) rotate(45.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 170.0) rotate(46.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 170.0) rotate(46.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 170.0) rotate(40.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 170.0) rotate(33.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 170.0) rotate(31.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 170.0) rotate(29.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 170.0) rotate(28.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 170.0) rotate(29.1)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 170.0) rotate(30.7)" color="#d97706"><circle r="10" fill="#d97706" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 232.0) rotate(37.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 232.0) rotate(40.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 232.0) rotate(42.5)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 232.0) rotate(43.6)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 232.0) rotate(37.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(548.0 232.0) rotate(34.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 232.0) rotate(30.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 232.0) rotate(28.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 232.0) rotate(26.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 232.0) rotate(25.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 232.0) rotate(26.2)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 232.0) rotate(27.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 294.0) rotate(34.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 294.0) rotate(37.8)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 294.0) rotate(39.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 294.0) rotate(41.0)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 294.0) rotate(34.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(548.0 294.0) rotate(31.4)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 294.0) rotate(28.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 294.0) rotate(25.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 294.0) rotate(23.9)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 294.0) rotate(23.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 294.0) rotate(23.7)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 294.0) rotate(25.3)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 356.0) rotate(33.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 356.0) rotate(36.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 356.0) rotate(38.2)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 356.0) rotate(39.4)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 356.0) rotate(39.3)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 356.0) rotate(33.0)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(548.0 356.0) rotate(29.7)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(610.0 356.0) rotate(26.6)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(672.0 356.0) rotate(24.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 356.0) rotate(22.2)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 356.0) rotate(21.5)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 356.0) rotate(22.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 356.0) rotate(23.6)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(52.0 418.0) rotate(32.7)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(114.0 418.0) rotate(35.6)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(176.0 418.0) rotate(37.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(238.0 418.0) rotate(38.9)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(300.0 418.0) rotate(38.8)" color="#c9a227"><circle r="10" fill="#c9a227" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(362.0 418.0) rotate(37.6)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(424.0 418.0) rotate(35.4)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(486.0 418.0) rotate(32.5)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(734.0 418.0) rotate(21.7)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(796.0 418.0) rotate(21.0)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(858.0 418.0) rotate(21.5)" color="#3b82c4"><circle r="10" fill="#3b82c4" opacity="0.15"/><use href="#arrow"/></g><g transform="translate(920.0 418.0) rotate(23.1)" color="#2f9e73"><circle r="10" fill="#2f9e73" opacity="0.15"/><use href="#arrow"/></g><path class="user-course" d="M536 320 L612 290 L666 330"/><circle cx="536" cy="320" r="6" fill="#fff" stroke="#0b7285" stroke-width="2.2"/><text x="545" y="335" class="mark-label teal">A</text><circle cx="612" cy="290" r="6" fill="#fff" stroke="#0b7285" stroke-width="2.2"/><text x="621" y="286" class="mark-label teal">B</text><circle cx="666" cy="330" r="6" fill="#fff" stroke="#0b7285" stroke-width="2.2"/><text x="675" y="345" class="mark-label teal">C</text><g transform="translate(549 309) rotate(218)" color="#1d2433"><use href="#barb"/></g><g transform="translate(625 279) rotate(218)" color="#1d2433"><use href="#barb"/></g><g transform="translate(679 319) rotate(218)" color="#1d2433"><use href="#barb"/></g>
+    </svg>
+          </div>
+
+          <div class="float" style="top:2.4rem; left:.6rem; width:16rem">
+            <h3 style="margin:0 0 .15rem">User-drawn course <span class="pill teal">not a plan</span><span class="bubble">11</span></h3>
+            <p class="muted">3 marks, joined by straight lines. No legs, no route, no schedule. Weather glyphs do not depend on legs.</p>
+            <div class="actions"><span class="btn">Plan the route</span><span class="btn plain">Clear course</span></div>
+          </div>
+
+          <div class="float" style="top:2.4rem; right:.6rem; width:17.5rem">
+            <h3 style="margin:0 0 .15rem">Weather details <span class="pill grey">at map centre</span><span class="bubble">12</span></h3>
+            <p class="muted" style="margin-bottom:.25rem">48.53, −122.95 · Forecast time Thu 17 Dec 08:00 PST · model HRRR</p>
+            <table style="width:100%; border-collapse:collapse; font-size:.62rem">
+              <tr><td style="padding:.12rem 0; color:#5b6478">Wind</td><td style="text-align:right"><b>212° at 12.6 kt</b></td></tr>
+              <tr><td></td><td style="text-align:right; color:#5b6478; font-size:.55rem">HRRR 3 km · forecast · read 20:04, 4 min old</td></tr>
+              <tr><td style="padding:.12rem 0; color:#5b6478">Current</td><td style="text-align:right"><b>168° at 0.30 kt</b></td></tr>
+              <tr><td></td><td style="text-align:right; color:#5b6478; font-size:.55rem">CO-OPS stations · prediction</td></tr>
+              <tr><td style="padding:.12rem 0; color:#5b6478">Waves</td><td style="text-align:right"><b>0.2 m ref. only</b></td></tr>
+              <tr><td></td><td style="text-align:right; color:#5b6478; font-size:.55rem">GFS Wave 25 km · forecast</td></tr>
+              <tr><td style="padding:.12rem 0; color:#5b6478">Tide</td><td style="text-align:right"><b>2.4 m, falling</b></td></tr>
+              <tr><td></td><td style="text-align:right; color:#5b6478; font-size:.55rem">Friday Harbor · MLLW · prediction</td></tr>
+            </table>
+            <p class="muted" style="margin-top:.3rem; border-top:1px solid #d7dce5; padding-top:.25rem">Source details: model, run age, resolution and station names; no fixed Conditions card on the chart.</p>
+          </div>
+
+          <div class="float legend" style="max-width: 20rem">
+            <div class="row"><b>Wind kt</b>
+              <span class="sw" style="background:#3b82c4"></span>4–8
+              <span class="sw" style="background:#2f9e73"></span>8–11
+              <span class="sw" style="background:#c9a227"></span>11–14
+              <span class="sw" style="background:#d97706"></span>14–17
+              <span class="sw" style="background:#c0392b"></span>17+
+            </div>
+            <div class="row">Grid follows the visible map · HRRR · forecast window 48 h<span class="bubble">2</span></div>
+          </div>
+
+          <div class="timebar">
+      <div class="time-row">
+        <span class="clock-label">Forecast time<span class="bubble">5</span></span>
+        <span class="clock-now">Thu 17 Dec 08:00 PST</span>
+        <span class="rel">in 12 h</span>
+        <span class="end">Now</span>
+        <span class="slider"><span class="fill" style="width:25%"></span><span class="knob" style="left:25%"></span></span>
+        <span class="end">+48 h</span>
+        <span class="band">HRRR · forecast window Wed 16 Dec 20:00 → Fri 18 Dec 20:00 PST</span>
+        <span class="btn ghost">Weather details ▾<span class="bubble">12</span></span>
+      </div>
+      <div class="reading-row"><span>Point <b>map centre 48.53, −122.95</b></span><span>Wind <b>212° at 12.6 kt</b></span><span>Current <b>168° at 0.30 kt</b></span><span>Waves <b>0.2 m ref. only</b></span><span>Tide <b>2.4 m falling</b></span></div>
+    </div>
+          <span class="screen-label">1440 × 900 · after Remove plan · Forecast time is the map's own</span>
+        </div>
+
+        <p class="note">
+          The map's Forecast time is where the crew left it before plan mode; entering and leaving
+          plan mode does not move it. The user-drawn course follows the model data and does not
+          become a plan until the crew presses Plan the route.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Screen 5, the printed plan">
+        <div>
+          <h1>The sheet: weather at waypoints, sail changes in the plan table<span class="bubble">13</span></h1>
+          <p class="summary">
+            The printed plan carries the weather a crew reads on paper: a weather row for each
+            waypoint and each sail change inside the plan table. The map print shows the track and
+            the marks, with no weather glyphs, and there is no time-range wind-map print in this
+            first version.
+          </p>
+        </div>
+
+        <div class="screen paperwrap">
+          <div class="paper">
+            <header>
+              <h1>Route plan — Saturday race</h1>
+              <p class="meta">Start 09:00 on 7 Nov 2026 · arrive 13:40 on 7 Nov 2026 · 5.9 nm · 3 h 40 m · J/120 — Margaret II · J/120 class table (source: measured)</p>
+              <p class="meta">Weather: HRRR · forecast band 07:00 → 21:00 Sat 7 Nov 2026 · read 8 Nov 18:20 PST</p>
+            </header>
+            <p class="notice-box">A planned route is a suggestion and not a navigation instruction.</p>
+
+            <div class="columns">
+              <div>
+                <h2>The chart</h2>
+                <div class="chartpic"><svg class="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands with the weather grid and course">
+      <defs>
+        <g id="arrow"><path d="M0 7 L0 -4 M-3.4 -0.2 L0 -5.2 L3.4 -0.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g id="barb"><line x1="0" y1="0" x2="0" y2="-12" stroke="currentColor" stroke-width="1.3"/><line x1="0" y1="-12" x2="4" y2="-9.5" stroke="currentColor" stroke-width="1.2"/><line x1="0" y1="-8.5" x2="4" y2="-6" stroke="currentColor" stroke-width="1.2"/></g>
+        <marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a5a00"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#dfeaf4"/>
+      <polygon class="island" points="292,186 334,150 392,142 436,166 462,208 448,252 468,288 452,332 470,372 432,404 376,414 330,392 302,350 268,318 258,268 272,226"/><polygon class="island" points="478,76 540,44 620,40 700,62 736,98 700,132 636,142 580,128 520,136 482,112"/><polygon class="island" points="494,176 532,158 566,170 562,206 526,218 498,202"/><polygon class="island" points="524,392 568,360 634,354 692,376 716,420 686,470 620,492 558,476 530,438"/>
+      
+      <text x="336" y="270" class="island-name">San Juan Island</text>
+      <text x="590" y="96" class="island-name">Orcas Island</text>
+      <text x="616" y="428" class="island-name">Lopez Island</text>
+      <text x="520" y="194" class="island-name small">Shaw I.</text>
+      <circle cx="452" cy="298" r="2.4" fill="#35506e"/>
+      <text x="352" y="310" class="place-label">Friday Harbor</text>
+      <text x="516" y="238" class="water-label small">Wasp Passage</text>
+      <text x="796" y="316" class="water-label">Haro Strait</text>
+      <text x="70" y="522" class="water-label small">San Juan Channel</text>
+      <line x1="850" y1="518" x2="921" y2="518" stroke="#35506e" stroke-width="2"/>
+      <line x1="850" y1="512" x2="850" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <line x1="921" y1="512" x2="921" y2="524" stroke="#35506e" stroke-width="1.4"/>
+      <text x="856" y="508" class="chart-label">2 NM</text>
+    
+      <path class="route" d="M478 290 Q512 280 548 268 T620 248 Q648 256 672 280"/><circle cx="478" cy="290" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="488" y="306" class="mark-label">WP01</text><circle cx="548" cy="268" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="558" y="272" class="mark-label">WP02</text><circle cx="620" cy="248" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="630" y="250" class="mark-label">WP03</text><circle cx="672" cy="280" r="6" fill="#fff" stroke="#1f6feb" stroke-width="2.2"/><text x="682" y="296" class="mark-label">WP04</text>
+    </svg></div>
+                <p class="caption">The track and the marks only. No weather glyphs on the map print, and no time-range wind-map print in this first version.<span class="bubble">13</span></p>
+              </div>
+              <div class="right">
+                <h2>Weather at waypoints<span class="bubble">13</span></h2>
+                <table>
+                  <tr><th>Mark</th><th>Time</th><th>Wind °</th><th>TWS kt</th><th>Sail</th><th>Current</th></tr>
+                  <tr><td>WP01</td><td>09:00</td><td>212</td><td>11.4</td><td>Genoa 2</td><td>0.30 E</td></tr>
+                  <tr><td>WP02</td><td>09:41</td><td>215</td><td>12.0</td><td>Genoa 2</td><td>0.20 E</td></tr>
+                  <tr><td>WP03</td><td>10:09</td><td>218</td><td>13.1</td><td>▾ Spinnaker medium</td><td>0.10 E</td></tr>
+                  <tr><td>WP04 finish</td><td>10:29</td><td>221</td><td>13.8</td><td>Spinnaker medium</td><td>0.20 W</td></tr>
+                </table>
+                <p class="caption">One row per mark: time, wind direction and speed, the sail carried, and the current. The current is the plan's sampled current at the mark.</p>
+              </div>
+            </div>
+
+            <div>
+              <h2>The plan</h2>
+              <table>
+                <tr><th>Leg</th><th>Sail</th><th>nm</th><th>Wind °</th><th>TWS kt</th><th>TWA °</th><th>Current</th><th>Boat kt</th><th>Ground kt</th><th>Arrive</th></tr>
+                <tr><td>WP01 → WP02</td><td>Genoa 2</td><td>2.1</td><td>212</td><td>11.4</td><td>48</td><td>0.30 E</td><td>6.1</td><td>6.2</td><td>09:41</td></tr>
+                <tr><td>WP02 → WP03</td><td>Genoa 2</td><td>2.1</td><td>215</td><td>12.0</td><td>44</td><td>0.20 E</td><td>6.0</td><td>6.1</td><td>10:09</td></tr>
+                <tr class="change"><td colspan="10">▾ Sail change at WP03 — Spinnaker medium, 40 s penalty<span class="bubble">13</span></td></tr>
+                <tr><td>WP03 → WP04</td><td>Spinnaker medium</td><td>1.7</td><td>218</td><td>13.1</td><td>164</td><td>0.10 E</td><td>6.4</td><td>6.4</td><td>10:29</td></tr>
+              </table>
+              <p class="caption">Sail changes sit on their own row under the leg where they happen, with the sail and the penalty named. Wind and current stay as plan columns, as they are today.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="note">
+          Two layouts are in question for part 13: as drawn (a separate Weather at waypoints table
+          plus sail-change rows in the plan table), or one wider plan table with wind and current
+          columns dropped from it and carried only in the waypoint table. The figures are
+          illustrative.
+        </p>
+      </section>
+
+      <section class="card" aria-label="All weather and edit states at a glance">
+        <div>
+          <h1>Every state in one place</h1>
+          <p class="summary">
+            The prompts, alerts and weather states drawn on the screens above, collected here so
+            no state is hidden in a flow. Each one keeps its number.
+          </p>
+        </div>
+        <div class="states">
+          <div class="state">
+            <span class="bubble">4</span>
+            <h3>Weather-update prompt on open</h3>
+            <div class="state-dialog">
+              <h4>Plan weather</h4>
+              <p style="margin:0 0 .2rem">Would you like weather updated to current predictions for HRRR?</p>
+              <p class="muted" style="margin:0">The saved plan keeps HRRR for Sat 7 Nov 09:00–13:40 until you save.</p>
+              <div class="actions"><span class="btn primary">Update weather</span><span class="btn plain">Keep saved weather</span></div>
+            </div>
+          </div>
+          <div class="state">
+            <span class="bubble">8</span>
+            <h3>Edit acknowledgement</h3>
+            <div class="state-dialog">
+              <h4>You are changing a saved plan</h4>
+              <p style="margin:0; color:#5b6478">You moved WP02.</p>
+              <div class="actions"><span class="btn plain">Cancel</span><span class="btn">Save as…</span><span class="btn primary">Save</span></div>
+            </div>
+          </div>
+          <div class="state">
+            <span class="bubble">9</span>
+            <h3>Unsaved-changes banner and glyph</h3>
+            <div class="unsaved" style="position:static; width:auto; left:auto; top:auto; box-shadow:none">
+              <strong>Unsaved changes</strong> — editing "Saturday race".
+              <span style="margin-left:auto; display:flex; gap:.25rem"><span class="btn plain">Discard</span><span class="btn plain">Save as…</span><span class="btn primary">Save</span></span>
+            </div>
+            <div>Plan name glyphs: <span class="glyph new">＋ new</span> for a plan not yet saved, <span class="glyph changed">✎ changed</span> for a saved plan with unsaved edits.</div>
+          </div>
+          <div class="state">
+            <span class="bubble">6</span>
+            <h3>Missing and stale weather in Plan Setup</h3>
+            <div class="state-box">
+              <span class="state-title">Missing</span>
+              <span>HRRR has no data for Sat 19 Dec 09:00. Covers 48 h ahead (Wed 16 Dec 20:00 → Fri 18 Dec 20:00 PST).</span>
+              <div class="actions"><span class="btn primary">Switch to GFS · 16 days</span><span class="btn plain">Change start date</span></div>
+            </div>
+            <div class="state-box stale">
+              <span class="state-title">Stale</span>
+              <span>The weather for this start is from an older HRRR run (06:00, 14 h old). HRRR updates hourly.</span>
+              <div class="actions"><span class="btn">Refresh weather</span><span class="btn plain">Keep this weather</span></div>
+            </div>
+          </div>
+          <div class="state">
+            <span class="bubble">14</span>
+            <h3>Stale weather while a saved plan is open</h3>
+            <div class="state-bar" style="border-color:#e2c56b">
+              <span>Weather for this plan is from an older HRRR run (9 h old).</span>
+              <span class="btn" style="margin-left:auto">Refresh weather</span>
+            </div>
+            <p class="muted" style="margin:0">The status sits at the top of the chart under the top bar, beside the plan name. Refresh asks before it re-plans with current predictions; the saved plan keeps its weather until the crew saves.</p>
+          </div>
+          <div class="state">
+            <span class="bubble">15</span>
+            <h3>A start outside the chosen model's reach</h3>
+            <div class="state-box">
+              <span class="state-title">Start outside HRRR's 48 h window</span>
+              <span>Sat 19 Dec 09:00 is outside HRRR's reach (Wed 16 Dec 20:00 → Fri 18 Dec 20:00 PST).</span>
+              <div class="actions"><span class="btn primary">Switch to GFS · 16 days</span><span class="btn plain">Use HRRR's latest start: Fri 18 Dec 19:00</span></div>
+            </div>
+            <p class="muted" style="margin:0">Same rule as use case 1 (SCRUM-1186): a model that cannot serve the chosen time says why, and never answers silently with another model.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="What each number marks">
+        <h1>What each number marks</h1>
+        <table class="why">
+          <thead><tr><th>No.</th><th>Part and the decision it needs</th></tr></thead>
+          <tbody><tr><td>1</td><td><b>The shared shell and the active model selector.</b> The top bar keeps use case 1's places: overlay (Wind / Current / Waves), model selector (drawn <b>HRRR · 3 km · 48 h</b>; short list HRRR, RRFS, GFS per SCRUM-1187), chart picker and the glyph toggles. One model at a time; the model name and forecast band are always named. Decision: confirm the selector's place and wording, and that the same shell serves both use cases.</td></tr><tr><td>2</td><td><b>The weather grid over the course box plus a margin.</b> Margin settled by the owner on 2026-12-16: <b>at least one grid cell</b> beyond the course box. Drawn: course box snapped to grid cells plus one cell each side — 35 points at 1.6 NM (one HRRR cell) against 3 legs. Spacing and cache per SCRUM-1189; look (arrows, speed colours, density) per SCRUM-1188. Decision: confirm the spacing, the point density and that the grid appears as soon as plan mode opens.</td></tr><tr><td>3</td><td><b>A saved plan opens on its own weather.</b> The plan header names the model, the forecast band and the time the weather was read; the clock shows the plan's start time, not live map time. Decision: confirm the wording and place of the weather-used line, and that the map's Forecast time stays where it was.</td></tr><tr><td>4</td><td><b>The weather-update prompt.</b> "Would you like weather updated to current predictions for HRRR?" with <b>Update weather</b> and <b>Keep saved weather</b>. User-initiated: it waits on opening a saved plan and is never fetched at start-up. Decision: exact words and buttons, and whether the prompt is asked once per open or only from a control.</td></tr><tr><td>5</td><td><b>One clock, two labels.</b> <b>Plan time</b> runs over the plan from its start to its finish, relative to plan start (clock plus +elapsed), with the plan's own readings. <b>Forecast time</b> is the map's clock over the model window. Decision: slider end words (start / finish), whether +elapsed is shown after the clock, and how the map's own time is remembered when leaving plan mode.</td></tr><tr><td>6</td><td><b>Missing or stale weather in Plan Setup.</b> Inside the Start card, under the date and time it checks: missing (the date is outside the model's reach) and stale (the stored weather is older than the newest run), each with the buttons that fix it. Decision: exact wording, which button is primary, and whether the check also runs when the model changes.</td></tr><tr><td>7</td><td><b>Plan Setup on the map page.</b> Drawn as a right drawer over the chart at 1440 × 900, keeping the map visible; a full-height sheet in a narrow window, with the top bar folded behind one menu. Decision: drawer versus modal, width, and whether the chart stays interactive while it is open.</td></tr><tr><td>8</td><td><b>The edit acknowledgement.</b> "You are changing a saved plan" with <b>Cancel</b>, <b>Save as…</b> and <b>Save</b>; Cancel puts the moved waypoint back. Decision: can <b>Save</b> overwrite the saved plan (as drawn, like a text editor), or must a saved plan stay and only <b>Save as</b> write? Does the alert show once per editing session or on every edit?</td></tr><tr><td>9</td><td><b>Unsaved changes: banner and glyph.</b> An amber banner under the top bar with Discard / Save as… / Save, a <b>✎ changed</b> glyph beside the saved plan's name, and a <b>＋ new</b> glyph for a plan not yet saved. Decision: glyph shapes, where the banner sits, and whether Discard asks first.</td></tr><tr><td>10</td><td><b>Replan.</b> One easy button: drawn in the plan header beside Plan Setup and available while the alert is open, and it stays reachable from Plan Setup's pinned bar. Decision: its label (Replan or Replan the route) and whether it sits in the bottom time bar instead.</td></tr><tr><td>11</td><td><b>The plan removed: weather stays.</b> The grid and the glyphs stay, the course becomes user-drawn (straight lines, marked <b>not a plan</b>), the time control returns to <b>Forecast time</b>, and the map's own time is kept. Decision: confirm the words for the user-drawn course and that removing the plan never removes the weather layer.</td></tr><tr><td>12</td><td><b>Weather details, not a fixed Conditions card.</b> Tide, waves and source details open from <b>Weather details</b> in the time bar, as a side panel naming its point and the model's band, age and source. Decision: the button's place, the default point it answers for (map centre, chosen mark, or the point asked), and whether the panel also opens inside Plan Setup.</td></tr><tr><td>13</td><td><b>The printed plan.</b> A <b>Weather at waypoints</b> table (mark, time, wind, TWS, sail, current) and sail-change rows inside the plan table; the map print carries the track and marks with no weather glyphs, and there is no time-range wind-map print in this first version. Decision: printed weather layout and columns, and whether the plan table keeps its wind/current columns.</td></tr><tr><td>14</td><td><b>Stale weather while a saved plan is open.</b> A status bar at the top of the chart names the age and offers <b>Refresh weather</b>; refresh asks before re-planning with current predictions. Decision: where the status sits and whether refresh always asks first.</td></tr><tr><td>15</td><td><b>A start outside the chosen model's reach.</b> Plan Setup names the model's window and offers <b>Switch to GFS · 16 days</b> and <b>Use HRRR's latest start</b>. Decision: the primary action and its words; shared with the model selector rule in SCRUM-1186.</td></tr></tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Questions this mockup asks">
+        <h1>Questions this mockup asks, and does not answer</h1>
+
+        <div class="question">
+          <h2>1. Grid margin for the course box — settled: at least one grid cell</h2>
+          <ul>
+            <li><b>As drawn (settled, owner 2026-12-16):</b> the course box is snapped to grid cells and the grid adds <b>one grid cell</b> on every side. With HRRR's 3 km cell (1.6 NM) and a 6.6 × 3.2 NM course box, that is a 10 × 6 NM grid of 35 points against 3 legs.</li>
+            <li><b>Variant — 30 to 45 minutes of sailing:</b> about 3 to 4.5 NM at 5 to 6 kt, depending on the boat's speed. Kept as a note because the boat's speed changes the box on every plan.</li>
+            <li><b>Variant — 2 NM:</b> a fixed 2 NM band, simple to explain but smaller than one cell of the coarser GFS grid.</li>
+            <li><b>Still open from SCRUM-1189:</b> exact spacing and fetch/cache rule. The notes say "one model cell", so GFS (13 km) gives a coarser grid than HRRR (3 km). Decision: one spacing for all models, or one cell of the chosen model.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>2. Save, Save as and Cancel on an edited saved plan; the changed glyph; where Replan sits</h2>
+          <ul>
+            <li><b>As drawn:</b> text-editor rules. <b>Save</b> writes the changes to the saved plan; <b>Save as…</b> keeps the saved plan and stores a new one; <b>Cancel</b> restores the moved waypoint. The alert shows on the first edit of a session, then the unsaved banner and <b>✎ changed</b> glyph stay until saved.</li>
+            <li><b>Alternative A — saved plans never change:</b> the first button becomes <b>Save as…</b> only; a saved plan stays exactly as it was. This matches the current behaviour that editing makes a new plan (SCRUM-839).</li>
+            <li><b>Alternative B — versioned:</b> <b>Save</b> stores a new version of the same plan and the old version stays in the list.</li>
+            <li><b>Replan placement:</b> as drawn in the plan header; alternative in the bottom time bar beside the clock, or in the pinned bar of Plan Setup.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>3. Wording and controls of the weather prompts</h2>
+          <ul>
+            <li><b>Update on open:</b> "Would you like weather updated to current predictions for HRRR?" with <b>Update weather</b> / <b>Keep saved weather</b>. Alternatives: "Use current HRRR predictions?" with <b>Update</b> / <b>Not now</b>.</li>
+            <li><b>Edit acknowledgement:</b> "You are changing a saved plan" with <b>Cancel</b> / <b>Save as…</b> / <b>Save</b>. Does it show once per edit session or on every edit?</li>
+            <li><b>Stale while open:</b> a status bar with <b>Refresh weather</b>; alternative: the same prompt card used on open.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>4. Plan Setup placement, compaction and the missing/stale highlight</h2>
+          <ul>
+            <li><b>As drawn:</b> a right drawer at 1440 × 900 and a full-height sheet in a narrow window. Alternative: the existing centred modal, or the drawer over the Plan Results panel.</li>
+            <li><b>Start check:</b> inside the Start card under the date and time; missing offers <b>Switch to GFS · 16 days</b> or <b>Change start date</b>; stale offers <b>Refresh weather</b> or <b>Keep this weather</b>. Is switching model the primary action when the model cannot reach the start?</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>5. One time control, two labels, two clocks</h2>
+          <ul>
+            <li><b>As drawn:</b> <b>Plan time</b> in plan mode, running from start to finish with the clock and +elapsed; <b>Forecast time</b> on the map, running over the model window. The map keeps its own Forecast time while a plan is open.</li>
+            <li>Open: whether the slider ends read <code>start 09:00</code> / <code>finish 13:40</code> or <code>start</code> / <code>+3 h 40 m</code>, and whether the map's own forecast hour is shown on screen while in plan mode so the crew knows what it will return to.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>6. Where tide, waves and source details live</h2>
+          <ul>
+            <li><b>As drawn:</b> a <b>Weather details</b> button in the time bar opens a side panel. In plan mode it answers for the plan point or the waypoint asked; in map mode for the map centre or the point clicked.</li>
+            <li><b>Alternative:</b> the same content inside Plan Setup, with the side panel reserved for the map. Open: does the panel name one point or blend several (the start and finish, or the selected mark)?</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>7. Weather on the printed plan</h2>
+          <ul>
+            <li><b>As drawn:</b> a separate <b>Weather at waypoints</b> table (mark, time, wind direction, TWS, sail, current) plus sail-change rows in the plan table; the map print shows the track and marks only.</li>
+            <li><b>Alternative:</b> one wider plan table where each waypoint row carries the weather, with the separate waypoint table dropped. Also open: should the weather at waypoints table print the model and band in its heading, and should a mid-leg sail change name its leg and miles past the mark (as the current print does)?</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>8. A model that cannot serve the chosen start</h2>
+          <ul>
+            <li><b>As drawn:</b> the rule stays inside Plan Setup: name the model's window, then offer <b>Switch to GFS · 16 days</b> or <b>Use HRRR's latest start</b>.</li>
+            <li>Open, shared with SCRUM-1186: does the model selector hide a model that cannot serve the visible window or start, or show it disabled with the reason? Should switching models ever happen without a press?</li>
+          </ul>
+        </div>
+
+        <p class="note">
+          Mark any part of the page and name the change. No page code changes in SCRUM-1190; what
+          the review settles goes into build tickets opened after SCRUM-1186 to SCRUM-1191 are
+          agreed.
+        </p>
+      </section>
+
+      <section class="card" aria-label="Not drawn here">
+        <h1>Not drawn here</h1>
+        <div class="grid2">
+          <div class="box">
+            <h3>Use case 1's own screens</h3>
+            <p class="note">The weather-map whiteboard, its grid look, its footer stale status and its Now label are SCRUM-1186. This page repeats only the shell and the states use case 2 shares.</p>
+          </div>
+          <div class="box">
+            <h3>The route check and the schedule's details</h3>
+            <p class="note">The findings panel, the sail arrows and the export buttons stay as they are; SCRUM-1173 covers the finding cards.</p>
+          </div>
+          <div class="box">
+            <h3>A time-range wind map on paper</h3>
+            <p class="note">Not in this first version: the sheet carries waypoint weather and sail changes only.</p>
+          </div>
+          <div class="box">
+            <h3>The model list and the grid's look</h3>
+            <p class="note">Drawn as HRRR, RRFS and GFS with arrows and speed colours. The short list is settled in SCRUM-1187, the look in SCRUM-1188 and the cost in SCRUM-1189.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

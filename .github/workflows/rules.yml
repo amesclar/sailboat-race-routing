@@ -18,8 +18,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: rules check
         run: python scripts/rules.py check
+      - name: freeze check
+        if: github.event_name == 'pull_request'
+        env:
+          FREEZE_BASE: ${{ github.event.pull_request.base.sha }}
+          FREEZE_EXCEPTION: ${{ contains(github.event.pull_request.labels.*.name, 'freeze-exception') && '1' || '' }}
+        run: python scripts/freeze.py check --base "$FREEZE_BASE"

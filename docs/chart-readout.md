@@ -39,6 +39,14 @@ The reading is the report's **nearest sample**, not an average of two neighbours
 produce a number no model published, and a tide read between two predictions is exactly the kind of
 plausible invention this page refuses elsewhere.
 
+## How a direction reads
+
+The readout's wind and current directions follow the **Bearings** choice in Settings (SCRUM-874):
+whole degrees, the nearest of sixteen compass points, or the barb and chevron glyphs with the
+spoken direction kept for a screen reader. The schedule on screen and the printed plan follow the
+same choice and name it in their Wind and Current headings (SCRUM-1272). The plan's numbers and the
+stored values never change with the choice.
+
 ## What it is not
 
 - **Not the plan's samples.** The plan samples wind and current at each leg's start and its schedule

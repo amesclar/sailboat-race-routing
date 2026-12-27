@@ -39,7 +39,7 @@ def session() -> Iterator[Session]:
 
 
 def _boat(session: Session) -> BoatProfile:
-    boat = BoatProfile.create("Margaret II", loa_m=12.0, beam_m=3.6, draft_m=2.1)
+    boat = BoatProfile.create("Margaret II")
     session.add(boat)
     session.flush()
     return boat
@@ -72,13 +72,14 @@ def _polars(session: Session, boat: BoatProfile) -> PolarSet:
     """The hull the boat names, with the table a run pins (SCRUM-973)."""
     hull = BoatType(
         name=boat.type,
-        loa_m=boat.loa_m,
-        beam_m=boat.beam_m,
-        draft_m=boat.draft_m,
+        loa_m=12.0,
+        beam_m=3.6,
+        draft_m=2.1,
         source="test hull",
     )
     session.add(hull)
     session.flush()
+    boat.boat_type_id = hull.id
     polars = PolarSet(
         name="ORC certificate",
         source="ORC 2026 certificate PDF",
@@ -174,7 +175,7 @@ def test_editing_a_boat_after_a_run_leaves_the_saved_run_unchanged(session: Sess
     session.commit()
 
     boat.name = "Margaret II (renamed)"
-    boat.loa_m = 12.2
+    boat.adjustment_factor = 1.1
     boat.version = 2
     boat.sails[1].name = "Heavy jib"
     session.commit()

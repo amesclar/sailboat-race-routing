@@ -2,17 +2,24 @@
 // form that adds or edits a boat. Its state lives in `useBoats`; the card draws it and reports the
 // chosen boat and polar to the page, which is all the plan needs from here.
 
-import { type ReactElement, type ReactNode, cloneElement, isValidElement, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  isValidElement,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { AddBoatType } from "./AddBoatType";
-import { ORC_SEARCH_URL, boatType, orcSearchNote } from "./boats";
+import { boatType } from "./boats";
 import { KNOWN_SAILS, knownSail, nearestSail, sailNames, unknownSails } from "./sailNames";
-import { type Units, lengthLabel, lengthValue } from "./units";
+import type { Units } from "./units";
 import type { useBoats } from "./useBoats";
 
 export function BoatCard({
   boat,
-  units,
   busy,
   marginPercent,
   onMargin,
@@ -20,7 +27,8 @@ export function BoatCard({
   children,
 }: {
   boat: ReturnType<typeof useBoats>;
-  units: Units;
+  /** Kept so the page passes one unit set; the boat form now reads no lengths (SCRUM-1206). */
+  units?: Units;
   busy: boolean;
   /** The sail-change margin, as the form's field reads it. */
   marginPercent: string;
@@ -36,7 +44,7 @@ export function BoatCard({
     chosenBoat,
     boatNames,
     sameTableBoats,
-    classChoices,
+    boatTypes,
     boatForm,
     setBoatForm,
     addingBoat,
@@ -56,7 +64,19 @@ export function BoatCard({
     deleteBoat,
     reloadAfterPolar,
   } = boat;
-  const boatQuery = boatFilter.trim().toLowerCase();
+  // One type-ahead field replaces the filter and the pulldown (SCRUM-1311). While the crew types,
+  // the words in the field are only a filter: the chosen boat, its polar and the plan keep naming
+  // the chosen boat until a row is picked. When the field shows the chosen boat, the list offers
+  // every boat with the chosen one active.
+  const chosenLabel = chosenBoat === null ? "" : (boatNames.get(chosenBoat.id) ?? chosenBoat.name);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [typing, setTyping] = useState(false);
+  const listId = useId();
+  const fieldId = useId();
+  const host = useRef<HTMLDivElement>(null);
+  const fieldText = typing ? boatFilter : chosenLabel;
+  const boatQuery = typing ? boatFilter.trim().toLowerCase() : "";
   // The filter reads the boat's name and its class (SCRUM-1094): a crew that types "ol" finds an
   // Olson 25 whose own name holds no such letters, as the round expected of a search by class.
   const shownBoats =
@@ -67,6 +87,23 @@ export function BoatCard({
             candidate.name.toLowerCase().includes(boatQuery) ||
             boatType(candidate).toLowerCase().includes(boatQuery),
         );
+  const chosenIndex = Math.max(
+    0,
+    shownBoats.findIndex((candidate) => candidate.id === boatId),
+  );
+  const openAtChosen = () => {
+    setOpen(true);
+    if (!typing) {
+      setActive(chosenIndex);
+    }
+  };
+  const pickBoat = (id: number) => {
+    chooseBoat(id);
+    setOpen(false);
+    setTyping(false);
+    setBoatFilter("");
+    setActive(0);
+  };
   const margin = Number(marginPercent);
   // The names the plan can choose, and the ones this inventory holds that it cannot (SCRUM-1030):
   // the field suggests the table's sails, and the note beside it names a typed name the plan will
@@ -164,45 +201,119 @@ export function BoatCard({
       </p>
       {boats.length > 0 ? (
         <div className="flex flex-col gap-2">
-          {/* Three ways to give a boat, on one row (SCRUM-892, note 18): the field first, then
-              the crew's own table, then ORC. The filter and the list share one field, so the row
-              reads as three ways rather than four (SCRUM-955). */}
+          {/* Two ways to give a boat, on one row (SCRUM-892, note 18): the type-ahead field
+              first, then the crew's own table. The filter and the list share one field
+              (SCRUM-955), and the list follows the combobox pattern of PlaceSearch.tsx
+              (SCRUM-1311). */}
           {/* The row wraps and never grows past the card, so a narrow window keeps the field and
-              the two buttons in reach (SCRUM-1094). */}
+              the button in reach (SCRUM-1094). */}
           <div className="flex min-w-0 flex-wrap items-end gap-3">
-            <div className="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1 text-[0.8rem] text-muted">
-              Boat
-              <input
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                aria-label="Filter the boats"
-                data-testid="boat-filter"
-                placeholder="Type part of a name, then Enter"
-                value={boatFilter}
-                disabled={busy}
-                onChange={(event) => setBoatFilter(event.target.value)}
-                onKeyDown={(event) => {
-                  const first = shownBoats[0];
-                  if (event.key === "Enter" && first !== undefined) {
-                    event.preventDefault();
-                    chooseBoat(first.id);
+            <div
+              ref={host}
+              className="relative flex min-w-0 flex-1 basis-[12rem] flex-col gap-1 text-[0.8rem] text-muted"
+              onBlur={(event) => {
+                // A click on a boat row happens inside this host; anything else closes the list
+                // and puts the chosen boat back in the field.
+                if (!host.current?.contains(event.relatedTarget as Node | null)) {
+                  setOpen(false);
+                  setTyping(false);
+                  setBoatFilter("");
+                }
+              }}
+            >
+              <label className="flex flex-col gap-1" htmlFor={fieldId}>
+                Boat
+                <input
+                  id={fieldId}
+                  className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                  role="combobox"
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    open && shownBoats.length > 0 ? `${listId}-${active}` : undefined
                   }
-                }}
-              />
-              <select
-                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
-                aria-label="Boat"
-                data-testid="select-boat"
-                value={boatId ?? ""}
-                disabled={busy}
-                onChange={(event) => chooseBoat(Number(event.target.value))}
-              >
-                {shownBoats.map((shown) => (
-                  <option key={shown.id} value={shown.id}>
-                    {boatNames.get(shown.id) ?? shown.name}
-                  </option>
-                ))}
-              </select>
-              {shownBoats.length === 0 ? <span>No boat matches</span> : null}
+                  data-testid="boat-selector"
+                  placeholder="Type a boat name or class"
+                  autoComplete="off"
+                  value={fieldText}
+                  disabled={busy}
+                  onFocus={openAtChosen}
+                  onChange={(event) => {
+                    setTyping(true);
+                    setBoatFilter(event.target.value);
+                    setOpen(true);
+                    setActive(0);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      if (open) {
+                        event.preventDefault();
+                      }
+                      setOpen(false);
+                      setTyping(false);
+                      setBoatFilter("");
+                      return;
+                    }
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      if (!open) {
+                        openAtChosen();
+                        return;
+                      }
+                      if (shownBoats.length === 0) {
+                        return;
+                      }
+                      const step = event.key === "ArrowDown" ? 1 : -1;
+                      setActive((index) => (index + step + shownBoats.length) % shownBoats.length);
+                      return;
+                    }
+                    if (event.key === "Enter" && open) {
+                      const pick = shownBoats[active];
+                      if (pick !== undefined) {
+                        event.preventDefault();
+                        pickBoat(pick.id);
+                      }
+                    }
+                  }}
+                />
+              </label>
+              {open ? (
+                <div className="absolute left-0 top-[calc(100%+0.3rem)] z-20 w-full min-w-[14rem] rounded-[0.4rem] border border-hairline bg-panel p-[0.3rem] shadow-lg">
+                  <ul
+                    id={listId}
+                    role="listbox"
+                    aria-label="Boats"
+                    className="m-0 flex list-none flex-col p-0"
+                  >
+                    {shownBoats.map((shown, index) => (
+                      <li key={shown.id} role="none">
+                        <button
+                          type="button"
+                          role="option"
+                          id={`${listId}-${index}`}
+                          aria-selected={index === active}
+                          className={`flex w-full cursor-pointer items-center rounded-[0.3rem] border-0 bg-transparent px-[0.4rem] py-[0.25rem] text-left text-[0.8rem] ${
+                            index === active ? "bg-sea text-ink" : "text-ink hover:bg-sea"
+                          }`}
+                          onMouseEnter={() => setActive(index)}
+                          onClick={() => pickBoat(shown.id)}
+                        >
+                          {boatNames.get(shown.id) ?? shown.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {shownBoats.length === 0 ? (
+                    <p
+                      className="m-0 px-[0.4rem] py-[0.2rem] text-[0.8rem] text-muted"
+                      role="status"
+                    >
+                      No boat matches
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             <button
               type="button"
@@ -213,33 +324,16 @@ export function BoatCard({
             >
               Import a table
             </button>
-            {/* The way to a boat's own certificate, where the source publishes one (SCRUM-935).
-                It is a link, not a button that does nothing: ORC grants a crew their certificate
-                and sells a Speed Guide, and neither may be fetched and kept by this app. */}
-            <a
-              className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent no-underline"
-              href={ORC_SEARCH_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="find-at-orc"
-            >
-              Find at ORC
-            </a>
           </div>
           {polar === null ? (
             // The no-polar sentence sits directly under the boat selector, where the crew looks
-            // after choosing a boat, and above the ORC note (SCRUM-1041, SCRUM-1237).
+            // after choosing a boat (SCRUM-1041, SCRUM-1237).
             <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
               {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
               polar: load a table with <b>Import a table</b>, or choose a boat of a type that has
               one. No plan can be made without it.
             </p>
           ) : null}
-          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="orc-note">
-            {chosenBoat === null
-              ? "Pick a boat above, or import your own table."
-              : orcSearchNote(chosenBoat)}
-          </p>
           {/* A hull the list does not hold: add it once, with the table its boats start from
               (SCRUM-951). The type is stored; each boat of it copies the table when saved. */}
           <div className="flex flex-wrap items-center gap-3">
@@ -340,39 +434,22 @@ export function BoatCard({
           }}
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
-            {/* The hull, seeded with the class boat: the three this build compiles in, then
-                every hull a crew added with its own table (SCRUM-676, SCRUM-951). */}
+            {/* The boat links to a stored boat type by id: dimensions live on the type only
+                (SCRUM-1206). The Class list is every stored type. */}
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
               Class
               <select
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 aria-label="Boat class"
                 data-testid="boat-type"
-                value={boatForm.type}
-                onChange={(event) => {
-                  const hull = classChoices.find(
-                    (candidate) => candidate.type === event.target.value,
-                  );
-                  if (hull === undefined) {
-                    return;
-                  }
-                  // The hull's own dimensions replace the last class's, in the page's units. A
-                  // measurement the hull does not carry leaves its field empty rather than showing
-                  // the last class's number under this class's name (SCRUM-1014).
-                  const field = (metres: string | null, unit: typeof units.length) =>
-                    metres === null ? "" : lengthValue(Number(metres), unit).toFixed(2);
-                  setBoatForm({
-                    ...boatForm,
-                    type: hull.type,
-                    loa: field(hull.loa, units.length),
-                    beam: field(hull.beam, units.length),
-                    draft: field(hull.draft, units.depth),
-                  });
-                }}
+                value={boatForm.boatTypeId ?? ""}
+                onChange={(event) =>
+                  setBoatForm({ ...boatForm, boatTypeId: Number(event.target.value) })
+                }
               >
-                {classChoices.map((hull) => (
-                  <option key={hull.type} value={hull.type}>
-                    {hull.type}
+                {boatTypes.map((hull) => (
+                  <option key={hull.id} value={hull.id}>
+                    {hull.name}
                   </option>
                 ))}
               </select>
@@ -385,34 +462,57 @@ export function BoatCard({
                 onChange={(event) => setBoatForm({ ...boatForm, name: event.target.value })}
               />
             </label>
+            {/* The four tuning values of this boat (SCRUM-1206), with the bounds the API checks. */}
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              LOA, {lengthLabel(units.length)}
+              Boat and sail age adjustment
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
+                min={0.5}
+                max={1.5}
                 step="0.01"
-                value={boatForm.loa}
-                onChange={(event) => setBoatForm({ ...boatForm, loa: event.target.value })}
+                value={boatForm.adjustment}
+                onChange={(event) => setBoatForm({ ...boatForm, adjustment: event.target.value })}
+                data-testid="boat-adjustment"
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Beam, {lengthLabel(units.length)}
+              Sail-change margin, %
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
-                step="0.01"
-                value={boatForm.beam}
-                onChange={(event) => setBoatForm({ ...boatForm, beam: event.target.value })}
+                min={0}
+                max={99}
+                step="0.5"
+                value={boatForm.marginPercent}
+                onChange={(event) => setBoatForm({ ...boatForm, marginPercent: event.target.value })}
+                data-testid="boat-margin"
               />
             </label>
             <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
-              Draft, {lengthLabel(units.depth)}
+              Crew sail-change time, s
               <input
                 className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
                 type="number"
-                step="0.01"
-                value={boatForm.draft}
-                onChange={(event) => setBoatForm({ ...boatForm, draft: event.target.value })}
+                min={0}
+                max={600}
+                step="5"
+                value={boatForm.sailChange}
+                onChange={(event) => setBoatForm({ ...boatForm, sailChange: event.target.value })}
+                data-testid="boat-sail-change"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[0.8rem] text-muted">
+              Tack/gybe time, s
+              <input
+                className="w-full rounded-[0.4rem] border border-hairline bg-sea px-2 py-[0.35rem] font-[inherit] text-ink"
+                type="number"
+                min={0}
+                max={180}
+                step="1"
+                value={boatForm.tackGybe}
+                onChange={(event) => setBoatForm({ ...boatForm, tackGybe: event.target.value })}
+                data-testid="boat-tack-gybe"
               />
             </label>
             {/* The sails the boat carries, in the crew's order (SCRUM-1011). The plan reads this

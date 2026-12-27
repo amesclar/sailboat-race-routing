@@ -26,10 +26,11 @@ a file or a folder in the repository, plus one entry in `fixtures/data/manifest.
 that added the set, and `proves` says what a tester sees if the set is right.
 
 `label` is the words a tester reads to find the set: a course row's `Imported from <file name>`, a
-plan's own name under **Saved plans**, or the file a boat set brings. The set id is only a handle,
-so the label is what the step and the screen share. A plan's name starts with its set id, and
-`./dev data check` fails when the manifest's label, the plan's name and the id part company
-(SCRUM-1087).
+plan's own name under **Saved plans**, or the file a boat set brings. A course set's id is its GPX
+file's name without the extension, and its label is `Imported from <file name>`, so the id a command
+takes and the row on the screen read the same name; `./dev data check` fails when they part company
+(SCRUM-1286). A plan's name starts with its set id, and `./dev data check` fails when the manifest's
+label, the plan's name and the id part company (SCRUM-1087).
 
 ## The command
 
@@ -46,7 +47,8 @@ a tester was reading. `check` runs in `./dev verify`: a missing file fails the g
 the folder that the manifest does not name fails them too.
 
 A course is the one kind that is not posted. The page parses a GPX in the browser and the file never
-leaves it, so `load` prints the full absolute path to choose in **Import a GPX course**.
+leaves it, so `load` prints only the full absolute path to choose in **Import a GPX course**. A polar
+file set is named the same way: `load` prints its full absolute path to choose in **Import a polar**.
 
 ## What exists today
 
@@ -56,15 +58,38 @@ leaves it, so `load` prints the full absolute path to choose in **Import a GPX c
 | `san-juan-offshore` | A GPX course of four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's draft needs, which `apps/api/tests/test_course_fixtures.py` holds against the two grids, so the route check names nothing blocking and the plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025, SCRUM-1080, SCRUM-1085 |
 | `san-juan-1025-plan` | A saved routed plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes**, and each leg carries the line the router solved | SCRUM-1075, SCRUM-1025, SCRUM-1080 |
 | `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
+| `lawson-reef-2026` | The 2026 AYC Center Strait Series Lawson Reef Race: 4 marks from the Guemes Channel West Entrance, Lawson Reef RG Mark and R2 Bell Buoy kept to starboard, finish at the same line | SCRUM-1375 |
+| `smith-island-2026` | The 2026 AYC Center Strait Series Doug Fryer Memorial Smith Island Race: 3 marks from Guemes Channel, Smith Island kept to port, finish at the same line | SCRUM-1375 |
+| `davidson-rock-2026` | The 2026 AYC Center Strait Series Davidson Rock (Rum Race): 3 marks from Guemes Channel, Davidson Rock Light kept to port, finish at the same line | SCRUM-1375 |
+| `northern-century-2026` | The 2026 AYC Northern Century: 4 marks from Fidalgo Bay to Point Roberts R4 and Hein Bank G1, both kept to port, finish west of Burrows Island Light; Point Roberts is north of the San Juan depth chart | SCRUM-1375 |
+| `northern-50-2026` | The 2026 AYC Northern 50: 3 marks from Fidalgo Bay, Alden Bank Gong Buoy A kept to port, finish west of Burrows Island Light | SCRUM-1375 |
+| `benson-cup-2026-cw` | The 2026 OIYC Benson Cup clockwise: 3 marks from Spring Passage off Jones Island, round Waldron Island kept to starboard, finish at the same line | SCRUM-1375 |
+| `benson-cup-2026-ccw` | The Benson Cup counter-clockwise: the same marks with Waldron Island kept to port | SCRUM-1375 |
+| `benson-cup-2026-short` | The Benson Cup alternate short course: 4 marks, Flat Top Island and Jones Island kept to port, finish crossing the start line sailing north | SCRUM-1375 |
+| `round-orcas-2026-cw` | The 2026 OIYC Round Orcas clockwise: 3 marks from off the Orcas ferry landing, Orcas Island kept to starboard, finish in West Sound at the OIYC dock | SCRUM-1375 |
+| `round-orcas-2026-ccw` | The Round Orcas counter-clockwise: the same marks with Orcas Island kept to port | SCRUM-1375 |
+| `round-orcas-2026-short-ccw` | The shortened Round Orcas CCW course: 3 marks, South Peapod Rock kept to port, finish in West Sound | SCRUM-1375 |
+| `round-orcas-2026-short-cw` | The shortened Round Orcas CW course: 3 marks, Flat Top Island kept to port, finish in West Sound | SCRUM-1375 |
 
-| `whidbey-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
-| `whidbey-land-crossing-course` | Five marks with one leg drawn across an island, so the route check names land | SCRUM-1076 |
-| `sf-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it | SCRUM-1076 |
-| `rtc-day1-course` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
-| `rtc-2026-day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
-| `rtc-2026-day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
-| `rtc-2026-day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
-| `rtc-2026-day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
+| `small-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
+| `small-land-crossing-course` | Five marks: leg 1 (Start to West mark) crosses water 5.4 m deep, shallower than a 2 m draft boat needs, and West mark to East mark crosses an island, so the plan marks two gaps and the route check names land | SCRUM-1076, SCRUM-1107 |
+| `small-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it; the plan stops on water current because no station is within 20 nm (SCRUM-1368) | SCRUM-1076 |
+| `2026-RTC-NOR-SI-course-day1` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
+| `day-1-long` | The 2026 Round the County Saturday course, full: 12 marks, nine of them starboard roundings, the Iceberg Point short-course line and the finish off Mosquito Pass | SCRUM-1078 |
+| `day-1-short` | The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard | SCRUM-1078 |
+| `day-2-long` | The Sunday course, full: 14 marks, eleven of them starboard roundings, the Patos Lighthouse line and the finish at the Lydia Shoal buoy | SCRUM-1078 |
+| `day-2-short` | The Sunday short course: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard | SCRUM-1078 |
+| `vendovi-island-2026-short` | The 2026 BYC Vendovi Island Race, short course: 4 marks in the SI's order, two port roundings, the halfway note on Eliza Rocks Junction Light, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `vendovi-island-2026-long` | The Vendovi Island long course: 4 marks, two port roundings, the halfway note on Vendovi Island Light 2, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `governors-point-2026-short` | The 2026 BYC Governor's Point Race, short course: 4 marks, two port roundings, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `governors-point-2026-long` | The Governor's Point long course: 4 marks, two port roundings, start and finish at the GP Outfall buoy; the SI's star on Chuckanut Island has no printed halfway note | SCRUM-1359 |
+| `point-roberts-2026-short` | The 2026 BYC Point Roberts Race, short course: 5 marks, two starboard and one port rounding, the halfway note on Village Point Light 18, and a finish at the last rounding mark, Point Roberts Buoy #4 | SCRUM-1359 |
+| `point-roberts-2026-long` | The Point Roberts long course: 7 marks, two starboard roundings on the way north, three port roundings on the return, the halfway note on Point Roberts Buoy #4, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `marmetta-cup-2026` | The 2026 BYC Marmetta Cup Pursuit course: 3 marks, Padilla Bay Lighted Bell Buoy 4 kept to port, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `round-lummi-2026-cw` | The 2026 BYC Round Lummi clockwise course: 4 marks, Lummi Island kept to starboard, the halfway note on Village Point Light 18, start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `round-lummi-2026-ccw` | The Round Lummi counter-clockwise course: the same marks as the CW file, with Lummi Island kept to port | SCRUM-1359 |
+| `jack-island-2026-short` | The 2026 BYC Jack Island Race, short course as the SI prints it: 6 marks and four port roundings around Viti Rocks and Vendovi Island, with start and finish at the GP Outfall buoy | SCRUM-1359 |
+| `jack-island-2026-long` | The Jack Island long course: 5 marks, three port roundings on Viti Rocks Light, Jack Island and Padilla Bay Lighted Bell Buoy 4, the halfway note on the buoy, start and finish at the GP Outfall buoy | SCRUM-1359 |
 | `round-whidbey-2026` | The 2026 Round Whidbey 65 nm course from the SI: seven marks, the four green buoys kept to port, from the committee boat off West Beach to the entrance of Oak Harbor | SCRUM-1079 |
 | `round-whidbey-2026-sprint` | The sprint course the same SI sets: five marks, the same buoys to port, over a shorter run | SCRUM-1079 |
 | `round-whidbey-2026-along-whidbey` | The alternate course, "along Whidbey", for a day the committee will not send the fleet out Deception Pass: three marks down the east side | SCRUM-1079 |
@@ -76,7 +101,7 @@ The four courses and the two polar files already existed as the import's own fix
 copying them, so there is still one copy of each.
 
 To use the course: start the stack with `./dev up --recorded`, run `./dev data load san-juan-offshore`
-to print the full path to its GPX file, press **Import a GPX course** on the run page, choose that path,
+to print only the full path to its GPX file, press **Import a GPX course** on the run page, choose that path,
 add a J/120 (it carries the one seeded polar), start the plan on 7 November 2026 and plan.
 
 To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and

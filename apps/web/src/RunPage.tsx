@@ -43,7 +43,8 @@ import type { Units } from "./units";
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
-  // How a direction reads in the readout (SCRUM-874). A bare render reads whole degrees.
+  // How a direction reads in the readout and the schedule (SCRUM-874, SCRUM-1272). A bare render
+  // reads whole degrees.
   bearings = DEFAULT_SETTINGS.bearings,
   // The shell greets the crew with the chart and passes both flags; a bare render shows neither
   // surface, and a test that drives a flow asks for the one it needs.
@@ -66,7 +67,7 @@ export function RunPage({
   children,
 }: {
   units?: Units;
-  /** How a direction reads in the chart's readout: degrees, a compass point, or a barb. */
+  /** How a direction reads in the readout and the schedule: degrees, a compass point, or a barb. */
   bearings?: Bearings;
   /** Whether the planning modal is open. The shell owns it: the top bar opens it. */
   planningOpen?: boolean;
@@ -126,6 +127,20 @@ export function RunPage({
   // The saved plan on screen, when the schedule came from one (SCRUM-839). Its exports render the
   // numbers it froze; a freshly planned schedule has no id and exports by re-posting its request.
   const [openSavedId, setOpenSavedId] = useState<number | null>(null);
+  // How many marks the chart's camera leaves off the view (SCRUM-1332): the print warning beside
+  // the print button reads this, and the page keeps no count when every mark is in view.
+  const [offSheet, setOffSheet] = useState<{ off: number; total: number } | null>(null);
+  const reportOffView = useCallback((off: number, total: number) => {
+    setOffSheet((current) => {
+      if (off === 0) {
+        return current === null ? current : null;
+      }
+      if (current !== null && current.off === off && current.total === total) {
+        return current;
+      }
+      return { off, total };
+    });
+  }, []);
   // Whether the next plan solves the legs between the marks instead of walking one fixed track.
   // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
   const [routed, setRouted] = useState(false);
@@ -176,7 +191,6 @@ export function RunPage({
     act,
     onPlanned,
     onStoredCourse: course.adoptStoredId,
-    onPickMark: course.setSelectedMark,
     plan,
     setPlan,
     cursor,
@@ -321,6 +335,7 @@ export function RunPage({
         openedHour={openedHour}
         placeFocus={placeFocus}
         onCamera={onCamera}
+        onOffView={reportOffView}
         glyphSource={glyphSource}
         report={conditions.report}
         panelInset={drawerOpen ? panelWidth : 0}
@@ -378,6 +393,7 @@ export function RunPage({
         onClose={onCloseDrawer}
         plan={plan}
         units={units}
+        bearings={bearings}
         conditionsNote={conditions.fetched?.note ?? null}
         // The minute the time bar names, so the schedule follows it (SCRUM-1024).
         atSeconds={cursor}
@@ -390,6 +406,8 @@ export function RunPage({
         openSavedId={openSavedId}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
+        offSheet={chartPrintable(chart).printable ? offSheet : null}
+        onShowAll={course.showAllMarks}
       />
 
       {/* The paper copy, mounted only while printing (SCRUM-830). */}
@@ -405,8 +423,7 @@ export function RunPage({
           chart={chart}
           overlays={overlays}
           units={units}
-          choice={print.choice}
-          onChoice={print.setChoice}
+          bearings={bearings}
           conditionsNote={conditions.fetched?.note ?? null}
           onPictureReady={print.markPictureReady}
         />

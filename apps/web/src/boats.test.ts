@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CLASS_BOAT,
-  ORC_SEARCH_URL,
-  boatLabel,
-  boatLabels,
-  classFirst,
-  orcSearchNote,
-  orcSearchTerms,
-} from "./boats";
+import { CLASS_BOAT, boatLabel, boatLabels, classFirst } from "./boats";
 
 describe("the boat list", () => {
   it("names a boat by its hull and then its name", () => {
@@ -30,17 +22,6 @@ describe("the boat list", () => {
     ]);
 
     expect(ordered.map((boat) => boat.name)).toEqual(["Aurora", "Margaret II", "Ariel"]);
-  });
-
-  it("sends a crew to ORC with the hull and the boat to search", () => {
-    const boat = { id: 2, name: "Margaret II", type: "J/120" };
-    expect(ORC_SEARCH_URL).toBe("https://sas.orc.org/");
-    expect(orcSearchTerms(boat)).toEqual(["J/120", "Margaret II"]);
-    const note = orcSearchNote(boat);
-    expect(note).toContain("search J/120 and Margaret II");
-    expect(note).toContain("import it with Import a table");
-    // A boat saved without a hull still gives the class boat's name to search.
-    expect(orcSearchTerms({ id: 3, name: "Aurora" })).toEqual([CLASS_BOAT, "Aurora"]);
   });
 });
 describe("two boats that would read the same (SCRUM-966)", () => {

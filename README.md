@@ -4,22 +4,23 @@ A race planner for one boat at a time: give it a boat profile, a race date and a
 and it returns a verified course, the real wind and current for the day, an optimised route, a
 time-based sail plan, and GPX plus a printable plan for the cockpit.
 
+![A planned course on the NOAA chart of Puget Sound: the solved route, the route check, the plan clock and the Schedule drawer](docs/images/planned-route.png)
+
+*A planned course on the small clean course: the solved route on the NOAA chart, the route check,
+the plan's clock and the Schedule drawer, `v0.2.5-b3c4a7b`. The three pictures and how to retake
+them are in [docs/images/](docs/images/README.md).*
+
+![Plan Setup on a confirmed course: the available courses list, Import a GPX course, the boat field and polar, and Plan the route](docs/images/route-planner.png)
+
+*Plan Setup on a confirmed course, `v0.2.5-b3c4a7b`.*
+
 ![The run page on load: the NOAA chart of Puget Sound, the top bar and the build stamp](docs/images/landing-page.png)
 
-*The run page on load, `v0.2.0-0c77f61`. The three pictures and how to retake them are in
-[docs/images/](docs/images/README.md).*
-
-![Route planning on a confirmed course: the stored course list, the boat row of three ways and Plan the route](docs/images/route-planner.png)
-
-*Route planning on a confirmed course, `v0.2.0-0c77f61`.*
-
-![A solved route on the chart, the route check's warnings, the clock and the schedule with its sail plan](docs/images/planned-route.png)
-
-*A solved route on the small clean course, its schedule and the check's warnings, `v0.2.0-0c77f61`.*
+*The run page on load, `v0.2.5-b3c4a7b`.*
 
 The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the Salish Sea and the
-Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
-held in San Juan County over 7–8 November 2026.
+Strait of Juan de Fuca. The reference race is the 2026 Round the County, held in San Juan County
+over 7–8 November 2026.
 
 **Status: a working slice, not a release.** `VERSION` names the iteration: the last merge of an
 iteration sets it, keeps both manifests in step and writes that version's section of
@@ -50,7 +51,8 @@ weather models are also too coarse to see a pass, and no route has been compared
 
 - **Boat performance** from a polar table — **delivered**. A generic J/120 seed from WindRegatta, a
   table imported from CSV or Excel with a column mapping, and an estimate scaled from hull
-  dimensions, each carrying its confidence; importing the boat's own ORC certificate is not built.
+  dimensions, each carrying its confidence; the app links to no outside source and fetches no
+  table from another site (SCRUM-1213).
   A boat is saved with its hull, so the list reads `J/120 - Margaret II` and a boat stored before
   the column existed reads as the class boat (SCRUM-676). The card and the readiness ticks follow
   a polar import at once, with no reload (SCRUM-1211).
@@ -77,6 +79,12 @@ weather models are also too coarse to see a pass, and no route has been compared
   chart at its point and minute, with a tick box beside **Weather glyphs** (SCRUM-840).
 - **Deliverables**: a standards-valid GPX 1.1 file, a CSV and a printable plan for the cockpit —
   **delivered**; a saved plan a crew can return to is still a decision (SCRUM-630).
+- **The Plan Results schedule** — **delivered** (SCRUM-1355): one table per plan in the owner's
+  fixed order — Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance and ETA. Tack is read from the
+  wind direction and the leg course (P when the wind comes from the left side, S from the right; a
+  downwind leg names the wind side, and a leg with no wind reads a dash), SOG is the speed over the
+  ground and SOW the speed through the water, and the table scrolls sideways with the Leg column
+  pinned. The Wind ° column and the totals sentence under the table are gone.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
@@ -109,9 +117,8 @@ weather models are also too coarse to see a pass, and no route has been compared
 
 Where the conditions come from, and what they cannot see, is on
 [`docs/weather-sources.md`](docs/weather-sources.md); [`docs/backup.md`](docs/backup.md) is the
-nightly copy and its restore. The SI/NOR prompt, the JSON contract and the place rules are on
-[`docs/si-nor-intake.md`](docs/si-nor-intake.md), and [`docs/paid-extraction.md`](docs/paid-extraction.md)
-is the capped PDF path beside it.
+nightly copy and its restore. [`docs/paid-extraction.md`](docs/paid-extraction.md) is the capped
+PDF extraction path.
 
 The three design documents disagree in places. [`docs/adr/0001-v1-decisions.md`](docs/adr/0001-v1-decisions.md)
 records the call for version 1, the four answers of 2026-12-05 and what would reopen each one, and

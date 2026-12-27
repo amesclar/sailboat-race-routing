@@ -4,11 +4,11 @@ import {
   constraintLabel,
   markRows,
   marksOffSheet,
+  offSheetPrintedSentence,
   offSheetSentence,
   planSailChanges,
   printFileName,
   sailChanges,
-  sheetPages,
 } from "./printing";
 import { timelineOf } from "./timeline";
 import { sampleCourse, type Waypoint } from "./waypoints";
@@ -30,7 +30,7 @@ describe("the name a printed plan is saved under", () => {
   });
 });
 
-describe("the print when a mark is off the sheet (SCRUM-1098)", () => {
+describe("the print when a mark is off the chart (SCRUM-1098, SCRUM-1332)", () => {
   const MARKS = [
     { x: 0.1, y: 0.2 },
     { x: 0.5, y: 0.4 },
@@ -42,39 +42,22 @@ describe("the print when a mark is off the sheet (SCRUM-1098)", () => {
     expect(marksOffSheet(MARKS.slice(0, 2))).toBe(0);
   });
 
-  it("says the count in one sentence of plain words", () => {
-    expect(offSheetSentence(1, 12)).toBe("1 of 12 marks is off the sheet.");
-    expect(offSheetSentence(2, 12)).toBe("2 of 12 marks are off the sheet.");
+  it("says the count on screen, with the button to press, and no count without one", () => {
+    expect(offSheetSentence(1, 12)).toBe(
+      "1 of 12 marks is off the chart and will not print. Adjust the view, or press Show all marks.",
+    );
+    expect(offSheetSentence(2, 12)).toBe(
+      "2 of 12 marks are off the chart and will not print. Adjust the view, or press Show all marks.",
+    );
   });
 
-  it("prints this view as one page, with no count to say", () => {
-    const pages = sheetPages(MARKS.slice(0, 2), "view");
-
-    expect(pages).toHaveLength(1);
-    expect(pages[0].marks).toEqual([0, 1]);
-    expect(pages[0].part).toBeNull();
-  });
-
-  it("makes the whole course smaller until every mark is on one page", () => {
-    const pages = sheetPages(MARKS, "fit");
-
-    expect(pages).toHaveLength(1);
-    expect(pages[0].marks).toEqual([0, 1, 2]);
-    expect(pages[0].region.width).toBeCloseTo(1.4);
-  });
-
-  it("cuts the course into parts at the picture's own scale", () => {
-    const pages = sheetPages(MARKS, "parts");
-
-    expect(pages).toHaveLength(2);
-    expect(pages[0].part).toBe("Part 1 of 2");
-    expect(pages[0].marks).toEqual([0, 1]);
-    expect(pages[1].part).toBe("Part 2 of 2");
-    expect(pages[1].marks).toEqual([2]);
-  });
-
-  it("prints one part when every mark already fits the picture", () => {
-    expect(sheetPages(MARKS.slice(0, 2), "parts")).toHaveLength(1);
+  it("says the count on paper, where there is no button to press", () => {
+    expect(offSheetPrintedSentence(1, 12)).toBe(
+      "1 of 12 marks is off the chart and is not in the picture.",
+    );
+    expect(offSheetPrintedSentence(2, 12)).toBe(
+      "2 of 12 marks are off the chart and are not in the picture.",
+    );
   });
 });
 

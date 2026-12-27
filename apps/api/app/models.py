@@ -52,19 +52,28 @@ DEFAULT_BOAT_TYPE = "J/120"
 
 
 class BoatProfile(Base):
-    """One boat: its dimensions, its sail inventory and the polar sets measured for it."""
+    """One boat: its type, its tuning values, its sail inventory and the polar sets measured.
+
+    Dimensions live on the boat type only (SCRUM-1206); a boat links to one type row, and a type
+    rename shows on every boat linked to it at once. The four tuning columns are the crew's own
+    numbers for this boat: two boats of one type keep their own values.
+    """
 
     __tablename__ = "boat_profiles"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
+    # The type name a list reads, kept in step with the linked type on a rename (SCRUM-1206).
     type: Mapped[str] = mapped_column(String(40), default=DEFAULT_BOAT_TYPE)
-    loa_m: Mapped[float | None] = mapped_column(Float, default=None)
-    beam_m: Mapped[float | None] = mapped_column(Float, default=None)
-    draft_m: Mapped[float | None] = mapped_column(Float, default=None)
+    boat_type_id: Mapped[int | None] = mapped_column(ForeignKey("boat_types.id"), default=None)
+    adjustment_factor: Mapped[float] = mapped_column(Float, default=1.0)
+    change_margin: Mapped[float] = mapped_column(Float, default=0.02)
+    sail_change_penalty_seconds: Mapped[int] = mapped_column(default=90)
+    tack_gybe_penalty_seconds: Mapped[int] = mapped_column(default=15)
     version: Mapped[int] = mapped_column(default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+    boat_type: Mapped[BoatType | None] = relationship()
     sails: Mapped[list[Sail]] = relationship(
         back_populates="boat", cascade="all, delete-orphan", order_by="Sail.position"
     )
@@ -74,13 +83,23 @@ class BoatProfile(Base):
         cls,
         name: str,
         *,
-        boat_type: str = DEFAULT_BOAT_TYPE,
-        loa_m: float | None = None,
-        beam_m: float | None = None,
-        draft_m: float | None = None,
+        boat_type_id: int | None = None,
+        type_name: str = DEFAULT_BOAT_TYPE,
+        adjustment_factor: float = 1.0,
+        change_margin: float = 0.02,
+        sail_change_penalty_seconds: int = 90,
+        tack_gybe_penalty_seconds: int = 15,
     ) -> BoatProfile:
         """A new profile starts with the default sail inventory, which the crew may edit."""
-        profile = cls(name=name, type=boat_type, loa_m=loa_m, beam_m=beam_m, draft_m=draft_m)
+        profile = cls(
+            name=name,
+            type=type_name,
+            boat_type_id=boat_type_id,
+            adjustment_factor=adjustment_factor,
+            change_margin=change_margin,
+            sail_change_penalty_seconds=sail_change_penalty_seconds,
+            tack_gybe_penalty_seconds=tack_gybe_penalty_seconds,
+        )
         profile.sails = [
             Sail(name=sail, position=index) for index, sail in enumerate(SAIL_DEFAULTS)
         ]
@@ -109,6 +128,16 @@ class BoatType(Base):
     polar_sets: Mapped[list[PolarSet]] = relationship(
         back_populates="boat_type", cascade="all, delete-orphan"
     )
+
+    @property
+    def polar_set_id(self) -> int | None:
+        """The id of the type's table, or None when it has none (SCRUM-1363)."""
+        return self.polar_sets[0].id if self.polar_sets else None
+
+    @property
+    def polar_name(self) -> str | None:
+        """The name of the type's table, or None when it has none (SCRUM-1363)."""
+        return self.polar_sets[0].name if self.polar_sets else None
 
 
 class Sail(Base):
@@ -406,19 +435,49 @@ class SavedPlan(Base):
 
     leg: Mapped[Leg] = relationship(back_populates="saved_plans")
 
+    @property
+    def model_note(self) -> str | None:
+        """The sentence an opened plan shows when its planning model version is older."""
+        from app.planning_model import mismatch_note
 
-def snapshot(*, boat: BoatProfile, polars: PolarSet, course: Course) -> dict[str, Any]:
-    """The values a run is reproducible from: identities, versions and the numbers themselves."""
+        return mismatch_note(int(self.inputs.get("planning_model_version", 1)))
+
+
+def snapshot(
+    *,
+    boat: BoatProfile,
+    polars: PolarSet,
+    course: Course,
+    tuning: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The values a run is reproducible from: identities, versions and the numbers themselves.
+
+    Dimensions come from the boat's type (SCRUM-1206). `tuning` is the effective set the plan was
+    computed with; left out, the boat's own values are pinned.
+    """
+    from app.planning_model import PLANNING_MODEL_VERSION
+
+    hull = boat.boat_type
+    effective = tuning or {
+        "adjustment_factor": boat.adjustment_factor,
+        "change_margin": boat.change_margin,
+        "sail_change_penalty_seconds": boat.sail_change_penalty_seconds,
+        "tack_gybe_penalty_seconds": boat.tack_gybe_penalty_seconds,
+    }
     return {
         "boat": {
             "id": boat.id,
             "name": boat.name,
             "version": boat.version,
-            "loa_m": boat.loa_m,
-            "beam_m": boat.beam_m,
-            "draft_m": boat.draft_m,
+            "boat_type_id": boat.boat_type_id,
+            "type": hull.name if hull is not None else boat.type,
+            "loa_m": None if hull is None else hull.loa_m,
+            "beam_m": None if hull is None else hull.beam_m,
+            "draft_m": None if hull is None else hull.draft_m,
             "sails": [sail.name for sail in boat.sails],
         },
+        "tuning": effective,
+        "planning_model_version": PLANNING_MODEL_VERSION,
         "polars": {
             "id": polars.id,
             "name": polars.name,

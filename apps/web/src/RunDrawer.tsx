@@ -3,6 +3,7 @@
 // (SCRUM-873).
 
 import type { Plan, PlanRequest, SavedPlan } from "./api";
+import type { Bearings } from "./bearings";
 import { PlanStateKey } from "./PlanStateKey";
 import type { ExportFormat } from "./Schedule";
 import { Schedule } from "./Schedule";
@@ -14,6 +15,7 @@ export function RunDrawer({
   onClose,
   plan,
   units,
+  bearings = "degrees",
   conditionsNote,
   busy,
   onExport,
@@ -25,12 +27,16 @@ export function RunDrawer({
   onOpenSaved,
   atSeconds = null,
   noPolar = null,
+  offSheet = null,
+  onShowAll,
 }: {
   /** Whether the drawer is on screen; hidden, it is inert and keeps the plan. */
   open: boolean;
   onClose: () => void;
   plan: Plan | null;
   units: Units;
+  /** How a wind and a current direction read in the schedule (SCRUM-874, SCRUM-1272). */
+  bearings?: Bearings;
   /** The sentence the plan's weather was fetched with, when the page fetched it. */
   conditionsNote: string | null;
   /** A call is in flight: the exports are disabled while it is. */
@@ -47,6 +53,10 @@ export function RunDrawer({
   atSeconds?: number | null;
   /** Why this boat cannot be planned at all, when its type has no polar (SCRUM-1092). */
   noPolar?: string | null;
+  /** Marks the camera has left off the chart, when the plan prints a picture (SCRUM-1332). */
+  offSheet?: { off: number; total: number } | null;
+  /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
+  onShowAll?: () => void;
 }) {
   return (
     <aside
@@ -78,12 +88,15 @@ export function RunDrawer({
           <Schedule
             plan={plan}
             units={units}
+            bearings={bearings}
             conditionsNote={conditionsNote}
             atSeconds={atSeconds}
             exporting={busy}
             onExport={onExport}
             onPrint={onPrint}
             printsMap={printable}
+            offSheet={offSheet}
+            onShowAll={onShowAll}
           />
         </>
       ) : (

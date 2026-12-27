@@ -39,107 +39,28 @@ export type ChartPicture = {
   sails: PictureSail[];
 };
 
-/**
- * What the picture prints when a mark is off the sheet (SCRUM-1098): the view as it is, the course
- * cut into parts at the same scale, or the whole course made smaller so every mark fits.
- */
-export type PrintChoice = "view" | "parts" | "fit";
-
-/** The three choices, in the order the print offers them. The first is the default. */
-export const PRINT_CHOICES: readonly { id: PrintChoice; label: string }[] = [
-  { id: "view", label: "Print this view" },
-  { id: "parts", label: "Print the course in parts" },
-  { id: "fit", label: "Print the whole course, smaller" },
-];
-
-/** The part of the picture one sheet shows, as fractions of the picture's width and height. */
-export type SheetRegion = { left: number; top: number; width: number; height: number };
-
-/** One sheet of the printed chart: the piece of the picture it shows, and the marks on it. */
-export type Sheet = {
-  region: SheetRegion;
-  /** Indexes into the picture's marks, in the course's own order. */
-  marks: number[];
-  /** `Part 2 of 3` when the course is printed in parts, and null for a single picture. */
-  part: string | null;
-};
-
 /** A mark the camera left outside the picture: its place is off the canvas's own edges. */
 export function marksOffSheet(marks: readonly PicturePoint[]): number {
   return marks.filter((mark) => mark.x < 0 || mark.x > 1 || mark.y < 0 || mark.y > 1).length;
 }
 
-/** The count, said as one sentence: `2 of 12 marks are off the sheet.` */
+/**
+ * The count on screen, beside the print button (SCRUM-1098, SCRUM-1332): `2 of 4 marks are off the
+ * chart and will not print. Adjust the view, or press Show all marks.`
+ */
 export function offSheetSentence(off: number, total: number): string {
   if (off === 1) {
-    return `1 of ${total} marks is off the sheet.`;
+    return `1 of ${total} marks is off the chart and will not print. Adjust the view, or press Show all marks.`;
   }
-  return `${off} of ${total} marks are off the sheet.`;
+  return `${off} of ${total} marks are off the chart and will not print. Adjust the view, or press Show all marks.`;
 }
 
-/** The picture's own area, grown until it holds every mark. */
-function boxOf(marks: readonly PicturePoint[]): SheetRegion {
-  let left = 0;
-  let top = 0;
-  let right = 1;
-  let bottom = 1;
-  for (const mark of marks) {
-    left = Math.min(left, mark.x);
-    top = Math.min(top, mark.y);
-    right = Math.max(right, mark.x);
-    bottom = Math.max(bottom, mark.y);
+/** The same count on paper (SCRUM-1332): there is no button on the sheet to press. */
+export function offSheetPrintedSentence(off: number, total: number): string {
+  if (off === 1) {
+    return `1 of ${total} marks is off the chart and is not in the picture.`;
   }
-  return { left, top, width: right - left, height: bottom - top };
-}
-
-function holds(region: SheetRegion, point: PicturePoint): boolean {
-  return (
-    point.x >= region.left &&
-    point.x <= region.left + region.width &&
-    point.y >= region.top &&
-    point.y <= region.top + region.height
-  );
-}
-
-function marked(region: SheetRegion, marks: readonly PicturePoint[]): number[] {
-  return marks.flatMap((mark, index) => (holds(region, mark) ? [index] : []));
-}
-
-/**
- * The sheets a plan prints: one for this view, one for the whole course made smaller, or one per
- * part of the course at the view's own scale. A part is one picture's width and height, laid over
- * the course from the picture's top left corner, and a part with no mark on it is left out.
- */
-export function sheetPages(marks: readonly PicturePoint[], choice: PrintChoice): Sheet[] {
-  if (choice === "view") {
-    const region = { left: 0, top: 0, width: 1, height: 1 };
-    return [{ region, marks: marked(region, marks), part: null }];
-  }
-  const whole = boxOf(marks);
-  if (choice === "fit") {
-    return [{ region: whole, marks: marks.map((_, index) => index), part: null }];
-  }
-  const sheets: Sheet[] = [];
-  const columns = Math.max(1, Math.ceil(whole.width));
-  const rows = Math.max(1, Math.ceil(whole.height));
-  for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      const region = {
-        left: whole.left + column,
-        top: whole.top + row,
-        width: 1,
-        height: 1,
-      };
-      const inside = marked(region, marks);
-      if (inside.length > 0) {
-        sheets.push({ region, marks: inside, part: null });
-      }
-    }
-  }
-  return sheets.map((sheet, index) => ({
-    ...sheet,
-    part: `Part ${index + 1} of ${sheets.length}`,
-  }));
+  return `${off} of ${total} marks are off the chart and are not in the picture.`;
 }
 
 /**

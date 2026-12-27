@@ -128,6 +128,38 @@ describe("PlanningModal", () => {
     expect(screen.queryByTestId("planning-bar")).toBeNull();
   });
 
+  it("closes from the backdrop only when the press starts and ends there (SCRUM-1199)", () => {
+    const onClose = vi.fn();
+    render(
+      <PlanningModal title="Plan Setup" onClose={onClose}>
+        <p>Course</p>
+      </PlanningModal>,
+    );
+    const backdrop = screen.getByTestId("planning-backdrop");
+    const dialog = screen.getByRole("dialog", { name: "Plan Setup" });
+
+    // The second click of a file-picker double-click can land on the backdrop with no press there.
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    // A press that starts in the dialog and ends on the backdrop, or the reverse, does not close it.
+    fireEvent.mouseDown(dialog);
+    fireEvent.mouseUp(backdrop);
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.mouseDown(backdrop);
+    fireEvent.mouseUp(dialog);
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    // A single click wholly on the backdrop still closes the planner.
+    fireEvent.mouseDown(backdrop);
+    fireEvent.mouseUp(backdrop);
+    fireEvent.click(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("closes when the page gives the footer no handlers of its own", () => {
     const onClose = vi.fn();
     render(

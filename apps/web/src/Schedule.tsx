@@ -3,12 +3,16 @@
 // because a reader who sees "leg 2 is past the polar's edge" at the bottom has already read leg 2.
 
 import type { Plan } from "./api";
-import { clock, courseWarnings, dateOf, elapsed } from "./format";
+import { type Bearings, bearingText, spokenBearing } from "./bearings";
+import { CurrentChevron } from "./bearingGlyphs";
+import { clock, courseWarnings, dateOf } from "./format";
+import { legStateStyle } from "./planStates";
+import { offSheetSentence } from "./printing";
+import { tackOf } from "./tack";
 import {
   type Units,
   distanceLabel,
   distanceValue,
-  formatDistance,
   formatSpeed,
   speedLabel,
   speedValue,
@@ -31,7 +35,10 @@ export function Schedule({
   exporting = false,
   onPrint,
   printsMap = true,
+  offSheet = null,
+  onShowAll,
   atSeconds = null,
+  bearings = "degrees",
 }: {
   plan: Plan;
   /** The units the schedule's speeds and distances are read in (SCRUM-708). */
@@ -50,12 +57,19 @@ export function Schedule({
    * display but not copy prints the tables alone, and the button says so instead of promising a map.
    */
   printsMap?: boolean;
+  /** Marks the camera has left off the chart (SCRUM-1332): the warning and its button show while
+   * at least one mark is off, and go when every mark is in view. */
+  offSheet?: { off: number; total: number } | null;
+  /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
+  onShowAll?: () => void;
   /**
    * The minute the page's time bar names, in seconds from the plan's start, or null when no bar is
    * on screen (SCRUM-1024). The row the boat is on — and the warnings under it — follow the bar, so
    * a scrub changes the schedule rather than only the bar's own readout.
    */
   atSeconds?: number | null;
+  /** How a wind and a current direction read (SCRUM-874, SCRUM-1272): degrees, a compass point, or a barb. */
+  bearings?: Bearings;
 }) {
   const course = courseWarnings(plan);
   // A gap is a hole the crew must move a mark to close, and the legs after it are a guess
@@ -80,6 +94,9 @@ export function Schedule({
   // Past the last arrival the boat is at the finish, which is the last leg's minute.
   const current = within === -1 && atSeconds !== null ? plan.legs.length - 1 : within;
   const currentLeg = current === -1 ? null : plan.legs[current];
+  // The heading names the format the column reads in, so a card or a sheet is never ambiguous.
+  const currentHeading =
+    bearings === "degrees" ? "CUR" : bearings === "cardinal" ? "CUR (cardinal)" : "CUR (barb)";
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
@@ -88,7 +105,12 @@ export function Schedule({
         {/* One plain line about the weather (SCRUM-1043): the source and the hour it was read.
             The polar and the margin are read on their own cards, not in a box here. */}
         <p className="m-0 text-[0.8rem] text-muted" data-testid="conditions-line">
-          Wind and current: {conditionsNote ? `${conditionsNote}.` : "entered by hand for this plan."}
+          Wind and current:{" "}
+          {conditionsNote
+            ? /[.!?]$/.test(conditionsNote)
+              ? conditionsNote
+              : `${conditionsNote}.`
+            : "entered by hand for this plan."}
         </p>
         {gaps.length === 0 ? null : (
           <p
@@ -124,20 +146,30 @@ export function Schedule({
         </ul>
       ) : null}
 
-      <div className="overflow-x-auto">
+      {/* The table scrolls sideways and the Leg column stays in view (SCRUM-1355): the agreed
+          order is Leg, State, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance, ETA. The State column
+          names Planned, Gap or Estimated in full (SCRUM-1383). SOG is the speed over the ground
+          (what sets the arrival time); SOW is the speed through the water. */}
+      <div
+        className="overflow-x-auto"
+        role="region"
+        aria-label="Schedule table"
+        tabIndex={0}
+      >
         <table className="w-full border-collapse text-[0.85rem] tabular-nums">
           <thead>
             <tr>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
+              <th scope="col" className="sticky left-0 z-[1] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">State</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{distanceLabel(units.distance)}</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Wind °</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Tack</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">SOG {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWS {speedLabel(units.speed)}</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">TWA °</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Current</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Boat {speedLabel(units.speed)}</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Ground {speedLabel(units.speed)}</th>
-              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Arrive</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">SOW {speedLabel(units.speed)}</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{currentHeading}</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">{distanceLabel(units.distance)}</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">ETA</th>
             </tr>
           </thead>
           {plan.legs.map((leg) => {
@@ -157,34 +189,36 @@ export function Schedule({
               }
             >
               <tr>
-                <th scope="row" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
+                <th scope="row" className="sticky left-0 z-[1] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top">
                   <span className="tabular-nums text-accent">{leg.from_waypoint}</span> →{" "}
                   <span className="tabular-nums text-accent">{leg.to_waypoint}</span>
                   <span className="block text-xs text-muted">
                     {leg.from_mark} → {leg.to_mark}
                   </span>
-                  {leg.state === "gap" ? (
-                    <span className="block text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
-                      Gap
-                    </span>
-                  ) : null}
-                  {leg.state === "provisional" ? (
-                    <span className="block text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
-                      Estimated
-                    </span>
-                  ) : null}
                 </th>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
+                  {legStateStyle(leg.state).label}
+                </td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.sail}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{distanceValue(leg.distance_nm, units.distance).toFixed(2)}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{Math.round(leg.wind_from_deg)}°</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top" data-testid={`leg-${leg.index}-tack`}>
+                  {tackOf(leg.bearing_deg, leg.wind_from_deg)}
+                </td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.ground_speed_knots, units.speed).toFixed(2)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.tws_knots, units.speed).toFixed(1)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.twa_deg.toFixed(1)}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
-                  {String(Math.round(leg.current_set_deg)).padStart(3, "0")}°{" "}
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.boat_speed_knots, units.speed).toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top" data-testid={`leg-${leg.index}-current`}>
+                  {bearings === "barbs" ? (
+                    <span className="inline-flex items-center gap-[0.25rem]">
+                      <CurrentChevron setDeg={leg.current_set_deg} testId="schedule-current-chevron" />
+                      <span className="sr-only">{spokenBearing(leg.current_set_deg, bearings)}</span>
+                    </span>
+                  ) : (
+                    bearingText(leg.current_set_deg, bearings)
+                  )}{" "}
                   <span className="block text-xs text-muted">{formatSpeed(leg.current_drift_knots, units.speed, 2)}</span>
                 </td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.boat_speed_knots, units.speed).toFixed(2)}</td>
-                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{speedValue(leg.ground_speed_knots, units.speed).toFixed(2)}</td>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{distanceValue(leg.distance_nm, units.distance).toFixed(2)}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">
                   {clock(leg.arrived_at)}
                   <span className="block text-xs text-muted">{dateOf(leg.arrived_at)}</span>
@@ -192,7 +226,7 @@ export function Schedule({
               </tr>
               {(leg.warnings ?? []).map((warning) => (
                 <tr key={warning}>
-                  <td colSpan={10} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
+                  <td colSpan={11} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
                     {/* A leg's warning is a sentence, not a column: it wraps in its own row rather
                         than running off the drawer's edge (SCRUM-862). */}
                     <p role="note" className="m-0 mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] break-words whitespace-normal text-warn-ink">{warning}</p>
@@ -205,13 +239,37 @@ export function Schedule({
         </table>
       </div>
 
-      <p className="m-0 text-[0.85rem] text-muted tabular-nums">
-        {formatDistance(plan.distance_nm, units.distance)} · {elapsed(plan.duration_seconds)} · arrive{" "}
-        {clock(plan.arrived_at)} on {dateOf(plan.arrived_at)}.{" "}
+      {/* No totals sentence under the table (SCRUM-1355): the agreed page keeps the reading line
+          and the actions, not a repeat of the CSV's totals. */}
+      <p className="m-0 text-[0.8rem] text-muted">
         {conditionsNote
           ? "Wind and current were sampled from the series named above at each leg's start time."
           : "Every number above comes from hand-entered wind and current."}
       </p>
+
+      {/* The warning and its button share one row above the export and print buttons: the
+          warning text on the left, the button on the right (SCRUM-1334). */}
+      {offSheet !== null && offSheet.off > 0 ? (
+        <div className="flex flex-wrap items-center gap-3" data-testid="off-sheet-row">
+          <p
+            className="m-0 min-w-[12rem] flex-1 rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
+            role="status"
+            data-testid="print-off-sheet"
+          >
+            {offSheetSentence(offSheet.off, offSheet.total)}
+          </p>
+          {onShowAll ? (
+            <button
+              className="shrink-0 cursor-pointer whitespace-nowrap rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+              type="button"
+              data-testid="show-all-marks"
+              onClick={onShowAll}
+            >
+              Show all marks
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         {EXPORTS.map(({ format, label, testId }) => (

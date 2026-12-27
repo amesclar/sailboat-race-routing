@@ -51,7 +51,7 @@ No table ships any more (SCRUM-960). The **generic J/120** that the estimate bor
 WindRegatta's class page, imported 2026-12-05, sampled at its angular rows over 4–20 kt and 52–150°;
 its 24 kt column is left out on purpose — every value in it jumps by about two knots over the 20 kt
 column and its run angle steps back ten degrees, so it reads like a different run or an
-extrapolation. It is never presented as a certificate: a table only exists where the crew uploaded
+extrapolation. It is never presented as measured data: a table only exists where the crew uploaded
 one, and it carries the confidence and the source the upload gave it. The **parametric estimate**
 borrows that shape and scales it by √(LWL / 10.8 m) with LWL = 0.90 LOA: the first version multiplied
 hull speed by a hand-picked fraction per angle and came out 30–40% slow against the class polar, so it
@@ -61,11 +61,22 @@ was replaced rather than shipped slow. It is labelled `estimated` wherever it ap
 rule). `app/class_tables.py` holds the J/120 table and two estimated tables for the San Juan 24 and
 the Olson 25; each carries its source and the confidence it was stored with (`generic` for the
 J/120, `estimated` for the other two), and the two estimate rows say in the source that they are
-not an ORC or ORR certificate. A fresh store seeds one generic boat per hull, each with its hull's
-table, so a new crew can plan with any of the three at once. Nothing reaches the network: the app
-never reads ORC, PHRF or any official site. A boat a crew adds with no table still plans nothing:
-the panel says `This boat has no polar set yet: upload its ORC or PHRF table in Boat and polar, then
-plan.` and the form is open under it.
+an estimate for planning, kept as data. A fresh store seeds one generic boat per hull, each with
+its hull's table, so a new crew can plan with any of the three at once. Nothing reaches the network:
+the app reads no table from another site. A boat a crew adds with no table still plans nothing: the
+polar panel says `The type <name> has no polar.` and names the upload below and the choice of a boat
+of a type that has one, and the form is open under it.
+
+**The boat carries the tuning values and links to its type** (SCRUM-1206). `BoatProfile` holds
+`adjustment_factor` (0.5 to 1.5, default 1.00), `change_margin` (0 to below 1, default 0.02),
+`sail_change_penalty_seconds` (0 to 600, default 90) and `tack_gybe_penalty_seconds` (0 to 180,
+default 15). A plan or route request may override any of them; the saved plan pins the effective
+values and `PLANNING_MODEL_VERSION` (SCRUM-1206, `app/planning_model.py`), and an older saved plan
+reads as version 1 with adjustment 1.00 and penalties 0/0. `BoatProfile.boat_type_id` is a foreign
+key to `boat_types.id`: `hull_for` reads the link, never a name match, and dimensions live on the
+boat type only. `apps/api/app/upgrade.py` adds the columns and backfills the link on every boot.
+The adjustment factor scales the polar once in `app/evaluate.py` and once in `app/route_course.py`
+through `PolarTable.scaled`; the crew sail-change time enters the mid-leg ETA check in `SailAlong`.
 
 **The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
 hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
@@ -365,8 +376,8 @@ it; and a right-hand drawer holding the results — the schedule, its warnings a
 live level and `−` — sits on the chart's right edge above the credit, and a compass appears above it
 once the chart has been turned; pressing it returns the camera to north-up and flat in one move.
 wind-map's top-right corner is this page's conditions readout, so the group takes the same edge lower
-down instead of covering it. The level and the two ends are read from the map's camera, so a wheel or
-a pinch moves the same numbers the buttons do.
+down instead of covering it. The level and the two ends are read from the map's camera, so the mouse
+wheel, trackpad scroll and pinch move the same numbers the buttons do.
 
 **The chart is the landing page.** Both surfaces start closed: the crew lands on the map with its
 wind, current and waves, and chooses from there — **Plan Setup** opens the modal where a plan is
@@ -397,7 +408,9 @@ nothing is saved, and the saved places remain what a course captured (SCRUM-954)
 OpenStreetMap's Nominatim from the server (`app/geocode.py`), because that source needs no key and
 no account; its policy's one request a second and identifying `User-Agent` are held there, a repeat
 is kept for ten minutes, and the list attributes the names under the ODbL. A failure says the
-lookup failed, never a list that would read as no such place. The model selector renders disabled and names
+lookup failed, never a list that would read as no such place. The names are OpenStreetMap's, not
+this repository's: a chart box such as `cattle-pass` has no place behind it, while the headland it
+holds is `Cattle Point` (SCRUM-984). The model selector renders disabled and names
 SCRUM-842. The forecast steps are live (SCRUM-738): each one names its hour in the bar and
 asks the readout for that hour.
 
@@ -433,7 +446,9 @@ once a course is drawn, the chart's centre while none is — each with its sourc
 the API's own sentence when the waves are missing. The wind row carries a barb and the current row
 a chevron, so both read at a glance as well as in words; the direction itself follows the settings'
 **Bearings** choice — whole degrees, the nearest of sixteen compass points, or the glyph with its
-spoken direction beside it for a screen reader (`bearings.ts`, SCRUM-874). `chartConditions.ts` owns the step's hour (the
+spoken direction beside it for a screen reader (`bearings.ts`, SCRUM-874). The schedule on screen
+and on paper reads wind and current with the same rule and names the chosen format in its column
+headings (SCRUM-1272). `chartConditions.ts` owns the step's hour (the
 clock rounded down, plus the step) and picks the report's nearest sample; the body is
 `/v1/conditions`, the same endpoint the planning modal fetches, and nothing here feeds the plan.
 A refusal is printed where the values would be, with **Try again**.
@@ -466,8 +481,9 @@ than on the server. It closes from inside itself too: **Done** at its foot and *
 beside Escape and a click on the backdrop (SCRUM-679). Its settings are the units group (`settings.ts`, SCRUM-708): lengths, speeds,
 distances and depths are read in one system, so a crew that reads a hull in feet reads the numbers
 beside it in the units that go with it. The **Bearings** group beside it (SCRUM-874) sets how a wind
-or current direction reads — whole degrees, the nearest of sixteen compass points, or a barb — and a
-stored record from before that choice opens in degrees. The nautical preset — metres, knots, nautical miles — is
+or current direction reads — whole degrees, the nearest of sixteen compass points, or a barb — in the
+chart readout and in the schedule on screen and on paper (SCRUM-1272), and a stored record from
+before that choice opens in degrees. The nautical preset — metres, knots, nautical miles — is
 the default and is today's rendering exactly; metric reads metres, km/h and kilometres; imperial
 reads hulls and depths in feet and keeps knots and nautical miles, because a boat's lengths go with
 those rather than with the speed on a road sign. Every number the page prints is formatted by
@@ -531,29 +547,22 @@ beside the boat row opens a small form (`AddBoatType.tsx`, SCRUM-951): the type'
 measurements and its table, read as **Import a table** reads one. The type joins the Class list and
 the form starts on it, and a boat of it is saved with a copy of the table.
 
-Beside **Import a table** sits **Find at ORC** (SCRUM-935): a link to ORC Sailor Services, opened in
-a new tab, with the line under it naming the hull and the boat to search — `search J/120 and
-Margaret II` — and saying to bring back the boat's own certificate or its Speed Guide and import it
-with the confirmation the panel already asks for. It is a link, and the app fetches nothing from
-ORC: the service grants a crew their own certificate and sells the Speed Guide, and its terms do
-not let this repository keep or serve either. The service has no documented query string that
-preloads a boat, so the link lands on its front door and the line does the naming (`boats.ts`,
-`orcSearchNote`).
+The boat card carries no link to an outside source (SCRUM-1213): its row holds the boat field and
+**Import a table**, and polar data arrives only by upload or from the class tables the build ships.
 
-A small **i** beside the panel's heading opens the owner's answer (SCRUM-941, reworded by
-SCRUM-943): *If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data
-can be found* [ORC Sailor Services](https://sas.orc.org/)*. No official PHRF polar data is known at
-this time.* It is a button with `aria-expanded`, so the note is read as a note, and it fetches
-nothing.
+A small **i** beside the panel's heading opens the source note (SCRUM-942, reworded by SCRUM-1213):
+polar data comes from a table the crew uploads — a shared file, a class table, or an estimate — and
+the app reads no table from another site. It is a button with `aria-expanded`, so the note is read
+as a note, and it links nowhere and fetches nothing.
 
-The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
+The SI/NOR pane (`IntakePanel`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
 that named it, and a mark the document left blank reads "not placed" until the crew types a chart
 position and a rounding side. Nothing is routable before **Confirm course**, and the server refuses
 an `official` course with 409 regardless. The pane is not rendered in the planning modal since
 SCRUM-892, which removed it while SI/NOR parsing is deferred; its module and tests stay. The pane
 repeats the checks the import returned; the seamark and chart cross-check is still missing its
-source, as the contract page says.
+source, as the SI/NOR contract says.
 
 A name the documents never locate becomes a coordinate through the place library. `POST /v1/places`
 stores one captured position — name, a short ASCII code for the GPX waypoint, latitude and

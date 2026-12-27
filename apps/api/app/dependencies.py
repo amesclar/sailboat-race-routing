@@ -111,16 +111,17 @@ def polars_for_boat(session: Session, polar_set_id: int, boat: BoatProfile) -> P
     if polars is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"polar set {polar_set_id} not found")
     hull = hull_for(session, boat)
+    type_name = hull.name if hull is not None else boat.type
     if hull is None or table_of(hull) is None:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"The type {boat.type} has no polar, so {boat.name} cannot be planned: load a table "
+            f"The type {type_name} has no polar, so {boat.name} cannot be planned: load a table "
             "for the type in Boat and polar, or choose a boat of a type that has one.",
         )
     if polars.boat_type_id != hull.id:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"polar set {polars.id} is not the table of boat {boat.id}'s hull {boat.type}",
+            f"polar set {polars.id} is not the table of boat {boat.id}'s hull {type_name}",
         )
     return polars
 

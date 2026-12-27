@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weather map — use case 1 mockup (SCRUM-1186)</title>
+    <style>
+      /* A static picture for review: no script, no network, no fonts beyond the system's. Drawn at a
+         1440 x 900 window and shown at 0.8 scale (0.8 x 900 = 45rem high). */
+      :root {
+        --ink: #1d2433;
+        --muted: #5b6478;
+        --hairline: #d7dce5;
+        --panel: #ffffff;
+        --sea: #dce8f3;
+        --accent: #1f6feb;
+        --alert: #b42318;
+        --warn: #8a5a00;
+        --warn-bg: #fdf6e3;
+        --alert-bg: #fdecea;
+        --ok: #1a7f37;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: #f4f7fb;
+        color: var(--ink);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner {
+        border: 1px solid var(--hairline);
+        background: #fffbe9;
+        border-radius: 0.6rem;
+        padding: 0.75rem 1rem;
+        color: var(--warn);
+        font-size: 0.9rem;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 0.8rem;
+        padding: 1.25rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 66ch; }
+      .bubble {
+        display: inline-grid;
+        place-items: center;
+        width: 1.35rem;
+        height: 1.35rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 700;
+        vertical-align: middle;
+        margin-left: 0.35rem;
+        flex: none;
+      }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 70ch; }
+      .muted { color: var(--muted); }
+      .small { font-size: 0.78rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      /* The browser window the mockup is drawn in. */
+      .screen {
+        position: relative;
+        height: 45rem;
+        border-radius: 0.7rem;
+        border: 1px solid var(--hairline);
+        overflow: hidden;
+        background: var(--sea);
+      }
+      .chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .screen-caption { margin: -0.4rem 0 0; color: var(--muted); font-size: 0.75rem; }
+      /* Top bar, mirroring the app's one row of controls. */
+      .topbar {
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.36rem 0.7rem;
+        background: rgba(255, 255, 255, 0.93);
+        border-bottom: 1px solid var(--hairline);
+        font-size: 0.75rem;
+        white-space: nowrap;
+      }
+      .brand { font-size: 0.9rem; font-weight: 700; margin: 0; }
+      .tsearch {
+        border: 1px solid var(--hairline);
+        border-radius: 0.4rem;
+        background: #f8fafd;
+        color: var(--muted);
+        padding: 0.24rem 0.5rem;
+        width: 7.4rem;
+      }
+      .ctl { position: relative; color: var(--muted); display: inline-flex; align-items: center; gap: 0.3rem; }
+      .ctl b {
+        color: var(--ink);
+        font-weight: 500;
+        border: 1px solid var(--hairline);
+        border-radius: 0.4rem;
+        background: #f8fafd;
+        padding: 0.22rem 0.45rem;
+      }
+      .spacer { flex: 1; }
+      .planbtn {
+        border: 1px solid var(--hairline);
+        border-radius: 0.4rem;
+        padding: 0.22rem 0.5rem;
+        color: var(--ink);
+        font-size: 0.74rem;
+      }
+      .iconbtn {
+        display: inline-grid;
+        place-items: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 1px solid var(--hairline);
+        border-radius: 0.4rem;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .dropdown {
+        position: absolute;
+        top: 1.85rem;
+        left: 0;
+        z-index: 9;
+        width: 17.5rem;
+        background: #fff;
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 24px rgba(29, 36, 51, 0.18);
+        padding: 0.3rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        white-space: normal;
+      }
+      .dd-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.32rem 0.45rem;
+        border-radius: 0.35rem;
+        color: var(--ink);
+        font-size: 0.76rem;
+      }
+      .dd-item.on { background: #eef4fe; color: var(--accent); font-weight: 600; }
+      .dd-item.off { color: var(--muted); }
+      .dd-item em { font-style: normal; }
+      .dd-note {
+        border-top: 1px solid var(--hairline);
+        margin-top: 0.2rem;
+        padding: 0.3rem 0.45rem 0.1rem;
+        color: var(--muted);
+        font-size: 0.68rem;
+      }
+      /* Footer: the one time control and the facts strip. */
+      .footbar {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        z-index: 4;
+        background: rgba(255, 255, 255, 0.96);
+        border-top: 1px solid var(--hairline);
+        padding: 0.32rem 0.7rem 0.36rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        font-size: 0.74rem;
+      }
+      .footrow { display: flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+      .clock-label { font-weight: 700; color: var(--ink); }
+      .tbtn {
+        border: 1px solid var(--hairline);
+        border-radius: 0.38rem;
+        background: transparent;
+        color: var(--ink);
+        padding: 0.16rem 0.45rem;
+        font: inherit;
+        cursor: default;
+      }
+      .tbtn.pressed { border-color: var(--accent); color: var(--accent); }
+      .track {
+        position: relative;
+        height: 0.25rem;
+        flex: 1;
+        max-width: 16rem;
+        background: #dde5ef;
+        border-radius: 99px;
+        margin: 0 0.2rem;
+      }
+      .knob {
+        position: absolute;
+        top: -0.25rem;
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 99px;
+        background: var(--accent);
+      }
+      .hour { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+      .build { margin-left: auto; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; }
+      .facts { color: var(--muted); font-size: 0.7rem; }
+      .facts b { color: var(--ink); font-weight: 600; }
+      .statusrow {
+        color: var(--alert);
+        background: var(--alert-bg);
+        border: 1px solid #f2c5c0;
+        border-radius: 0.35rem;
+        padding: 0.12rem 0.45rem;
+        font-size: 0.74rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .statusrow.stale { color: var(--warn); background: var(--warn-bg); border-color: #ecd9a8; }
+      .retry {
+        border: 1px solid currentColor;
+        border-radius: 0.35rem;
+        background: transparent;
+        color: inherit;
+        padding: 0.05rem 0.4rem;
+        font: inherit;
+        font-size: 0.7rem;
+        cursor: default;
+      }
+      /* Chart furniture. */
+      .legend {
+        position: absolute;
+        left: 0.9rem;
+        bottom: 4.9rem;
+        z-index: 3;
+        background: rgba(255, 255, 255, 0.93);
+        border: 1px solid var(--hairline);
+        border-radius: 0.5rem;
+        padding: 0.35rem 0.55rem;
+        font-size: 0.7rem;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; margin-right: 0.12rem; vertical-align: -0.1rem; }
+      .trigger {
+        position: absolute;
+        top: 3.1rem;
+        right: 0.9rem;
+        z-index: 3;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--hairline);
+        border-radius: 0.45rem;
+        padding: 0.28rem 0.55rem;
+        font-size: 0.74rem;
+        color: var(--ink);
+      }
+      /* Weather details side panel. */
+      .details {
+        position: absolute;
+        top: 3.1rem;
+        right: 0.9rem;
+        bottom: 5rem;
+        width: 21rem;
+        z-index: 5;
+        background: #fff;
+        border: 1px solid var(--hairline);
+        border-radius: 0.6rem;
+        box-shadow: 0 10px 24px rgba(29, 36, 51, 0.16);
+        padding: 0.65rem 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        overflow: hidden;
+      }
+      .details-head { display: flex; align-items: center; gap: 0.3rem; }
+      .details-head b { font-size: 0.9rem; }
+      .details-head .close { margin-left: auto; color: var(--muted); }
+      .drow { display: flex; flex-direction: column; gap: 0.05rem; padding-top: 0.35rem; border-top: 1px solid #eef1f6; }
+      .drow .top { display: flex; justify-content: space-between; gap: 0.5rem; }
+      .drow .name { color: var(--muted); }
+      .drow .val { font-variant-numeric: tabular-nums; }
+      .drow .src { color: var(--muted); font-size: 0.66rem; max-width: 100%; }
+      .linky { color: var(--accent); }
+      /* The two footer crops on the clamp screen. */
+      .crops { display: flex; flex-direction: column; gap: 0.8rem; }
+      .crop { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; }
+      .crop-title { font-size: 0.8rem; font-weight: 600; }
+      .crop .footbar { position: static; border: 1px solid var(--hairline); border-radius: 0.45rem; background: #fff; }
+      /* The options drawn for a decision. */
+      .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.7rem; }
+      .option { border: 1px solid var(--hairline); border-radius: 0.55rem; padding: 0.6rem 0.7rem; font-size: 0.76rem; display: flex; flex-direction: column; gap: 0.35rem; }
+      .option h3 { font-size: 0.78rem; margin: 0; }
+      .option .dd-item { border: 1px solid #eef1f6; }
+      .statebox { border: 1px solid var(--hairline); border-radius: 0.55rem; padding: 0.6rem 0.75rem; font-size: 0.78rem; display: flex; flex-direction: column; gap: 0.35rem; }
+      .statebox h3 { font-size: 0.8rem; margin: 0; }
+      /* Review key and questions. */
+      table.why { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      table.why td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      table.why tr:first-child td { border-top: 0; }
+      table.why td:first-child { white-space: nowrap; color: var(--muted); width: 2rem; }
+      .question { border-top: 1px solid var(--hairline); padding-top: 0.8rem; }
+      .question:first-of-type { border-top: 0; padding-top: 0; }
+      ul { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+      li { margin: 0.15rem 0; }
+      .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.8rem; }
+      .box { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.8rem; }
+      .box h3 { font-size: 0.82rem; margin: 0 0 0.35rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mockup for SCRUM-1186, use case 1 — the weather map whiteboard. Nothing on this page is
+        built. Mark any numbered part with <code>accept</code> or <code>change — what</code>, and a
+        part with no mark is not built. Every decision is listed again under the pictures with the
+        options drawn. The model list shown here is a proposal; SCRUM-1187 settles it. Grid spacing and
+        fetch rule are proposals; SCRUM-1189 settles them. The drawing approach is SCRUM-1188's.
+      </p>
+
+      <!-- Screen 1: the weather map on load -->
+      <section class="card" aria-label="Screen 1, the weather map">
+        <div>
+          <h1>The weather map, with no plan and no course<span class="bubble">1</span><span class="bubble">6</span></h1>
+          <p class="summary">
+            The map is the page. The chart fills the window; there is no course line and no mark until
+            the crew draws one. The weather grid draws without a plan and without legs: arrows on a
+            screen-spaced grid, coloured by speed, under one overlay at a time. The model selector in
+            the top bar is now active, and one clock labelled <b>Forecast time</b> runs across the
+            model's window. The fixed Conditions card is gone; tide, waves and source details sit
+            behind <b>Weather details</b>.
+          </p>
+        </div>
+
+        <div class="screen">
+          <svg class="chart" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands">
+
+  <rect width="1440" height="900" fill="#dce8f3"/>
+  <g stroke="#c3d6e8" stroke-width="1" opacity="0.8">
+    <line x1="0" y1="260" x2="1440" y2="260"/><line x1="0" y1="520" x2="1440" y2="520"/><line x1="0" y1="780" x2="1440" y2="780"/>
+    <line x1="360" y1="0" x2="360" y2="900"/><line x1="720" y1="0" x2="720" y2="900"/><line x1="1080" y1="0" x2="1080" y2="900"/>
+  </g>
+  <g fill="#e9e5d6" stroke="#b9b39c" stroke-width="1.6">
+    <path d="M400 400 L480 372 L560 392 L618 448 L632 520 L600 596 L520 632 L440 610 L392 548 Z"/>
+    <path d="M760 190 L880 140 L990 160 L1050 230 L1030 320 L950 380 L850 372 L780 320 L746 250 Z"/>
+    <path d="M660 330 L725 320 L752 365 L722 405 L668 392 Z"/>
+    <path d="M760 470 L860 440 L955 470 L990 540 L935 612 L840 622 L770 570 Z"/>
+    <path d="M250 300 L292 286 L312 320 L286 348 L246 338 Z"/>
+    <path d="M1090 560 L1128 552 L1142 590 L1108 610 L1080 590 Z"/>
+    <path d="M330 640 L372 632 L380 668 L344 682 L320 664 Z"/>
+  </g>
+  <g fill="#5b6478" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-style="italic">
+    <text x="505" y="522" font-size="15" text-anchor="middle">San Juan Island</text>
+    <text x="900" y="268" font-size="16" text-anchor="middle">Orcas Island</text>
+    <text x="706" y="366" font-size="10" text-anchor="middle">Shaw I.</text>
+    <text x="860" y="534" font-size="14" text-anchor="middle">Lopez Island</text>
+    <text x="270" y="318" font-size="10" text-anchor="middle">Henry I.</text>
+    <text x="1114" y="584" font-size="10" text-anchor="middle">Blakely I.</text>
+    <text x="280" y="380" font-size="12" text-anchor="middle" opacity="0.8">Haro Strait</text>
+    <text x="1110" y="440" font-size="12" text-anchor="middle" opacity="0.8">Rosario Strait</text>
+    <text x="690" y="452" font-size="10" text-anchor="middle" opacity="0.85">San Juan Channel</text>
+    <text x="560" y="792" font-size="13" text-anchor="middle" opacity="0.8">Strait of Juan de Fuca</text>
+  </g>
+  <g fill="#1d2433" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <circle cx="574" cy="456" r="3.2"/><text x="582" y="452" font-size="10">Friday Harbor</text>
+    <text x="656" y="416" font-size="9" fill="#5b6478">Wasp Passage</text>
+  </g>
+
+<defs><g id="wa-c1"><line x1="0" y1="11" x2="0" y2="-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M0 -13 L-5.5 -4 L0 -6.5 L5.5 -4 Z" fill="currentColor"/></g></defs>
+  <use href="#wa-c1" transform="translate(110 160) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c1" transform="translate(245 160) rotate(32)" style="color:#2b8a9e"/>
+  <use href="#wa-c1" transform="translate(380 160) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(515 160) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(650 160) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(785 160) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(920 160) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1055 160) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1190 160) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1325 160) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(110 265) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c1" transform="translate(245 265) rotate(35)" style="color:#2b8a9e"/>
+  <use href="#wa-c1" transform="translate(380 265) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(515 265) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(650 265) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(785 265) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(920 265) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1055 265) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1190 265) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1325 265) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(110 370) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c1" transform="translate(245 370) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(380 370) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(515 370) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(650 370) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(785 370) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(920 370) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(1055 370) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1190 370) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1325 370) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(110 475) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c1" transform="translate(245 475) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(380 475) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(515 475) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(650 475) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(785 475) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(920 475) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1055 475) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1190 475) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1325 475) rotate(31)" style="color:#b42318"/>
+  <use href="#wa-c1" transform="translate(110 580) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(245 580) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(380 580) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(515 580) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(650 580) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(785 580) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(920 580) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1055 580) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1190 580) rotate(36)" style="color:#b42318"/>
+  <use href="#wa-c1" transform="translate(1325 580) rotate(28)" style="color:#b42318"/>
+  <use href="#wa-c1" transform="translate(110 685) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(245 685) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c1" transform="translate(380 685) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(515 685) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(650 685) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c1" transform="translate(785 685) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(920 685) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1055 685) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c1" transform="translate(1190 685) rotate(39)" style="color:#b42318"/>
+  <use href="#wa-c1" transform="translate(1325 685) rotate(31)" style="color:#b42318"/>
+
+  <g transform="translate(980 800)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478">
+    <line x1="0" y1="0" x2="150" y2="0" stroke="#5b6478" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="5" stroke="#5b6478" stroke-width="2"/><line x1="150" y1="-5" x2="150" y2="5" stroke="#5b6478" stroke-width="2"/>
+    <text x="75" y="-7" text-anchor="middle">5 NM</text>
+  </g>
+  <g transform="translate(1380 810)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478" text-anchor="middle">
+    <path d="M0 -20 L7 8 L0 3 L-7 8 Z" fill="#5b6478" opacity="0.8"/><text x="0" y="22">N</text>
+  </g>
+
+</svg>
+          <header class="topbar">
+            <h1 class="brand">Sailboat race routing</h1>
+            <span class="tsearch">Search a place</span>
+            <span class="ctl">Overlay <b>Wind &#9662;</b></span>
+            <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b>
+              <span class="dropdown">
+                <span class="dd-item on">HRRR &middot; 3 km &middot; 48 h <em>&#10003;</em></span>
+                <span class="dd-item">RRFS &middot; 3 km &middot; 84 h</span>
+                <span class="dd-item">GFS &middot; 13 km &middot; 16 days</span>
+                <span class="dd-note">One model at a time. Short list per SCRUM-1187; an entry that cannot reach the window is question 7.<span class="bubble">7</span></span>
+              </span>
+            </span>
+            <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+            <span class="bubble">6</span>
+            <span class="spacer"></span>
+            <span class="planbtn">Plan Setup</span>
+            <span class="iconbtn" aria-hidden="true">&#9636;</span>
+            <span class="iconbtn" aria-hidden="true">&#9673;</span>
+            <span class="iconbtn" aria-hidden="true">&#9881;</span>
+          </header>
+
+          <span class="trigger">Weather details &#9656;<span class="bubble">5</span></span>
+
+          <div class="legend">
+            <span>Wind, kt</span>
+            <span><span class="swatch" style="background:#2b8a9e"></span>4</span>
+            <span><span class="swatch" style="background:#1f6feb"></span>8</span>
+            <span><span class="swatch" style="background:#7a5af8"></span>12</span>
+            <span><span class="swatch" style="background:#d97706"></span>16</span>
+            <span><span class="swatch" style="background:#b42318"></span>20+</span>
+            <span>&middot; HRRR 3 km &middot; arrows every ~55 px</span>
+            <span class="bubble">1</span>
+          </div>
+
+          <footer class="footbar">
+            <div class="footrow">
+              <span class="clock-label">Forecast time</span>
+              <span class="tbtn" aria-hidden="true">&#9664;</span>
+              <span class="hour">Wed 16 Dec 2026, 20:00 PST</span>
+              <span class="tbtn" aria-hidden="true">&#9654;</span>
+              <span class="track"><span class="knob" style="left: 18%"></span></span>
+              <span class="tbtn pressed">Now</span>
+              <span class="build">v0.2.6-abc1234</span>
+            </div>
+            <div class="footrow facts">
+              <span><b>HRRR</b> &middot; 3 km &middot; forecast band <b>Wed 16 Dec 2026 20:00 &rarr; Fri 18 Dec 2026 20:00 PST</b> &middot; retrieved 20:04 PST &middot; 4 min old</span>
+              <span class="bubble">2</span>
+            </div>
+          </footer>
+        </div>
+        <p class="screen-caption">1440 &times; 900 browser window, drawn at 0.8 scale. The weather grid covers the visible map and does not stop at a course, because there is none.</p>
+      </section>
+
+      <!-- Screen 2: the time control and its clamp -->
+      <section class="card" aria-label="The time control and its clamp">
+        <div>
+          <h1>The time control when the window does and does not cover today<span class="bubble">4</span></h1>
+          <p class="summary">
+            One control, one label: <b>Forecast time</b> in use case 1, <b>Plan time</b> in use case 2.
+            The button that jumps to the current hour says <b>Now</b> only when the chosen model's
+            window covers today. When today is outside the window, the control clamps to the nearest
+            hour inside the window and the button says so. Both states are drawn below; the label is
+            the decision.
+          </p>
+        </div>
+
+        <div class="crops">
+          <div class="crop">
+            <div class="crop-title">A &middot; The window covers today</div>
+            <div class="footbar">
+              <div class="footrow">
+                <span class="clock-label">Forecast time</span>
+                <span class="tbtn" aria-hidden="true">&#9664;</span>
+                <span class="hour">Wed 16 Dec 2026, 20:00 PST</span>
+                <span class="tbtn" aria-hidden="true">&#9654;</span>
+                <span class="track"><span class="knob" style="left: 18%"></span></span>
+                <span class="tbtn pressed">Now</span>
+                <span class="build">v0.2.6-abc1234</span>
+              </div>
+              <div class="footrow facts">
+                <span><b>HRRR</b> &middot; 3 km &middot; forecast band <b>Wed 16 Dec 2026 20:00 &rarr; Fri 18 Dec 2026 20:00 PST</b> &middot; retrieved 20:04 PST &middot; 4 min old</span>
+              </div>
+            </div>
+            <p class="note"><b>Now</b> jumps to the current hour: today is inside the 48 h HRRR window.</p>
+          </div>
+
+          <div class="crop">
+            <div class="crop-title">B &middot; The window does not cover today (for example, recorded or archived data)</div>
+            <div class="footbar">
+              <div class="footrow">
+                <span class="clock-label">Forecast time</span>
+                <span class="tbtn" aria-hidden="true">&#9664;</span>
+                <span class="hour">Sun 8 Nov 2026, 23:00 PST</span>
+                <span class="tbtn" aria-hidden="true">&#9654;</span>
+                <span class="track"><span class="knob" style="left: 100%"></span></span>
+                <span class="tbtn pressed">Latest</span>
+                <span class="build">v0.2.6-abc1234</span>
+              </div>
+              <div class="footrow facts">
+                <span><b>HRRR</b> (recording) &middot; forecast band <b>Sat 7 Nov 2026 09:00 &rarr; Sun 8 Nov 2026 23:00 PST</b> &middot; retrieved 16 Dec 2026 &middot; archived</span>
+                <span class="bubble">4</span>
+              </div>
+            </div>
+            <p class="note">Today (16 Dec 2026) is after this window, so <b>Now</b> cannot be honoured. The control moves to the nearest hour inside the window — the last hour — and the button says <b>Latest</b>. When the window starts after today, the same rule reads <b>Earliest</b>; the review decides the words.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: grid look -->
+      <section class="card" aria-label="Screen 2, grid look at working zoom">
+        <div>
+          <h1>The grid at working zoom<span class="bubble">1</span></h1>
+          <p class="summary">
+            The same chart zoomed in to a working view of San Juan Channel. The grid is drawn at a
+            fixed screen spacing so its density does not change as the crew pans or zooms; the points
+            are fetched from the model when the visible map moves or the hour changes (the threshold
+            and cache rule are SCRUM-1189's). Arrows point the way the wind blows and carry the
+            speed colour. Current and waves use their own look: see the question below.
+          </p>
+        </div>
+        <div class="screen">
+          <svg class="chart" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands">
+<g transform="translate(720 450) scale(2) translate(-720 -450)">
+
+  <rect width="1440" height="900" fill="#dce8f3"/>
+  <g stroke="#c3d6e8" stroke-width="1" opacity="0.8">
+    <line x1="0" y1="260" x2="1440" y2="260"/><line x1="0" y1="520" x2="1440" y2="520"/><line x1="0" y1="780" x2="1440" y2="780"/>
+    <line x1="360" y1="0" x2="360" y2="900"/><line x1="720" y1="0" x2="720" y2="900"/><line x1="1080" y1="0" x2="1080" y2="900"/>
+  </g>
+  <g fill="#e9e5d6" stroke="#b9b39c" stroke-width="1.6">
+    <path d="M400 400 L480 372 L560 392 L618 448 L632 520 L600 596 L520 632 L440 610 L392 548 Z"/>
+    <path d="M760 190 L880 140 L990 160 L1050 230 L1030 320 L950 380 L850 372 L780 320 L746 250 Z"/>
+    <path d="M660 330 L725 320 L752 365 L722 405 L668 392 Z"/>
+    <path d="M760 470 L860 440 L955 470 L990 540 L935 612 L840 622 L770 570 Z"/>
+    <path d="M250 300 L292 286 L312 320 L286 348 L246 338 Z"/>
+    <path d="M1090 560 L1128 552 L1142 590 L1108 610 L1080 590 Z"/>
+    <path d="M330 640 L372 632 L380 668 L344 682 L320 664 Z"/>
+  </g>
+  <g fill="#5b6478" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-style="italic">
+    <text x="505" y="522" font-size="15" text-anchor="middle">San Juan Island</text>
+    <text x="900" y="268" font-size="16" text-anchor="middle">Orcas Island</text>
+    <text x="706" y="366" font-size="10" text-anchor="middle">Shaw I.</text>
+    <text x="860" y="534" font-size="14" text-anchor="middle">Lopez Island</text>
+    <text x="270" y="318" font-size="10" text-anchor="middle">Henry I.</text>
+    <text x="1114" y="584" font-size="10" text-anchor="middle">Blakely I.</text>
+    <text x="280" y="380" font-size="12" text-anchor="middle" opacity="0.8">Haro Strait</text>
+    <text x="1110" y="440" font-size="12" text-anchor="middle" opacity="0.8">Rosario Strait</text>
+    <text x="690" y="452" font-size="10" text-anchor="middle" opacity="0.85">San Juan Channel</text>
+    <text x="560" y="792" font-size="13" text-anchor="middle" opacity="0.8">Strait of Juan de Fuca</text>
+  </g>
+  <g fill="#1d2433" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <circle cx="574" cy="456" r="3.2"/><text x="582" y="452" font-size="10">Friday Harbor</text>
+    <text x="656" y="416" font-size="9" fill="#5b6478">Wasp Passage</text>
+  </g>
+
+</g>
+<defs><g id="wa-c2"><line x1="0" y1="11" x2="0" y2="-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M0 -13 L-5.5 -4 L0 -6.5 L5.5 -4 Z" fill="currentColor"/></g></defs>
+  <use href="#wa-c2" transform="translate(100 150) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c2" transform="translate(255 150) rotate(32)" style="color:#2b8a9e"/>
+  <use href="#wa-c2" transform="translate(410 150) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(565 150) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(720 150) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(875 150) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(1030 150) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1185 150) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1340 150) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(100 270) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c2" transform="translate(255 270) rotate(35)" style="color:#2b8a9e"/>
+  <use href="#wa-c2" transform="translate(410 270) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(565 270) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(720 270) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(875 270) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1030 270) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1185 270) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1340 270) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(100 390) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c2" transform="translate(255 390) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(410 390) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(565 390) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(720 390) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(875 390) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1030 390) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1185 390) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1340 390) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(100 510) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c2" transform="translate(255 510) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(410 510) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(565 510) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(720 510) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(875 510) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(1030 510) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1185 510) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1340 510) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(100 630) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(255 630) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(410 630) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(565 630) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(720 630) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(875 630) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1030 630) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1185 630) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1340 630) rotate(36)" style="color:#b42318"/>
+  <use href="#wa-c2" transform="translate(100 750) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(255 750) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c2" transform="translate(410 750) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(565 750) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(720 750) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c2" transform="translate(875 750) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1030 750) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1185 750) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c2" transform="translate(1340 750) rotate(39)" style="color:#b42318"/>
+
+  <g transform="translate(980 800)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478">
+    <line x1="0" y1="0" x2="150" y2="0" stroke="#5b6478" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="5" stroke="#5b6478" stroke-width="2"/><line x1="150" y1="-5" x2="150" y2="5" stroke="#5b6478" stroke-width="2"/>
+    <text x="75" y="-7" text-anchor="middle">5 NM</text>
+  </g>
+  <g transform="translate(1380 810)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478" text-anchor="middle">
+    <path d="M0 -20 L7 8 L0 3 L-7 8 Z" fill="#5b6478" opacity="0.8"/><text x="0" y="22">N</text>
+  </g>
+
+</svg>
+          <header class="topbar">
+            <h1 class="brand">Sailboat race routing</h1>
+            <span class="tsearch">Search a place</span>
+            <span class="ctl">Overlay <b>Wind &#9662;</b></span>
+            <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b></span>
+            <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+            <span class="spacer"></span>
+            <span class="planbtn">Plan Setup</span>
+            <span class="iconbtn" aria-hidden="true">&#9636;</span>
+            <span class="iconbtn" aria-hidden="true">&#9673;</span>
+            <span class="iconbtn" aria-hidden="true">&#9881;</span>
+          </header>
+          <span class="trigger">Weather details &#9656;</span>
+          <div class="legend">
+            <span>Wind, kt</span>
+            <span><span class="swatch" style="background:#2b8a9e"></span>4</span>
+            <span><span class="swatch" style="background:#1f6feb"></span>8</span>
+            <span><span class="swatch" style="background:#7a5af8"></span>12</span>
+            <span><span class="swatch" style="background:#d97706"></span>16</span>
+            <span><span class="swatch" style="background:#b42318"></span>20+</span>
+            <span class="bubble">1</span>
+          </div>
+          <footer class="footbar">
+            <div class="footrow">
+              <span class="clock-label">Forecast time</span>
+              <span class="tbtn" aria-hidden="true">&#9664;</span>
+              <span class="hour">Wed 16 Dec 2026, 20:00 PST</span>
+              <span class="tbtn" aria-hidden="true">&#9654;</span>
+              <span class="track"><span class="knob" style="left: 18%"></span></span>
+              <span class="tbtn pressed">Now</span>
+              <span class="build">v0.2.6-abc1234</span>
+            </div>
+            <div class="footrow facts">
+              <span><b>HRRR</b> &middot; 3 km &middot; forecast band <b>Wed 16 Dec 2026 20:00 &rarr; Fri 18 Dec 2026 20:00 PST</b> &middot; retrieved 20:04 PST &middot; 4 min old</span>
+            </div>
+          </footer>
+        </div>
+        <p class="screen-caption">Zoomed to about 7 NM across; arrows keep their screen spacing and the grid follows the visible map.</p>
+      </section>
+
+      <!-- Screen 4: missing or stale data -->
+      <section class="card" aria-label="Missing and stale data">
+        <div>
+          <h1>Missing or stale data: layer hidden, status and Retry in the footer<span class="bubble">3</span></h1>
+          <p class="summary">
+            When the model has no data for the shown hour and place, or the copy it holds is too old
+            to call current, the layer is hidden. No old grid is drawn as current. The footer names
+            the problem in the layer's own words and offers <b>Retry</b>. The map stays usable: a
+            crew can pan, zoom and open weather details.
+          </p>
+        </div>
+        <div class="screen">
+          <svg class="chart" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands">
+
+  <rect width="1440" height="900" fill="#dce8f3"/>
+  <g stroke="#c3d6e8" stroke-width="1" opacity="0.8">
+    <line x1="0" y1="260" x2="1440" y2="260"/><line x1="0" y1="520" x2="1440" y2="520"/><line x1="0" y1="780" x2="1440" y2="780"/>
+    <line x1="360" y1="0" x2="360" y2="900"/><line x1="720" y1="0" x2="720" y2="900"/><line x1="1080" y1="0" x2="1080" y2="900"/>
+  </g>
+  <g fill="#e9e5d6" stroke="#b9b39c" stroke-width="1.6">
+    <path d="M400 400 L480 372 L560 392 L618 448 L632 520 L600 596 L520 632 L440 610 L392 548 Z"/>
+    <path d="M760 190 L880 140 L990 160 L1050 230 L1030 320 L950 380 L850 372 L780 320 L746 250 Z"/>
+    <path d="M660 330 L725 320 L752 365 L722 405 L668 392 Z"/>
+    <path d="M760 470 L860 440 L955 470 L990 540 L935 612 L840 622 L770 570 Z"/>
+    <path d="M250 300 L292 286 L312 320 L286 348 L246 338 Z"/>
+    <path d="M1090 560 L1128 552 L1142 590 L1108 610 L1080 590 Z"/>
+    <path d="M330 640 L372 632 L380 668 L344 682 L320 664 Z"/>
+  </g>
+  <g fill="#5b6478" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-style="italic">
+    <text x="505" y="522" font-size="15" text-anchor="middle">San Juan Island</text>
+    <text x="900" y="268" font-size="16" text-anchor="middle">Orcas Island</text>
+    <text x="706" y="366" font-size="10" text-anchor="middle">Shaw I.</text>
+    <text x="860" y="534" font-size="14" text-anchor="middle">Lopez Island</text>
+    <text x="270" y="318" font-size="10" text-anchor="middle">Henry I.</text>
+    <text x="1114" y="584" font-size="10" text-anchor="middle">Blakely I.</text>
+    <text x="280" y="380" font-size="12" text-anchor="middle" opacity="0.8">Haro Strait</text>
+    <text x="1110" y="440" font-size="12" text-anchor="middle" opacity="0.8">Rosario Strait</text>
+    <text x="690" y="452" font-size="10" text-anchor="middle" opacity="0.85">San Juan Channel</text>
+    <text x="560" y="792" font-size="13" text-anchor="middle" opacity="0.8">Strait of Juan de Fuca</text>
+  </g>
+  <g fill="#1d2433" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <circle cx="574" cy="456" r="3.2"/><text x="582" y="452" font-size="10">Friday Harbor</text>
+    <text x="656" y="416" font-size="9" fill="#5b6478">Wasp Passage</text>
+  </g>
+
+
+  <g transform="translate(980 800)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478">
+    <line x1="0" y1="0" x2="150" y2="0" stroke="#5b6478" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="5" stroke="#5b6478" stroke-width="2"/><line x1="150" y1="-5" x2="150" y2="5" stroke="#5b6478" stroke-width="2"/>
+    <text x="75" y="-7" text-anchor="middle">5 NM</text>
+  </g>
+  <g transform="translate(1380 810)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478" text-anchor="middle">
+    <path d="M0 -20 L7 8 L0 3 L-7 8 Z" fill="#5b6478" opacity="0.8"/><text x="0" y="22">N</text>
+  </g>
+
+</svg>
+          <header class="topbar">
+            <h1 class="brand">Sailboat race routing</h1>
+            <span class="tsearch">Search a place</span>
+            <span class="ctl">Overlay <b>Wind &#9662;</b></span>
+            <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b></span>
+            <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+            <span class="spacer"></span>
+            <span class="planbtn">Plan Setup</span>
+            <span class="iconbtn" aria-hidden="true">&#9636;</span>
+            <span class="iconbtn" aria-hidden="true">&#9673;</span>
+            <span class="iconbtn" aria-hidden="true">&#9881;</span>
+          </header>
+          <span class="trigger">Weather details &#9656;</span>
+          <footer class="footbar">
+            <div class="footrow">
+              <span class="clock-label">Forecast time</span>
+              <span class="tbtn" aria-hidden="true">&#9664;</span>
+              <span class="hour">Thu 17 Dec 2026, 04:00 PST</span>
+              <span class="tbtn" aria-hidden="true">&#9654;</span>
+              <span class="track"><span class="knob" style="left: 62%"></span></span>
+              <span class="tbtn">Now</span>
+              <span class="build">v0.2.6-abc1234</span>
+            </div>
+            <div class="footrow facts">
+              <span><b>HRRR</b> &middot; 3 km &middot; forecast band <b>Wed 16 Dec 20:00 &rarr; Fri 18 Dec 20:00 PST</b> &middot; retrieved 20:04 PST &middot; 4 min old</span>
+            </div>
+            <div class="footrow">
+              <span class="statusrow" role="alert">&#9888; Wind layer hidden — HRRR has no data for this hour. <button type="button" class="retry">Retry</button><span class="bubble">3</span></span>
+            </div>
+          </footer>
+        </div>
+        <div class="grid2">
+          <div class="statebox">
+            <h3>Missing — no model data for the area or hour</h3>
+            <p class="note">Footer: <code>Wind layer hidden — HRRR has no data for this hour. Retry</code></p>
+            <p class="note">When the chosen model does not cover the visible map at all: <code>Wind layer hidden — HRRR does not cover this map area. Retry</code></p>
+            <p class="note">The layer is hidden and nothing stands in for it. A crew can pick another model or press Retry after the next model run.</p>
+          </div>
+          <div class="statebox">
+            <h3>Stale — the copy held is too old to call current</h3>
+            <p class="note">Footer: <code>Wind layer hidden — HRRR data is 20 h old (older than 6 h). Retry</code></p>
+            <p class="note">The grid is not drawn while stale, so an old picture never reads as the current forecast. The limit shown is a proposal; each model's own update cadence may set it.</p>
+            <p class="note">Weather details still names the source and its age, so the crew sees why the layer is hidden.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 5: weather details open -->
+      <section class="card" aria-label="Screen 3, weather details open">
+        <div>
+          <h1>Weather details: tide, waves and source details behind one control<span class="bubble">5</span></h1>
+          <p class="summary">
+            The fixed Conditions card is dropped. In its corner sits a closed <b>Weather details</b>
+            control. One press opens a side panel for the point in view — the chart's centre, or the
+            point the crew asks about — at the hour the clock shows, in the one shared weather state.
+            Wind, current, waves and tide each carry their source, mode and age. The hourly tide and
+            wave list and the tide chart (SCRUM-984, SCRUM-1007) open from here too.
+          </p>
+        </div>
+        <div class="screen">
+          <svg class="chart" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands">
+
+  <rect width="1440" height="900" fill="#dce8f3"/>
+  <g stroke="#c3d6e8" stroke-width="1" opacity="0.8">
+    <line x1="0" y1="260" x2="1440" y2="260"/><line x1="0" y1="520" x2="1440" y2="520"/><line x1="0" y1="780" x2="1440" y2="780"/>
+    <line x1="360" y1="0" x2="360" y2="900"/><line x1="720" y1="0" x2="720" y2="900"/><line x1="1080" y1="0" x2="1080" y2="900"/>
+  </g>
+  <g fill="#e9e5d6" stroke="#b9b39c" stroke-width="1.6">
+    <path d="M400 400 L480 372 L560 392 L618 448 L632 520 L600 596 L520 632 L440 610 L392 548 Z"/>
+    <path d="M760 190 L880 140 L990 160 L1050 230 L1030 320 L950 380 L850 372 L780 320 L746 250 Z"/>
+    <path d="M660 330 L725 320 L752 365 L722 405 L668 392 Z"/>
+    <path d="M760 470 L860 440 L955 470 L990 540 L935 612 L840 622 L770 570 Z"/>
+    <path d="M250 300 L292 286 L312 320 L286 348 L246 338 Z"/>
+    <path d="M1090 560 L1128 552 L1142 590 L1108 610 L1080 590 Z"/>
+    <path d="M330 640 L372 632 L380 668 L344 682 L320 664 Z"/>
+  </g>
+  <g fill="#5b6478" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-style="italic">
+    <text x="505" y="522" font-size="15" text-anchor="middle">San Juan Island</text>
+    <text x="900" y="268" font-size="16" text-anchor="middle">Orcas Island</text>
+    <text x="706" y="366" font-size="10" text-anchor="middle">Shaw I.</text>
+    <text x="860" y="534" font-size="14" text-anchor="middle">Lopez Island</text>
+    <text x="270" y="318" font-size="10" text-anchor="middle">Henry I.</text>
+    <text x="1114" y="584" font-size="10" text-anchor="middle">Blakely I.</text>
+    <text x="280" y="380" font-size="12" text-anchor="middle" opacity="0.8">Haro Strait</text>
+    <text x="1110" y="440" font-size="12" text-anchor="middle" opacity="0.8">Rosario Strait</text>
+    <text x="690" y="452" font-size="10" text-anchor="middle" opacity="0.85">San Juan Channel</text>
+    <text x="560" y="792" font-size="13" text-anchor="middle" opacity="0.8">Strait of Juan de Fuca</text>
+  </g>
+  <g fill="#1d2433" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <circle cx="574" cy="456" r="3.2"/><text x="582" y="452" font-size="10">Friday Harbor</text>
+    <text x="656" y="416" font-size="9" fill="#5b6478">Wasp Passage</text>
+  </g>
+
+<defs><g id="wa-c4"><line x1="0" y1="11" x2="0" y2="-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M0 -13 L-5.5 -4 L0 -6.5 L5.5 -4 Z" fill="currentColor"/></g></defs>
+  <use href="#wa-c4" transform="translate(110 160) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c4" transform="translate(245 160) rotate(32)" style="color:#2b8a9e"/>
+  <use href="#wa-c4" transform="translate(380 160) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(515 160) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(650 160) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(785 160) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(920 160) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1055 160) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1190 160) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1325 160) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(110 265) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c4" transform="translate(245 265) rotate(35)" style="color:#2b8a9e"/>
+  <use href="#wa-c4" transform="translate(380 265) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(515 265) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(650 265) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(785 265) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(920 265) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1055 265) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1190 265) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1325 265) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(110 370) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c4" transform="translate(245 370) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(380 370) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(515 370) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(650 370) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(785 370) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(920 370) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(1055 370) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1190 370) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1325 370) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(110 475) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c4" transform="translate(245 475) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(380 475) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(515 475) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(650 475) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(785 475) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(920 475) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1055 475) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1190 475) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1325 475) rotate(31)" style="color:#b42318"/>
+  <use href="#wa-c4" transform="translate(110 580) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(245 580) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(380 580) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(515 580) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(650 580) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(785 580) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(920 580) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1055 580) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1190 580) rotate(36)" style="color:#b42318"/>
+  <use href="#wa-c4" transform="translate(1325 580) rotate(28)" style="color:#b42318"/>
+  <use href="#wa-c4" transform="translate(110 685) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(245 685) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c4" transform="translate(380 685) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(515 685) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(650 685) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c4" transform="translate(785 685) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(920 685) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1055 685) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c4" transform="translate(1190 685) rotate(39)" style="color:#b42318"/>
+  <use href="#wa-c4" transform="translate(1325 685) rotate(31)" style="color:#b42318"/>
+
+  <g transform="translate(980 800)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478">
+    <line x1="0" y1="0" x2="150" y2="0" stroke="#5b6478" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="5" stroke="#5b6478" stroke-width="2"/><line x1="150" y1="-5" x2="150" y2="5" stroke="#5b6478" stroke-width="2"/>
+    <text x="75" y="-7" text-anchor="middle">5 NM</text>
+  </g>
+  <g transform="translate(1380 810)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478" text-anchor="middle">
+    <path d="M0 -20 L7 8 L0 3 L-7 8 Z" fill="#5b6478" opacity="0.8"/><text x="0" y="22">N</text>
+  </g>
+
+</svg>
+          <header class="topbar">
+            <h1 class="brand">Sailboat race routing</h1>
+            <span class="tsearch">Search a place</span>
+            <span class="ctl">Overlay <b>Wind &#9662;</b></span>
+            <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b></span>
+            <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+            <span class="spacer"></span>
+            <span class="planbtn">Plan Setup</span>
+            <span class="iconbtn" aria-hidden="true">&#9636;</span>
+            <span class="iconbtn" aria-hidden="true">&#9673;</span>
+            <span class="iconbtn" aria-hidden="true">&#9881;</span>
+          </header>
+
+          <aside class="details" aria-label="Weather details">
+            <div class="details-head"><b>Weather details</b><span class="bubble">5</span><span class="close" aria-hidden="true">&#10005;</span></div>
+            <p class="small muted" style="margin:0">Chart centre &middot; 48.55, &minus;122.88 &middot; Wed 16 Dec 2026, 20:00 PST</p>
+            <div class="drow">
+              <div class="top"><span class="name">Wind</span><span class="val">12.4 kt from 214&deg;</span></div>
+              <div class="src">HRRR &middot; forecast &middot; 3 km &middot; retrieved 20:04 PST &middot; 4 min old</div>
+            </div>
+            <div class="drow">
+              <div class="top"><span class="name">Current</span><span class="val">0.42 kt setting 167&deg;</span></div>
+              <div class="src">CO-OPS stations PUG1701 + PUG1721 blend &middot; prediction &middot; retrieved 20:04 PST</div>
+            </div>
+            <div class="drow">
+              <div class="top"><span class="name">Waves</span><span class="val">0.3 m ref. only &middot; 1.8 s</span></div>
+              <div class="src">GFS Wave &middot; forecast &middot; 25 km &middot; this cell covers land</div>
+            </div>
+            <div class="drow">
+              <div class="top"><span class="name">Tide</span><span class="val">2.1 m at Friday Harbor (MLLW)</span></div>
+              <div class="src">CO-OPS 9449880 &middot; prediction &middot; retrieved 20:04 PST</div>
+            </div>
+            <div class="drow">
+              <div class="top"><span class="linky">Hourly tide and waves &#9656;</span></div>
+              <div class="src">One press opens the short list; the tide chart sits above it (SCRUM-984, SCRUM-1007).</div>
+            </div>
+            <p class="small muted" style="margin:0">Not a fixed card: the panel opens on request and closes again. It reads the same model and clock as the map and the plan.</p>
+          </aside>
+
+          <footer class="footbar">
+            <div class="footrow">
+              <span class="clock-label">Forecast time</span>
+              <span class="tbtn" aria-hidden="true">&#9664;</span>
+              <span class="hour">Wed 16 Dec 2026, 20:00 PST</span>
+              <span class="tbtn" aria-hidden="true">&#9654;</span>
+              <span class="track"><span class="knob" style="left: 18%"></span></span>
+              <span class="tbtn pressed">Now</span>
+              <span class="build">v0.2.6-abc1234</span>
+            </div>
+            <div class="footrow facts">
+              <span><b>HRRR</b> &middot; 3 km &middot; forecast band <b>Wed 16 Dec 2026 20:00 &rarr; Fri 18 Dec 2026 20:00 PST</b> &middot; retrieved 20:04 PST &middot; 4 min old</span>
+            </div>
+          </footer>
+        </div>
+        <p class="screen-caption">The panel replaces the old top-right Conditions card; its content is illustrative.</p>
+      </section>
+
+      <!-- Screen 6: starting a course -->
+      <section class="card" aria-label="Starting a course">
+        <div>
+          <h1>Starting a course or dropping a waypoint moves the page to use case 2</h1>
+          <p class="summary">
+            The weather grid, the model, the forecast band and the clock do not change when a crew
+            starts a course. The same page becomes use case 2 (SCRUM-1190) with a user-drawn course
+            over this model data; the clock label becomes <b>Plan time</b> and the grid widens to
+            the course box plus its margin. Route editing and saving are drawn in the use case 2
+            mockup, not here.
+          </p>
+        </div>
+        <div class="screen">
+          <svg class="chart" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative chart of the San Juan Islands">
+
+  <rect width="1440" height="900" fill="#dce8f3"/>
+  <g stroke="#c3d6e8" stroke-width="1" opacity="0.8">
+    <line x1="0" y1="260" x2="1440" y2="260"/><line x1="0" y1="520" x2="1440" y2="520"/><line x1="0" y1="780" x2="1440" y2="780"/>
+    <line x1="360" y1="0" x2="360" y2="900"/><line x1="720" y1="0" x2="720" y2="900"/><line x1="1080" y1="0" x2="1080" y2="900"/>
+  </g>
+  <g fill="#e9e5d6" stroke="#b9b39c" stroke-width="1.6">
+    <path d="M400 400 L480 372 L560 392 L618 448 L632 520 L600 596 L520 632 L440 610 L392 548 Z"/>
+    <path d="M760 190 L880 140 L990 160 L1050 230 L1030 320 L950 380 L850 372 L780 320 L746 250 Z"/>
+    <path d="M660 330 L725 320 L752 365 L722 405 L668 392 Z"/>
+    <path d="M760 470 L860 440 L955 470 L990 540 L935 612 L840 622 L770 570 Z"/>
+    <path d="M250 300 L292 286 L312 320 L286 348 L246 338 Z"/>
+    <path d="M1090 560 L1128 552 L1142 590 L1108 610 L1080 590 Z"/>
+    <path d="M330 640 L372 632 L380 668 L344 682 L320 664 Z"/>
+  </g>
+  <g fill="#5b6478" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-style="italic">
+    <text x="505" y="522" font-size="15" text-anchor="middle">San Juan Island</text>
+    <text x="900" y="268" font-size="16" text-anchor="middle">Orcas Island</text>
+    <text x="706" y="366" font-size="10" text-anchor="middle">Shaw I.</text>
+    <text x="860" y="534" font-size="14" text-anchor="middle">Lopez Island</text>
+    <text x="270" y="318" font-size="10" text-anchor="middle">Henry I.</text>
+    <text x="1114" y="584" font-size="10" text-anchor="middle">Blakely I.</text>
+    <text x="280" y="380" font-size="12" text-anchor="middle" opacity="0.8">Haro Strait</text>
+    <text x="1110" y="440" font-size="12" text-anchor="middle" opacity="0.8">Rosario Strait</text>
+    <text x="690" y="452" font-size="10" text-anchor="middle" opacity="0.85">San Juan Channel</text>
+    <text x="560" y="792" font-size="13" text-anchor="middle" opacity="0.8">Strait of Juan de Fuca</text>
+  </g>
+  <g fill="#1d2433" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <circle cx="574" cy="456" r="3.2"/><text x="582" y="452" font-size="10">Friday Harbor</text>
+    <text x="656" y="416" font-size="9" fill="#5b6478">Wasp Passage</text>
+  </g>
+
+<defs><g id="wa-c5"><line x1="0" y1="11" x2="0" y2="-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M0 -13 L-5.5 -4 L0 -6.5 L5.5 -4 Z" fill="currentColor"/></g></defs>
+  <use href="#wa-c5" transform="translate(110 160) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c5" transform="translate(245 160) rotate(32)" style="color:#2b8a9e"/>
+  <use href="#wa-c5" transform="translate(380 160) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(515 160) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(650 160) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(785 160) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(920 160) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1055 160) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1190 160) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1325 160) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(110 265) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c5" transform="translate(245 265) rotate(35)" style="color:#2b8a9e"/>
+  <use href="#wa-c5" transform="translate(380 265) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(515 265) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(650 265) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(785 265) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(920 265) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1055 265) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1190 265) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1325 265) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(110 370) rotate(28)" style="color:#2b8a9e"/>
+  <use href="#wa-c5" transform="translate(245 370) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(380 370) rotate(36)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(515 370) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(650 370) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(785 370) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(920 370) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(1055 370) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1190 370) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1325 370) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(110 475) rotate(31)" style="color:#2b8a9e"/>
+  <use href="#wa-c5" transform="translate(245 475) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(380 475) rotate(39)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(515 475) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(650 475) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(785 475) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(920 475) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1055 475) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1190 475) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1325 475) rotate(31)" style="color:#b42318"/>
+  <use href="#wa-c5" transform="translate(110 580) rotate(28)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(245 580) rotate(32)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(380 580) rotate(36)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(515 580) rotate(28)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(650 580) rotate(32)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(785 580) rotate(36)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(920 580) rotate(28)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1055 580) rotate(32)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1190 580) rotate(36)" style="color:#b42318"/>
+  <use href="#wa-c5" transform="translate(1325 580) rotate(28)" style="color:#b42318"/>
+  <use href="#wa-c5" transform="translate(110 685) rotate(31)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(245 685) rotate(35)" style="color:#1f6feb"/>
+  <use href="#wa-c5" transform="translate(380 685) rotate(39)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(515 685) rotate(31)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(650 685) rotate(35)" style="color:#7a5af8"/>
+  <use href="#wa-c5" transform="translate(785 685) rotate(39)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(920 685) rotate(31)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1055 685) rotate(35)" style="color:#d97706"/>
+  <use href="#wa-c5" transform="translate(1190 685) rotate(39)" style="color:#b42318"/>
+  <use href="#wa-c5" transform="translate(1325 685) rotate(31)" style="color:#b42318"/>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="420,560 560,470 760,420 930,350" stroke="#ffffff" stroke-width="8" opacity="0.9"/>
+    <polyline points="420,560 560,470 760,420 930,350" stroke="#1f6feb" stroke-width="3.4"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" fill="#1d2433">
+    <circle cx="420" cy="560" r="8" fill="#fff" stroke="#1d2433" stroke-width="2"/><text x="436" y="557">WP01</text>
+    <circle cx="560" cy="470" r="8" fill="#fff" stroke="#1d2433" stroke-width="2"/><text x="574" y="462">WP02</text>
+    <circle cx="760" cy="420" r="8" fill="#fff" stroke="#1d2433" stroke-width="2"/><text x="774" y="414">WP03</text>
+    <circle cx="930" cy="350" r="8" fill="#fff" stroke="#1d2433" stroke-width="2"/><text x="944" y="344">WP04</text>
+  </g>
+
+
+  <g transform="translate(980 800)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478">
+    <line x1="0" y1="0" x2="150" y2="0" stroke="#5b6478" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="5" stroke="#5b6478" stroke-width="2"/><line x1="150" y1="-5" x2="150" y2="5" stroke="#5b6478" stroke-width="2"/>
+    <text x="75" y="-7" text-anchor="middle">5 NM</text>
+  </g>
+  <g transform="translate(1380 810)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#5b6478" text-anchor="middle">
+    <path d="M0 -20 L7 8 L0 3 L-7 8 Z" fill="#5b6478" opacity="0.8"/><text x="0" y="22">N</text>
+  </g>
+
+</svg>
+          <header class="topbar">
+            <h1 class="brand">Sailboat race routing</h1>
+            <span class="tsearch">Search a place</span>
+            <span class="ctl">Overlay <b>Wind &#9662;</b></span>
+            <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b></span>
+            <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+            <span class="spacer"></span>
+            <span class="planbtn">Plan Setup</span>
+            <span class="iconbtn" aria-hidden="true">&#9636;</span>
+            <span class="iconbtn" aria-hidden="true">&#9673;</span>
+            <span class="iconbtn" aria-hidden="true">&#9881;</span>
+          </header>
+          <span class="trigger">Weather details &#9656;</span>
+          <footer class="footbar">
+            <div class="footrow">
+              <span class="clock-label">Plan time</span>
+              <span class="tbtn" aria-hidden="true">&#9664;</span>
+              <span class="hour">Wed 16 Dec 2026, 20:00 PST</span>
+              <span class="tbtn" aria-hidden="true">&#9654;</span>
+              <span class="track"><span class="knob" style="left: 0%"></span></span>
+              <span class="tbtn">Now</span>
+              <span class="build">v0.2.6-abc1234</span>
+            </div>
+            <div class="footrow facts">
+              <span><b>HRRR</b> &middot; 3 km &middot; forecast band <b>Wed 16 Dec 2026 20:00 &rarr; Fri 18 Dec 2026 20:00 PST</b> &middot; the plan's start is 20:00 &middot; grid covers the course box plus a margin</span>
+            </div>
+          </footer>
+        </div>
+        <p class="screen-caption">Pointer to use case 2 (SCRUM-1190). The grid still draws without legs; the course is the crew's own line.</p>
+      </section>
+
+      <section class="card" aria-label="What each number marks">
+        <h1>What each number marks</h1>
+        <table class="why">
+          <tbody>
+            <tr><td>1</td><td><b>Grid look at working zoom.</b> Arrows on a fixed screen spacing, shaded by speed tier with the shared wind colours; the legend names the tier values and the model. Decision: arrows, barbs or heat map; colour scale; density; and how current and waves each read.</td></tr>
+            <tr><td>2</td><td><b>Model, band, source and age.</b> Always visible on a second footer line: model and resolution, the forecast band start and end, retrieval time and age. Decision: is the footer strip the right place, or a corner badge, or both?</td></tr>
+            <tr><td>3</td><td><b>Missing or stale status and Retry.</b> The layer is hidden; one status row in the footer names the problem in the layer's words and carries <b>Retry</b>. Decision: placement, the exact words, and what age counts as stale for each model.</td></tr>
+            <tr><td>4</td><td><b>Now or Latest.</b> The jump-to-current-hour button says <b>Now</b> when the window covers today; otherwise it clamps to the nearest hour in the window and says <b>Latest</b> (or <b>Earliest</b> when the window starts after today). Decision: the label and whether the caption names the hour it moved to.</td></tr>
+            <tr><td>5</td><td><b>Weather details.</b> Tide, waves and source details open from a closed control in the corner the old Conditions card sat in. Decision: is that the right way in, and does the closed panel keep a one-line summary?</td></tr>
+            <tr><td>6</td><td><b>Overlay and model controls.</b> Overlay (Wind, Current, Waves — one at a time) and the active Model selector sit side by side in the top bar, left of Chart; Plan Setup and the icons stay right. Decision: is this the right place and order, and does Overlay stay a select or become three buttons?</td></tr>
+            <tr><td>7</td><td><b>A model that cannot serve the visible window.</b> The open list shows the short list; the final list is SCRUM-1187's recommendation. Decision: hide an entry that cannot reach the window, or show it disabled with the reason (both drawn below).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Questions this mockup asks">
+        <h1>Questions this mockup asks, and does not answer</h1>
+        <p class="note">Mark any part and name the change. No page code changes in SCRUM-1186; what the review settles becomes build tickets after the two mockups and three spikes are agreed.</p>
+
+        <div class="question">
+          <h2>1. Grid look and density at working zoom</h2>
+          <ul>
+            <li><b>As drawn:</b> arrows, one per fixed screen spacing (~55 px), coloured by wind-speed tiers (4, 8, 12, 16, 20+ kt), with a small legend naming the tier values and the model.</li>
+            <li><b>Alternative A — barbs:</b> wind barbs as the plan's glyphs already draw (vendor <code>windBarb</code>), more precise in speed and direction, but heavier on screen at this density.</li>
+            <li><b>Alternative B — heat field:</b> a smooth speed-colour field with no arrows; easier on the eye, but it hides direction.</li>
+            <li><b>Alternative C — blend:</b> heat colours under fewer arrows.</li>
+            <li><b>Current and waves:</b> current as chevrons on the same grid, coloured by drift; waves as coloured cells only, with the reference-only and land-cell notes kept. The plan's leg glyphs stay on top when a plan exists.</li>
+            <li><b>Density:</b> set by SCRUM-1189's cost (points per fetch) and SCRUM-1188's rendering choice; this picture shows a screen spacing, not a measured count.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>2. Where the model name, forecast band, source and age sit</h2>
+          <ul>
+            <li><b>As drawn:</b> a second line in the footer strip, beside the clock: <code>HRRR · 3 km · forecast band Wed 16 Dec 20:00 → Fri 18 Dec 20:00 PST · retrieved 20:04 PST · 4 min old</code>.</li>
+            <li><b>Alternative A — corner badge:</b> a compact line at the chart's top-right, where the Conditions card's heading sat.</li>
+            <li><b>Alternative B — Weather details only:</b> nothing on the face of the map except the model selector; the full line is in the weather details panel.</li>
+            <li>The rule the review must hold: the model name and forecast band are always readable without opening anything.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>3. Missing and stale status, Retry, and their words</h2>
+          <ul>
+            <li><b>As drawn:</b> one status row in the footer (red for missing, amber for stale) with <b>Retry</b>:
+              <ul>
+                <li><code>Wind layer hidden — HRRR has no data for this hour. Retry</code></li>
+                <li><code>Wind layer hidden — HRRR data is 20 h old (older than 6 h). Retry</code></li>
+              </ul>
+            </li>
+            <li><b>Alternative:</b> a banner in the chart's top-right corner, where the old Conditions card was.</li>
+            <li>Agreed already (SCRUM-1191): missing or stale hides the layer; no old grid is drawn as current.</li>
+            <li>Open: the exact words, and whether the stale limit is one fixed number or follows each model's update cadence.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>4. The button that says Now when the window does not cover today</h2>
+          <ul>
+            <li><b>As drawn:</b> <b>Now</b> while the window covers today; <b>Latest</b> when today is after the window (clamps to the last hour in the window); <b>Earliest</b> when today is before the window (clamps to the first hour). A short caption names the hour it moved to.</li>
+            <li><b>Alternative A:</b> hide the button when the window does not cover today and leave only the slider.</li>
+            <li><b>Alternative B:</b> keep the label <b>Now</b> always and show the clamped hour in the caption.</li>
+            <li>Open: the label words, and whether the caption is always shown or only when clamped.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>5. Where tide, waves and source details open from</h2>
+          <ul>
+            <li><b>As drawn:</b> a closed <b>Weather details</b> control in the chart's top-right corner (where the Conditions card sat); one press opens the side panel; the panel closes again. The fixed Conditions card is dropped.</li>
+            <li><b>Alternative A:</b> from the footer's facts line (the model and band strip is itself the button).</li>
+            <li><b>Alternative B:</b> from a top-bar button beside the Model selector.</li>
+            <li>The panel holds wind, current, waves and tide with source, mode and age, plus the hourly tide and wave list and the tide chart (SCRUM-984, SCRUM-1007). Open: the way in, and whether the closed state shows a one-line summary (wind and tide at the shown hour).</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>6. Overlay and model controls against the existing top bar</h2>
+          <ul>
+            <li><b>As drawn:</b> title, place search, <b>Overlay</b> (Wind, Current, Waves — one at a time), <b>Model</b> (HRRR · 3 km · 48 h), <b>Chart</b>; then the right-hand group (Plan Setup, results, feedback, settings) as now.</li>
+            <li><b>Alternative A:</b> Overlay as three pressed-state buttons (Wind | Current | Waves) instead of a select.</li>
+            <li><b>Alternative B:</b> Model selector inside the chart-control stack with zoom and compass, leaving the top bar unchanged.</li>
+            <li>Open: the order and grouping of the top bar at 1440 × 900 and in a narrow window.</li>
+          </ul>
+        </div>
+
+        <div class="question">
+          <h2>7. A model that cannot serve the visible window: hidden or disabled?</h2>
+          <div class="variants">
+            <div class="option">
+              <h3>Option A — hidden</h3>
+              <span class="dd-item on">HRRR &middot; 3 km &middot; 48 h <em>&#10003;</em></span>
+              <span class="dd-item">GFS &middot; 13 km &middot; 16 days</span>
+              <span class="note">The list is built from the window the crew is looking at. RRFS (84 h) is not shown for a 16-day window. Simple, but the crew cannot see that a model exists.</span>
+            </div>
+            <div class="option">
+              <h3>Option B — disabled with a reason</h3>
+              <span class="dd-item on">HRRR &middot; 3 km &middot; 48 h <em>&#10003;</em></span>
+              <span class="dd-item off">RRFS &middot; 3 km &middot; 84 h &mdash; does not reach this window</span>
+              <span class="dd-item">GFS &middot; 13 km &middot; 16 days</span>
+              <span class="note">Every choice stays visible; an entry that cannot reach the window is greyed with its reason. A crew learns the limits of each model.</span>
+            </div>
+          </div>
+          <p class="note" style="margin-top:0.5rem">When the crew widens the window past the chosen model's horizon, the window clamps to the model's reach and the fact is said in the same place (a short line near the band, or the model's own limit in the list). The final short list, horizons and clamp rule are SCRUM-1187's; this page draws HRRR, RRFS and GFS as the proposal.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Not drawn here">
+        <h1>Not drawn here</h1>
+        <div class="grid2">
+          <div class="box">
+            <h3>Plan mode and editing</h3>
+            <p class="note">The system plan, <b>Plan time</b>, the course-box grid with its margin, saved plans, the update prompt and the edit acknowledgement are in the use case 2 mockup (SCRUM-1190).</p>
+          </div>
+          <div class="box">
+            <h3>Grid cost and rendering</h3>
+            <p class="note">Fetch threshold on pan and zoom, cache lifetime and quota are SCRUM-1189. The layer approach, performance and test split are SCRUM-1188.</p>
+          </div>
+          <div class="box">
+            <h3>The print</h3>
+            <p class="note">No time-range wind-map print in the first version. The printed plan carries weather at waypoints and sail changes only (SCRUM-1190).</p>
+          </div>
+          <div class="box">
+            <h3>Other overlays and the map controls</h3>
+            <p class="note">Current and waves overlays use the same grid with their own look; zoom and compass keep their places. The place search and chart picker are unchanged.</p>
+          </div>
+        </div>
+        <p class="note">Mark any part and name the change. The mockup is static: no script, no network, no page code changes in SCRUM-1186.</p>
+      </section>
+    </main>
+  </body>
+</html>

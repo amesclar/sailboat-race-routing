@@ -84,6 +84,7 @@ from app.polar_schemas import (
     PolarSetIn,
     PolarSetOut,
     PolarSpeedOut,
+    PolarTableIn,
 )
 
 __all__ = [
@@ -124,6 +125,7 @@ __all__ = [
     "PolarSetIn",
     "PolarSetOut",
     "PolarSpeedOut",
+    "PolarTableIn",
     "ProvenanceOut",
     "RouteIn",
     "RouteLegOut",

@@ -19,6 +19,11 @@ the picture on paper. Nothing new is served, and the print is a file the crew sa
 | The marks table | `markRows(course)`: frame, name, five-decimal position, constraint, comment |
 | The plan's numbers | The `Schedule` component itself, so the paper and the screen cannot disagree |
 
+The schedule's current direction prints in the **Bearings** format chosen in Settings — degrees,
+compass points, or the same chevron glyph the chart readout draws (SCRUM-1272). The sheet carries
+the screen's table since SCRUM-1355: Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance and ETA,
+with no Wind ° column and no totals sentence under it. The API's PDF download is unchanged.
+
 The line is a layer in the canvas, so the sheet carries the line the screen draws — the route the plan
 solved when it has one (SCRUM-921), and the chords between the marks when it does not.
 
@@ -50,25 +55,26 @@ Only the label and the picture follow the chart: **Print the plan (map and table
 licence lets the page copy, **Print the plan (tables)** on one it does not.
 The tables still print: the refusal is about the image, not the plan.
 
-## A mark off the sheet (SCRUM-1098)
+## A mark off the chart (SCRUM-1098, SCRUM-1332)
 
-The picture is the chart's view, not the course. If a mark is outside that view the copy says so, with
-the count — `2 of 12 marks are off the sheet.` — and offers three choices:
+The picture is the chart's view, not the course. If a mark is outside that view, the schedule drawer
+says so beside the print button, in an orange warning with the count:
 
-| Choice | The picture |
-| --- | --- |
-| Print this view (the default) | The chart as it is, one page |
-| Print the course in parts | The course cut into parts at the chart's scale, one page each, and each part's caption names the marks it holds |
-| Print the whole course, smaller | One page, with the picture made small enough to hold every mark |
+`2 of 12 marks are off the chart and will not print. Adjust the view, or press Show all marks.`
 
-A plan whose marks are all in view prints as it did before: no warning, one page, no extra control.
-The choice is not printed, and it lives in `usePrint`, so a crew that cancels the dialog and prints
-again keeps the one it picked.
+The warning and the **Show all marks** button share one row above the export and print buttons
+(SCRUM-1334): the warning text on the left, the button on the right. **Show all marks** fits the chart
+to the whole course, leaving room for the drawer. The warning and the button show while at least one
+mark is off the chart, and both go
+when every mark is in view. A plan whose marks are all in view prints as it did before: no warning,
+one page, no extra button.
 
-The parts and the smaller picture are the same capture, moved and scaled. The chart is drawn only
-where the capture had water, so a mark the camera left out of the view stands on the white of the
-page. The tables, the copy, the caption and the sail chips do not change; only the picture may take
-more than one page.
+Printing is never blocked: the press takes the chart as it is, one page. When a mark is off the chart,
+the sheet carries the count too — `2 of 12 marks are off the chart and are not in the picture.` The
+tables, the copy, the caption and the sail chips do not change.
+
+The chart is drawn only where the capture had water, so a mark the camera left out of the view stands
+on the white of the page if the crew prints without showing all marks.
 
 ## What it does not do
 

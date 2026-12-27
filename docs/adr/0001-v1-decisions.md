@@ -95,7 +95,7 @@ The register does not settle these, and this ADR does not invent them:
   the Cloud Run service URL is the unlisted URL, and its certificate is Google's.
 - ~~Which free-tier model the capped extraction path uses, and its monthly cap~~ — settled by
   [SCRUM-611](https://nehes.atlassian.net/browse/SCRUM-611), which built the paid path and recorded
-  its cap in [`docs/si-nor-intake.md`](../si-nor-intake.md).
+  its cap in [`docs/paid-extraction.md`](../paid-extraction.md).
 - ~~The current stations along the course~~ — settled by
   [SCRUM-614](https://nehes.atlassian.net/browse/SCRUM-614), whose answer
   [`docs/weather-sources.md`](../weather-sources.md) names.

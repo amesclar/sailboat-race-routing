@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 AYC Northern Century</name>
+    <desc>2026 AYC Northern Century, 99.5 nm. Built from the sailing instructions the owner supplied for SCRUM-1375. Positions are charted USCG aids to navigation from the 13th District Light List, not race-day positions. Each mark's comment states its rounding side or its finish or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 AYC Northern Century</name>
+    <rtept lat="48.510070" lon="-122.585350">
+      <name>Start - Fidalgo Bay east of Cap Sante</name>
+      <cmt>Start: between the race committee boat and a floating inflatable mark east of Cap Sante; coordinates given at the briefing. This point is Fidalgo Bay Shoal Buoy 2.</cmt>
+    </rtept>
+    <rtept lat="48.951580" lon="-122.987100">
+      <name>Northern Mark - Point Roberts R4</name>
+      <cmt>Keep to port; round Red 4 Buoy at Point Roberts; record your time when R4 bears 180 M.</cmt>
+    </rtept>
+    <rtept lat="48.367070" lon="-123.036450">
+      <name>Southern Mark - Hein Bank G1</name>
+      <cmt>Keep to port; round Green 1 Buoy at Hein Bank; record your time when G1 bears 000 M.</cmt>
+    </rtept>
+    <rtept lat="48.478000" lon="-122.713683">
+      <name>Finish - West of Burrows Island Light</name>
+      <cmt>Virtual finish line due west of Burrows Island Lighthouse; pass within 1.0 nm bearing 090 M and record your time.</cmt>
+    </rtept>
+  </rte>
+</gpx>

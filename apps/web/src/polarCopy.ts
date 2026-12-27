@@ -5,15 +5,14 @@ import type { Confidence } from "./api";
 import { dateOf } from "./format";
 
 /**
- * What the **i** beside the heading says (SCRUM-942, reworded by SCRUM-943). The owner's words, in
- * one place: polar data arrives by upload, ORC is where a boat's own table is found, and PHRF has
- * no official source. A second copy in the panel's body would drift from this one.
+ * What the **i** beside the heading says (SCRUM-942, reworded by SCRUM-1213). Polar data arrives
+ * as a table the crew uploads; the app reads no table from another site. One copy, so the note
+ * cannot drift.
  */
-export const POLAR_SOURCE_NOTE = {
-  upload:
-    "If your boat is not listed, please locate ORC or PHRF polar data and upload it. ORC data can be found",
-  phrf: "No official PHRF polar data is known at this time.",
-};
+export const POLAR_SOURCE_NOTE =
+  "Polar data comes from a table the crew uploads: a shared file, a class table, or an estimate. " +
+  "The app reads no table from another site. The numbers are for planning purposes only and not " +
+  "for navigation.";
 
 /**
  * Where a table's numbers come from, or the words for nobody saying so (SCRUM-1040). An empty

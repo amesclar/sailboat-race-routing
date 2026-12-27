@@ -44,6 +44,8 @@ def parsed_cells(payload: PolarImportIn | BoatTypeIn) -> list[tuple[float, float
     One reader for a boat's table and a type's default, so the two cannot disagree about what a
     table is (SCRUM-951).
     """
+    if payload.data is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "no polar data was posted")
     try:
         if payload.format == "xlsx":
             cells = parse_workbook(
@@ -68,6 +70,28 @@ def hull_of(session: Session, type_id: int) -> BoatType:
     if boat_type is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"boat type {type_id} not found")
     return boat_type
+
+
+def assign_table(session: Session, hull: BoatType, polar_set_id: int) -> PolarSet:
+    """Make an existing polar table the hull's one table (SCRUM-1363).
+
+    The polar moves to this hull from whichever hull held it before. A different table the hull
+    held before is removed: a hull carries one table, and the crew chose another.
+    """
+    polar = session.get(PolarSet, polar_set_id)
+    if polar is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"polar set {polar_set_id} not found"
+        )
+    current = table_of(hull)
+    if current is not None and current.id != polar.id:
+        session.delete(current)
+        session.flush()
+        # Drop the deleted row from the loaded collection, so the next read sees only the new table.
+        session.expire(hull, ["polar_sets"])
+    polar.boat_type = hull
+    session.flush()
+    return polar
 
 
 def write_table(
@@ -122,27 +146,30 @@ def store_on_hull(
             return table
         if table is not None:
             own = f"{boat.type} ({boat.name})"
-            hull = stored_type(session, own)
-            if hull is None:
-                hull = BoatType(
+            other = stored_type(session, own)
+            if other is None:
+                other = BoatType(
                     name=own,
-                    loa_m=boat.loa_m,
-                    beam_m=boat.beam_m,
-                    draft_m=boat.draft_m,
+                    loa_m=hull.loa_m,
+                    beam_m=hull.beam_m,
+                    draft_m=hull.draft_m,
                     source=f"{boat.name}'s own table, uploaded from boat {boat.id}",
                 )
-                session.add(hull)
+                session.add(other)
                 session.flush()
+            hull = other
             boat.type = own
+            boat.boat_type_id = hull.id
             boat.version += 1
     else:
         hull = BoatType(
             name=boat.type,
-            loa_m=boat.loa_m,
-            beam_m=boat.beam_m,
-            draft_m=boat.draft_m,
+            loa_m=None,
+            beam_m=None,
+            draft_m=None,
             source=f"the first table uploaded from {boat.name}",
         )
         session.add(hull)
         session.flush()
+        boat.boat_type_id = hull.id
     return write_table(session, hull, name, source, confidence, cells)

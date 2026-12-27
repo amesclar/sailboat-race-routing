@@ -80,6 +80,11 @@ class PlanSource:
     change_margin: float
     generated_at: datetime
     rounding: tuple[str | None, ...] = ()
+    # The other effective tuning values (SCRUM-1206). Old saved plans read 1.00 and 0/0 and print
+    # those; a fresh plan prints the boat's own or the request's override.
+    adjustment_factor: float = 1.0
+    sail_change_penalty_seconds: int = 0
+    tack_gybe_penalty_seconds: int = 0
     # Left out, the sheet says the conditions were typed. Supplied, it prints the source, the mode,
     # the retrieval time and the model's resolution, because a plan built on an archived forecast
     # and one built on numbers somebody guessed are different documents.
@@ -300,6 +305,12 @@ def _summary(
             f"source: {_escape(polar_source_text(source.polar_source))}",
         ),
         ("Sail-change margin", f"{format_margin(source.change_margin)} — printed as used"),
+        (
+            "Boat and sail age adjustment",
+            f"{format_number(source.adjustment_factor, 2)} — applied to the polar",
+        ),
+        ("Crew sail-change time", f"{source.sail_change_penalty_seconds} s"),
+        ("Tack/gybe time", f"{source.tack_gybe_penalty_seconds} s"),
         ("Start", _clock(plan.legs[0].started_at, zone)),
         ("Finish", _clock(plan.arrived_at, zone)),
         ("Distance", f"{format_number(plan.distance_nm, 2)} nm over {len(plan.legs)} legs"),
