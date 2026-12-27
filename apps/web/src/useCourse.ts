@@ -22,6 +22,8 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   const [fitToken, setFitToken] = useState(0);
   // The stored course the plan will name, when one was chosen from the leg's list (SCRUM-766).
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  // The stored course's version, when the page knows it (SCRUM-1262): shown in the plan's inputs.
+  const [selectedCourseVersion, setSelectedCourseVersion] = useState<number | null>(null);
   // Bumped whenever a course is stored, so the list in the modal reads itself again.
   const [libraryVersion, setLibraryVersion] = useState(0);
   // An import that reads a course the leg already holds, waiting on the crew's answer (SCRUM-788).
@@ -49,6 +51,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     setSelectedMark(keeps);
     setEditingMark(keeps);
     setSelectedCourseId(null);
+    setSelectedCourseVersion(null);
   };
 
   /** A stored course is the course on screen: its marks, and the id the next plan will name. */
@@ -65,6 +68,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
         })),
     );
     setSelectedCourseId(stored.id);
+    setSelectedCourseVersion(stored.version ?? null);
     // A stored course can be an ocean away from the view on screen, and a chart that stays put reads
     // as a course that did not load (SCRUM-861). The same fit an import asks for.
     setFitToken((token) => token + 1);
@@ -89,6 +93,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     });
     setCourse(combined);
     setSelectedCourseId(stored.id);
+    setSelectedCourseVersion(stored.version ?? null);
     setLibraryVersion((version) => version + 1);
     // The whole course, appended marks included: the crew is looking at what just arrived.
     setFitToken((token) => token + 1);
@@ -151,7 +156,10 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   };
 
   /** Pressing the chosen row clears the choice; its marks stay on the chart as page state. */
-  const clearStoredCourse = () => setSelectedCourseId(null);
+  const clearStoredCourse = () => {
+    setSelectedCourseId(null);
+    setSelectedCourseVersion(null);
+  };
 
   /** Fit the chart to the whole course again, from the print warning (SCRUM-1332). */
   const showAllMarks = () => setFitToken((token) => token + 1);
@@ -160,6 +168,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   const forgetCourse = (stored: Course) => {
     if (stored.id === selectedCourseId) {
       setSelectedCourseId(null);
+      setSelectedCourseVersion(null);
     }
     // A question about a course that has just been deleted has no answer that means anything: the
     // "already stored" message used to stay up after the course went, over a file that now imports
@@ -170,6 +179,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   /** The page stored the marks on the plan's or the check's behalf: the plan names that course. */
   const adoptStoredId = (id: number) => {
     setSelectedCourseId(id);
+    setSelectedCourseVersion(null);
     setLibraryVersion((version) => version + 1);
   };
 
@@ -177,6 +187,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   const showPlanCourse = (marks: Waypoint[], courseId: number) => {
     setCourse(marks);
     setSelectedCourseId(courseId);
+    setSelectedCourseVersion(null);
     setFitToken((token) => token + 1);
   };
 
@@ -184,6 +195,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   const restore = (marks: Waypoint[]) => {
     setCourse(marks);
     setSelectedCourseId(null);
+    setSelectedCourseVersion(null);
     setDuplicate(null);
     setPendingGpx(null);
   };
@@ -192,6 +204,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     course,
     fitToken,
     selectedCourseId,
+    selectedCourseVersion,
     libraryVersion,
     duplicate,
     pendingGpx,
