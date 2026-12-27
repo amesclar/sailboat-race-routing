@@ -104,7 +104,12 @@ export function Schedule({
         {/* One plain line about the weather (SCRUM-1043): the source and the hour it was read.
             The polar and the margin are read on their own cards, not in a box here. */}
         <p className="m-0 text-[0.8rem] text-muted" data-testid="conditions-line">
-          Wind and current: {conditionsNote ? `${conditionsNote}.` : "entered by hand for this plan."}
+          Wind and current:{" "}
+          {conditionsNote
+            ? /[.!?]$/.test(conditionsNote)
+              ? conditionsNote
+              : `${conditionsNote}.`
+            : "entered by hand for this plan."}
         </p>
         {gaps.length === 0 ? null : (
           <p

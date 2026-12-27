@@ -339,6 +339,32 @@ describe("Schedule", () => {
     );
   });
 
+  it("ends the conditions line with one full stop (SCRUM-1386)", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December. Its data date is 2026-12-05T18:00:00Z."
+        onExport={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("conditions-line").textContent).toBe(
+      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December. Its data date is 2026-12-05T18:00:00Z.",
+    );
+
+    rerender(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December. The model gives no data date."
+        onExport={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("conditions-line").textContent).toBe(
+      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December. The model gives no data date.",
+    );
+  });
+
   it("has no totals sentence under the table (SCRUM-1355)", () => {
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
     expect(screen.queryByText(/15\.52 nm · 2 h 0 min/)).toBeNull();
