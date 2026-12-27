@@ -4372,3 +4372,21 @@ fresh seeded store with its three boats.
 The marks, the sides, the source checksums and the chord lengths are covered by each folder's
 README check under `fixtures/data/courses/ayc-center-strait-series-2026`,
 `ayc-northern-century-2026`, `oiyc-benson-cup-2026` and `oiyc-round-orcas-2026`.
+
+## SCRUM-1201 — Download sample GPX from Plan Setup
+
+**Goal:** Show that **Download sample GPX** saves the sample course, and that importing it reads the marks, the rounding sides and the both-sides warning.
+
+**System setup:** `Imported from sample-gpx-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load sample-gpx-course`; the load prints the path to choose in the page.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. The chart holds no course yet.
+
+1. **Download the sample.**
+   **Action:** Press **Download sample GPX** beside **Import a GPX course**.
+   **Expected:** The browser saves `sample-gpx-course.gpx`. The chart does not change and no course is stored.
+2. **Import the sample.**
+   **Action:** Press **Import a GPX course** and choose the saved file or `apps/web/src/fixtures/gpx/sample-gpx-course.gpx`.
+   **Expected:** The chart shows 5 marks from Start - Lydia Shoal to Finish - Mosquito Pass. James Island has a P (port) badge and Kellett Ledge has an S (starboard) badge. Colville Island sets no side and raises the both-sides warning; the start and the finish stay plain.
+
+The fixture, its checksum and the note rules are covered by `apps/web/src/gpx.test.ts` and
+`apps/web/src/GpxImport.test.tsx`.

@@ -9,8 +9,34 @@
 import { type ChangeEvent, useState } from "react";
 
 import { describe } from "./api";
+import sampleGpx from "./fixtures/gpx/sample-gpx-course.gpx?raw";
 import { MAX_GPX_BYTES, parseCourseGpx } from "./gpx";
 import type { Waypoint } from "./waypoints";
+
+/** The sample file's own name, so a download lands with the fixture's name (SCRUM-1201). */
+const SAMPLE_GPX_FILE = "sample-gpx-course.gpx";
+
+/**
+ * The sample course, offered beside the import control (SCRUM-1201).
+ *
+ * It is the fixture itself, read as text and handed to the browser as a blob, so there is one copy
+ * and no server route. A press only downloads the file: it stores no course on the leg.
+ */
+export function SampleGpxDownload() {
+  const [href] = useState(() =>
+    URL.createObjectURL(new Blob([sampleGpx], { type: "application/gpx+xml" })),
+  );
+  return (
+    <a
+      className="text-accent"
+      href={href}
+      download={SAMPLE_GPX_FILE}
+      data-testid="download-gpx-sample"
+    >
+      Download sample GPX
+    </a>
+  );
+}
 
 export function GpxImport({
   onImport,
