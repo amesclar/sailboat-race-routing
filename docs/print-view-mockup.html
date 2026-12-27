@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Print view mock-up (SCRUM-1407)</title>
+    <style>
+      /* Static mock-up: no script, no network. Light app style, tokens as docs/map-screen-mockup.html. */
+      :root {
+        --ink: #1d2433; --muted: #5b6478; --hairline: #d7dce5; --panel: #ffffff;
+        --sea: #dce8f3; --accent: #1f6feb; --alert: #b42318; --warn: #8a5a00;
+        --warn-bg: #fdf6e3; --ok: #1a7f37; --ok-bg: #eaf6ec;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 2rem 1.25rem 4rem; background: #f4f7fb; color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner { border: 1px solid var(--hairline); background: #fffbe9; border-radius: 0.6rem; padding: 0.75rem 1rem; color: var(--warn); font-size: 0.9rem; }
+      .card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 0.8rem; padding: 1.25rem 1.5rem 1.4rem; display: flex; flex-direction: column; gap: 1rem; }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1.05rem; margin: 0 0 0.3rem; }
+      h3 { font-size: 0.9rem; margin: 0.8rem 0 0.3rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 74ch; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 74ch; }
+      .small { font-size: 0.78rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      .pill { display: inline-block; border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.68rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
+      .pill.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bfe0c5; }
+      .pill.na { background: var(--warn-bg); color: var(--warn); border: 1px solid #ecd9a8; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      tr:first-child th { border-top: 0; }
+      th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+      ol { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+      li { margin: 0.25rem 0; }
+      /* paper sheet, drawn as letter portrait at a readable scale */
+      .sheet { width: min(46rem, 100%); margin: 0 auto; background: #fff; color: #111; border: 1px solid #9a9a9a; border-radius: 0.2rem; box-shadow: 0 6px 18px rgba(29, 36, 51, 0.12); padding: 1.4rem 1.5rem 1.5rem; font-size: 0.78rem; display: flex; flex-direction: column; gap: 0.6rem; }
+      .sheet h2 { font-size: 1rem; margin: 0; color: #111; }
+      .sheet h3 { font-size: 0.86rem; margin: 0.4rem 0 0; color: #111; }
+      .sheet p { margin: 0; }
+      .sh-head { border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.2rem; }
+      .sh-head h1 { font-size: 1.3rem; margin: 0; color: #111; }
+      .boxline { border: 1px solid #111; padding: 0.28rem 0.5rem; font-size: 0.7rem; }
+      .sheet figure { margin: 0; }
+      .pic { position: relative; border: 1px solid #9a9a9a; background: #dce8f3; overflow: hidden; height: 21rem; max-height: 60vh; }
+      .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .mk { position: absolute; transform: translate(-50%, -50%); display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; border: 2px solid #000; background: #fff; font-size: 0.42rem; font-weight: 700; box-shadow: 0 0 0 2px #fff; }
+      .mk.c { border-radius: 999px; } .mk.d { transform: translate(-50%, -50%) rotate(45deg); } .mk.d i { transform: rotate(-45deg); font-style: normal; }
+      .sailchip { position: absolute; transform: translate(-50%, -160%); background: #fff; border: 1px solid #000; padding: 0 0.15rem; font-size: 0.45rem; white-space: nowrap; }
+      .glyph { position: absolute; transform: translate(-50%, -50%); font-size: 0.55rem; font-weight: 700; }
+      .figcap { margin-top: 0.25rem; font-size: 0.6rem; }
+      .ptable th, .ptable td { border: 1px solid #111; padding: 0.12rem 0.3rem; font-size: 0.68rem; text-align: left; }
+      .ptable th { color: #111; font-size: 0.66rem; }
+      .ptable td.num { font-variant-numeric: tabular-nums; }
+      .wline { font-size: 0.68rem; color: #333; }
+      .pagecap { text-align: center; color: var(--muted); font-size: 0.75rem; margin: 0.3rem 0 0; }
+      /* popup over the drawer */
+      .stage { position: relative; border-radius: 0.7rem; border: 1px solid var(--hairline); overflow: hidden; background: var(--sea); min-height: 25rem; }
+      .stage .chart { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 42%, #bcd6ea 0%, transparent 55%), radial-gradient(ellipse at 72% 66%, #c4d9e8 0%, transparent 50%), linear-gradient(180deg, #cfe0ee, #dce8f3); }
+      .scrim { position: absolute; inset: 0; background: rgba(29, 36, 51, 0.4); display: grid; place-items: center; padding: 1.1rem; }
+      .drawer { width: min(36rem, 100%); background: #fff; border: 1px solid var(--hairline); border-radius: 0.75rem; box-shadow: 0 12px 30px rgba(29, 36, 51, 0.2); padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.82rem; }
+      .bar { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+      .bar .grow { flex: 1 1 6rem; }
+      .btn { border: 1px solid var(--hairline); border-radius: 0.4rem; background: transparent; color: var(--ink); padding: 0.36rem 0.7rem; font: inherit; white-space: nowrap; }
+      .btn.main { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+      .warnrow { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; border: 1px solid #ecd9a8; background: var(--warn-bg); color: var(--warn); border-radius: 0.5rem; padding: 0.45rem 0.6rem; font-size: 0.76rem; }
+      .warnrow .btn { margin-left: auto; border-color: var(--warn); color: var(--warn); }
+      .popup { border: 1px solid var(--hairline); border-radius: 0.65rem; padding: 0.75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; background: #fff; box-shadow: 0 8px 20px rgba(29, 36, 51, 0.14); }
+      .choice { border: 1px solid var(--hairline); border-radius: 0.55rem; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; text-align: left; background: transparent; color: var(--ink); font: inherit; }
+      .choice:hover { border-color: var(--accent); }
+      .choice .thumb { height: 3.1rem; border: 1px solid var(--hairline); border-radius: 0.35rem; background: #f5f9fc; overflow: hidden; }
+      .choice .name { font-weight: 600; font-size: 0.86rem; }
+      .choice .say { color: var(--muted); font-size: 0.74rem; }
+      .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.9rem; align-items: start; }
+      @media (max-width: 640px) { .popup { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mock-up for <b>SCRUM-1407</b> — the Print view (parent SCRUM-1337, chat <code>0.2.7-ux</code>, recorded 2026-12-27). Nothing on this page is built.
+        It draws the print choice popup, the printed sheet (letter portrait, 12 mm margin; header, inputs block, chart page, marks page, schedule page, disclaimer) and its states, built on
+        <code>docs/print-plan.md</code>, <code>apps/web/src/PlanPrint.tsx</code>, <code>apps/web/src/usePrint.ts</code> and the accepted <a href="plan-results-mockup.html">plan-results-mockup.html</a> part 6 (SCRUM-1354).
+        Each part is tagged <span class="pill ok">agreed</span> (owner decision, accepted mock-up, review finding or manual round) or <span class="pill na">needs agreement</span>. Unmarked parts stay as built.
+      </p>
+
+      <section class="card" aria-label="Print view use cases">
+        <div>
+          <h1>The Print view use cases</h1>
+          <p class="summary">A print is a frozen copy of the plan, taken from the plan's own inputs, never from the live page. Both choices can save a PDF, but they hold different things.</p>
+        </div>
+        <table>
+          <thead><tr><th>Use case</th><th>The crew does</th><th>What the screen and sheet show</th></tr></thead>
+          <tbody>
+            <tr><td><b>UC-1</b></td><td><b>Choose a print from the plan drawer.</b> Presses <b>Print plan… ▾</b> in the pinned bar.</td><td>The popup opens with two cards, each with a small picture above its name: <b>Plan summary (PDF)</b> and <b>Print this screen</b> (or <b>Print this screen (tables)</b> when the chart licence forbids copying the picture), each with a short line saying what the output holds.</td></tr>
+            <tr><td><b>UC-2</b></td><td><b>Print the plan sheet.</b> Picks Print this screen and prints or saves to PDF.</td><td>The browser's dialog opens on a page that does not show the popup, the drawer, or the feedback dialog. The sheet reads the frozen inputs; the chart heading, picture and full credit stay on one page; times name their time zone.</td></tr>
+            <tr><td><b>UC-3</b></td><td><b>Prints with marks off the chart.</b></td><td>The drawer warns beside the print buttons with <b>Show all marks</b>; the sheet carries the count sentence; printing is never blocked.</td></tr>
+            <tr><td><b>UC-4</b></td><td><b>Prints on a chart licensed for display only.</b></td><td>The second card changes its name and its line; the sheet replaces the picture with the licence reason and still prints the marks, schedule and credits.</td></tr>
+            <tr><td><b>UC-5</b></td><td><b>Prints a plan with a gap.</b></td><td>The sheet carries the gap sentence and the owner's line under the schedule; the picture shows planned legs solid, the gap dashed and later legs long-dashed.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Print choice popup">
+        <div>
+          <h1>The print choice popup in the plan drawer (UC-1) <span class="pill ok">agreed (SCRUM-1354)</span></h1>
+          <p class="summary">
+            Pinned bar: <b>Export GPX</b>, <b>Export CSV</b>, then one main button <b>Print plan… ▾</b>. The popup hangs from that button. Two cards, each with a small picture above its name and a line saying what the output holds. Both can save a PDF but hold different things. At narrow widths the popup stacks to one column and the bar wraps to two rows.
+          </p>
+        </div>
+        <div class="stage">
+          <div class="chart"></div>
+          <div class="scrim">
+            <div class="drawer">
+              <div class="warnrow">
+                <span>2 of 12 marks are off the chart and will not print. Adjust the view, or press Show all marks.</span>
+                <button class="btn" type="button">Show all marks</button>
+              </div>
+              <div class="bar">
+                <span class="grow"></span>
+                <button class="btn" type="button">Export GPX</button>
+                <button class="btn" type="button">Export CSV</button>
+                <button class="btn main" type="button" aria-expanded="true">Print plan… ▾</button>
+              </div>
+              <div class="popup" role="menu" aria-label="Print plan choices">
+                <button class="choice" role="menuitem" type="button">
+                  <span class="thumb" aria-hidden="true">
+                    <svg viewBox="0 0 120 30" width="100%" height="100%"><rect width="120" height="30" fill="#fff"/><rect x="34" y="4" width="52" height="4" fill="#c9d2dd"/><rect x="6" y="11" width="108" height="3" fill="#c9d2dd"/><rect x="6" y="17" width="108" height="3" fill="#c9d2dd"/><rect x="6" y="23" width="108" height="3" fill="#c9d2dd"/></svg>
+                  </span>
+                  <span class="name">Plan summary (PDF)</span>
+                  <span class="say">The plan's tables only: every leg with its sail, tack, speeds, course and ETA, plus the weather line. No chart picture.</span>
+                </button>
+                <button class="choice" role="menuitem" type="button">
+                  <span class="thumb" aria-hidden="true">
+                    <svg viewBox="0 0 120 30" width="100%" height="100%"><rect width="120" height="30" fill="#dce8f3"/><path d="M8 22 C30 10 50 18 70 10 C88 4 100 12 112 6" fill="none" stroke="#1f6feb" stroke-width="2" stroke-dasharray="4 3"/><circle cx="8" cy="22" r="2.4" fill="#fff" stroke="#1f6feb" stroke-width="1.5"/><circle cx="70" cy="10" r="2.4" fill="#fff" stroke="#1f6feb" stroke-width="1.5"/><circle cx="112" cy="6" r="2.4" fill="#fff" stroke="#1f6feb" stroke-width="1.5"/></svg>
+                  </span>
+                  <span class="name">Print this screen</span>
+                  <span class="say">The chart as it shows now, with the marks, sail changes and weather glyphs, then the marks list and the plan's tables. Saves to PDF through your browser's print dialog.</span>
+                </button>
+              </div>
+              <p class="note small">The bar keeps two rows at narrow widths; the popup stacks its cards; the warning row goes when every mark is in view.</p>
+            </div>
+          </div>
+        </div>
+        <p class="note small">On a chart licensed for display only (Esri, Google) the second card reads <b>Print this screen (tables)</b>, with the line: “This chart's terms do not allow its picture to be copied. The sheet prints the marks and tables without the chart picture.” <span class="pill ok">agreed (SCRUM-1354, SCRUM-872)</span></p>
+      </section>
+
+      <section class="card" aria-label="Printed sheet page one: header, inputs and chart">
+        <div>
+          <h1>Printed sheet — letter portrait, 12 mm margin (UC-2)</h1>
+          <p class="summary">Page 1 carries the header, the inputs block, the not-for-navigation line, and the chart page: heading, count sentence (if any), picture and full credit on one page. The sheet below is drawn in three sheet pages; each boxed area is one <code>section</code> in <code>PlanPrint.tsx</code>.</p>
+        </div>
+
+        <div class="sheet" aria-label="Sheet page 1">
+          <div class="sh-head">
+            <h1>Route plan — Saturday race</h1>
+            <p>Start 10:00 PDT on 2026-12-26 · arrive 15:42 PDT on 2026-12-26 · 18.6 NM · 5 h 42 min <span class="pill ok">agreed — time zone named (SCRUM-1263)</span></p>
+            <p>Kestrel · Sloop 2 (hull) · ORC Club 2024 (polar, source: uploaded file, confidence: high) <span class="pill na">needs agreement — hull and polar confidence on the header</span></p>
+          </div>
+          <p class="boxline">This plan is not for navigation. Use official charts and notices to mariners. <span class="pill ok">agreed (as built)</span></p>
+
+          <h3>Plan inputs <span class="pill ok">agreed (SCRUM-1271, SCRUM-1260)</span></h3>
+          <table class="ptable">
+            <thead><tr><th>Input</th><th>Frozen value on this sheet</th></tr></thead>
+            <tbody>
+              <tr><td>Boat</td><td>Kestrel · Sloop 2 (hull and rig)</td></tr>
+              <tr><td>Polar</td><td>ORC Club 2024 · source: uploaded file · confidence: high</td></tr>
+              <tr><td>Course marks</td><td>WP01 Start · WP02 Friday Harbor · WP03 San Juan Channel · WP04 Lopez Sound · WP05 Finish — 5 marks, 4 legs</td></tr>
+              <tr><td>Start</td><td>10:00 PDT on 2026-12-26, WP01 Start</td></tr>
+              <tr><td>Weather model</td><td>HRRR · 3 km · run 06:00 PST on 2026-12-26</td></tr>
+              <tr><td>Conditions</td><td>Wind and current sampled along the track from HRRR · note: forecast, not observed</td></tr>
+            </tbody>
+          </table>
+          <p class="wline">These are the inputs the plan was solved with. They are copied from the plan's own frozen inputs, not from the live page, so the numbers on paper match the numbers on the sheet even if the page changes later. <span class="pill ok">agreed — F1 of the print screen review</span></p>
+
+          <h3>The chart</h3>
+          <p class="boxline">2 of 12 marks are off the chart and are not in the picture. <span class="pill ok">agreed (SCRUM-1332; shown only when any mark is off the chart)</span></p>
+          <figure>
+            <div class="pic" role="img" aria-label="The planned track on the chart from WP01 Start to WP05 Finish">
+              <svg viewBox="0 0 460 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="460" height="210" fill="#dce8f3"/>
+                <g fill="#8fc3e6" opacity="0.5"><path d="M40 90 C110 70 200 80 270 100 C340 120 400 100 450 120 L450 200 L40 200 Z"/></g>
+                <g fill="#e9e5d6" stroke="#b9b39c" stroke-width="1.2">
+                  <path d="M130 96 L190 80 L240 100 L250 140 L210 166 L150 156 L120 126 Z"/>
+                  <path d="M300 40 L360 26 L400 50 L392 90 L350 104 L308 84 Z"/>
+                  <path d="M260 150 L310 138 L340 158 L322 184 L276 180 Z"/>
+                </g>
+                <g fill="#5b6478" font-size="8" font-family="Arial, sans-serif">
+                  <text x="70" y="60">128</text><text x="100" y="170">96</text><text x="280" y="120">74</text><text x="380" y="140">112</text>
+                </g>
+                <polyline fill="none" stroke="#111" stroke-width="1.8" points="80,56 180,96 260,126 330,104 420,64"/>
+                <polyline fill="none" stroke="#111" stroke-width="1.6" stroke-dasharray="3 3" points="180,96 260,126"/>
+                <polyline fill="none" stroke="#111" stroke-width="1.6" stroke-dasharray="10 5" points="260,126 330,104 420,64"/>
+              </svg>
+              <span class="mk c" style="left:17.4%;top:26.7%">1</span>
+              <span class="mk d" style="left:39.1%;top:45.7%"><i>2<sup>S</sup></i></span>
+              <span class="mk c" style="left:56.5%;top:60%">3</span>
+              <span class="mk c" style="left:71.7%;top:49.5%">4</span>
+              <span class="mk c" style="left:91.3%;top:30.5%">5</span>
+              <span class="sailchip" style="left:47%;top:50%">▾ Jib 2</span>
+              <span class="sailchip" style="left:72%;top:48%">▾ Genoa 1</span>
+              <span class="glyph" style="left:30%;top:32%;color:#1f6feb">➤</span>
+              <span class="glyph" style="left:52%;top:64%;color:#7a5af8">➤</span>
+              <span class="glyph" style="left:82%;top:38%;color:#d97706">➤</span>
+            </div>
+            <figcaption class="figcap">
+              NOAA Office of Coast Survey, Seamaps © OpenSeaMap contributors, CHS bathymetry. Not for navigation. The wind and current glyphs are the plan's own sampled readings. <span class="pill ok">agreed — full credit on the same page as the heading and picture (SCRUM-1387)</span>
+            </figcaption>
+          </figure>
+          <p class="wline">The figure shrinks so the heading, picture and full credit line always stay on one page; the credit line does not land alone on the next page. <span class="pill ok">agreed — F1 of the 0.2.6 manual round</span></p>
+          <p class="wline">The picture is the chart as on screen: the planned legs print solid, the gap short-dashed, the legs after it long-dashed. The key that names the states stays on screen and does not print. <span class="pill ok">agreed (SCRUM-1107)</span></p>
+        </div>
+        <p class="pagecap">Sheet page 1 — header, inputs block and chart</p>
+      </section>
+
+      <section class="card" aria-label="Printed sheet pages two and three">
+        <h1>Printed sheet — marks and plan tables (UC-2)</h1>
+        <div class="cols">
+          <div>
+            <div class="sheet" aria-label="Sheet page 2: marks">
+              <h2>Marks</h2>
+              <table class="ptable" aria-label="Marks table">
+                <thead><tr><th>Mark</th><th>Name</th><th>Latitude</th><th>Longitude</th><th>Constraint</th><th>Comment</th></tr></thead>
+                <tbody>
+                  <tr><td class="num">1</td><td>Start</td><td class="num">48.53501</td><td class="num">-122.99792</td><td></td><td>Committee boat</td></tr>
+                  <tr><td class="num">2</td><td>Friday Harbor</td><td class="num">48.54612</td><td class="num">-123.00634</td><td>Round to starboard</td><td>Mark S</td></tr>
+                  <tr><td class="num">3</td><td>San Juan Channel</td><td class="num">48.51288</td><td class="num">-122.94510</td><td></td><td></td></tr>
+                  <tr><td class="num">4</td><td>Lopez Sound</td><td class="num">48.47820</td><td class="num">-122.88155</td><td>Stay 0.2 NM off</td><td>Shallow edge</td></tr>
+                  <tr><td class="num">5</td><td>Finish</td><td class="num">48.48977</td><td class="num">-122.81204</td><td></td><td></td></tr>
+                </tbody>
+              </table>
+              <p class="wline">Positions in five decimals; constraint wording from the same list as the screen. <span class="pill ok">agreed (as built)</span></p>
+            </div>
+            <p class="pagecap">Sheet page 2 — the marks list</p>
+          </div>
+          <div>
+            <div class="sheet" aria-label="Sheet page 3: the plan">
+              <h2>The plan</h2>
+              <p class="wline">Wind and current read: HRRR, 3 km, run 06:00 PST 2026-12-26; forecast, not observed. Bearings in whole degrees (Settings). Planned hour 10:00–15:42 PDT. <span class="pill ok">agreed — planned hour and source named (SCRUM-1247 step 2)</span></p>
+              <table class="ptable" aria-label="Schedule table">
+                <thead><tr><th>Leg</th><th>Sail</th><th>Tack</th><th>SOG</th><th>TWS</th><th>TWA</th><th>SOW</th><th>CUR</th><th>Dist</th><th>ETA</th></tr></thead>
+                <tbody>
+                  <tr><td>1 → 2</td><td>Jib 2</td><td>Port</td><td class="num">5.8</td><td class="num">11.4</td><td class="num">42</td><td class="num">6.1</td><td class="num">0.3</td><td class="num">4.1 NM</td><td class="num">10:42 PDT</td></tr>
+                  <tr><td>2 → 3</td><td>Jib 2</td><td>Starboard</td><td class="num">5.6</td><td class="num">12.1</td><td class="num">48</td><td class="num">6.0</td><td class="num">0.4</td><td class="num">4.4 NM</td><td class="num">11:30 PDT</td></tr>
+                  <tr><td>3 → 4</td><td>Genoa 1</td><td>Port</td><td class="num">6.2</td><td class="num">10.8</td><td class="num">38</td><td class="num">6.4</td><td class="num">0.2</td><td class="num">5.1 NM</td><td class="num">13:00 PDT</td></tr>
+                  <tr><td>4 → 5</td><td>Genoa 1</td><td>Starboard</td><td class="num">6.0</td><td class="num">9.7</td><td class="num">44</td><td class="num">6.2</td><td class="num">0.5</td><td class="num">5.0 NM</td><td class="num">15:42 PDT</td></tr>
+                </tbody>
+              </table>
+              <p class="wline">The plan's own schedule table, printed by the screen's own component: no Wind ° column and no totals sentence. Times name their time zone. <span class="pill ok">agreed (SCRUM-1355, SCRUM-1263)</span></p>
+              <p class="wline"><b>Gap printed when one is open (UC-5):</b> “These legs are estimated. Please update the segment marked “Gap” and replan.” <span class="pill ok">agreed (SCRUM-1105)</span></p>
+              <p class="wline">The performance figures are an estimate from the named polar and the forecast model. Actual boat speed, wind and current will differ. <span class="pill ok">agreed (as built)</span></p>
+            </div>
+            <p class="pagecap">Sheet page 3 — schedule, weather line, gap lines, disclaimer</p>
+          </div>
+        </div>
+        <p class="note small">Sail changes print on the chart page as a small table (At, Mark, Time, Sail) under the picture, or the line “One sail for the whole leg.” The weather glyphs and the key sentence in the credit stay on the chart page. <span class="pill ok">agreed (SCRUM-1247 step 3)</span></p>
+      </section>
+
+      <section class="card" aria-label="States">
+        <h1>States</h1>
+        <table>
+          <thead><tr><th>State</th><th>What the crew sees</th><th>Tag</th></tr></thead>
+          <tbody>
+            <tr><td>Marks off the chart (UC-3)</td><td>Drawer: orange warning “X of Y marks are off the chart and will not print. Adjust the view, or press Show all marks.” with Show all marks on the same row. The warning and button live in the drawer, not on the sheet. Sheet: “X of Y marks are off the chart and are not in the picture.” above the picture. Printing is never blocked; the marks outside the view stand on the white of the page.</td><td><span class="pill ok">agreed (SCRUM-1332)</span></td></tr>
+            <tr><td>Chart licensed for display only (UC-4)</td><td>Second card: “Print this screen (tables)” with the licence line. Sheet: under “The chart”, the reason replaces the picture; marks table, schedule, inputs and credits still print.</td><td><span class="pill ok">agreed (SCRUM-872)</span></td></tr>
+            <tr><td>Picture could not be captured</td><td>“The chart could not be captured. Show the course on the chart and print again.” in place of the picture; the rest of the sheet prints.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td>Gap in the plan (UC-5)</td><td>Chart page: the gap line and the owner's sentence under the schedule; picture shows solid, short-dash and long-dash legs. Exports refuse while the gap is open; print never refuses.</td><td><span class="pill ok">agreed (SCRUM-1105, SCRUM-1107)</span></td></tr>
+            <tr><td>Popup open while printing</td><td>The popup, drawer, feedback dialog and all buttons carry <code>print:hidden</code>, so the print takes only the sheet, never the popup.</td><td><span class="pill na">needs agreement — print while the popup is open</span></td></tr>
+            <tr><td>Saved PDF file name</td><td>The page title becomes the leg and day while the dialog is up, so a saved PDF takes that name.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Decisions and questions">
+        <h1>Decisions and questions</h1>
+        <table>
+          <thead><tr><th>Feedback comment</th><th>Answer in this mock-up</th><th>Tag</th></tr></thead>
+          <tbody>
+            <tr><td>SCRUM-1354 part 6: pinned bar Export GPX, Export CSV, Print plan… ▾; two cards with small pictures; names and short lines; tables-only name; both can save PDF; bar wraps at narrow width.</td><td>Drawn as asked in the popup section, including the tables-only name for display-only licences and the one-column stack.</td><td><span class="pill ok">agreed</span></td></tr>
+            <tr><td>SCRUM-1332: off-chart warning and Show all marks in the drawer beside the print buttons; sheet carries the count sentence; printing never blocked.</td><td>Drawn in the drawer and as the count box on the chart page.</td><td><span class="pill ok">agreed</span></td></tr>
+            <tr><td>SCRUM-1271 + SCRUM-1260: header and tables read the frozen inputs; show inputs on the sheet.</td><td>New Plan inputs table on page 1 with boat, polar, course marks, start, weather model, conditions.</td><td><span class="pill ok">agreed (placement on page 1 needs agreement)</span></td></tr>
+            <tr><td>SCRUM-1263: printed start and arrive times name their time zone.</td><td>Header and ETA cells read “PDT”.</td><td><span class="pill ok">agreed</span></td></tr>
+            <tr><td>SCRUM-1387: heading, chart and full credit line stay on one page, shrinking the picture if needed.</td><td>Figure shrinks to fit; credit under the picture names every source, Not for navigation, and the glyph note.</td><td><span class="pill ok">agreed</span></td></tr>
+            <tr><td>SCRUM-1247 steps 2 and 3: sheet names planned hour and source; glyphs and key sentence in the credit.</td><td>Weather line above the schedule; glyph sentence in the chart credit.</td><td><span class="pill ok">agreed</span></td></tr>
+          </tbody>
+        </table>
+
+        <h3>Questions for the owner</h3>
+        <ol>
+          <li><b>Where the inputs block sits.</b> Recommended: on page 1, under the not-for-navigation line and before the chart page, so the whole sheet reads inputs, picture, marks, tables. Other option: at the foot as a last page. <span class="pill na">needs agreement</span></li>
+          <li><b>Hull and polar confidence on the header.</b> Recommended: keep the header to boat and polar name only (as built) and let the inputs table carry hull, source and confidence. Other option: print hull and confidence in the header too. Accept? <span class="pill na">needs agreement</span></li>
+          <li><b>Print while the popup is open.</b> Recommended: the popup, drawer and buttons do not print, so a browser shortcut (Ctrl+P) takes only the sheet. Accept? <span class="pill na">needs agreement</span></li>
+        </ol>
+        <p class="note">No page code changes here. The code work stays in the Print tickets (SCRUM-1354, 1332, 1271, 1260, 1263, 1387) and is not started by this mock-up.</p>
+      </section>
+    </main>
+  </body>
+</html>
