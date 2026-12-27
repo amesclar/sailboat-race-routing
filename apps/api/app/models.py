@@ -129,6 +129,16 @@ class BoatType(Base):
         back_populates="boat_type", cascade="all, delete-orphan"
     )
 
+    @property
+    def polar_set_id(self) -> int | None:
+        """The id of the type's table, or None when it has none (SCRUM-1363)."""
+        return self.polar_sets[0].id if self.polar_sets else None
+
+    @property
+    def polar_name(self) -> str | None:
+        """The name of the type's table, or None when it has none (SCRUM-1363)."""
+        return self.polar_sets[0].name if self.polar_sets else None
+
 
 class Sail(Base):
     """One sail in a boat's inventory, ordered by how the crew lists it."""

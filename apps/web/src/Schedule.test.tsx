@@ -201,13 +201,74 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-2")).toHaveTextContent("Mainsail");
   });
 
-  it("prints the sampled wind direction and current beside each leg", () => {
+  it("prints the sampled current beside each leg and the tack it is sailed on", () => {
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
 
-    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°");
+    // Wind ° is gone from the table (SCRUM-1355): the wind is read as TWS and TWA.
+    expect(screen.queryByRole("columnheader", { name: /wind/i })).toBeNull();
+    expect(screen.getByTestId("leg-1")).not.toHaveTextContent("205°");
     expect(screen.getByTestId("leg-1")).toHaveTextContent("014° 0.58 kn");
-    expect(screen.getByTestId("leg-2")).toHaveTextContent("212°");
     expect(screen.getByTestId("leg-2")).toHaveTextContent("020° 0.82 kn");
+    // P: the wind comes from the left of the 312.4° course; S: from the right of the 210.1° one.
+    expect(screen.getByTestId("leg-1-tack")).toHaveTextContent("P");
+    expect(screen.getByTestId("leg-2-tack")).toHaveTextContent("S");
+  });
+
+  it("keeps the agreed column order (SCRUM-1355)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.getAllByRole("columnheader").map((heading) => heading.textContent)).toEqual([
+      "Leg",
+      "Sail",
+      "Tack",
+      "SOG kn",
+      "TWS kn",
+      "TWA °",
+      "SOW kn",
+      "CUR",
+      "nm",
+      "ETA",
+    ]);
+  });
+
+  it("reads SOG from the ground speed and SOW from the speed through the water (SCRUM-1355)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    const cells = within(screen.getByTestId("leg-1"))
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+    // Leg 1: ground speed 7.98 kn, boat speed through the water 7.56 kn.
+    expect(cells).toEqual([
+      "Genoa 4",
+      "P",
+      "7.98",
+      "12.0",
+      "56.5",
+      "7.56",
+      "014° 0.58 kn",
+      "8.10",
+      expect.stringMatching(/^\d{2}:\d{2}/),
+    ]);
+  });
+
+  it("shows a dash in Tack when a leg has no wind reading (SCRUM-1355)", () => {
+    const plan: Plan = {
+      ...PLAN,
+      legs: [{ ...PLAN.legs[0], wind_from_deg: Number.NaN }],
+    };
+    render(<Schedule plan={plan} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.getByTestId("leg-1-tack")).toHaveTextContent("—");
+  });
+
+  it("scrolls the table sideways inside a named region, with Leg as the row heading (SCRUM-1355)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    const region = screen.getByRole("region", { name: "Schedule table" });
+    expect(within(region).getByRole("table")).toBeInTheDocument();
+    expect(within(region).getByRole("columnheader", { name: "Leg" })).toBeInTheDocument();
+    // Each leg's first cell stays a row heading so the pinned column keeps its meaning.
+    expect(within(region).getByRole("rowheader", { name: /WP01/ })).toBeInTheDocument();
   });
 
   it("reads wind and current in the chosen bearings and names the format (SCRUM-1272)", () => {
@@ -219,9 +280,7 @@ describe("Schedule", () => {
         bearings="degrees"
       />,
     );
-    expect(screen.getByRole("columnheader", { name: "Wind °" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Current" })).toBeInTheDocument();
-    expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-wind")).toHaveTextContent("205°");
+    expect(screen.getByRole("columnheader", { name: "CUR" })).toBeInTheDocument();
     expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-current")).toHaveTextContent("014°");
 
     rerender(
@@ -232,12 +291,10 @@ describe("Schedule", () => {
         bearings="cardinal"
       />,
     );
-    expect(screen.getByRole("columnheader", { name: "Wind (cardinal)" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Current (cardinal)" })).toBeInTheDocument();
-    // 205° rounds to SSW and 014° to NNE, as the readout names them (bearings.ts).
-    expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-wind")).toHaveTextContent("SSW");
+    expect(screen.getByRole("columnheader", { name: "CUR (cardinal)" })).toBeInTheDocument();
+    // 014° rounds to NNE, as the readout names it (bearings.ts).
     expect(within(screen.getByTestId("leg-1")).getByTestId("leg-1-current")).toHaveTextContent("NNE");
-    expect(screen.getByTestId("leg-1")).not.toHaveTextContent("205°");
+    expect(screen.getByTestId("leg-1")).not.toHaveTextContent("014°");
 
     rerender(
       <Schedule
@@ -247,13 +304,11 @@ describe("Schedule", () => {
         bearings="barbs"
       />,
     );
-    expect(screen.getByRole("columnheader", { name: "Wind (barb)" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Current (barb)" })).toBeInTheDocument();
-    expect(within(screen.getByTestId("leg-1")).getByTestId("schedule-wind-barb")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "CUR (barb)" })).toBeInTheDocument();
     expect(within(screen.getByTestId("leg-1")).getByTestId("schedule-current-chevron")).toBeInTheDocument();
     // The drawing carries the direction; a screen reader reads the degrees and the point, and the
-    // speeds stay beside both.
-    expect(screen.getByTestId("leg-1")).toHaveTextContent("205°, SSW");
+    // drift stays beside both.
+    expect(screen.getByTestId("leg-1")).toHaveTextContent("014°, NNE");
     expect(screen.getByTestId("leg-1")).toHaveTextContent("0.58 kn");
   });
 
@@ -284,9 +339,10 @@ describe("Schedule", () => {
     );
   });
 
-  it("shows the totals that the CSV repeats", () => {
+  it("has no totals sentence under the table (SCRUM-1355)", () => {
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
-    expect(screen.getByText(/15\.52 nm · 2 h 0 min/)).toBeInTheDocument();
+    expect(screen.queryByText(/15\.52 nm · 2 h 0 min/)).toBeNull();
+    expect(screen.queryByText(/arrive \d{2}:\d{2} on/)).toBeNull();
   });
 
   it("draws a course warning as a plain line, with no marker and no box (SCRUM-1096)", () => {

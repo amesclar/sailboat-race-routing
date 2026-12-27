@@ -4255,6 +4255,29 @@ in **Boat and polar**.
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
 
+## SCRUM-1355 — the Plan Results schedule columns, Tack and ETA
+
+**Goal:** Show that the Plan Results schedule has the agreed ten columns, Tack read from the wind and the course, and no totals sentence.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
+(`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
+test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
+in the page.
+
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, plan the course, and open **Plan Results** to show the schedule.
+
+1. **The columns read in the agreed order.** In **Plan Results**, read the schedule headers from left to right. ✅ / ❌
+   **Expected:** Leg, Sail, Tack, SOG kn, TWS kn, TWA °, SOW kn, CUR, nm, ETA; there is no Wind ° header.
+2. **Tack reads P or S.** Look at the Tack column on each planned leg. ✅ / ❌
+   **Expected:** every planned leg shows P or S: P where the wind comes from the left side of the course, S from the right.
+3. **SOG is the ground speed.** Compare the SOG and SOW cells with the plan clock's ground speed and the polar's boat speed. ✅ / ❌
+   **Expected:** SOG is the ground speed and SOW is the speed through the water; SOG sits left of TWS and SOW sits right of TWA.
+4. **The table scrolls with Leg pinned.** Narrow the window until the table scrolls sideways, then scroll the table to the right. ✅ / ❌
+   **Expected:** the Leg column stays in view while the other columns scroll under it.
+5. **No totals sentence.** Look under the table, then scrub the plan time slider. ✅ / ❌
+   **Expected:** no `nm · h min · arrive` totals sentence sits under the table; the reading line still follows the slider.
+
+Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
 ## SCRUM-1206 — boat tuning, the boat-type link and the planning model version
 
 **Goal:** Show that a boat owns its four tuning values, links to a stored boat type by id, and a saved plan pins the values and the model version it was planned under.
@@ -4270,6 +4293,22 @@ Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 5. **An older saved plan shows the model note.** Open a plan saved before this build from **Saved plans**. The plan shows the note that the planning model version changed, names boat and sail age adjustment, crew sail-change time and sail-change margin from the boat, and asks the crew to plan the route again; its PDF prints adjustment `1.00` and `0 s` for both times. ✅ / ❌
 
 Covered by `apps/api/tests/test_boat_tuning.py`, `apps/api/tests/test_saved_plans.py`, `apps/web/src/BoatCard.test.tsx` and `apps/web/src/RunPage.test.tsx`.
+
+## SCRUM-1363 — assign an existing polar table to a boat type and edit its speeds
+
+**Goal:** Show that a boat type takes an existing polar table or none, and that a polar table's speeds can be replaced.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
+
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**. The API is on `http://localhost:8000`; use a JSON content type on every call, and read the ids from `GET /v1/boat-types` and `GET /v1/boat-types/<id>/polar-sets`.
+
+1. **A type starts from an existing polar.** `POST /v1/boat-types` with `{"name":"Test 30","polar_set_id":<id>}` answers 201 with the chosen `polar_set_id` and `polar_name`; `GET /v1/boat-types` shows the type with that `polar_set_id`, and the type that held the polar before shows `polar_set_id: null`. ✅ / ❌
+2. **A type with no polar is allowed.** `POST /v1/boat-types` with `{"name":"No table"}` answers 201 with `polar_set_id: null` and `polar_name: null`. ✅ / ❌
+3. **Both a file and a polar are refused.** `POST /v1/boat-types` with `data` and `polar_set_id` answers 422. An unknown `polar_set_id` answers 422 and makes no type. ✅ / ❌
+4. **Edit assigns another polar.** `PUT /v1/boat-types/<id>` with `{"name":"Test 30","polar_set_id":<other>}` answers 200; a boat of the type reads the new table and the old table is gone. An unknown `polar_set_id` answers 422 and leaves the type as it was. ✅ / ❌
+5. **A table's speeds can be replaced.** `PUT /v1/polar-sets/<id>` with `{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3}, ...]}` answers 200, `version` rises by one, and `GET /v1/boats/<boat id>/polar-sets/<id>/speed?twa=30&tws=6` returns the new speed. A gap or a repeated cell answers 400; an unknown polar answers 404. ✅ / ❌
+
+Covered by `apps/api/tests/test_boat_type_polar.py`.
 ## SCRUM-1359 — the 2026 BYC Long-Distance Series courses
 
 **Goal:** Show that the eleven 2026 BYC Long-Distance Series course fixtures import with their

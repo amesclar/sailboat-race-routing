@@ -4,18 +4,20 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.boat_types import (
     hull_for,
 )
 from app.dependencies import SessionDep, boat_or_404, polars_for_boat
 from app.models import (
+    PolarPoint,
     PolarSet,
 )
 from app.polar_sets import hull_of, parsed_cells, store_on_hull, write_table
 from app.polars import (
     ESTIMATE_SOURCE,
+    PolarImportError,
     PolarTable,
     estimate,
     sample_csv,
@@ -26,6 +28,7 @@ from app.schemas import (
     PolarSetIn,
     PolarSetOut,
     PolarSpeedOut,
+    PolarTableIn,
 )
 
 router = APIRouter()
@@ -66,6 +69,28 @@ def polar_sample() -> Response:
         media_type="text/csv",
         headers={"content-disposition": 'attachment; filename="polar-sample.csv"'},
     )
+
+
+@router.put("/polar-sets/{polar_set_id}", response_model=PolarSetOut)
+def update_polar_table(polar_set_id: int, payload: PolarTableIn, session: SessionDep) -> PolarSet:
+    """Replace the speeds of one polar table; its name, source and confidence stay (SCRUM-1363)."""
+    table = session.get(PolarSet, polar_set_id)
+    if table is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"polar set {polar_set_id} not found")
+    cells = [(point.twa_deg, point.tws_knots, point.speed_knots) for point in payload.points]
+    try:
+        # The same grid check an imported file gets: a gap or a repeated cell is refused.
+        PolarTable.from_points(cells)
+    except PolarImportError as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    table.points.clear()
+    table.version += 1
+    session.flush()
+    table.points = [
+        PolarPoint(twa_deg=twa, tws_knots=tws, speed_knots=speed) for twa, tws, speed in cells
+    ]
+    session.flush()
+    return table
 
 
 @router.get("/boats/{boat_id}/polar-sets", response_model=list[PolarSetOut])

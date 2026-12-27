@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SailIn(BaseModel):
@@ -112,9 +112,18 @@ class BoatTypeIn(BaseModel):
     # Left out, the type is stored with no polar table yet (SCRUM-1206): a boat linked to it keeps
     # its no-polar message and cannot be planned until a table is loaded.
     data: str | None = Field(default=None, min_length=1)
+    # An existing polar table to assign to the type instead of a file (SCRUM-1363).
+    polar_set_id: int | None = Field(default=None, gt=0)
     source: str = Field(default="", max_length=60)
     header_row: int = Field(default=0, ge=0)
     twa_column: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _one_source_of_table(self) -> BoatTypeIn:
+        """A table comes from a file or from an existing polar, never both (SCRUM-1363)."""
+        if self.data is not None and self.polar_set_id is not None:
+            raise ValueError("give a polar file in data or a polar_set_id, not both")
+        return self
 
 
 class BoatTypeOut(BaseModel):
@@ -127,5 +136,9 @@ class BoatTypeOut(BaseModel):
     loa_m: float | None
     beam_m: float | None
     draft_m: float | None
+    # The type's polar table, when it has one: its id and name for the picker and Boat links
+    # (SCRUM-1363).
+    polar_set_id: int | None
+    polar_name: str | None
     source: str
     created_at: datetime

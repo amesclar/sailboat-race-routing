@@ -105,11 +105,12 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("Genoa 2");
     expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("WP01");
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("WP03");
-    // Each leg shows the wind direction and current it was actually sampled on.
-    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("205°");
+    // Each leg shows the current it was actually sampled on; the wind reads as TWS and TWA.
+    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("014°");
     expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("0.58 kn");
-    expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("212°");
+    expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("020°");
     expect(within(schedule).getByTestId("leg-2")).toHaveTextContent("0.82 kn");
+    expect(within(schedule).getByTestId("leg-1-tack")).toHaveTextContent("P");
   });
 
   it("reads the schedule's directions in the chosen bearings (SCRUM-1272)", async () => {
@@ -119,10 +120,10 @@ describe("RunPage", () => {
     const schedule = await drawAndPlan();
 
     expect(
-      within(schedule).getByRole("columnheader", { name: "Wind (cardinal)" }),
+      within(schedule).getByRole("columnheader", { name: "CUR (cardinal)" }),
     ).toBeInTheDocument();
-    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("SSW");
-    expect(within(schedule).getByTestId("leg-1")).not.toHaveTextContent("205°");
+    expect(within(schedule).getByTestId("leg-1")).toHaveTextContent("NNE");
+    expect(within(schedule).getByTestId("leg-1")).not.toHaveTextContent("014°");
   });
 
   it("offers the sail-change toggle only while the plan names a change", async () => {
