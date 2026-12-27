@@ -6,6 +6,7 @@ import type { Plan } from "./api";
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron } from "./bearingGlyphs";
 import { clock, courseWarnings, dateOf } from "./format";
+import { legStateStyle } from "./planStates";
 import { offSheetSentence } from "./printing";
 import { tackOf } from "./tack";
 import {
@@ -146,8 +147,9 @@ export function Schedule({
       ) : null}
 
       {/* The table scrolls sideways and the Leg column stays in view (SCRUM-1355): the agreed
-          order is Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance, ETA. SOG is the speed over
-          the ground (what sets the arrival time); SOW is the speed through the water. */}
+          order is Leg, State, Sail, Tack, SOG, TWS, TWA, SOW, CUR, distance, ETA. The State column
+          names Planned, Gap or Estimated in full (SCRUM-1383). SOG is the speed over the ground
+          (what sets the arrival time); SOW is the speed through the water. */}
       <div
         className="overflow-x-auto"
         role="region"
@@ -158,6 +160,7 @@ export function Schedule({
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-[1] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
+              <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">State</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Tack</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">SOG {speedLabel(units.speed)}</th>
@@ -192,17 +195,10 @@ export function Schedule({
                   <span className="block text-xs text-muted">
                     {leg.from_mark} → {leg.to_mark}
                   </span>
-                  {leg.state === "gap" ? (
-                    <span className="block text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
-                      Gap
-                    </span>
-                  ) : null}
-                  {leg.state === "provisional" ? (
-                    <span className="block text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
-                      Estimated
-                    </span>
-                  ) : null}
                 </th>
+                <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-semibold" data-testid={`leg-state-${leg.index}`}>
+                  {legStateStyle(leg.state).label}
+                </td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top">{leg.sail}</td>
                 <td className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top" data-testid={`leg-${leg.index}-tack`}>
                   {tackOf(leg.bearing_deg, leg.wind_from_deg)}
@@ -230,7 +226,7 @@ export function Schedule({
               </tr>
               {(leg.warnings ?? []).map((warning) => (
                 <tr key={warning}>
-                  <td colSpan={10} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
+                  <td colSpan={11} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
                     {/* A leg's warning is a sentence, not a column: it wraps in its own row rather
                         than running off the drawer's edge (SCRUM-862). */}
                     <p role="note" className="m-0 mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] break-words whitespace-normal text-warn-ink">{warning}</p>

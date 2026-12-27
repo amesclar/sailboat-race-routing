@@ -1988,8 +1988,8 @@ Both files are printed by their load commands. They are invented, not a race's m
    runs the check, it passes, and the schedule appears.
 2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
    choosing the path its load command printed, and press **Plan the route**. The plan still runs: leg 1
-   (Start to West mark) reads **Gap** with shallow water (5.4 m, shallower than the 6.4 m this boat
-   needs), leg 2 (West mark to East mark) reads **Gap** with land, and legs 3 and 4 read **Estimated**
+   (Start to West mark) shows **Gap** in the State column with shallow water (5.4 m, shallower than the 6.4 m this boat
+   needs), leg 2 (West mark to East mark) shows **Gap** in the State column with land, and legs 3 and 4 show **Estimated** in the State column
    (SCRUM-1284). With **Route along the water** ticked and **Plan the route** pressed again, the line
    goes round the shallow water and the island.
 
@@ -2010,7 +2010,7 @@ triage.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
    **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
-   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) reads **Gap** with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) reads **Gap** with a warning that names land, and legs 3 and 4 read **Estimated**. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg reads **Gap**.
+   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that names land, and legs 3 and 4 show **Estimated** in the State column. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg shows **Gap** in the State column.
 3. **The rounding course.**
    **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**).
    **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
@@ -3900,10 +3900,10 @@ choose in the page.
 
 1. **A blocked leg is a gap, not a refusal.**
    **Action:** With **Route along the water** off, press **Plan the route**.
-   **Expected:** the schedule still comes back, leg 1 (Start -> West mark) reads **Gap** with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs), and leg 2 (West mark -> East mark) reads **Gap** with a warning that the track crosses land, names the land grid and the spot where it calls the water shore.
+   **Expected:** the schedule still comes back, leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs), and leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that the track crosses land, names the land grid and the spot where it calls the water shore.
 2. **The plan goes on.**
    **Action:** Read the legs after the gaps and the schedule.
-   **Expected:** every leg after the gaps (legs 3 and 4) reads **Estimated**, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
+   **Expected:** every leg after the gaps (legs 3 and 4) shows **Estimated** in the State column, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
 3. **A plan with no gap says nothing.**
    **Action:** Tick **Route along the water** and press **Plan the route** again.
    **Expected:** the route bends round the shallow water and the land, no gap line appears, no estimate sentence appears, and every leg reads planned.
@@ -3912,7 +3912,7 @@ choose in the page.
    **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
 5. **A saved plan keeps its gap.**
    **Action:** Save the plan, then open it again.
-   **Expected:** its legs still read **Gap** and **Estimated**, and its three downloads are still refused.
+   **Expected:** its legs still show **Gap** in the State column and **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
 the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states are SCRUM-1107's section, below.
