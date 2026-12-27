@@ -4,6 +4,77 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.6
+
+Built from `develop` as `0.2.6-<sha>`. Released 2026-12-27 on `master` as `v0.2.6-<sha>`.
+
+This is the frozen build tested by the 0.2.6 manual round (SCRUM-1247), which the tester ran as
+`0.2.5-411d01c`. The cut sets `VERSION` and changes no app code (SCRUM-1404). Of the round's 19
+keys, 10 were checked by hand. Nine were not checked to the end: 4 failed, 1 could not be tested,
+and 2 carry forward to 0.2.7 (SCRUM-1103 and SCRUM-1104). The keys not closed in the round are
+SCRUM-1103, 1104, 1105, 1106, 1107, 1076, 1078, 1079 and 1111; their code is in this build and was
+not checked by hand. Merges after the round closed are also in this build and were not checked by
+hand: SCRUM-1206, 1355, 1363, 1311, 1386 and 1383.
+
+## Features
+
+- **A boat has tuning fields, a boat-type link and a model version** (SCRUM-1206), and the boat
+  card shows the effective values. Not checked by hand.
+- **The Plan Results schedule has its agreed columns, Tack and ETA, and the pinned Leg**
+  (SCRUM-1355), with a State column beside Leg (SCRUM-1383). Not checked by hand.
+- **The boat selector is one type-ahead field** (SCRUM-1311). Not checked by hand.
+- **An existing polar table is assigned to a boat type and its speeds are edited** (SCRUM-1363).
+  API only; not checked by hand.
+- **The plan goes on after a blocking route check and shows the gap legs** (SCRUM-1284).
+- **The off-chart print warning sits beside the print button** on one row with Show all marks
+  (SCRUM-1332, SCRUM-1334).
+- **Plan Setup stays open after a file-picker backdrop click** (SCRUM-1199).
+- **The boat card drops the Find at ORC and ORC/PHRF wording** (SCRUM-1213).
+- **The feedback button sits above Plan Setup like the gear** (SCRUM-1242), and feedback-v0.2.6 is
+  pinned (SCRUM-1246).
+- **Course data: 11 2026 BYC Long-Distance Series courses load as GPX** (SCRUM-1359), and **12 GPX
+  files for four SI/NOR courses** join the test data (SCRUM-1375).
+
+## Fixes
+
+- **The Schedule conditions line ends with one full stop** (SCRUM-1386). Not checked by hand.
+- **The 0.2.6 manual checks were cleaned and given one shape:** one Goal line per section
+  (SCRUM-1164), the version check in every Start line (SCRUM-1177), each Expected after its Action
+  (SCRUM-1181, SCRUM-1300, SCRUM-1304, SCRUM-1305, SCRUM-1319, SCRUM-1324), the start block
+  (SCRUM-1274, SCRUM-1276, SCRUM-1278), commands as one line (SCRUM-1333), and the step and setup
+  fixes under SCRUM-1247.
+- **`docs/data-model.md` matches the Map screen** (SCRUM-1265).
+- **The README pictures were retaken at the 0.2.6 build** (SCRUM-1313).
+
+## Rules
+
+- **A weekly iteration checklist** (SCRUM-1167), with fix version rules (SCRUM-1168, SCRUM-1169), a
+  weekly Dependabot check (SCRUM-1170), next-iteration packaging in two groups (SCRUM-1314) and the
+  manual-round freeze (SCRUM-1058).
+- **The release is the tested build** (SCRUM-1404): the cut takes the frozen build, the freeze ends
+  at the cut, held pull requests merge after it, and a carried key is the owner's decision.
+- **The manual test round has a master ticket and one key test ticket per key** (SCRUM-1348), one
+  key per shared test (SCRUM-1389), and a test-step fix rides the round test ticket (SCRUM-1247).
+- **The chat wrap-up guide and shared-file rules** (SCRUM-1397), chat names as `x.x.x-<role>`
+  (SCRUM-1398), one shared wrap-up ticket per iteration (SCRUM-1403), and the planning and MVP
+  rules (SCRUM-1343, SCRUM-1347, SCRUM-1374).
+- **Tooling:** `./dev steps` takes the start block comment id (SCRUM-1273) and prints the comment
+  number it added or updated (SCRUM-1161), `./dev round` takes a key in any case (SCRUM-1108),
+  `./dev data load` prints the full path (SCRUM-1198, SCRUM-1307), and `./dev check` compares saved
+  payloads with the step values (SCRUM-1385).
+- **The 0.2.6 manual test pool is recorded** (SCRUM-1249).
+
+## Docs
+
+- **The 0.2.5 retrospective** (SCRUM-1250) links to ADR 0005 (SCRUM-1109), and **the data model and
+  screen map** live in `docs/data-model.md` (SCRUM-1252).
+- **Mock-ups:** the weather map (SCRUM-1186), what-if route planning (SCRUM-1190), the Route check
+  finding cards (SCRUM-1172), the waypoint dialog with a finding at the top (SCRUM-1176), Plan
+  Results (SCRUM-1312, SCRUM-1349), the Plan Setup single column (SCRUM-1256, SCRUM-1357), and the
+  mock-up Tack/gybe default (SCRUM-1365).
+
+Review: 2026-12-27 — follow-ups SCRUM-1315
+
 ## 0.2.5
 
 Built from `develop` as `0.2.5-<sha>`. Released 2026-12-20 on `master` as `v0.2.5-<sha>`.
