@@ -127,3 +127,10 @@ A gap does not stop the plan: the schedule comes back marked incomplete, because
 is more use than a refusal. Every export refuses while a gap is open and names it, so no file is
 written and no chartplotter is given a track with a hole in it. The plan page and the printed plan
 still show the gap, because they are for reading, not for sailing.
+
+**The check does not refuse the plan** (SCRUM-1284). One press of **Plan the route** sends the check
+and then the plan. A blocking finding stays on the chart and in the panel; the plan request still
+goes to the API, and the schedule and the chart show the planned, gap and provisional legs.
+`crosses_land`, `crosses_shoal` and the rounding findings do not stop the press. Only a refusal
+from the plan endpoint — a missing input, or the router unable to solve a leg when **Route along
+the water** is on — stops it, with the API's sentence at the top of Plan Setup.

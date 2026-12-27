@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 BYC Point Roberts Race, long course</name>
+    <desc>2026 BYC Long-Distance Series, Point Roberts Race, long course, 64.20 nm. Built from the 2026 BYC Sailing Instructions, Addendum B, race 3 (SCRUM-1359). Positions are charted USCG aids to navigation from the 13th District Light List and island reference points, not race-day positions. Each mark's comment states its rounding side or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 BYC Point Roberts Race, long course</name>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Start - GP Outfall - Buoy</name>
+      <cmt>Start: GP Outfall buoy, regular start (SI 22.1) or rabbit start (SI 22.2). SI 6.3: do not cross the start-finish line until the last leg.</cmt>
+    </rtept>
+    <rtept lat="48.630030" lon="-122.618950">
+      <name>Viti Rocks - Buoy and Viti Rocks</name>
+      <cmt>Keep to starboard: Viti Rocks Lighted Bell Buoy 9 and Viti Rocks (LLNR 19205, light 19200).</cmt>
+    </rtept>
+    <rtept lat="48.695700" lon="-122.670700">
+      <name>Lummi Island</name>
+      <cmt>Keep to starboard: Lummi Island, on the way north.</cmt>
+    </rtept>
+    <rtept lat="48.951580" lon="-122.987100">
+      <name>Point Roberts - Buoy #4</name>
+      <cmt>Keep to port: Point Roberts Buoy #4. Halfway: record halfway GPS time when bearing 180° M within 4 boat lengths.</cmt>
+    </rtept>
+    <rtept lat="48.695700" lon="-122.670700">
+      <name>Lummi Island</name>
+      <cmt>Keep to port: Lummi Island, on the return.</cmt>
+    </rtept>
+    <rtept lat="48.630030" lon="-122.618950">
+      <name>Viti Rocks - Buoy and Viti Rocks</name>
+      <cmt>Keep to port: Viti Rocks Lighted Bell Buoy 9 and Viti Rocks, on the return.</cmt>
+    </rtept>
+    <rtept lat="48.734420" lon="-122.518600">
+      <name>Finish - GP Outfall - Buoy</name>
+      <cmt>Finish: GP Outfall buoy between the race committee boat and the finish pin from the last mark (SI 23.1), or within one boat length of the buoy bearing 270° M if no RC boat (SI 23.2).</cmt>
+    </rtept>
+  </rte>
+</gpx>
