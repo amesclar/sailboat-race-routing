@@ -11,8 +11,20 @@ name.
 
 - Wrap up when the chat's work is done, paused, or about to be archived.
 - Update Jira first: ticket status, comments, merge hashes and links.
+- Add one `[agent]` comment to the iteration's shared wrap-up ticket with your findings and open
+  items (see [The wrap-up ticket](#the-wrap-up-ticket)).
 - Then write the chat's findings page and merge it.
 - Do not use the findings page in place of Jira or the repository record. Link to them instead.
+
+## The wrap-up ticket
+
+- Each iteration has **one shared wrap-up ticket** for all its chats. It sits under Tooling MVP.
+- Each chat adds **one `[agent]` comment** to that ticket before it archives. The comment gives what
+  the chat covered, the findings not yet in Jira or the repository, and the open items with one
+  owner and next step.
+- Do not open a separate ticket for each chat's wrap-up.
+- `x.x.x-dev` writes the retrospective docs in one pull request, using the comments and the per-chat
+  findings pages. It moves the shared wrap-up ticket to Done when the retrospective is complete.
 
 ## What to write
 
@@ -46,7 +58,7 @@ Keep the page short. It is input for the retrospective, not a copy of the ticket
 # Chat wrap-up — x.x.x-mt
 
 - **Recorded:** YYYY-MM-DD, by the agent from the `<chat name>` chat
-  ([SCRUM-XXXX](https://nehes.atlassian.net/browse/SCRUM-XXXX)).
+  ([SCRUM-XXXX](https://nehes.atlassian.net/browse/SCRUM-XXXX)), on the shared wrap-up ticket.
 - **Round:** x.x.x, master test ticket
   ([SCRUM-XXXX](https://nehes.atlassian.net/browse/SCRUM-XXXX)).
 - **Status:** chat input for the x.x.x retrospective.
@@ -81,6 +93,7 @@ Keep the page short. It is input for the retrospective, not a copy of the ticket
 ## Before you archive
 
 - Jira tickets have their final status, comments and links.
+- The chat's findings and open items are in one `[agent]` comment on the shared wrap-up ticket.
 - The findings page is merged and its row is in `docs/README.md`.
 - Each open item names one owner and one next step.
 - No file outside the chat's list was edited without the owning chat.
