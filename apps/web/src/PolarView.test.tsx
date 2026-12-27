@@ -350,7 +350,7 @@ describe("PolarView", () => {
     const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "j120.csv", { type: "text/csv" });
     fireEvent.change(screen.getByLabelText(/polar file/i), { target: { files: [file] } });
     await screen.findByTestId("polar-preview");
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     // The row arrives selected, beside the one it was imported next to, and the form closes.
     expect(await screen.findByTestId("polar-set-9")).toHaveAttribute("aria-pressed", "true");

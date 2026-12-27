@@ -98,7 +98,7 @@ describe("PolarImport", () => {
     });
     fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText(/angle column/i), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
@@ -123,7 +123,7 @@ describe("PolarImport", () => {
 
     chooseFile("j120.csv", CSV);
     await screen.findByTestId("polar-preview");
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     expect(await screen.findByText("ORC certificate 2025", { selector: "li" })).toBeInTheDocument();
   });
@@ -139,7 +139,7 @@ describe("PolarImport", () => {
 
     chooseFile("j120.csv", CSV);
     await screen.findByTestId("polar-preview");
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "row 3, column 3: 'fast' is not a number",
@@ -161,7 +161,7 @@ describe("PolarImport", () => {
 
     chooseFile("j120.csv", CSV);
     await screen.findByTestId("polar-preview");
-    fireEvent.click(screen.getByRole("button", { name: /import polar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() => expect(sent).not.toBeNull());
     const payload = sent as unknown as Record<string, unknown>;
@@ -183,7 +183,7 @@ describe("PolarImport", () => {
     render(<Harness />);
 
     chooseFile("polars.xlsx", new Uint8Array([0x50, 0x4b, 0x03, 0x04]));
-    const submit = screen.getByRole("button", { name: /import polar/i });
+    const submit = screen.getByRole("button", { name: /save polar/i });
     await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(submit);
 
@@ -266,7 +266,7 @@ describe("PolarImport", () => {
 
     render(<Harness />);
 
-    const submit = screen.getByRole("button", { name: /import polar/i });
+    const submit = screen.getByRole("button", { name: /save polar/i });
     expect(submit).toBeDisabled();
 
     chooseFile("j120.csv", CSV);

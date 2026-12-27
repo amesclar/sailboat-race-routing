@@ -378,7 +378,7 @@ export function PolarImport({
         className={ACCENT_BUTTON}
         disabled={disabled || busy || upload === null}
       >
-        Import polar
+        Save polar
       </button>
     </form>
   );
