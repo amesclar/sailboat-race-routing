@@ -496,9 +496,10 @@
           <p class="summary">
             The schedule grows out of the 30 rem right drawer into a wider right-hand panel, 52 rem
             (or 66% of the window, whichever is smaller). A drag handle on the panel's left edge sets
-            the width, and the browser remembers it beside units and bearings. The panel closes when
-            its action buttons do not fit on two rows (about 320 px of content with two buttons; to
-            check in the app). The chart stays visible on the left and keeps its pan and zoom.
+            the width, and the browser remembers it beside units and bearings. As a first close rule
+            (owner, 26 December 2026), when the panel becomes narrower than 1/3 of the landing page
+            width, the panel closes and a handle stays visible. The chart stays visible on the left and
+            keeps its pan and zoom.
           </p>
         </div>
 
@@ -648,7 +649,8 @@
 
         <p class="note">
           This screen shows row <b>Option 2</b> of part 5 (a row for a sail change inside a leg, in
-          time order). Both row options are drawn side by side under part 5. The colour of the
+          time order), chosen by the owner on 26 December 2026. Both row options are drawn side by
+          side under part 5 for the record. The colour of the
           warning block and its place are the app's warning style; the block shows only when the plan
           has a warning or an error. Column names: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR,
           nm, ETA</b>. <b>Wind °</b> is gone. The table scrolls sideways with Leg pinned; the footer bar
@@ -696,13 +698,15 @@
             same as today). <b>Wind °</b> is removed and <b>Tack</b> takes its place. The table
             scrolls sideways with the Leg column pinned. No tack or gybe row: the track marks are
             SCRUM-1124 and the router penalty is SCRUM-1207. The two row options below differ only in
-            the sail-change row.
+            the sail-change row. The owner chose <b>Option 2</b> on 26 December 2026: one row per leg
+            and one row per sail change. Without the separate row the table does not show the sail
+            changes clearly.
           </p>
         </div>
 
         <div class="optgrid">
           <div class="rowopt">
-            <h3><span class="tag">Option 1</span> — one row per leg (current)</h3>
+            <h3><span class="tag">Option 1</span> — one row per leg (not chosen)</h3>
             <div class="tablewrap">
               <table class="sched">
                 <thead>
@@ -737,7 +741,7 @@
           </div>
 
           <div class="rowopt">
-            <h3><span class="tag">Option 2</span> — a row for a sail change inside the leg</h3>
+            <h3><span class="tag">Option 2</span> — a row for a sail change inside the leg (chosen 26 Dec 2026)</h3>
             <div class="tablewrap">
               <table class="sched">
                 <thead>
@@ -1122,8 +1126,9 @@
           <p class="summary">
             Below 900 px the panel fills the width between the top bar and the footer. The schedule
             keeps its ten columns and scrolls sideways inside its card, with the Leg column pinned at
-            the left. The action bar wraps to two rows. When the action buttons no longer fit on two
-            rows, the panel closes. The phone notice below 768 px stays as it is (SCRUM-1302).
+            the left. The action bar wraps to two rows. When the panel becomes narrower than 1/3 of the
+            landing page width, it closes and a handle stays visible (owner, 26 December 2026). The
+            phone notice below 768 px stays as it is (SCRUM-1302).
           </p>
         </div>
 
@@ -1414,14 +1419,14 @@ not for navigation: a suggested route over public chart and forecast services…
         <h1>What each number marks</h1>
         <table class="why">
           <tbody>
-            <tr><td>1</td><td><b>The surface and its width.</b> A right-hand panel, 52 rem or 66% of the window (whichever is smaller), between the top bar and the footer; no scrim, so the chart stays visible on the left and keeps its pan and zoom. Part 1 is the question the first review settled: this widened right panel, with a width drag handle on its left edge; the width is remembered in the browser beside units and bearings; the panel closes when the action buttons do not fit on two rows (about 320 px of content with two buttons; to check in the app).</td></tr>
+            <tr><td>1</td><td><b>The surface and its width.</b> A right-hand panel, 52 rem or 66% of the window (whichever is smaller), between the top bar and the footer; no scrim, so the chart stays visible on the left and keeps its pan and zoom. Part 1 is the question the first review settled: this widened right panel, with a width drag handle on its left edge; the width is remembered in the browser beside units and bearings; as a first close rule, when the panel becomes narrower than 1/3 of the landing page width, it closes and a handle stays visible (owner, 26 Dec 2026).</td></tr>
             <tr><td>2</td><td><b>The header, the usage sentence and the warnings.</b> <b>Plan Results</b> as the title, one line naming the race, the leg, the boat and the course, and the close ×. <b>Planned with</b> is folded into the header line with <b>Show inputs ▸</b>; the full frozen list opens there (SCRUM-1303, SCRUM-1262). Under the header, the usage sentence: "This plan is based on user entered data that has not been validated and should not be used for navigation." The warning and error block shows only when the plan has a warning or an error, in the app's warning style. The old sentence "The course is imported, not verified…" is gone. This changes the plain-sentence rule of SCRUM-1096 on this screen; recorded for SCRUM-1312. Part 4 is gone: Planned with is now in this header.</td></tr>
             <tr><td>3-i</td><td><b>The "i" legend.</b> The plan state key is removed from the top of the panel. An <b>i</b> icon beside the <b>Leg</b> heading opens the meanings of Planned, Gap and Estimated, the sail names J1–J4, SL, SM, SH, and the tack P/S note. The screen starts with the warnings, not with a key.</td></tr>
-            <tr><td>5</td><td><b>The schedule.</b> Ten columns: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA</b>. <b>Wind °</b> is removed and <b>Tack</b> is added. Tack shows P (wind from the left side of the course) or S (right side); it is a display calculation from the wind direction and the leg course, and the plan stores no tack or gybe point. The table scrolls sideways with the Leg column pinned. No tack or gybe rows; the marks on the track are SCRUM-1124 and the router penalty is SCRUM-1207. The reading line stays and follows the time slider; the totals sentence is gone. Two row options are drawn side by side: <b>Option 1</b> one row per leg (current), <b>Option 2</b> a row for a sail change inside its leg. The owner picks one.</td></tr>
+            <tr><td>5</td><td><b>The schedule.</b> Ten columns: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA</b>. <b>Wind °</b> is removed and <b>Tack</b> is added. Tack shows P (wind from the left side of the course) or S (right side); it is a display calculation from the wind direction and the leg course, and the plan stores no tack or gybe point. The table scrolls sideways with the Leg column pinned. No tack or gybe rows; the marks on the track are SCRUM-1124 and the router penalty is SCRUM-1207. The reading line stays and follows the time slider; the totals sentence is gone. Two row options are drawn side by side; the owner chose <b>Option 2</b> on 26 Dec 2026: one row per leg and one row per sail change inside its leg.</td></tr>
             <tr><td>6</td><td><b>The action bar and the print choice.</b> The four outputs stay: <b>Export GPX</b>, <b>Export CSV</b>, the plan summary (PDF) and the browser print of this screen. Two export buttons, then one main button <b>Print plan…</b> that opens a choice of two cards, each with a small picture of the result (PDF page 1, or a screen-print preview) above its name. On a chart licence that cannot be printed, the second card reads <b>Print this screen (tables)</b>. The names are held until the sample cards under part 11 are read.</td></tr>
             <tr><td>7</td><td><b>Saved plans in the same surface.</b> A section below the schedule, not a second dialog or drawer: the new sentence "Saved plans keeps its original inputs (boat, polars, weather, etc) and results. Editing the course and planning again creates a new plan in addition to the original plan." wrapped at the panel or card width; the Plan name field with <b>Save this plan</b>; one row per saved plan with <b>Open</b>, <b>Rename</b> and <b>Delete</b>. The action bar stays pinned.</td></tr>
             <tr><td>8</td><td><b>Plan Setup and Plan Results take turns.</b> Opening Plan Setup hides Plan Results; <b>Plan the route</b> closes Plan Setup and opens Plan Results; closing Plan Setup any other way leaves Plan Results as it was. Plan Setup stays the only scrimmed modal.</td></tr>
-            <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps to two rows; when the buttons do not fit on two rows the panel closes (about 320 px of content with two buttons; to check in the app). The close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
+            <tr><td>9</td><td><b>Narrow and tablet width.</b> Below 900 px the panel fills the width under the top bar and above the footer. The schedule scrolls sideways inside its card with the Leg column pinned; the action bar wraps to two rows; when the panel becomes narrower than 1/3 of the landing page width, it closes and a handle stays visible (owner, 26 Dec 2026). The close × stays at the top right. The phone notice below 768 px is unchanged.</td></tr>
             <tr><td>10</td><td><b>The states.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. No plan for the current inputs: a sentence says the inputs changed (for example the boat is now Olson 25), so the plan on screen does not apply. No polar: the API's sentence under it (SCRUM-1092), as today.</td></tr>
             <tr><td>12</td><td><b>Show inputs opened.</b> The header line's <b>Show inputs</b> opens a block under the header with the plan's inputs: boat and hull, polar table with source and confidence, course with kind, version and mark count, start date and time with the zone, weather model, sail-change margin, crew sail-change time, tack/gybe time, the route flag and the conditions source line. A fresh plan reads the plan snapshot; an opened saved plan reads its saved inputs. A missing old field reads <b>Not recorded</b>. The block closes with <b>Hide inputs</b>.</td></tr>
             <tr><td>11</td><td><b>The samples of the outputs.</b> Four cards from the real generators on the sample plan: an Export GPX excerpt (waypoints and track), an Export CSV excerpt (header and rows, polar line), two PDF pages (page 1 cockpit sheet, page 2 full plan), and a picture of the browser print of the screen (chart picture and tables).</td></tr>
@@ -1434,8 +1439,8 @@ not for navigation: a suggested route over public chart and forecast services…
         <h1>What the review settled</h1>
         <p class="summary">
           The answers the owner gave in the SCRUM-1312 review and in the final review of this
-          redraw (24 Dec 2026). Every part is marked Agreed — 24 Dec 2026 (owner). The one open
-          point is the row option in part 5.
+          redraw (24 Dec 2026). Every part is marked Agreed — 24 Dec 2026 (owner). The row option in
+          part 5 was settled on 26 December 2026: the owner chose Option 2.
         </p>
         <table class="questions">
           <thead>
@@ -1444,8 +1449,8 @@ not for navigation: a suggested route over public chart and forecast services…
           <tbody>
             <tr>
               <td>The surface and its width</td>
-              <td>Right-hand panel (part 1), widened to 52 rem / 66%, drag handle on the left edge, width remembered in the browser beside units and bearings; closes when the action bar does not fit on two rows</td>
-              <td>The exact width that closes it (to check in the app)</td>
+              <td>Right-hand panel (part 1), widened to 52 rem / 66%, drag handle on the left edge, width remembered in the browser beside units and bearings; closes and keeps a handle visible when narrower than 1/3 of the landing page width (owner, 26 Dec 2026)</td>
+              <td>None — close rule agreed 26 Dec 2026 (owner)</td>
             </tr>
             <tr>
               <td>The header, Planned with, the notice and the warnings</td>
@@ -1459,8 +1464,8 @@ not for navigation: a suggested route over public chart and forecast services…
             </tr>
             <tr>
               <td>The schedule</td>
-              <td>Ten labels in the owner's order: Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA (part 3); sideways scroll with Leg pinned; two row options side by side — one row per leg, or a sail-change row inside its leg (part 5)</td>
-              <td>The owner picks the row option</td>
+              <td>Ten labels in the owner's order: Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR, nm, ETA (part 3); sideways scroll with Leg pinned; Option 2 chosen (26 Dec 2026): one row per leg and a separate row per sail change inside its leg (part 5)</td>
+              <td>None — Option 2 agreed 26 Dec 2026 (owner)</td>
             </tr>
             <tr>
               <td>The outputs and their names</td>

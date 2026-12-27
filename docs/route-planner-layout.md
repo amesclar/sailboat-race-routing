@@ -237,19 +237,21 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
   is needed to plan the course. Please save the race."; a race with no saved courses reads "No
   courses saved for <race name>. Please upload a course GPX file or create a course using the
   map." with no Close button; polar rows read `<name> - <confidence> - <source>` with NA when the
-  source is blank, and tabular data can be viewed and edited through **View table**; Boat links
-  rows go to the boat in the Boats fold (agreed by the owner on 25 December 2026, with no
-  separate Edit on the row); a boat of a type with no polar shows "Boat needs polar to plan
-  course. Please assign a polar."; narrow 520 px is agreed, with the known limit that phone access
-  is not currently supported.
+  source is blank, and tabular data can be viewed and edited through **View table**; a click on a
+  Boat links row opens the Boats fold with that boat selected and the boat type selector visible
+  (settled on 26 December 2026, with no separate Edit on the row); a boat of a type with no polar
+  shows "Boat needs polar to plan course. Please assign a polar."; narrow 520 px is agreed, with
+  the known limit that phone access is not currently supported.
 - **Owner feedback of 25 December 2026, second round (notes 4.15 and 4.16):** the chain is boat →
-  boat type → polar, so "change the boat's polar" means change the boat's type. Boat links now
-  names the chain and adds **Edit polar** per row (opens that table in the Polars fold) or **Add
-  polar** when the type has none (opens the Add polar form) — proposed, needs agreement. In the Add
-  boat and Edit boat forms the field **Class** is now **Type**, with the line "Polars are assigned
-  through boat type. Please change boat type to change polar."; the app's boat card changes with
-  the Plan Setup build.
-- **Still open:** the Boat links next-step links and wording (note 4.15).
+  boat type → polar, so "change the boat's polar" means change the boat's type. In the Add boat and
+  Edit boat forms the field **Class** is now **Type**, with the line "Polars are assigned through
+  boat type. Please change boat type to change polar."; the app's boat card changes with the Plan
+  Setup build.
+- **Settled on 26 December 2026 (note 4.15):** Boat links is a read-only reference view. Its header
+  reads "This information is for reference only. Boat/Polar changes are done in the Boat screen by
+  assigning a different Boat type." A click on a row opens the Boats fold with that boat selected
+  and the boat type selector visible. The proposed per-row **Edit polar** and **Add polar** links
+  are dropped.
 
 ## What SCRUM-892 built
 
