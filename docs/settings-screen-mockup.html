@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings screen mock-up (SCRUM-1380)</title>
+    <style>
+      /* Static mock-up: no script, no network. Light theme, tokens as docs/map-screen-mockup.html. */
+      :root {
+        --ink: #1d2433; --muted: #5b6478; --hairline: #d7dce5; --panel: #ffffff;
+        --sea: #dce8f3; --accent: #1f6feb; --alert: #b42318; --warn: #8a5a00;
+        --warn-bg: #fdf6e3; --ok: #1a7f37; --ok-bg: #eaf6ec;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 2rem 1.25rem 4rem; background: #f4f7fb; color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      main { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+      .banner { border: 1px solid var(--hairline); background: #fffbe9; border-radius: 0.6rem; padding: 0.75rem 1rem; color: var(--warn); font-size: 0.9rem; }
+      .card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 0.8rem; padding: 1.25rem 1.5rem 1.4rem; display: flex; flex-direction: column; gap: 1rem; }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1.05rem; margin: 0 0 0.3rem; }
+      h3 { font-size: 0.9rem; margin: 0.8rem 0 0.3rem; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 72ch; }
+      .note { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 72ch; }
+      .small { font-size: 0.78rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+      .pill { display: inline-block; border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.68rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
+      .pill.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bfe0c5; }
+      .pill.na { background: var(--warn-bg); color: var(--warn); border: 1px solid #ecd9a8; }
+      .stage { position: relative; border-radius: 0.7rem; border: 1px solid var(--hairline); overflow: hidden; background: var(--sea); min-height: 34rem; display: grid; place-items: center; }
+      .stage .chart { position: absolute; inset: 0; background:
+          radial-gradient(ellipse at 28% 42%, #bcd6ea 0%, transparent 55%),
+          radial-gradient(ellipse at 72% 66%, #c4d9e8 0%, transparent 50%),
+          linear-gradient(180deg, #cfe0ee, #dce8f3); }
+      .stage .chart::after { content: "chart under the scrim"; position: absolute; left: 1rem; bottom: 0.8rem; color: var(--muted); font-size: 0.72rem; }
+      .scrim { position: absolute; inset: 0; background: rgba(29, 36, 51, 0.45); display: grid; place-items: center; padding: 1.25rem; }
+      .dlg { width: min(28rem, 100%); max-height: 100%; overflow-y: auto; background: #fff; border: 1px solid var(--hairline); border-radius: 0.75rem; padding: 1.15rem 1.25rem 1.2rem; display: flex; flex-direction: column; gap: 0.75rem; box-shadow: 0 12px 30px rgba(29, 36, 51, 0.2); font-size: 0.86rem; }
+      .dlg.narrow { width: min(20rem, 100%); font-size: 0.8rem; }
+      .dhead { display: flex; align-items: center; gap: 0.75rem; }
+      .dhead h2 { margin: 0; font-size: 1.25rem; }
+      .x { margin-left: auto; width: 1.9rem; height: 1.9rem; display: inline-grid; place-items: center; border: 1px solid var(--hairline); border-radius: 0.45rem; background: transparent; color: var(--ink); font-size: 1.05rem; }
+      fieldset { margin: 0; border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.85rem 0.8rem; display: flex; flex-direction: column; gap: 0.35rem; }
+      legend { padding: 0 0.35rem; font-size: 0.8rem; color: var(--muted); }
+      .desc { margin: 0 0 0.15rem; font-size: 0.82rem; color: var(--muted); max-width: 62ch; }
+      .opt { display: flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; }
+      .inforce { margin: 0; font-size: 0.74rem; color: var(--muted); }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; flex-wrap: wrap; }
+      .row label { display: inline-flex; align-items: center; gap: 0.4rem; }
+      .row select { border: 1px solid var(--hairline); border-radius: 0.35rem; background: #f5f9fc; padding: 0.28rem 0.45rem; font: inherit; color: var(--ink); }
+      .subnote { margin: 0.25rem 0 0; padding: 0.5rem 0.6rem; background: #f7fafc; border: 1px solid var(--hairline); border-radius: 0.45rem; font-size: 0.76rem; color: var(--muted); max-width: 62ch; }
+      .foot { display: flex; justify-content: flex-end; }
+      .done { border: 1px solid var(--accent); border-radius: 0.4rem; background: transparent; color: var(--accent); padding: 0.4rem 0.9rem; font: inherit; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.5rem; border-top: 1px solid var(--hairline); }
+      tr:first-child th { border-top: 0; }
+      th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+      .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.9rem; align-items: start; }
+      ol { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+      li { margin: 0.25rem 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="banner">
+        Static mock-up for <b>SCRUM-1380</b> — the Settings screen (parent SCRUM-1337, chat <code>0.2.7-ux</code>, recorded 2026-12-27). Nothing on this page is built.
+        It carries the groups that exist today in <code>apps/web/src/SettingsDialog.tsx</code> (Units, Bearings) and the Map layers group that moved out of the top bar per
+        <a href="map-screen-mockup.html">map-screen-mockup.html</a> (SCRUM-1376, owner comments of 26–27 December 2026).
+        Tags: <span class="pill ok">agreed</span> for a point the owner or an accepted decision already gave; <span class="pill na">needs agreement</span> for a drawing made for this review. Parts with no mark stay as built.
+      </p>
+
+      <section class="card" aria-label="Settings use cases">
+        <div>
+          <h1>The Settings screen use cases</h1>
+          <p class="summary">
+            The gear in the top bar opens Settings over the chart. Settings is where the crew says how the page reads numbers and what the chart draws. Each change applies at once and is kept for this browser; closing is done by <b>Done</b>, the ×, Escape or a press on the scrim.
+          </p>
+        </div>
+        <table>
+          <thead><tr><th>Use case</th><th>The crew does</th><th>What the dialog shows</th></tr></thead>
+          <tbody>
+            <tr><td><b>UC-1</b></td><td><b>Change units.</b> Opens Settings and picks Nautical, Metric or Imperial.</td><td>One radio preset sets lengths, speeds, distances and depths together; the line under the radios names the four units now in force. The plan is sent in metres, knots and nautical miles whichever is chosen.</td></tr>
+            <tr><td><b>UC-2</b></td><td><b>Change how bearings read.</b> Picks whole degrees, the nearest compass point, or a wind barb.</td><td>The words on the chart readout and in the schedule change; the plan's values stay the same.</td></tr>
+            <tr><td><b>UC-3</b></td><td><b>Change what the chart draws.</b> Picks the weather overlay, and turns <b>Depth</b> or <b>Seamarks</b> on or off.</td><td>The overlay picker names the weather layer drawn on the chart (Wind, Current, Waves, None). Depth (CHS bathymetry shading) and Seamarks (OpenSeaMap) are checkboxes, both on by default. The note under them says printed NOAA soundings stay with the chart.</td></tr>
+            <tr><td><b>UC-4</b></td><td><b>Close Settings.</b> Presses Done, the ×, Escape, or clicks the scrim outside the dialog.</td><td>The dialog closes over the chart; every change already applied and stays applied.</td></tr>
+            <tr><td><b>UC-5</b></td><td><b>Opens Settings on a phone.</b></td><td>The dialog fits the width, scrolls inside the viewport, and keeps every group in the same order.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Settings dialog at desktop width">
+        <div>
+          <h1>The Settings dialog at 1440 × 900</h1>
+          <p class="summary">
+            Three groups in one dialog: <b>Units</b>, <b>Bearings</b>, then <b>Map layers</b> (new, moved from the top bar). The header keeps its title and the ×; the foot keeps its one <b>Done</b> button.
+          </p>
+        </div>
+        <div class="stage">
+          <div class="chart"></div>
+          <div class="scrim">
+            <section class="dlg" role="dialog" aria-modal="true" aria-label="Settings">
+              <div class="dhead">
+                <h2>Settings</h2>
+                <button class="x" type="button" aria-label="Close settings">×</button>
+              </div>
+
+              <fieldset>
+                <legend>Units</legend>
+                <p class="desc">Lengths, speeds, distances and depths are read in one system here, so a hull in feet comes with the numbers beside it in the units that go with it. The plan is sent in metres, knots and nautical miles whichever you choose.</p>
+                <label class="opt"><input type="radio" name="units" checked /> Nautical (feet, knots, NM, metres)</label>
+                <label class="opt"><input type="radio" name="units" /> Metric (metres, m/s, km, metres)</label>
+                <label class="opt"><input type="radio" name="units" /> Imperial (feet, mph, miles, feet)</label>
+                <p class="inforce">In force: lengths feet, speeds knots, distances NM, depths metres.</p>
+              </fieldset>
+
+              <fieldset>
+                <legend>Bearings</legend>
+                <p class="desc">Wind and current directions on the chart readout and in the schedule, on screen and on paper, read as whole degrees, as the nearest compass point, or as a wind barb. The plan's values stay the same whichever you choose.</p>
+                <label class="opt"><input type="radio" name="bearings" checked /> Whole degrees (312°)</label>
+                <label class="opt"><input type="radio" name="bearings" /> Compass point (NW)</label>
+                <label class="opt"><input type="radio" name="bearings" /> Wind barb</label>
+              </fieldset>
+
+              <fieldset>
+                <legend>Map layers</legend>
+                <p class="desc">What the chart draws over the base chart. These controls used to sit in the top bar; they move here so the bar fits one row.</p>
+                <div class="row">
+                  <label for="overlay">Weather overlay</label>
+                  <select id="overlay"><option>Wind</option><option>Current</option><option>Waves</option><option>None</option></select>
+                </div>
+                <div class="row"><label><input type="checkbox" checked /> Depth (CHS bathymetry shading)</label></div>
+                <div class="row"><label><input type="checkbox" checked /> Seamarks (OpenSeaMap)</label></div>
+                <p class="subnote"><b>About the numbers and shading on the chart.</b> Small numbers printed on the NOAA chart are the chart's own soundings and stay with it. <b>Depth</b> adds the shaded CHS depth layer for the boat's draft; it does not remove those numbers.</p>
+              </fieldset>
+
+              <div class="foot"><button class="done" type="button">Done</button></div>
+            </section>
+          </div>
+        </div>
+        <p class="note small">The Weather overlay picker takes the place of the old top-bar <b>Overlay</b> control; the chart draws what Settings says and the top bar no longer carries the control. <span class="pill ok">agreed (moved from top bar)</span> <span class="pill na">needs agreement (control type and option words)</span></p>
+      </section>
+
+      <section class="card" aria-label="Map layers states and narrow width">
+        <h1>Map layers: states and narrow width</h1>
+        <div class="cols">
+          <div>
+            <h3>Fresh profile — the agreed defaults <span class="pill ok">agreed</span></h3>
+            <div class="dlg" style="box-shadow:none; width:100%;">
+              <fieldset>
+                <legend>Map layers</legend>
+                <div class="row"><label for="ov2">Weather overlay</label><select id="ov2"><option>Wind</option><option>Current</option><option>Waves</option><option>None</option></select></div>
+                <div class="row"><label><input type="checkbox" checked /> Depth (CHS bathymetry shading)</label></div>
+                <div class="row"><label><input type="checkbox" checked /> Seamarks (OpenSeaMap)</label></div>
+              </fieldset>
+            </div>
+            <p class="note small">Depth and Seamarks are on by default for a profile that has never changed them. Turning one off hides that layer at once and is remembered for this browser.</p>
+          </div>
+          <div>
+            <h3>Depth off <span class="pill na">needs agreement (persistence)</span></h3>
+            <div class="dlg" style="box-shadow:none; width:100%;">
+              <fieldset>
+                <legend>Map layers</legend>
+                <div class="row"><label for="ov3">Weather overlay</label><select id="ov3"><option>Wind</option><option>Current</option><option>Waves</option><option>None</option></select></div>
+                <div class="row"><label><input type="checkbox" /> Depth (CHS bathymetry shading)</label></div>
+                <div class="row"><label><input type="checkbox" checked /> Seamarks (OpenSeaMap)</label></div>
+              </fieldset>
+            </div>
+            <p class="note small">Recommended: the choice is kept with the other Settings in this browser, like Units and Bearings, and survives a reload. Printed NOAA soundings stay on the chart either way.</p>
+          </div>
+          <div>
+            <h3>Narrow — 390 px <span class="pill na">needs agreement (order on phone)</span></h3>
+            <div class="stage" style="min-height: 0; background: #e7edf5; border: 1px solid var(--hairline);">
+              <div class="scrim" style="position: static; background: transparent; padding: 0.7rem;">
+                <section class="dlg narrow" role="dialog" aria-modal="true" aria-label="Settings narrow">
+                  <div class="dhead"><h2 style="font-size:1.05rem">Settings</h2><button class="x" type="button" aria-label="Close settings">×</button></div>
+                  <fieldset><legend>Map layers</legend>
+                    <div class="row"><label for="ov4">Weather overlay</label><select id="ov4"><option>Wind</option></select></div>
+                    <div class="row"><label><input type="checkbox" checked /> Depth</label></div>
+                    <div class="row"><label><input type="checkbox" checked /> Seamarks</label></div>
+                  </fieldset>
+                  <fieldset><legend>Units</legend>
+                    <label class="opt"><input type="radio" name="u2" checked /> Nautical</label>
+                    <label class="opt"><input type="radio" name="u2" /> Metric</label>
+                    <label class="opt"><input type="radio" name="u2" /> Imperial</label>
+                  </fieldset>
+                  <fieldset><legend>Bearings</legend>
+                    <label class="opt"><input type="radio" name="b2" checked /> Whole degrees</label>
+                    <label class="opt"><input type="radio" name="b2" /> Compass point</label>
+                    <label class="opt"><input type="radio" name="b2" /> Wind barb</label>
+                  </fieldset>
+                  <div class="foot"><button class="done" type="button">Done</button></div>
+                </section>
+              </div>
+            </div>
+            <p class="note small">The dialog stays <code>min(28rem, 100%)</code> and scrolls inside the viewport. Recommended: keep the desktop order (Units, Bearings, Map layers); the phone drawing on the left puts Map layers first as the other option to weigh.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Decisions and questions">
+        <div>
+          <h1>Decisions and questions</h1>
+          <p class="summary">Each part is tagged agreed or needs agreement. Open questions wait for the owner's answer; nothing here changes code.</p>
+        </div>
+        <table>
+          <thead><tr><th>Part</th><th>Decision in this mock-up</th><th>Tag</th></tr></thead>
+          <tbody>
+            <tr><td>Dialog form and controls</td><td>Modal over the chart, header with × and title, one Done at the foot; closes on Done, ×, Escape and scrim click; changes apply at once.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td>Units group</td><td>Radio presets Nautical, Metric, Imperial with the description and the "In force:" line, as built.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td>Bearings group</td><td>Whole degrees, compass point, wind barb, as built.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td>Map layers group</td><td>New third group: Weather overlay picker, Depth checkbox, Seamarks checkbox, both on by default; replaces Overlay, Depth and Seamarks in the top bar.</td><td><span class="pill ok">agreed (owner, SCRUM-1376)</span></td></tr>
+            <tr><td>Depth label and soundings note</td><td>"Depth (CHS bathymetry shading)"; two-sentence note under the checkboxes about printed NOAA soundings.</td><td><span class="pill na">needs agreement</span></td></tr>
+            <tr><td>Overlay control type</td><td>Select with Wind, Current, Waves, None; the option words follow the weather layers the chart can draw.</td><td><span class="pill na">needs agreement</span></td></tr>
+            <tr><td>Layer choice kept</td><td>Depth, Seamarks and the overlay choice are remembered with Units and Bearings for this browser; defaults for a fresh profile.</td><td><span class="pill na">needs agreement</span></td></tr>
+            <tr><td>Group order and narrow width</td><td>Desktop: Units, Bearings, Map layers. Phone: same order recommended; Map layers first shown as the other option.</td><td><span class="pill na">needs agreement</span></td></tr>
+          </tbody>
+        </table>
+
+        <h3>Questions for the owner</h3>
+        <ol>
+          <li><b>Soundings note in Settings.</b> Recommended: keep the two-sentence note under the checkboxes with the Depth label "Depth (CHS bathymetry shading)" as drawn in the map mock-up. Other option: put the note only on the chart legend. Accept the Settings place? <span class="pill na">needs agreement</span></li>
+          <li><b>Overlay words.</b> Recommended: <b>Weather overlay</b> with options Wind, Current, Waves, None. Keep the word "Overlay" or "Weather overlay"? <span class="pill na">needs agreement</span></li>
+          <li><b>Remember layer choices.</b> Recommended: Depth, Seamarks and the overlay choice are remembered like Units and Bearings; a fresh profile has Depth and Seamarks on. Accept? <span class="pill na">needs agreement</span></li>
+          <li><b>Phone order.</b> Recommended: Units, Bearings, Map layers on every width. Accept, or put Map layers first on a phone? <span class="pill na">needs agreement</span></li>
+        </ol>
+        <p class="note">No page code changes here. The work is carried by the Settings and chart-layer code tickets and is not started by this mock-up.</p>
+      </section>
+    </main>
+  </body>
+</html>
