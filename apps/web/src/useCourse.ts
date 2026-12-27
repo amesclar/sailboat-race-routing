@@ -24,6 +24,9 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   // The stored course's version, when the page knows it (SCRUM-1262): shown in the plan's inputs.
   const [selectedCourseVersion, setSelectedCourseVersion] = useState<number | null>(null);
+  // The course's own name when it has one (the file it was imported from, SCRUM-1091): the copied
+  // triage block names it beside the course id and mark count.
+  const [courseName, setCourseName] = useState<string | null>(null);
   // Bumped whenever a course is stored, so the list in the modal reads itself again.
   const [libraryVersion, setLibraryVersion] = useState(0);
   // An import that reads a course the leg already holds, waiting on the crew's answer (SCRUM-788).
@@ -45,6 +48,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   /** Any edit after a confirmation makes the confirmed course no longer what is on screen. */
   const changeCourse = (next: Waypoint[]) => {
     setCourse(next);
+    setCourseName(null);
     // A mark that left the course takes its modal with it; the marks after it keep their labels.
     const keeps = (current: number | null) =>
       current !== null && current < next.length ? current : null;
@@ -69,6 +73,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     );
     setSelectedCourseId(stored.id);
     setSelectedCourseVersion(stored.version ?? null);
+    setCourseName(stored.source_quote?.trim() || null);
     // A stored course can be an ocean away from the view on screen, and a chart that stays put reads
     // as a course that did not load (SCRUM-861). The same fit an import asks for.
     setFitToken((token) => token + 1);
@@ -79,6 +84,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     if (leg === null) {
       // No race to store it against yet: the marks wait on screen and are stored with the leg.
       changeCourse(combined);
+      setCourseName(`Imported from ${fileName}`.slice(0, 480));
       setFitToken((token) => token + 1);
       return;
     }
@@ -94,6 +100,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     setCourse(combined);
     setSelectedCourseId(stored.id);
     setSelectedCourseVersion(stored.version ?? null);
+    setCourseName(`Imported from ${fileName}`.slice(0, 480));
     setLibraryVersion((version) => version + 1);
     // The whole course, appended marks included: the crew is looking at what just arrived.
     setFitToken((token) => token + 1);
@@ -159,6 +166,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
   const clearStoredCourse = () => {
     setSelectedCourseId(null);
     setSelectedCourseVersion(null);
+    setCourseName(null);
   };
 
   /** Fit the chart to the whole course again, from the print warning (SCRUM-1332). */
@@ -169,6 +177,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     if (stored.id === selectedCourseId) {
       setSelectedCourseId(null);
       setSelectedCourseVersion(null);
+      setCourseName(null);
     }
     // A question about a course that has just been deleted has no answer that means anything: the
     // "already stored" message used to stay up after the course went, over a file that now imports
@@ -188,12 +197,14 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
     setCourse(marks);
     setSelectedCourseId(courseId);
     setSelectedCourseVersion(null);
+    setCourseName(null);
     setFitToken((token) => token + 1);
   };
 
   /** Cancel puts back the marks the modal was opened with, and the questions asked in it. */
   const restore = (marks: Waypoint[]) => {
     setCourse(marks);
+    setCourseName(null);
     setSelectedCourseId(null);
     setSelectedCourseVersion(null);
     setDuplicate(null);
@@ -202,6 +213,7 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
 
   return {
     course,
+    courseName,
     fitToken,
     selectedCourseId,
     selectedCourseVersion,
