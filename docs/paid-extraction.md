@@ -4,11 +4,11 @@ The SI/NOR contract has two ways in, and both hand the same object to the same i
 
 | Path | Who reads the documents | Cost |
 | --- | --- | --- |
-| Chat paste-in (`docs/si-nor-intake.md`) | The crew's own AI chat, by hand | Nothing |
+| Chat paste-in | The crew's own AI chat, by hand | Nothing |
 | App API call (`POST /v1/documents/extract`) | The planner, one capped call per race | A few cents per race, inside two caps |
 
-This page is the operator page for the second path. The contract it fills is the one in
-[si-nor-intake.md](si-nor-intake.md); nothing downstream knows which path produced a document.
+This page is the operator page for the second path. Both paths fill the same SI/NOR contract;
+nothing downstream knows which path produced a document.
 
 Tracked by SCRUM-611. Implemented by `apps/api/app/extract.py` (the cache, the caps and the
 provider call) and `apps/api/app/extract_api.py` (the route).

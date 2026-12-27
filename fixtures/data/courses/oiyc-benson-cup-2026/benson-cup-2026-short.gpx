@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 OIYC Benson Cup, alternate short course</name>
+    <desc>2026 OIYC Benson Cup, alternate short course, no scored distance in the SI. Built from the sailing instructions the owner supplied for SCRUM-1375. Positions are charted USCG aids to navigation from the 13th District Light List, not race-day positions. Each mark's comment states its rounding side or its finish or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 OIYC Benson Cup, alternate short course</name>
+    <rtept lat="48.620283" lon="-123.042700">
+      <name>Start - Spring Passage, Jones Island NE</name>
+      <cmt>Start: off the northeast corner of Jones Island in Spring Passage, between the permanent marker and the committee boat; start south to north.</cmt>
+    </rtept>
+    <rtept lat="48.647069" lon="-123.082688">
+      <name>Flat Top Island</name>
+      <cmt>Leave Flat Top Island to port.</cmt>
+    </rtept>
+    <rtept lat="48.615936" lon="-123.045898">
+      <name>Jones Island</name>
+      <cmt>Leave Jones Island to port.</cmt>
+    </rtept>
+    <rtept lat="48.620283" lon="-123.042700">
+      <name>Finish - Spring Passage, Jones Island NE</name>
+      <cmt>Finish by crossing the start line sailing north.</cmt>
+    </rtept>
+  </rte>
+</gpx>

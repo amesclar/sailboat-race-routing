@@ -60,6 +60,7 @@ class ThePathRule(unittest.TestCase):
             ".github/workflows/rules.yml",
             "tools.lock",
             "rules.json",
+            "dev",
         ):
             self.assertFalse(freeze.is_coding(path), path)
 

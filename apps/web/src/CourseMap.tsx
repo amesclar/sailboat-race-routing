@@ -67,6 +67,7 @@ export function CourseMap({
   captureRef,
   sailChanges = [],
   onCentre,
+  onOffView,
   findings = [],
   selectedFinding = null,
   onSelectFinding,
@@ -138,6 +139,9 @@ export function CourseMap({
   const findingsNow = useRef(findings);
   const selectFinding = useRef(onSelectFinding);
   const centreAt = useRef(onCentre);
+  const offViewAt = useRef(onOffView);
+  // Recounts the marks off the chart when the course changes without a camera move (SCRUM-1332).
+  const reportOff = useRef<(() => void) | null>(null);
   const frames = labels(course.length);
 
   useEffect(() => {
@@ -161,7 +165,12 @@ export function CourseMap({
     findingsNow.current = findings;
     selectFinding.current = onSelectFinding;
     centreAt.current = onCentre;
+    offViewAt.current = onOffView;
   });
+
+  useEffect(() => {
+    reportOff.current?.();
+  }, [course]);
 
   // The browser suite's read path (SCRUM-1062): the marks the chart draws and the one the crew
   // selected. Nothing is published unless the page was opened with `?debug-map=1`, and nothing
@@ -203,6 +212,8 @@ export function CourseMap({
       boatNow,
       ribbonNow,
       centreAt,
+      offViewAt,
+      reportOff,
       setView,
       setMoving,
       setTilesDrawn,

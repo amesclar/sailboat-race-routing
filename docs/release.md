@@ -43,12 +43,19 @@ The freeze starts when the round is cut and ends when the owner closes the round
 
 - **Documentation and non-coding changes still merge:** docs, rules, manual checks, tests, test
   data, scripts and CI. They cannot change what the stack builds or serves.
-- **A coding change waits on its branch,** small and rebased, until the round closes. That includes
-  `apps/api/app`, `apps/web/src` outside its tests and test fixtures, dependencies, build config,
-  images, Compose, deploy and `VERSION`.
-- **One exception: a change the owner asks for by name.** Its pull request carries the label
-  `freeze-exception`; `scripts/freeze.py` lets it through. The new commit is recorded in
-  `docs/freeze.json` and on the round ticket, and only the affected section is re-run.
+- **A coding change waits on its branch,** small and rebased, with its pull request unmerged,
+  until the cut, so the tested build hash does not change. That includes `apps/api/app`,
+  `apps/web/src` outside its tests and test fixtures, dependencies, build config, images, Compose,
+  deploy and `VERSION`.
+- **One exception: a change the owner asks for by name in chat** (2026-12-23). It qualifies only
+  when it blocks a current-round step or fixes a tested screen that is wrong; no new feature and no
+  nice-to-have; one exception per round. Its pull request carries the label `freeze-exception`;
+  `scripts/freeze.py` lets it through. The new commit is recorded in `docs/freeze.json` and on the
+  round ticket, and only the affected section is re-run; later sections are checked for impact.
+- **At the cut, after the last key is reviewed, queued requests merge in priority order.** The cut
+  pull request sets `VERSION`, keeps both manifests in step and writes that version's section with
+  its `Review:` line; `./dev release` tags it; the freeze lifts; the next round opens on the new
+  build hash.
 - **The gate is the `rules check` job:** it runs `python3 scripts/freeze.py check` on every pull
   request. It reads `docs/freeze.json` and fails a coding diff while a round is open unless the
   pull request carries the label.

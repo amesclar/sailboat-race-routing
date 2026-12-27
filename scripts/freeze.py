@@ -40,7 +40,8 @@ NON_CODING_PREFIXES = (
     ".kiro/",
     ".freebuff/",
 )
-NON_CODING_FILES = {"tools.lock", "rules.json"}
+# The root `dev` helper is a developer command: it changes no build and no served code (SCRUM-1348).
+NON_CODING_FILES = {"tools.lock", "rules.json", "dev"}
 WEB_TEST = re.compile(r"\.test\.tsx?$")
 
 

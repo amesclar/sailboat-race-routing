@@ -81,6 +81,7 @@ def select(found: list[Section], wanted: list[str]) -> list[Section]:
 
 
 KEY = re.compile(r"SCRUM-\d+")
+GOAL = "**Goal:**"
 SYSTEM_SETUP = "**System setup:**"
 INITIAL_STATE = "**Initial app state:**"
 # Setup and prose, not a check: these carry no System setup and no Initial app state (SCRUM-1090, SCRUM-1192).
@@ -121,6 +122,23 @@ def untitled(wanted: list[str], found: list[Section]) -> list[str]:
 def checks(found: list[Section]) -> list[Section]:
     """The sections a tester runs, with the setup and prose sections left out."""
     return [section for section in found if not section.title.startswith(NOT_A_CHECK)]
+
+
+def goalless(found: list[Section]) -> list[str]:
+    """Every check that leaves out its one Goal line at the top (SCRUM-1164)."""
+    said: list[str] = []
+    for section in checks(found):
+        lines = [line for line in section.body if line.startswith(GOAL)]
+        first = next((line for line in section.body if line.strip()), "")
+        if not lines:
+            said.append(f"{section.title}: no Goal line")
+        elif len(lines) > 1:
+            said.append(f"{section.title}: {len(lines)} Goal lines")
+        elif not lines[0][len(GOAL) :].strip():
+            said.append(f"{section.title}: no Goal text")
+        elif not first.startswith(GOAL):
+            said.append(f"{section.title}: the Goal line is not first")
+    return said
 
 
 def untagged(found: list[Section]) -> list[str]:

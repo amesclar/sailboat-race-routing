@@ -62,6 +62,12 @@ export type CourseMapProps = {
    * where they are looking rather than where the page opened.
    */
   onCentre?: (latitude: number, longitude: number, zoom: number) => void;
+  /**
+   * How many of the course's marks the camera has left off the chart, and how many marks the
+   * course holds (SCRUM-1332). Reported when the map settles and when the marks change, so the
+   * print warning beside the print button follows the view.
+   */
+  onOffView?: (off: number, total: number) => void;
   /** The route check's findings, blocking first, as `findingsOf` puts them (SCRUM-659). */
   findings?: readonly ValidationFinding[];
   /** The finding whose marker is ringed, or none: the page owns it so the list can move it. */

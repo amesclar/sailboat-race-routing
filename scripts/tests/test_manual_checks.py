@@ -146,6 +146,13 @@ class TheStartBlock(unittest.TestCase):
         self.assertNotIn("git switch develop && git pull --ff-only", text)
         self.assertIn("http://localhost:5173", text)
 
+    def test_no_two_commands_are_joined_with_then(self) -> None:
+        text = PAGE.read_text(encoding="utf-8")
+        command = r"`(?:\./dev|git|docker|curl|uv|npm|python3?)[^`]*`"
+        chained = re.compile(command + r",\s*then\s+" + command)
+        self.assertIsNone(chained.search(text))
+        self.assertIn("./dev down -v; ./dev reset; ./dev version", text)
+
     def test_the_real_page_keeps_the_writing_rules_out_of_a_plan(self) -> None:
         text = self.printed(PAGE, ["SCRUM-830"])
         self.assertNotIn("How a test section is written", text)
@@ -369,6 +376,50 @@ class TheRoundCommand(unittest.TestCase):
         self.assertIn("scripts/round.py", dev)
 
 
+class TheGoal(unittest.TestCase):
+    """SCRUM-1164: every check opens with one Goal line saying what it proves."""
+
+    def setUp(self) -> None:
+        self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
+
+    def test_every_check_has_its_one_goal_line(self) -> None:
+        self.assertEqual(manual_checks.goalless(self.found), [])
+
+    def test_the_prose_sections_carry_no_goal_line(self) -> None:
+        for section in self.found:
+            if section.title.startswith(manual_checks.NOT_A_CHECK):
+                self.assertFalse(any(line.startswith(manual_checks.GOAL) for line in section.body), section.title)
+
+    def test_a_section_without_a_goal_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`: `./dev data load a`.\n\n"
+            "**Initial app state:** none — the run page.\n\n1. **A.**\n"
+        )
+        self.assertIn("no Goal line", manual_checks.goalless(found)[0])
+
+    def test_a_section_with_empty_goal_text_is_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Goal:**\n\n1. **A.**\n")
+        self.assertIn("no Goal text", manual_checks.goalless(found)[0])
+
+    def test_a_goal_line_not_first_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**System setup:** `a set`.\n\n**Goal:** Show it.\n\n1. **A.**\n"
+        )
+        self.assertIn("the Goal line is not first", manual_checks.goalless(found)[0])
+
+    def test_two_goal_lines_are_named(self) -> None:
+        found = manual_checks.sections("## SCRUM-1 — one\n\n**Goal:** One.\n\n**Goal:** Two.\n\n1. **A.**\n")
+        self.assertIn("2 Goal lines", manual_checks.goalless(found)[0])
+
+    def test_the_goal_line_prints_with_the_section_and_carries_no_marker(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(manual_checks.main(["SCRUM-830"], PAGE), 0)
+        goal = next(line for line in output.getvalue().splitlines() if line.startswith("**Goal:**"))
+        self.assertNotIn("✅", goal)
+        self.assertLess(output.getvalue().index("**Goal:**"), output.getvalue().index("**System setup:**"))
+
+
 class TheSetupAndState(unittest.TestCase):
     """SCRUM-1090, SCRUM-1192: every check names the setup and the page state to start on."""
 
@@ -381,6 +432,7 @@ class TheSetupAndState(unittest.TestCase):
         self.found = manual_checks.sections(PAGE.read_text(encoding="utf-8"))
         manifest = json.loads((ROOT / "fixtures" / "data" / "manifest.json").read_text(encoding="utf-8"))
         self.sets = [entry["label"] for entry in manifest["sets"]]
+        self.ids = [entry["id"] for entry in manifest["sets"]]
 
     def test_every_check_has_its_two_lines(self) -> None:
         self.assertEqual(manual_checks.untagged(self.found), [])
@@ -460,7 +512,27 @@ class TheSetupAndState(unittest.TestCase):
 
     def test_every_setup_line_names_one_set(self) -> None:
         for title, label in manual_checks.labels(self.found):
-            self.assertIn(label, self.sets, title)
+            if label:
+                self.assertIn(label, self.sets, title)
+
+    def test_every_data_load_names_a_manifest_set(self) -> None:
+        # SCRUM-1076: a step loads its own data, so every load id is checked against the manifest.
+        page = PAGE.read_text(encoding="utf-8")
+        loads = re.findall(r"`\./dev data load ([^`;]+)", page)
+        self.assertTrue(loads)
+        for name in loads:
+            name = name.strip()
+            if name.startswith("<"):
+                continue  # the placeholder in the writing rules
+            self.assertIn(name, self.ids, name)
+
+    def test_the_page_states_the_load_in_step_rule(self) -> None:
+        # SCRUM-1076: a load sits in the step that uses the data, not in System setup.
+        page = PAGE.read_text(encoding="utf-8")
+        self.assertIn("**A step that needs data loads it.**", page)
+        rule = page.split("**A step that needs data loads it.**", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("carries no `./dev data load` command", rule)
+        self.assertIn("SCRUM-1076", rule)
 
     def test_no_setup_line_names_a_path(self) -> None:
         self.assertEqual(manual_checks.paths(self.found), [])

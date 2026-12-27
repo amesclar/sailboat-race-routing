@@ -4,22 +4,23 @@ A race planner for one boat at a time: give it a boat profile, a race date and a
 and it returns a verified course, the real wind and current for the day, an optimised route, a
 time-based sail plan, and GPX plus a printable plan for the cockpit.
 
+![A planned course on the NOAA chart of Puget Sound: the solved route, the route check, the plan clock and the Schedule drawer](docs/images/planned-route.png)
+
+*A planned course on the small clean course: the solved route on the NOAA chart, the route check,
+the plan's clock and the Schedule drawer, `v0.2.5-b3c4a7b`. The three pictures and how to retake
+them are in [docs/images/](docs/images/README.md).*
+
+![Plan Setup on a confirmed course: the available courses list, Import a GPX course, the boat field and polar, and Plan the route](docs/images/route-planner.png)
+
+*Plan Setup on a confirmed course, `v0.2.5-b3c4a7b`.*
+
 ![The run page on load: the NOAA chart of Puget Sound, the top bar and the build stamp](docs/images/landing-page.png)
 
-*The run page on load, `v0.2.0-0c77f61`. The three pictures and how to retake them are in
-[docs/images/](docs/images/README.md).*
-
-![Route planning on a confirmed course: the stored course list, the boat row of three ways and Plan the route](docs/images/route-planner.png)
-
-*Route planning on a confirmed course, `v0.2.0-0c77f61`.*
-
-![A solved route on the chart, the route check's warnings, the clock and the schedule with its sail plan](docs/images/planned-route.png)
-
-*A solved route on the small clean course, its schedule and the check's warnings, `v0.2.0-0c77f61`.*
+*The run page on load, `v0.2.5-b3c4a7b`.*
 
 The first boat is a J/120 racing in the Pacific Northwest — Puget Sound, the Salish Sea and the
-Strait of Juan de Fuca. The reference race is the [2026 Round the County](docs/reference-round-the-county-2026.md),
-held in San Juan County over 7–8 November 2026.
+Strait of Juan de Fuca. The reference race is the 2026 Round the County, held in San Juan County
+over 7–8 November 2026.
 
 **Status: a working slice, not a release.** `VERSION` names the iteration: the last merge of an
 iteration sets it, keeps both manifests in step and writes that version's section of
@@ -110,9 +111,8 @@ weather models are also too coarse to see a pass, and no route has been compared
 
 Where the conditions come from, and what they cannot see, is on
 [`docs/weather-sources.md`](docs/weather-sources.md); [`docs/backup.md`](docs/backup.md) is the
-nightly copy and its restore. The SI/NOR prompt, the JSON contract and the place rules are on
-[`docs/si-nor-intake.md`](docs/si-nor-intake.md), and [`docs/paid-extraction.md`](docs/paid-extraction.md)
-is the capped PDF path beside it.
+nightly copy and its restore. [`docs/paid-extraction.md`](docs/paid-extraction.md) is the capped
+PDF extraction path.
 
 The three design documents disagree in places. [`docs/adr/0001-v1-decisions.md`](docs/adr/0001-v1-decisions.md)
 records the call for version 1, the four answers of 2026-12-05 and what would reopen each one, and

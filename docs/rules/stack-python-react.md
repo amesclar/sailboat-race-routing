@@ -624,14 +624,14 @@ polar data comes from a table the crew uploads — a shared file, a class table,
 the app reads no table from another site. It is a button with `aria-expanded`, so the note is read
 as a note, and it links nowhere and fetches nothing.
 
-The SI/NOR pane (`IntakePanel`, `docs/si-nor-intake.md`) is the other way a course arrives: the
+The SI/NOR pane (`IntakePanel`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
 that named it, and a mark the document left blank reads "not placed" until the crew types a chart
 position and a rounding side. Nothing is routable before **Confirm course**, and the server refuses
 an `official` course with 409 regardless. The pane is not rendered in the planning modal since
 SCRUM-892, which removed it while SI/NOR parsing is deferred; its module and tests stay. The pane
 repeats the checks the import returned; the seamark and chart cross-check is still missing its
-source, as the contract page says.
+source, as the SI/NOR contract says.
 
 A name the documents never locate becomes a coordinate through the place library. `POST /v1/places`
 stores one captured position — name, a short ASCII code for the GPX waypoint, latitude and
