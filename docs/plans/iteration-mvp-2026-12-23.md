@@ -79,6 +79,9 @@ out of this discussion are in `.rules/local/planning.md` and `.rules/local/relea
     pull request sets `VERSION`, keeps both manifests in step and writes the notes with the
     `Review:` line. `./dev release` tags it. The freeze lifts. The next round opens on the new
     build hash.
+  - **Changed on 2026-12-27 (SCRUM-1404):** the owner adopted option C. The freeze ends at the cut,
+    the cut releases the frozen build, and held requests merge after the cut. See
+    `.rules/local/release.md`.
 
 ### 8. Round tickets and epics
 

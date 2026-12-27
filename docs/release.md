@@ -39,7 +39,8 @@ release, and [release-notes.md](release-notes.md) names the one that carried it.
 A manual round freezes `develop` while it is open, so the build the tester resets to cannot move
 under the round. [`docs/freeze.json`](freeze.json) records the open round, its `VERSION` and its
 commit, and the round ticket carries the same build from `./dev reset` (`checkout:` and `served:`).
-The freeze starts when the round is cut and ends when the owner closes the round ticket.
+The freeze starts when the round opens and ends when the cut merges (owner decision, 2026-12-27,
+SCRUM-1404).
 
 - **Documentation and non-coding changes still merge:** docs, rules, manual checks, tests, test
   data, scripts and CI. They cannot change what the stack builds or serves.
@@ -52,15 +53,19 @@ The freeze starts when the round is cut and ends when the owner closes the round
   nice-to-have; one exception per round. Its pull request carries the label `freeze-exception`;
   `scripts/freeze.py` lets it through. The new commit is recorded in `docs/freeze.json` and on the
   round ticket, and only the affected section is re-run; later sections are checked for impact.
-- **At the cut, after the last key is reviewed, queued requests merge in priority order.** The cut
-  pull request sets `VERSION`, keeps both manifests in step and writes that version's section with
-  its `Review:` line; `./dev release` tags it; the freeze lifts; the next round opens on the new
-  build hash.
+- **At the cut, the release is the frozen build** (owner decision, 2026-12-27, SCRUM-1404, option C).
+  The cut pull request sets `VERSION`, keeps both manifests in step, writes that version's section
+  with its `Review:` line and clears the freeze record; it changes no other code. `./dev release`
+  tags it; the freeze lifts when the cut merges. Held pull requests merge after the cut, in priority
+  order, small and rebased, and the next round opens on the new build hash.
+- **A carried key is an owner decision at the cut.** Its code is still in the frozen build. The owner
+  either holds the release, or accepts it; an accepted release names the carried keys in its notes
+  as not checked by hand.
 - **The gate is the `rules check` job:** it runs `python3 scripts/freeze.py check` on every pull
   request. It reads `docs/freeze.json` and fails a coding diff while a round is open unless the
   pull request carries the label.
-- **The agent clears the freeze after the owner closes the round ticket,** with `"round": null` in
-  `docs/freeze.json` in a docs pull request. One round is open at a time, capped at one week.
+- **The cut clears the freeze record** with `"round": null` in `docs/freeze.json` in the cut pull
+  request. One round is open at a time, capped at one week.
 - **A docs merge moves the hash, not the code.** A documentation or non-coding merge after the
   freeze starts gives `develop` and the page stamp a new commit beside the same `VERSION`; the app
   code is still the frozen one. `docs/freeze.json` keeps the commit the code was frozen at, and the

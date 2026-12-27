@@ -35,14 +35,18 @@ file wins.
    Green routine updates go to the merge step. For every other finding, the agent opens a Jira
    ticket with the package, the severity and the owner. A finding that needs no code fix closes
    with a link and needs no ticket.
-5. **Merge ready work.** The agent merges each ready pull request after the required checks pass.
-   For each merge the agent records the merge hash, marks the ticket Done, deletes the merged branch
-   and retargets stacked pull requests. While a manual round is open, documentation and
-   non-coding pull requests still merge; a coding pull request waits on its branch until the round
-   closes, unless the owner asks for it by name (SCRUM-1058).
-6. **Release cut.** The agent writes the version and the release notes section, adds the `Review:`
-   line, merges `develop` into `master`, runs `./dev release`, pushes the tag and checks the build
-   stamp as [release.md](release.md) says. Deploy stays separate and is asked for by name.
+5. **Release cut.** The agent writes the version and the release notes section, adds the `Review:`
+   line, clears `docs/freeze.json`, merges `develop` into `master`, runs `./dev release`, pushes the
+   tag and checks the build stamp as [release.md](release.md) says. The cut takes the frozen build:
+   the cut pull request changes no app code (owner decision, 2026-12-27, SCRUM-1404, option C). If
+   the round did not finish a key, the owner decides: hold the release, or accept it and name the
+   carried keys in the notes as not checked by hand. Deploy stays separate and is asked for by name.
+6. **Merge ready work.** The agent merges each ready pull request after the required checks pass,
+   starting with the coding pull requests held during the round, in priority order, small and
+   rebased. For each merge the agent records the merge hash, marks the ticket Done, deletes the
+   merged branch and retargets stacked pull requests. Documentation and non-coding pull requests
+   merge during the round; a coding pull request waits on its branch until the cut, unless the
+   owner asks for it by name (SCRUM-1058).
 7. **Release the Jira version.** The owner releases the current iteration's version in Jira and
    verifies that the next iteration's version exists. A released version takes no new fix version
    entries, so do this before any ticket must still receive the current version.
@@ -51,7 +55,7 @@ file wins.
       test ticket and its key test tickets (step 10), the freeze record and the build it tests.
       Steps load at key start.
     - **Development package:** the ordered ticket list to work on branches during the round — its
-      groups and order, what may start now, what merges after the lift (step 5), the refactor slot
+      groups and order, what may start now, what merges after the lift (step 6), the refactor slot
       and Dependabot pull requests. At most one refactor ticket per week, at the end of the
       development package, and never on files an active feature branch changes.
 9. **Owner input.** The owner gives input and confirms both packages. For each carried key that
@@ -83,8 +87,8 @@ file wins.
       steps. The tester edits the description in place and closes the key ticket when complete.
       The agent updates the master summary table.
 11. **Close the current manual test ticket.** The owner closes the round's master test ticket after
-    testing. The agent never closes it. Once it is closed, the agent clears `docs/freeze.json`
-    (`"round": null`) in a docs pull request, then coding merges resume.
+    testing. The agent never closes it. The cut clears `docs/freeze.json` (`"round": null`) in the
+    cut pull request (step 5).
 12. **Record the retrospective.** The agent creates `docs/retro/YYYY-MM-DD.md`, commits on a branch
     from `develop`, opens a pull request, merges it after the required checks pass, and lists it in
     [README.md](README.md).
@@ -94,6 +98,8 @@ file wins.
 ## Carry-over
 
 - **A carried key goes first** in the next round.
+- **A carried key's code is in the frozen build.** An accepted release names it in its notes as not
+  checked by hand; the owner may hold the release instead (owner decision, 2026-12-27, SCRUM-1404).
 - **Every round key is tested by the end of the next round.** For example, 0.2.4 keys are done by
   the end of 0.2.6.
 - **Two deferrals put the key at the top** of the priority list.

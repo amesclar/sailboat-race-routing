@@ -22,5 +22,5 @@ over `scripts/rules.py`, then running `sync` for that tag; the tag vendored here
 | [local-chat.md](local-chat.md) | `.rules/local/chat.md` | chat | 881 |
 | [local-planning.md](local-planning.md) | `.rules/local/planning.md` | planning | 3671 |
 | [local-quality-gates.md](local-quality-gates.md) | `.rules/local/quality-gates.md` | quality-gates | 4058 |
-| [local-release.md](local-release.md) | `.rules/local/release.md` | release | 3314 |
+| [local-release.md](local-release.md) | `.rules/local/release.md` | release | 3307 |
 | [local-trunk.md](local-trunk.md) | `.rules/local/trunk.md` | trunk | 980 |
