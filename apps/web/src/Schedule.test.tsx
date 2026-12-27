@@ -152,15 +152,20 @@ describe("Schedule", () => {
 
     expect(screen.getByTestId("plan-gap")).toHaveTextContent("WP01 → WP02");
     expect(screen.getByTestId("plan-gap")).toHaveTextContent("These legs are estimated.");
+    expect(screen.getByRole("columnheader", { name: "State" })).toBeInTheDocument();
     expect(screen.getByTestId("leg-state-1")).toHaveTextContent("Gap");
     expect(screen.getByTestId("leg-state-2")).toHaveTextContent("Estimated");
+    // The leg cell keeps only the waypoints and their names; the state has its own column.
+    expect(within(screen.getByTestId("leg-1")).getByRole("rowheader")).not.toHaveTextContent("Gap");
+    expect(within(screen.getByTestId("leg-1")).getByRole("cell", { name: "Gap" })).toBeInTheDocument();
   });
 
   it("says nothing about gaps when the plan has none (SCRUM-1105)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
     expect(screen.queryByTestId("plan-gap")).toBeNull();
-    expect(screen.queryByTestId("leg-state-1")).toBeNull();
+    expect(screen.getByTestId("leg-state-1")).toHaveTextContent("Planned");
+    expect(screen.getByTestId("leg-state-2")).toHaveTextContent("Planned");
   });
 
   it("says what the print will carry: the map too, or the tables alone (SCRUM-872)", () => {
@@ -219,6 +224,7 @@ describe("Schedule", () => {
 
     expect(screen.getAllByRole("columnheader").map((heading) => heading.textContent)).toEqual([
       "Leg",
+      "State",
       "Sail",
       "Tack",
       "SOG kn",
@@ -239,6 +245,7 @@ describe("Schedule", () => {
       .map((cell) => cell.textContent);
     // Leg 1: ground speed 7.98 kn, boat speed through the water 7.56 kn.
     expect(cells).toEqual([
+      "Planned",
       "Genoa 4",
       "P",
       "7.98",

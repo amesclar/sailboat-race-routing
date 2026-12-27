@@ -405,6 +405,7 @@ describe("RunPage", () => {
     const schedule = await screen.findByTestId("schedule");
     expect(posted.filter((call) => call.url === "/api/v1/legs/5/plans")).toHaveLength(1);
     expect(within(schedule).getByTestId("plan-gap")).toHaveTextContent("WP01 → WP02");
+    expect(within(schedule).getByRole("columnheader", { name: "State" })).toBeInTheDocument();
     expect(within(schedule).getByTestId("leg-state-1")).toHaveTextContent("Gap");
     expect(within(schedule).getByTestId("leg-state-2")).toHaveTextContent("Estimated");
     // The blocking finding that named the shore is still on the chart beside the gap.
