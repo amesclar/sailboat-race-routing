@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from app.boat_tuning import tuning_from_inputs
 from app.evaluate import Gap, LegSailChange, Plan, PlannedLeg, TrackPoint
 from app.models import SavedPlan
 from app.pdf import PlanSource
@@ -151,6 +152,9 @@ def sheet_source(inputs: dict[str, Any], *, generated_at: datetime) -> PlanSourc
     conditions = inputs["conditions"]
     source = inputs.get("conditions_source")
     request = inputs.get("request") or {}
+    # The tuning values the plan was frozen with; an old plan that lacks them reads as 1.00,
+    # 0.02 and penalties 0/0 and is never rewritten (SCRUM-1206).
+    tuning = tuning_from_inputs(inputs)
     return PlanSource(
         boat_name=str(boat["name"]),
         boat_dimensions=str(inputs["boat_dimensions"]),
@@ -165,7 +169,10 @@ def sheet_source(inputs: dict[str, Any], *, generated_at: datetime) -> PlanSourc
         current_set_deg=float(conditions["current_set_deg"]),
         current_drift_knots=float(conditions["current_drift_knots"]),
         time_zone=str(inputs["time_zone"]),
-        change_margin=float(inputs["change_margin"]),
+        change_margin=tuning.change_margin,
+        adjustment_factor=tuning.adjustment_factor,
+        sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
+        tack_gybe_penalty_seconds=tuning.tack_gybe_penalty_seconds,
         generated_at=generated_at,
         rounding=tuple(mark.get("rounding") for mark in inputs["marks"]),
         conditions_source=None if source is None else str(source["source"]),

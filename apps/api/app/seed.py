@@ -72,16 +72,14 @@ def seed_generic_boats(session: Session) -> list[str]:
     }
     added: list[str] = []
     for table in CLASS_TABLES:
-        _seed_hull(session, table)
+        hull_type = _seed_hull(session, table)
         hull = generic_boats()[GENERIC_HULLS.index(table.hull)]
         if " ".join(hull.type.split()).casefold() in present:
             continue
         boat = BoatProfile.create(
             GENERIC_NAME,
-            boat_type=hull.type,
-            loa_m=hull.loa_m,
-            beam_m=hull.beam_m,
-            draft_m=hull.draft_m,
+            boat_type_id=hull_type.id,
+            type_name=hull_type.name,
         )
         session.add(boat)
         added.append(hull.type)
@@ -89,10 +87,11 @@ def seed_generic_boats(session: Session) -> list[str]:
     return added
 
 
-def _seed_hull(session: Session, table: ClassTable) -> None:
+def _seed_hull(session: Session, table: ClassTable) -> BoatType:
     """Store the class table on its hull, unless the store already holds that hull."""
-    if stored_type(session, table.hull) is not None:
-        return  # a hull the store holds keeps the table it has, uploaded or shipped
+    held = stored_type(session, table.hull)
+    if held is not None:
+        return held  # a hull the store holds keeps the table it has, uploaded or shipped
     hull = BoatType(
         name=table.hull,
         loa_m=table.loa_m,
@@ -114,3 +113,4 @@ def _seed_hull(session: Session, table: ClassTable) -> None:
         )
     )
     session.flush()
+    return hull

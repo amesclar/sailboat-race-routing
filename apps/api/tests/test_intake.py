@@ -123,7 +123,7 @@ def _seeded_polar(client: TestClient, boat_id: int) -> int:
 
 
 def _plan(client: TestClient, leg_id: int, course_id: int) -> httpx.Response:
-    boat = client.post("/v1/boats", json={"name": "Margaret II"}).json()
+    boat = __import__("tests.boat_helpers", fromlist=["add_boat"]).add_boat(client, "Margaret II")
     polars = _seeded_polar(client, boat["id"])
     response: httpx.Response = client.post(
         f"/v1/legs/{leg_id}/plans",

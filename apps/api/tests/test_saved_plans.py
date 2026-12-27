@@ -35,7 +35,13 @@ def client() -> Iterator[TestClient]:
 def _rig(client: TestClient) -> dict[str, Any]:
     """A leg, a boat with the seed polar, and a verified two-mark course on it."""
     boat = client.post(
-        "/v1/boats", json={"name": "Margaret II", "loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1}
+        "/v1/boats",
+        json={
+            "name": "Margaret II",
+            "boat_type_id": __import__(
+                "tests.boat_helpers", fromlist=["boat_type_id"]
+            ).boat_type_id(client, dims={"loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1}),
+        },
     ).json()
     event = client.post(
         "/v1/events",
@@ -130,8 +136,16 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
     assert inputs["marks"][1]["rounding"] == "starboard"
     assert inputs["course_name"] == "Day one"
     assert inputs["time_zone"] == "America/Los_Angeles"
-    assert inputs["boat_dimensions"] == "LOA 12 m, beam 3.6 m, draft 2.1 m"
+    assert inputs["boat_dimensions"] == "LOA 12.09 m, beam 3.65 m, draft 2.13 m"
     assert inputs["change_margin"] == 0.02
+    # The effective tuning values and the model version are pinned (SCRUM-1206).
+    assert inputs["tuning"] == {
+        "adjustment_factor": 1.0,
+        "change_margin": 0.02,
+        "sail_change_penalty_seconds": 90,
+        "tack_gybe_penalty_seconds": 15,
+    }
+    assert inputs["planning_model_version"] == 2
     assert inputs["conditions"]["wind_from_deg"] == 124.0
     assert inputs["conditions_source"] is None
     # The request itself is kept: it is what reopening the form and the audit read.
