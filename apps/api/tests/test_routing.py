@@ -615,6 +615,20 @@ def test_the_routed_plan_is_the_plan_the_exports_render() -> None:
     assert plan.arrived_at == plan.legs[-1].arrived_at
 
 
+def test_a_routed_plan_keeps_the_heading_and_twa_of_every_point() -> None:
+    """Each point keeps the reading that steered it, so a tack or gybe can be found from it."""
+    plan = route_plan([START, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT)
+    leg = plan.legs[0]
+
+    assert leg.points
+    assert all(point.heading_deg is not None for point in leg.points)
+    assert all(point.twa_deg is not None for point in leg.points)
+    assert leg.points[0].heading_deg == pytest.approx(90.0, abs=0.1)
+    assert leg.points[0].twa_deg == pytest.approx(90.0, abs=0.1)
+    # A straight beam reach crosses no wind axis, so it makes no mark.
+    assert leg.manoeuvres == ()
+
+
 def test_a_favourable_band_changes_the_path_of_the_leg_between_marks() -> None:
     """Acceptance: a favourable against adverse current changes the line between the marks."""
     favour = route_course(

@@ -4,6 +4,7 @@
 
 import type { Plan, PlanRequest, SavedPlan } from "./api";
 import type { Bearings } from "./bearings";
+import { ManoeuvreKey } from "./ManoeuvreKey";
 import { PlanInputsBlock } from "./PlanInputsBlock";
 import type { PlanInputs } from "./planInputs";
 import { PlanStateKey } from "./PlanStateKey";
@@ -91,6 +92,8 @@ export function RunDrawer({
           {planInputs === null ? null : <PlanInputsBlock inputs={planInputs} />}
           {/* What the chart's three line styles mean (SCRUM-1107), beside the plan they belong to. */}
           <PlanStateKey plan={plan} />
+          {/* The counts and the two marks of the track's tacks and gybes (SCRUM-1124). */}
+          <ManoeuvreKey plan={plan} />
           <Schedule
             plan={plan}
             units={units}

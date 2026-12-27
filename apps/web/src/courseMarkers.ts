@@ -7,6 +7,7 @@ import maplibregl from "maplibre-gl";
 import { type MutableRefObject, useEffect, useRef } from "react";
 
 import { findingElement, markElement } from "./courseMarkDom";
+import { type ManoeuvreMark, manoeuvreMarkElement } from "./manoeuvres";
 import type { SailChange } from "./printing";
 import { sailMarkerElement } from "./sailMarkers";
 import type { Boat } from "./timeline";
@@ -207,6 +208,33 @@ export function useSailMarkers({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks read the page's refs; rebuilding a marker on their identity would drop a drag.
   }, [sailChanges, show]);
+}
+
+/** The plan's tacks and gybes are DOM markers too (SCRUM-1124): rebuilt with the plan, gone with it. */
+export function useManoeuvreMarkers({
+  instance,
+  manoeuvres,
+}: {
+  instance: MutableRefObject<maplibregl.Map | null>;
+  manoeuvres: readonly ManoeuvreMark[];
+}) {
+  const markers = useRef<maplibregl.Marker[]>([]);
+  useEffect(() => {
+    const map = instance.current;
+    for (const marker of markers.current) {
+      marker.remove();
+    }
+    markers.current = [];
+    if (!map) {
+      return;
+    }
+    markers.current = manoeuvres.map((mark) =>
+      new maplibregl.Marker({ element: manoeuvreMarkElement(mark), anchor: "center" })
+        .setLngLat([mark.longitude, mark.latitude])
+        .addTo(map),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks read the page's refs; rebuilding a marker on their identity would drop a drag.
+  }, [manoeuvres]);
 }
 
 /**

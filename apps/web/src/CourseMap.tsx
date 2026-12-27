@@ -30,6 +30,7 @@ import {
   useCourseMarkers,
   useFindingMarkers,
   useGlyphMarkers,
+  useManoeuvreMarkers,
   useSailMarkers,
 } from "./courseMarkers";
 import {
@@ -39,6 +40,7 @@ import {
   trailOf,
   updateCourseLine,
 } from "./courseLayers";
+import { planManoeuvres } from "./manoeuvres";
 import { planGlyphs } from "./weatherGlyphs";
 import { type Boat, trackOf } from "./timeline";
 import { labels, type Position } from "./waypoints";
@@ -96,6 +98,8 @@ export function CourseMap({
   // owns, reported to React below, so a wheel or a pinch moves them too.
   const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
+  // The plan's tacks and gybes on the routed line (SCRUM-1124): none on a walked leg's chord.
+  const manoeuvres = useMemo(() => planManoeuvres(legs), [legs]);
   // The line the chart draws (SCRUM-921): the route the plan solved when it has one, and the marks
   // themselves when it does not. The marks stay where they are either way.
   const track = useMemo(() => trackOf(course, legs), [course, legs]);
@@ -298,6 +302,8 @@ export function CourseMap({
   useGlyphMarkers({ instance: map, glyphs, show: showGlyphs });
 
   useSailMarkers({ instance: map, sailChanges, show: showSails });
+
+  useManoeuvreMarkers({ instance: map, manoeuvres });
 
   useBoatMarker({ instance: map, boat });
 
