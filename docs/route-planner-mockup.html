@@ -603,9 +603,9 @@
           <div>
             <h3>Boat links rows <span class="pill ok">agreed</span></h3>
             <p>
-              <b>Boat links.</b> Agreed: a click on a row goes to that boat — the boat is chosen and
-              the <b>Boats</b> fold opens, where Edit boat and Delete boat are. There is no separate
-              Edit on the row.
+              <b>Boat links.</b> Agreed: a click on a row goes to that boat — the boat is chosen, the
+              <b>Boats</b> fold opens, and the boat type selector is visible in the Edit boat form.
+              There is no separate Edit on the row.
             </p>
           </div>
         </div>
@@ -626,15 +626,15 @@
         <div class="item">
           <span class="no">4.15</span>
           <div>
-            <h3>Boat links: the next step <span class="pill na">needs agreement</span></h3>
+            <h3>Boat links: the reference note and row click <span class="pill ok">agreed 26 Dec 2026</span></h3>
             <p>
               The chain is <b>boat → boat type → polar</b>: a boat reads the polar of its boat type.
               From the user's view, "change the boat's polar" means change the boat's type. The
-              fold now says this, and each row adds <b>Edit polar</b> (opens that table in the
-              Polars fold) or <b>Add polar</b> when the type has no polar (opens the Add polar
-              form). A row press still goes to the boat in the Boats fold, where the Edit boat form
-              now says how the polar follows the type (note 4.16). Please agree these links and the
-              wording.
+              header of the fold reads <b>"This information is for reference only. Boat/Polar changes
+              are done in the Boat screen by assigning a different Boat type."</b> A click on a row
+              opens the <b>Boats</b> fold with that boat selected and the boat type selector visible.
+              The proposed per-row Edit polar and Add polar links are dropped: Boat links is a
+              read-only reference view.
             </p>
           </div>
         </div>
@@ -1324,7 +1324,8 @@
 
       function linksFold() {
         let out =
-          '<p class="note">The chain is <b>boat → boat type → polar</b>: a boat reads the polar of its boat type. Press a row to go to that boat in the Boats fold (agreed). To change the polar: press <b>Edit polar</b> to open the table in the Polars fold, or press <b>Add polar</b> when the type has none. To give the boat a different polar, change its type: press the row, then Edit boat. ' + OK + " " + NA + "</p>" +
+          '<p class="note"><b>This information is for reference only. Boat/Polar changes are done in the Boat screen by assigning a different Boat type.</b></p>' +
+          '<p class="note">The chain is <b>boat → boat type → polar</b>: a boat reads the polar of its boat type. Press a row to open the Boats fold with that boat selected and the boat type selector visible (agreed 26 December 2026). Boat links is a read-only view; change the boat type in Edit boat to change its polar. ' + OK + "</p>" +
           '<table class="tbl"><thead><tr><th>Boat</th><th>Boat type</th><th>Polar</th></tr></thead><tbody>';
         if (!S.boats.length) {
           out += '<tr><td colspan="3" class="small">No boat chosen.</td></tr>';
@@ -1334,9 +1335,7 @@
           out +=
             '<tr class="pick' + (b.id === S.chosenBoatId ? " chosen" : "") + '" onclick="A.boatFromLink(' + b.id + ')">' +
             "<td>" + esc(disp(b)) + "</td><td>" + esc(b.type) + "</td><td>" +
-            (p
-              ? esc(p.name) + ' <button type="button" class="link" onclick="event.stopPropagation();A.editPolarFromLink(' + p.id + ')">Edit polar</button>'
-              : 'no polar <button type="button" class="link" onclick="event.stopPropagation();A.addPolarFromLink()">Add polar</button>') +
+            (p ? esc(p.name) : "no polar") +
             "</td></tr>";
         }
         out += "</tbody></table>";
@@ -1814,6 +1813,7 @@
           S.boatFold = "boats";
           S.open.boat = true;
           S.deleteBoat = false;
+          S.boatForm = { mode: "edit" };
           render();
         },
         editPolarFromLink(id) {
