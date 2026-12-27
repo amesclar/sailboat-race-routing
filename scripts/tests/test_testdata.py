@@ -386,7 +386,7 @@ class APlanIsMadeFromItsFile(unittest.TestCase):
 
 
 class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
-    def test_a_course_names_the_absolute_path_to_choose(self) -> None:
+    def test_a_course_prints_only_the_absolute_path_to_choose(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             (root / "courses").mkdir(parents=True, exist_ok=True)
@@ -396,11 +396,9 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
                                   "tickets": ["SCRUM-1"], "proves": "x"})
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, opener=FakeAPI())
-        self.assertIn("Import a GPX course", said)
-        self.assertIn(f"and choose {course.resolve()}", said)
-        self.assertNotIn("choose courses/race.gpx", said)
+        self.assertEqual(said, str(course.resolve()))
 
-    def test_a_course_names_the_row_the_page_shows(self) -> None:
+    def test_a_course_load_leaves_out_the_row_label_and_other_text(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "courses").mkdir(parents=True, exist_ok=True)
@@ -410,7 +408,8 @@ class AFileThatNoRouteTakesIsPlacedNotPosted(unittest.TestCase):
                                   "files": [str(course)], "tickets": ["SCRUM-1"], "proves": "x"})
             with mock.patch.object(testdata, "ROOT", root):
                 said = testdata.load(entry, opener=FakeAPI())
-        self.assertIn("the row then reads 'Imported from race.gpx'", said)
+        self.assertEqual(said, str(course.resolve()))
+        self.assertNotIn("Imported from", said)
 
     def test_conditions_name_the_command_that_serves_them(self) -> None:
         entry = testdata.Set({"id": "w", "kind": "conditions", "files": [], "tickets": ["SCRUM-1"],

@@ -22,7 +22,7 @@ import type { ExportFormat } from "./Schedule";
 import { boatAt, ribbonAt, timelineOf, trackOf } from "./timeline";
 import type { Act } from "./useAct";
 import { type ValidationReport, findingsOf } from "./validation";
-import { markIndexIn, toMarks, type Waypoint } from "./waypoints";
+import { toMarks, type Waypoint } from "./waypoints";
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
 const NO_LEGS: PlannedLeg[] = [];
@@ -41,7 +41,6 @@ export function usePlan({
   act,
   onPlanned,
   onStoredCourse,
-  onPickMark,
   plan,
   setPlan,
   cursor,
@@ -67,8 +66,6 @@ export function usePlan({
   onPlanned: () => void;
   /** The page stored the marks: the plan names the course it stored. */
   onStoredCourse: (id: number) => void;
-  /** The zoom picks the mark a finding names (SCRUM-927). */
-  onPickMark: (index: number | null) => void;
   plan: Plan | null;
   setPlan: (plan: Plan | null) => void;
   /** The minute the time cursor names, in seconds from the plan's start (SCRUM-843). */
@@ -131,8 +128,10 @@ export function usePlan({
         windModel,
         routed,
       });
-      // The check is the first step of the one press (SCRUM-906, decision in SCRUM-913): a route the
-      // check refuses is not planned, and the findings stay on screen beside the marks they name.
+      // The check is the first step of the one press (SCRUM-906, decision in SCRUM-913). Its
+      // findings stay on the chart beside the marks they name and do not stop the plan
+      // (SCRUM-1284): a leg the water blocks comes back as a gap (SCRUM-1105), and only a refusal
+      // from the plan endpoint stops the press.
       const positions = course.map((mark) => ({
         latitude: mark.latitude,
         longitude: mark.longitude,
@@ -151,22 +150,6 @@ export function usePlan({
       setChecked({ courseId: chosenId, report: checkedNow });
       setSelectedFinding(null);
       setFocusPoint(null);
-      if (checkedNow.blocking.length > 0) {
-        // A refused route offers the way to fix it (SCRUM-937): the first blocking finding — the
-        // order the panel shows — is selected, its mark is picked, and the chart flies there, so the
-        // crew lands on the row and the water it names instead of hunting for them.
-        const first = checkedNow.blocking[0];
-        if (first !== undefined) {
-          setSelectedFinding(0);
-          onPickMark(markIndexIn(first.waypoint, course.length));
-          setFocusPoint({
-            latitude: first.latitude,
-            longitude: first.longitude,
-            token: Date.now(),
-          });
-        }
-        return;
-      }
       const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
       setPlan(answer);
       setCursor(0);

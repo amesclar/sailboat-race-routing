@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>2026 OIYC Round Orcas, clockwise</name>
+    <desc>2026 OIYC Round Orcas, clockwise, 34 nm. Built from the sailing instructions the owner supplied for SCRUM-1375. Positions are charted USCG aids to navigation from the 13th District Light List, not race-day positions. Each mark's comment states its rounding side or its finish or halfway instruction, which the GPX import reads into the mark's constraint (SCRUM-895).</desc>
+  </metadata>
+  <rte>
+    <name>2026 OIYC Round Orcas, clockwise</name>
+    <rtept lat="48.591851" lon="-122.943143">
+      <name>Start - off Orcas ferry landing</name>
+      <cmt>Start: between the flag on the small dock west of the County Dock and the flagpole on Shaw Island; line midpoint.</cmt>
+    </rtept>
+    <rtept lat="48.651558" lon="-122.817934">
+      <name>Orcas Island</name>
+      <cmt>Leave Orcas Island to starboard; sail clockwise.</cmt>
+    </rtept>
+    <rtept lat="48.631444" lon="-122.960550">
+      <name>Finish - West Sound, OIYC dock</name>
+      <cmt>Finish in West Sound between the end of the OIYC dock and a buoy south of the dock.</cmt>
+    </rtept>
+  </rte>
+</gpx>

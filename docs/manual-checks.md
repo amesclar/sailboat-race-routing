@@ -71,8 +71,7 @@ Run these commands to prepare the stack:
 When the checkout already holds the branch under test and is current, `./dev up` starts the stack
 in place of `./dev reset`. Then open <http://localhost:5173/> and wait for the chart to paint.
 
-**Start the stack before the data load.** Run the commands above first, then `./dev data load <id>`
-for the set the **System setup** names. The load prints the path or files to choose in the page, or
+**Start the stack before the data load.** Run the commands above first, then the `./dev data load <id>` commands a step names. The load prints the path or files to choose in the page, or
 it posts the course and the saved plan to the running stack; a load before the stack starts fails.
 The version check comes before the load too: a mismatch between the checkout and the page is a stop
 test and goes to triage.
@@ -107,6 +106,14 @@ outside the app — a renamed copy, a screenshot, a plain text file — the sect
 tester does the outside-app work first, then the in-app **Initial app state**. Do not put preparation
 between **Initial app state** and step 1 (SCRUM-1293).
 
+**A step that needs data loads it.** A **System setup** names the data labels and the stack start,
+and carries no `./dev data load` command. The first step that uses a data set runs
+`./dev data load <id>` in its **Action**, before the action that uses it; the load prints the path
+or file to choose in the page. A set the whole section uses is loaded once, in the step that first
+uses it, usually step 1; later steps use the data already loaded. When a step needs a different set
+— another course, or a file that overrides the last — that step runs its own load. The `<id>` is a
+set id in `fixtures/data/manifest.json`; `./dev data list` names every set (SCRUM-1076).
+
 **File picker actions stay together.** When a step opens a file picker, the Action says to open it,
 note what the picker shows — for example files greyed out — choose the file or files, and confirm;
 the Expected then reports what the picker showed and what the page shows after the choice. A result
@@ -125,6 +132,18 @@ and do not tell the reader to open it again (SCRUM-1195).
 press **Fetch/XHR**, type the word in **Filter**, clear the list before the action, press the row it
 made, and open the tab it reads (**Payload** or **Headers**). It names the **Status** and **Method**
 columns it reads a value from. The reader does not have to know DevTools (SCRUM-1196).
+
+**A step that checks fixed values in a response names its check case.** When a step asks the tester
+to compare values in a JSON response or request body with fixed words, the Expected names the case
+to run: `./dev check <case> <file>`, where `<case>` is the key test ticket and the step number, such
+as `SCRUM-1106.1`. The tester saves the JSON to a file: in the **Network** tab, right-click the
+request, pick **Copy**, then **Copy response** (or **Copy request** for the **Payload** tab), paste
+it into a file, and run the command. The Expected asks for every line to read `PASS`. A value the
+tester reads on the screen against the response stays an eye check (SCRUM-1385).
+
+**No background in a section.** A section holds the goal, the setup, the initial app state and the
+steps. Do not add a paragraph that explains why the course or the data was chosen; `docs/test-data.md`
+and the tickets it names hold that (SCRUM-1247).
 
 **A step says its rule, then its Action and Expected.** A numbered step opens with a bold sentence
 naming the one thing it proves. Then **Action:** says where to start and what to choose or press, in
@@ -233,12 +252,12 @@ in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
-**Done** so the course and the plan are on the chart.
+**Start date** to today and **Start time** a few hours ahead, press **Plan the route**. The window
+closes and the course and the plan are on the chart.
 
 The data command prints the path to choose; it does not put the course on the chart. On the run page,
 open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
-and a start time, press **Plan the route**, then press **Done**. The course now has five marks on the
+and a start time, press **Plan the route**. The course now has five marks on the
 chart and the plan is on screen.
 
 The zoom column is the vertical control at the lower right, above the chart credit: `+`, the level,
@@ -282,13 +301,13 @@ to choose in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done** so the twelve marks and the route line are on the chart. Leave the **Weather glyphs** box
+**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**. The window
+closes and the twelve marks and the route line are on the chart. Leave the **Weather glyphs** box
 for step 5.
 
 The data command prints the path to choose; it does not put the course on the chart. On the run page,
 open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
-and a start time, press **Plan the route**, then press **Done**. The twelve marks and the plan are now
+and a start time, press **Plan the route**. The twelve marks and the plan are now
 on screen.
 
 The zoom column is the vertical control at the lower right, above the chart credit: `+`, the level,
@@ -317,8 +336,8 @@ chart has at least two marks.
 
 >>> SCRUM-843 — the time cursor
 
-4. **Start from a plan on screen.** Open **Plan Setup**, press **Plan the route**, then press
-   **Done** so the plan covers the course now on the chart. Set the **Time** slider to its left end
+4. **Start from a plan on screen.** Open **Plan Setup**, press **Plan the route** so the plan covers
+   the course now on the chart. Set the **Time** slider to its left end
    (`start`): the bar sits at the chart's lower left, the clock reads the start time, and **−10 min**
    is disabled.
 5. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
@@ -501,8 +520,7 @@ command prints the GPX path to choose in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
+**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
 Open DevTools on its **Network** tab.
 
 >>> SCRUM-843 — the time cursor
@@ -741,27 +759,31 @@ is `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`, w
 stack runs. The version check passes (`./dev version` agrees with the page footer and the checkout); a version
 mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
+**Initial app state:** Open the run page on 5173. Open DevTools on its **Network** tab and keep it
+open, so it records the requests. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**, then press
-**Done** so the plan and its conditions line are on screen. Open DevTools on its **Network** tab.
+**Start date** to 7 November 2026 and **Start time** to 10:00. The page requests `/api/v1/conditions`
+only when the course, the start or the model changes, not when **Plan the route** is pressed. If the
+tab shows no such request, change **Start time** to another hour and back to 10:00 with DevTools
+open. Press **Plan the route**. The window closes and the plan
+and its conditions line are on screen.
 
 1. **The model is named.**
-   **Action:** Read the plan's conditions line, then open the `/v1/conditions` response for those hours in the open **Network** tab.
-   **Expected:** the line names the model that answered, its mode, its resolution and the time the copy was read. The model is the same one the Network response names.
+   **Action:** In the **Schedule** window, read the conditions line under the heading **Schedule**, the line that starts `Wind and current:`. Then, in the open **Network** tab, right-click the `/api/v1/conditions` request for those hours, pick **Copy**, then **Copy response**, paste it into a file, and run `./dev check SCRUM-1106.1 <file>`.
+   **Expected:** the line reads `Wind and current: NOAA HRRR (3 km) via Open-Meteo (archived, 3 km), retrieved <time>: wind <n> kn from <deg>°, current <n> kn setting <deg>°. Tide at <station>: <n> m. The model gives no data date.` Every line of the check reads `PASS`, and the values it prints are the ones the line shows. The wind, current and tide numbers depend on the hour and the place.
 2. **The data date.**
-   **Action:** Read the same line.
-   **Expected:** it carries one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
+   **Action:** Read the line from step 1 again: the line under the heading **Schedule** that starts `Wind and current:`.
+   **Expected:** the line ends with one of two sentences: `Its data date is …` with the model's own run or data time, or `The model gives no data date.` With the recorded weekend and HRRR today the second one shows, because Open-Meteo publishes no run time. Write down which one you see.
 3. **Not the time we asked.**
-   **Action:** Compare the time after `retrieved` with the data date from step 2.
-   **Expected:** the time after `retrieved` is when the copy was read. If step 2 named a data date, it is a different time from that one, or it is the run the source published.
+   **Action:** Compare the time after `retrieved` in the line with the `Date` header of the `/api/v1/conditions` request in the **Headers** tab, and with the race start.
+   **Expected:** the time after `retrieved` is when you read the copy: the same date, hour and minute as the `Date` header. It is not the start of the race (7 November 2026, 10:00). If step 2 named a data date, that time is a different time from the time after `retrieved`, or it is the run the source published.
 4. **The print agrees.**
-   **Action:** Print the plan and find `Source of the conditions:`.
-   **Expected:** it carries the same sentence as the plan's conditions line, beside the source, the mode and the resolution. No line on the sheet calls the retrieval time a data date.
+   **Action:** In the Schedule window, press **Print the plan**, and in the print preview find the page that holds the **Schedule** heading and its conditions line `Wind and current:`.
+   **Expected:** the printed line reads the same as the Schedule line on screen, including `The model gives no data date.` No line on the sheet calls the time after `retrieved` a data date.
 5. **The conditions box agrees.**
-   **Action:** Open **Plan Setup**, open **Tide and waves**, and read the source line.
-   **Expected:** the line names the same model and then either `Data date …` or `The model gives no data date.`
+   **Action:** Open **Plan Setup**, open **Tide and waves**, and find the line that starts `Recorded reading` (it starts `Live forecast` when the weather is live).
+   **Expected:** it names `NOAA HRRR (3 km) via Open-Meteo`, then gives `The model gives no data date.` or a `Data date …` sentence.
 
 The eyes settle the place of the sentence in the conditions line; the words are covered by
 `apps/api/tests/test_api.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/conditions.test.ts` and
@@ -815,8 +837,7 @@ in the page.
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
 shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
-**Start date** to today and **Start time** a few hours ahead, press **Plan the route**, then press
-**Done**. Press the **Plan Results** button at the top bar's right to show the schedule drawer with
+**Start date** to today and **Start time** a few hours ahead, press **Plan the route**. Press the **Plan Results** button at the top bar's right to show the schedule drawer with
 its **Saved plans** card. Open DevTools on its **Network** tab.
 
 >>> SCRUM-892 — the planning modal's one column
@@ -949,8 +970,10 @@ Plan the sample course, then with the schedule open in the drawer:
 1. **Save.** In the **Saved plans** card, in the **Plan name** field beside **Save this plan**, type
    `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
-   with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
-   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   with method `POST` and status `201`. Press it and open its **Payload** tab. Right-click the
+   request, pick **Copy**, then **Copy request**, and paste it into a file. Run
+   `./dev check SCRUM-839.1 <file>`: every line reads `PASS`, and the values it prints are the ones
+   the request shows. The new row appears in the **Saved plans** list marked
    `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
    and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 2. **A second save, unnamed.** Clear the name field and save again: the row is named `Plan <start>`
@@ -982,8 +1005,10 @@ bar's right (the icon beside **Plan Setup**). Under **Saved plans**, open the ca
 1. **Save.** In the **Saved plans** card, in the **Plan name** field beside **Save this plan**, type
    `Saturday`. In the open Network tab press **Fetch/XHR**, type `saved` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Save this plan** in the page. One row appears
-   with method `POST` and status `201`. Press it and open its **Payload** tab: `name` reads `Saturday`
-   and `request` holds the plan's inputs. The new row appears in the **Saved plans** list marked
+   with method `POST` and status `201`. Press it and open its **Payload** tab. Right-click the
+   request, pick **Copy**, then **Copy request**, and paste it into a file. Run
+   `./dev check SCRUM-999.1 <file>`: every line reads `PASS`, and the values it prints are the ones
+   the request shows. The new row appears in the **Saved plans** list marked
    `on screen`. Press **Clear network log**, then **Download GPX**: one row appears with method `GET`
    and URL `/api/v1/saved-plans/<id>/gpx` instead of a new plan POST.
 2. **Reopen after an edit.** Close the drawer, change a mark or the wind, plan again, then open the
@@ -1019,22 +1044,26 @@ the start date and time in **Start**. On this course the Start card shows the re
 current-prediction station within 20 nm of 37.821, -122.448`, and its bottom line reads `Illustrative
 — hand-entered, with no source and no timestamp.` This is expected: the current-station table covers
 Puget Sound and the San Juan Islands, not San Francisco Bay, so no start date or time clears it. It
-does not block **Plan the route**: the route check still runs first and stops on the blocking
-findings before a plan uses the conditions. Open DevTools on its **Network** tab.
+does not block **Plan the route**: the route check runs first and its blocking findings stay on the
+chart, but they do not stop the plan (SCRUM-1284). Open DevTools on its **Network** tab.
 
-**Plan the route** runs the route check first: a blocking finding stops before the plan, so no
-schedule opens and no plan request follows. Once an answer is back, `Route check` sits at the chart's
-upper left (close Plan Setup with **Done** to reach it), and its button reads **Check again**. Marks
-drawn but not stored are stored by the check itself (SCRUM-885).
+**Plan the route** runs the route check first and then sends the plan: a blocking finding no longer
+stops the press, so the schedule opens with a gap for a leg the water blocks and the legs after it
+estimated (SCRUM-1284, SCRUM-1105). Once an answer is back, `Route check` sits at the chart's upper
+left, and its button reads **Check again**. Marks drawn but not stored are stored by the check
+itself (SCRUM-885).
 
 1. **Press Plan the route.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Plan the route** once at the foot of Plan
    Setup: one row appears with method `POST` and URL `/api/v1/legs/<leg>/validation`. Press it and
-   open its **Payload** tab: it names the stored course and all six marks. One press checks the whole
+   open its **Payload** tab. Right-click the request, pick **Copy**, then **Copy request**, and paste
+   it into a file. Run `./dev check SCRUM-659.1 <file>`: every line reads `PASS`, and the values it
+   prints are the ones the request shows. One press checks the whole
    course, not one mark per press, and each extra press adds one more validation request. Five
    blocking findings come back on the second leg across Alcatraz (four shoal crossings and one land
-   crossing) and one warning. No `POST /api/v1/legs/<leg>/plans` follows and the schedule stays
-   closed. Close Plan Setup with **Done**: the `Route check` panel is at the chart's upper left, reads
+   crossing) and one warning. A `POST /api/v1/legs/<leg>/plans` follows and the schedule opens in the
+   drawer with the leg across Alcatraz marked **Gap** and the legs after it **Estimated**, while Plan
+   Setup closes. The `Route check` panel is at the chart's upper left, reads
    `5 blocking findings, 1 warning`, with a red marker at each blocking finding, the stretch of the
    line nearest them red instead of the route's orange, and the button reading **Check again**.
 2. **Read the order.** Every blocking row comes before every warning, and each row names its waypoint,
@@ -1089,15 +1118,17 @@ the route**). Open DevTools on its **Network** tab.
 
 1. **Press Plan the route.** Press **Fetch/XHR**, type `validation` in **Filter**, press **Clear
    network log** (the circle with a slash), then press **Plan the route** once: one row appears with
-   method `POST` and URL `/api/v1/legs/<leg>/validation`. Press it and open its **Payload** tab: it
-   names the stored course and all six marks, and a marker appears at each finding's own latitude
-   and longitude. One press checks the whole course, not one mark per press, and each extra press
+   method `POST` and URL `/api/v1/legs/<leg>/validation`. Press it and open its **Payload** tab.
+   Right-click the request, pick **Copy**, then **Copy request**, and paste it into a file. Run
+   `./dev check SCRUM-1004.1 <file>`: every line reads `PASS`, and the values it prints are the ones
+   the request shows. A marker appears at each finding's own latitude and longitude. One press
+   checks the whole course, not one mark per press, and each extra press
    adds one more validation request. On the second leg across Alcatraz, five blocking findings come
    back (four shoal crossings and one land crossing), each with a red marker and the stretch of the
-   line nearest it red instead of the route's orange, plus one warning; no `POST
-   /api/v1/legs/<leg>/plans` follows and the schedule stays closed. Close Plan Setup with **Done**:
-   the `Route check` panel is at the chart's upper left, reads `5 blocking findings, 1 warning`, and
-   its button reads **Check again**.
+   line nearest it red instead of the route's orange, plus one warning. A `POST
+   /api/v1/legs/<leg>/plans` follows and the schedule opens in the drawer with the leg across
+   Alcatraz marked **Gap** and the legs after it **Estimated**. The `Route check` panel is at the
+   chart's upper left, reads `5 blocking findings, 1 warning`, and its button reads **Check again**.
 2. **Read the order.** Every blocking row comes before every warning, and each row names its
    waypoint, its level (`Blocking` / `Warning`), the API's code, its subject and its message word for
    word.
@@ -1206,8 +1237,7 @@ in the repository root for the depth request the steps name.
 
 **Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
 printed path (answer **Replace them** if asked), open **Plan Setup**, choose `J/120 - Generic` in
-**Boat and polar**, leave **Start** at today's date and 10:00, press **Plan the route**, then press
-**Done**.
+**Boat and polar**, leave **Start** at today's date and 10:00, press **Plan the route**.
 
 - Fresh stack on the sample course (San Francisco Bay): the planning modal shows no depth notice.
 - Import or draw a course with a mark outside both boxes (for example round Vancouver Island): the
@@ -1326,7 +1356,8 @@ second leg drawn straight across Alcatraz and across a charted shoal. Import it,
    The four marks that carry a description keep it as the mark's comment.
 2. **The straight chords.** Plan with **Route along the water** unticked. The chart draws one chord per pair of marks and the route check reports **five blocking
    findings**: four `crosses_shoal` on NOAA ENC `US5OAKFG` depth areas (0–3.6 m and 3.6–5.4 m) and one
-   `crosses_land` on the OpenStreetMap coastline - Alcatraz.
+   `crosses_land` on the OpenStreetMap coastline - Alcatraz. The plan runs too: the leg across
+   Alcatraz comes back as **Gap** and the legs after it **Estimated** (SCRUM-1284).
 3. **The routed line.** Tick **Route along the water** and plan again. The line bends round the island, and the same
    check reports **one blocking finding**: `crosses_shoal` on the 0–5.4 m area the 1 km depth grid
    cannot resolve. The plan is five legs and 48 minutes at six knots, 4.83 nm; on 2026-12-09 the router
@@ -1417,7 +1448,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 
 Open a course with a few marks on the chart, at chart size.
 
@@ -1448,7 +1479,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 Leave the chart at its default view.
 
 Import a course whose notes name sides (for example `2026-RTC-NOR-SI-course-day1.gpx`) and look at the
@@ -1476,7 +1507,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 Leave the chart at its default view.
 
 >>> SCRUM-848 — the side's letter on the side it names
@@ -1503,8 +1534,7 @@ import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to 7 November 2026, 10:00, press **Plan the route**, then press **Done**.
-Press the **Plan Results** button in the top bar to open the schedule drawer.
+and polar**, set **Start** to 7 November 2026, 10:00, press **Plan the route**. Press the **Plan Results** button in the top bar to open the schedule drawer.
 
 Plan a leg with the stock J/120 and a course that runs both upwind and downwind.
 
@@ -1674,8 +1704,8 @@ import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to an hour that gives a leg a long warning, press **Plan the route**,
-then press **Done**. Press the **Plan Results** button in the top bar to open the schedule drawer,
+and polar**, set **Start** to an hour that gives a leg a long warning, press **Plan the route**.
+Press the **Plan Results** button in the top bar to open the schedule drawer,
 and drag its edge narrow.
 
 Plan a leg whose warning is long: an upwind leg inside the polar's edge, or a start time outside the
@@ -1701,8 +1731,7 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
-and polar**, set **Start** to today's date, 10:00, press **Plan the route**, then press **Done**.
-The plan is on the chart and the export row holds **Print**.
+and polar**, set **Start** to today's date, 10:00, press **Plan the route**. The plan is on the chart and the export row holds **Print**.
 
 Plan a course with four marks: one plain, one kept to port, one kept to starboard and one with a
 comment. Print the plan (`Print` in the export row) and put the paper beside the screen.
@@ -1957,37 +1986,42 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
    runs the check, it passes, and the schedule appears.
-2. **A course across land fails.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
-   choosing the path its load command printed. The check names land on the leg between West mark and
-   East mark, no schedule is drawn, and the routed plan (when it runs) goes round the island.
+2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
+   choosing the path its load command printed, and press **Plan the route**. The plan still runs: leg 1
+   (Start to West mark) reads **Gap** with shallow water (5.4 m, shallower than the 6.4 m this boat
+   needs), leg 2 (West mark to East mark) reads **Gap** with land, and legs 3 and 4 read **Estimated**
+   (SCRUM-1284). With **Route along the water** ticked and **Plan the route** pressed again, the line
+   goes round the shallow water and the island.
 
 ## SCRUM-1076 — the small courses, and the finding each one shows
 
 **Goal:** Show that each small test course loads and shows the finding it was made for.
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `Imported from small-land-crossing-course.gpx`, `Imported from small-clean-course.gpx` and `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
-triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the
-page.
+triage.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and step 4 imports the polar tables.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), and choose a boat whose polar view offers **Import**. Leave **Plan Setup** open with no course on the chart; steps 1 to 3 import the courses and steps 4 and 5 import the polar tables.
 
 >>> SCRUM-926 — two small courses for a round
 
 1. **A clean course passes.**
-   **Action:** Import `small-clean-course.gpx` (five marks, 3.4 nm), then press **Plan the route**.
+   **Action:** Run `./dev data load small-clean-course`, then import `small-clean-course.gpx` (five marks, 3.4 nm) and press **Plan the route**.
    **Expected:** the check runs, it passes, and the schedule appears.
-2. **A course across land fails.**
-   **Action:** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm).
-   **Expected:** the check names land on the leg between West mark and East mark, no schedule is drawn, and the routed plan (when it runs) goes round the island.
+2. **A course across land is a gap.**
+   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
+   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) reads **Gap** with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) reads **Gap** with a warning that names land, and legs 3 and 4 read **Estimated**. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg reads **Gap**.
 3. **The rounding course.**
-   **Action:** Import `small-rounding-course.gpx` (six marks, 4.79 nm).
-   **Expected:** the check names the island and the charted shoal on the second leg, and the routed plan goes round both.
-4. **The two polar tables.**
-   **Action:** In a boat's polar view, choose **Import** and pick `polar-sample.csv`.
+   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**).
+   **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
+4. **A good polar table loads.**
+   **Action:** Run `./dev data load polar-sample; ./dev data load polar-sample-broken`; each load names the file to pick in the boat's polar view. In the boat's polar view, choose **Import** and pick `polar-sample.csv`.
    **Expected:** the row appears with its source and confidence.
-   **Action:** Choose **Import** and pick `polar-sample-broken.csv`.
+5. **A broken polar table is refused.**
+   **Action:** In the boat's polar view, choose **Import** and pick `polar-sample-broken.csv`.
    **Expected:** the importer refuses it and names the reason.
+
+The plan on `small-rounding-course` is refused today because no current station is within 20 nm of its marks (SCRUM-1368). Step 3 still proves the check names the island and the shoal. The routed line round both moves to the SCRUM-1368 retest, with the recorded set that has no water current in range (SCRUM-1371). The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
 ## SCRUM-928 — the bars and the start card
 
 **Goal:** Show that the readiness bar names its ticks and the start card names the model.
@@ -2384,17 +2418,17 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 3. **One control once the three are set.** With a course of two marks or more, a boat with a polar
    and a start time, exactly one control appears at the bar's right: **Plan the route**. Nothing else
    on the page plans, and the ticks all carry a tick mark. ✅ / ❌
-4. **The check is the first press.** Draw a course that crosses land and press **Plan the route**: no
-   plan is posted and the results drawer does not open. The Route check lists the blocking finding
-   with its mark and reason, that row is selected, and the chart flies to the mark it names.
-   ✅ / ❌
+4. **The check is the first press, and it does not refuse the plan.** Draw a course that crosses
+   land and press **Plan the route**: the check runs first, the plan posts, and the drawer opens with
+   the schedule, its land leg marked **Gap** and the legs after it **Estimated** (SCRUM-1284). The
+   Route check lists the blocking finding with its mark and reason. ✅ / ❌
 5. **A clean check plans.** Fix the mark, then press **Plan the route** again: the check runs, the
    plan posts, and the drawer opens with the schedule. ✅ / ❌
 6. **Check the route stays the re-check.** With a plan on screen, the drawer's **Check the route**
    still checks the marks on screen. It never plans a leg. ✅ / ❌
 
-Steps 1 to 3 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's move to the mark is a
-browser fact only a person sees.
+Steps 1 to 4 and 6 are asserted in `apps/web/src/RunPage.test.tsx`; the chart's marker and the gap
+line are browser facts only a person sees.
 
 ## SCRUM-938 — the Olson 25 class baseline
 
@@ -3671,15 +3705,15 @@ the load prints the path or files to choose in the page.
    **Action:** In **Import a GPX course**, choose the path the load command printed.
    **Expected:** the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
 2. **The Saturday course, short.**
-   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**.
+   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
 3. **The Sunday pair.**
-   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**.
+   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy.
-   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**.
+   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** seven marks, five of them starboard, finishing on the Patos Lighthouse line.
 4. **A plan runs on the weekend.**
-   **Action:** For each course, set a start on 7 November 2026 in **Start** and press **Plan the route**.
+   **Action:** For each course, click its row in **Available courses** so it is marked **in use**, set a start on 7 November 2026 in **Start**, and press **Plan the route**.
    **Expected:** the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
 5. **The sides read on the chart.**
    **Action:** Close the schedule drawer with its **×** and look at the chart at chart size.
@@ -3691,8 +3725,7 @@ The eyes settle the letters, the finish lines and the distances the directions d
 
 **Goal:** Show that the Round Whidbey courses import with their roundings and lines.
 
-**System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network for the May 2026 plan in step
-6. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
+**System setup:** `Imported from round-whidbey-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the
 checkout and the page is a stop test and goes to triage. Then run `./dev data load round-whidbey-2026`; the load
 prints the course path for the page to import. A terminal in the repository root, so `./dev data list` names the three
 sets and `./dev data paths <id>` prints each path. A fresh seeded store with its three boats.
@@ -3700,8 +3733,8 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
 
 1. **The import.**
-   **Action:** Press **Import a GPX course**, choose the path the load command printed, and answer **Replace them with the file**.
-   **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the chart fits the course.
+   **Action:** Press **Import a GPX course** and choose the path the load command printed. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the status line, then close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
+   **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the whole course is visible on the chart. All seven marks are on the chart: `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds. `WP01` (Start - Deception Pass), `WP05` (Scatchet Head line) and `WP07` (Finish - Oak Harbor line) are neutral circles. No mark shows **S**.
 2. **The four buoys are roundings.**
    **Action:** On the chart, look at `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy). Open one.
    **Expected:** they are **P** diamonds, and the open one reads as keep to port. The start, the halfway line and the finish are neutral circles.
@@ -3711,16 +3744,16 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
    **Action:** Open `WP07` (Finish - Oak Harbor line).
    **Expected:** it is a circle, and its comment names latitude 48 15.44 N, the time to log, and R-2 on the starboard side as prose about the buoy.
 4. **The sprint ends on the line.**
-   **Action:** Run `./dev data paths round-whidbey-2026-sprint` and import the path it prints.
-   **Expected:** the status line reads `Read 5 marks from the route. 3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet Head line`. This is the course the SI scores at 36 nm, not the first part of the 65 nm one.
+   **Action:** Open **Plan Setup**. Run `./dev data paths round-whidbey-2026-sprint` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the status line, then close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
+   **Expected:** the status line reads `Read 5 marks from the route. 3 marks took their rounding side from their note`, and the last mark is named `Finish - Scatchet Head line`. On the chart, `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy) and `WP04` (Scatchet Head buoy) are **P** diamonds. `WP01` (Start - Deception Pass) and `WP05` (Finish - Scatchet Head line) are neutral circles. No mark shows **S**. This is the course the SI scores at 36 nm, not the first part of the 65 nm one.
 5. **The alternate has no side at Gedney.**
-   **Action:** Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints.
+   **Action:** Open **Plan Setup**. Run `./dev data paths round-whidbey-2026-along-whidbey` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the status line, then close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
    **Expected:** the status line reads `Read 3 marks from the route.` and no rounding side appears. `WP02` (Gedney Island mark) is a neutral circle, and a plan may pass either side of it; the finish is the same Oak Harbor line.
-6. **The water, the grid and the distance.**
-   **Action:** With a 2 m draft and **Route along the water** ticked, plan each leg and close the schedule drawer with its **×**.
-   **Expected:** the line runs round Whidbey Island, and no mark sits on a shore cell of the 1 km land grid. The chords between the seven marks cut the island on the last leg; the plan goes round the water instead.
-   **Action:** Read the course row, set the start in **Start** to 30 May 2026, and press **Plan the route**.
-   **Expected:** the course row names the drawn chords: about 62 nm, 36 nm and 45 nm, against 65, 36 and about 54 in the SI, and the May plan asks the forecast service.
+6. **The chords.**
+   **Action:** Open **Plan Setup**. Run `./dev data paths round-whidbey-2026` and import the path it prints. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the rows in **Available courses**; do not press **Plan the route**.
+   **Expected:** the **Available courses** rows name the drawn chords: 62.0 nm (7 marks), 35.9 nm (5 marks) and 45.4 nm (3 marks), against 65, 36 and about 54 in the SI. The full 7-mark Round Whidbey course is in use. The routed line round Whidbey and the plan wait on the SCRUM-1369 retest.
+
+The line round Whidbey Island and the 1 km shore-cell check move to the retest when the Round Whidbey and BYC stations and depth boxes land (SCRUM-1369). Steps 1 to 6 prove this key's goal, the imports with their roundings, lines and chord lengths.
 
 The marks, their order, the port notes, the two lines' coordinates and the chord length are covered by
 the check in
@@ -3775,8 +3808,8 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
    **Action:** Press **Plan the route**.
    **Expected:** the schedule shows a wind and a speed, and the leg's note says nothing about a short forecast.
 2. **The leg carries both ends.**
-   **Action:** In the **Network** tab, open the plan response.
-   **Expected:** the leg has `tws_knots` and `wind_from_deg` for its start and `end_tws_knots` and `end_wind_from_deg` for its arrival. On a leg of more than two hours the two ends differ, and the arrival reading matches the two posted hours either side of the arrival time.
+   **Action:** In the **Network** tab, right-click the plan request, pick **Copy**, then **Copy response**, paste it into a file, and run `./dev check SCRUM-1103.2 <file>`.
+   **Expected:** every line reads `PASS`, and the values it prints are the ones the response shows. The arrival reading matches the two posted hours either side of the arrival time.
 
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is that a
 plan on the recording reads quietly. The short-forecast note is not in the eye check: the recorded
@@ -3800,8 +3833,8 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
    **Action:** Press **Plan the route** with that start. Look at the note under a leg row where the wind turns.
    **Expected:** the note reads `leg n (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The leg's own **Sail** cell still shows the sail it started with.
 2. **The point is on the leg.**
-   **Action:** In the **Network** tab, open the plan response.
-   **Expected:** the leg carries `sail_changes`, and each entry's latitude and longitude sit between that leg's two marks.
+   **Action:** In the **Network** tab, right-click the plan request, pick **Copy**, then **Copy response**, paste it into a file, and run `./dev check SCRUM-1104.2 <file>`.
+   **Expected:** every line reads `PASS`, and the values it prints are the ones the response shows. On the chart the latitude and longitude of each entry sit between that leg's two marks.
 3. **The chart marks it.**
    **Action:** Close the schedule drawer with its **×**, then tick **Sail changes** in the legend at the chart's upper left.
    **Expected:** a chip sits at that point with the sail and the distance, between the two marks rather than on one.
@@ -3859,32 +3892,32 @@ Checked 2026-12-08 against `develop` at `16de769`.
 
 **Goal:** Show that a blocked leg is a gap, the plan goes on and a saved plan keeps the gap.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
-`./dev up --recorded`; no data load is needed. Course:
-`Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
+passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
+a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to
+choose in the page.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Step 1 sets the current that makes the gap.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gaps.
+
 
 1. **A blocked leg is a gap, not a refusal.**
-   **Action:** Plan the first leg with a current that sets against it, hard enough to beat the boat's speed.
-   **Expected:** the schedule still comes back, leg 1 reads **Gap**, and the warnings say why the boat cannot make the step.
+   **Action:** With **Route along the water** off, press **Plan the route**.
+   **Expected:** the schedule still comes back, leg 1 (Start -> West mark) reads **Gap** with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs), and leg 2 (West mark -> East mark) reads **Gap** with a warning that the track crosses land, names the land grid and the spot where it calls the water shore.
 2. **The plan goes on.**
-   **Action:** Read the legs after the gap and the card.
-   **Expected:** every leg after the gap reads **Estimated**, and the card says `These legs are estimated. Please update the segment marked "Gap" and replan.`
+   **Action:** Read the legs after the gaps and the schedule.
+   **Expected:** every leg after the gaps (legs 3 and 4) reads **Estimated**, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
 3. **A plan with no gap says nothing.**
-   **Action:** Plan the same course with a slack current.
-   **Expected:** no gap line appears, no estimate sentence appears, and every leg reads planned.
+   **Action:** Tick **Route along the water** and press **Plan the route** again.
+   **Expected:** the route bends round the shallow water and the land, no gap line appears, no estimate sentence appears, and every leg reads planned.
 4. **No file leaves.**
-   **Action:** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
+   **Action:** Plan again with **Route along the water** off, then press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
    **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
 5. **A saved plan keeps its gap.**
    **Action:** Save the plan, then open it again.
    **Expected:** its legs still read **Gap** and **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
-the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart does not draw the three states yet: the line and its labels are a later change, so this section covers the
-schedule, the sentence and the refusals. The chart's three states are SCRUM-1107's section, below.
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states are SCRUM-1107's section, below.
 
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
@@ -3969,30 +4002,35 @@ layout is an eye check.
 
 **Goal:** Show that land or shallow water makes a gap and the chart marks the three states.
 
-**System setup:** `Imported from small-rounding-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
-a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the path or files to
+a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to
 choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
-1. **Land is a gap.**
-   **Action:** With **Route along the water** off, press **Plan the route**.
-   **Expected:** the leg drawn across Alcatraz comes back as **Gap**, and the banner's sentence names the land grid and the spot where it calls the water shore.
-2. **The chart's three states.**
-   **Action:** Close the schedule drawer with its **×** and look at the chart.
-   **Expected:** a planned leg is a solid line, the gap is short dashes and the estimated legs are long dashes.
-3. **The key.**
+
+The schedule's two gap legs (shallow water on leg 1, land on leg 2) and the estimated legs after
+them are checked under SCRUM-1105 on the same course; the steps here start from that plan and read
+the chart.
+
+1. **The chart's gap and estimated states.**
+   **Action:** With **Route along the water** off, press **Plan the route**. When the plan comes back, **Plan Setup** closes and the schedule opens in the drawer; close the drawer with its **×** and look at the chart.
+   **Expected:** the two gap legs are short dashes, and the legs after them are long dashes.
+2. **Without colour.**
+   **Action:** At arm's length, and with the screen's colour turned down, look at the two gap legs and the estimated legs on the chart.
+   **Expected:** the gap legs and the estimated legs are still told apart by their dashes.
+3. **The chart's planned state.**
+   **Action:** Open **Plan Setup**, tick **Route along the water**, and press **Plan the route**. When the plan comes back, **Plan Setup** closes; close the schedule drawer with its **×**.
+   **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line.
+4. **The key.**
    **Action:** Open the schedule drawer and read the key above the table.
    **Expected:** the key names all three: Planned, Gap, Estimated, each with its own line sample.
-4. **Without colour.**
-   **Action:** At arm's length, and with the screen's colour turned down, look at the three legs and the key.
-   **Expected:** the three legs are still told apart by their dashes and by the key's words.
 
 The land grid and the depth grid, with the boat's draft times three, are read by
 `apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
 `apps/web/src/planStates.test.ts` and `apps/web/src/PlanStateKey.test.tsx`. Where the dashes land on
-the water is the eye check above.
+the water is the eye check above. The SCRUM-1368 retest covers the same states on `small-rounding-course` once a plan runs there with zero drift.
 
 ## SCRUM-1111 — `./dev down -v` removes the store
 
@@ -4049,8 +4087,8 @@ fine). Press **Import a GPX course**, choose the path the clean-course command p
 2. **A differing table makes the boat its own type at once.**
    **Action:** In **Plan Setup**, choose `San Juan 24 - Generic` in **Boat and polar**, open the import form under **Polar sets**, choose `polar-sample.csv` with Source empty, and press **Import polar**.
    **Expected:** the polar strip, the provenance line above the chart and the same-table line read the new type `San Juan 24 (Generic)` at once.
-   **Action:** Press **Plan the route**.
-   **Expected:** the plan runs, and the plan request in the **Network** tab carries the new polar set id: the import response in the same tab, and the boat's polar sets from `GET /v1/boats/<boat id>/polar-sets`, give the new `polar-sample` row's `id`.
+   **Action:** Press **Plan the route**. Save three files from the **Network** tab: the import response (right-click the import request, pick **Copy**, then **Copy response**), the boat's polar sets list (right-click the `GET /v1/boats/<boat id>/polar-sets` request and do the same), and the plan request body (right-click the plan request, pick **Copy**, then **Copy request**). Then run `./dev check SCRUM-1211.2 <import> <polar-sets> <plan-request>`.
+   **Expected:** the plan runs, every line of the check reads `PASS`, and the values it prints are the ones the files show.
 
 Covered by `apps/web/src/RunPage.test.tsx`.
 
@@ -4232,3 +4270,66 @@ in the page.
    **Expected:** no `nm · h min · arrive` totals sentence sits under the table; the reading line still follows the slider.
 
 Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
+## SCRUM-1359 — the 2026 BYC Long-Distance Series courses
+
+**Goal:** Show that the eleven 2026 BYC Long-Distance Series course fixtures import with their
+notes and rounding sides.
+
+**System setup:** `Imported from vendovi-island-2026-short.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current).
+`./dev version` checks live weather and needs the network for the 2026 race dates in step 3. The
+version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch
+between the checkout and the page is a stop test and goes to triage. Then run `./dev data load
+vendovi-island-2026-short`; the load prints the path to choose in the page. A terminal in the
+repository root, so `./dev data list` names the eleven sets and `./dev data paths <id>` prints each
+path. A fresh seeded store with its three boats.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
+
+1. **Vendovi Island, Governor's Point and Marmetta Cup.**
+   **Action:** Import `vendovi-island-2026-short`, `vendovi-island-2026-long`, `governors-point-2026-short`, `governors-point-2026-long` and `marmetta-cup-2026`.
+   **Expected:** Each Vendovi and Governor's Point course reads 4 marks and 2 port sides. Marmetta Cup reads 3 marks and 1 port side. Each starts and finishes at the GP Outfall buoy.
+2. **Point Roberts, Round Lummi and Jack Island.**
+   **Action:** Import `point-roberts-2026-short`, `point-roberts-2026-long`, `round-lummi-2026-cw`, `round-lummi-2026-ccw`, `jack-island-2026-short` and `jack-island-2026-long`.
+   **Expected:** Point Roberts short reads 5 marks (1 port, 2 starboard) and long reads 7 marks (3 port, 2 starboard). Round Lummi CW and CCW read 4 marks and 1 side each: starboard for CW and port for CCW on Lummi Island. Jack Island short reads 6 marks and 4 port sides; long reads 5 marks and 3 port sides. The Point Roberts courses name no depth chart.
+3. **A plan runs on a race date.**
+   **Action:** With the network, set a start on the race date for one course and press **Plan the route**.
+   **Expected:** The schedule appears with no message about missing data. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
+
+The marks, the sides, the source positions and the chord lengths are covered by the check in
+[fixtures/data/courses/byc-long-distance-2026/README.md](../fixtures/data/courses/byc-long-distance-2026/README.md);
+the eyes settle that the chart draws what the file says.
+
+## SCRUM-1375 — the 2026 AYC and OIYC courses
+
+**Goal:** Show that the twelve 2026 AYC and OIYC course fixtures import with their notes and
+rounding sides.
+
+**System setup:** `Imported from lawson-reef-2026.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current).
+`./dev version` checks live weather and needs the network for the 2026 race dates in step 5. The
+version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch
+between the checkout and the page is a stop test and goes to triage. Then run `./dev data load
+lawson-reef-2026`; the load prints the path to choose in the page. A terminal in the repository
+root, so `./dev data list` names the twelve sets and `./dev data paths <id>` prints each path. A
+fresh seeded store with its three boats.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
+
+1. **The Center Strait Series.**
+   **Action:** Run `./dev data load lawson-reef-2026`, import the path it prints, then do the same for `smith-island-2026` and `davidson-rock-2026`.
+   **Expected:** Lawson Reef reads 4 marks and 2 rounding sides from notes (both starboard), Smith Island reads 3 marks and 1 side (port), and Davidson Rock reads 3 marks and 1 side (port). Each starts and finishes at the Guemes Channel West Entrance.
+2. **The Northern Century and Northern 50.**
+   **Action:** Import `northern-century-2026`, then `northern-50-2026`.
+   **Expected:** The Northern Century reads 4 marks and 2 port sides, with the finish west of Burrows Island Light. The Northern 50 reads 3 marks and 1 port side, with the same start and finish. The Northern Century names no depth chart.
+3. **The Benson Cup.**
+   **Action:** Import `benson-cup-2026-cw`, then `benson-cup-2026-ccw`, then `benson-cup-2026-short`.
+   **Expected:** The two full courses read 3 marks and 1 side each: starboard on Waldron Island for CW and port for CCW. The short course reads 4 marks and 2 port sides on Flat Top Island and Jones Island.
+4. **Round Orcas.**
+   **Action:** Import `round-orcas-2026-cw`, `round-orcas-2026-ccw`, `round-orcas-2026-short-ccw` and `round-orcas-2026-short-cw`.
+   **Expected:** Each reads 3 marks and 1 side: starboard on Orcas Island for the full CW course, port for the full CCW course, port on South Peapod Rock for the shortened CCW course, and port on Flat Top Island for the shortened CW course. Each finishes in West Sound.
+5. **A plan runs on a race date.**
+   **Action:** With the network, set a start on the race date for one course and press **Plan the route**.
+   **Expected:** The schedule appears with no message about missing data. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
+
+The marks, the sides, the source checksums and the chord lengths are covered by each folder's
+README check under `fixtures/data/courses/ayc-center-strait-series-2026`,
+`ayc-northern-century-2026`, `oiyc-benson-cup-2026` and `oiyc-round-orcas-2026`.

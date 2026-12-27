@@ -14,7 +14,7 @@ a running stack.
 instead of posting a second copy. A plan set is a file under `fixtures/data/plans`; loading one makes
 the event, the course, the boat reference and the saved plan it needs, using names rather than ids, so
 it works on any store (SCRUM-1075). A course is not loaded by this script at all: the page parses a
-GPX in the browser and the file never leaves it, so `load` prints the full path to choose.
+GPX in the browser and the file never leaves it, so `load` prints only the full path to choose.
 """
 
 from __future__ import annotations
@@ -281,17 +281,14 @@ def load_plan(entry: Set, api: Api) -> str:
 def load(entry: Set, base: str = API, opener: Opener = urllib.request.urlopen) -> str:
     """Load one set into a running stack and say what happened.
 
-    A plan is made from its file and stops when it is already there. Every other kind says where its
-    files go, because no route takes them.
+    A plan is made from its file and stops when it is already there. A course prints only the
+    absolute path to choose, because the page imports it and no route takes it. Every other kind
+    says where its files go.
     """
     if entry.kind == "plan":
         return load_plan(entry, Api(base, opener))
     if entry.kind == "course":
-        row = f"; the row then reads '{entry.label}'" if entry.label else ""
-        return (
-            f"{entry.id}: open the run page, press 'Import a GPX course', and choose "
-            f"{_show(entry.files[0])}{row}"
-        )
+        return _show(entry.files[0])
     if entry.kind == "conditions":
         command = entry.raw.get("load") or "CONDITIONS_RECORDINGS=fixtures/weather ./dev up"
         return f"{entry.id}: already served; start the stack with {command}"
