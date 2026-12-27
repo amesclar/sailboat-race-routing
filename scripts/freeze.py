@@ -2,8 +2,9 @@
 
 While a manual test round is open, develop takes documentation and non-coding changes only: docs,
 rules, manual checks, tests, test data, scripts and CI. A change that can alter what the stack
-builds or serves waits on its branch until the owner closes the round ticket. One exception: a
-change the owner asks for by name, whose pull request carries the label `freeze-exception`.
+builds or serves waits on its branch until the cut (owner decision, 2026-12-27, SCRUM-1404). One
+exception: a change the owner asks for by name, whose pull request carries the label
+`freeze-exception`.
 
 `docs/freeze.json` is the freeze record: the open round, its `VERSION`, its commit and the date it
 opened, or `"round": null` when no round is open. The `rules check` job runs
