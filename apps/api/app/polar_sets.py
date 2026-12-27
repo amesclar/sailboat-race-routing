@@ -44,6 +44,8 @@ def parsed_cells(payload: PolarImportIn | BoatTypeIn) -> list[tuple[float, float
     One reader for a boat's table and a type's default, so the two cannot disagree about what a
     table is (SCRUM-951).
     """
+    if payload.data is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "no polar data was posted")
     try:
         if payload.format == "xlsx":
             cells = parse_workbook(
@@ -122,27 +124,30 @@ def store_on_hull(
             return table
         if table is not None:
             own = f"{boat.type} ({boat.name})"
-            hull = stored_type(session, own)
-            if hull is None:
-                hull = BoatType(
+            other = stored_type(session, own)
+            if other is None:
+                other = BoatType(
                     name=own,
-                    loa_m=boat.loa_m,
-                    beam_m=boat.beam_m,
-                    draft_m=boat.draft_m,
+                    loa_m=hull.loa_m,
+                    beam_m=hull.beam_m,
+                    draft_m=hull.draft_m,
                     source=f"{boat.name}'s own table, uploaded from boat {boat.id}",
                 )
-                session.add(hull)
+                session.add(other)
                 session.flush()
+            hull = other
             boat.type = own
+            boat.boat_type_id = hull.id
             boat.version += 1
     else:
         hull = BoatType(
             name=boat.type,
-            loa_m=boat.loa_m,
-            beam_m=boat.beam_m,
-            draft_m=boat.draft_m,
+            loa_m=None,
+            beam_m=None,
+            draft_m=None,
             source=f"the first table uploaded from {boat.name}",
         )
         session.add(hull)
         session.flush()
+        boat.boat_type_id = hull.id
     return write_table(session, hull, name, source, confidence, cells)

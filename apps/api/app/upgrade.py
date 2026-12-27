@@ -29,6 +29,9 @@ from sqlalchemy import Connection, Engine, inspect, text
 
 from app.class_tables import ESTIMATED_SOURCE
 
+BoatRow = tuple[int, str, str, float | None, float | None, float | None, int | None]
+HullRow = tuple[int, float | None, float | None, float | None]
+
 # The seeded class-table source sentence before SCRUM-1213 named PHRF, ORC and ORR.
 OLD_ESTIMATED_SOURCE = (
     "Synthesised baseline for the {hull}, from published class dimensions, sail plan and PHRF "
@@ -41,6 +44,35 @@ BOAT_TYPE_COLUMN = "ALTER TABLE boat_profiles ADD COLUMN type VARCHAR(40) NOT NU
 
 TABLE = "boat_profiles"
 COLUMN = "type"
+
+# The tuning columns and the boat-type link this build adds (SCRUM-1206). Each statement is safe
+# on every boot: the column is only added when it is absent.
+TUNING_COLUMNS: tuple[tuple[str, str], ...] = (
+    (
+        "adjustment_factor",
+        "ALTER TABLE boat_profiles ADD COLUMN adjustment_factor FLOAT NOT NULL DEFAULT 1.0",
+    ),
+    (
+        "change_margin",
+        "ALTER TABLE boat_profiles ADD COLUMN change_margin FLOAT NOT NULL DEFAULT 0.02",
+    ),
+    (
+        "sail_change_penalty_seconds",
+        "ALTER TABLE boat_profiles ADD COLUMN sail_change_penalty_seconds INTEGER NOT NULL "
+        "DEFAULT 90",
+    ),
+    (
+        "tack_gybe_penalty_seconds",
+        "ALTER TABLE boat_profiles ADD COLUMN tack_gybe_penalty_seconds INTEGER NOT NULL "
+        "DEFAULT 15",
+    ),
+    ("boat_type_id", "ALTER TABLE boat_profiles ADD COLUMN boat_type_id INTEGER"),
+)
+
+# The source sentence a boat type created by the SCRUM-1206 migration carries: it has no table yet.
+MIGRATED_TYPE_SOURCE = (
+    "migrated from a boat's type name and dimensions (SCRUM-1206); no polar table"
+)
 
 # The table as it is after this build: the hull owns the row, and the boat's column is gone.
 POLAR_SET_TABLE = """
@@ -324,3 +356,118 @@ def _decide(
         held[hull_id] = own
         rows.append(_Table(set_id, hull_id, row[2], row[3], row[4], row[5], row[6]))
     return rows, new_hulls, moves, new_points
+
+
+def add_boat_tuning_and_type_link(engine: Engine) -> list[str]:
+    """Add the tuning columns and the boat-type link, and backfill existing boats (SCRUM-1206).
+
+    Every existing boat gets 1.00, 0.02, 90 s and 15 s from the column defaults. `boat_type_id` is
+    filled from the folded type name: a missing type is created from the boat's dimensions with a
+    source note and no polar table, and a boat whose dimensions differ from its matched type
+    becomes its own type. Safe on every boot and on a fresh store; an already linked boat is left
+    as it is.
+    """
+    added: list[str] = []
+    tables = set(inspect(engine).get_table_names())
+    if TABLE not in tables:
+        return added
+    present = {column["name"] for column in inspect(engine).get_columns(TABLE)}
+    with engine.begin() as connection:
+        for name, statement in TUNING_COLUMNS:
+            if name not in present:
+                connection.execute(text(statement))
+                added.append(f"{TABLE}.{name}")
+        if "boat_types" in tables:
+            added.extend(_link_boats(connection, present))
+    return added
+
+
+def _link_boats(connection: Connection, present: set[str]) -> list[str]:
+    """Backfill `boat_type_id` for boats that carry no link yet; return the rows linked."""
+    has_dims = {"loa_m", "beam_m", "draft_m"} <= present
+    columns = (
+        "id, name, type, loa_m, beam_m, draft_m, boat_type_id"
+        if has_dims
+        else "id, name, type, NULL, NULL, NULL, boat_type_id"
+    )
+    boats: list[BoatRow] = [
+        (
+            int(row[0]),
+            str(row[1]),
+            str(row[2]),
+            None if row[3] is None else _number(row[3]),
+            None if row[4] is None else _number(row[4]),
+            None if row[5] is None else _number(row[5]),
+            None if row[6] is None else _whole(row[6]),
+        )
+        for row in connection.execute(text(f"SELECT {columns} FROM boat_profiles ORDER BY id"))
+    ]
+    if not boats:
+        return []
+    hulls: dict[str, HullRow] = {}
+    for row in connection.execute(
+        text("SELECT id, name, loa_m, beam_m, draft_m FROM boat_types ORDER BY id")
+    ):
+        hulls.setdefault(
+            _folded(str(row[1])),
+            (
+                _whole(row[0]),
+                None if row[2] is None else _number(row[2]),
+                None if row[3] is None else _number(row[3]),
+                None if row[4] is None else _number(row[4]),
+            ),
+        )
+    changed: list[str] = []
+    next_id = max((hull[0] for hull in hulls.values()), default=0) + 1
+
+    def make_hull(name: str, boat: BoatRow) -> int:
+        nonlocal next_id
+        hull_id = next_id
+        next_id += 1
+        connection.execute(
+            text(
+                "INSERT INTO boat_types (id, name, loa_m, beam_m, draft_m, source, created_at) "
+                "VALUES (:id, :name, :loa, :beam, :draft, :source, :created)"
+            ),
+            {
+                "id": hull_id,
+                "name": name,
+                "loa": boat[3],
+                "beam": boat[4],
+                "draft": boat[5],
+                "source": MIGRATED_TYPE_SOURCE,
+                "created": _now(),
+            },
+        )
+        hulls[_folded(name)] = (hull_id, boat[3], boat[4], boat[5])
+        return hull_id
+
+    for boat in boats:
+        if boat[6] is not None:
+            continue  # already linked: a second boot changes nothing
+        boat_id, boat_name, type_name = boat[0], boat[1], boat[2]
+        key = _folded(type_name)
+        found = hulls.get(key)
+        if found is None:
+            hull_id = make_hull(type_name, boat)
+        elif _dims_differ(found, boat):
+            own = f"{type_name} ({boat_name})"
+            found_own = hulls.get(_folded(own))
+            hull_id = make_hull(own, boat) if found_own is None else found_own[0]
+        else:
+            hull_id = found[0]
+        connection.execute(
+            text("UPDATE boat_profiles SET boat_type_id = :hull WHERE id = :id"),
+            {"hull": hull_id, "id": boat_id},
+        )
+        changed.append(f"boat_profiles.boat_type_id[{boat_id}]")
+    return changed
+
+
+def _dims_differ(hull: HullRow, boat: BoatRow) -> bool:
+    """True when the boat carries a measurement its type does not: it becomes its own type."""
+    for index in (1, 2, 3):
+        carried = boat[index + 2]
+        if carried is not None and hull[index] != carried:
+            return True
+    return False

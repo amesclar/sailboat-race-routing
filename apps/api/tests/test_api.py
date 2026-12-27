@@ -47,6 +47,7 @@ from app.weather import (
     WindSample,
     conditions_series,
 )
+from tests.boat_helpers import add_boat, boat_type_id
 from tests.support import upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
@@ -109,12 +110,7 @@ def wave_client() -> Iterator[TestClient]:
 def _boat(
     client: TestClient, name: str = "Margaret II", *, hull: str = "Express 37"
 ) -> dict[str, Any]:
-    response = client.post(
-        "/v1/boats",
-        json={"name": name, "type": hull, "loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1},
-    )
-    assert response.status_code == 201, response.text
-    return dict(response.json())
+    return add_boat(client, name, hull, dims={"loa_m": 12.0, "beam_m": 3.6, "draft_m": 2.1})
 
 
 def _event(client: TestClient) -> dict[str, Any]:
@@ -202,7 +198,11 @@ def test_a_boat_can_be_saved_with_its_own_inventory(client: TestClient) -> None:
     """The form's list reaches the stored sails, in the order the crew typed (SCRUM-1011)."""
     response = client.post(
         "/v1/boats",
-        json={"name": "Ariel", "sails": ["Mainsail", "J1", "J2", "Spinnaker medium"]},
+        json={
+            "name": "Ariel",
+            "boat_type_id": boat_type_id(client),
+            "sails": ["Mainsail", "J1", "J2", "Spinnaker medium"],
+        },
     )
     assert response.status_code == 201, response.text
     sails = response.json()["sails"]
@@ -211,7 +211,10 @@ def test_a_boat_can_be_saved_with_its_own_inventory(client: TestClient) -> None:
 
 
 def test_a_blank_name_in_the_inventory_is_dropped(client: TestClient) -> None:
-    response = client.post("/v1/boats", json={"name": "Ariel", "sails": ["Mainsail", " "]})
+    response = client.post(
+        "/v1/boats",
+        json={"name": "Ariel", "boat_type_id": boat_type_id(client), "sails": ["Mainsail", " "]},
+    )
     assert [sail["name"] for sail in response.json()["sails"]] == ["Mainsail"]
 
 
@@ -232,7 +235,8 @@ def test_an_edit_that_names_no_sails_keeps_the_inventory(client: TestClient) -> 
 
 def test_an_empty_inventory_is_refused(client: TestClient) -> None:
     """A boat with no sails cannot be planned, so the request is refused rather than stored."""
-    assert client.post("/v1/boats", json={"name": "Ariel", "sails": []}).status_code == 422
+    empty = {"name": "Ariel", "boat_type_id": boat_type_id(client), "sails": []}
+    assert client.post("/v1/boats", json=empty).status_code == 422
     boat = _boat(client)
     assert client.patch(f"/v1/boats/{boat['id']}", json={"sails": []}).status_code == 422
 
@@ -248,7 +252,7 @@ def test_a_boat_is_read_changed_and_deleted(client: TestClient) -> None:
     assert changed.status_code == 200
     assert changed.json()["name"] == "Margaret II again"
     assert changed.json()["version"] == 2
-    assert changed.json()["loa_m"] == 12.0
+    assert changed.json()["boat_type_id"] == boat["boat_type_id"]
 
     assert client.delete(f"/v1/boats/{boat['id']}").status_code == 204
     assert client.get(f"/v1/boats/{boat['id']}").status_code == 404
@@ -256,8 +260,9 @@ def test_a_boat_is_read_changed_and_deleted(client: TestClient) -> None:
 
 def test_a_patch_leaves_the_fields_it_does_not_name_alone(client: TestClient) -> None:
     boat = _boat(client)
-    changed = client.patch(f"/v1/boats/{boat['id']}", json={"loa_m": 12.2})
-    assert changed.json()["loa_m"] == 12.2
+    changed = client.patch(f"/v1/boats/{boat['id']}", json={"adjustment_factor": 1.1})
+    assert changed.json()["adjustment_factor"] == 1.1
+    assert changed.json()["change_margin"] == 0.02
     assert changed.json()["name"] == "Margaret II"
 
 
@@ -2042,8 +2047,9 @@ def test_a_polar_with_no_source_reads_as_source_not_given(client: TestClient) ->
 
 def test_two_boats_of_one_class_and_name_both_stay_and_are_dated(client: TestClient) -> None:
     """A crew copying a boat keeps both rows, and the saved date tells them apart (SCRUM-966)."""
-    first = client.post("/v1/boats", json={"name": "Margaret II", "type": "J/120"})
-    second = client.post("/v1/boats", json={"name": "Margaret II", "type": "J/120"})
+    j120 = boat_type_id(client)
+    first = client.post("/v1/boats", json={"name": "Margaret II", "boat_type_id": j120})
+    second = client.post("/v1/boats", json={"name": "Margaret II", "boat_type_id": j120})
     assert first.status_code == 201 and second.status_code == 201
     assert first.json()["id"] != second.json()["id"]
     rows = [boat for boat in client.get("/v1/boats").json() if boat["name"] == "Margaret II"]
@@ -2060,8 +2066,10 @@ def test_a_hull_with_no_polar_cannot_be_planned_and_the_refusal_names_it(
     course = _course(client, leg["id"])
     polars = _seeded(client, boat["id"])
     with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
-        session.add(BoatType(name="Cape Dory 25", source="a hull nobody uploaded a table for"))
-        session.add(BoatProfile.create("Cape Dory 25", boat_type="Cape Dory 25"))
+        hull = BoatType(name="Cape Dory 25", source="a hull nobody uploaded a table for")
+        session.add(hull)
+        session.flush()
+        session.add(BoatProfile.create("Cape Dory 25", boat_type_id=hull.id, type_name=hull.name))
         session.commit()
     hull_less = next(row for row in client.get("/v1/boats").json() if row["type"] == "Cape Dory 25")
 

@@ -25,6 +25,8 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, status
 
 from app import depth_mask, land_mask
+from app.boat_tuning import Tuning, resolve_tuning
+from app.boat_types import draft_of
 from app.config import get_settings
 from app.dependencies import (
     SessionDep,
@@ -136,12 +138,13 @@ def _route_pins(result: RoutedCourse, inputs: dict[str, object]) -> dict[str, ob
     }
 
 
-def _route_inputs(payload: RouteIn) -> dict[str, object]:
+def _route_inputs(payload: RouteIn, tuning: Tuning) -> dict[str, object]:
     """The numbers a route was searched with, so the saved run can be planned again as it was.
 
     The result describes what the search found; this is what it was given. A posted series is
     pinned hour by hour rather than by its provenance alone, because fetching it again for a replay
-    would answer from a forecast that has moved since the run was saved.
+    would answer from a forecast that has moved since the run was saved. The tuning block is the
+    effective set: the boat's own values with any request override applied (SCRUM-1206).
     """
     inputs: dict[str, object] = {
         "starts_at": format_time(payload.starts_at),
@@ -151,7 +154,8 @@ def _route_inputs(payload: RouteIn) -> dict[str, object]:
         "max_turn_deg": payload.max_turn_deg,
         "cell_nm": payload.cell_nm,
         "max_steps": payload.max_steps,
-        "change_margin": payload.change_margin,
+        "change_margin": tuning.change_margin,
+        "tuning": tuning.as_dict(),
     }
     if payload.conditions_series is not None:
         inputs["conditions_series"] = {
@@ -209,7 +213,15 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     posted = payload.conditions_series
     block = conditions_for(payload.conditions, posted)
     field = HeldField(block) if isinstance(block, Conditions) else SeriesField(block)
+    draft_m = draft_of(session, boat)
     try:
+        tuning = resolve_tuning(
+            boat,
+            adjustment_factor=payload.adjustment_factor,
+            change_margin=payload.change_margin,
+            sail_change_penalty_seconds=payload.sail_change_penalty_seconds,
+            tack_gybe_penalty_seconds=payload.tack_gybe_penalty_seconds,
+        )
         # The class table goes in whole and the inventory beside it (SCRUM-976): a leg the boat
         # has no sail for flies the nearest one it carries and says which the conditions wanted,
         # rather than refusing the route.
@@ -226,7 +238,9 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             max_turn_deg=payload.max_turn_deg,
             cell_nm=payload.cell_nm,
             max_steps=payload.max_steps,
-            change_margin=payload.change_margin,
+            change_margin=tuning.change_margin,
+            adjustment_factor=tuning.adjustment_factor,
+            sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
             # The grid that ships with the image, so a leg goes round a headland; unreadable, the
             # route says land was not checked instead of claiming clear water.
             land=land_mask.load(get_settings().land_mask_file),
@@ -235,7 +249,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             depth=depth_mask.load_all(
                 get_settings().depth_mask_file,
                 get_settings().depth_overlay_dir,
-                draft_m=boat.draft_m,
+                draft_m=draft_m,
             ),
             # The sides the course states, mark by mark: a mark the SI names a side for is rounded,
             # not crossed, so the line is one the route check can pass (SCRUM-759).
@@ -252,8 +266,8 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
         name=name,
         leg=leg,
         pins={
-            **snapshot(boat=boat, polars=polars, course=course),
-            "route": _route_pins(result, _route_inputs(payload)),
+            **snapshot(boat=boat, polars=polars, course=course, tuning=tuning.as_dict()),
+            "route": _route_pins(result, _route_inputs(payload, tuning)),
         },
     )
     session.add(run)

@@ -99,7 +99,10 @@ def test_the_seed_adds_nothing_to_a_store_that_holds_the_hulls(
 
 
 def test_a_boat_a_crew_saved_is_kept_beside_the_generic_boats(client: TestClient) -> None:
-    created = client.post("/v1/boats", json={"name": "Margaret II", "type": "J/120"}).json()
+    j120 = next(entry for entry in client.get("/v1/boat-types").json() if entry["name"] == "J/120")
+    created = client.post(
+        "/v1/boats", json={"name": "Margaret II", "boat_type_id": j120["id"]}
+    ).json()
 
     boats = client.get("/v1/boats").json()
 
