@@ -8,8 +8,6 @@ function toggles(hasSailChanges: boolean) {
     <MapToggles
       showGlyphs={false}
       onShowGlyphs={() => undefined}
-      showSails
-      onShowSails={() => undefined}
       hasSailChanges={hasSailChanges}
       glyphs={[]}
       glyphSource="the plan's conditions"
@@ -34,5 +32,8 @@ describe("the chart's toggles", () => {
     toggles(false);
 
     expect(screen.queryByTestId("sail-key")).toBeNull();
+    // The Sail changes tick box moved to the Plan Results panel (SCRUM-1351): the chart box keeps
+    // only the Weather glyphs toggle and the chip key.
+    expect(screen.queryByTestId("toggle-sail-changes")).toBeNull();
   });
 });

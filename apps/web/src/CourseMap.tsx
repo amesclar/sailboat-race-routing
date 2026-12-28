@@ -99,6 +99,7 @@ export function CourseMap({
   boat = null,
   ribbon = [],
   captureRef,
+  showSails = true,
   sailChanges = [],
   waypoints = NO_WAYPOINTS,
   onCentre,
@@ -108,16 +109,19 @@ export function CourseMap({
   onSelectFinding,
   focus = null,
   panelOpen = false,
-}: CourseMapProps & WaypointMapProps) {
+}: CourseMapProps &
+  WaypointMapProps & {
+    /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
+    showSails?: boolean;
+  }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   // The saved place the top bar's search picked, if any: one pill, replaced on each pick.
   const placeMarker = useRef<maplibregl.Marker | null>(null);
   // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
   const [showGlyphs, setShowGlyphs] = useState(false);
-  // On by default: a sail change is a decision the plan made, and the chart is where the water is.
-  // The toggle is offered only while there is a change to show (SCRUM-840).
-  const [showSails, setShowSails] = useState(true);
+  // The sail-change switch is held by the page (SCRUM-1351): the Plan Results panel draws its tick
+  // box, and the chart reads the same value, on by default.
   // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
   // says the tiles are coming until this is true.
   const [tilesDrawn, setTilesDrawn] = useState(false);
@@ -563,8 +567,6 @@ export function CourseMap({
       <MapToggles
         showGlyphs={showGlyphs}
         onShowGlyphs={setShowGlyphs}
-        showSails={showSails}
-        onShowSails={setShowSails}
         hasSailChanges={sailChanges.length > 0 || hasSailWaypoints}
         glyphs={glyphs}
         glyphSource={glyphSource}

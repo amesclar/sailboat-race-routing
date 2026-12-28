@@ -64,4 +64,15 @@ describe("PlanInputsBlock", () => {
     fireEvent.click(toggle);
     expect(screen.queryByTestId("plan-inputs-list")).not.toBeInTheDocument();
   });
+
+  it("folds race, leg and Planned with into one header line with Show inputs at the end (SCRUM-1351)", () => {
+    render(
+      <PlanInputsBlock inputs={INPUTS} raceName="2026 Round Whidbey" legName="Leg 1" />,
+    );
+
+    const summary = screen.getByTestId("plan-inputs-summary");
+    expect(summary).toHaveTextContent(/^2026 Round Whidbey, Leg 1 — Planned with /);
+    // The toggle sits inside the line, so the header is one line of words (SCRUM-1312 part 2).
+    expect(summary).toContainElement(screen.getByTestId("plan-inputs-toggle"));
+  });
 });

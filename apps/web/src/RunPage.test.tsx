@@ -185,6 +185,11 @@ describe("RunPage", () => {
     await drawAndPlan();
 
     const toggle = screen.getByTestId("toggle-sail-changes") as HTMLInputElement;
+    // The tick box lives at the top of the Plan Results panel, above the usage sentence (SCRUM-1351).
+    expect(screen.getByTestId("drawer")).toContainElement(toggle);
+    expect(screen.getByTestId("sail-changes-hint")).toHaveTextContent(
+      "Shows sail-change chips on the chart",
+    );
     expect(toggle.checked).toBe(true);
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(false);
@@ -402,6 +407,7 @@ describe("RunPage", () => {
 
     const block = screen.getByTestId("plan-inputs");
     expect(block).toHaveTextContent(/Planned with/);
+    expect(block).toHaveTextContent(/Puget Sound race, Day one — Planned with/);
     fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
     const list = screen.getByTestId("plan-inputs-list");
     expect(list).toHaveTextContent("This plan was made with");
@@ -490,6 +496,11 @@ describe("RunPage", () => {
 
     fireEvent.click(await screen.findByTestId("open-31"));
     await screen.findByTestId("schedule");
+    // The header line is built from the saved plan's own inputs, not the page's picks (SCRUM-1351).
+    const header = screen.getByTestId("plan-inputs-summary");
+    expect(header).toHaveTextContent(/Margaret II/);
+    expect(header).toHaveTextContent(/ORC certificate/);
+    expect(header).not.toHaveTextContent("J/120 generic");
     fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
     const list = screen.getByTestId("plan-inputs-list");
 
@@ -1135,7 +1146,27 @@ describe("RunPage", () => {
     expect((screen.getByTestId("sail-change-margin") as HTMLInputElement).value).toBe("7.5");
   });
 
-  it("has one plain weather line and no illustrative box (SCRUM-1043)", async () => {
+  it("names the plan in the Plan Results header and shows the usage sentence (SCRUM-1351)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+
+    const drawer = screen.getByTestId("drawer");
+    expect(within(drawer).getByRole("heading", { name: "Plan Results" })).toBeInTheDocument();
+    const header = within(drawer).getByTestId("plan-inputs-summary");
+    expect(header).toHaveTextContent(/^Puget Sound race, Day one — Planned with /);
+    expect(header).toHaveTextContent(/J\/120/);
+    expect(header).toContainElement(screen.getByTestId("plan-inputs-toggle"));
+    expect(within(drawer).getByTestId("plan-usage")).toHaveTextContent(
+      "This plan is based on user entered data that has not been validated and should not be used for navigation.",
+    );
+    // The old key is gone from the panel; the i legend beside Leg replaces it (SCRUM-1351).
+    expect(screen.queryByTestId("plan-state-key")).toBeNull();
+    expect(within(drawer).getByTestId("leg-legend-toggle")).toBeInTheDocument();
+  });
+
+  it("moves the separate weather provenance line into Show inputs (SCRUM-1351)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
@@ -1143,10 +1174,23 @@ describe("RunPage", () => {
 
     expect(screen.queryByTestId("illustrative")).toBeNull();
     const schedule = screen.getByTestId("schedule");
-    expect(within(schedule).getByTestId("conditions-line")).toHaveTextContent(/Wind and current:/);
+    expect(within(schedule).queryByTestId("conditions-line")).toBeNull();
+    expect(within(schedule).queryByText(/Wind and current/i)).toBeNull();
+    expect(within(schedule).queryByText(/sampled from the series named above/i)).toBeNull();
+    // The provenance is still readable in Show inputs.
+    fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
+    expect(screen.getByTestId("plan-inputs-list")).toHaveTextContent("Wind, current, waves");
     // The polar and the confidence badge are read on the polar card (SCRUM-1040, SCRUM-1042).
     expect(within(schedule).queryByTestId("schedule-polar")).toBeNull();
     expect(screen.queryByText(/generic seed . not verified/i)).toBeNull();
+  });
+
+  it("shows the warning block only when the plan carries a warning (SCRUM-1351)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    const schedule = await drawAndPlan();
+    expect(within(schedule).queryByTestId("plan-warning-block")).toBeNull();
   });
 
   it("shows a leg's warning under its own row", async () => {

@@ -81,7 +81,8 @@ weather models are also too coarse to see a pass, and no route has been compared
 - **The sail plan** as a time schedule rather than a single choice, so a sail change has to earn its
   place — **delivered**, with the change margin as an input and printed on the sheet, each leg
   naming the main with the headsail or kite it flies with (SCRUM-867), and each change marked on the
-  chart at its point and minute, with a tick box beside **Weather glyphs** (SCRUM-840).
+  chart at its point and minute, with the **Sail changes** tick box at the top of the Plan Results
+  panel (SCRUM-840, SCRUM-1351).
 - **The plan's inputs on screen** — **delivered** (SCRUM-1262): the Schedule drawer has a compact
   **Planned with** block; **Show inputs** opens the boat and hull, the polar table with its
   confidence and source, the course with its kind, version and mark count, the start with its time
@@ -107,6 +108,15 @@ weather models are also too coarse to see a pass, and no route has been compared
   right-edge handle to reopen it. Below 900 px it fills the width between the top bar and the
   footer, with the schedule scrolling sideways, the Leg column pinned, and the action bar wrapping;
   the phone notice below 768 px is unchanged.
+- **The Plan Results header, warnings and legend** — **delivered** (SCRUM-1351): the panel is titled
+  **Plan Results** and names the race, leg, boat, polar, start and weather model on one line, with
+  **Show inputs** opening that plan's own inputs. A usage sentence under the header says the plan is
+  based on user entered data that has not been validated and should not be used for navigation.
+  Warnings and errors show only when present, in one block above the schedule in the app warning
+  style; this is an exception to the plain-sentence rule of SCRUM-1096 on this screen. An **i**
+  button beside **Leg** opens the legend for the leg states, sail names and tack P/S; the old state
+  key is gone. The **Sail changes** tick box sits at the top of the panel while the plan names a
+  change.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits

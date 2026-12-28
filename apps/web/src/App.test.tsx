@@ -687,9 +687,9 @@ describe("App", () => {
     // The drawer's × hides it and says the plan is kept rather than sounding destructive (SCRUM-873).
     expect(screen.getByTestId("close-drawer")).toHaveAttribute(
       "title",
-      "Hides the schedule; the plan is kept",
+      "Hides the results; the plan is kept",
     );
-    expect(screen.getByTestId("close-drawer")).toHaveAccessibleName("Hide the schedule");
+    expect(screen.getByTestId("close-drawer")).toHaveAccessibleName("Hide the results");
     expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));

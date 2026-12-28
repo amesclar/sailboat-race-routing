@@ -150,7 +150,6 @@ function show({
       overlays={["seamarks"]}
       units={DEFAULT_SETTINGS.units}
       bearings={bearings}
-      conditionsNote={null}
       onPictureReady={onPictureReady}
     />,
   );

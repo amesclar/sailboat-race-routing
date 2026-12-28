@@ -1,5 +1,6 @@
-// The two marker toggles that float at the chart's top left, and the weather key they open
-// (SCRUM-992). They own nothing: the map holds both switches and passes them down.
+// The Weather glyphs toggle that floats at the chart's top left, the weather key it opens and the
+// sail-chip key (SCRUM-992, SCRUM-1025). It owns nothing: the map holds the glyph switch and passes
+// it down. The Sail changes tick box moved to the Plan Results panel (SCRUM-1351).
 
 import { SAIL_CHIP_CLASS, sailChipText } from "./sailMarkers";
 import { WeatherLegend } from "./WeatherLegend";
@@ -18,16 +19,12 @@ const KEY_CHANGE = {
 export function MapToggles({
   showGlyphs,
   onShowGlyphs,
-  showSails,
-  onShowSails,
   hasSailChanges,
   glyphs,
   glyphSource,
 }: {
   showGlyphs: boolean;
   onShowGlyphs: (show: boolean) => void;
-  showSails: boolean;
-  onShowSails: (show: boolean) => void;
   hasSailChanges: boolean;
   glyphs: readonly WeatherGlyph[];
   glyphSource: string;
@@ -44,26 +41,15 @@ export function MapToggles({
         Weather glyphs
       </label>
       {hasSailChanges ? (
-        <>
-          <label className="flex items-center gap-[0.45rem]">
-            <input
-              type="checkbox"
-              checked={showSails}
-              onChange={(event) => onShowSails(event.target.checked)}
-              data-testid="toggle-sail-changes"
-            />
-            Sail changes
-          </label>
-          {/* The key draws the chip the chart draws, and says where it sits (SCRUM-1025): above the
-              point, so the track's line stays unbroken underneath it. The chip marks the change's
-              own point, not a mark (SCRUM-1122). */}
-          <p className="m-0 flex flex-wrap items-center gap-[0.35rem]" data-testid="sail-key">
-            <span aria-hidden="true" className={SAIL_CHIP_CLASS}>
-              {sailChipText(KEY_CHANGE)}
-            </span>
-            above the line, where the sail changes
-          </p>
-        </>
+        /* The key draws the chip the chart draws, and says where it sits (SCRUM-1025): above the
+           point, so the track's line stays unbroken underneath it. The chip marks the change's
+           own point, not a mark (SCRUM-1122). */
+        <p className="m-0 flex flex-wrap items-center gap-[0.35rem]" data-testid="sail-key">
+          <span aria-hidden="true" className={SAIL_CHIP_CLASS}>
+            {sailChipText(KEY_CHANGE)}
+          </span>
+          above the line, where the sail changes
+        </p>
       ) : null}
       {showGlyphs ? (
         glyphs.length > 0 ? (
