@@ -39,7 +39,12 @@ label, the plan's name and the id part company (SCRUM-1087).
 ./dev data check             # fail if a listed file is missing, or a data file is unlisted
 ./dev data paths <id>        # the files a set is made of
 ./dev data load <id>         # load it into the running stack, or stop if it is already there
+./dev preflight              # check a round's keys: data, steps, command refs, overlap
 ```
+
+`./dev preflight` checks that every set a key loads exists in the manifest, lists the key in its
+`tickets` and matches the System setup label; see [manual-test-steps.md](manual-test-steps.md) for
+the whole check.
 
 `load` stops when the set is already on the stack. A plan is looked up by its name on the leg it
 names, and a second run exits non-zero without posting anything, so a reload cannot overwrite a plan
