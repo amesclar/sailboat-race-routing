@@ -37,12 +37,13 @@ from app.dependencies import (
     leg_or_404,
     polars_for_boat,
 )
-from app.evaluate import Conditions, default_rules_for
+from app.evaluate import Conditions, DepthPlan, DepthPlans, TrackPoint, default_rules_for
 from app.exports import format_time
 from app.models import Run, snapshot
 from app.polars import PolarTable
 from app.routing import HeldField, RoutedCourse, SeriesField, route_course
 from app.schemas import RouteIn, RouteLegOut, RouteOut, RoutePointOut, RouteRunOut
+from app.stored import depth_plans_document, waypoints_document
 
 router = APIRouter(prefix="/v1", tags=["routing"])
 
@@ -135,6 +136,30 @@ def _route_pins(result: RoutedCourse, inputs: dict[str, object]) -> dict[str, ob
             for leg in result.legs
         ],
         "warnings": list(result.warnings),
+        # The waypoints and the depth plans a run stores, in the same shape as a saved plan's
+        # (SCRUM-1420). T1 carries the baseline as the route itself and no generated waypoints;
+        # T2 (SCRUM-1418) fills the waypoints and T3 (SCRUM-1419) the alternate.
+        "waypoints": waypoints_document(()),
+        "depth_plans": depth_plans_document(
+            DepthPlans(
+                baseline=DepthPlan(
+                    elapsed_seconds=result.duration_seconds,
+                    track=tuple(
+                        TrackPoint(
+                            latitude=point.latitude,
+                            longitude=point.longitude,
+                            arrived_at=point.arrived_at,
+                            heading_deg=point.heading_deg,
+                            twa_deg=point.twa_deg,
+                        )
+                        for leg in result.legs
+                        for point in leg.points
+                    ),
+                ),
+                alternate=None,
+                shown="baseline",
+            )
+        ),
     }
 
 
@@ -174,6 +199,10 @@ def _route_inputs(payload: RouteIn, tuning: Tuning) -> dict[str, object]:
         }
     if payload.conditions_source is not None:
         inputs["conditions_source"] = payload.conditions_source.model_dump(mode="json")
+    if payload.hard_waypoints is not None:
+        inputs["hard_waypoints"] = [
+            waypoint.model_dump(mode="json") for waypoint in payload.hard_waypoints
+        ]
     return inputs
 
 

@@ -9,11 +9,21 @@ start, the conditions and their source, the margin, the step and whether the leg
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
 from app.boat_tuning import tuning_from_inputs
-from app.evaluate import Gap, LegSailChange, Plan, PlannedLeg, TrackPoint
+from app.evaluate import (
+    DepthPlan,
+    DepthPlans,
+    Gap,
+    LegSailChange,
+    Plan,
+    PlannedLeg,
+    TrackPoint,
+    Waypoint,
+)
 from app.manoeuvres import Manoeuvre
 from app.models import SavedPlan
 from app.pdf import PlanSource
@@ -55,7 +65,108 @@ def plan_document(plan: Plan) -> dict[str, Any]:
             }
             for gap in plan.gaps
         ],
+        # The planner's waypoints and its depth plans (SCRUM-1420) travel with the schedule.
+        "waypoints": waypoints_document(plan.waypoints),
+        "depth_plans": depth_plans_document(plan.depth_plans),
     }
+
+
+def waypoints_document(waypoints: Iterable[Waypoint]) -> list[dict[str, Any]]:
+    """The plan's waypoints as JSON (SCRUM-1420): id, position, kind, order and the lock."""
+    return [
+        {
+            "id": waypoint.id,
+            "latitude": waypoint.latitude,
+            "longitude": waypoint.longitude,
+            "kind": waypoint.kind,
+            "order": waypoint.order,
+            "user_moved": waypoint.user_moved,
+        }
+        for waypoint in waypoints
+    ]
+
+
+def _track_document(points: Iterable[TrackPoint]) -> list[dict[str, Any]]:
+    """A depth plan's track as JSON, the same point shape a leg's routed line uses."""
+    return [
+        {
+            "latitude": point.latitude,
+            "longitude": point.longitude,
+            "arrived_at": point.arrived_at.isoformat(),
+            "heading_deg": point.heading_deg,
+            "twa_deg": point.twa_deg,
+        }
+        for point in points
+    ]
+
+
+def depth_plans_document(depth_plans: DepthPlans) -> dict[str, Any]:
+    """The baseline and alternate depth plans as JSON (SCRUM-1420)."""
+
+    def one(depth_plan: DepthPlan | None) -> dict[str, Any] | None:
+        if depth_plan is None:
+            return None
+        return {
+            "elapsed_seconds": depth_plan.elapsed_seconds,
+            "track": _track_document(depth_plan.track),
+            "message": depth_plan.message,
+            "warning": depth_plan.warning,
+        }
+
+    return {
+        "baseline": one(depth_plans.baseline),
+        "alternate": one(depth_plans.alternate),
+        "shown": depth_plans.shown,
+    }
+
+
+def _waypoints_from_document(document: dict[str, Any]) -> tuple[Waypoint, ...]:
+    """The plan's waypoints, read back; a plan saved before SCRUM-1420 holds none."""
+    return tuple(
+        Waypoint(
+            id=str(waypoint["id"]),
+            latitude=float(waypoint["latitude"]),
+            longitude=float(waypoint["longitude"]),
+            kind=str(waypoint["kind"]),
+            order=int(waypoint.get("order", 0)),
+            user_moved=bool(waypoint.get("user_moved", False)),
+        )
+        for waypoint in document.get("waypoints", ())
+    )
+
+
+def _depth_plans_from_document(document: dict[str, Any] | None) -> DepthPlans:
+    """The depth plans, read back; a plan saved before SCRUM-1420 holds neither."""
+    if not document:
+        return DepthPlans()
+
+    def one(entry: dict[str, Any] | None) -> DepthPlan | None:
+        if not entry:
+            return None
+        return DepthPlan(
+            elapsed_seconds=float(entry["elapsed_seconds"]),
+            track=tuple(
+                TrackPoint(
+                    latitude=float(point["latitude"]),
+                    longitude=float(point["longitude"]),
+                    arrived_at=datetime.fromisoformat(point["arrived_at"]),
+                    heading_deg=(
+                        None if point.get("heading_deg") is None else float(point["heading_deg"])
+                    ),
+                    twa_deg=None if point.get("twa_deg") is None else float(point["twa_deg"]),
+                )
+                for point in entry.get("track", ())
+            ),
+            message=entry.get("message"),
+            warning=bool(entry.get("warning", False)),
+        )
+
+    shown = document.get("shown")
+    return DepthPlans(
+        baseline=one(document.get("baseline")),
+        alternate=one(document.get("alternate")),
+        shown=None if shown is None else str(shown),
+    )
 
 
 def plan_from_document(document: dict[str, Any]) -> Plan:
@@ -77,6 +188,8 @@ def plan_from_document(document: dict[str, Any]) -> Plan:
             )
             for gap in document.get("gaps", ())
         ),
+        waypoints=_waypoints_from_document(document),
+        depth_plans=_depth_plans_from_document(document.get("depth_plans")),
     )
 
 

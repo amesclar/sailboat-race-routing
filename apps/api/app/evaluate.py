@@ -221,6 +221,41 @@ class TrackPoint:
 
 
 @dataclass(frozen=True)
+class Waypoint:
+    """One waypoint of a plan (SCRUM-1420): id, position, kind, order and whether a user moved it.
+
+    The kinds are `start`, `tack`, `gybe`, `sail_change` and `user`; a course mark is a constraint
+    and not a waypoint. The planner fills these from T2 (SCRUM-1418).
+    """
+
+    id: str
+    latitude: float
+    longitude: float
+    kind: str
+    order: int
+    user_moved: bool = False
+
+
+@dataclass(frozen=True)
+class DepthPlan:
+    """One depth plan (SCRUM-1420): its elapsed time, its track, the message and a warning flag."""
+
+    elapsed_seconds: float
+    track: tuple[TrackPoint, ...] = ()
+    message: str | None = None
+    warning: bool = False
+
+
+@dataclass(frozen=True)
+class DepthPlans:
+    """The baseline and alternate depth plans and the one shown by default (SCRUM-1420)."""
+
+    baseline: DepthPlan | None = None
+    alternate: DepthPlan | None = None
+    shown: str | None = None
+
+
+@dataclass(frozen=True)
 class PlannedLeg:
     """One leg of the schedule: what the boat sails, at what angle, and when it arrives.
 
@@ -297,6 +332,10 @@ class Plan:
     warnings: tuple[str, ...]
     # The legs the water blocked, in order. Empty is a plan that can be sailed as drawn.
     gaps: tuple[Gap, ...] = ()
+    # The planner's waypoints (SCRUM-1420): empty until T2 (SCRUM-1418) generates them.
+    waypoints: tuple[Waypoint, ...] = ()
+    # The depth plans (SCRUM-1420): T1 carries the baseline; T3 (SCRUM-1419) adds the alternate.
+    depth_plans: DepthPlans = DepthPlans()
 
 
 def _quoted(names: Sequence[str]) -> str:

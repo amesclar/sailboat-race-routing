@@ -270,6 +270,16 @@ beats the boat — the schedule records a gap on that leg and carries on. The le
 provisional: their times are a guess, the plan says so in the owner's words, and every export
 refuses while the hole is open. The crew closes it by moving a mark, not by editing the numbers.
 
+**The plan contract carries waypoints and depth plans** (SCRUM-1420). A mark carries a `role`
+(`round`, `start`, `finish` or `log`; only a `round` mark has a rounding side). `PlanIn` and
+`RouteIn` accept an optional `hard_waypoints` list (id, latitude, longitude). The plan response
+carries `waypoints` (id, latitude, longitude, kind, order, user_moved) and `depth_plans`: the
+baseline and the alternate, each with elapsed seconds, track, message and warning flag, plus
+`shown`. T1 stores the plan itself as the baseline, with the baseline shown by default; the
+generated waypoints arrive with T2 (SCRUM-1418) and the alternate with T3 (SCRUM-1419). A saved
+plan and a route run's `pins.route` carry the same waypoints and depth plans, and the route check
+input accepts the plan's waypoints with their ids and kinds.
+
 **The boat's tuning values scale the plan** (SCRUM-1206). A boat carries a boat-and-sail-age
 adjustment factor, a sail-change margin, a crew sail-change time and a tack/gybe time; a route or
 plan request may override any of them for a what-if run. The router scales the polar once by the

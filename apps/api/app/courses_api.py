@@ -45,6 +45,7 @@ def create_course(leg_id: int, payload: CourseIn, session: SessionDep) -> Course
                 latitude=mark.latitude,
                 longitude=mark.longitude,
                 rounding=mark.rounding,
+                role=mark.role,
                 position=mark.position,
             )
             for mark in payload.marks
@@ -214,6 +215,7 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
             latitude=mark.latitude,
             longitude=mark.longitude,
             rounding=mark.rounding,
+            role=mark.role,
             position=position,
         )
         quote = named.get(mark.name.strip().casefold(), ("", ""))[1]

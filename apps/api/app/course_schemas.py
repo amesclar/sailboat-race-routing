@@ -5,12 +5,16 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+MarkRole = Literal["round", "start", "finish", "log"]
 
 
 class MarkIn(BaseModel):
-    """A rounding mark, with the side to leave it on when the documents say so.
+    """A course mark, with its role and the side to leave it on when the documents say so.
 
+    `role` is `round`, `start`, `finish` or `log` (SCRUM-1420). Only a `round` mark carries a
+    rounding side; for the other roles `rounding` is empty.
     `place_id` is the library place the crew captured the position from, when they captured one.
     Left out, the mark is the crew's own point for this race and nothing is written to the library.
     """
@@ -19,8 +23,20 @@ class MarkIn(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     rounding: Literal["port", "starboard", "none"] | None = None
+    role: MarkRole = "round"
     position: int = Field(default=0, ge=0)
     place_id: int | None = None
+
+    @model_validator(mode="after")
+    def _side_only_for_round(self) -> MarkIn:
+        """A start, finish or log mark is not rounded: its rounding is empty (SCRUM-1420)."""
+        if self.role != "round":
+            if self.rounding in ("port", "starboard"):
+                raise ValueError(
+                    f"mark '{self.name}': a {self.role} mark is not rounded; leave rounding empty"
+                )
+            self.rounding = None
+        return self
 
 
 class MarkOut(MarkIn):

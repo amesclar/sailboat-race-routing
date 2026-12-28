@@ -15,6 +15,8 @@ Three conversions live here, each one safe to run on every boot:
 - The seeded class-table source sentence loses its old ORC/PHRF wording (SCRUM-1213); stored boat
   types and polar tables carrying the exact old sentence are rewritten. Saved plan snapshots keep
   their frozen copy.
+- A mark's `role` (SCRUM-1420) is added to a database made before it, with `round` for the marks
+  already there.
 
 A migration tool arrives with the change that needs more than that; this file is the one place a
 startup conversion lives until it does.
@@ -356,6 +358,22 @@ def _decide(
         held[hull_id] = own
         rows.append(_Table(set_id, hull_id, row[2], row[3], row[4], row[5], row[6]))
     return rows, new_hulls, moves, new_points
+
+
+def add_mark_role(engine: Engine) -> list[str]:
+    """Add the mark's `role` column to a store made before it (SCRUM-1420); return what it added."""
+    added: list[str] = []
+    tables = set(inspect(engine).get_table_names())
+    if "marks" not in tables:
+        return added
+    present = {column["name"] for column in inspect(engine).get_columns("marks")}
+    if "role" not in present:
+        with engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE marks ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'round'")
+            )
+        added.append("marks.role")
+    return added
 
 
 def add_boat_tuning_and_type_link(engine: Engine) -> list[str]:

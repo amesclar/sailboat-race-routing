@@ -56,6 +56,9 @@ from app.course_schemas import (
     UnplaceableIn,
 )
 from app.plan_schemas import (
+    DepthPlanOut,
+    DepthPlansOut,
+    HardWaypointIn,
     ManoeuvreOut,
     PlanIn,
     PlanLegOut,
@@ -76,6 +79,7 @@ from app.plan_schemas import (
     SavedPlanPatch,
     SavedPlanSummaryOut,
     SavedTrackPointOut,
+    WaypointOut,
 )
 from app.polar_schemas import (
     PolarEstimateIn,
@@ -104,9 +108,12 @@ __all__ = [
     "CourseOut",
     "CurrentOut",
     "CurrentSampleOut",
+    "DepthPlanOut",
+    "DepthPlansOut",
     "EventIn",
     "EventOut",
     "ForecastModelOut",
+    "HardWaypointIn",
     "ImportedMarkOut",
     "LegIn",
     "LegOut",
@@ -152,6 +159,7 @@ __all__ = [
     "TideSampleOut",
     "UnplaceableIn",
     "WaveSampleOut",
+    "WaypointOut",
     "WavesOut",
     "WindOut",
     "WindSampleOut",
