@@ -131,9 +131,15 @@ The Route check card is read in six use cases. Each finding below names the use 
   **Legend** expandable, like **More** in the Route check card. This replaces the agreement that
   moved the key above the button bar. Part 9 now draws today (built, full key under the header),
   proposed closed (**Legend** line under the header, above **Name**) and proposed open. The Legend
-  holds the built key words for now; the shorter words (P/S Port/Starboard rounding, Comment) are
-  not used in it. To confirm: the Legend button sits under the header where the key is today, and
-  the words inside the Legend.
+  holds the built key words; the shorter words (P/S Port/Starboard rounding, Comment) are not
+  used in it.
+- **Owner answer on the Legend, 2026-12-28 (chat and drawing):** agreed as drawn. The **Legend**
+  expandable sits under the header, where the key is today and above **Name**; closed it shows one
+  line; open it shows the built key words. The three dialogs in part 9 are shortened excerpts; the
+  full dialog, with the constraint, comment and Latitude/Longitude fields, is drawn in parts 1, 4,
+  5 and 6. The dialogs keep the built **WPx** labels for course marks; the owner asked if a mark
+  should use an **Mx** label instead, which is a later naming question under SCRUM-1417 (marks and
+  waypoints), not settled here. F6 is agreed in full.
 
 ### F7 — The selected ring and the finding markers (UC-6)
 
@@ -236,7 +242,7 @@ with, not a grid a crew loads.
 | **F2** | Accepted break clears on a mark change or a new check (Option A) | yes; the replan re-assesses blocking and warning | agreed; the replan clears it too |
 | **F3** | **Accept track break** only for `crosses_land` and `crosses_shoal` | defer until the issue resurfaces; the new routing model aims at sailable routes and should have fewer blocking findings | deferred; not built in 0.2.7 |
 | **F4** | **Acknowledge** follows the same life rule | yes, or whatever is easier; same note as F2 | agreed; same rule as F2 |
-| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | stale report agreed 2026-12-28 (chat): Option A; then the owner asked for the symbol key behind a **Legend** expandable (2026-12-28, replacing above the button bar), drawn in waypoint-dialog-mockup.html part 9; toggle place and Legend words to confirm |
+| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | stale report agreed 2026-12-28 (chat): Option A; then the owner asked for the symbol key behind a **Legend** expandable (2026-12-28, replacing above the button bar), drawn in waypoint-dialog-mockup.html part 9; agreed as drawn later on 2026-12-28: Legend under the header above **Name**, open it shows the built key words |
 
 ### Implementation tickets
 
@@ -260,8 +266,9 @@ ring and markers). No new ticket is needed.
 | **More** holds the subject, API message, evidence, position and code; closed by default | As accepted in SCRUM-1172 | agreed |
 | Waypoint dialog: read-only finding block above **Name**, no actions, no block when there is a finding-less mark | As accepted in SCRUM-1176 | agreed |
 | Waypoint dialog: no block when the report is stale (Option A) | Recommended in SCRUM-1176; drawn in waypoint-dialog-mockup.html part 10 | agreed (owner, 2026-12-28, chat) — F6 |
-| Waypoint dialog: symbol key behind a **Legend** expandable under the header, closed by default, like **More** | Owner direction 2026-12-28 (chat); drawn in waypoint-dialog-mockup.html part 9; replaces the earlier "above the button bar" agreement | direction given; toggle place and Legend words to confirm |
-| Waypoint dialog: symbol key words **P/S** Port/Starboard rounding and **Comment**; no "no constraint" row | Owner wording 2026-12-28 (chat) for the short key; not used inside the Legend for now | agreed, superseded if the Legend keeps the built key words |
+| Waypoint dialog: symbol key behind a **Legend** expandable under the header above **Name**, closed by default, like **More**; open it shows the built key words | Owner direction 2026-12-28 (chat); drawn in waypoint-dialog-mockup.html part 9; replaces the earlier "above the button bar" agreement | agreed (owner, 2026-12-28, chat and drawing) — F6 |
+| Waypoint dialog: symbol key words **P/S** Port/Starboard rounding and **Comment**; no "no constraint" row | Owner wording 2026-12-28 (chat) for the short key; not used inside the Legend | agreed for the short key; superseded for the Legend, which keeps the built key words |
+| Mark label **Mx** for a mark instead of the built **WPx** | Owner question 2026-12-28 (chat) | not settled here; a later naming question under SCRUM-1417 (marks and waypoints) |
 | Selected ring and finding markers made easier to see | In SCRUM-1175 | agreed |
 | Clear, not-checked, stale and missing-data lines unchanged | As built and documented | agreed |
 
@@ -270,7 +277,7 @@ ring and markers). No new ticket is needed.
 | Ticket | What it carries | State |
 | --- | --- | --- |
 | [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173) | The Route check finding cards: icons, plain sentence, **More**, **Move waypoint**, **Accept track break**, **Acknowledge**, the **i** legend (O3), the accepted state per F2 and the acknowledge state per F4 | To Do; SCRUM-1399 is passed, so it can start; F3 waits for a later model |
-| [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) | The waypoint dialog finding block and the symbol key behind a Legend expandable (F6) | To Do; blocked by SCRUM-1173; F6 agreed, with the Legend change to confirm |
+| [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) | The waypoint dialog finding block and the symbol key behind a Legend expandable (F6) | To Do; blocked by SCRUM-1173; F6 agreed in full (2026-12-28) |
 | [SCRUM-1175](https://nehes.atlassian.net/browse/SCRUM-1175) | The selected ring and the finding marker size and contrast (F7) | To Do |
 
 ## Sign-off
@@ -278,10 +285,11 @@ ring and markers). No new ticket is needed.
 - **Owner:** the mock-up passed with comments on 2026-12-28 (comment 12725). O1 and O2 were
   agreed on 2026-12-28 (comment 12718); O3, F2, F4 and F6 were agreed on 2026-12-28 (comment 12725
   and chat); F3 was deferred.
-- **Still open for the owner:** confirm the **Legend** direction for the waypoint dialog symbol
-  key (drawn in waypoint-dialog-mockup.html part 9): the Legend button sits under the header where
-  the key is today, and the Legend holds the built key words (or the shorter P/S and Comment
-  words). The stale-report choice (Option A) is agreed.
+- **Owner answer on the Legend, 2026-12-28:** the **Legend** expandable under the header above
+  **Name** is agreed as drawn in waypoint-dialog-mockup.html part 9; open it shows the built key
+  words. The stale-report choice (Option A) is agreed. Nothing is open on this review.
+- **Note for a later design:** the owner asked whether a mark should use an **Mx** label instead
+  of the built **WPx**. That question belongs to the marks and waypoints naming (SCRUM-1417), not
+  to this review.
 - **Next step:** SCRUM-1173 can start with the agreed rules (O1, O2, O3, F2, F4, F5, F8); SCRUM-1408
-  can start when SCRUM-1173 is done, after the owner confirms the Legend direction. F3 waits for a
-  later model.
+  can start when SCRUM-1173 is done. F3 waits for a later model.
