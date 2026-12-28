@@ -303,7 +303,9 @@ describe("RunPage", () => {
     // The fit shows only on the canvas, so the page's own trace says it was asked for.
     window.history.replaceState(null, "", "/?debug-map=1");
     const traced = () =>
-      (window as unknown as { __mapTrace?: { event: string }[] }).__mapTrace ?? [];
+      (window as unknown as {
+        __mapTrace?: { event: string; detail?: { panelInset?: number } }[];
+      }).__mapTrace ?? [];
     try {
       const stored = {
         id: 31,
@@ -373,7 +375,7 @@ describe("RunPage", () => {
         if (method === "GET" && url === "/api/v1/saved-plans/31") return { body: stored };
         return ROUTES(method, url, null);
       });
-      render(<RunPage planningOpen drawerOpen />);
+      render(<RunPage planningOpen drawerOpen panelWidth={600} />);
 
       // Nothing has asked the chart to move: the plan that opens is what does.
       expect(traced().some((entry) => entry.event === "fit:request")).toBe(false);
@@ -383,6 +385,9 @@ describe("RunPage", () => {
       await waitFor(() => {
         expect(traced().some((entry) => entry.event === "fit:request")).toBe(true);
       });
+      // The fit inset follows the Plan Results panel's measured width (SCRUM-1350).
+      const fit = traced().find((entry) => entry.event === "fit:request");
+      expect(fit?.detail?.panelInset).toBe(600);
     } finally {
       window.history.replaceState(null, "", "/");
       delete (window as unknown as { __mapTrace?: unknown }).__mapTrace;
@@ -898,6 +903,25 @@ describe("RunPage", () => {
 
     expect(screen.getByTestId("drawer")).toHaveTextContent(/No plan yet/);
     expect(screen.queryByTestId("plan-no-polar")).toBeNull();
+  });
+
+  it("fills the width on a narrow window and keeps no drag handle there (SCRUM-1350)", () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 800 });
+    try {
+      mockApi(ROUTES);
+      render(<RunPage planningOpen drawerOpen />);
+
+      expect(screen.getByTestId("drawer")).toHaveStyle({ width: "100%" });
+      expect(screen.queryByTestId("panel-resize-handle")).toBeNull();
+      expect(screen.getByTestId("close-drawer")).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: original,
+      });
+    }
   });
 
   it("narrows the boat list as the crew types, and Enter picks the first match (SCRUM-892)", async () => {

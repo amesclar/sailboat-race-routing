@@ -7,6 +7,7 @@ import { mapControlState } from "./mapCamera";
 function controls(
   overrides: Parameters<typeof mapControlState>[0] = { zoom: 11 },
   panelOpen = false,
+  panelWidth = 0,
 ) {
   const onZoomIn = vi.fn();
   const onZoomOut = vi.fn();
@@ -18,6 +19,7 @@ function controls(
       onZoomOut={onZoomOut}
       onResetBearing={onResetBearing}
       panelOpen={panelOpen}
+      panelWidth={panelWidth}
     />,
   );
   return { onZoomIn, onZoomOut, onResetBearing };
@@ -49,13 +51,10 @@ describe("the chart's zoom and compass controls (SCRUM-735)", () => {
     expect(screen.getByTestId("map-controls").style.right).toBe("0.9rem");
   });
 
-  it("steps clear of the panels at the narrowest window, and returns (SCRUM-1021)", () => {
-    controls({ zoom: 11 }, true);
-    // The drawer is `min(30rem, 46vw)` wide, which is 46vw at the narrowest window the planner
-    // allows, so the group is never under it.
-    // The browser normalises the sum's order, so the case holds it by its two parts.
+  it("steps clear of the panel by its measured width, and returns (SCRUM-1021, SCRUM-1350)", () => {
+    controls({ zoom: 11 }, true, 600);
     const right = screen.getByTestId("map-controls").style.right;
-    expect(right).toContain("min(30rem, 46vw)");
+    expect(right).toContain("600px");
     expect(right).toContain("0.9rem");
     expect(screen.getByRole("group", { name: "Map zoom" })).toBeInTheDocument();
   });

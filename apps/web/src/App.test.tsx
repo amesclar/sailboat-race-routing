@@ -524,7 +524,7 @@ describe("App", () => {
       "lengths ft, speeds kn, distances nm, depths ft",
     );
     expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
-      '{"version":3,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees"}',
+      '{"version":4,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null}',
     );
 
     // How a direction reads is the same dialog's second choice (SCRUM-874), kept beside the units.
@@ -699,6 +699,69 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
     fireEvent.click(screen.getByTestId("close-drawer"));
     expect(drawer).toHaveAttribute("inert");
+  });
+
+  it("opens Plan Results at 52 rem and keeps a dragged width across a reload (SCRUM-1350)", async () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
+    try {
+      const first = render(<App />);
+      await screen.findByRole("group", { name: /weather layer/i });
+      fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
+      const drawer = screen.getByTestId("drawer");
+      expect(drawer).toHaveStyle({ width: "832px" });
+
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 608 });
+      fireEvent.mouseMove(window, { clientX: 840 });
+      fireEvent.mouseUp(window);
+
+      expect(drawer).toHaveStyle({ width: "600px" });
+      expect(window.localStorage.getItem("sailboat-race-routing.settings")).toContain(
+        '"panelWidth":600',
+      );
+
+      first.unmount();
+      render(<App />);
+      await screen.findByRole("group", { name: /weather layer/i });
+      fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
+      expect(screen.getByTestId("drawer")).toHaveStyle({ width: "600px" });
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: original,
+      });
+    }
+  });
+
+  it("closes Plan Results below a third of the window and reopens from the edge handle (SCRUM-1350)", async () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
+    try {
+      render(<App />);
+      await screen.findByRole("group", { name: /weather layer/i });
+      fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
+      const drawer = screen.getByTestId("drawer");
+
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 608 });
+      fireEvent.mouseMove(window, { clientX: 1040 });
+      fireEvent.mouseUp(window);
+
+      expect(drawer).toHaveAttribute("inert");
+      expect(screen.queryByTestId("panel-resize-handle")).toBeNull();
+      const reopen = screen.getByTestId("panel-handle");
+      expect(reopen).toHaveAccessibleName("Show Plan Results");
+      fireEvent.click(reopen);
+      expect(drawer).not.toHaveAttribute("inert");
+      expect(screen.queryByTestId("panel-handle")).toBeNull();
+      expect(drawer).toHaveStyle({ width: "832px" });
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: original,
+      });
+    }
   });
 
   it("greets the crew with the chart, with neither surface open", async () => {

@@ -20,16 +20,21 @@ describe("settings", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       units: { length: "m", speed: "kn", distance: "nm", depth: "m" },
       bearings: "degrees",
+      panelWidth: null,
     });
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
   it("keeps the choice a reload would read, with the version that shaped it", () => {
-    saveSettings({ units: PRESET_UNITS.imperial, bearings: "cardinal" });
+    saveSettings({ units: PRESET_UNITS.imperial, bearings: "cardinal", panelWidth: 604 });
     expect(window.localStorage.getItem(KEY)).toBe(
-      '{"version":3,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal"}',
+      '{"version":4,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604}',
     );
-    expect(loadSettings()).toEqual({ units: PRESET_UNITS.imperial, bearings: "cardinal" });
+    expect(loadSettings()).toEqual({
+      units: PRESET_UNITS.imperial,
+      bearings: "cardinal",
+      panelWidth: 604,
+    });
   });
 
   it("opens a stored record from before the bearings choice in degrees", () => {
@@ -37,7 +42,11 @@ describe("settings", () => {
       KEY,
       '{"version":2,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"}}',
     );
-    expect(loadSettings()).toEqual({ units: PRESET_UNITS.imperial, bearings: "degrees" });
+    expect(loadSettings()).toEqual({
+      units: PRESET_UNITS.imperial,
+      bearings: "degrees",
+      panelWidth: null,
+    });
   });
 
   it("falls back to degrees for a bearings value it does not know", () => {
@@ -46,6 +55,7 @@ describe("settings", () => {
       '{"version":3,"units":{"length":"m","speed":"kn","distance":"nm","depth":"m"},"bearings":"rhumbs"}',
     );
     expect(loadSettings().bearings).toBe("degrees");
+    expect(loadSettings().panelWidth).toBeNull();
   });
 
   it("opens a v1 imperial choice as feet and knots instead of resetting to metres", () => {
@@ -69,6 +79,12 @@ describe("settings", () => {
 
     window.localStorage.setItem(KEY, '{"version":2,"units":{"length":"fathoms"}}');
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+
+    window.localStorage.setItem(
+      KEY,
+      '{"version":4,"units":{"length":"m","speed":"kn","distance":"nm","depth":"m"},"bearings":"degrees","panelWidth":"wide"}',
+    );
+    expect(loadSettings().panelWidth).toBeNull();
   });
 
   it("names the preset a record is, and none for a record that is no preset", () => {
@@ -87,6 +103,8 @@ describe("settings", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect(() => saveSettings({ units: PRESET_UNITS.imperial, bearings: "degrees" })).not.toThrow();
+    expect(() =>
+      saveSettings({ units: PRESET_UNITS.imperial, bearings: "degrees", panelWidth: null }),
+    ).not.toThrow();
   });
 });

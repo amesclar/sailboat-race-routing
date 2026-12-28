@@ -100,6 +100,13 @@ weather models are also too coarse to see a pass, and no route has been compared
   sail keeps its leg row and gets one row per change under it, in time order (SCRUM-1122):
   `Sail change to <sail> on leg WP01→WP02 — <distance>, <time> after WP01, at <ETA clock>.` The
   chart key says the change chip sits above the line, where the sail changes, not at a mark.
+- **The Plan Results panel** — **delivered** (SCRUM-1350): the right-hand panel opens at 52 rem or
+  66% of the window, whichever is smaller, with a drag handle on its left edge. The browser keeps
+  the dragged width beside the units and bearings, clamped so the panel stays on screen and leaves
+  the chart usable. A panel dragged narrower than a third of the window closes and leaves a
+  right-edge handle to reopen it. Below 900 px it fills the width between the top bar and the
+  footer, with the schedule scrolling sideways, the Leg column pinned, and the action bar wrapping;
+  the phone notice below 768 px is unchanged.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits

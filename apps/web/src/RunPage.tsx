@@ -2,7 +2,15 @@
 // in the drawer. The boat, the course and the chart are their own parts with their own state
 // (SCRUM-1008); this page keeps the plan, the route check and the print, and puts them together.
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   type Boat,
@@ -27,6 +35,14 @@ import { type PlanInputs, freshPlanInputs } from "./planInputs";
 import { PlanBar } from "./PlanBar";
 import { PlanningBody } from "./PlanningBody";
 import { PlanningModal } from "./PlanningModal";
+import {
+  clampPanelWidth,
+  isNarrowPanel,
+  maxPanelWidth,
+  PANEL_MIN_WIDTH,
+  panelShouldClose,
+  panelWidthFor,
+} from "./planPanel";
 import { PlanPrint } from "./PlanPrint";
 import type { RaceForm } from "./RaceCard";
 import { publishE2E } from "./e2eMap";
@@ -54,6 +70,11 @@ export function RunPage({
   onClosePlanning = () => undefined,
   onPlanned = () => undefined,
   drawerOpen = false,
+  // The width the crew dragged the Plan Results panel to, kept beside units and bearings
+  // (SCRUM-1350); null opens at the default for the window size.
+  panelWidth: storedPanelWidth = DEFAULT_SETTINGS.panelWidth,
+  onPanelWidthChange = () => undefined,
+  onOpenDrawer = () => undefined,
   // The chart under the course is the shell's choice, so a bare render gets the paper chart.
   chart = DEFAULT_CHART,
   overlays = DEFAULT_OVERLAYS,
@@ -64,6 +85,8 @@ export function RunPage({
   stepLabel = "Now",
   openedHour,
   onCloseDrawer = () => undefined,
+  showPanelHandle = false,
+  onPanelWidthClose = onCloseDrawer,
   onCamera = () => undefined,
   onTriage = () => undefined,
   placeFocus = null,
@@ -79,6 +102,11 @@ export function RunPage({
   onPlanned?: () => void;
   /** Whether the results drawer is open. The shell owns it, because the top bar toggles it. */
   drawerOpen?: boolean;
+  /** The remembered Plan Results panel width in pixels, or null for the default (SCRUM-1350). */
+  panelWidth?: number | null;
+  onPanelWidthChange?: (width: number | null) => void;
+  /** Open the results panel from the handle left by the width close rule (SCRUM-1350). */
+  onOpenDrawer?: () => void;
   /** The chart under the course and the overlays over it (SCRUM-698). */
   chart?: ChartBaseId;
   overlays?: readonly ChartOverlayId[];
@@ -89,6 +117,10 @@ export function RunPage({
   /** The hour the page opened on, rounded down: the readout's step line counts from it. */
   openedHour?: string;
   onCloseDrawer?: () => void;
+  /** Show the right-edge handle after the width close rule closed the panel (SCRUM-1350). */
+  showPanelHandle?: boolean;
+  /** Close the panel because its width fell below the close rule (SCRUM-1350). */
+  onPanelWidthClose?: () => void;
   /**
    * The chart's settled camera, for the copied triage block (SCRUM-1091, SCRUM-680). The shell owns
    * the copy buttons, so the page reports the camera rather than reading it from the map itself.
@@ -154,18 +186,80 @@ export function RunPage({
   // Whether the next plan solves the legs between the marks instead of walking one fixed track.
   // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
   const [routed, setRouted] = useState(false);
-  // A fit keeps every mark clear of the schedule drawer, which covers the chart's right edge
-  // (SCRUM-1039). Its width is the browser's to say: the panel is measured, and read again when the
-  // window changes size, because that is when its share of the page changes.
-  const [panelWidth, setPanelWidth] = useState(0);
+  // The Plan Results panel width (SCRUM-1350): the viewport sets the narrow and default sizes,
+  // the crew's dragged width comes from settings, and a drag previews before it is saved. The
+  // chart's fit inset and the chart controls read the same width (SCRUM-1039).
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window === "undefined" ? 1024 : window.innerWidth,
+  );
   useEffect(() => {
-    const measure = () => {
-      setPanelWidth(document.getElementById("route-panels")?.clientWidth ?? 0);
-    };
-    measure();
+    const measure = () => setViewportWidth(window.innerWidth);
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
+  const narrowPanel = isNarrowPanel(viewportWidth);
+  const resolvedPanelWidth = panelWidthFor(viewportWidth, storedPanelWidth);
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const shownPanelWidth = dragWidth ?? resolvedPanelWidth;
+  // A panel closed by the width rule leaves a handle on the right edge (owner, 2026-12-26).
+  const stopDragRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDragRef.current?.(), []);
+  const closeForWidth = () => {
+    setDragWidth(null);
+    onPanelWidthClose();
+  };
+  const startResize = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (narrowPanel) {
+      return;
+    }
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = shownPanelWidth;
+    const viewport = viewportWidth;
+    const maxWidth = maxPanelWidth(viewport);
+    let movedWidth: number | null = null;
+    const cleanup = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      stopDragRef.current = null;
+    };
+    const move = (moveEvent: globalThis.MouseEvent) => {
+      const raw = startWidth + (startX - moveEvent.clientX);
+      if (panelShouldClose(viewport, raw)) {
+        cleanup();
+        closeForWidth();
+        return;
+      }
+      const next = Math.min(Math.max(raw, PANEL_MIN_WIDTH), maxWidth);
+      movedWidth = next;
+      setDragWidth(next);
+    };
+    const up = () => {
+      cleanup();
+      setDragWidth(null);
+      if (movedWidth !== null && movedWidth !== startWidth) {
+        onPanelWidthChange(Math.round(movedWidth));
+      }
+    };
+    stopDragRef.current = cleanup;
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
+  const resizeByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+      return;
+    }
+    event.preventDefault();
+    const raw = shownPanelWidth + (event.key === "ArrowLeft" ? 16 : -16);
+    if (panelShouldClose(viewportWidth, raw)) {
+      closeForWidth();
+      return;
+    }
+    const next = clampPanelWidth(viewportWidth, raw);
+    if (next !== resolvedPanelWidth) {
+      onPanelWidthChange(Math.round(next));
+    }
+  };
 
   // The hour the chart asks about, for the browser suite's bridge (SCRUM-1062). Nothing is
   // published unless the page was opened with `?debug-map=1`.
@@ -414,7 +508,7 @@ export function RunPage({
         onOffView={reportOffView}
         glyphSource={glyphSource}
         report={conditions.report}
-        panelInset={drawerOpen ? panelWidth : 0}
+        panelInset={drawerOpen ? shownPanelWidth : 0}
         panelOpen={drawerOpen}
       />
 
@@ -468,6 +562,12 @@ export function RunPage({
       <RunDrawer
         open={drawerOpen}
         onClose={onCloseDrawer}
+        width={shownPanelWidth}
+        narrow={narrowPanel}
+        onResizeStart={startResize}
+        onResizeKey={resizeByKey}
+        showHandle={showPanelHandle}
+        onOpen={onOpenDrawer}
         plan={plan}
         units={units}
         bearings={bearings}

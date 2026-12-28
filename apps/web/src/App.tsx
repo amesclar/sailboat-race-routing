@@ -41,6 +41,8 @@ export default function App() {
   // closes the other. Plan opens the results drawer as it closes the modal (SCRUM-706).
   const [planningOpen, setPlanningOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // The width close rule closed the panel and left its right-edge handle (SCRUM-1350).
+  const [panelAutoClosed, setPanelAutoClosed] = useState(false);
   // What the chart is drawn on (SCRUM-698): a coastal race opens on the NOAA paper chart with the
   // seamarks over it, and the picker offers the rest of the table.
   const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
@@ -140,18 +142,25 @@ export default function App() {
     setSettings(next);
     saveSettings(next);
   };
+  // The Plan Results panel width is kept beside the units and bearings (SCRUM-1350).
+  const choosePanelWidth = (panelWidth: number | null) => {
+    choose({ ...settings, panelWidth });
+  };
 
   // One surface at a time over the chart: opening either closes the other.
   const openPlanning = () => {
     setDrawerOpen(false);
+    setPanelAutoClosed(false);
     setPlanningOpen(true);
   };
   const showResults = () => {
     setPlanningOpen(false);
+    setPanelAutoClosed(false);
     setDrawerOpen(true);
   };
   const toggleResults = () => {
     if (drawerOpen) {
+      setPanelAutoClosed(false);
       setDrawerOpen(false);
       return;
     }
@@ -271,6 +280,14 @@ export default function App() {
         onClosePlanning={() => setPlanningOpen(false)}
         onPlanned={showResults}
         drawerOpen={drawerOpen}
+        panelWidth={settings.panelWidth}
+        onPanelWidthChange={choosePanelWidth}
+        onOpenDrawer={showResults}
+        showPanelHandle={!drawerOpen && panelAutoClosed}
+        onPanelWidthClose={() => {
+          setDrawerOpen(false);
+          setPanelAutoClosed(true);
+        }}
         shownAt={shownAt}
         // The readout says which step its hour comes from, and the hour it counts from (SCRUM-893).
         stepLabel={CHART_STEPS[shownStep].label}
