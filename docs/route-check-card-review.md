@@ -119,8 +119,13 @@ The Route check card is read in six use cases. Each finding below names the use 
   shared sentence and the finding the dialog reads), has 3 points and carries 0.2.7.
 - **Owner answer, 2026-12-28 (comment 12725):** the owner asked for a visual to assess the
   context. Parts 9 and 10 of [waypoint-dialog-mockup.html](waypoint-dialog-mockup.html) now draw
-  the symbol key today and proposed, and the two stale-report options side by side. The answer is
-  pending.
+  the symbol key today and proposed, and the two stale-report options side by side.
+- **Owner wording, 2026-12-28 (chat):** the symbol key drops the "no constraint" row, shows
+  **P/S** in the swatch with the label **Port/Starboard rounding**, and the square reads just
+  **Comment** (no "a constraint wins"). Applied in the mock-up.
+- **Still open:** the two F6 choices. The owner has not yet said whether the key sits under the
+  header or above the button bar (part 9), or whether a stale report shows no block (Option A) or
+  the block with the stale sentence (Option B, part 10).
 
 ### F7 — The selected ring and the finding markers (UC-6)
 
@@ -223,7 +228,7 @@ with, not a grid a crew loads.
 | **F2** | Accepted break clears on a mark change or a new check (Option A) | yes; the replan re-assesses blocking and warning | agreed; the replan clears it too |
 | **F3** | **Accept track break** only for `crosses_land` and `crosses_shoal` | defer until the issue resurfaces; the new routing model aims at sailable routes and should have fewer blocking findings | deferred; not built in 0.2.7 |
 | **F4** | **Acknowledge** follows the same life rule | yes, or whatever is easier; same note as F2 | agreed; same rule as F2 |
-| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | drawn in waypoint-dialog-mockup.html parts 9 and 10; answer pending |
+| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | drawn in waypoint-dialog-mockup.html parts 9 and 10; symbol key words agreed 2026-12-28 (P/S Port/Starboard rounding, Comment); placement and stale choice still open |
 
 ### Implementation tickets
 
@@ -246,7 +251,8 @@ ring and markers). No new ticket is needed.
 | **Acknowledge** follows the same life rule as the accepted break | Recommended | agreed (owner, comment 12725) — F4 |
 | **More** holds the subject, API message, evidence, position and code; closed by default | As accepted in SCRUM-1172 | agreed |
 | Waypoint dialog: read-only finding block above **Name**, no actions, no block when there is a finding-less mark | As accepted in SCRUM-1176 | agreed |
-| Waypoint dialog: no block when the report is stale; symbol key moves above the button bar | Recommended in SCRUM-1176; drawn in waypoint-dialog-mockup.html parts 9 and 10 | needs agreement (owner) — F6; visual requested 2026-12-28 |
+| Waypoint dialog: symbol key words: **P/S** Port/Starboard rounding and **Comment**; no "no constraint" row | Owner wording 2026-12-28 (chat) | agreed (owner) |
+| Waypoint dialog: no block when the report is stale; symbol key moves above the button bar | Recommended in SCRUM-1176; drawn in waypoint-dialog-mockup.html parts 9 and 10 | needs agreement (owner) — F6 placement and stale choice still open |
 | Selected ring and finding markers made easier to see | In SCRUM-1175 | agreed |
 | Clear, not-checked, stale and missing-data lines unchanged | As built and documented | agreed |
 
@@ -255,7 +261,7 @@ ring and markers). No new ticket is needed.
 | Ticket | What it carries | State |
 | --- | --- | --- |
 | [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173) | The Route check finding cards: icons, plain sentence, **More**, **Move waypoint**, **Accept track break**, **Acknowledge**, the **i** legend (O3), the accepted state per F2 and the acknowledge state per F4 | To Do; SCRUM-1399 is passed, so it can start; F3 waits for a later model |
-| [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) | The waypoint dialog finding block and the symbol key at the bottom (F6) | To Do; blocked by SCRUM-1173; the F6 visual waits for the owner answer |
+| [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) | The waypoint dialog finding block and the symbol key at the bottom (F6) | To Do; blocked by SCRUM-1173; the symbol key words are agreed (P/S Port/Starboard rounding, Comment); the F6 placement and stale choice wait for the owner |
 | [SCRUM-1175](https://nehes.atlassian.net/browse/SCRUM-1175) | The selected ring and the finding marker size and contrast (F7) | To Do |
 
 ## Sign-off
@@ -263,7 +269,8 @@ ring and markers). No new ticket is needed.
 - **Owner:** the mock-up passed with comments on 2026-12-28 (comment 12725). O1 and O2 were
   agreed on 2026-12-28 (comment 12718); O3, F2 and F4 were agreed on 2026-12-28 (comment 12725);
   F3 was deferred.
-- **Still open for the owner:** F6 only. A visual for the stale report and the symbol key place is
-  drawn in waypoint-dialog-mockup.html parts 9 and 10.
+- **Still open for the owner:** F6 only: the place of the symbol key (under the header or above
+  the button bar) and the stale-report choice (Option A or B), drawn in waypoint-dialog-mockup.html
+  parts 9 and 10. The symbol key words are agreed (P/S Port/Starboard rounding, Comment).
 - **Next step:** SCRUM-1173 can start with the agreed rules (O1, O2, O3, F2, F4, F5, F8). F3 waits
   for a later model; SCRUM-1408 waits for the F6 answer.

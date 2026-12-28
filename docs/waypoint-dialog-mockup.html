@@ -167,7 +167,7 @@
       }
       .swatch.plain { border-color: var(--accent); background: var(--sea); color: var(--accent); border-radius: 999px; }
       .swatch.port { border-color: var(--alert-edge); background: var(--alert-bg); color: var(--alert-ink); border-radius: 0.15rem; transform: rotate(45deg); }
-      .swatch.port span { transform: rotate(-45deg); }
+      .swatch.port span { transform: rotate(-45deg); font-size: 0.42rem; }
       .swatch.comment { border-color: var(--warn-edge); background: var(--warn-bg); color: var(--warn-ink); border-radius: 0.2rem; }
       .bar {
         display: flex;
@@ -223,7 +223,8 @@
         Page code changes wait for a later ticket after the owner accepts this mockup. Added on
         2026-12-28 from the owner review of SCRUM-1399 (comment 12725): parts 9 and 10 draw the
         two open questions side by side with today's dialog — where the symbol key sits, and what
-        the dialog shows when the Route check report is stale.
+        the dialog shows when the Route check report is stale. Also on 2026-12-28 the owner set the
+        symbol key words: P/S Port/Starboard rounding, Comment, and no "no constraint" row.
       </p>
 
       <section class="card" aria-label="Blocking finding at the top of the dialog">
@@ -312,9 +313,8 @@
             </div>
 
             <ul class="symbol-key" aria-label="Mark symbols">
-              <li><span class="swatch plain"></span>no constraint</li>
-              <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
-              <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+              <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
+              <li><span class="swatch comment"></span>Comment</li>
             </ul>
 
             <div class="bar">
@@ -385,9 +385,8 @@
                   </select>
                 </label>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch plain"></span>no constraint</li>
-                  <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
-                  <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
+                  <li><span class="swatch comment"></span>Comment</li>
                 </ul>
                 <div class="bar">
                   <button type="button" class="btn">Move</button>
@@ -436,9 +435,8 @@
                   </label>
                 </div>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch plain"></span>no constraint</li>
-                  <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
-                  <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
+                  <li><span class="swatch comment"></span>Comment</li>
                 </ul>
                 <div class="bar">
                   <button type="button" class="btn">Move</button>
@@ -496,9 +494,8 @@
               </select>
             </label>
             <ul class="symbol-key" aria-label="Mark symbols">
-              <li><span class="swatch plain"></span>no constraint</li>
-              <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
-              <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+              <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
+              <li><span class="swatch comment"></span>Comment</li>
             </ul>
             <div class="bar">
               <button type="button" class="btn">Move</button>
@@ -595,9 +592,12 @@
 
         <h2>9 · Where the symbol key sits</h2>
         <p class="note">
-          The mark symbol key is the short list of three symbols under the dialog header today:
-          no constraint, keep to port or starboard, a comment. The proposal moves the same list to
-          just above the button bar. The fields keep their order and nothing is removed.
+          The mark symbol key is the short list of two symbols under the dialog header today:
+          <b>P/S</b> for Port/Starboard rounding, and <b>Comment</b>. On 2026-12-28 the owner
+          changed the words: drop the "no constraint" row, show <b>P/S</b> in the swatch and call it
+          <b>Port/Starboard rounding</b>, and call the comment swatch just <b>Comment</b> (no
+          "a constraint wins"). The proposal moves the same list to just above the button bar. The
+          fields keep their order and nothing is removed.
         </p>
         <div class="grid2">
           <div class="stack">
@@ -608,9 +608,8 @@
                   <p class="meaning">keep to starboard</p>
                 </header>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch plain"></span>no constraint</li>
-                  <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
-                  <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
+                  <li><span class="swatch comment"></span>Comment</li>
                 </ul>
                 <label class="field">
                   Name
@@ -639,9 +638,8 @@
                   <input class="input" value="Alcatraz West" aria-label="Name of WP02" />
                 </label>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch plain"></span>no constraint</li>
-                  <li><span class="swatch port"><span>P</span></span>keep to port or starboard</li>
-                  <li><span class="swatch comment"></span>a comment (a constraint wins)</li>
+                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
+                  <li><span class="swatch comment"></span>Comment</li>
                 </ul>
                 <div class="bar">
                   <button type="button" class="btn">Move</button>
@@ -738,7 +736,7 @@
             <tr><td>6</td><td><b>Narrow width.</b> Dialog width min(26rem, 100vw − 2rem); the finding message wraps, the button bar wraps as today.</td></tr>
             <tr><td>7</td><td><b>The block shape.</b> Recommended: the compact finding block (also drawn above). Other options: the full Route check card with its actions, or one compact line without Why.</td></tr>
             <tr><td>8</td><td><b>The words.</b> The Route check row's own words today; when SCRUM-1173 lands the shorter sentence, the block takes it and keeps the API message behind Why.</td></tr>
-            <tr><td>9</td><td><b>The symbol key moves to the bottom.</b> The three-symbol key (no constraint; keep to port or starboard; a comment, a constraint wins) moves from under the header to just above the button bar. The fields keep their order: Name, Course routing constraint, Comments, Latitude and Longitude. Drawn in part 9 above, today and proposed side by side.</td></tr>
+            <tr><td>9</td><td><b>The symbol key moves to the bottom.</b> The two-symbol key (<b>P/S</b> Port/Starboard rounding; <b>Comment</b>) moves from under the header to just above the button bar; the words were changed by the owner on 2026-12-28. The fields keep their order: Name, Course routing constraint, Comments, Latitude and Longitude. Drawn in part 9 above, today and proposed side by side.</td></tr>
             <tr><td>10</td><td><b>When the report is stale.</b> After a mark change the last report describes the marks as they were checked. Recommended: the dialog shows no finding block when the report is stale; the Route check panel carries the stale sentence. Other option: show the block with that sentence under it. Drawn in part 10 above, options A and B side by side.</td></tr>
           </tbody>
         </table>
