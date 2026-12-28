@@ -51,7 +51,8 @@ The Route check card is read in six use cases. Each finding below names the use 
   and the acceptance belongs to the card pressed. A crew that fixes one shoal should not carry an
   old acceptance into the next check. The accepted break shows as its own state on the card until
   then, so the crew can see what is accepted now.
-- **Needs:** owner confirmation.
+- **Owner answer, 2026-12-28 (comment 12725):** Option A, agreed. The owner added that the
+  replan also re-assesses blocking and warning, so a replan clears the accepted break too.
 
 ### F3 — Which blocking codes a track break can accept (UC-2)
 
@@ -69,7 +70,10 @@ The Route check card is read in six use cases. Each finding below names the use 
   or the card offers **Move waypoint** only. Recommended first: **Move waypoint** only for those
   two codes, because the fix is a mark move and no honest gap exists today. This keeps the API
   unchanged for 0.2.7.
-- **Needs:** owner confirmation of the rule; SCRUM-1173 does the technical check.
+- **Owner answer, 2026-12-28 (comment 12725):** deferred until the issue resurfaces. The new
+  routing model aims at sailable routes, so the owner expects fewer blocking findings. The rule is
+  not decided for 0.2.7; the blocking cards stay as drawn with both actions, and SCRUM-1173
+  records the gap question as open.
 
 ### F4 — Warning card: Acknowledge and how long it lasts (UC-3)
 
@@ -80,7 +84,10 @@ The Route check card is read in six use cases. Each finding below names the use 
 - **Open question:** the mock-up settles the accepted break's life, not the acknowledged warning's.
   Recommended: **Acknowledge** follows the same rule as F2 — it clears on a mark change or a new
   check — so one rule covers both levels. Warnings never gate a plan or an export.
-- **Carried by:** SCRUM-1173, once the owner confirms the rule.
+- **Owner answer, 2026-12-28 (comment 12725):** yes, or whatever is easier to build. The owner
+  pointed to the answer to F2: the replan re-assesses blocking and warning. So **Acknowledge**
+  clears on a mark change, a new check or a replan, the same rule as the accepted break.
+- **Carried by:** SCRUM-1173.
 
 ### F5 — More on a card keeps every original field (UC-4)
 
@@ -110,8 +117,10 @@ The Route check card is read in six use cases. Each finding below names the use 
   [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) — put the finding block at the top of
   the waypoint dialog and move the symbol key to the bottom. It is blocked by SCRUM-1173 (for the
   shared sentence and the finding the dialog reads), has 3 points and carries 0.2.7.
-- **Needs:** owner confirmation of the two mock-up recommendations (no block when the report is
-  stale; key at the bottom).
+- **Owner answer, 2026-12-28 (comment 12725):** the owner asked for a visual to assess the
+  context. Parts 11 and 12 of [waypoint-dialog-mockup.html](waypoint-dialog-mockup.html) now draw
+  the symbol key today and proposed, and the two stale-report options side by side. The answer is
+  pending.
 
 ### F7 — The selected ring and the finding markers (UC-6)
 
@@ -187,8 +196,40 @@ cards. The mock-up and this note are updated to match.
     restricted area, or a mark is not rounded. Move the waypoint, or accept the track break.
   - **Warning**: something to look at. The route does not do what the course says, for example
     the rounding side. A warning does not stop the plan or an export.
-- **Needs:** owner agreement on the legend text and on the **i** button place.
+- **Owner answer, 2026-12-28 (comment 12725):** yes and yes. The legend text and the **i**
+  button place are agreed as drawn.
 - **Carried by:** SCRUM-1173.
+
+## Owner answers, 2026-12-28 (SCRUM-1399 comment 12725)
+
+The owner passed the updated mock-up with one comment: what does "shipped" mean in
+`Checked against the shipped land grid.`
+
+### The word "shipped"
+
+"Shipped" means **bundled with the app**. The API carries the GLOBE v1.0 1 km land/sea grid in its
+image, and the route check reads it by default. The built panel never prints the word "shipped":
+it prints `Checked against {report.checked_against.source}.`, which on the real screen is
+`Checked against GLOBE v1.0 1 km land/sea grid (NOAA/NCEI, doi:10.7289/V52R3PMS).` When the
+OpenStreetMap shoreline and NOAA ENC recordings are present too, the same line names both sources.
+The mock-up now uses the real line. "Shipped" was mock-up shorthand for the grid the app comes
+with, not a grid a crew loads.
+
+### The five answers
+
+| Item | Question | Owner answer | Result |
+| --- | --- | --- | --- |
+| **O3** | Legend text and **i** button place | yes and yes | agreed as drawn |
+| **F2** | Accepted break clears on a mark change or a new check (Option A) | yes; the replan re-assesses blocking and warning | agreed; the replan clears it too |
+| **F3** | **Accept track break** only for `crosses_land` and `crosses_shoal` | defer until the issue resurfaces; the new routing model aims at sailable routes and should have fewer blocking findings | deferred; not built in 0.2.7 |
+| **F4** | **Acknowledge** follows the same life rule | yes, or whatever is easier; same note as F2 | agreed; same rule as F2 |
+| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | drawn in waypoint-dialog-mockup.html parts 11 and 12; answer pending |
+
+### Implementation tickets
+
+The owner asked for implementation tickets if they do not exist. They exist: SCRUM-1173 (the
+Route check cards), SCRUM-1408 (the waypoint dialog finding block) and SCRUM-1175 (the selection
+ring and markers). No new ticket is needed.
 
 ## What the review settles
 
@@ -196,16 +237,16 @@ cards. The mock-up and this note are updated to match.
 | --- | --- | --- |
 | Check line: `Route on screen has been checked. Check again after Move waypoint or Accept track break.` | Owner proposal 2026-12-28 — O1 | agreed |
 | Title row: waypoint, level icon alone, **Move WPx**, second action; plain sentence below; **More**; raw code inside **More** | Owner proposal 2026-12-28 — O2 | agreed |
-| **i** legend beside the heading: what blocking and warning mean | Answer drawn 2026-12-28 — O3 | needs agreement (owner) |
+| **i** legend beside the heading: what blocking and warning mean | Answer drawn 2026-12-28 — O3 | agreed (owner, comment 12725) |
 | Card layout: plain sentence, actions, **More** | As accepted in SCRUM-1172 on 2026-12-16, title row updated 2026-12-28 | agreed |
 | Warning card keeps **Move waypoint** and **Acknowledge**; warnings never gate the plan | As accepted in SCRUM-1172 | agreed |
 | **Accept track break** applies only to the card pressed | As accepted in SCRUM-1172 | agreed |
-| Accepted break lasts until the marks change or a new check runs (Option A) | Recommended | needs agreement (owner) — F2 |
-| Accept track break only where a plan gap exists (`crosses_land`, `crosses_shoal`); restricted area and unrounded mark offer **Move waypoint** only | Recommended | needs agreement (owner) — F3 |
-| **Acknowledge** follows the same life rule as the accepted break | Recommended | needs agreement (owner) — F4 |
+| Accepted break lasts until the marks change, a new check runs or a replan runs (Option A); the replan re-assesses blocking and warning | Recommended | agreed (owner, comment 12725) — F2 |
+| Accept track break only where a plan gap exists (`crosses_land`, `crosses_shoal`); restricted area and unrounded mark offer **Move waypoint** only | Recommended | deferred (owner, comment 12725) — F3 |
+| **Acknowledge** follows the same life rule as the accepted break | Recommended | agreed (owner, comment 12725) — F4 |
 | **More** holds the subject, API message, evidence, position and code; closed by default | As accepted in SCRUM-1172 | agreed |
 | Waypoint dialog: read-only finding block above **Name**, no actions, no block when there is a finding-less mark | As accepted in SCRUM-1176 | agreed |
-| Waypoint dialog: no block when the report is stale; symbol key moves above the button bar | Recommended in SCRUM-1176 | needs agreement (owner) — F6 |
+| Waypoint dialog: no block when the report is stale; symbol key moves above the button bar | Recommended in SCRUM-1176; drawn in waypoint-dialog-mockup.html parts 11 and 12 | needs agreement (owner) — F6; visual requested 2026-12-28 |
 | Selected ring and finding markers made easier to see | In SCRUM-1175 | agreed |
 | Clear, not-checked, stale and missing-data lines unchanged | As built and documented | agreed |
 
@@ -213,16 +254,16 @@ cards. The mock-up and this note are updated to match.
 
 | Ticket | What it carries | State |
 | --- | --- | --- |
-| [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173) | The Route check finding cards: icons, plain sentence, **More**, **Move waypoint**, **Accept track break**, **Acknowledge**, and the accepted state per F2 and F3 | To Do; blocked by SCRUM-1399 until this note is signed off |
-| [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) | The waypoint dialog finding block and the symbol key at the bottom (F6) | To Do; blocked by SCRUM-1173 |
+| [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173) | The Route check finding cards: icons, plain sentence, **More**, **Move waypoint**, **Accept track break**, **Acknowledge**, the **i** legend (O3), the accepted state per F2 and the acknowledge state per F4 | To Do; SCRUM-1399 is passed, so it can start; F3 waits for a later model |
+| [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) | The waypoint dialog finding block and the symbol key at the bottom (F6) | To Do; blocked by SCRUM-1173; the F6 visual waits for the owner answer |
 | [SCRUM-1175](https://nehes.atlassian.net/browse/SCRUM-1175) | The selected ring and the finding marker size and contrast (F7) | To Do |
 
 ## Sign-off
 
-- **Owner:** pending. Sign off this note or mark a "needs agreement" line with the answer you want.
-  The 2026-12-28 owner review settled O1 and O2 and added the UC-1, UC-5 and UC-6 drawings.
-- **Still open for the owner:** F2 (accepted break life), F3 (which codes a track break can
-  accept), F4 (acknowledge life), F6 (no block on a stale report; symbol key at the bottom) and
-  O3 (legend text and **i** button place).
-- **Next step:** the owner's answers to F2, F3, F4, F6 and O3 go on SCRUM-1399 and, once answered,
-  into the SCRUM-1173 and SCRUM-1408 descriptions. Then SCRUM-1173 starts.
+- **Owner:** the mock-up passed with comments on 2026-12-28 (comment 12725). O1 and O2 were
+  agreed on 2026-12-28 (comment 12718); O3, F2 and F4 were agreed on 2026-12-28 (comment 12725);
+  F3 was deferred.
+- **Still open for the owner:** F6 only. A visual for the stale report and the symbol key place is
+  drawn in waypoint-dialog-mockup.html parts 11 and 12.
+- **Next step:** SCRUM-1173 can start with the agreed rules (O1, O2, O3, F2, F4, F5, F8). F3 waits
+  for a later model; SCRUM-1408 waits for the F6 answer.
