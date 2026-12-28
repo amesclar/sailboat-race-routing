@@ -35,7 +35,7 @@ and the proposed first topics. Wait for topic 1.
 
 | Chat | Owns | Main files and tickets |
 | --- | --- | --- |
-| `x.x.x-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/chat-ownership.md`, `docs/chat-wrapup.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
+| `x.x.x-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/chat-ownership.md`, `docs/chat-wrapup.md`, `docs/helper-handoff.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
 | `x.x.x-mt` | Manual testing, test steps and data, round tickets and triage. | `docs/manual-checks.md`, `docs/manual-rounds.json`, `docs/retro/YYYY-MM-DD-x.x.x-mt.md`, the master and key test tickets. Sends code findings to `x.x.x-dev`. |
 | `x.x.x-ux` | Mock-ups, screen reviews, flow and use-case notes. | Mock-up HTML pages, design and review docs, `docs/retro/YYYY-MM-DD-x.x.x-ux.md`. No app code, test steps or release files. |
 | `x.x.x-other` | Side-line work outside app features. | SCRUM-1375, SI/NOR course documents and GPX, course fixtures, its own docs, `docs/retro/YYYY-MM-DD-x.x.x-other.md`. No release or test files. |
@@ -53,6 +53,21 @@ and the proposed first topics. Wait for topic 1.
 - **`docs/release-notes.md`, `VERSION`, both manifests and `docs/freeze.json`:** only `x.x.x-dev`.
 - **`.rules/**` and `docs/rules/**`:** one chat changes the source, runs
   `python3 scripts/rules.py render`, and names the change to the others.
+
+## Helper chats
+
+- **A helper chat does one ticket owned by another chat,** usually `x.x.x-other`, `x.x.x-mt` or
+  `x.x.x-ux`.
+- **The dev chat prepares the ticket and the ready note.** The ticket holds the scope, files,
+  branch, contract and checks. The ready note holds the start line, filled in.
+- **The start line names the chat and the ticket key.**
+  [helper-handoff.md](helper-handoff.md) holds the shared steps and the done, blocked and
+  dev-answer message formats.
+- **The helper opens the pull request; the dev chat merges it.** The owner copies the helper's
+  done or blocked message to the dev chat, and copies the dev answer back when the helper is
+  blocked.
+- **The ticket's ownership line is the helper's file list.** It names the files that helper may
+  edit, even when that chat's normal list is smaller.
 
 ## Chat-specific guidelines
 
