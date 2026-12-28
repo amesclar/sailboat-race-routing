@@ -169,6 +169,14 @@
       .swatch.port { border-color: var(--alert-edge); background: var(--alert-bg); color: var(--alert-ink); border-radius: 0.15rem; transform: rotate(45deg); }
       .swatch.port span { transform: rotate(-45deg); font-size: 0.42rem; }
       .swatch.comment { border-color: var(--warn-edge); background: var(--warn-bg); color: var(--warn-ink); border-radius: 0.2rem; }
+      details.legend { font-size: 0.7rem; color: var(--muted); }
+      details.legend summary { cursor: pointer; width: fit-content; font-weight: 600; }
+      details.legend .symbol-key { margin-top: 0.3rem; }
+      .symbol-key .key-head { width: 100%; }
+      .glyph { display: inline-block; min-width: 0.75rem; text-align: center; }
+      .glyph.port { color: #e2554f; }
+      .glyph.stbd { color: #56c596; }
+      .glyph.badge { color: var(--warn-ink); }
       .bar {
         display: flex;
         flex-wrap: wrap;
@@ -226,7 +234,9 @@
         the dialog shows when the Route check report is stale. Also on 2026-12-28 the owner set the
         symbol key words: P/S Port/Starboard rounding, Comment, and no "no constraint" row.
         Later on 2026-12-28 the owner agreed both F6 choices: the symbol key sits above the button
-        bar (part 9), and a stale report shows no finding block (Option A, part 10).
+        bar (part 9), and a stale report shows no finding block (Option A, part 10). On 2026-12-28
+        the owner then looked at the built mark dialog and said the symbol key needs to go behind a
+        "Legend" expandable like "More" in the Route check card; part 9 now draws that direction.
       </p>
 
       <section class="card" aria-label="Blocking finding at the top of the dialog">
@@ -314,10 +324,19 @@
               </label>
             </div>
 
+            <details class="legend">
+              <summary>Legend</summary>
             <ul class="symbol-key" aria-label="Mark symbols">
-              <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
-              <li><span class="swatch comment"></span>Comment</li>
+              <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+              <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+              <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+              <li><span class="glyph">○</span>no side (neutral circle)</li>
+              <li><span class="glyph">⚑</span>Start line with flag</li>
+              <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+              <li><span class="glyph">◷</span>Log line with clock</li>
+              <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
             </ul>
+            </details>
 
             <div class="bar">
               <button type="button" class="btn">Move</button>
@@ -386,10 +405,19 @@
                     <option>Keep to starboard</option>
                   </select>
                 </label>
+                <details class="legend">
+                  <summary>Legend</summary>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
-                  <li><span class="swatch comment"></span>Comment</li>
+                  <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+                  <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+                  <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+                  <li><span class="glyph">○</span>no side (neutral circle)</li>
+                  <li><span class="glyph">⚑</span>Start line with flag</li>
+                  <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+                  <li><span class="glyph">◷</span>Log line with clock</li>
+                  <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
                 </ul>
+                </details>
                 <div class="bar">
                   <button type="button" class="btn">Move</button>
                   <div class="right">
@@ -436,10 +464,19 @@
                     <input class="input" type="number" step="0.00001" value="-122.44000" aria-label="Longitude of WP04" />
                   </label>
                 </div>
+                <details class="legend">
+                  <summary>Legend</summary>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
-                  <li><span class="swatch comment"></span>Comment</li>
+                  <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+                  <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+                  <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+                  <li><span class="glyph">○</span>no side (neutral circle)</li>
+                  <li><span class="glyph">⚑</span>Start line with flag</li>
+                  <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+                  <li><span class="glyph">◷</span>Log line with clock</li>
+                  <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
                 </ul>
+                </details>
                 <div class="bar">
                   <button type="button" class="btn">Move</button>
                   <div class="right">
@@ -495,10 +532,19 @@
                 <option selected>Keep to starboard</option>
               </select>
             </label>
+            <details class="legend">
+              <summary>Legend</summary>
             <ul class="symbol-key" aria-label="Mark symbols">
-              <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
-              <li><span class="swatch comment"></span>Comment</li>
+              <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+              <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+              <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+              <li><span class="glyph">○</span>no side (neutral circle)</li>
+              <li><span class="glyph">⚑</span>Start line with flag</li>
+              <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+              <li><span class="glyph">◷</span>Log line with clock</li>
+              <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
             </ul>
+            </details>
             <div class="bar">
               <button type="button" class="btn">Move</button>
               <div class="right">
@@ -594,24 +640,30 @@
 
         <h2>9 · Where the symbol key sits</h2>
         <p class="note">
-          The mark symbol key is the short list of two symbols under the dialog header today:
-          <b>P/S</b> for Port/Starboard rounding, and <b>Comment</b>. On 2026-12-28 the owner
-          changed the words: drop the "no constraint" row, show <b>P/S</b> in the swatch and call it
-          <b>Port/Starboard rounding</b>, and call the comment swatch just <b>Comment</b> (no
-          "a constraint wins"). The owner agreed on 2026-12-28 that the list moves to just above
-          the button bar. The fields keep their order and nothing is removed.
+          Today the full chart symbol key sits under the dialog header, above <b>Name</b>. Owner
+          direction on 2026-12-28: the key goes behind a <b>Legend</b> expandable, like <b>More</b>
+          in the Route check card. Closed, the dialog shows one line: <b>Legend</b>. Open, it shows
+          the same key as today. This replaces the earlier agreement that moved the key above the
+          button bar. The Legend shows the built key words for now; the owner's shorter words
+          (P/S Port/Starboard rounding, Comment) are not used here yet.
         </p>
         <div class="grid2">
           <div class="stack">
-            <div class="stage" style="min-height: 0; padding: 1rem; display: block">
-              <section class="dialog" style="margin: 0 auto" aria-label="Today: symbol key under the header">
+            <div class="stage" style="min-height: 0; padding: 1rem; display: block; ">
+              <section class="dialog" style="margin: 0 auto" aria-label="Today: full symbol key under the header">
                 <header class="d-head">
                   <h2><span class="wp">WP02</span> · Alcatraz West</h2>
                   <p class="meaning">keep to starboard</p>
                 </header>
                 <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
-                  <li><span class="swatch comment"></span>Comment</li>
+                  <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+                  <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+                  <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+                  <li><span class="glyph">○</span>no side (neutral circle)</li>
+                  <li><span class="glyph">⚑</span>Start line with flag</li>
+                  <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+                  <li><span class="glyph">◷</span>Log line with clock</li>
+                  <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
                 </ul>
                 <label class="field">
                   Name
@@ -626,23 +678,32 @@
                 </div>
               </section>
             </div>
-            <p class="stage-label"><b>Today (built):</b> the symbol key sits under the header, above the Name field.</p>
+            <p class="stage-label"><b>Today (built):</b> the full chart key sits under the header, above the Name field.</p>
           </div>
           <div class="stack">
-            <div class="stage" style="min-height: 0; padding: 1rem; display: block; border-color: var(--accent)">
-              <section class="dialog" style="margin: 0 auto" aria-label="Proposed: symbol key above the button bar">
+            <div class="stage" style="min-height: 0; padding: 1rem; display: block; border-color: var(--accent); ">
+              <section class="dialog" style="margin: 0 auto" aria-label="Proposed: closed Legend under the header">
                 <header class="d-head">
                   <h2><span class="wp">WP02</span> · Alcatraz West</h2>
                   <p class="meaning">keep to starboard</p>
                 </header>
+                <details class="legend">
+                  <summary>Legend</summary>
+                <ul class="symbol-key" aria-label="Mark symbols">
+                  <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+                  <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+                  <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+                  <li><span class="glyph">○</span>no side (neutral circle)</li>
+                  <li><span class="glyph">⚑</span>Start line with flag</li>
+                  <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+                  <li><span class="glyph">◷</span>Log line with clock</li>
+                  <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
+                </ul>
+                </details>
                 <label class="field">
                   Name
                   <input class="input" value="Alcatraz West" aria-label="Name of WP02" />
                 </label>
-                <ul class="symbol-key" aria-label="Mark symbols">
-                  <li><span class="swatch port"><span>P/S</span></span>Port/Starboard rounding</li>
-                  <li><span class="swatch comment"></span>Comment</li>
-                </ul>
                 <div class="bar">
                   <button type="button" class="btn">Move</button>
                   <div class="right">
@@ -652,7 +713,42 @@
                 </div>
               </section>
             </div>
-            <p class="stage-label"><b>Proposed (recommended, agreed by the owner 2026-12-28):</b> the symbol key sits just above the button bar.</p>
+            <p class="stage-label"><b>Proposed (owner direction, 2026-12-28):</b> a Legend expandable sits under the header; closed it shows one line.</p>
+          </div>
+          <div class="stack">
+            <div class="stage" style="min-height: 0; padding: 1rem; display: block; border-color: var(--accent); ">
+              <section class="dialog" style="margin: 0 auto" aria-label="Proposed: Legend open under the header">
+                <header class="d-head">
+                  <h2><span class="wp">WP02</span> · Alcatraz West</h2>
+                  <p class="meaning">keep to starboard</p>
+                </header>
+                <details class="legend" open>
+                  <summary>Legend</summary>
+                <ul class="symbol-key" aria-label="Mark symbols">
+                  <li class="key-head">For a round mark: keep to port or starboard by the shape.</li>
+                  <li><span class="glyph port">▲</span>round to port (red triangle)</li>
+                  <li><span class="glyph stbd">■</span>round to starboard (green square)</li>
+                  <li><span class="glyph">○</span>no side (neutral circle)</li>
+                  <li><span class="glyph">⚑</span>Start line with flag</li>
+                  <li><span class="glyph">🏁</span>Finish line with checkered flag</li>
+                  <li><span class="glyph">◷</span>Log line with clock</li>
+                  <li><span class="glyph badge">●</span>a comment (a constraint wins) - amber dot badge</li>
+                </ul>
+                </details>
+                <label class="field">
+                  Name
+                  <input class="input" value="Alcatraz West" aria-label="Name of WP02" />
+                </label>
+                <div class="bar">
+                  <button type="button" class="btn">Move</button>
+                  <div class="right">
+                    <button type="button" class="btn">Cancel</button>
+                    <button type="button" class="btn primary">Save</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <p class="stage-label"><b>Proposed, Legend open:</b> pressing Legend shows the key as today.</p>
           </div>
         </div>
 
@@ -739,7 +835,7 @@
             <tr><td>6</td><td><b>Narrow width.</b> Dialog width min(26rem, 100vw − 2rem); the finding message wraps, the button bar wraps as today.</td></tr>
             <tr><td>7</td><td><b>The block shape.</b> Recommended: the compact finding block (also drawn above). Other options: the full Route check card with its actions, or one compact line without Why.</td></tr>
             <tr><td>8</td><td><b>The words.</b> The Route check row's own words today; when SCRUM-1173 lands the shorter sentence, the block takes it and keeps the API message behind Why.</td></tr>
-            <tr><td>9</td><td><b>The symbol key moves to the bottom.</b> The two-symbol key (<b>P/S</b> Port/Starboard rounding; <b>Comment</b>) moves from under the header to just above the button bar; the words were changed by the owner on 2026-12-28. The fields keep their order: Name, Course routing constraint, Comments, Latitude and Longitude. Drawn in part 9 above, today and proposed side by side. Agreed by the owner on 2026-12-28.</td></tr>
+            <tr><td>9</td><td><b>The symbol key goes behind a Legend expandable.</b> Owner direction on 2026-12-28: the key sits behind a <b>Legend</b> expandable, like <b>More</b> in the Route check card, closed by default. This replaces the earlier agreement that moved the key above the button bar. Drawn in part 9 above: today (built), closed, and open.</td></tr>
             <tr><td>10</td><td><b>When the report is stale.</b> After a mark change the last report describes the marks as they were checked. Recommended: the dialog shows no finding block when the report is stale; the Route check panel carries the stale sentence. Other option: show the block with that sentence under it. Drawn in part 10 above, options A and B side by side. Agreed by the owner on 2026-12-28: Option A.</td></tr>
           </tbody>
         </table>
@@ -774,8 +870,8 @@
             </tr>
             <tr>
               <td>The symbol key</td>
-              <td>Moved to the bottom, above the button bar (part 9); agreed by the owner 2026-12-28</td>
-              <td>Stay under the header (drawn in part 9; not chosen)</td>
+              <td>Behind a <b>Legend</b> expandable under the header (part 9); owner direction 2026-12-28, replacing the earlier above-the-button-bar agreement</td>
+              <td>The key stays visible under the header (today, part 9); or above the button bar (earlier agreement, replaced)</td>
             </tr>
             <tr>
               <td>A stale report</td>
