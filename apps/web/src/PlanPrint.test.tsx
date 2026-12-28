@@ -12,12 +12,20 @@ import { instantOf, timelineOf } from "./timeline";
 import { labels, type Waypoint } from "./waypoints";
 
 const COURSE: Waypoint[] = [
-  { name: "Start", latitude: 47.28, longitude: -122.44, rounding: "port" },
-  { name: "Peapod Rocks", latitude: 47.3412, longitude: -122.5127, note: "tide rips" },
-  { name: "Finish", latitude: 47.3098, longitude: -122.3872 },
+  { name: "Start", latitude: 47.28, longitude: -122.44, role: "start" },
+  {
+    name: "Peapod Rocks",
+    latitude: 47.3412,
+    longitude: -122.5127,
+    rounding: "port",
+    note: "tide rips",
+  },
+  { name: "Finish", latitude: 47.3098, longitude: -122.3872, role: "finish" },
 ];
 
-const PLAN: Plan = {
+type PrintPlan = Plan & { waypoints?: unknown; depth_plans?: unknown };
+
+const PLAN: PrintPlan = {
   course_kind: "verified",
   distance_nm: 12.4,
   duration_seconds: 4600,
@@ -125,7 +133,7 @@ function show({
   chart?: "paper_chart" | "esri_satellite";
   course?: Waypoint[];
   readings?: typeof READINGS;
-  plan?: Plan;
+  plan?: PrintPlan;
   bearings?: Bearings;
   onPictureReady?: () => void;
 } = {}) {
@@ -224,25 +232,78 @@ describe("PlanPrint", () => {
     const picture = screen.getByTestId("print-picture");
     expect(within(picture).getByTitle("WP01 Start")).toBeInTheDocument();
     expect(within(picture).getByTitle("WP03 Finish")).toBeInTheDocument();
-    expect(within(picture).getByText("▾ Genoa 2")).toBeInTheDocument();
+    expect(within(picture).getByTestId("print-sail-0")).toHaveTextContent(/★ Genoa 2/);
     // The weather glyph is the chart's own SVG, drawn over the picture.
     expect(container.querySelectorAll("svg")).toHaveLength(1);
     expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/© NOAA Office of Coast Survey/);
     expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/Not for navigation/);
   });
 
-  it("draws each mark in the shape and side its own symbol gives it (SCRUM-909)", () => {
+  it("draws each mark in the glyph, role and comment badge its own symbol gives it (SCRUM-1423)", () => {
     show();
 
     const picture = screen.getByTestId("print-picture");
-    // Start is kept to port: a diamond with P. Peapod Rocks carries a note: a square.
-    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-shape", "diamond");
-    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-side", "P");
-    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-shape", "square");
-    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-side", "none");
-    // Finish is plain: a circle, no letter.
-    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-shape", "circle");
-    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-side", "none");
+    // Start is the start line; Peapod Rocks is round to port with a comment dot; Finish is the line.
+    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-glyph", "start");
+    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-role", "start");
+    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-glyph", "triangle");
+    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-role", "round");
+    expect(
+      within(picture).getByTestId("print-mark-WP02").querySelector("[data-comment-badge]"),
+    ).not.toBeNull();
+    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-glyph", "finish");
+    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-role", "finish");
+  });
+
+  it("prints waypoints, the sail-change star, the lock and the alternate depth warning", () => {
+    const plan: PrintPlan = {
+      ...PLAN,
+      waypoints: [
+        { id: "WP01", latitude: 47.28, longitude: -122.44, kind: "start", order: 0, user_moved: false },
+        {
+          id: "WP04",
+          latitude: 47.33,
+          longitude: -122.47,
+          kind: "sail_change",
+          order: 1,
+          user_moved: false,
+        },
+        { id: "U1", latitude: 47.31, longitude: -122.42, kind: "user", order: 2, user_moved: true },
+      ],
+      depth_plans: {
+        baseline: null,
+        alternate: {
+          elapsed_seconds: 4000,
+          track: [],
+          message:
+            "The course could be finished 00:10 sooner, but the track touches areas not covered by existing reference data.",
+          warning: true,
+        },
+        shown: "alternate",
+      },
+    };
+
+    show({ plan });
+
+    expect(screen.getByTestId("print-depth-warning")).toHaveTextContent(
+      "The course could be finished 00:10 sooner",
+    );
+    const picture = screen.getByTestId("print-picture");
+    expect(within(picture).getByTestId("print-waypoint-WP01")).toHaveAttribute("data-kind", "start");
+    expect(within(picture).getByTestId("print-waypoint-WP04")).toHaveAttribute(
+      "data-kind",
+      "sail_change",
+    );
+    expect(within(picture).getByTestId("print-waypoint-U1")).toHaveAttribute(
+      "data-user-moved",
+      "true",
+    );
+    const waypoints = screen.getByTestId("print-waypoints");
+    expect(waypoints).toHaveTextContent("WP01");
+    expect(waypoints).toHaveTextContent("WP04");
+    expect(waypoints).toHaveTextContent("Sail change");
+    expect(waypoints).toHaveTextContent("User waypoint");
+    expect(waypoints).toHaveTextContent("🔒 user-moved");
   });
 
   it("lists the sail change once, with the leg it starts", () => {

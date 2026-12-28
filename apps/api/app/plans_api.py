@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -13,9 +14,10 @@ from app.evaluate import (
     GAP_SENTENCE,
     Plan,
 )
-from app.exports import csv_document, gpx_document, polar_line
+from app.exports import Mark, csv_document, gpx_document, polar_line
 from app.gpxcheck import check_gpx
 from app.models import (
+    Course,
     SavedPlan,
     snapshot,
 )
@@ -39,6 +41,42 @@ from app.stored import (
 )
 
 router = APIRouter()
+
+
+def _marks_for_course(course: Course) -> list[Mark]:
+    """The course's marks with their role and side, as the exports read them (SCRUM-1424)."""
+    return [
+        (mark.name, mark.latitude, mark.longitude, mark.rounding, mark.role)
+        for mark in course.marks
+    ]
+
+
+def _marks_from_inputs(inputs: dict[str, Any]) -> list[Mark]:
+    """A saved plan's frozen marks, keeping a role saved after SCRUM-1424 when present."""
+    marks: list[Mark] = []
+    for (name, latitude, longitude), mark in zip(mark_rows(inputs), inputs["marks"], strict=True):
+        rounding = mark.get("rounding")
+        role = mark.get("role")
+        marks.append(
+            (
+                name,
+                latitude,
+                longitude,
+                None if rounding is None else str(rounding),
+                None if role is None else str(role),
+            )
+        )
+    return marks
+
+
+def _source_from_inputs(inputs: dict[str, Any], *, generated_at: datetime) -> PlanSource:
+    """A saved plan's PDF source, with the mark roles kept in its snapshot."""
+    source = sheet_source(inputs, generated_at=generated_at)
+    return replace(
+        source,
+        rounding=tuple(mark.get("rounding") for mark in inputs["marks"]),
+        roles=tuple(mark.get("role") for mark in inputs["marks"]),
+    )
 
 
 def refuse_a_gap(plan: Plan) -> None:
@@ -134,6 +172,7 @@ def save_plan(
                     "latitude": mark.latitude,
                     "longitude": mark.longitude,
                     "rounding": mark.rounding,
+                    "role": mark.role,
                 }
                 for mark in planning.course.marks
             ],
@@ -188,7 +227,7 @@ def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
     try:
         document = gpx_document(
             plan,
-            mark_rows(saved.inputs),
+            _marks_from_inputs(saved.inputs),
             boat_name=str(saved.inputs["pins"]["boat"]["name"]),
             course_name=str(saved.inputs["course_name"]),
             change_margin=float(saved.inputs["change_margin"]),
@@ -208,12 +247,12 @@ def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
 def export_saved_plan_csv(saved_id: int, session: SessionDep) -> Response:
     """The saved plan as the cockpit's CSV, from the same stored schedule."""
     saved = saved_plan_or_404(session, saved_id)
-    source = sheet_source(saved.inputs, generated_at=saved.created_at)
+    source = _source_from_inputs(saved.inputs, generated_at=saved.created_at)
     refuse_a_gap(plan_from_document(saved.plan))
     return Response(
         content=csv_document(
             plan_from_document(saved.plan),
-            mark_rows(saved.inputs),
+            _marks_from_inputs(saved.inputs),
             polar=polar_line(source.polar_name, source.polar_source, source.polar_confidence),
             tuning=tuning_from_inputs(saved.inputs),
         ),
@@ -230,8 +269,8 @@ def export_saved_plan_pdf(saved_id: int, session: SessionDep) -> Response:
     return Response(
         content=pdf_document(
             plan_from_document(saved.plan),
-            mark_rows(saved.inputs),
-            sheet_source(saved.inputs, generated_at=saved.created_at),
+            _marks_from_inputs(saved.inputs),
+            _source_from_inputs(saved.inputs, generated_at=saved.created_at),
         ),
         media_type="application/pdf",
         headers={"content-disposition": f'attachment; filename="saved-plan-{saved.id}.pdf"'},
@@ -254,7 +293,7 @@ def export_plan_gpx(
     try:
         document = gpx_document(
             planning.plan,
-            planning.marks,
+            _marks_for_course(planning.course),
             boat_name=planning.boat.name,
             course_name=planning.leg.name,
             change_margin=planning.tuning.change_margin,
@@ -307,6 +346,7 @@ def export_plan_pdf(
         tack_gybe_penalty_seconds=planning.tuning.tack_gybe_penalty_seconds,
         generated_at=datetime.now(UTC),
         rounding=tuple(mark.rounding for mark in planning.course.marks),
+        roles=tuple(mark.role for mark in planning.course.marks),
         conditions_source=(planning.source.source if planning.source is not None else None),
         conditions_mode=(planning.source.mode if planning.source is not None else None),
         conditions_detail=(planning.source.detail if planning.source is not None else None),
@@ -322,7 +362,7 @@ def export_plan_pdf(
         conditions_per_leg=planning.per_leg,
     )
     return Response(
-        content=pdf_document(planning.plan, planning.marks, source),
+        content=pdf_document(planning.plan, _marks_for_course(planning.course), source),
         media_type="application/pdf",
         headers={"content-disposition": f'attachment; filename="plan-leg-{leg_id}.pdf"'},
     )
@@ -340,7 +380,7 @@ def export_plan_csv(
     return Response(
         content=csv_document(
             planning.plan,
-            planning.marks,
+            _marks_for_course(planning.course),
             polar=polar_line(
                 planning.polars.name,
                 planning.polars.source,

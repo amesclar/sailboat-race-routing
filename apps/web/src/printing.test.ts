@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ALTERNATE_DEPTH_WARNING,
   constraintLabel,
+  depthWarning,
   markRows,
   marksOffSheet,
   offSheetPrintedSentence,
   offSheetSentence,
   planSailChanges,
   printFileName,
+  projectWaypoints,
   sailChanges,
+  waypointRows,
 } from "./printing";
 import { timelineOf } from "./timeline";
-import { sampleCourse, type Waypoint } from "./waypoints";
+import { labels, sampleCourse, type PlanWaypoint, type Waypoint } from "./waypoints";
 
 const COURSE = sampleCourse();
 
@@ -212,14 +216,16 @@ describe("what the printed plan reads", () => {
       {
         frame: "WP01",
         name: "Start",
+        role: "start",
         latitude: "47.28000",
         longitude: "-122.44000",
-        constraint: "Keep to port",
+        constraint: "Start",
         note: "",
       },
       {
         frame: "WP02",
         name: "Peapod Rocks",
+        role: "round",
         latitude: "47.34123",
         longitude: "-122.51274",
         constraint: "—",
@@ -228,12 +234,129 @@ describe("what the printed plan reads", () => {
       {
         frame: "WP03",
         name: "Finish",
+        role: "finish",
         latitude: "47.31000",
         longitude: "-122.39000",
-        constraint: "Keep to starboard",
+        constraint: "Finish",
         note: "gate",
       },
     ]);
+  });
+
+  it("reads the depth warning only while the alternate is shown", () => {
+    expect(depthWarning({})).toBeNull();
+    expect(
+      depthWarning({
+        depth_plans: {
+          shown: "baseline",
+          alternate: { warning: true, message: "sooner" },
+        },
+      }),
+    ).toBeNull();
+    expect(
+      depthWarning({
+        depth_plans: {
+          shown: "alternate",
+          alternate: { warning: true, message: "The course could be finished 00:10 sooner." },
+        },
+      }),
+    ).toBe("The course could be finished 00:10 sooner.");
+    expect(
+      depthWarning({
+        depth_plans: { shown: "alternate", alternate: { warning: true, message: null } },
+      }),
+    ).toBe(ALTERNATE_DEPTH_WARNING);
+  });
+
+  it("lists waypoints in order with a circle or star and the user-moved lock", () => {
+    const waypoints: PlanWaypoint[] = [
+      { id: "U1", latitude: 47.3, longitude: -122.4, kind: "user", order: 2, user_moved: true },
+      {
+        id: "WP01",
+        latitude: 47.28,
+        longitude: -122.44,
+        kind: "start",
+        order: 0,
+        user_moved: false,
+      },
+      {
+        id: "WP04",
+        latitude: 47.32,
+        longitude: -122.42,
+        kind: "sail_change",
+        order: 1,
+        user_moved: false,
+      },
+    ];
+
+    expect(waypointRows(waypoints)).toEqual([
+      {
+        id: "WP01",
+        kind: "start",
+        label: "Start",
+        symbol: "circle",
+        latitude: "47.28000",
+        longitude: "-122.44000",
+        lock: false,
+      },
+      {
+        id: "WP04",
+        kind: "sail_change",
+        label: "Sail change",
+        symbol: "star",
+        latitude: "47.32000",
+        longitude: "-122.42000",
+        lock: false,
+      },
+      {
+        id: "U1",
+        kind: "user",
+        label: "User waypoint",
+        symbol: "circle",
+        latitude: "47.30000",
+        longitude: "-122.40000",
+        lock: true,
+      },
+    ]);
+  });
+
+  it("places plan waypoints over the picture from the marks' projection", () => {
+    const course: Waypoint[] = [
+      { name: "A", latitude: 0, longitude: 0 },
+      { name: "B", latitude: 1, longitude: 1 },
+      { name: "C", latitude: 0, longitude: 1 },
+    ];
+    const frames = labels(course.length);
+    const picture = {
+      image: "data:image/png;base64,AAAA",
+      width: 100,
+      height: 100,
+      marks: course.map((mark, index) => ({
+        frame: frames[index],
+        name: mark.name,
+        shape: "circle",
+        tone: "plain" as const,
+        side: "" as const,
+        x: [0, 1, 1][index],
+        y: [1, 0, 1][index],
+      })),
+      glyphs: [],
+      sails: [],
+    };
+    const waypoint: PlanWaypoint = {
+      id: "WP04",
+      latitude: 0.5,
+      longitude: 0.5,
+      kind: "tack",
+      order: 0,
+      user_moved: false,
+    };
+
+    expect(projectWaypoints(picture, course, [waypoint])[0]).toMatchObject({
+      id: "WP04",
+      x: 0.5,
+      y: 0.5,
+    });
   });
 
   it("numbers the frames as the chart and the exports do", () => {

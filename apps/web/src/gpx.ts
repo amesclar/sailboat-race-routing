@@ -10,7 +10,7 @@
 // every routing app reads it, so the file is never checked against the schema.
 
 import type { Rounding } from "./api";
-import { type Waypoint, distanceNm, labels } from "./waypoints";
+import { type MarkRole, type Waypoint, distanceNm, labels, roleOf } from "./waypoints";
 
 /** 2 MiB: a 20-point route is 2.5 kB and a dense track log is hundreds of kB. */
 export const MAX_GPX_BYTES = 2 * 1024 * 1024;
@@ -37,6 +37,13 @@ const MAX_NOTE = 200;
 
 /** Our own export writes the label in `<name>` and the readable mark name in `<desc>`. */
 const LABEL = /^WP\d+$/;
+
+/** The metadata marker a saved plan export carries (SCRUM-1424). */
+export const PLAN_EXPORT_MARKER = "plan export";
+
+/** The exact refusal for a saved plan export in 0.2.7 (SCRUM-1424). */
+export const PLAN_EXPORT_REFUSAL =
+  "This file is a saved plan export. Importing saved plans is not supported at this time.";
 
 /**
  * How a note names the side to leave a mark on (SCRUM-895): a phrase, because a note is prose.
@@ -149,6 +156,19 @@ export function roundingFromNote(note: string): Rounding | "both" | undefined {
   return sides.size > 1 ? "both" : sides.has("port") ? "port" : "starboard";
 }
 
+/** The mark's role, read from its name and comment as the contract's import rule says. */
+function importedRole(name: string, note: string): MarkRole {
+  const role = roleOf({ name, note });
+  if (role !== "round") {
+    return role;
+  }
+  // The real course files say "Log the time" or "time to log", not only the role field.
+  if (/\blog\b[^.]*\btime\b|\btime\b[^.]*\blog\b/i.test(note)) {
+    return "log";
+  }
+  return "round";
+}
+
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -190,6 +210,15 @@ export function parseCourseGpx(text: string): ImportedCourse {
     throw new GpxImportError(
       `the root element is in the ${namespace} namespace, which is not a GPX namespace`,
     );
+  }
+
+  const marked = descendants(root, "metadata").some((metadata) =>
+    children(metadata, "desc").some((desc) =>
+      (desc.textContent ?? "").replace(/\s+/g, " ").includes(PLAN_EXPORT_MARKER),
+    ),
+  );
+  if (marked) {
+    throw new GpxImportError(PLAN_EXPORT_REFUSAL);
   }
 
   const routes = descendants(root, "rte").filter((route) => children(route, "rtept").length > 0);
@@ -269,9 +298,10 @@ export function parseCourseGpx(text: string): ImportedCourse {
     if (named.cutNote) {
       cutNotes += 1;
     }
+    const role = importedRole(named.name, named.note);
     // The rounding side the file's own words name, if it names one: the constraint a crew would
-    // otherwise set again, mark by mark, on the chart.
-    const side = named.note === "" ? undefined : roundingFromNote(named.note);
+    // otherwise set again, mark by mark, on the chart. A non-round mark carries no side.
+    const side = role !== "round" || named.note === "" ? undefined : roundingFromNote(named.note);
     if (side === "both") {
       ambiguous.push(frames[index]);
     } else if (side !== undefined) {
@@ -281,6 +311,7 @@ export function parseCourseGpx(text: string): ImportedCourse {
       name: named.name,
       latitude: entry.latitude,
       longitude: entry.longitude,
+      role,
       ...(named.note === "" ? {} : { note: named.note }),
       ...(side === "port" || side === "starboard" ? { rounding: side } : {}),
     };

@@ -1075,8 +1075,12 @@ def test_the_waypoints_are_the_same_in_the_plan_the_gpx_and_the_csv(client: Test
         element.text
         for element in document.findall(f"{{{GPX_NAMESPACE}}}wpt/{{{GPX_NAMESPACE}}}name")
     ]
-    # The CSV's last line names the polar (SCRUM-1040); it is not a waypoint row.
-    from_csv = [row.split(",")[1] for row in csv_rows[1:] if not row.startswith("#")]
+    # The CSV adds one row per plan waypoint (SCRUM-1424); the mark rows are the course labels.
+    from_csv = [
+        row.split(",")[1]
+        for row in csv_rows[1:]
+        if not row.startswith("#") and row.split(",")[6] == "mark"
+    ]
     assert from_plan == from_gpx == from_csv == ["WP01", "WP02"]
 
 

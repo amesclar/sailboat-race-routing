@@ -8,8 +8,8 @@ from datetime import UTC, datetime, timedelta
 
 from pypdf import PdfReader
 
-from app.evaluate import LegSailChange, Plan, PlannedLeg
-from app.pdf import PlanSource, format_margin, pdf_document
+from app.evaluate import DepthPlan, DepthPlans, LegSailChange, Plan, PlannedLeg, Waypoint
+from app.pdf import PlanSource, format_margin, mark_symbol_label, pdf_document
 
 START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
 MARKS = (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8), ("Finish", 48.55, -122.75))
@@ -353,3 +353,52 @@ def test_a_long_course_keeps_every_mark_on_paper() -> None:
     for index in range(1, 26):
         assert f"WP{index:02d}" in text
     assert len(PdfReader(io.BytesIO(document)).pages) >= 2
+
+
+def test_the_symbol_labels_are_the_chart_keys_words() -> None:
+    """The paper uses the same symbol words as the chart key (SCRUM-1423)."""
+    assert mark_symbol_label("round", "port") == "round to port (red triangle)"
+    assert mark_symbol_label("round", "starboard") == "round to starboard (green square)"
+    assert mark_symbol_label("round", None) == "no side (neutral circle)"
+    assert mark_symbol_label("start", None) == "Start line with flag"
+    assert mark_symbol_label("finish", None) == "Finish line with checkered flag"
+    assert mark_symbol_label("log", None) == "Log line with clock"
+
+
+def test_the_pdf_prints_mark_symbols_waypoint_symbols_and_the_depth_warning() -> None:
+    """Marks carry role/side symbols, waypoints circle/star/lock, and the alternate warns."""
+    warning = (
+        "The course could be finished 00:10 sooner, but the track touches areas not covered by "
+        "existing reference data."
+    )
+    marks = (
+        ("Start", 48.5, -122.9, "none", "start"),
+        ("Peapod Rocks", 48.6, -122.8, "port", "round"),
+        ("Finish", 48.55, -122.75, "none", "finish"),
+    )
+    plan = replace(
+        _plan(_leg(1), _leg(2)),
+        waypoints=(
+            Waypoint("WP01", 48.5, -122.9, "start", 0),
+            Waypoint("WP04", 48.56, -122.84, "sail_change", 1),
+            Waypoint("U1", 48.58, -122.82, "user", 2, True),
+        ),
+        depth_plans=DepthPlans(
+            baseline=DepthPlan(3600.0),
+            alternate=DepthPlan(3000.0, message=warning, warning=True),
+            shown="alternate",
+        ),
+    )
+    source = _source(rounding=("none", "port", None), roles=("start", "round", "finish"))
+    document = pdf_document(plan, marks, source)
+    pages = _pages(document)
+    text = " ".join(pages)
+
+    assert "round to port (red triangle)" in text
+    assert "Start line with flag" in text
+    assert "Finish line with checkered flag" in text
+    assert "Sail change (star)" in text
+    assert "Waypoint (circle)" in text
+    assert "user-moved (lock)" in text
+    assert warning in pages[0]
+    assert warning in text
