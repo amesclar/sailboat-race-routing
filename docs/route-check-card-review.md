@@ -118,7 +118,7 @@ The Route check card is read in six use cases. Each finding below names the use 
   the waypoint dialog and move the symbol key to the bottom. It is blocked by SCRUM-1173 (for the
   shared sentence and the finding the dialog reads), has 3 points and carries 0.2.7.
 - **Owner answer, 2026-12-28 (comment 12725):** the owner asked for a visual to assess the
-  context. Parts 11 and 12 of [waypoint-dialog-mockup.html](waypoint-dialog-mockup.html) now draw
+  context. Parts 9 and 10 of [waypoint-dialog-mockup.html](waypoint-dialog-mockup.html) now draw
   the symbol key today and proposed, and the two stale-report options side by side. The answer is
   pending.
 
@@ -184,7 +184,7 @@ cards. The mock-up and this note are updated to match.
   (`aria-label` **Blocking** or **Warning**) and in the legend (O3).
 - **Change from the 2026-12-16 agreement:** the text label no longer sits beside the icon on
   the card. The legend (O3) now teaches the two icons.
-- **In the mock-up:** part 1, part 6 and part 11. Recorded for SCRUM-1173.
+- **In the mock-up:** part 1, part 6 and part 9. Recorded for SCRUM-1173.
 
 ### O3 — Do we tell the crew what blocking and warning mean?
 
@@ -223,7 +223,7 @@ with, not a grid a crew loads.
 | **F2** | Accepted break clears on a mark change or a new check (Option A) | yes; the replan re-assesses blocking and warning | agreed; the replan clears it too |
 | **F3** | **Accept track break** only for `crosses_land` and `crosses_shoal` | defer until the issue resurfaces; the new routing model aims at sailable routes and should have fewer blocking findings | deferred; not built in 0.2.7 |
 | **F4** | **Acknowledge** follows the same life rule | yes, or whatever is easier; same note as F2 | agreed; same rule as F2 |
-| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | drawn in waypoint-dialog-mockup.html parts 11 and 12; answer pending |
+| **F6** | No block on a stale report; symbol key above the button bar | needs a visual to assess the context | drawn in waypoint-dialog-mockup.html parts 9 and 10; answer pending |
 
 ### Implementation tickets
 
@@ -246,7 +246,7 @@ ring and markers). No new ticket is needed.
 | **Acknowledge** follows the same life rule as the accepted break | Recommended | agreed (owner, comment 12725) — F4 |
 | **More** holds the subject, API message, evidence, position and code; closed by default | As accepted in SCRUM-1172 | agreed |
 | Waypoint dialog: read-only finding block above **Name**, no actions, no block when there is a finding-less mark | As accepted in SCRUM-1176 | agreed |
-| Waypoint dialog: no block when the report is stale; symbol key moves above the button bar | Recommended in SCRUM-1176; drawn in waypoint-dialog-mockup.html parts 11 and 12 | needs agreement (owner) — F6; visual requested 2026-12-28 |
+| Waypoint dialog: no block when the report is stale; symbol key moves above the button bar | Recommended in SCRUM-1176; drawn in waypoint-dialog-mockup.html parts 9 and 10 | needs agreement (owner) — F6; visual requested 2026-12-28 |
 | Selected ring and finding markers made easier to see | In SCRUM-1175 | agreed |
 | Clear, not-checked, stale and missing-data lines unchanged | As built and documented | agreed |
 
@@ -264,6 +264,6 @@ ring and markers). No new ticket is needed.
   agreed on 2026-12-28 (comment 12718); O3, F2 and F4 were agreed on 2026-12-28 (comment 12725);
   F3 was deferred.
 - **Still open for the owner:** F6 only. A visual for the stale report and the symbol key place is
-  drawn in waypoint-dialog-mockup.html parts 11 and 12.
+  drawn in waypoint-dialog-mockup.html parts 9 and 10.
 - **Next step:** SCRUM-1173 can start with the agreed rules (O1, O2, O3, F2, F4, F5, F8). F3 waits
   for a later model; SCRUM-1408 waits for the F6 answer.
