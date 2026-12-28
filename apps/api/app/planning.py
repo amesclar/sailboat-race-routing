@@ -6,7 +6,7 @@ shares, and the small labels a saved plan carries.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
@@ -28,8 +28,11 @@ from app.dependencies import (
 )
 from app.evaluate import (
     Conditions,
+    DepthPlan,
+    DepthPlans,
     Plan,
     SailRule,
+    TrackPoint,
     default_rules_for,
     evaluate,
 )
@@ -272,6 +275,37 @@ def sampled_conditions(
     return series, reading, source, report.current.places, readings
 
 
+def _with_depth_plans(plan: Plan, marks: list[tuple[str, float, float]]) -> Plan:
+    """The plan with its depth plans (SCRUM-1420).
+
+    T1 carries the plan itself as the baseline, with the track it walks or solves, and leaves the
+    alternate for T3 (SCRUM-1419). A plan with a gap is not a baseline plan, so neither appears.
+    """
+    if plan.gaps or not plan.legs:
+        return plan
+    track: list[TrackPoint] = []
+    for index, leg in enumerate(plan.legs):
+        if leg.points:
+            track.extend(
+                TrackPoint(
+                    latitude=point.latitude,
+                    longitude=point.longitude,
+                    arrived_at=point.arrived_at,
+                    heading_deg=point.heading_deg,
+                    twa_deg=point.twa_deg,
+                )
+                for point in leg.points
+            )
+        elif index + 1 < len(marks):
+            track.append(TrackPoint(marks[index][1], marks[index][2], leg.started_at))
+            track.append(TrackPoint(marks[index + 1][1], marks[index + 1][2], leg.arrived_at))
+    baseline = DepthPlan(elapsed_seconds=plan.duration_seconds, track=tuple(track))
+    return replace(
+        plan,
+        depth_plans=DepthPlans(baseline=baseline, alternate=None, shown="baseline"),
+    )
+
+
 def plan_for(
     session: Session,
     leg_id: int,
@@ -421,6 +455,7 @@ def plan_for(
         ) from error
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    plan = _with_depth_plans(plan, marks)
     return _Planning(
         plan=plan,
         marks=marks,

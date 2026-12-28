@@ -260,7 +260,11 @@ class Course(Base):
 
 
 class Mark(Base):
-    """A rounding mark: where it is, which side to leave it on, and the words that said so."""
+    """A course mark: where it is, its role, which side to leave it on, and the words that said so.
+
+    `role` is `round`, `start`, `finish` or `log` (SCRUM-1420); only a `round` mark carries a
+    rounding side, and the other roles keep `rounding` empty.
+    """
 
     __tablename__ = "marks"
 
@@ -270,6 +274,7 @@ class Mark(Base):
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
     rounding: Mapped[str | None] = mapped_column(String(20), default=None)
+    role: Mapped[str] = mapped_column(String(20), default="round")
     position: Mapped[int] = mapped_column(default=0)
 
     course: Mapped[Course] = relationship(back_populates="marks")

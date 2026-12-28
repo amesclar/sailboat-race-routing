@@ -8,13 +8,17 @@ plan they planned has to still be there, with the numbers it was planned with.
 The ticket asked for this decision before any code. A saved plan stores **both** the evaluation and
 the inputs it came from, in one row of a new table, `saved_plans`:
 
-- `plan` — the schedule as JSON: every leg's numbers, its warnings, the totals, and the solved track
-  points of a routed leg.
+- `plan` — the schedule as JSON: every leg's numbers, its warnings, the totals, the solved track
+  points of a routed leg, the planner's `waypoints`, and the `depth_plans` (baseline and alternate,
+  with the one shown by default; SCRUM-1420).
 - `inputs` — the snapshot the numbers were computed from: the boat, the polar and the course pins
   (`snapshot`, the same provenance `Run.pins` records), the start, the conditions and their source,
   the change margin and step, whether the leg was routed, the clock's time zone, the course's name,
   the boat's dimensions, the marks as the exports name them, and the request body itself.
-- `name`, `leg_id`, `created_at`.
+-   `name`, `leg_id`, `created_at`. The `planning_model_version` in `inputs` is 3 since SCRUM-1420, so
+  a plan saved under version 2 [shows the re-plan note](#on-screen) when it is opened; its schedule
+  reads back without waypoints or depth plans.
+
 
 Nothing re-reads the boat, the polar or the course when a saved plan is read or exported. A polar
 edited, a boat renamed or a course replaced afterwards cannot rewrite a plan somebody kept. The

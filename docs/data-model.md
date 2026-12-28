@@ -2,7 +2,7 @@
 
 What the API stores, and which screen reads or changes it. The diagrams are a map for screen
 reviews and design notes, not a second schema: `apps/api/app/models.py` is the source. Checked
-2026-12-24 against `develop` at `b3c4a7b`.
+2026-12-28 against `develop` at `6293441`.
 
 ## Screens and the data they use
 
@@ -64,7 +64,8 @@ What each aggregate holds:
 
 - **Race** — the event (name, date, time zone) and its legs; the leg holds the start date and
   time.
-- **Course** — the leg's course and its ordered marks, with rounding and provenance.
+- **Course** — the leg's course and its ordered marks, with role (`round`, `start`, `finish`,
+  `log`), rounding and provenance (SCRUM-1420). Only a `round` mark carries a rounding side.
 - **Boat** — the boat profile (name, version, boat-type link, four tuning values), the linked
   boat type (name and dimensions), the type's one polar table, and the boat's sail inventory
   (SCRUM-1206). Dimensions live on the boat type only; a boat links to it by `boat_type_id`. The
@@ -72,7 +73,8 @@ What each aggregate holds:
   `change_margin` (default 0.02), `sail_change_penalty_seconds` (default 90) and
   `tack_gybe_penalty_seconds` (default 15). A plan or route request may override any of them; the
   saved plan pins the effective values and its `planning_model_version` in `inputs`, and an older
-  plan reads as version 1 with adjustment 1.00 and penalties 0/0 and is never rewritten.
+  plan reads as version 1 with adjustment 1.00 and penalties 0/0 and is never rewritten. Version 3
+  (SCRUM-1420) adds mark roles, the waypoints and the baseline and alternate depth plans.
 - **Conditions** — the forecast model and the wind, current, wave and tide readings. Wind,
   current and waves come from the forecast models at the start and along the route; tide is the
   water height at a named NOAA CO-OPS station and its datum. They are fetched per request through
@@ -92,9 +94,10 @@ What each aggregate holds:
   with `PlaceCapture` is kept out of the modal (SCRUM-892, note 8; module and tests only), and the
   Map's mark modal has no capture control. Its tables stay in the model, with no screen arrow.
 - **Saved plan** — the results (the schedule: per-leg wind, current, boat and ground speed, sail,
-  times, warnings, sail changes, routed track points, gaps and totals) plus the frozen inputs
-  (boat, polar table, course, start, conditions, source, margin, step and route flag). Tacks and
-  gybes are not stored: the plan works at leg level.
+  times, warnings, sail changes, routed track points, gaps and totals; the planner's waypoints; and
+  the baseline and alternate depth plans) plus the frozen inputs (boat, polar table, course, start,
+  conditions, source, margin, step, route flag and hard waypoints). Tacks and gybes are not stored
+  as events: the plan works at leg level.
 
 The screens:
 
@@ -158,6 +161,7 @@ erDiagram
         float latitude
         float longitude
         string rounding
+        string role
         int position
     }
     MARK_SOURCE {
@@ -256,10 +260,13 @@ erDiagram
 - **A SavedPlan holds JSON, not columns.** `plan` is the schedule the plan screen shows: per
   leg the bearing, distance, wind at departure and arrival, current, boat and ground speed, sail
   and any sail change (place and time after the start), start and arrival times, warnings, state,
-  the routed track points; and the plan's totals, warnings and gaps. `inputs` is the boat, polar
-  set and course snapshot, the start, the conditions vectors and their source, the margin, the
-  step, whether the leg was routed, and the request that produced it. A Run holds `pins` in the
-  same way. No tack or gybe events are stored: a leg that needs a tack is only a warning.
+  the routed track points; the plan's totals, warnings and gaps; the planner's waypoints (with
+  kinds and the user-moved flag); and the baseline and alternate depth plans. `inputs` is the
+  boat, polar set and course snapshot, the start, the conditions vectors and their source, the
+  margin, the step, whether the leg was routed, and the request that produced it (hard waypoints
+  included). A Run holds `pins` in the same way, and a route run's `pins.route` carries the same
+  waypoints and depth plans. No tack or gybe events are stored: a leg that needs a tack is only a
+  warning.
 - **Weather is not stored as a table.** Wind, current, wave and tide readings are fetched per
   request; only a saved plan's `inputs` keeps the vectors it used. Land, depth and chart data are
   files under `apps/api/app/data`.

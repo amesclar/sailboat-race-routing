@@ -30,6 +30,41 @@ class SailRuleIn(BaseModel):
         return self
 
 
+WaypointKind = Literal["start", "tack", "gybe", "sail_change", "user"]
+
+
+class HardWaypointIn(BaseModel):
+    """A waypoint a plan or route must pass through (SCRUM-1420): its id and its position."""
+
+    id: str = Field(min_length=1, max_length=40)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class WaypointOut(BaseModel):
+    """One waypoint of a plan: id, position, kind, order and the user-moved flag (SCRUM-1420)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    latitude: float
+    longitude: float
+    kind: WaypointKind
+    order: int = 0
+    user_moved: bool = False
+
+
+def _unique_hard_waypoints(waypoints: list[HardWaypointIn] | None) -> None:
+    """Refuse two hard waypoints with one id: the plan could not tell them apart."""
+    if not waypoints:
+        return
+    seen: set[str] = set()
+    for waypoint in waypoints:
+        if waypoint.id in seen:
+            raise ValueError(f"hard_waypoints: waypoint id '{waypoint.id}' appears more than once")
+        seen.add(waypoint.id)
+
+
 class PlanIn(BaseModel):
     """A leg to plan from a posted course, one polar and the conditions it is walked with.
 
@@ -39,6 +74,7 @@ class PlanIn(BaseModel):
     plan samples at each leg's start instead of holding that one reading. `crossover` is optional:
     left out, the evaluator's starting table is used and the plan says so through the sails it
     names. `starts_at` must carry a timezone — every time in the plan follows from it.
+    `hard_waypoints` is optional (SCRUM-1420): the waypoints the plan must pass through.
     """
 
     course_id: int
@@ -51,6 +87,8 @@ class PlanIn(BaseModel):
     conditions_source: ConditionsSourceIn | None = None
     conditions_series: ConditionsSeriesIn | None = None
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
+    # The waypoints the plan must pass through (SCRUM-1420); left out, the planner is free.
+    hard_waypoints: list[HardWaypointIn] | None = None
     step_seconds: float = Field(default=5.0, gt=0, le=3600)
     # The four tuning values (SCRUM-1206): left out, the boat's own value is used. A value sent
     # here overrides the boat for this plan only and is saved with the plan, not on the boat.
@@ -67,6 +105,7 @@ class PlanIn(BaseModel):
         """A series with no provenance is the hand-entered case the sheet must not mislabel."""
         if self.conditions_series is not None and self.conditions_source is None:
             raise ValueError("conditions_series must travel with conditions_source")
+        _unique_hard_waypoints(self.hard_waypoints)
         return self
 
 
@@ -159,6 +198,31 @@ class PlanLegOut(BaseModel):
     sail_changes: list[LegSailChangeOut] = []
 
 
+class DepthPlanOut(BaseModel):
+    """One depth plan (SCRUM-1420): elapsed time, track, message and warning flag."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    elapsed_seconds: float
+    track: list[SavedTrackPointOut] = Field(default_factory=list)
+    message: str | None = None
+    warning: bool = False
+
+
+class DepthPlansOut(BaseModel):
+    """The baseline and alternate depth plans, and which one is shown by default (SCRUM-1420).
+
+    `shown` is `baseline` when it exists, else `alternate`, else null; the baseline is the plan
+    in known-depth water, the alternate a faster plan that may cross unknown depth.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    baseline: DepthPlanOut | None = None
+    alternate: DepthPlanOut | None = None
+    shown: Literal["baseline", "alternate"] | None = None
+
+
 class PlanOut(BaseModel):
     """A whole schedule, its totals, and every reason a reader should not trust a number."""
 
@@ -172,6 +236,10 @@ class PlanOut(BaseModel):
     warnings: list[str]
     # The gaps the plan carries, in order (SCRUM-1105). Empty is a plan that can be sailed as drawn.
     gaps: list[PlanGapOut] = []
+    # The planner's waypoints (SCRUM-1420): id, position, kind, order and whether a user moved it.
+    waypoints: list[WaypointOut] = Field(default_factory=list)
+    # The baseline and alternate depth plans (SCRUM-1420), with the one shown by default.
+    depth_plans: DepthPlansOut = Field(default_factory=DepthPlansOut)
 
 
 class SavedPlanIn(BaseModel):
@@ -216,6 +284,8 @@ class SavedPlanDocument(BaseModel):
     duration_seconds: float
     arrived_at: datetime
     warnings: list[str]
+    waypoints: list[WaypointOut] = Field(default_factory=list)
+    depth_plans: DepthPlansOut = Field(default_factory=DepthPlansOut)
 
 
 class SavedPlanOut(BaseModel):
@@ -289,6 +359,8 @@ class RouteIn(BaseModel):
     max_turn_deg: float = Field(default=90.0, ge=0, le=180)
     cell_nm: float = Field(default=0.1, gt=0, le=5)
     max_steps: int = Field(default=600, ge=1, le=10000)
+    # The waypoints the route must pass through (SCRUM-1420); left out, the router is free.
+    hard_waypoints: list[HardWaypointIn] | None = None
     # The same four tuning values as PlanIn (SCRUM-1206): left out, the boat's own value is used.
     change_margin: float | None = Field(default=None, ge=0, lt=1, allow_inf_nan=False)
     adjustment_factor: float | None = Field(default=None, ge=0.5, le=1.5, allow_inf_nan=False)
@@ -301,6 +373,7 @@ class RouteIn(BaseModel):
         """A series with no provenance is the hand-entered case the screen must not mislabel."""
         if self.conditions_series is not None and self.conditions_source is None:
             raise ValueError("conditions_series must travel with conditions_source")
+        _unique_hard_waypoints(self.hard_waypoints)
         return self
 
 

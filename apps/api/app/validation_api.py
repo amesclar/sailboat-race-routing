@@ -47,6 +47,7 @@ from app.gaps import DepthCoverage
 from app.gpxcheck import check_gpx
 from app.land_mask import LandGrid
 from app.models import Course
+from app.plan_schemas import WaypointOut
 
 router = APIRouter(prefix="/v1", tags=["validation"])
 
@@ -65,12 +66,17 @@ class LineIn(BaseModel):
 
 
 class ValidationIn(BaseModel):
-    """A route to check: the course it is sailed on, its points, and the lines it must cross."""
+    """A route to check: the course it is sailed on, its points, and the lines it must cross.
+
+    `waypoints` carries the plan's waypoints with their ids and kinds (SCRUM-1420); the finding
+    anchors that read them arrive with T6 (SCRUM-1421).
+    """
 
     course_id: int
     positions: list[PositionIn] = Field(min_length=2)
     start_line: LineIn | None = None
     finish_line: LineIn | None = None
+    waypoints: list[WaypointOut] = Field(default_factory=list)
 
 
 class RouteGpxIn(BaseModel):

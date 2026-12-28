@@ -33,6 +33,7 @@ from app.security_headers import SecurityHeaders
 from app.seed import seed_generic_boats
 from app.upgrade import (
     add_boat_tuning_and_type_link,
+    add_mark_role,
     add_missing_columns,
     move_polars_to_hulls,
     rewrite_estimated_sources,
@@ -107,6 +108,8 @@ def create_app(
     # The boat tuning values and the boat-type link (SCRUM-1206): existing boats read 1.00, 0.02,
     # 90 s and 15 s and link to their type; a fresh store is unchanged.
     add_boat_tuning_and_type_link(engine)
+    # The mark's role (SCRUM-1420): existing marks read as `round`; a fresh store has the column.
+    add_mark_role(engine)
     application.state.session_factory = build_session_factory(engine)
     # The hulls this build holds a table for start as generic boats, so a fresh store offers a
     # boat to plan with (SCRUM-947). A hull the store already has is left alone.

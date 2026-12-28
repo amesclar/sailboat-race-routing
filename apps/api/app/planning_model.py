@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-PLANNING_MODEL_VERSION = 2
+PLANNING_MODEL_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,14 @@ MODEL_CHANGELOG: tuple[ModelChange, ...] = (
             "boat and sail age adjustment",
             "crew sail-change time",
             "sail-change margin from the boat",
+        ),
+    ),
+    ModelChange(
+        3,
+        "2026-12-28",
+        (
+            "course marks and waypoints",
+            "baseline and alternate depth plans",
         ),
     ),
 )

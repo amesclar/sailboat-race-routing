@@ -3,7 +3,9 @@
 `POST /v1/legs/<leg>/validation` answers "is this route legal?" with positions, not sentences: every
 blocking finding and every warning comes back with the latitude and longitude it is about
 (SCRUM-605). This page is its screen: the findings are drawn where they happen, and the drawn route
-says the same thing the list does.
+says the same thing the list does. The validation body also carries the plan's `waypoints` (id,
+latitude, longitude, kind, order, user_moved; SCRUM-1420); the finding anchors that read them arrive
+with SCRUM-1421.
 
 ## What the crew sees
 
