@@ -27,16 +27,18 @@
 | 11 | **Round plan.** Gap through Tuesday 29 December (Pacific). The round opens on Wednesday 30 December when the pre-flight passes and the build is frozen. Testing runs to Sunday 3 January, about one week. The owner may start with the UX work and use a planned mid-increment unfreeze if development is late. (The mid-increment lift may not be needed if the testing branch is agreed; see Open issues.) | 2026-12-27 | SCRUM-1345; this page |
 | 12 | **Course marks and sailed waypoints: owner answers.** Red triangle = round to port; green square = round to starboard. Every course mark is rounded in order, with waypoints as hard points between them. The planner minimizes elapsed time from start to finish for the boat, with the weather changing along the route. Initial condition: the user selects a loaded course (marks only), a boat and a start time. The plan has a first waypoint somewhere behind the start line, and waypoints at tacks, gybes and sail changes, connected by track lines. The user can move one or more waypoints; before the replan the system asks "Replan through these (highlighted on screen) waypoints (yes or no)". If yes, it replans through them as hard points for shortest elapsed time. A user-moved waypoint gets a glyph and a lock; right-click unchecks "user moved waypoint" so the planner can move it again. Moving a mark changes the course definition; moving a waypoint changes the plan only. Start and finish symbols depend on the course and need a check on real courses. Sailed-track import uses the GPX track; GPX waypoint items map to marks. | 2026-12-27 | SCRUM-1417; this page |
 | 13 | **SCRUM-1417 in 0.2.7 and data work in parallel.** SCRUM-1417 stays a design ticket; implementation child tickets (8 points or less) come after the owner agrees the design. The owner wants the change in 0.2.7, using the testing branch. SCRUM-1369 and the other 0.2.7 data work do not wait for SCRUM-1417: 1369 adds stations and depth boxes and changes no planning logic, so it can run in parallel. Data preparation can sit with `0.2.7-other`; files under `apps/api/app/data/` are on the dev chat's ownership list and count as coding. | 2026-12-27 | SCRUM-1417, SCRUM-1369; this page |
+| 14 | **Branching with a testing branch; `master` out of the flow.** The branches are `develop` (trunk), feature branches and one testing branch per round (`testing/<version>`, for example `testing/0.2.7`). `master` is not used until user-facing deployment is near; the branch stays as an old snapshot. Feature branches merge to `develop` and are deleted. At the round open the agent cuts `testing/<version>` from the frozen `develop` commit and records the round, `VERSION`, commit and branch in `docs/freeze.json`; `develop` stays open for code. Doc, data, step and test fixes: feature branch to `develop`, merge, then the same change into the testing branch (pull request), merge, delete the feature branch. A blocker code fix follows the same path, but the cherry-pick to the testing branch needs the owner's agreement in chat; the pull request carries `freeze-exception`, the new commit goes into `docs/freeze.json` and the master test ticket, and affected keys re-run. At the cut a release pull request into the testing branch sets `VERSION`, the notes with the `Review:` line and clears `docs/freeze.json`; the agent tags `v<version>-<sha>` on that commit, merges the testing branch into `develop` (this brings the version, notes and cleared freeze record to `develop`), and deletes the testing branch, or keeps it about a day if a bug must be re-tested. `./dev reset` follows the branch in `docs/freeze.json` (or `develop` when no round is open). | 2026-12-27 | SCRUM-1413; this page |
 
 ## Open issues
 
 | Issue | State | Owner | Next step |
 | --- | --- | --- | --- |
-| Coding during the freeze | Owner proposes a testing branch; agent will reply with the gaps and a recommendation. No rule change yet. | Owner and agent | Confirm the model before the round opens; then change the rule, `scripts/freeze.py` and the freeze record. |
-| Mid-increment freeze lift for 0.2.7 | Open, and likely not needed: with a testing branch, `develop` stays open and the round tests the frozen test branch. | Owner and agent | Confirm with the testing branch decision. |
+| Coding during the freeze | Settled (decision 14): testing branch, `master` out of the flow. | Owner and agent | Land the rules and tooling in SCRUM-1413 before the round opens. |
+| Mid-increment freeze lift for 0.2.7 | Not needed: `develop` stays open and the round tests `testing/0.2.7`. | Owner and agent | Close when SCRUM-1413 lands. |
+| `./dev reset` under the testing branch | Agreed: reset follows the branch in `docs/freeze.json`, or `develop` when no round is open. The start block and the steps keep `./dev reset`. | Agent | Change in SCRUM-1413 with the start block, the recorded-check line and the tests. |
 | Round open date | Target Wednesday 30 December, when the pre-flight passes. Past Tuesday 29 December close of business leaves less testing time. | Agent and owner | Run the pre-flight and record the freeze build. |
 | Course marks and waypoints design | SCRUM-1417 open, high priority. Owner answers 1 to 8 are recorded in decision 12. Still open: start and finish on real courses, the data model, route check attachment and "Move waypoint", exports, and the manual-test impact. The owner asked for context on route check and export. | Owner and agent | Start the design, agree it, then create the child tickets. |
-| SCRUM-1417 timing in 0.2.7 | The owner wants the change in 0.2.7. The design is not done yet, so the code cannot be in the frozen build on Wednesday 30 December unless it lands before the freeze or is cherry-picked to the test branch by agreement. | Owner and agent | Agree the design on 28 or 29 December and decide: land before the freeze, cherry-pick, or 0.2.8. |
+| SCRUM-1417 timing in 0.2.7 | The owner wants the change in 0.2.7. The design is not done yet, so the code cannot be in the frozen build on Wednesday 30 December unless it lands before the freeze or is cherry-picked to the testing branch by agreement. | Owner and agent | Agree the design on 28 or 29 December and decide: land before the freeze, cherry-pick, or 0.2.8. |
 | SCRUM-1369 parallel work and ownership | 1369 can run in parallel with SCRUM-1417. Data preparation can go to `0.2.7-other`; the data files under `apps/api/app/data/` need the dev chat or an ownership change. To be tested in 0.2.7, the files must be in the frozen build or an agreed cherry-pick. | Owner and agent | Confirm who does the preparation and whether 1369 lands before the freeze. |
 | Testing strategy after the new marks and waypoints model | Open. Several keys and steps assume one list of waypoints. | Agent and `0.2.7-mt` | Review the 19-key package after SCRUM-1417 is agreed. |
 | End-of-iteration goals discussion | Agreed to discuss beside the retrospective. | Owner and agent | Put it on the round-close ticket. |
@@ -44,40 +46,39 @@
 | Pre-flight before the round opens | SCRUM-1411 (data) and SCRUM-1414 (steps) must pass before the first key. | Agent and `0.2.7-mt` | Build and run both. |
 | UX mock-up reviews | At least the top three screens need an owner review and produce 0.2.8 tickets. | Owner and `0.2.7-ux` | Continue in the agreed order. |
 
-## Coding during the freeze — testing branch (owner proposal, 2026-12-27)
+## Coding during the freeze — testing branch (agreed 2026-12-27)
 
-Owner proposal: at the freeze, cut a testing branch. The tester tests on that branch. Test script
-and data fixes go to the test branch and to `develop`. Coding changes are cherry-picked into the
-test branch after agreement. Both streams work in parallel.
+The owner agreed the testing branch model (decision 14). The owner's words: we do not have users or
+a release location yet, all testing is local, and `develop`, feature and testing branches are
+enough. `master` is not used until user-facing deployment is near.
 
-What it gives: `develop` takes coding pull requests during the round after the gates pass, so no
-pull request is held, and the round tests one named branch. The mid-round lift is then not needed.
-
-What to settle:
-
-1. **The cut releases the test branch.** The cut merges the test branch to `master` and tags it,
-   not `develop`. Then merge the test branch back into `develop` so no fix is lost, and delete it.
-   Code merged to `develop` during the round ships in the next version.
-2. **Non-coding fixes follow both.** A docs or test fix merged to `develop` during the round must
-   also reach the test branch, or the released `master` misses it. Simplest rule: apply the fix to
-   `develop` first, then cherry-pick it to the test branch.
-3. **Agreed coding cherry-picks change the tested hash.** Each cherry-pick makes a new build on the
-   test branch, and earlier keys were tested on the old hash. Keep the present exception
-   discipline: one coding cherry-pick per round unless the owner says more, only for a finding that
-   blocks a key or fixes a tested screen, affected keys re-run, and record the new hash in
-   `docs/freeze.json` and the master ticket.
-4. **Fix path.** A code finding is fixed on a branch from `develop`, merged to `develop` after the
-   gates, then cherry-picked to the test branch after the owner agrees. One source of truth.
-5. **Freeze check changes.** `scripts/freeze.py check` stops refusing coding pull requests to
-   `develop`; it guards the test branch instead (no coding there without the `freeze-exception`
-   label or an agreed cherry-pick). `docs/freeze.json` names the test branch and its commit. The
-   tester resets to the recorded branch commit.
-6. **The develop deploy differs.** `develop` may serve newer code than the tested build. The tester
-   uses the recorded test branch build; the develop site is not a test target.
-7. **Gates on the test branch.** `rules check` and the data checks run on pull requests to the test
-   branch too.
-8. **Short life.** One test branch per round, cut at the round open or freeze and deleted at the
-   cut. The next round cuts its own branch from the new frozen commit on `develop`.
+- **Branches:** `develop` is the trunk; feature branches merge to `develop` and are deleted; one
+testing branch per round, named `testing/<version>`, for example `testing/0.2.7`. `master` stays
+  where it is, as an old snapshot, and receives nothing.
+- **Round open (freeze):** cut the testing branch from the frozen `develop` commit. The freeze
+  record (`docs/freeze.json`) names the round, `VERSION`, the commit and the testing branch.
+  `develop` stays open for code; no pull request is held; no mid-round freeze lift is needed.
+- **Doc, data, step and test fixes:** feature branch from `develop`, pull request to `develop`,
+  merge, then the same change into the testing branch (pull request), merge, delete the feature
+  branch. No separate agreement is needed.
+- **Blocker code fix:** feature branch from `develop`, pull request to `develop`, merge, then
+  cherry-pick to the testing branch after the owner agrees in chat. The pull request into the
+  testing branch carries `freeze-exception`; the new commit is recorded in `docs/freeze.json` and on
+  the master test ticket; affected keys re-run.
+- **`./dev reset`:** follows the testing branch named in `docs/freeze.json` from the remote, pulls
+  it, restarts the stack and prints the branch and the build served (`checkout:` and `served:`).
+  When no round is open it follows `develop`. The test steps keep `./dev reset`; the start block
+  (`docs/manual-checks.md`, section "Every test plan starts here") changes its comment and freeze
+  paragraph. A recorded-weather check names the branch under test in place of `develop`.
+- **Cut:** release pull request into the testing branch sets `VERSION`, writes the notes with the
+  `Review:` line and clears `docs/freeze.json`; the agent tags `v<version>-<sha>` on that commit,
+  merges the testing branch into `develop` (this brings the version, notes and cleared freeze
+  record to `develop`), and deletes the testing branch. The branch is kept about a day if the owner
+  must re-test a bug, then deleted. The next round cuts its own branch.
+- **Gates:** `rules check` and the gates run on every pull request, so pull requests into the
+  testing branch get them with no new job. The freeze guard refuses coding changes only on pull
+  requests into the testing branch. The `develop` deploy site is not a test target.
+- **Later:** a release branch returns when user-facing deployment starts (alpha and trial users).
 
 ## Course marks and waypoints — answers agreed 2026-12-27
 
