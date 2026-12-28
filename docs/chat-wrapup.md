@@ -52,6 +52,17 @@ Keep the page short. It is input for the retrospective, not a copy of the ticket
 - **Ownership:** each chat owns only its own findings page. `x.x.x-dev` owns the final
   retrospective. See [chat-ownership.md](chat-ownership.md).
 
+## Start pack for the next chat
+
+At wrap-up, name the next chat's start pack in the wrap-up ticket comment and in the "Open
+issues and handoff" section:
+
+- the new chat's name and its three-line first message, as
+  [chat-ownership.md](chat-ownership.md#start-pack) gives it;
+- the files to read first, in the start-pack order;
+- for the dev chat: the first two or three topics, each with its question and a pointer to the page
+  or ticket that holds the detail, so the next chat starts with a topic and not a blank page.
+
 ## Template
 
 ```markdown
@@ -96,4 +107,6 @@ Keep the page short. It is input for the retrospective, not a copy of the ticket
 - The chat's findings and open items are in one `[agent]` comment on the shared wrap-up ticket.
 - The findings page is merged and its row is in `docs/README.md`.
 - Each open item names one owner and one next step.
+- The start pack for the next chat is named: chat name, first message, files to read and the first
+  topics.
 - No file outside the chat's list was edited without the owning chat.

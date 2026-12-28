@@ -13,9 +13,29 @@ Suggested start line:
 > list. You may read files outside the list. If you need to change a file outside the list, stop and
 > name the file and the chat that owns it; do not edit it.
 
+Suggested first message (three lines):
+
+> Read `docs/chat-ownership.md`. This chat is `<chat name>`. Read the start pack, post a 5-line
+> state summary, then wait for topic 1.
+
+## Start pack
+
+Read these before anything else:
+
+- This page.
+- The newest decision log (`docs/plans/decisions-<version>.md`), the one before it, and the last
+  retrospective (`docs/retro/YYYY-MM-DD.md`).
+- The iteration package page (`docs/plans/iteration-<version>-YYYY-MM-DD.md`).
+- `docs/freeze.json`.
+- The previous chat's wrap-up comment and findings page, for the open-items table
+  (`docs/retro/YYYY-MM-DD-<chat>.md`); the master test ticket when a round is open.
+
+Then post a state summary of no more than five lines: where the iteration stands, the open items
+and the proposed first topics. Wait for topic 1.
+
 | Chat | Owns | Main files and tickets |
 | --- | --- | --- |
-| `x.x.x-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
+| `x.x.x-dev` | Code, merges, release cut, shared docs and rules. | `apps/**`, `scripts/**`, `VERSION`, both manifests, `docs/release-notes.md`, `docs/freeze.json`, `docs/README.md`, `docs/chat-ownership.md`, `docs/chat-wrapup.md`, `docs/plans/**`, the final retrospective `docs/retro/YYYY-MM-DD.md`, `.rules/**` and `docs/rules/**`. |
 | `x.x.x-mt` | Manual testing, test steps and data, round tickets and triage. | `docs/manual-checks.md`, `docs/manual-rounds.json`, `docs/retro/YYYY-MM-DD-x.x.x-mt.md`, the master and key test tickets. Sends code findings to `x.x.x-dev`. |
 | `x.x.x-ux` | Mock-ups, screen reviews, flow and use-case notes. | Mock-up HTML pages, design and review docs, `docs/retro/YYYY-MM-DD-x.x.x-ux.md`. No app code, test steps or release files. |
 | `x.x.x-other` | Side-line work outside app features. | SCRUM-1375, SI/NOR course documents and GPX, course fixtures, its own docs, `docs/retro/YYYY-MM-DD-x.x.x-other.md`. No release or test files. |
@@ -25,6 +45,7 @@ Suggested start line:
 - **`docs/README.md`:** `x.x.x-dev` owns the page. Each chat adds only its own row in its pull
   request and rebases on `develop` before merge. If two chats add rows together, the second chat
   resolves the conflict and re-runs `python3 scripts/rules.py check`.
+- **`docs/chat-ownership.md` and `docs/chat-wrapup.md`:** only `x.x.x-dev`.
 - **`docs/retro/`:** each chat owns its own input file `docs/retro/YYYY-MM-DD-<chat>.md`. `x.x.x-dev`
   owns the final `docs/retro/YYYY-MM-DD.md`.
 - **`docs/manual-checks.md` and `docs/manual-rounds.json`:** only `x.x.x-mt`. Other chats send a
