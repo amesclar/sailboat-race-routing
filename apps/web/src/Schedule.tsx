@@ -48,7 +48,6 @@ const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
 export function Schedule({
   plan,
   units,
-  conditionsNote = null,
   onExport,
   exporting = false,
   onPrint,
@@ -61,8 +60,6 @@ export function Schedule({
   plan: Plan;
   /** The units the schedule's speeds and distances are read in (SCRUM-708). */
   units: Units;
-  /** Where the plan's weather came from, as the page fetched it; left out, it was hand-entered. */
-  conditionsNote?: string | null;
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
   /**
@@ -128,21 +125,16 @@ export function Schedule({
   // The heading names the format the column reads in, so a card or a sheet is never ambiguous.
   const currentHeading =
     bearings === "degrees" ? "CUR" : bearings === "cardinal" ? "CUR (cardinal)" : "CUR (barb)";
+  // The "i" legend beside the Leg heading (SCRUM-1351): the meanings of the leg states, the sail
+  // names and the tack P/S label open above the table, and close on the next press.
+  const [legendOpen, setLegendOpen] = useState(false);
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5" aria-label="Schedule" data-testid="schedule">
       <div>
         <h2 className="m-0 text-xl font-bold">Schedule</h2>
-        {/* One plain line about the weather (SCRUM-1043): the source and the hour it was read.
-            The polar and the margin are read on their own cards, not in a box here. */}
-        <p className="m-0 text-[0.8rem] text-muted" data-testid="conditions-line">
-          Wind and current:{" "}
-          {conditionsNote
-            ? /[.!?]$/.test(conditionsNote)
-              ? conditionsNote
-              : `${conditionsNote}.`
-            : "entered by hand for this plan."}
-        </p>
+        {/* The separate Wind and current provenance line left the top of the schedule (SCRUM-1351):
+            the source now sits in Show inputs. The polar and the margin stay on their own cards. */}
         {gaps.length === 0 ? null : (
           <p
             className="m-0 mt-1 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-[0.8rem] text-warn-ink"
@@ -223,16 +215,55 @@ export function Schedule({
         </p>
       ) : null}
 
-      {/* A course warning is a sentence, not an item in a box (SCRUM-1096): no tinted panel and
-          no marker, which read as red squares rather than as words. */}
+      {/* The warning block (SCRUM-1351, SCRUM-1312 part 2): shown only when the plan raises a
+          warning or an error, in the app's warning style, above the schedule table. The per-leg
+          warnings keep their row under the leg they belong to. */}
       {course.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-[0.2rem] p-0 text-[0.8rem] break-words whitespace-normal text-ink" aria-label="Course warnings">
+        <div
+          className="m-0 flex flex-col gap-[0.15rem] rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] break-words whitespace-normal text-warn-ink"
+          role="note"
+          aria-label="Plan warnings"
+          data-testid="plan-warning-block"
+        >
           {course.map((warning) => (
-            <li key={warning} role="note">
+            <p key={warning} className="m-0">
               {warning}
-            </li>
+            </p>
           ))}
-        </ul>
+        </div>
+      ) : null}
+
+      {legendOpen ? (
+        <div
+          id="leg-legend"
+          className="flex flex-col gap-[0.35rem] rounded-[0.6rem] border border-hairline bg-panel px-3 py-2 text-[0.75rem] print:hidden"
+          role="region"
+          aria-label="Leg states, sail names and tack"
+          data-testid="leg-legend"
+        >
+          <h4 className="m-0 text-[0.8rem] font-bold">Leg states</h4>
+          <p className="m-0 text-muted">
+            <b className="font-semibold text-ink">Planned</b> — the leg is sailed along the line on
+            the chart. <b className="font-semibold text-ink">Gap</b> — the water refused the leg; it
+            adds no time. <b className="font-semibold text-ink">Estimated</b> — a leg after a gap;
+            its time is an estimate.
+          </p>
+          <h4 className="m-0 text-[0.8rem] font-bold">Sail names</h4>
+          <p className="m-0 text-muted">
+            <b className="font-semibold text-ink">J1–J4</b> — Genoa 1 (largest) to Genoa 4
+            (smallest). <b className="font-semibold text-ink">SL</b> — spinnaker light.{" "}
+            <b className="font-semibold text-ink">SM</b> — spinnaker medium.{" "}
+            <b className="font-semibold text-ink">SH</b> — spinnaker heavy.
+          </p>
+          <h4 className="m-0 text-[0.8rem] font-bold">Tack</h4>
+          <p className="m-0 text-muted">
+            <b className="font-semibold text-ink">P</b> — the wind comes from the left side of the
+            course. <b className="font-semibold text-ink">S</b> — the wind comes from the right
+            side. On a downwind leg, P/S names the wind side; some crews call it a gybe. Tack is a
+            display calculation from the wind direction and the leg course; the plan stores no tack
+            or gybe point.
+          </p>
+        </div>
       ) : null}
 
       {/* The table scrolls sideways and the Leg column stays in view (SCRUM-1355): the agreed
@@ -248,7 +279,19 @@ export function Schedule({
         <table className="w-full border-collapse text-[0.85rem] tabular-nums">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-[1] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Leg</th>
+              <th scope="col" aria-label="Leg" className="sticky left-0 z-[1] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">
+                Leg
+                <button
+                  type="button"
+                  className="ml-[0.2rem] inline-flex h-[0.95rem] w-[0.95rem] cursor-pointer items-center justify-center rounded-full border border-muted bg-transparent p-0 align-middle text-ink before:text-[0.65rem] before:leading-none before:font-bold before:content-['i'] print:hidden"
+                  aria-expanded={legendOpen}
+                  aria-controls="leg-legend"
+                  aria-label="What the leg states, sail names and tack mean"
+                  title="Opens the meanings of the leg states, the sail names and tack P/S"
+                  data-testid="leg-legend-toggle"
+                  onClick={() => setLegendOpen((value) => !value)}
+                />
+              </th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">State</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Tack</th>
@@ -341,12 +384,8 @@ export function Schedule({
       </div>
 
       {/* No totals sentence under the table (SCRUM-1355): the agreed page keeps the reading line
-          and the actions, not a repeat of the CSV's totals. */}
-      <p className="m-0 text-[0.8rem] text-muted">
-        {conditionsNote
-          ? "Wind and current were sampled from the series named above at each leg's start time."
-          : "Every number above comes from hand-entered wind and current."}
-      </p>
+          and the actions, not a repeat of the CSV's totals. The weather provenance sentence left
+          this place too (SCRUM-1351): it now lives in Show inputs. */}
 
       {/* The warning and its button share one row above the export and print buttons: the
           warning text on the left, the button on the right (SCRUM-1334). */}

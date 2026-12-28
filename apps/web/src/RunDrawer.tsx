@@ -2,7 +2,9 @@
 // plans. It is closed without covering the chart for good, and it discards nothing when it hides
 // (SCRUM-873). It is the wider Plan Results panel (SCRUM-1350): a drag handle on its left edge sets
 // the width, a narrow window fills the space between the chrome, and the owner's close rule leaves
-// a handle on the right edge when the panel closes.
+// a handle on the right edge when the panel closes. SCRUM-1351 gives it the Plan Results header,
+// the usage sentence, the Sail changes tick box and the divider between the header and the rest of
+// the panel.
 
 import type { KeyboardEvent, MouseEvent } from "react";
 
@@ -12,11 +14,14 @@ import { ManoeuvreKey } from "./ManoeuvreKey";
 import { PlanInputsBlock } from "./PlanInputsBlock";
 import type { PlanInputs } from "./planInputs";
 import { PANEL_MIN_WIDTH } from "./planPanel";
-import { PlanStateKey } from "./PlanStateKey";
 import type { ExportFormat } from "./Schedule";
 import { Schedule } from "./Schedule";
 import { SavedPlans } from "./SavedPlans";
 import type { Units } from "./units";
+
+/** The sentence under the panel header (SCRUM-1312 part 2, SCRUM-1351). */
+const PLAN_USAGE_SENTENCE =
+  "This plan is based on user entered data that has not been validated and should not be used for navigation.";
 
 export function RunDrawer({
   open,
@@ -30,7 +35,6 @@ export function RunDrawer({
   plan,
   units,
   bearings = "degrees",
-  conditionsNote,
   busy,
   onExport,
   onPrint,
@@ -38,6 +42,11 @@ export function RunDrawer({
   legId,
   plannedWith,
   planInputs = null,
+  raceName = null,
+  legName = null,
+  showSails,
+  onShowSails,
+  hasSailChanges,
   openSavedId,
   onOpenSaved,
   atSeconds = null,
@@ -64,8 +73,6 @@ export function RunDrawer({
   units: Units;
   /** How a wind and a current direction read in the schedule (SCRUM-874, SCRUM-1272). */
   bearings?: Bearings;
-  /** The sentence the plan's weather was fetched with, when the page fetched it. */
-  conditionsNote: string | null;
   /** A call is in flight: the exports are disabled while it is. */
   busy: boolean;
   onExport: (format: ExportFormat) => void;
@@ -76,6 +83,14 @@ export function RunDrawer({
   plannedWith: PlanRequest | null;
   /** The inputs the plan on screen was made with (SCRUM-1262): saved inputs or the fresh snapshot. */
   planInputs?: PlanInputs | null;
+  /** The race and the leg the header line names (SCRUM-1351). */
+  raceName?: string | null;
+  legName?: string | null;
+  /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): held by the page. */
+  showSails?: boolean;
+  onShowSails?: (show: boolean) => void;
+  /** Whether the plan names a sail change; the tick box shows only then (SCRUM-840). */
+  hasSailChanges?: boolean;
   openSavedId: number | null;
   onOpenSaved: (saved: SavedPlan) => void;
   /** The minute the page's time bar names, so the schedule follows it (SCRUM-1024). */
@@ -123,18 +138,23 @@ export function RunDrawer({
         id="route-panels"
         className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex flex-col gap-4 overflow-y-auto bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] print:hidden ${narrow ? "" : "border-l border-hairline"} ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}
         style={{ width: narrow ? "100%" : `${Math.round(width)}px` }}
-        aria-label="Schedule"
+        aria-label="Plan Results"
         data-testid="drawer"
         inert={!open}
       >
-        <div className="flex items-center gap-3">
-          <h2 className="m-0 text-base font-bold">Schedule</h2>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="m-0 text-base font-bold">Plan Results</h2>
+            {plan === null || planInputs === null ? null : (
+              <PlanInputsBlock inputs={planInputs} raceName={raceName} legName={legName} />
+            )}
+          </div>
           {/* It hides the drawer; it discards nothing, and it says so (SCRUM-873). */}
           <button
             type="button"
-            className="ml-auto inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-            aria-label="Hide the schedule"
-            title="Hides the schedule; the plan is kept"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+            aria-label="Hide the results"
+            title="Hides the results; the plan is kept"
             data-testid="close-drawer"
             onClick={onClose}
           >
@@ -144,16 +164,34 @@ export function RunDrawer({
 
         {plan ? (
           <>
-            {planInputs === null ? null : <PlanInputsBlock inputs={planInputs} />}
-            {/* What the chart's three line styles mean (SCRUM-1107), beside the plan they belong to. */}
-            <PlanStateKey plan={plan} />
+            {/* The Sail changes tick box moved here from the chart's top-left box (SCRUM-1351): it
+                stays beside the chart it controls, at the top of the panel body, and it is offered
+                only while the plan names a change (SCRUM-840). */}
+            {hasSailChanges === true && onShowSails !== undefined ? (
+              <div className="flex flex-wrap items-center gap-x-[0.45rem] gap-y-[0.15rem] text-[0.8rem]">
+                <label className="flex items-center gap-[0.45rem]">
+                  <input
+                    type="checkbox"
+                    checked={showSails === true}
+                    onChange={(event) => onShowSails(event.target.checked)}
+                    data-testid="toggle-sail-changes"
+                  />
+                  Sail changes
+                </label>
+                <span className="text-[0.75rem] text-muted" data-testid="sail-changes-hint">
+                  Shows sail-change chips on the chart
+                </span>
+              </div>
+            ) : null}
+            <p className="m-0 text-[0.8rem] text-muted" data-testid="plan-usage">
+              {PLAN_USAGE_SENTENCE}
+            </p>
             {/* The counts and the two marks of the track's tacks and gybes (SCRUM-1124). */}
             <ManoeuvreKey plan={plan} />
             <Schedule
               plan={plan}
               units={units}
               bearings={bearings}
-              conditionsNote={conditionsNote}
               atSeconds={atSeconds}
               exporting={busy}
               onExport={onExport}

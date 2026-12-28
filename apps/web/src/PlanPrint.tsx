@@ -140,7 +140,6 @@ export function PlanPrint({
   overlays,
   units,
   bearings = "degrees",
-  conditionsNote = null,
   onPictureReady,
 }: {
   /** The leg's name, as the page names it above the schedule. */
@@ -158,7 +157,6 @@ export function PlanPrint({
   units: Units;
   /** How a wind and a current direction read in the schedule (SCRUM-874, SCRUM-1272). */
   bearings?: Bearings;
-  conditionsNote?: string | null;
   /**
    * Called when the picture can be printed: its load, its error, or a fallback that assumes a
    * browser that never reports either (SCRUM-877). The page holds the print dialog until then —
@@ -405,12 +403,12 @@ export function PlanPrint({
 
       <section className="break-before-page" aria-label="The plan's tables">
         <h2 className="mt-0 mb-1 text-[1rem]">The plan</h2>
-        {/* The sheet carries the same weather line the screen does (SCRUM-1043). */}
+        {/* The sheet draws the same schedule table the screen does; the weather provenance line
+            left both for Show inputs on screen (SCRUM-1351). */}
         <Schedule
           plan={plan}
           units={units}
           bearings={bearings}
-          conditionsNote={conditionsNote}
           onExport={() => undefined}
         />
       </section>

@@ -53,6 +53,7 @@ export function RunChart({
   report,
   panelInset,
   panelOpen,
+  showSails,
 }: {
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
@@ -85,6 +86,8 @@ export function RunChart({
   panelInset: number;
   /** Whether the drawer is open, so the check's list can step aside for it. */
   panelOpen: boolean;
+  /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
+  showSails: boolean;
 }) {
   const marks = course.course;
   // The mark a drag just moved, while the course-change alert is open (SCRUM-1422): the mark has
@@ -148,6 +151,7 @@ export function RunChart({
           boat={planState.boat}
           ribbon={planState.ribbon}
           captureRef={capture}
+          showSails={showSails}
           sailChanges={planState.printChanges}
           waypoints={planState.waypoints}
           pendingWaypoints={planState.pendingWaypoints}

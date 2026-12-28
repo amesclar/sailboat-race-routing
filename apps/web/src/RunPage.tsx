@@ -161,6 +161,9 @@ export function RunPage({
   const { busy, error, setError, act } = useAct(clearFetchError);
 
   const [plan, setPlan] = useState<Plan | null>(null);
+  // Whether the chart draws the plan's sail-change chips (SCRUM-1351): the Plan Results panel holds
+  // the tick box and the chart reads the same switch, on by default (SCRUM-840).
+  const [showSails, setShowSails] = useState(true);
   // The minute the time cursor names, in seconds from the plan's start (SCRUM-843). A plan puts the
   // boat on the start mark; nothing on the page moves it but the slider and its two buttons.
   const [cursor, setCursor] = useState<number | null>(null);
@@ -510,6 +513,7 @@ export function RunPage({
         report={conditions.report}
         panelInset={drawerOpen ? shownPanelWidth : 0}
         panelOpen={drawerOpen}
+        showSails={showSails}
       />
 
       {/*
@@ -571,7 +575,6 @@ export function RunPage({
         plan={plan}
         units={units}
         bearings={bearings}
-        conditionsNote={conditions.fetched?.note ?? null}
         // The minute the time bar names, so the schedule follows it (SCRUM-1024).
         atSeconds={cursor}
         busy={busy}
@@ -581,6 +584,14 @@ export function RunPage({
         legId={leg?.id ?? null}
         plannedWith={plannedWith}
         planInputs={planState.planInputs}
+        raceName={raceName}
+        legName={leg?.name ?? null}
+        showSails={showSails}
+        onShowSails={setShowSails}
+        hasSailChanges={
+          planState.printChanges.length > 0 ||
+          planState.waypoints.some((waypoint) => waypoint.kind === "sail_change")
+        }
         openSavedId={openSavedId}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
@@ -602,7 +613,6 @@ export function RunPage({
           overlays={overlays}
           units={units}
           bearings={bearings}
-          conditionsNote={conditions.fetched?.note ?? null}
           onPictureReady={print.markPictureReady}
         />
       ) : null}

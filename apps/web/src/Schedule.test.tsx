@@ -71,10 +71,8 @@ describe("Schedule", () => {
     expect(within(second).getByRole("note")).toHaveTextContent(LEG_WARNING);
     // The clean leg carries nothing.
     expect(within(screen.getByTestId("leg-1")).queryByRole("note")).not.toBeInTheDocument();
-    // The course-level warning appears once, above the table.
-    expect(screen.getByRole("list", { name: /course warnings/i })).toHaveTextContent(
-      COURSE_WARNING,
-    );
+    // The course-level warning appears once, in the warning block above the table (SCRUM-1351).
+    expect(screen.getByTestId("plan-warning-block")).toHaveTextContent(COURSE_WARNING);
     expect(within(second).queryByText(COURSE_WARNING)).not.toBeInTheDocument();
   });
 
@@ -382,57 +380,44 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-1")).toHaveTextContent("0.58 kn");
   });
 
-  it("has no illustrative box and says the weather was hand-entered (SCRUM-1043)", () => {
+  it("has no illustrative box and no separate weather provenance line (SCRUM-1043, SCRUM-1351)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
     expect(screen.queryByTestId("illustrative")).toBeNull();
-    expect(screen.getByTestId("conditions-line")).toHaveTextContent(
-      "Wind and current: entered by hand for this plan.",
-    );
+    // The provenance line left the top of the schedule for Show inputs (SCRUM-1351).
+    expect(screen.queryByTestId("conditions-line")).toBeNull();
+    expect(screen.queryByText(/Wind and current/i)).toBeNull();
+    expect(screen.queryByText(/sampled from the series named above/i)).toBeNull();
     // The polar and the margin are read on their own cards, not here.
     expect(screen.queryByTestId("schedule-polar")).toBeNull();
     expect(screen.queryByText(/speed gain/i)).toBeNull();
   });
 
-  it("names the fetched weather and the hour it was read (SCRUM-1043)", () => {
-    render(
-      <Schedule
-        plan={PLAN}
-        units={DEFAULT_SETTINGS.units}
-        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December"
-        onExport={() => undefined}
-      />,
-    );
+  it("opens and closes the i legend beside the Leg heading (SCRUM-1351)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
-    expect(screen.getByTestId("conditions-line")).toHaveTextContent(
-      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December.",
-    );
-  });
+    expect(screen.queryByTestId("leg-legend")).toBeNull();
+    const toggle = screen.getByTestId("leg-legend-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
 
-  it("ends the conditions line with one full stop (SCRUM-1386)", () => {
-    const { rerender } = render(
-      <Schedule
-        plan={PLAN}
-        units={DEFAULT_SETTINGS.units}
-        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December. Its data date is 2026-12-05T18:00:00Z."
-        onExport={() => undefined}
-      />,
-    );
-    expect(screen.getByTestId("conditions-line").textContent).toBe(
-      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December. Its data date is 2026-12-05T18:00:00Z.",
-    );
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const legend = screen.getByTestId("leg-legend");
+    expect(legend).toHaveTextContent("Leg states");
+    expect(legend).toHaveTextContent(/Planned — the leg is sailed along the line on the chart/);
+    expect(legend).toHaveTextContent(/Gap — the water refused the leg; it adds no time/);
+    expect(legend).toHaveTextContent(/Estimated — a leg after a gap; its time is an estimate/);
+    expect(legend).toHaveTextContent("Sail names");
+    expect(legend).toHaveTextContent(/J1–J4 — Genoa 1 \(largest\) to Genoa 4 \(smallest\)/);
+    expect(legend).toHaveTextContent(/SL — spinnaker light/);
+    expect(legend).toHaveTextContent(/SM — spinnaker medium/);
+    expect(legend).toHaveTextContent(/SH — spinnaker heavy/);
+    expect(legend).toHaveTextContent(/P — the wind comes from the left side of the course/);
+    expect(legend).toHaveTextContent(/S — the wind comes from the right side/);
+    expect(legend).toHaveTextContent(/the plan stores no tack or gybe point/);
 
-    rerender(
-      <Schedule
-        plan={PLAN}
-        units={DEFAULT_SETTINGS.units}
-        conditionsNote="NOAA HRRR (3 km), read at 09:00 on 12 December. The model gives no data date."
-        onExport={() => undefined}
-      />,
-    );
-    expect(screen.getByTestId("conditions-line").textContent).toBe(
-      "Wind and current: NOAA HRRR (3 km), read at 09:00 on 12 December. The model gives no data date.",
-    );
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("leg-legend")).toBeNull();
   });
 
   it("has no totals sentence under the table (SCRUM-1355)", () => {
@@ -441,16 +426,26 @@ describe("Schedule", () => {
     expect(screen.queryByText(/arrive \d{2}:\d{2} on/)).toBeNull();
   });
 
-  it("draws a course warning as a plain line, with no marker and no box (SCRUM-1096)", () => {
-    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
+  it("puts the plan's warnings in one warning block above the table (SCRUM-1351)", () => {
+    const { unmount } = render(
+      <Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />,
+    );
 
-    // The marker in a tinted panel read as a red square rather than as a warning (SCRUM-1043).
-    const warnings = screen.getByRole("list", { name: /course warnings/i });
-    expect(warnings).toHaveClass("list-none");
-    expect(warnings).not.toHaveClass("list-disc");
-    expect(warnings).not.toHaveClass("bg-warn-bg");
-    // The weather is still one line of its own, above the table.
-    expect(screen.getByTestId("conditions-line")).not.toContainElement(warnings);
+    // The block is in the app's warning style and sits above the table.
+    const block = screen.getByTestId("plan-warning-block");
+    expect(block).toHaveTextContent(COURSE_WARNING);
+    expect(block.className).toContain("bg-warn-bg");
+    expect(block.className).toContain("border-warn-edge");
+    const table = screen.getByRole("region", { name: "Schedule table" });
+    expect(
+      block.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    unmount();
+
+    // A plan with no warning has no block.
+    const clean: Plan = { ...PLAN, warnings: [], legs: PLAN.legs.map((leg) => ({ ...leg, warnings: [] })) };
+    render(<Schedule plan={clean} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+    expect(screen.queryByTestId("plan-warning-block")).toBeNull();
   });
 
   it("offers the printable plan beside the two data exports", () => {
