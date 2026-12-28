@@ -69,7 +69,10 @@ weather models are also too coarse to see a pass, and no route has been compared
   wind and current leg by leg, and a Weather glyphs toggle on the chart that draws each leg's
   sampled wind and current — **delivered**. The top bar's one **Overlay** control chooses wind,
   current or waves and keeps the choice across a reload; the chart does not draw those layers yet,
-  and the control says so (SCRUM-709).
+  and the control says so (SCRUM-709). A plan with no water current station in range (no station
+  near the course, at a point, or answering for the window) runs with zero drift and carries a
+  warning that names water current and, outside the depth boxes, water depth; wind still blocks a
+  plan (SCRUM-1368).
 - **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**, each leg
   stepped at the speed it is sailed at (SCRUM-1080); excluding land and restricted areas is not
   (SCRUM-605 holds the check, not yet the steering).

@@ -75,6 +75,7 @@ from app.weather import (
     WindSample,
     conditions_series,
 )
+from app.weather_service import current_unavailable_sentence
 
 
 def pins_course(run: Run, course_id: int) -> bool:
@@ -320,6 +321,44 @@ def _depth_plan(
         message=message,
         warning=warning,
     )
+
+
+# The depth sentence the no-current warning adds when the course is outside every depth box
+# (SCRUM-1368). Inside a box the depth is checked, so the sentence is left off.
+NO_DEPTH_SENTENCE = (
+    "Water depth data is not available for this area, so shallow water is not warned."
+)
+
+
+def _course_in_depth_box(
+    marks: Sequence[tuple[str, float, float]], depth: depth_mask.DepthGrid | None
+) -> bool:
+    """Whether any sampled point of the course chords lies inside a recorded depth box."""
+    if depth is None:
+        return False
+    for start, end in zip(marks, marks[1:], strict=False):
+        length = distance_nm((start[1], start[2]), (end[1], end[2]))
+        steps = max(1, math.ceil(length / 0.25))
+        for step in range(steps + 1):
+            latitude = start[1] + (end[1] - start[1]) * step / steps
+            longitude = start[2] + (end[2] - start[2]) * step / steps
+            if depth.covers(latitude, longitude):
+                return True
+    return False
+
+
+def no_current_warning(
+    marks: Sequence[tuple[str, float, float]], depth: depth_mask.DepthGrid | None
+) -> str:
+    """The warning for a plan that runs with zero drift (SCRUM-1368).
+
+    Inside a depth box the depth is checked, so the depth sentence is left off; outside every box
+    the warning adds it.
+    """
+    warning = current_unavailable_sentence()
+    if not _course_in_depth_box(marks, depth):
+        warning = f"{warning} {NO_DEPTH_SENTENCE}"
+    return warning
 
 
 def _chords_touch_unknown(
@@ -569,6 +608,14 @@ def plan_for(
         else:
             plan, depth_plans = _walked_depth_plans(stops, solve, grid)
         plan = replace(plan, depth_plans=depth_plans)
+        # SCRUM-1368: a fetched plan with no current station covering the course runs with zero
+        # drift and carries the warning; the depth sentence appears only outside the depth boxes.
+        current_missing = places is not None and (
+            not places.places
+            or any(places.at(lat, lon, payload.starts_at) is None for _, lat, lon in marks)
+        )
+        if current_missing:
+            plan = replace(plan, warnings=(no_current_warning(marks, grid), *plan.warnings))
     except QuotaExceededError as error:
         # A spent upstream quota is a named 503, as the conditions route gives it.
         reset = f"; it resets at {error.reset_at.isoformat()}" if error.reset_at else ""

@@ -569,10 +569,14 @@ def test_one_station_closer_than_the_radius_is_used_with_a_warning(
     assert any("one station" in warning for warning in report.warnings)
 
 
-def test_no_current_station_in_range_is_refused() -> None:
+def test_no_current_station_in_range_runs_with_zero_drift_and_a_warning() -> None:
+    """SCRUM-1368: no station near the course is a warning, not a refusal."""
     source = FakeSource()
-    with pytest.raises(ConditionsError, match="no current-prediction station within"):
-        ConditionsService(source, clock=lambda: AFTER).report(40.0, -40.0, START, END)
+    report = ConditionsService(source, clock=lambda: AFTER).report(40.0, -40.0, START, END)
+    assert report.current.stations == ()
+    assert all(sample.drift_knots == 0.0 for sample in report.current.samples)
+    assert any("Water current data is not available for this area." in w for w in report.warnings)
+    assert any("assumes zero drift" in w for w in report.warnings)
 
 
 def _nearest_station(latitude: float, longitude: float) -> weather.Station:
@@ -652,20 +656,23 @@ def test_a_plan_reads_each_station_at_the_bin_nearest_its_draft() -> None:
     assert report.current.places.at(48.59247, -122.98957, START) is not None
 
 
-def test_a_report_point_no_station_reaches_is_refused() -> None:
-    """A course may be near a station while the reported point is not: it says which point."""
-    with pytest.raises(
-        ConditionsError, match=r"no current-prediction station within .*40\.0, -40\.0"
-    ):
-        ConditionsService(FakeSource(), clock=lambda: AFTER).report(
-            40.0, -40.0, START, END, points=[(48.40619, -122.64312)]
-        )
+def test_a_report_point_no_station_reaches_runs_with_zero_drift() -> None:
+    """A course may be near a station while the reported point is not (SCRUM-1368)."""
+    report = ConditionsService(FakeSource(), clock=lambda: AFTER).report(
+        40.0, -40.0, START, END, points=[(48.40619, -122.64312)]
+    )
+    assert report.current.stations != ()
+    assert all(sample.drift_knots == 0.0 for sample in report.current.samples)
+    assert any("assumes zero drift" in warning for warning in report.warnings)
 
 
-def test_no_current_station_answering_is_refused() -> None:
+def test_no_current_station_answering_runs_with_zero_drift_and_a_warning() -> None:
+    """SCRUM-1368: no station answering for the window is a warning, not a refusal."""
     source = FakeSource(current_errors=tuple(station.id for station in CURRENT_STATIONS))
-    with pytest.raises(ConditionsError, match="no current station answered"):
-        ConditionsService(source, clock=lambda: AFTER).report(48.46101, -122.95203, START, END)
+    report = ConditionsService(source, clock=lambda: AFTER).report(48.46101, -122.95203, START, END)
+    assert report.current.stations == ()
+    assert all(sample.drift_knots == 0.0 for sample in report.current.samples)
+    assert any("assumes zero drift" in warning for warning in report.warnings)
 
 
 def test_a_distant_tide_station_is_used_with_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:

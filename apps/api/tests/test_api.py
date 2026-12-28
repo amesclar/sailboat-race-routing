@@ -28,6 +28,7 @@ from app.models import SAIL_DEFAULTS, BoatProfile, BoatType
 from app.planning import (
     ProbeReadings,
     _probe_readings,
+    no_current_warning,
     plan_field,
     plan_window,
     sampled_conditions,
@@ -69,6 +70,29 @@ def weather_client() -> Iterator[TestClient]:
         url="sqlite:///:memory:",
         conditions=ConditionsService(
             RecordedSource(FIXTURES),
+            clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+    )
+    with TestClient(application) as client:
+        yield client
+    application.state.session_factory.kw["bind"].dispose()
+
+
+class _NoCurrent(RecordedSource):
+    """The recording, with every current station failing to answer (SCRUM-1368)."""
+
+    def current(self, station: object, start: date, end: date) -> object:
+        raise ConditionsError(f"{station} is not answering")
+
+
+@pytest.fixture
+def no_current_client() -> Iterator[TestClient]:
+    """A client whose weather has wind and waves but no water current at all."""
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=ConditionsService(
+            _NoCurrent(FIXTURES),
             clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
         ),
     )
@@ -1751,6 +1775,65 @@ def test_a_plan_series_must_name_its_source(weather_client: TestClient) -> None:
     response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 422, response.text
     assert "must travel with conditions_source" in response.text
+
+
+def test_a_plan_with_no_current_station_in_range_runs_with_zero_drift(
+    no_current_client: TestClient,
+) -> None:
+    """SCRUM-1368: no current station is a warning and zero drift, and wind still plans."""
+    boat = _boat(no_current_client)
+    leg = _event(no_current_client)["legs"][0]
+    response = no_current_client.post(
+        f"/v1/legs/{leg['id']}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
+                {"name": "Finish", "latitude": 48.31, "longitude": -123.0, "position": 1},
+            ],
+        },
+    )
+    assert response.status_code == 201, response.text
+    course = response.json()
+    polars = _seeded(no_current_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body.pop("conditions")
+
+    response = no_current_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert all(leg_plan["current_drift_knots"] == 0.0 for leg_plan in plan["legs"])
+    assert all(leg_plan["current_set_deg"] == 0.0 for leg_plan in plan["legs"])
+    warning = next(w for w in plan["warnings"] if w.startswith("Water current data"))
+    assert warning == (
+        "Water current data is not available for this area. No water current station is within "
+        "20 nm of this course. The plan uses wind and wave data only and assumes zero drift. "
+        "Water depth data is not available for this area, so shallow water is not warned."
+    )
+    # Wind still decides whether a plan can run: the same plan with no wind source is refused.
+    assert any("conditions: NOAA HRRR" in w for w in plan["warnings"])
+
+
+def test_the_no_current_warning_leaves_the_depth_sentence_off_inside_a_depth_box() -> None:
+    """Inside a depth box the depth is checked, so the warning ends at zero drift (SCRUM-1368)."""
+
+    class _Covered:
+        source = "a depth grid for the tests"
+        draft_m = 2.0
+        required_m = 6.0
+
+        def covers(self, latitude: float, longitude: float) -> bool:
+            return True
+
+        def shallow(self, latitude: float, longitude: float) -> float | None:
+            return 10.0
+
+    inside = no_current_warning([("A", 48.5, -122.9), ("B", 48.52, -122.9)], _Covered())
+    assert inside.endswith("assumes zero drift.")
+    assert "Water depth data" not in inside
+
+    outside = no_current_warning([("A", 48.5, -122.9), ("B", 48.52, -122.9)], None)
+    assert outside.endswith("so shallow water is not warned.")
 
 
 def test_a_plan_without_conditions_reads_the_series_itself(weather_client: TestClient) -> None:

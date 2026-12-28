@@ -44,6 +44,12 @@ list of `warnings`:
   flood direction, negative along the ebb, so set and drift come out as a real vector rather than a
   speed with a guessed direction. A plan blends the stations near **each mark** rather than at its
   first one (SCRUM-958), so Wasp Passage and Deception Pass are sampled from their own stations.
+  When no station is within 20 nm of the course, no station reaches a point, or no station answers
+  for the window, the plan runs with zero drift (current = 0 on every leg) and carries a warning
+  (SCRUM-1368): "Water current data is not available for this area. No water current station is
+  within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift."
+  Outside the recorded depth boxes the same warning adds "Water depth data is not available for
+  this area, so shallow water is not warned." Wind still blocks a plan; tide and waves warn only.
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
 
 **A routed plan reads the wind at several points** (SCRUM-1082). A plan that fetches its own
