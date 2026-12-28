@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-PLANNING_MODEL_VERSION = 3
+PLANNING_MODEL_VERSION = 4
 
 
 @dataclass(frozen=True)
@@ -40,6 +40,7 @@ MODEL_CHANGELOG: tuple[ModelChange, ...] = (
             "baseline and alternate depth plans",
         ),
     ),
+    ModelChange(4, "2026-12-28", ("tack/gybe penalty",)),
 )
 
 

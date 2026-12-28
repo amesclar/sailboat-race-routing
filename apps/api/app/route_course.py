@@ -10,7 +10,9 @@ from datetime import datetime, timedelta
 from app.boat_tuning import (
     LABEL_ADJUSTMENT_FACTOR,
     LABEL_SAIL_CHANGE_PENALTY,
+    LABEL_TACK_GYBE_PENALTY,
     SAIL_CHANGE_PENALTY_SECONDS_MAX,
+    TACK_GYBE_PENALTY_SECONDS_MAX,
 )
 from app.depth_mask import DepthGrid
 from app.evaluate import (
@@ -117,6 +119,7 @@ def route_course(
     change_margin: float = CHANGE_MARGIN,
     adjustment_factor: float = 1.0,
     sail_change_penalty_seconds: int = 90,
+    tack_gybe_penalty_seconds: int = 0,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
@@ -169,6 +172,11 @@ def route_course(
         raise ValueError(
             f"{LABEL_SAIL_CHANGE_PENALTY} must be between 0 and "
             f"{SAIL_CHANGE_PENALTY_SECONDS_MAX} seconds, not {sail_change_penalty_seconds}"
+        )
+    if not 0 <= tack_gybe_penalty_seconds <= TACK_GYBE_PENALTY_SECONDS_MAX:
+        raise ValueError(
+            f"{LABEL_TACK_GYBE_PENALTY} must be between 0 and "
+            f"{TACK_GYBE_PENALTY_SECONDS_MAX} seconds, not {tack_gybe_penalty_seconds}"
         )
     # The boat and sail age adjustment scales the polar once, here (SCRUM-1206): the step sizing,
     # the search and the mean boat speed all read the adjusted table and no second factor.
@@ -268,6 +276,7 @@ def route_course(
                 inventory=inventory,
                 leg=index,
                 strict_depth=strict_depth,
+                tack_gybe_penalty_seconds=tack_gybe_penalty_seconds,
             )
             last_field = result.field
             first = list(result.points) if not seg_points else list(result.points)[1:]
@@ -502,6 +511,7 @@ def route_plan(
     change_margin: float = CHANGE_MARGIN,
     adjustment_factor: float = 1.0,
     sail_change_penalty_seconds: int = 90,
+    tack_gybe_penalty_seconds: int = 0,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
@@ -527,6 +537,7 @@ def route_plan(
         change_margin=change_margin,
         adjustment_factor=adjustment_factor,
         sail_change_penalty_seconds=sail_change_penalty_seconds,
+        tack_gybe_penalty_seconds=tack_gybe_penalty_seconds,
         land=land,
         depth=depth,
         rounding=rounding,

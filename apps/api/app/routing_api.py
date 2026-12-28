@@ -270,6 +270,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             change_margin=tuning.change_margin,
             adjustment_factor=tuning.adjustment_factor,
             sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
+            tack_gybe_penalty_seconds=tuning.tack_gybe_penalty_seconds,
             # The grid that ships with the image, so a leg goes round a headland; unreadable, the
             # route says land was not checked instead of claiming clear water.
             land=land_mask.load(get_settings().land_mask_file),

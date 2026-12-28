@@ -76,7 +76,9 @@ reads as version 1 with adjustment 1.00 and penalties 0/0. `BoatProfile.boat_typ
 key to `boat_types.id`: `hull_for` reads the link, never a name match, and dimensions live on the
 boat type only. `apps/api/app/upgrade.py` adds the columns and backfills the link on every boot.
 The adjustment factor scales the polar once in `app/evaluate.py` and once in `app/route_course.py`
-through `PolarTable.scaled`; the crew sail-change time enters the mid-leg ETA check in `SailAlong`.
+through `PolarTable.scaled`; the crew sail-change time enters the mid-leg ETA check in `SailAlong`,
+and the tack/gybe time is charged by the router on each turn that crosses the wind's axis
+(SCRUM-1207; planning model version 4).
 
 **The table belongs to the hull** (SCRUM-973). A hull owns one polar set, and a boat reads its
 hull's: two boats of one J/120 hold one table, so an edit to it shows on both, and the sails stay
@@ -150,6 +152,13 @@ Three promises, not details:
   penalty, so a boat carried into better air flies the sail that air earns. A step is two minutes, so
   a leg can change sail several times, and the route reports the sails it flew in order with the
   leg's warning naming them.
+- **A tack or gybe costs the boat's time** (SCRUM-1207). The router charges the boat's effective
+  tack/gybe time once for each turn that crosses the wind's axis: through the bow is a tack,
+  through dead downwind is a gybe, and a turn on one side of the wind is free (`app/manoeuvres.py`
+  `turn_kind`). The first heading from the start mark is not a manoeuvre. The time is added to the
+  arrival at the next point, including the finish, so the earliest-arrival search keeps the turn
+  only while it is still earlier; a zero penalty matches the old route. A route that charged one
+  carries a warning with the tack and gybe counts and the seconds added.
 
 `POST /v1/legs/<leg>/routes` takes a confirmed course, one polar and the conditions, solves it mark
 to mark — one leg per mark pair, each from the arrival of the leg before it, with a sail plan from the
@@ -454,7 +463,8 @@ offered only while the plan names a change, and both go when the plan is cleared
 **The chart marks the plan's tacks and gybes** (SCRUM-1124). Each point of a routed leg keeps the
 heading steered and the true wind angle it was sailed at, and `app/manoeuvres.py` finds every turn
 that crosses the wind's axis: through the bow is a tack, through dead downwind is a gybe, and a turn
-on one side of the wind is neither (the rule the router penalty uses, SCRUM-1207). Each leg carries
+on one side of the wind is neither (the same rule the router penalty charges, SCRUM-1207). Each
+leg carries
 its marks, and the chart draws a square `T` badge for a tack and a round `G` badge for a gybe at
 the point the turn arrives at (`manoeuvres.ts`). The drawer's **Tacks and gybes on the track** key
 shows the two counts beside the schedule; a walked leg is a straight chord with no points and no

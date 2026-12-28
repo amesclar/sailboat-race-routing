@@ -152,7 +152,7 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
         "sail_change_penalty_seconds": 90,
         "tack_gybe_penalty_seconds": 15,
     }
-    assert inputs["planning_model_version"] == 3
+    assert inputs["planning_model_version"] == 4
     assert inputs["conditions"]["wind_from_deg"] == 124.0
     assert inputs["conditions_source"] is None
     # The request itself is kept: it is what reopening the form and the audit read.

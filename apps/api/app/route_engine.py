@@ -6,6 +6,7 @@ import math
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 
+from app.boat_tuning import LABEL_TACK_GYBE_PENALTY, TACK_GYBE_PENALTY_SECONDS_MAX
 from app.depth_mask import DepthGrid
 from app.evaluate import (
     CHANGE_MARGIN,
@@ -16,6 +17,7 @@ from app.evaluate import (
 )
 from app.geo import distance_nm
 from app.land_mask import LandGrid
+from app.manoeuvres import turn_kind
 from app.polars import PolarTable
 from app.route_checks import (
     _first_land,
@@ -73,6 +75,7 @@ def route(
     inventory: Sequence[str] | None = None,
     leg: int = 1,
     strict_depth: bool = False,
+    tack_gybe_penalty_seconds: float = 0.0,
 ) -> Route:
     """Expand a frontier from `start` until it reaches `finish`, and return the path it came by.
 
@@ -107,6 +110,12 @@ def route(
     point outside the grid is not checked, and the route says how many samples it could not check.
     With `strict_depth` a point outside the grid is refused as unknown depth too, which is the
     baseline plan's rule (SCRUM-1419).
+
+    `tack_gybe_penalty_seconds` prices each turn that crosses the wind's axis (SCRUM-1207): a tack
+    through the bow or a gybe through dead downwind adds the boat's time to the arrival at the next
+    point, while a turn on one side of the wind is free. The first heading from the start mark is
+    not a manoeuvre. A zero penalty leaves the route as it was, and a route that charged one names
+    the count and the seconds in its warnings.
     """
     if starts_at.tzinfo is None or starts_at.utcoffset() is None:
         raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
@@ -143,6 +152,13 @@ def route(
         raise ValueError("the crossover table is empty; a heading cannot be given a sail")
     if not math.isfinite(change_margin) or not 0 <= change_margin < 1:
         raise ValueError(f"change margin {change_margin} must be at least 0 and below 1")
+    if not math.isfinite(tack_gybe_penalty_seconds) or not (
+        0 <= tack_gybe_penalty_seconds <= TACK_GYBE_PENALTY_SECONDS_MAX
+    ):
+        raise ValueError(
+            f"{LABEL_TACK_GYBE_PENALTY} must be between 0 and "
+            f"{TACK_GYBE_PENALTY_SECONDS_MAX} seconds, not {tack_gybe_penalty_seconds}"
+        )
 
     start_lat, start_lon = start[1], start[2]
     finish_lat, finish_lon = finish[1], finish[2]
@@ -202,13 +218,12 @@ def route(
     finish_at: datetime | None = None
 
     while step < max_steps and arrival is None:
-        moment = starts_at + timedelta(seconds=step * step_seconds)
-        next_moment = moment + timedelta(seconds=step_seconds)
         best_at: datetime | None = None
         best: _Node | None = None
         next_frontier: list[int] = []
         for parent in frontier:
             here = nodes[parent]
+            moment = here.arrived_at
             towards = bearing_deg((here.latitude, here.longitude), (finish_lat, finish_lon))
             reading = field.at(here.latitude, here.longitude, moment)
             sail = in_force
@@ -241,6 +256,19 @@ def route(
                     continue
                 advance = ground * step_seconds / 3600.0
                 twa = _twa(heading, reading.wind_from_deg)
+                # A turn that crosses the wind's axis costs the boat its tack/gybe time at the
+                # next point (SCRUM-1207). The first heading from the start mark is not a turn.
+                penalty_seconds = 0.0
+                if tack_gybe_penalty_seconds > 0 and parent != 0:
+                    kind = turn_kind(
+                        here.heading_deg,
+                        here.twa_deg,
+                        round(heading, 2),
+                        round(twa, 2),
+                    )
+                    if kind is not None:
+                        penalty_seconds = tack_gybe_penalty_seconds
+                next_arrival = moment + timedelta(seconds=step_seconds + penalty_seconds)
                 boat, outside = polar.speed(twa, reading.wind_knots)
                 outside_count += int(outside)
                 remaining_here = distance_nm(
@@ -284,7 +312,7 @@ def route(
                                 shallow_at = shallow_at or shallow
                             continue
                     arrived = round_to_second(
-                        moment + timedelta(seconds=remaining_here / ground * 3600)
+                        moment + timedelta(seconds=remaining_here / ground * 3600 + penalty_seconds)
                     )
                     if best_at is None or arrived < best_at:
                         best_at, best = (
@@ -310,7 +338,7 @@ def route(
                 node = _Node(
                     latitude=latitude,
                     longitude=longitude,
-                    arrived_at=next_moment,
+                    arrived_at=next_arrival,
                     parent=parent,
                     heading_deg=round(heading, 2),
                     twa_deg=round(twa, 2),
@@ -323,7 +351,7 @@ def route(
                 )
                 key = _cell(latitude, longitude, start_lat, start_lon, cell_nm)
                 record = reached.get(key)
-                if record is not None and next_moment >= record:
+                if record is not None and next_arrival >= record:
                     # Another position reaches this cell no later, and a boat behind at the same
                     # place has no better water ahead, so it cannot win: drop it before the next
                     # step. The comparison is the arrival time, never the distance still to go.
@@ -360,7 +388,7 @@ def route(
                             shallow_refused += 1
                             shallow_at = shallow_at or shallow
                         continue
-                reached[key] = next_moment
+                reached[key] = next_arrival
                 nodes.append(node)
                 next_frontier.append(len(nodes) - 1)
         if best is not None:
@@ -391,6 +419,17 @@ def route(
         selected.append(node)
         cursor = node.parent
     selected.reverse()
+
+    # The turns the selected line charged for (SCRUM-1207): a turn at every point after the first
+    # heading, using the same rule the search priced.
+    tacks = 0
+    gybes = 0
+    for before, after in zip(selected[1:], selected[2:], strict=False):
+        kind = turn_kind(before.heading_deg, before.twa_deg, after.heading_deg, after.twa_deg)
+        if kind == "tack":
+            tacks += 1
+        elif kind == "gybe":
+            gybes += 1
 
     # The sails the line was sailed with, in the order they first appear. Taken from the selected
     # path rather than from the search, so a candidate that was dropped names nothing.
@@ -454,6 +493,17 @@ def route(
         warnings.append(
             f"the sail was re-chosen at each step with a {change_margin:g} margin, so this leg "
             f"flew {', '.join(sails)} rather than one sail throughout"
+        )
+    if tack_gybe_penalty_seconds > 0 and (tacks or gybes):
+        counts: list[str] = []
+        if tacks:
+            counts.append(f"{tacks} tack{'' if tacks == 1 else 's'}")
+        if gybes:
+            counts.append(f"{gybes} gybe{'' if gybes == 1 else 's'}")
+        charged = (tacks + gybes) * tack_gybe_penalty_seconds
+        warnings.append(
+            f"{' and '.join(counts)} charged the tack/gybe time of "
+            f"{tack_gybe_penalty_seconds:g} s each, {charged:g} s added to the route"
         )
     if conditions_note:
         warnings.append(conditions_note)

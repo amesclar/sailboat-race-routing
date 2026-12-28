@@ -569,6 +569,7 @@ def plan_for(
                     change_margin=tuning.change_margin,
                     adjustment_factor=tuning.adjustment_factor,
                     sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
+                    tack_gybe_penalty_seconds=tuning.tack_gybe_penalty_seconds,
                     land=land,
                     depth=grid,
                     # The sides the course states, mark by mark: a round mark the SI names a side

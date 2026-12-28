@@ -326,5 +326,12 @@ leg finding it replaces. The unknown-depth `depth_gap` stays a warning row ancho
 adjustment factor, a sail-change margin, a crew sail-change time and a tack/gybe time; a route or
 plan request may override any of them for a what-if run. The router scales the polar once by the
 adjustment factor (`PolarTable.scaled`) before step sizing, the search and the mean boat speed, so
-the factor is applied exactly once and never to polar confidence. Charging the tack/gybe time on a
-turn is SCRUM-1207. The run's pins carry the effective tuning values and the planning model version.
+the factor is applied exactly once and never to polar confidence. The router charges the effective
+tack/gybe time once for each turn that crosses the wind's axis (SCRUM-1207): through the bow is a
+tack, through dead downwind is a gybe, and a turn on one side of the wind is free
+(`app/manoeuvres.py` `turn_kind`). The first heading from the start mark is not a manoeuvre. The
+time is added to the arrival at the next point, including the finish, and the earliest-arrival
+search keeps the turn only if it is still earlier; a zero penalty matches the route as it was. A
+route that charged one carries a warning with the tack and gybe counts and the seconds added.
+Planning model version 4 names the change. The run's pins carry the effective tuning values and
+the planning model version.
