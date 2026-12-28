@@ -87,8 +87,9 @@ The Route check card is read in six use cases. Each finding below names the use 
 - **Screen:** an open **More** on a blocking card and on a warning card.
 - **Accepted answer:** **Why** is renamed **More**. Opening it shows the blue subject, the API
   message word for word, the evidence, the waypoint position and the code. The closed card keeps
-  the waypoint, the icon and level, the plain sentence and the actions. Closed by default; nothing
-  is removed from the screen, it moves behind **More**.
+  the waypoint, the level icon, the plain sentence and the actions. Closed by default; nothing
+  is removed from the screen, it moves behind **More**. The raw code also moves behind **More**
+  (owner review 2026-12-28, O2).
 - **Carried by:** SCRUM-1173. No separate decision.
 
 ### F6 — The waypoint dialog has no finding block yet, and no ticket builds it (UC-5)
@@ -136,11 +137,67 @@ The Route check card is read in six use cases. Each finding below names the use 
   keeps its green text and the blocking verdict its alert text.
 - **Answer:** no change. SCRUM-1173 keeps these lines.
 
+## Owner review, 2026-12-28 (SCRUM-1399 comment 12718)
+
+The owner worked through the six use cases on the mock-up and added three comments on the
+cards. The mock-up and this note are updated to match.
+
+### Use-case marks
+
+| Use case | Owner mark | Where it is drawn now |
+| --- | --- | --- |
+| **UC-1** a plan with no blocking findings | ❌ not covered | Added to [warning-panel-mockup.html](warning-panel-mockup.html) part 7: a clear panel and a warning-only panel, with the words of `docs/route-validation.md`. |
+| **UC-2** a blocking finding and its actions | ✅ covered | Part 1; title row updated (O2 below). |
+| **UC-3** a warning and its actions | ✅ covered | Part 1; title row updated (O2 below). |
+| **UC-4** More closed and open | ✅ covered | Part 1 and part 4; raw code now inside **More** (O2 below). |
+| **UC-5** the waypoint dialog with a finding at the top | ❌ not covered | Drawn in [waypoint-dialog-mockup.html](waypoint-dialog-mockup.html) (SCRUM-1176); linked from warning-panel-mockup.html part 9. Code work is in SCRUM-1408. |
+| **UC-6** the selected ring and the row on the chart and in the panel | ❌ not covered | Added to warning-panel-mockup.html part 10 as a sketch; SCRUM-1175 sets the final size, ring width and contrast. |
+
+### O1 — The check line at the top of the panel
+
+- **Owner comment:** is `Checked on the marks on screen. A mark change needs Check again.`;
+  proposed `Route on screen has been checked. Move waypoint or Accept track break needs Check again`.
+- **Agreed answer:** `Route on screen has been checked. Check again after Move waypoint or
+  Accept track break.` The words name the two actions that make the check out of date, and
+  state the action to take. When a card button becomes **Move WPx**, this general line keeps
+  **Move waypoint**.
+- **In the mock-up:** part 1, part 5 and part 7. Recorded for SCRUM-1173.
+
+### O2 — The title row
+
+- **Owner comment:** is `WPx <block-warning> <short-error>` then sentence then
+  `"Move waypoint" "Accept track break"`, then `More`; proposed
+  `WPx <block-warning-icon> "Move WPx" "Accept track break" <long-error>` then `More`.
+- **Agreed answer:** the title row holds the waypoint, the level icon alone, **Move WPx** and
+  the second action. The plain sentence sits under that row, and **More** follows it. **Move
+  waypoint** becomes **Move WPx**, using the card's own waypoint (for example **Move WP02**).
+  The raw code moves inside **More**; the level word stays as the icon's accessible name
+  (`aria-label` **Blocking** or **Warning**) and in the legend (O3).
+- **Change from the 2026-12-16 agreement:** the text label no longer sits beside the icon on
+  the card. The legend (O3) now teaches the two icons.
+- **In the mock-up:** part 1, part 6 and part 11. Recorded for SCRUM-1173.
+
+### O3 — Do we tell the crew what blocking and warning mean?
+
+- **Owner question:** somewhere, do we tell the user what blocking and warning mean?
+- **Answer drawn in the mock-up (part 8):** yes. An **i** button beside the **Route check**
+  heading opens a short legend above the verdict line and closes on the second press, on the
+  same pattern as the Plan Results legend (SCRUM-1351). Text:
+  - **Blocking**: the route crosses land, crosses water too shallow for the boat, enters a
+    restricted area, or a mark is not rounded. Move the waypoint, or accept the track break.
+  - **Warning**: something to look at. The route does not do what the course says, for example
+    the rounding side. A warning does not stop the plan or an export.
+- **Needs:** owner agreement on the legend text and on the **i** button place.
+- **Carried by:** SCRUM-1173.
+
 ## What the review settles
 
 | Part | Decision | Tag |
 | --- | --- | --- |
-| Card layout: icons beside the level, plain sentence, raw code in the header, actions, **More** | As accepted in SCRUM-1172 on 2026-12-16 | agreed |
+| Check line: `Route on screen has been checked. Check again after Move waypoint or Accept track break.` | Owner proposal 2026-12-28 — O1 | agreed |
+| Title row: waypoint, level icon alone, **Move WPx**, second action; plain sentence below; **More**; raw code inside **More** | Owner proposal 2026-12-28 — O2 | agreed |
+| **i** legend beside the heading: what blocking and warning mean | Answer drawn 2026-12-28 — O3 | needs agreement (owner) |
+| Card layout: plain sentence, actions, **More** | As accepted in SCRUM-1172 on 2026-12-16, title row updated 2026-12-28 | agreed |
 | Warning card keeps **Move waypoint** and **Acknowledge**; warnings never gate the plan | As accepted in SCRUM-1172 | agreed |
 | **Accept track break** applies only to the card pressed | As accepted in SCRUM-1172 | agreed |
 | Accepted break lasts until the marks change or a new check runs (Option A) | Recommended | needs agreement (owner) — F2 |
@@ -163,5 +220,9 @@ The Route check card is read in six use cases. Each finding below names the use 
 ## Sign-off
 
 - **Owner:** pending. Sign off this note or mark a "needs agreement" line with the answer you want.
-- **Next step:** the owner's answers to F2, F3, F4 and F6 go on SCRUM-1399 and, once answered,
+  The 2026-12-28 owner review settled O1 and O2 and added the UC-1, UC-5 and UC-6 drawings.
+- **Still open for the owner:** F2 (accepted break life), F3 (which codes a track break can
+  accept), F4 (acknowledge life), F6 (no block on a stale report; symbol key at the bottom) and
+  O3 (legend text and **i** button place).
+- **Next step:** the owner's answers to F2, F3, F4, F6 and O3 go on SCRUM-1399 and, once answered,
   into the SCRUM-1173 and SCRUM-1408 descriptions. Then SCRUM-1173 starts.
