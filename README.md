@@ -72,7 +72,9 @@ weather models are also too coarse to see a pass, and no route has been compared
   and the control says so (SCRUM-709). A plan with no water current station in range (no station
   near the course, at a point, or answering for the window) runs with zero drift and carries a
   warning that names water current and, outside the depth boxes, water depth; wind still blocks a
-  plan (SCRUM-1368).
+  plan (SCRUM-1368). Plan Setup checks the same coverage on the **Plan the route** press
+  (`POST /v1/water-coverage`) and shows the future-tense notice without sending a plan request
+  (SCRUM-1373).
 - **The route**: an isochrone solver scored on elapsed time — **delivered mark to mark**, each leg
   stepped at the speed it is sailed at (SCRUM-1080); excluding land and restricted areas is not
   (SCRUM-605 holds the check, not yet the steering).

@@ -39,6 +39,7 @@ from app.upgrade import (
     rewrite_estimated_sources,
 )
 from app.validation_api import router as validation_router
+from app.water_api import router as water_router
 from app.weather import (
     CachedSource,
     ConditionsService,
@@ -234,6 +235,7 @@ def create_app(
         validation_router,
         chart_router,
         depth_router,
+        water_router,
     )
     for item in routers:
         application.include_router(item)

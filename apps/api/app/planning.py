@@ -330,8 +330,8 @@ NO_DEPTH_SENTENCE = (
 )
 
 
-def _course_in_depth_box(
-    marks: Sequence[tuple[str, float, float]], depth: depth_mask.DepthGrid | None
+def course_in_depth_box(
+    marks: Sequence[tuple[str, float, float]], depth: depth_mask.Coverage | None
 ) -> bool:
     """Whether any sampled point of the course chords lies inside a recorded depth box."""
     if depth is None:
@@ -348,7 +348,7 @@ def _course_in_depth_box(
 
 
 def no_current_warning(
-    marks: Sequence[tuple[str, float, float]], depth: depth_mask.DepthGrid | None
+    marks: Sequence[tuple[str, float, float]], depth: depth_mask.Coverage | None
 ) -> str:
     """The warning for a plan that runs with zero drift (SCRUM-1368).
 
@@ -356,7 +356,7 @@ def no_current_warning(
     the warning adds it.
     """
     warning = current_unavailable_sentence()
-    if not _course_in_depth_box(marks, depth):
+    if not course_in_depth_box(marks, depth):
         warning = f"{warning} {NO_DEPTH_SENTENCE}"
     return warning
 

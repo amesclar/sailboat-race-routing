@@ -62,6 +62,12 @@ DEPTH_RETRIEVED_AT = datetime(2026, 12, 28, tzinfo=UTC)
 DEPTH_SHA256 = "403f21a3666366b16ef29316e92ea8224e3a0e208c6d2041684196b49ef3b4de"
 
 
+class Coverage(Protocol):
+    """What a coverage question needs: whether a position lies inside a recorded box."""
+
+    def covers(self, latitude: float, longitude: float) -> bool: ...
+
+
 class DepthGrid(Protocol):
     """What the router needs from a depth source: what the boat needs, where, and what is there.
 

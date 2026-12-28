@@ -50,6 +50,10 @@ list of `warnings`:
   within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift."
   Outside the recorded depth boxes the same warning adds "Water depth data is not available for
   this area, so shallow water is not warned." Wind still blocks a plan; tide and waves warn only.
+  Plan Setup asks `POST /v1/water-coverage` on the **Plan the route** press, before any plan
+  request (SCRUM-1373): when no station reaches every mark, the modal shows the same words in
+  future tense ("The plan will use wind and wave data only.") and sends no plan request; inside a
+  depth box the depth sentence is left off.
 - **tide** — Friday Harbor above MLLW, in metres, with a warning beyond 25 nm.
 
 **A routed plan reads the wind at several points** (SCRUM-1082). A plan that fetches its own
