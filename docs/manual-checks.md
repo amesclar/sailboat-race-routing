@@ -58,13 +58,13 @@ The master test ticket holds this block once in its description, and every key t
 
 **A version mismatch is a stop test.** The **System setup** also names the version check (`./dev version`); a mismatch between the checkout and the page is a stop test and goes to triage.
 
-**Develop is frozen while this round is open.** Documentation and non-coding changes still merge. A code change waits until the round closes, unless the owner asks for it by name: that change merges as the one exception, the round records its new build hash, and only the affected section runs again.
+**The round tests a `testing/<version>` branch; `develop` stays open for code.** Documentation, data, step and test fixes merge to `develop`, then into the testing branch. The release is the tested build: the cut pull request clears the freeze record. A blocker code fix merges to `develop`, then is cherry-picked into the testing branch after the owner agrees by name in chat: that change merges as the one exception, the round records its new build hash, and only the affected section runs again.
 
 Run these commands to prepare the stack:
 
 ```sh
 ./dev down -v  # stop what this repository started and remove the store, so the next up is fresh
-./dev reset    # pull develop, restart the API and Vite, and name the build they serve
+./dev reset    # pull the freeze branch (or develop), restart the API and Vite, and name the build they serve
 ./dev version  # the version in VERSION against the version the page serves; a mismatch stops the test
 ```
 
@@ -167,7 +167,7 @@ For example:
 
 `./dev up` serves Vite on `http://localhost:5173` and reloads on save. `./dev stack` builds the image
 and serves the production shape on `http://localhost:8080`; it needs a rebuild after a pull, because
-the bundle is baked into the image. A recorded check uses `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded` in place of `./dev reset`, not after it: `./dev reset`
+the bundle is baked into the image. A recorded check uses `./dev down -v; git switch testing/0.2.7; git pull --ff-only; ./dev up --recorded`, with `testing/0.2.7` replaced by the testing branch named in `docs/freeze.json` (or `develop` when no round is open), in place of `./dev reset`, not after it: `./dev reset`
 starts the live stack, and `./dev up --recorded` then stops at the port guard.
 
 A `web` container left over from an earlier `./dev stack` is the trap: it keeps 8080 on the code it
