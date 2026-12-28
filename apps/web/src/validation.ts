@@ -11,6 +11,12 @@ export type FindingLevel = "blocking" | "warning";
 
 export type Position = { latitude: number; longitude: number };
 
+/** What a finding sits on (SCRUM-1421): a mark, a plan waypoint or a leg, with its id. */
+export type FindingAnchor = {
+  kind: "mark" | "waypoint" | "leg";
+  id: string;
+};
+
 /** One finding, at the chart position it is about: the API's `FindingOut`, mirrored. */
 export type ValidationFinding = {
   level: FindingLevel;
@@ -23,7 +29,80 @@ export type ValidationFinding = {
   waypoint: string;
   /** What the check looked at, kept behind the row's Why control (SCRUM-908). */
   evidence: string;
+  /** The object the finding belongs to (SCRUM-1421); older answers carry none. */
+  anchor?: FindingAnchor;
 };
+
+/**
+ * The row's first words: the object the finding sits on (SCRUM-1421).
+ *
+ * `Mark 3` for a mark's course number, `WP04` for a waypoint's own id, `Leg 2` for a leg. An answer
+ * with no anchor falls back to the nearest route point, as rows read before the anchor existed.
+ */
+export function findingObject(finding: ValidationFinding): string {
+  const anchor = finding.anchor;
+  if (anchor === undefined) {
+    return finding.waypoint;
+  }
+  if (anchor.kind === "mark") {
+    return `Mark ${anchor.id}`;
+  }
+  if (anchor.kind === "leg") {
+    return `Leg ${anchor.id}`;
+  }
+  return anchor.id;
+}
+
+/** What Move waypoint acts on (SCRUM-1421): a course mark, or a plan waypoint. */
+export type MoveTarget =
+  | { kind: "mark"; index: number }
+  | { kind: "waypoint"; id: string };
+
+/**
+ * The object a finding's Move waypoint selects (SCRUM-1421).
+ *
+ * A mark finding selects that mark by its course number. A waypoint finding selects that waypoint.
+ * A leg finding selects the nearest waypoint on that leg, the closest waypoint to the leg's chord
+ * between its marks. With no anchor, an old `WPnn` row selects its mark as it did before.
+ */
+export function moveTarget(
+  finding: ValidationFinding,
+  marks: readonly Position[],
+  waypoints: readonly { id: string; latitude: number; longitude: number }[],
+): MoveTarget | null {
+  const anchor = finding.anchor;
+  if (anchor === undefined) {
+    const named = /^WP(\d+)$/.exec(finding.waypoint);
+    const index = named === null ? null : Number(named[1]) - 1;
+    return index !== null && index >= 0 && index < marks.length ? { kind: "mark", index } : null;
+  }
+  if (anchor.kind === "mark") {
+    const index = Number(anchor.id) - 1;
+    return Number.isInteger(index) && index >= 0 && index < marks.length
+      ? { kind: "mark", index }
+      : null;
+  }
+  if (anchor.kind === "waypoint") {
+    return waypoints.some((waypoint) => waypoint.id === anchor.id)
+      ? { kind: "waypoint", id: anchor.id }
+      : null;
+  }
+  const leg = Number(anchor.id);
+  const start = marks[leg - 1];
+  const end = marks[leg];
+  const candidates = waypoints.filter((waypoint) => waypoint.id !== "");
+  if (candidates.length === 0) {
+    return null;
+  }
+  const distance = (waypoint: { latitude: number; longitude: number }): number =>
+    start !== undefined && end !== undefined
+      ? segmentDistance(start, end, waypoint)
+      : Math.hypot(waypoint.latitude - finding.latitude, waypoint.longitude - finding.longitude);
+  const nearest = candidates.reduce((best, waypoint) =>
+    distance(waypoint) < distance(best) ? waypoint : best,
+  );
+  return { kind: "waypoint", id: nearest.id };
+}
 
 /** What the check ran against. `null` on the report is "nothing was checked", not "clear". */
 export type CheckedAgainst = { source: string; retrieved_at: string };
