@@ -754,7 +754,7 @@ SCRUM-738 and SCRUM-1018 in SCRUM-1193.
 
 **Goal:** Show that the plan names its model and data date, on screen and on paper.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded` (the committed weekend, no network). The course
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded` and `./dev data load san-juan-conditions-2026-11-07` (the committed weekend, no network). The course
 is `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`, which prints its GPX path once the
 stack runs. The version check passes (`./dev version` agrees with the page footer and the checkout); a version
 mismatch is a stop test and goes to triage.
@@ -2015,8 +2015,8 @@ triage.
    **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
    **Expected:** the schedule still comes back: leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that names land, and legs 3 and 4 show **Estimated** in the State column. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg shows **Gap** in the State column.
 3. **The rounding course.**
-   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**).
-   **Expected:** the check names the island and the charted shoal on the second leg. Pressing **Plan the route** then stops with the API's sentence `no current-prediction station within 20 nm of …` in place of a plan: the course lies in San Francisco Bay, more than 20 nm from every current-prediction station.
+   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**). Tick **Route along the water** and press **Plan the route**.
+   **Expected:** the check names the island and the charted shoal on the second leg. The plan comes back with zero drift (the CUR drift on every leg reads 0.00) and the warning `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.` With no depth sentence after it, because the course lies inside the San Francisco Bay depth box. Close the schedule drawer with its **×** and look at the chart: the routed line goes round Alcatraz and the shoal.
 4. **A good polar table loads.**
    **Action:** Run `./dev data load polar-sample; ./dev data load polar-sample-broken`; each load names the file to pick in the boat's polar view. In the boat's polar view, choose **Import** and pick `polar-sample.csv`.
    **Expected:** the row appears with its source and confidence.
@@ -2024,7 +2024,7 @@ triage.
    **Action:** In the boat's polar view, choose **Import** and pick `polar-sample-broken.csv`.
    **Expected:** the importer refuses it and names the reason.
 
-The plan on `small-rounding-course` is refused today because no current station is within 20 nm of its marks (SCRUM-1368). Step 3 still proves the check names the island and the shoal. The routed line round both moves to the SCRUM-1368 retest, with the recorded set that has no water current in range (SCRUM-1371). The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
+Step 3 proves the SCRUM-1368 retest on `small-rounding-course`: the check names Alcatraz and the shoal, the plan runs with zero drift, the warning ends at `assumes zero drift.` inside the San Francisco Bay depth box, and the routed line goes round both. The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
 ## SCRUM-928 — the bars and the start card
 
 **Goal:** Show that the readiness bar names its ticks and the start card names the model.
@@ -3696,7 +3696,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 **Goal:** Show that the four Round the County courses import and a plan runs on the weekend.
 
-**System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a
+**System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a
 mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load day-1-long`;
 the load prints the path or files to choose in the page.
 
@@ -3704,23 +3704,24 @@ the load prints the path or files to choose in the page.
 
 1. **The Saturday course, full.**
    **Action:** In **Import a GPX course**, choose the path the load command printed.
-   **Expected:** the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass.
+   **Expected:** the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass. On the chart the nine starboard roundings are green squares, the start and finish are flag lines labelled Start and Finish, the Iceberg Point log is a thin dashed line with a clock, and no line joins the marks.
 2. **The Saturday course, short.**
    **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
-   **Expected:** nine marks, seven of them starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
+   **Expected:** nine marks, seven of them green squares kept to starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
 3. **The Sunday pair.**
    **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
-   **Expected:** 14 marks, eleven of them starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy.
+   **Expected:** 14 marks, eleven of them green squares kept to starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy.
    **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
-   **Expected:** seven marks, five of them starboard, finishing on the Patos Lighthouse line.
+   **Expected:** seven marks, five of them green squares kept to starboard, finishing on the Patos Lighthouse line.
 4. **A plan runs on the weekend.**
    **Action:** For each course, click its row in **Available courses** so it is marked **in use**, set a start on 7 November 2026 in **Start**, and press **Plan the route**.
-   **Expected:** the schedule appears with no message about missing data, and the sail changes at a mark on the long courses.
-5. **The sides read on the chart.**
+   **Expected:** the schedule appears with no message about missing data, and the sail changes show as stars on the track on the long courses.
+5. **The symbols read on the chart.**
    **Action:** Close the schedule drawer with its **×** and look at the chart at chart size.
-   **Expected:** each mark's letter sits on the side its note names: P at the left edge, S at the right edge.
+   **Expected:** each starboard rounding is a green square, each port rounding a red triangle, each start and finish a flag line labelled Start or Finish, and each log line a thin dashed line with a clock. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter.
 
-The eyes settle the letters, the finish lines and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
+
+The eyes settle the symbols, the line marks and the distances the directions draw; the marks, the sides and the scored distances are held by `apps/api/tests/test_course_fixtures.py` and the courses' own README.
 
 ## SCRUM-1079 — the Round Whidbey courses
 
@@ -3820,35 +3821,35 @@ refuses that plan before the walk. The note's wording and the held last hour are
 
 ## SCRUM-1104 — the sail is chosen along the leg, and a change is named
 
-**Goal:** Show that a sail change inside a leg is in the plan, on the chart and on paper.
+**Goal:** Show that a sail change inside a leg is in the plan, on the chart as a star and on paper.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack on the branch under test with `./dev down -v; git switch <branch>; git pull --ff-only; ./dev up --recorded; ./dev version`, where `<branch>` is the testing branch that `./dev reset` follows (or `develop` when no round is open). The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack on the branch under test with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
 1. **A change inside a leg is in the plan.**
-   **Action:** Press **Plan the route** with that start. Look at the note under a leg row where the wind turns.
-   **Expected:** the note reads `leg n (<from mark> -> <to mark>): changes to <sail> at <x.x> nm, <m> min after the leg starts`. The leg's own **Sail** cell still shows the sail it started with.
+   **Action:** Press **Plan the route** with that start. Look at the rows under a leg where the wind turns.
+   **Expected:** the leg row still shows the sail it starts with; under it a row reads `Sail change to <sail> on leg WPnn→WPnn — <x.x> nm, <m> min after WPnn, at HH:MM.`
 2. **The point is on the leg.**
    **Action:** In the **Network** tab, right-click the plan request, pick **Copy**, then **Copy response**, paste it into a file, and run `./dev check SCRUM-1104.2 <file>`.
-   **Expected:** every line reads `PASS`, and the values it prints are the ones the response shows. On the chart the latitude and longitude of each entry sit between that leg's two marks.
-3. **The chart marks it.**
+   **Expected:** every line reads `PASS`, and the values it prints are the ones the response shows. On the chart the latitude and longitude of each entry sit between that leg's two waypoints.
+3. **The chart marks it as a star.**
    **Action:** Close the schedule drawer with its **×**, then tick **Sail changes** in the legend at the chart's upper left.
-   **Expected:** a chip sits at that point with the sail and the distance, between the two marks rather than on one.
+   **Expected:** a star with its id sits at that point on the track, between the two waypoints rather than on a mark; the key names it `Sail change`.
 4. **The print lists it.**
    **Action:** Print the plan and read the **Sail changes** table.
    **Expected:** the table has the row with the leg's mark and `+n nm`, the time and the sail, and the row's order is the order the changes happen.
 5. **A quiet leg says nothing.**
    **Action:** Read a leg whose wind holds one sail to the mark, then read the sheet's **Sail changes** table.
-   **Expected:** that leg carries no entry and no sentence, and the sheet's table lists only the changes that happened.
+   **Expected:** that leg carries no entry and no row, and the sheet's table lists only the changes that happened.
 6. **A refused change is named.**
    **Action:** In **Plan Setup**, set **Sail-change margin, %** on the Boat and polar card to `5` and press **Plan the route** again.
-   **Expected:** a sail that is only a little faster inside the leg is not flown, and the note reads `leg n (<from mark> -> <to mark>): keeps <sail> at <x.x> nm, where <sail> was <p>% faster, inside the 5% change margin`.
+   **Expected:** a sail that is only a little faster inside the leg is not flown, so that leg has no change row and keeps one sail to its end.
 
-The arithmetic is under test in `apps/api/tests/test_evaluate.py`; the eyes settle the chip's place
-between the marks and the wording of the printed row.
+The arithmetic is under test in `apps/api/tests/test_evaluate.py`; the eyes settle the star's place
+between the waypoints and the wording of the printed row.
 
 ## Why some of this is not automated
 
@@ -3903,7 +3904,7 @@ choose in the page.
    **Action:** With **Route along the water** off, press **Plan the route**.
    **Expected:** the schedule still comes back, leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs), and leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that the track crosses land, names the land grid and the spot where it calls the water shore.
 2. **The plan goes on.**
-   **Action:** Read the legs after the gaps and the schedule.
+   **Action:** Read the legs after the gaps in the **schedule** table and the State column.
    **Expected:** every leg after the gaps (legs 3 and 4) shows **Estimated** in the State column, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
 3. **A plan with no gap says nothing.**
    **Action:** Tick **Route along the water** and press **Plan the route** again.
@@ -3912,11 +3913,11 @@ choose in the page.
    **Action:** Plan again with **Route along the water** off, then press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
    **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
 5. **A saved plan keeps its gap.**
-   **Action:** Save the plan, then open it again.
+   **Action:** Save the plan in the **Saved plans** card, then open it again.
    **Expected:** its legs still show **Gap** in the State column and **Estimated**, and its three downloads are still refused.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
-the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states are SCRUM-1107's section, below.
+the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states and the zero-drift warning are read in SCRUM-1107.
 
 ## SCRUM-1096 — a warning is a plain sentence, with no box and no marker
 
@@ -4007,9 +4008,9 @@ the page. A fresh seeded store with its three boats.
 The type-ahead cases, the picks and the counts are covered by `apps/web/src/BoatCard.test.tsx` and
 `apps/web/src/RunPage.test.tsx`; the narrow-window layout is an eye check.
 
-## SCRUM-1107 — a gap for land and shallow water, and the three states on the chart
+## SCRUM-1107 — a gap for land and shallow water, the three states and zero drift
 
-**Goal:** Show that land or shallow water makes a gap and the chart marks the three states.
+**Goal:** Show that land or shallow water makes a gap, the chart marks the three states, and a plan with no current station in range runs with zero drift.
 
 **System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check
 passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is
@@ -4019,31 +4020,35 @@ choose in the page.
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
 
-The schedule's two gap legs (shallow water on leg 1, land on leg 2) and the estimated legs after
-them are checked under SCRUM-1105 on the same course; the steps here start from that plan and read
-the chart.
+The old unknown-depth gap cases are gone on this course: it lies inside the Admiralty Inlet and Puget Sound depth box, so the depth is checked and the zero-drift warning carries no depth sentence. Only the shallow-water and land gaps remain.
 
-1. **The chart's gap and estimated states.**
-   **Action:** With **Route along the water** off, press **Plan the route**. When the plan comes back, **Plan Setup** closes and the schedule opens in the drawer; close the drawer with its **×** and look at the chart.
+1. **The gap legs and the zero-drift warning.**
+   **Action:** With **Route along the water** off, press **Plan the route**. When the plan comes back, **Plan Setup** closes and the schedule opens in the drawer; read the warnings above the table and the State column.
+   **Expected:** the schedule still comes back: leg 1 shows **Gap** with the shallow-water warning (5.4 m, shallower than the 6.4 m this boat needs), leg 2 shows **Gap** with the land warning, and the legs after them show **Estimated** with the estimated sentence. The course warning reads `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.` and stops there; it has no depth sentence and no unknown-depth gap appears.
+2. **The chart's gap and estimated states.**
+   **Action:** Close the schedule drawer with its **×** and look at the chart.
    **Expected:** the two gap legs are short dashes, and the legs after them are long dashes.
-2. **Without colour.**
+3. **Without colour.**
    **Action:** At arm's length, and with the screen's colour turned down, look at the two gap legs and the estimated legs on the chart.
    **Expected:** the gap legs and the estimated legs are still told apart by their dashes.
-3. **The chart's planned state.**
+4. **The chart's planned state.**
    **Action:** Open **Plan Setup**, tick **Route along the water**, and press **Plan the route**. When the plan comes back, **Plan Setup** closes; close the schedule drawer with its **×**.
-   **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line.
-4. **The key.**
+   **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line. The zero-drift warning still shows in the schedule, ending at `assumes zero drift.`
+5. **The key.**
    **Action:** Open the schedule drawer and read the key above the table.
    **Expected:** the key names all three: Planned, Gap, Estimated, each with its own line sample.
+6. **The baseline and alternate depth plans.**
+   **Action:** Read the schedule above the table for this course's plan.
+   **Expected:** no **Show alternate plan** button, no **Baseline | Alternate** toggle and no alternate depth warning appear, because the shallow and land gaps leave no alternate plan. On a plan where the alternate is faster, the schedule shows `The course could be finished HH:MM sooner, but the track touches areas not covered by existing reference data.` with **Show alternate plan**; pressing it shows the **Baseline | Alternate** toggle with **Alternate** active and the warning `This plan may cross areas not covered by existing reference data.` Pressing **Baseline** returns to the baseline and takes the warning away. With no baseline, the alternate is the only plan shown with the warning and no toggle or message.
 
 The land grid and the depth grid, with the boat's draft times three, are read by
 `apps/api/tests/test_evaluate.py`; the chart's three line styles and the key are read by
 `apps/web/src/planStates.test.ts` and `apps/web/src/PlanStateKey.test.tsx`. Where the dashes land on
-the water is the eye check above. The SCRUM-1368 retest covers the same states on `small-rounding-course` once a plan runs there with zero drift.
+the water is the eye check above. The SCRUM-1368 retest covers the same zero-drift warning on `small-rounding-course` in SCRUM-1076, below; the alternate controls and unknown-depth warning rows are checked in SCRUM-1419.
 
 ## SCRUM-1111 — `./dev down -v` removes the store
 
-**Goal:** Show that `./dev down -v` removes the store and passes other flags to compose.
+**Goal:** Show that `./dev down -v` removes the store and passes other flags to compose. This check needs no test data set.
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. A terminal in the repository root and a fresh
 seeded store with its three boats. The boat the tester adds is the mark that says whether the store survived; no set
@@ -4256,26 +4261,31 @@ in **Boat and polar**.
 Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 `apps/web/src/boats.test.ts` and `apps/api/tests/test_seed.py`.
 
-## SCRUM-1355 — the Plan Results schedule columns, Tack and ETA
+## SCRUM-1355 — the Plan Results schedule columns, State, Tack and ETA
 
-**Goal:** Show that the Plan Results schedule has the agreed ten columns, Tack read from the wind and the course, and no totals sentence.
+**Goal:** Show that the Plan Results schedule has the agreed columns with State, Tack read from the wind and the course, and no totals sentence.
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
-(`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
-test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
-in the page.
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, plan the course, and open **Plan Results** to show the schedule.
 
-1. **The columns read in the agreed order.** In **Plan Results**, read the schedule headers from left to right. ✅ / ❌
-   **Expected:** Leg, Sail, Tack, SOG kn, TWS kn, TWA °, SOW kn, CUR, nm, ETA; there is no Wind ° header.
-2. **Tack reads P or S.** Look at the Tack column on each planned leg. ✅ / ❌
+1. **The columns read in the agreed order.**
+   **Action:** In **Plan Results**, read the schedule headers from left to right.
+   **Expected:** Leg, State, Sail, Tack, SOG kn, TWS kn, TWA °, SOW kn, CUR, nm, ETA; there is no Wind ° header.
+2. **State names the leg.**
+   **Action:** Look at the **State** column in the schedule.
+   **Expected:** every leg shows Planned, Gap or Estimated in full; on a clean course every leg reads Planned.
+3. **Tack reads P or S.**
+   **Action:** Look at the **Tack** column on each planned leg.
    **Expected:** every planned leg shows P or S: P where the wind comes from the left side of the course, S from the right.
-3. **SOG is the ground speed.** Compare the SOG and SOW cells with the plan clock's ground speed and the polar's boat speed. ✅ / ❌
+4. **SOG is the ground speed.**
+   **Action:** Compare the **SOG** and **SOW** cells with the plan clock's ground speed and the polar's boat speed.
    **Expected:** SOG is the ground speed and SOW is the speed through the water; SOG sits left of TWS and SOW sits right of TWA.
-4. **The table scrolls with Leg pinned.** Narrow the window until the table scrolls sideways, then scroll the table to the right. ✅ / ❌
+5. **The table scrolls with Leg pinned.**
+   **Action:** Narrow the window until the table scrolls sideways, then scroll the schedule table to the right.
    **Expected:** the Leg column stays in view while the other columns scroll under it.
-5. **No totals sentence.** Look under the table, then scrub the plan time slider. ✅ / ❌
+6. **No totals sentence.**
+   **Action:** Look under the schedule table, then scrub the plan time slider.
    **Expected:** no `nm · h min · arrive` totals sentence sits under the table; the reading line still follows the slider.
 
 Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
@@ -4287,11 +4297,21 @@ Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**.
 
-1. **The four tuning fields sit in the boat form.** Press **Edit boat**. The form shows Boat and sail age adjustment `1.00`, Sail-change margin `2` %, Crew sail-change time `90` s and Tack/gybe time `15` s; Class lists the stored boat types by name; no LOA, Beam or Draft field is on the boat form. ✅ / ❌
-2. **A boat edit saves its own values.** Change Boat and sail age adjustment to `0.90`, press **Save the changes**, press **Plan the route** and **Save this plan**. The arrival is later than a plan made at 1.00, and the saved plan's inputs carry adjustment 0.90 with margin 0.02, 90 s and 15 s. ✅ / ❌
-3. **A request override changes the plan, not the boat.** Plan again with the page's sail-change margin changed, open the boat with **Edit boat**: the boat still shows its own margin. ✅ / ❌
-4. **A type with no polar table cannot be planned.** Press **Add a type** and make a type with no file, add a boat of that type and choose it. The card reads `The type <name> has no polar`, and **Plan the route** is refused with that sentence. ✅ / ❌
-5. **An older saved plan shows the model note.** Open a plan saved before this build from **Saved plans**. The plan shows the note that the planning model version changed, names boat and sail age adjustment, crew sail-change time and sail-change margin from the boat, and asks the crew to plan the route again; its PDF prints adjustment `1.00` and `0 s` for both times. ✅ / ❌
+1. **The four tuning fields sit in the boat form.**
+   **Action:** Press **Edit boat** in **Plan Setup** and read the boat form.
+   **Expected:** the form shows Boat and sail age adjustment `1.00`, Sail-change margin `2` %, Crew sail-change time `90` s and Tack/gybe time `15` s; Class lists the stored boat types by name; no LOA, Beam or Draft field is on the boat form.
+2. **A boat edit saves its own values.**
+   **Action:** Change Boat and sail age adjustment to `0.90`, press **Save the changes**, press **Plan the route**, and press **Save this plan**.
+   **Expected:** the arrival is later than a plan made at 1.00, and the saved plan's inputs carry adjustment 0.90 with margin 0.02, 90 s and 15 s.
+3. **A request override changes the plan, not the boat.**
+   **Action:** Plan again with the page's sail-change margin changed, then open the boat with **Edit boat**.
+   **Expected:** the boat still shows its own margin.
+4. **A type with no polar table cannot be planned.**
+   **Action:** Press **Add a type** and make a type with no file, add a boat of that type and choose it, then press **Plan the route**.
+   **Expected:** the card reads `The type <name> has no polar`, and **Plan the route** is refused with that sentence.
+5. **An older saved plan shows the model note.**
+   **Action:** Open a plan saved before this build from **Saved plans**.
+   **Expected:** the plan shows the note that the planning model version changed (current model version 3), names boat and sail age adjustment, crew sail-change time, sail-change margin from the boat, course marks and waypoints, and baseline and alternate depth plans, and asks the crew to plan the route again. A new plan saved under this build shows no model note.
 
 Covered by `apps/api/tests/test_boat_tuning.py`, `apps/api/tests/test_saved_plans.py`, `apps/web/src/BoatCard.test.tsx` and `apps/web/src/RunPage.test.tsx`.
 
@@ -4303,11 +4323,21 @@ Covered by `apps/api/tests/test_boat_tuning.py`, `apps/api/tests/test_saved_plan
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**. The API is on `http://localhost:8000`; use a JSON content type on every call, and read the ids from `GET /v1/boat-types` and `GET /v1/boat-types/<id>/polar-sets`.
 
-1. **A type starts from an existing polar.** `POST /v1/boat-types` with `{"name":"Test 30","polar_set_id":<id>}` answers 201 with the chosen `polar_set_id` and `polar_name`; `GET /v1/boat-types` shows the type with that `polar_set_id`, and the type that held the polar before shows `polar_set_id: null`. ✅ / ❌
-2. **A type with no polar is allowed.** `POST /v1/boat-types` with `{"name":"No table"}` answers 201 with `polar_set_id: null` and `polar_name: null`. ✅ / ❌
-3. **Both a file and a polar are refused.** `POST /v1/boat-types` with `data` and `polar_set_id` answers 422. An unknown `polar_set_id` answers 422 and makes no type. ✅ / ❌
-4. **Edit assigns another polar.** `PUT /v1/boat-types/<id>` with `{"name":"Test 30","polar_set_id":<other>}` answers 200; a boat of the type reads the new table and the old table is gone. An unknown `polar_set_id` answers 422 and leaves the type as it was. ✅ / ❌
-5. **A table's speeds can be replaced.** `PUT /v1/polar-sets/<id>` with `{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3}, ...]}` answers 200, `version` rises by one, and `GET /v1/boats/<boat id>/polar-sets/<id>/speed?twa=30&tws=6` returns the new speed. A gap or a repeated cell answers 400; an unknown polar answers 404. ✅ / ❌
+1. **A type starts from an existing polar.**
+   **Action:** Send `POST /v1/boat-types` with `{"name":"Test 30","polar_set_id":<id>}` to the boat-types API, then read `GET /v1/boat-types`.
+   **Expected:** the answer is 201 with the chosen `polar_set_id` and `polar_name`; the list shows the type with that `polar_set_id`, and the type that held the polar before shows `polar_set_id: null`.
+2. **A type with no polar is allowed.**
+   **Action:** Send `POST /v1/boat-types` with `{"name":"No table"}` to the boat-types API.
+   **Expected:** the answer is 201 with `polar_set_id: null` and `polar_name: null`.
+3. **Both a file and a polar are refused.**
+   **Action:** Send `POST /v1/boat-types` with `data` and `polar_set_id`, then send one with an unknown `polar_set_id`.
+   **Expected:** both answers are 422 and no type is made.
+4. **Edit assigns another polar.**
+   **Action:** Send `PUT /v1/boat-types/<id>` with `{"name":"Test 30","polar_set_id":<other>}`, then send one with an unknown `polar_set_id`.
+   **Expected:** the first answers 200; a boat of the type reads the new table and the old table is gone. The unknown one answers 422 and leaves the type as it was.
+5. **A table's speeds can be replaced.**
+   **Action:** Send `PUT /v1/polar-sets/<id>` with `{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3}, ...]}`, then read `GET /v1/boats/<boat id>/polar-sets/<id>/speed?twa=30&tws=6`. Send a table with a gap and one with a repeated cell, and a request with an unknown polar id.
+   **Expected:** the replace answers 200, `version` rises by one, and the speed route returns the new speed. A gap or a repeated cell answers 400; an unknown polar answers 404; the stored table does not change.
 
 Covered by `apps/api/tests/test_boat_type_polar.py`.
 ## SCRUM-1359 — the 2026 BYC Long-Distance Series courses
@@ -4327,13 +4357,13 @@ path. A fresh seeded store with its three boats.
 
 1. **Vendovi Island, Governor's Point and Marmetta Cup.**
    **Action:** Import `vendovi-island-2026-short`, `vendovi-island-2026-long`, `governors-point-2026-short`, `governors-point-2026-long` and `marmetta-cup-2026`.
-   **Expected:** Each Vendovi and Governor's Point course reads 4 marks and 2 port sides. Marmetta Cup reads 3 marks and 1 port side. Each starts and finishes at the GP Outfall buoy.
+   **Expected:** Each Vendovi and Governor's Point course reads 4 marks and 2 port sides, drawn as red triangles. Marmetta Cup reads 3 marks and 1 port side, a red triangle. Each starts and finishes at the GP Outfall buoy, drawn as flag lines labelled Start and Finish.
 2. **Point Roberts, Round Lummi and Jack Island.**
    **Action:** Import `point-roberts-2026-short`, `point-roberts-2026-long`, `round-lummi-2026-cw`, `round-lummi-2026-ccw`, `jack-island-2026-short` and `jack-island-2026-long`.
-   **Expected:** Point Roberts short reads 5 marks (1 port, 2 starboard) and long reads 7 marks (3 port, 2 starboard). Round Lummi CW and CCW read 4 marks and 1 side each: starboard for CW and port for CCW on Lummi Island. Jack Island short reads 6 marks and 4 port sides; long reads 5 marks and 3 port sides. The Point Roberts courses name no depth chart.
+   **Expected:** Point Roberts short reads 5 marks (one red triangle kept to port, two green squares kept to starboard) and long reads 7 marks (three red triangles, two green squares). Round Lummi CW and CCW read 4 marks and 1 side each: a green square for CW and a red triangle for CCW on Lummi Island. Jack Island short reads 6 marks and 4 port sides, all red triangles; long reads 5 marks and 3 red triangles. The Point Roberts courses name no depth chart.
 3. **A plan runs on a race date.**
    **Action:** With the network, set a start on the race date for one course and press **Plan the route**.
-   **Expected:** The schedule appears with no message about missing data. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
+   **Expected:** The schedule appears with no message about missing data, the marks keep their symbols, and any sail change shows as a star on the track. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
 
 The marks, the sides, the source positions and the chord lengths are covered by the check in
 [fixtures/data/courses/byc-long-distance-2026/README.md](../fixtures/data/courses/byc-long-distance-2026/README.md);
@@ -4356,19 +4386,19 @@ fresh seeded store with its three boats.
 
 1. **The Center Strait Series.**
    **Action:** Run `./dev data load lawson-reef-2026`, import the path it prints, then do the same for `smith-island-2026` and `davidson-rock-2026`.
-   **Expected:** Lawson Reef reads 4 marks and 2 rounding sides from notes (both starboard), Smith Island reads 3 marks and 1 side (port), and Davidson Rock reads 3 marks and 1 side (port). Each starts and finishes at the Guemes Channel West Entrance.
+   **Expected:** Lawson Reef reads 4 marks and 2 rounding sides from notes (both starboard, drawn as green squares), Smith Island reads 3 marks and 1 side (port, a red triangle), and Davidson Rock reads 3 marks and 1 side (port, a red triangle). Each starts and finishes at the Guemes Channel West Entrance, drawn as flag lines.
 2. **The Northern Century and Northern 50.**
    **Action:** Import `northern-century-2026`, then `northern-50-2026`.
-   **Expected:** The Northern Century reads 4 marks and 2 port sides, with the finish west of Burrows Island Light. The Northern 50 reads 3 marks and 1 port side, with the same start and finish. The Northern Century names no depth chart.
+   **Expected:** The Northern Century reads 4 marks and 2 port sides, both red triangles, with the finish west of Burrows Island Light. The Northern 50 reads 3 marks and 1 port side, a red triangle, with the same start and finish. The Northern Century names no depth chart.
 3. **The Benson Cup.**
    **Action:** Import `benson-cup-2026-cw`, then `benson-cup-2026-ccw`, then `benson-cup-2026-short`.
-   **Expected:** The two full courses read 3 marks and 1 side each: starboard on Waldron Island for CW and port for CCW. The short course reads 4 marks and 2 port sides on Flat Top Island and Jones Island.
+   **Expected:** The two full courses read 3 marks and 1 side each: a green square on Waldron Island for CW and a red triangle for CCW. The short course reads 4 marks and 2 port sides, red triangles on Flat Top Island and Jones Island.
 4. **Round Orcas.**
    **Action:** Import `round-orcas-2026-cw`, `round-orcas-2026-ccw`, `round-orcas-2026-short-ccw` and `round-orcas-2026-short-cw`.
-   **Expected:** Each reads 3 marks and 1 side: starboard on Orcas Island for the full CW course, port for the full CCW course, port on South Peapod Rock for the shortened CCW course, and port on Flat Top Island for the shortened CW course. Each finishes in West Sound.
+   **Expected:** Each reads 3 marks and 1 side: a green square on Orcas Island for the full CW course, a red triangle for the full CCW course, a red triangle on South Peapod Rock for the shortened CCW course, and a red triangle on Flat Top Island for the shortened CW course. Each finishes in West Sound.
 5. **A plan runs on a race date.**
    **Action:** With the network, set a start on the race date for one course and press **Plan the route**.
-   **Expected:** The schedule appears with no message about missing data. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
+   **Expected:** The schedule appears with no message about missing data, the marks keep their symbols, and any sail change shows as a star on the track. The recorded conditions are for November 2026, so the plan asks the forecast service for the 2026 race date.
 
 The marks, the sides, the source checksums and the chord lengths are covered by each folder's
 README check under `fixtures/data/courses/ayc-center-strait-series-2026`,
@@ -4387,7 +4417,7 @@ README check under `fixtures/data/courses/ayc-center-strait-series-2026`,
    **Expected:** The browser saves `sample-gpx-course.gpx`. The chart does not change and no course is stored.
 2. **Import the sample.**
    **Action:** Press **Import a GPX course** and choose the saved file or `apps/web/src/fixtures/gpx/sample-gpx-course.gpx`.
-   **Expected:** The chart shows 5 marks from Start - Lydia Shoal to Finish - Mosquito Pass. James Island has a P (port) badge and Kellett Ledge has an S (starboard) badge. Colville Island sets no side and raises the both-sides warning; the start and the finish stay plain.
+   **Expected:** The chart shows 5 marks from Start - Lydia Shoal to Finish - Mosquito Pass, with no line joining the marks. James Island is a red triangle kept to port and Kellett Ledge a green square kept to starboard. Colville Island is a neutral circle with an amber comment dot and raises the both-sides warning; the start and the finish are flag lines labelled Start and Finish. No mark shows a P or S letter.
 
 The fixture, its checksum and the note rules are covered by `apps/web/src/gpx.test.ts` and
 `apps/web/src/GpxImport.test.tsx`.
@@ -4395,27 +4425,32 @@ The fixture, its checksum and the note rules are covered by `apps/web/src/gpx.te
 
 **Goal:** Show that a leg that changes sail keeps its leg row and gets one row per change under it, in time order, and the chart key no longer says a change happens at a mark.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by `./dev up --recorded`; no data load is needed. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
 **Initial app state:** open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and press **Plan the route**. Open the schedule.
 
-1. **A leg with one change.** Read the schedule on a leg where the wind turns. ✅ / ❌
+1. **A leg with one change.**
+   **Action:** Read the **schedule** rows of a leg where the wind turns.
    **Expected:** the leg row still shows the sail the leg starts with; under it, a row reads `Sail change to <sail> on leg WPnn→WPnn — <x.x> nm, <m> min after WPnn, at HH:MM.`
-2. **Several changes keep time order.** Read a leg that changes sail more than once. ✅ / ❌
+2. **Several changes keep time order.**
+   **Action:** Read the **schedule** rows of a leg that changes sail more than once.
    **Expected:** the change rows sit under that leg in the order the changes happen, with the distance along the leg, the minutes after the leg start and the clock time of each.
-3. **A quiet leg shows one row.** Read a leg that keeps one sail to the mark. ✅ / ❌
+3. **A quiet leg shows one row.**
+   **Action:** Read the **schedule** rows of a leg that keeps one sail to the mark.
    **Expected:** that leg has its leg row only and no change row.
-4. **The chart key names the point, not a mark.** Tick **Sail changes** at the chart's upper left and read the key line. ✅ / ❌
-   **Expected:** the key says the chip sits `above the line, where the sail changes`; it does not say a change happens at a mark.
-5. **The print carries the rows.** Print the plan and read the schedule table on the sheet. ✅ / ❌
+4. **The chart key names the point, not a mark.**
+   **Action:** Read the `Waypoints and sail changes on the chart` key above the schedule table.
+   **Expected:** it lists `Sail change` as a star with its id and does not say a change happens at a mark.
+5. **The print carries the rows.**
+   **Action:** Press **Print the plan (map and tables)** and read the schedule table on the sheet.
    **Expected:** the sheet has the same change rows under the same legs.
 
 Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/MapToggles.test.tsx`.
 ## SCRUM-1124 — tacks and gybes on the track
 
-**Goal:** Show that the plan marks its tacks and gybes on the track and counts them beside the schedule.
+**Goal:** Show that the plan marks its tacks and gybes as waypoint circles on the track and counts them beside the schedule.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version` (the committed weekend, no network). The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (the committed weekend, no network). The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with
 `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Load the course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
@@ -4423,22 +4458,200 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, tick **Route along the water**, and press **Plan the route**: the schedule opens in the drawer.
 
 1. **The counts sit beside the schedule.**
-   **Action:** Read the **Tacks and gybes on the track** key above the schedule.
-   **Expected:** it shows `Tacks <n> · Gybes <m>`, and the T and G badges on the chart add up to those two numbers (both zero when the routed line never crosses the wind's axis).
-2. **The marks sit at the turns.**
-   **Action:** Look at each badge on the routed line and hover it.
-   **Expected:** a tack is a square badge with `T` and the tooltip `Tack at <time>`; a gybe is a round badge with `G` and the tooltip `Gybe at <time>`; each badge sits on the routed line where the heading turns across the wind.
-3. **A walked line has no marks.**
+   **Action:** Read the `Waypoints and sail changes on the chart` key above the schedule.
+   **Expected:** it shows `Tacks <n> · Gybes <m>`, and the waypoint circles on the chart at the turns across the wind match those two numbers (both zero when the routed line never crosses the wind's axis).
+2. **The turns are waypoint circles.**
+   **Action:** Look at each **waypoint circle** on the routed line and hover it.
+   **Expected:** every waypoint is a small circle with its id, tacks and gybes included; there is no square `T` badge and no round `G` badge. A sail change is a star with its id.
+3. **The key names the three symbols.**
+   **Action:** Read the key list above the schedule.
+   **Expected:** the key has three entries: `Waypoint` (a circle with its id: start, tack, gybe or user), `Sail change` (a star with its id), and `User-moved waypoint` (a lock glyph badge on the waypoint).
+4. **A walked line has no turns.**
    **Action:** Open **Plan Setup** from the top bar again, untick **Route along the water**, and press **Plan the route**.
-   **Expected:** the key reads `Tacks 0 · Gybes 0`, both rows read as not present, and no T or G badge sits on the straight chords.
-4. **A saved plan keeps its marks.**
+   **Expected:** the key reads `Tacks 0 · Gybes 0`, and no tack or gybe circle sits on the straight chords.
+5. **A saved plan keeps its turns.**
    **Action:** Plan the routed course again, save the plan in the **Saved plans** card, then open it from the list.
-   **Expected:** the key shows the same two counts and the chart shows the same badges as the plan before it was saved.
+   **Expected:** the key shows the same two counts and the chart shows the same waypoint circles as the plan before it was saved.
 
 The marks and counts are found and read by `apps/api/tests/test_manoeuvres.py`, the plan point fields by
 `apps/api/tests/test_routing_api.py` and `apps/api/tests/test_saved_plans.py`, and the chart data and key
-by `apps/web/src/manoeuvres.test.ts` and `apps/web/src/ManoeuvreKey.test.tsx`. Where the badges land on the
+by `apps/web/src/manoeuvres.test.ts` and `apps/web/src/ManoeuvreKey.test.tsx`. Where the circles land on the
 water is the eye check above.
+## SCRUM-1420 — mark roles, plan waypoints and depth plans in the saved plan
+
+**Goal:** Show that a plan carries mark roles, plan waypoints and depth plans, and that a plan saved under an older model says so.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **A new plan carries waypoints and depth plans.**
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**.
+   **Expected:** the schedule opens with a leg for each pair of waypoints (`WPnn → WPnn`) and the mark names beneath each leg. Close the drawer with its **×**: the chart shows the mark symbols, the track and small waypoint circles with ids, and no plan-model note above the plan.
+2. **A saved plan keeps them.**
+   **Action:** Open **Plan Results** and press **Save this plan** in the **Saved plans** card, then open the saved plan from the list.
+   **Expected:** the saved plan opens with no planning-model note, the same waypoint circles and the same depth-plan state as before it was saved.
+3. **An older saved plan names the model change.**
+   **Action:** Run `./dev data load san-juan-1025-plan`, open **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
+   **Expected:** the plan shows the note `This plan was made with planning model version 1; the current model is version 3. Changed since then: boat and sail age adjustment, crew sail-change time, sail-change margin from the boat, course marks and waypoints, baseline and alternate depth plans. Plan the route again to use the current model.`
+
+Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_planning_model.py`, `apps/api/tests/test_saved_plans.py` and `apps/web/src/waypoints.test.ts`.
+
+## SCRUM-1423 — marks, waypoints and sail changes on the chart
+
+**Goal:** Show that the chart marks roundings by shape, line marks by their line, and gives the symbol key for marks, waypoints and sail changes.
+
+**System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The Round the County marks read by shape.**
+   **Action:** Run `./dev data load day-1-long`, press **Import a GPX course**, choose the path the load printed, answer **Replace them** if asked, and close **Plan Setup** with **Done**.
+   **Expected:** the chart shows 12 marks and no line joins them. The nine starboard roundings are green squares, the start is a flag line labelled Start, the finish is a checkered flag line labelled Finish, and Iceberg Point is a thin dashed log line with a clock. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter.
+2. **The mark dialog names the symbols.**
+   **Action:** Right-click a green square mark and read the symbol key at the top of the mark modal, then change its side to `Keep to port` and press **Save**.
+   **Expected:** the key begins `For a round mark: keep to port or starboard by the shape.` and lists `round to port (red triangle)`, `round to starboard (green square)`, `no side (neutral circle)`, `Start line with flag`, `Finish line with checkered flag`, `Log line with clock`, and `a comment (a constraint wins) - amber dot badge`. The edited mark becomes a red triangle at once and stays so after the modal closes.
+3. **The start, log and finish marks are lines.**
+   **Action:** Open the **mark modal** for the start, then the Iceberg Point log mark and the finish one after another.
+   **Expected:** each draws its line symbol, not a circle or square; the log mark's symbol has the clock, and its comment stays readable in the modal.
+4. **The waypoint key beside the schedule.**
+   **Action:** Open **Plan Setup**, run `./dev data load small-clean-course`, import `small-clean-course.gpx`, set the start in **Start** to 7 November 2026, tick **Route along the water**, press **Plan the route**, and read the key above the schedule table.
+   **Expected:** the key is headed `Waypoints and sail changes on the chart` and names `Waypoint` as a circle with its id, `Sail change` as a star with its id, and `User-moved waypoint` with the lock glyph.
+
+Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`, `apps/web/src/ManoeuvreKey.test.tsx`, `apps/web/src/PlanPrint.test.tsx` and `apps/api/tests/test_waypoints_contract.py`.
+
+## SCRUM-1418 — the planner draws waypoints along the track
+
+**Goal:** Show that the planner treats marks as constraints, draws the plan as a track through waypoint circles, and names the waypoint kinds.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The track runs round to round through waypoints.**
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**. Close the schedule drawer with its **×**.
+   **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles. The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints.
+2. **The schedule names waypoints and marks.**
+   **Action:** Open the schedule drawer and read the Leg column and the legs where the sail changes.
+   **Expected:** each leg reads `WPnn → WPnn` with the mark names beneath it; a sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark.
+3. **The print lists the waypoint kinds.**
+   **Action:** Press **Print the plan (map and tables)** and read the **Plan waypoints** table.
+   **Expected:** the table has the columns Symbol, ID, Kind, Position and Lock; its rows include kind `start` behind the start line and the tacks, gybes or sail changes the plan made, each with its own WPnn id. No two rows share an id.
+
+Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_waypoint_planner.py`, `apps/api/tests/test_manoeuvres.py` and `apps/web/src/waypoints.test.ts`.
+
+## SCRUM-1422 — waypoints, the Replan action and the mark move alert
+
+**Goal:** Show that waypoint edits collect until Replan, lock the moved waypoint, and that moving a mark asks before the course changes.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The plan waits for Replan.**
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**. Close the schedule drawer with its **×** and read the bar under the chart.
+   **Expected:** the bar reads `No waypoint edits are pending.` and its **Replan** button is disabled. The track shows waypoint circles with ids.
+2. **A track click adds a locked waypoint at once.**
+   **Action:** Click the **track line** away from a waypoint.
+   **Expected:** a new waypoint circle appears with the next free `WPnn` id and a lock badge, ringed as pending. The bar reads `1 waypoint edit is pending until you press Replan.` and **Replan** is enabled. No alert or yes-or-no question appears, and the plan is not solved again until Replan is pressed.
+3. **A drag moves and locks the waypoint.**
+   **Action:** Drag that **waypoint** circle a short distance.
+   **Expected:** it follows the pointer, stays where it is dropped with the lock badge, and its pending ring stays. The bar names how many waypoint edits are pending; the mark move alert does not appear.
+4. **A right click edits the lock.**
+   **Action:** Right-click the waypoint. Read the dialog, press **Cancel**, open it again, uncheck `User moved waypoint`, and press **Save**.
+   **Expected:** the dialog is headed `WPnn · Waypoint`, the checkbox `User moved waypoint` is checked, and the note reads `Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner may move.` Cancel and Escape keep the lock; Save removes the lock badge and adds the waypoint to the pending edits.
+5. **Replan solves through the locked waypoint.**
+   **Action:** Lock the waypoint again for the test, or drag it once more, then press **Replan**.
+   **Expected:** the plan solves again and the track passes through the moved waypoint; the bar reads `No waypoint edits are pending.`, **Replan** is disabled, and the waypoint keeps its id, place and lock badge.
+6. **Moving a mark asks first.**
+   **Action:** Drag a **mark** a short distance.
+   **Expected:** the alertdialog `Changing the course` reads `You are changing the course. Your changes will be lost unless you save.` with **Save**, **Save as** and **Cancel**. Press **Cancel**: the mark goes back to where it was. Drag it again and press **Save**: the plan is solved again for the changed course; **Save as** also saves the new plan.
+
+Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, `apps/web/src/RunChart.test.tsx` and `apps/web/src/usePlan.test.tsx`.
+
+## SCRUM-1430 — a new waypoint takes the next free WPnn and keeps its id
+
+**Goal:** Show that a waypoint added on the track takes the next free WPnn id, keeps that id through edits, and no generated waypoint reuses it.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **Two clicks take the next two ids.**
+   **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the track line twice, away from the existing circles.
+   **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked and no two waypoint circles show the same id.
+2. **The id stays through drag, unlock and Replan.**
+   **Action:** Drag the first new waypoint, right-click it, uncheck `User moved waypoint`, press **Save**, then press **Replan**.
+   **Expected:** the waypoint keeps its own `WPnn` id throughout; after Replan the planner's generated waypoints skip that id, so the plan's waypoint circles and the **Plan waypoints** table each show it once.
+3. **A saved plan keeps the user waypoint.**
+   **Action:** Save the plan from **Saved plans**, then open it again from the list.
+   **Expected:** the saved plan shows the same user waypoint with its id and lock state as it had when saved.
+
+Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_waypoint_planner.py`, `apps/web/src/waypoints.test.ts` and `apps/web/src/exports.test.ts`.
+
+## SCRUM-1419 — baseline and alternate depth plans, and unknown depth as a warning
+
+**Goal:** Show that a plan shows the baseline by default, offers a faster alternate through unknown-depth water with the warning, and treats unknown depth as a warning row in the route check.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The baseline is shown by default.**
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, and read the area above the schedule table.
+   **Expected:** no depth-plan message, no **Show alternate plan** button, no **Baseline | Alternate** toggle and no alternate depth warning appear; the plan is the baseline in known-depth water.
+2. **Unknown depth is a warning row, not a blocker.**
+   **Action:** Open **Plan Setup**, run `./dev data load northern-century-2026`, import the path the load prints (answer **Replace them** if asked), set a start on 5 September 2026, close **Plan Setup** with **Done**, and press **Check** in the Route check panel.
+   **Expected:** the check answers with warning rows whose bold object is `Leg 1`, `Leg 2` and `Leg 3` and whose message says the depth recording has no data along that leg. They are warnings with **Move waypoint**, not blockers; the route check verdict is not blocked by them.
+3. **The alternate is offered with its message and warning.**
+   **Action:** On a plan whose straight chords touch unknown-depth water and whose alternate finishes at least a minute sooner, read the area above the schedule table, press **Show alternate plan**, read the **Baseline | Alternate** toggle, then press **Baseline**.
+   **Expected:** the baseline shows the message `The course could be finished HH:MM sooner, but the track touches areas not covered by existing reference data.` with **Show alternate plan**. Pressing **Show alternate plan** shows the **Baseline | Alternate** toggle with **Alternate** active and the warning `This plan may cross areas not covered by existing reference data.` Pressing **Baseline** returns to the baseline and takes the warning away. When no baseline exists, the alternate is the only plan shown with the warning, and there is no toggle or message.
+
+No bundled course returns both depth plans yet, so step 3 waits for a course with unknown-depth water; the two-plan and no-baseline cases are held by `apps/api/tests/test_depth_plans.py` and `apps/web/src/Schedule.test.tsx`. SCRUM-1429 is a server paging fix with no screen change and is covered by unit tests.
+
+## SCRUM-1421 — route check rows name the object and Move waypoint acts on it
+
+**Goal:** Show that each route-check row starts with the mark, waypoint or leg it is about, and that Move waypoint acts on that object.
+
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The row names the leg first.**
+   **Action:** Run `./dev data load small-land-crossing-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), leave **Route along the water** off, press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
+   **Expected:** each finding row starts with the object in bold, such as `Leg 1` for the shallow-water finding and `Leg 2` for the land finding, before the level marker, code and message. Every row has a **Move waypoint** button.
+2. **Move waypoint on a leg selects its nearest waypoint.**
+   **Action:** Press **Move waypoint** on the `Leg 1` row, look at the chart, drag the selected waypoint circle, then press **Replan**.
+   **Expected:** the press selects the nearest waypoint circle on that leg and marks the row; the drag locks the waypoint as a pending edit, and **Replan** solves again through it. A finding on a waypoint itself starts its row with that `WPnn` id.
+3. **Move waypoint on a mark starts a mark move.**
+   **Action:** Open **Plan Setup**, run `./dev data load day-1-long`, import the path the load prints (answer **Replace them** if asked), close **Plan Setup** with **Done**, leave **Route along the water** off, and press **Check** in the Route check panel. If the check names a mark, press **Move waypoint** on that row.
+   **Expected:** a mark finding starts with `Mark <number>` in bold. Its **Move waypoint** selects that mark and starts a mark move: the `Changing the course` alert with **Save**, **Save as** and **Cancel** appears before the mark moves. Cancel leaves the mark where it was.
+
+Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.test.ts`, `apps/web/src/ValidationPanel.test.tsx` and `apps/web/src/RunChart.test.tsx`.
+
+## SCRUM-1424 — exports and print show marks, waypoints and the alternate warning
+
+**Goal:** Show that GPX, CSV and print show marks as marks, waypoints as waypoints, and carry the depth warning while the alternate is shown.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The GPX export separates marks and track.**
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, close the drawer with its **×**, drag one waypoint, press **Replan**, open the schedule drawer, and press **Download GPX**. Open the downloaded file in a text editor.
+   **Expected:** the metadata description is `plan export`. Each mark is a `wpt` with its name and a comment `role: <role>; side: <side or none>`. The track is one `trk` whose track points are named `<kind> <id>` for the waypoints: start, tacks, gybes, sail changes and the locked user waypoint. Marks are not written as track points, and no waypoint is written as a `wpt`.
+2. **A plan export is not imported as a course.**
+   **Action:** Return to **Plan Setup**, press **Import a GPX course**, and choose the GPX file just downloaded.
+   **Expected:** the import is refused with `This file is a saved plan export. Importing saved plans is not supported at this time.` The course on the chart does not change.
+3. **The CSV has object rows and the depth warning when shown.**
+   **Action:** Press **Download CSV** and read its header and first rows. With a plan whose alternate is shown, download the CSV again.
+   **Expected:** the CSV has an `object` column, a row for each rounding mark, start, finish and log mark, and a row for each plan waypoint with its kind. Normally there is no warning line; while the alternate is shown a line begins `# warning:` with the alternate's message, or `The alternate plan touches areas not covered by existing reference data.` when it has no message of its own.
+4. **The print draws the new symbols.**
+   **Action:** Press **Print the plan (map and tables)** and look at the picture and the tables.
+   **Expected:** the marks are drawn with their rounding symbols, start, finish, log lines and comment badges; the waypoints are plotted along the track as circles (`● WPnn`) and sail changes as stars (`★ WPnn`) with the lock on the user-moved waypoint. The sheet has the sections **Sail changes**, **Marks** and **Plan waypoints**; the **Plan waypoints** table has the columns Symbol, ID, Kind, Position and Lock, and the moved waypoint's Lock cell reads `🔒 user-moved`. While the alternate is shown, the sheet prints its depth warning.
+
+Covered by `apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/printing.test.ts` and `apps/web/src/PlanPrint.test.tsx`.
+
 ## SCRUM-1091 — the footer and Feedback copy the same triage block
 
 **Goal:** Show that the footer's version button and the Feedback **Copy version** button paste the same triage block, which names the state at the moment of the press.
