@@ -1,21 +1,32 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  TRACK_CLICK_TOLERANCE_PX,
+  addTrackWaypoint,
   addWaypoint,
   courseBounds,
   courseDistanceNm,
+  depthPlansOf,
   distanceNm,
+  distanceToPolylinePx,
+  dragWaypoints,
+  hardWaypointsFor,
   labels,
   markIndexIn,
   moveWaypoint,
+  nextUserWaypointId,
   nextWaypoint,
   nudgeOf,
+  pendingWaypointIds,
   planWaypoints,
+  progressAlongTrack,
   removeWaypoint,
   roleOf,
   sameCourse,
   sampleCourse,
+  setWaypointUserMoved,
   toMarks,
+  type PlanWaypoint,
   type Waypoint,
 } from "./waypoints";
 
@@ -256,5 +267,184 @@ describe("the same course twice (SCRUM-788)", () => {
   it("matches nothing against an empty list", () => {
     expect(sameCourse(COURSE, [])).toBe(false);
     expect(sameCourse([], [])).toBe(true);
+  });
+});
+
+function waypoint(overrides: Partial<PlanWaypoint> & { id: string }): PlanWaypoint {
+  return {
+    latitude: 47.28,
+    longitude: -122.44,
+    kind: "user",
+    order: 0,
+    user_moved: false,
+    ...overrides,
+  };
+}
+
+describe("depthPlansOf", () => {
+  it("reads no depth plans from a plan that carries none or a bad one", () => {
+    expect(depthPlansOf(null)).toEqual({ baseline: null, alternate: null, shown: null });
+    expect(depthPlansOf({ legs: [] })).toEqual({ baseline: null, alternate: null, shown: null });
+    expect(depthPlansOf({ depth_plans: "no" })).toEqual({
+      baseline: null,
+      alternate: null,
+      shown: null,
+    });
+  });
+
+  it("keeps the baseline shown by default", () => {
+    const plans = depthPlansOf({
+      depth_plans: {
+        shown: "baseline",
+        baseline: { elapsed_seconds: 3600, track: [{ latitude: 1, longitude: 2 }], message: null, warning: false },
+        alternate: null,
+      },
+    });
+    expect(plans.shown).toBe("baseline");
+    expect(plans.baseline).toEqual({
+      elapsed_seconds: 3600,
+      track: [{ latitude: 1, longitude: 2 }],
+      message: null,
+      warning: false,
+    });
+    expect(plans.alternate).toBeNull();
+  });
+
+  it("keeps the faster alternate with its message and warning", () => {
+    const plans = depthPlansOf({
+      depth_plans: {
+        shown: "baseline",
+        baseline: { elapsed_seconds: 3600, track: [] },
+        alternate: {
+          elapsed_seconds: 3000,
+          track: [{ latitude: 1, longitude: 2, arrived_at: "x" }, { bad: true }],
+          message: "The course could be finished 05:00 sooner, but the track touches areas not covered by existing reference data.",
+          warning: true,
+        },
+      },
+    });
+    expect(plans.alternate?.elapsed_seconds).toBe(3000);
+    expect(plans.alternate?.track).toEqual([{ latitude: 1, longitude: 2 }]);
+    expect(plans.alternate?.warning).toBe(true);
+    expect(plans.alternate?.message).toContain("05:00 sooner");
+  });
+
+  it("reads shown alternate when there is no baseline", () => {
+    const plans = depthPlansOf({
+      depth_plans: {
+        shown: "alternate",
+        baseline: null,
+        alternate: { elapsed_seconds: 3000, warning: true },
+      },
+    });
+    expect(plans.shown).toBe("alternate");
+    expect(plans.baseline).toBeNull();
+    expect(plans.alternate?.track).toEqual([]);
+    expect(plans.alternate?.message).toBeNull();
+  });
+});
+
+describe("user waypoints and replan", () => {
+  it("allocates an id that never collides with the planner's WPnn ids", () => {
+    expect(nextUserWaypointId([])).toBe("U1");
+    expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "U1" })])).toBe("U2");
+    expect(nextUserWaypointId([waypoint({ id: "U2" })])).toBe("U1");
+  });
+
+  it("adds a locked user waypoint on the track at five decimals", () => {
+    const before = [waypoint({ id: "WP01", order: 0 })];
+    const after = addTrackWaypoint(before, 47.281234, -122.441234);
+    expect(after).toHaveLength(2);
+    expect(after[1]).toMatchObject({
+      id: "U1",
+      kind: "user",
+      latitude: 47.28123,
+      longitude: -122.44123,
+      order: 1,
+      user_moved: true,
+    });
+    expect(before).toHaveLength(1);
+  });
+
+  it("drags and locks the selected waypoints only", () => {
+    const list = [
+      waypoint({ id: "U1", latitude: 47.28, longitude: -122.44, order: 0 }),
+      waypoint({ id: "U2", latitude: 47.29, longitude: -122.45, order: 1 }),
+      waypoint({ id: "WP03", latitude: 47.3, longitude: -122.46, order: 2 }),
+    ];
+    const moved = dragWaypoints(list, ["U1", "U2"], 0.001234, -0.002345);
+    expect(moved[0]).toMatchObject({ latitude: 47.28123, longitude: -122.44235, user_moved: true });
+    expect(moved[1]).toMatchObject({ latitude: 47.29123, longitude: -122.45235, user_moved: true });
+    expect(moved[2]).toEqual(list[2]);
+    // A generated waypoint dragged becomes a user-moved hard point too.
+    expect(dragWaypoints(list, ["WP03"], 0.01, 0)[2].user_moved).toBe(true);
+  });
+
+  it("releases and sets a waypoint's lock", () => {
+    const list = [waypoint({ id: "U1", user_moved: true }), waypoint({ id: "U2" })];
+    expect(setWaypointUserMoved(list, "U1", false)[0].user_moved).toBe(false);
+    expect(setWaypointUserMoved(list, "U2", true)[1].user_moved).toBe(true);
+  });
+
+  it("names the pending waypoints: added, moved or relocked since the plan", () => {
+    const base = [
+      waypoint({ id: "WP01", latitude: 47.28, longitude: -122.44, user_moved: false }),
+      waypoint({ id: "WP02", latitude: 47.29, longitude: -122.45, user_moved: true }),
+    ];
+    expect(pendingWaypointIds(base, base)).toEqual([]);
+    expect(pendingWaypointIds(base, dragWaypoints(base, ["WP01"], 0.001, 0))).toEqual(["WP01"]);
+    expect(pendingWaypointIds(base, addTrackWaypoint(base, 47.3, -122.46))).toEqual(["U1"]);
+    expect(pendingWaypointIds(base, setWaypointUserMoved(base, "WP02", false))).toEqual([
+      "WP02",
+    ]);
+  });
+
+  it("sends the locked waypoints in track order, not in the plan's order", () => {
+    const track = [
+      { latitude: 47.0, longitude: -122.0 },
+      { latitude: 47.0, longitude: -121.9 },
+    ];
+    const list = [
+      waypoint({ id: "A", latitude: 47.0001, longitude: -121.93, order: 1, user_moved: true }),
+      waypoint({ id: "B", latitude: 47.0001, longitude: -121.97, order: 2, user_moved: true }),
+      waypoint({ id: "C", latitude: 47.0001, longitude: -121.95, order: 3, user_moved: false }),
+    ];
+    expect(hardWaypointsFor(list, track)).toEqual([
+      { id: "B", latitude: 47.0001, longitude: -121.97 },
+      { id: "A", latitude: 47.0001, longitude: -121.93 },
+    ]);
+    // With no track to measure along, the plan's own order stands.
+    expect(hardWaypointsFor(list, []).map((entry) => entry.id)).toEqual(["A", "B"]);
+  });
+
+  it("projects a waypoint onto the track as a distance from its start", () => {
+    const track = [
+      { latitude: 47.0, longitude: -122.0 },
+      { latitude: 47.0, longitude: -121.9 },
+    ];
+    expect(progressAlongTrack(track, { latitude: 47.01, longitude: -122.0 })).toBeCloseTo(0, 1);
+    expect(progressAlongTrack(track, { latitude: 46.99, longitude: -121.9 })).toBeCloseTo(
+      distanceNm(track[0], track[1]),
+      1,
+    );
+    const middle = progressAlongTrack(track, { latitude: 47.0, longitude: -121.95 });
+    expect(middle).toBeGreaterThan(2);
+    expect(middle).toBeLessThan(5);
+  });
+});
+
+describe("track-line hit test", () => {
+  it("measures the shortest pixel distance to the line", () => {
+    const line = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ];
+    expect(distanceToPolylinePx({ x: 5, y: 3 }, line)).toBeCloseTo(3);
+    expect(distanceToPolylinePx({ x: 10, y: 5 }, line)).toBeCloseTo(0);
+    expect(distanceToPolylinePx({ x: 50, y: 0 }, line)).toBeCloseTo(40);
+    expect(distanceToPolylinePx({ x: 0, y: 0 }, [])).toBe(Number.POSITIVE_INFINITY);
+    expect(distanceToPolylinePx({ x: 3, y: 4 }, [{ x: 0, y: 0 }])).toBeCloseTo(5);
+    expect(TRACK_CLICK_TOLERANCE_PX).toBe(10);
   });
 });

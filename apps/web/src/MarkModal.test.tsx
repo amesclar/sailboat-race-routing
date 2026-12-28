@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { MarkModal } from "./MarkModal";
-import type { Waypoint } from "./waypoints";
+import { MarkModal, MarkMoveAlert, WaypointDialog } from "./MarkModal";
+import type { PlanWaypoint, Waypoint } from "./waypoints";
 
 const mark: Waypoint = {
   name: "Peapod Rocks",
@@ -199,5 +199,86 @@ describe("MarkModal", () => {
       target: { value: "none" },
     });
     expect(screen.getByTestId("mark-symbol-meaning").textContent).toBe("has a comment");
+  });
+});
+
+const planWaypoint: PlanWaypoint = {
+  id: "U1",
+  latitude: 47.3,
+  longitude: -122.5,
+  kind: "user",
+  order: 2,
+  user_moved: true,
+};
+
+describe("WaypointDialog (SCRUM-1422)", () => {
+  it("shows the User moved waypoint checkbox checked for a locked waypoint", () => {
+    render(<WaypointDialog waypoint={planWaypoint} onSave={() => undefined} onCancel={() => undefined} />);
+
+    expect(screen.getByRole("dialog", { name: "Waypoint U1" })).toBeInTheDocument();
+    const box = screen.getByLabelText("User moved waypoint") as HTMLInputElement;
+    expect(box.checked).toBe(true);
+  });
+
+  it("saves the checkbox as unchecked, releasing the lock", () => {
+    const onSave = vi.fn();
+    const onCancel = vi.fn();
+    render(<WaypointDialog waypoint={planWaypoint} onSave={onSave} onCancel={onCancel} />);
+
+    fireEvent.click(screen.getByLabelText("User moved waypoint"));
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(false);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("starts unchecked for a free waypoint and saves it as locked", () => {
+    const onSave = vi.fn();
+    render(
+      <WaypointDialog
+        waypoint={{ ...planWaypoint, kind: "tack", user_moved: false }}
+        onSave={onSave}
+        onCancel={() => undefined}
+      />,
+    );
+    const box = screen.getByLabelText("User moved waypoint") as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(true);
+  });
+
+  it("throws the draft away on Cancel and Escape", () => {
+    const onSave = vi.fn();
+    const onCancel = vi.fn();
+    render(<WaypointDialog waypoint={planWaypoint} onSave={onSave} onCancel={onCancel} />);
+
+    fireEvent.click(screen.getByLabelText("User moved waypoint"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(screen.getByTestId("waypoint-dialog"), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("MarkMoveAlert (SCRUM-1422)", () => {
+  it("asks the owner's sentence and offers Save, Save as and Cancel", () => {
+    const onSave = vi.fn();
+    const onSaveAs = vi.fn();
+    const onCancel = vi.fn();
+    render(<MarkMoveAlert onSave={onSave} onSaveAs={onSaveAs} onCancel={onCancel} />);
+
+    expect(screen.getByRole("alertdialog", { name: "Changing the course" })).toBeInTheDocument();
+    expect(screen.getByTestId("mark-move-message").textContent).toBe(
+      "You are changing the course. Your changes will be lost unless you save.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Save as" }));
+    expect(onSaveAs).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

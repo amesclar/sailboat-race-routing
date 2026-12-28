@@ -257,6 +257,254 @@ export function nextWaypoint(course: Waypoint[]): Waypoint {
 /** A box on the water, as MapLibre's `fitBounds` takes it: the south-west and north-east corners. */
 export type CourseBounds = [[number, number], [number, number]];
 
+/** One point of a depth plan's track (SCRUM-1420): latitude and longitude, in order. */
+export type DepthPlanTrackPoint = { latitude: number; longitude: number };
+
+/** One depth plan as the results table reads it (SCRUM-1419): time, track, message and warning. */
+export type DepthPlanView = {
+  elapsed_seconds: number;
+  track: DepthPlanTrackPoint[];
+  message: string | null;
+  warning: boolean;
+};
+
+/** The baseline and alternate depth plans, and which one the API shows by default. */
+export type DepthPlansView = {
+  baseline: DepthPlanView | null;
+  alternate: DepthPlanView | null;
+  shown: "baseline" | "alternate" | null;
+};
+
+function depthPlanViewOf(raw: unknown): DepthPlanView | null {
+  if (typeof raw !== "object" || raw === null) {
+    return null;
+  }
+  const value = raw as Record<string, unknown>;
+  if (typeof value.elapsed_seconds !== "number") {
+    return null;
+  }
+  const track: DepthPlanTrackPoint[] = [];
+  if (Array.isArray(value.track)) {
+    for (const point of value.track) {
+      if (typeof point !== "object" || point === null) {
+        continue;
+      }
+      const entry = point as Record<string, unknown>;
+      if (typeof entry.latitude === "number" && typeof entry.longitude === "number") {
+        track.push({ latitude: entry.latitude, longitude: entry.longitude });
+      }
+    }
+  }
+  return {
+    elapsed_seconds: value.elapsed_seconds,
+    track,
+    message: typeof value.message === "string" ? value.message : null,
+    warning: value.warning === true,
+  };
+}
+
+/**
+ * The baseline and alternate depth plans a plan response holds (SCRUM-1419). `Plan` in `api.ts` does
+ * not declare the field yet, so the raw response is read structurally and bad entries are skipped.
+ * The baseline is shown by default; with no baseline the alternate is the only plan shown.
+ */
+export function depthPlansOf(plan: unknown): DepthPlansView {
+  const raw = (plan as { depth_plans?: unknown } | null)?.depth_plans;
+  if (typeof raw !== "object" || raw === null) {
+    return { baseline: null, alternate: null, shown: null };
+  }
+  const value = raw as Record<string, unknown>;
+  return {
+    baseline: depthPlanViewOf(value.baseline),
+    alternate: depthPlanViewOf(value.alternate),
+    shown: value.shown === "baseline" || value.shown === "alternate" ? value.shown : null,
+  };
+}
+
+/** One hard waypoint as the plan request carries it (SCRUM-1420): id and position only. */
+export type HardWaypoint = { id: string; latitude: number; longitude: number };
+
+/**
+ * A new id for a waypoint the user adds, `U1`, `U2`, … until the numbering rule is agreed with the
+ * planner. The planner names its generated waypoints `WPnn`, so a `U`-prefixed id never collides with
+ * one on the next Replan, and the server keeps the id the request gives a user waypoint.
+ */
+export function nextUserWaypointId(waypoints: readonly PlanWaypoint[]): string {
+  const used = new Set(waypoints.map((waypoint) => waypoint.id));
+  let number = 1;
+  while (used.has(`U${number}`)) {
+    number += 1;
+  }
+  return `U${number}`;
+}
+
+/** A locked, user-moved waypoint where the user clicked the track line (SCRUM-1422). */
+export function addTrackWaypoint(
+  waypoints: readonly PlanWaypoint[],
+  latitude: number,
+  longitude: number,
+): PlanWaypoint[] {
+  const order =
+    waypoints.length === 0 ? 0 : Math.max(...waypoints.map((waypoint) => waypoint.order)) + 1;
+  return [
+    ...waypoints,
+    {
+      id: nextUserWaypointId(waypoints),
+      latitude: Number(latitude.toFixed(5)),
+      longitude: Number(longitude.toFixed(5)),
+      kind: "user",
+      order,
+      user_moved: true,
+    },
+  ];
+}
+
+/**
+ * Move one or more waypoints by a drag, and lock each one the user moved (SCRUM-1422). The moved set
+ * is the selection when the dragged waypoint is in it, otherwise just the dragged one.
+ */
+export function dragWaypoints(
+  waypoints: readonly PlanWaypoint[],
+  ids: readonly string[],
+  dLatitude: number,
+  dLongitude: number,
+): PlanWaypoint[] {
+  const moving = new Set(ids);
+  return waypoints.map((waypoint) =>
+    moving.has(waypoint.id)
+      ? {
+          ...waypoint,
+          latitude: Number((waypoint.latitude + dLatitude).toFixed(5)),
+          longitude: Number((waypoint.longitude + dLongitude).toFixed(5)),
+          user_moved: true,
+        }
+      : waypoint,
+  );
+}
+
+/** Set whether a waypoint is a user-moved hard point (SCRUM-1422): the dialog's checkbox, or the lock. */
+export function setWaypointUserMoved(
+  waypoints: readonly PlanWaypoint[],
+  id: string,
+  userMoved: boolean,
+): PlanWaypoint[] {
+  return waypoints.map((waypoint) =>
+    waypoint.id === id ? { ...waypoint, user_moved: userMoved } : waypoint,
+  );
+}
+
+/**
+ * The waypoints that differ from the plan on screen (SCRUM-1422): added, moved or locked since the
+ * last plan. They highlight on the chart until the user presses **Replan**.
+ */
+export function pendingWaypointIds(
+  planWaypoints: readonly PlanWaypoint[],
+  working: readonly PlanWaypoint[],
+): string[] {
+  const before = new Map(planWaypoints.map((waypoint) => [waypoint.id, waypoint]));
+  const pending: string[] = [];
+  for (const waypoint of working) {
+    const original = before.get(waypoint.id);
+    if (
+      original === undefined ||
+      original.latitude !== waypoint.latitude ||
+      original.longitude !== waypoint.longitude ||
+      original.user_moved !== waypoint.user_moved
+    ) {
+      pending.push(waypoint.id);
+    }
+  }
+  return pending;
+}
+
+/** Planar coordinates in miles from a reference point: enough to sort a point along a track. */
+function planarOf(point: Position, origin: Position): { x: number; y: number } {
+  return {
+    x: (point.longitude - origin.longitude) * Math.cos((origin.latitude * Math.PI) / 180) * 60,
+    y: (point.latitude - origin.latitude) * 60,
+  };
+}
+
+/** How far along the track a waypoint projects, in nautical miles from the track's first point. */
+export function progressAlongTrack(track: readonly Position[], point: Position): number {
+  if (track.length === 0) {
+    return 0;
+  }
+  let best = { distance: Number.POSITIVE_INFINITY, progress: 0 };
+  let sailed = 0;
+  for (let index = 1; index < track.length; index += 1) {
+    const from = track[index - 1];
+    const to = track[index];
+    const length = distanceNm(from, to);
+    const a = planarOf(from, point);
+    const b = planarOf(to, point);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const share =
+      lengthSquared === 0 ? 0 : Math.min(1, Math.max(0, (-(a.x * dx + a.y * dy)) / lengthSquared));
+    const distance = Math.hypot(a.x + share * dx, a.y + share * dy);
+    if (distance < best.distance) {
+      best = { distance, progress: sailed + share * length };
+    }
+    sailed += length;
+  }
+  return best.progress;
+}
+
+/**
+ * The user-moved waypoints a Replan sends, in track order (SCRUM-1422). A waypoint moved across
+ * another one changes places by its position along the track, not by its old order; with no track
+ * to measure along, the plan's own order stands.
+ */
+export function hardWaypointsFor(
+  waypoints: readonly PlanWaypoint[],
+  track: readonly Position[],
+): HardWaypoint[] {
+  const locked = waypoints.filter((waypoint) => waypoint.user_moved);
+  const ordered =
+    track.length >= 2
+      ? locked
+          .map((waypoint) => ({ waypoint, progress: progressAlongTrack(track, waypoint) }))
+          .sort((left, right) => left.progress - right.progress || left.waypoint.order - right.waypoint.order)
+          .map((entry) => entry.waypoint)
+      : [...locked].sort((left, right) => left.order - right.order);
+  return ordered.map(({ id, latitude, longitude }) => ({ id, latitude, longitude }));
+}
+
+/** How close a click must be to the track line to count as a click on it, in screen pixels. */
+export const TRACK_CLICK_TOLERANCE_PX = 10;
+
+/** The shortest screen distance from a point to a polyline, in pixels; infinity for no line. */
+export function distanceToPolylinePx(
+  point: { x: number; y: number },
+  line: readonly { x: number; y: number }[],
+): number {
+  if (line.length === 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  if (line.length === 1) {
+    return Math.hypot(point.x - line[0].x, point.y - line[0].y);
+  }
+  let best = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < line.length; index += 1) {
+    const a = line[index - 1];
+    const b = line[index];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const share =
+      lengthSquared === 0
+        ? 0
+        : Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared));
+    const distance = Math.hypot(point.x - (a.x + share * dx), point.y - (a.y + share * dy));
+    if (distance < best) {
+      best = distance;
+    }
+  }
+  return best;
+}
+
 /**
  * The box the drawn course covers, so the chart can be fitted to it (SCRUM-754). It is measured from
  * the course the page holds, not from the file an import came out of: a de-duplicated import fits

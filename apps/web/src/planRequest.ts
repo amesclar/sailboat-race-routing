@@ -6,6 +6,7 @@
 import { download, downloadGet, type PlanRequest } from "./api";
 import { changeMargin, startsAt, type ConditionInputs } from "./conditions";
 import type { ExportFormat } from "./Schedule";
+import type { HardWaypoint } from "./waypoints";
 
 /** The page's own values that become a plan request. */
 export type PlanRequestInputs = {
@@ -33,6 +34,32 @@ export function planRequestFor(inputs: PlanRequestInputs): PlanRequest {
     change_margin: changeMargin(inputs.conditions),
     ...(inputs.windModel === "" ? {} : { model: inputs.windModel }),
     ...(inputs.routed ? { route: true } : {}),
+  };
+}
+
+/**
+ * The body a replan posts (SCRUM-1422): the plan's own request, the routed solver on, and the
+ * user-moved waypoints in track order. The exports re-post this body, so the files match the plan
+ * on screen after a Replan. A request with no hard waypoints sends none: the planner is free.
+ */
+export type WaypointPlanRequest = PlanRequest & { hard_waypoints?: HardWaypoint[] };
+
+export function replanRequest(
+  base: PlanRequest,
+  hardWaypoints: readonly HardWaypoint[],
+): WaypointPlanRequest {
+  return {
+    ...base,
+    route: true,
+    ...(hardWaypoints.length === 0
+      ? {}
+      : {
+          hard_waypoints: hardWaypoints.map(({ id, latitude, longitude }) => ({
+            id,
+            latitude,
+            longitude,
+          })),
+        }),
   };
 }
 

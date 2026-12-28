@@ -543,3 +543,73 @@ describe("formatting", () => {
     expect(screen.getByTestId("schedule")).toHaveTextContent("km");
   });
 });
+
+const ALTERNATE_WARNING =
+  "This plan may cross areas not covered by existing reference data.";
+const ALTERNATE_MESSAGE =
+  "The course could be finished 05:00 sooner, but the track touches areas not covered by existing reference data.";
+
+function planWithDepthPlans(depthPlans: Record<string, unknown>): Plan {
+  return { ...PLAN, depth_plans: depthPlans } as unknown as Plan;
+}
+
+describe("Depth plans in the results table (SCRUM-1422)", () => {
+  it("offers the faster alternate, and warns only while the alternate is shown", () => {
+    const plan = planWithDepthPlans({
+      shown: "baseline",
+      baseline: { elapsed_seconds: 4600, warning: false },
+      alternate: { elapsed_seconds: 4300, message: ALTERNATE_MESSAGE, warning: true },
+    });
+    render(<Schedule plan={plan} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.getByTestId("alternate-offer")).toHaveTextContent(ALTERNATE_MESSAGE);
+    expect(screen.queryByTestId("alternate-warning")).not.toBeInTheDocument();
+    expect(screen.getByTestId("depth-baseline")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("depth-alternate")).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show alternate plan" }));
+    expect(screen.getByTestId("alternate-warning")).toHaveTextContent(ALTERNATE_WARNING);
+    expect(screen.getByTestId("depth-alternate")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("depth-baseline")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByTestId("alternate-offer")).not.toBeInTheDocument();
+
+    // The toggle goes back to the baseline, and the offer returns.
+    fireEvent.click(screen.getByTestId("depth-baseline"));
+    expect(screen.queryByTestId("alternate-warning")).not.toBeInTheDocument();
+    expect(screen.getByTestId("alternate-offer")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("depth-alternate"));
+    expect(screen.getByTestId("alternate-warning")).toBeInTheDocument();
+  });
+
+  it("shows the warning and no toggle when the alternate is the only plan", () => {
+    const plan = planWithDepthPlans({
+      shown: "alternate",
+      baseline: null,
+      alternate: { elapsed_seconds: 4300, message: null, warning: true },
+    });
+    render(<Schedule plan={plan} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+
+    expect(screen.getByTestId("alternate-warning")).toHaveTextContent(ALTERNATE_WARNING);
+    expect(screen.queryByTestId("depth-toggle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("show-alternate-plan")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing extra when the plan carries a baseline only or no depth plans", () => {
+    const { rerender } = render(
+      <Schedule
+        plan={planWithDepthPlans({ shown: "baseline", baseline: { elapsed_seconds: 4600 }, alternate: null })}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+      />,
+    );
+    expect(screen.queryByTestId("alternate-offer")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("depth-toggle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("alternate-warning")).not.toBeInTheDocument();
+
+    rerender(
+      <Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />,
+    );
+    expect(screen.queryByTestId("depth-toggle")).not.toBeInTheDocument();
+  });
+});

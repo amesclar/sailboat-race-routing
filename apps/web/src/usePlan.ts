@@ -17,13 +17,28 @@ import {
 } from "./api";
 import type { ConditionInputs } from "./conditions";
 import { type PlanInputs, savedPlanInputs } from "./planInputs";
-import { planRequestFor, savePlanExport, saveSavedPlanExport } from "./planRequest";
+import {
+  planRequestFor,
+  replanRequest,
+  savePlanExport,
+  saveSavedPlanExport,
+} from "./planRequest";
 import { planSailChanges } from "./printing";
 import type { ExportFormat } from "./Schedule";
 import { boatAt, ribbonAt, timelineOf, trackOf } from "./timeline";
 import type { Act } from "./useAct";
 import { type ValidationReport, findingsOf } from "./validation";
-import { toMarks, type Waypoint } from "./waypoints";
+import {
+  addTrackWaypoint,
+  dragWaypoints,
+  hardWaypointsFor,
+  pendingWaypointIds,
+  planWaypoints,
+  setWaypointUserMoved,
+  toMarks,
+  type PlanWaypoint,
+  type Waypoint,
+} from "./waypoints";
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
 const NO_LEGS: PlannedLeg[] = [];
@@ -103,8 +118,25 @@ export function usePlan({
     longitude: number;
     token: number;
   } | null>(null);
+  // The waypoint edits not yet sent (SCRUM-1422): a track-line click adds a locked user waypoint, a
+  // drag moves and locks the dragged waypoints, and the dialog's checkbox releases a lock. They
+  // show on the chart at once and clear when a plan replaces the one they were made against.
+  // The draft is kept with the plan it was made against: a new plan answers from its own waypoints.
+  const [waypointDraft, setWaypointDraft] = useState<{
+    plan: Plan | null;
+    waypoints: PlanWaypoint[];
+  } | null>(null);
+  const [replanning, setReplanning] = useState(false);
+  const baseWaypoints = useMemo(() => planWaypoints(plan), [plan]);
+  const waypoints =
+    waypointDraft !== null && waypointDraft.plan === plan ? waypointDraft.waypoints : baseWaypoints;
+  const keepDraft = (next: PlanWaypoint[]) => setWaypointDraft({ plan, waypoints: next });
+  const pendingWaypoints = useMemo(
+    () => pendingWaypointIds(baseWaypoints, waypoints),
+    [baseWaypoints, waypoints],
+  );
 
-  const planLeg = () =>
+  const planLeg = (saveAs = false) =>
     act(async () => {
       if (leg === null || boatId === null || polarId === null) {
         throw new Error("The leg needs a boat and its polar set before it can be planned.");
@@ -164,6 +196,18 @@ export function usePlan({
       setPlanInputs(freshInputs(body, answer));
       // A fresh evaluation is not the saved plan that was on screen a moment ago.
       setOpenSavedId(null);
+      // Save as in the mark-move alert (SCRUM-1422): the solved plan is also kept as a new saved
+      // plan, named by the server for its start, and becomes the saved plan on screen.
+      if (saveAs) {
+        const saved = await postJson<SavedPlan>(`/api/v1/legs/${leg.id}/plans/saved`, {
+          name: null,
+          request: body,
+        });
+        setPlan(saved.plan);
+        setPlannedWith(saved.inputs.request);
+        setPlanInputs(savedPlanInputs(saved.inputs));
+        setOpenSavedId(saved.id);
+      }
       // The plan is the point of the modal: closing it reveals the schedule in the drawer.
       onPlanned();
     });
@@ -293,7 +337,42 @@ export function usePlan({
       }
     });
 
+  // The waypoint interactions (SCRUM-1422): each changes the draft only, never the plan; the
+  // Replan press is what asks the planner to solve through the user-moved waypoints in track order.
+  const moveWaypointSelection = (ids: readonly string[], dLatitude: number, dLongitude: number) =>
+    keepDraft(dragWaypoints(waypoints, ids, dLatitude, dLongitude));
+  const addWaypointOnTrack = (latitude: number, longitude: number) =>
+    keepDraft(addTrackWaypoint(waypoints, latitude, longitude));
+  const lockWaypoint = (id: string, userMoved: boolean) =>
+    keepDraft(setWaypointUserMoved(waypoints, id, userMoved));
+  const replan = () =>
+    act(async () => {
+      if (leg === null || plannedWith === null) {
+        return;
+      }
+      setReplanning(true);
+      try {
+        const body = replanRequest(plannedWith, hardWaypointsFor(waypoints, track));
+        const answer = await postJson<Plan>(`/api/v1/legs/${leg.id}/plans`, body);
+        setPlan(answer);
+        setCursor(0);
+        setPlannedWith(body);
+        setPlanInputs(freshInputs(body, answer));
+        // A replan solves a new plan: it is not the saved plan that was on screen a moment ago.
+        setOpenSavedId(null);
+      } finally {
+        setReplanning(false);
+      }
+    });
+
   return {
+    waypoints,
+    pendingWaypoints,
+    replanning,
+    dragWaypoints: moveWaypointSelection,
+    addTrackWaypoint: addWaypointOnTrack,
+    setWaypointLock: lockWaypoint,
+    replan,
     checked,
     validation,
     findings,
