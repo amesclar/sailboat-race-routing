@@ -60,6 +60,9 @@ file set is named the same way: `load` prints its full absolute path to choose i
 | Set | What it holds | Ticket |
 | --- | --- | --- |
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
+| `deception-pass-current-conditions-2026-11-07` | Wind, wave, tide and Deception Pass current files for 7–8 November 2026, shared with the San Juan recording; PUG1701 peaks at 6.89 kn against the weak polar table's 1.00 kn | SCRUM-1415 |
+| `deception-pass-current-course` | Three marks in Deception Pass: east from Start to the East mark, then west to Finish, clear of land and shallow water; one leg faces the current at any hour | SCRUM-1415 |
+| `current-beats-boat-polar` | A valid polar table giving 1.00 kn through the water at 6, 10 and 14 kn of wind, so the recorded Deception Pass current is greater than the boat speed | SCRUM-1415 |
 | `no-current-offshore-conditions-2026-11-07` | Wind, wave and tide files for 7–8 November 2026, shared with the San Juan recording, with no current file; the course `offshore-no-current-course` is more than 20 nm from every recorded current station and outside every depth box, so the no-current warning adds the water-depth sentence | SCRUM-1076, SCRUM-1371 |
 | `offshore-no-current-course` | Two marks at 48.13 N, 123.44 W to 123.42 W in the Strait of Juan de Fuca, outside every depth box and more than 20 nm from every recorded current station, inside the recorded weekend; the Plan Setup press shows the future-tense no-current notice with the depth sentence | SCRUM-1076, SCRUM-1371 |
 | `offshore-no-current-plan` | A saved plan on that course with no posted conditions, so the API reads the recorded weekend: zero drift on the leg and the plan-results warning with the depth sentence | SCRUM-1076, SCRUM-1371 |

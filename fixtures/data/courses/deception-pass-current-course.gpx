@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Deception Pass current course, 7 November 2026</name>
+    <desc>Test data for SCRUM-1415. Three marks in Deception Pass water inside the Admiralty Inlet and Puget Sound depth box: east from Start to the East mark, then west to Finish, so one leg faces the recorded current at any hour of the 7-8 November 2026 recording. All three marks and both chords are clear of land and of water shallower than a J/120's draft needs. Built from reference coordinates for test use; not a race-day deployment.</desc>
+  </metadata>
+  <wpt lat="48.4060" lon="-122.7050"><name>Start — Deception Pass west</name><cmt>start</cmt></wpt>
+  <wpt lat="48.4060" lon="-122.6870"><name>East mark — Deception Pass</name><cmt>no rounding</cmt></wpt>
+  <wpt lat="48.4060" lon="-122.7000"><name>Finish — Deception Pass</name><cmt>finish</cmt></wpt>
+  <rte>
+    <name>Deception Pass current course, 7 November 2026</name>
+    <rtept lat="48.4060" lon="-122.7050"><name>Start — Deception Pass west</name><cmt>start</cmt></rtept>
+    <rtept lat="48.4060" lon="-122.6870"><name>East mark — Deception Pass</name><cmt>no rounding</cmt></rtept>
+    <rtept lat="48.4060" lon="-122.7000"><name>Finish — Deception Pass</name><cmt>finish</cmt></rtept>
+  </rte>
+</gpx>

@@ -105,6 +105,54 @@
    "proves": "A saved plan on the offshore no-current course, with no posted conditions: the API reads the recorded weekend, runs with zero drift (CUR drift 0.00 on the leg), and carries the warning `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift. Water depth data is not available for this area, so shallow water is not warned.` the load makes the course and the plan, and stops if the plan is already saved."
   },
   {
+   "id": "deception-pass-current-conditions-2026-11-07",
+   "kind": "conditions",
+   "label": "Deception Pass, 7–8 November 2026, recorded",
+   "water": "Deception Pass",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-gfs.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/tide-9449880.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1701.json"
+   ],
+   "load": "./dev up --recorded",
+   "tickets": [
+    "SCRUM-1415"
+   ],
+   "proves": "The recorded wind, wave, tide and Deception Pass current serve a course inside the Admiralty Inlet depth box; the current peaks at 6.89 kn at PUG1701 against a 1.00 kn polar boat."
+  },
+  {
+   "id": "deception-pass-current-course",
+   "kind": "course",
+   "label": "Imported from deception-pass-current-course.gpx",
+   "water": "Deception Pass",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/deception-pass-current-course.gpx"
+   ],
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/deception-pass-current-course.gpx",
+   "tickets": [
+    "SCRUM-1415"
+   ],
+   "proves": "Three marks in Deception Pass: Start to East mark eastward, then back west to Finish, so one leg faces the recorded current at any hour of the 7-8 November 2026 recording. All marks and chords are clear of land and of water shallower than a J/120's draft needs; with current-beats-boat-polar and a 7 November 2026 start at 07:00 local, the plan returns a Gap naming the boat's speed through the water against the current."
+  },
+  {
+   "id": "current-beats-boat-polar",
+   "kind": "boat",
+   "label": "current-beats-boat-polar.csv",
+   "files": [
+    "fixtures/data/boats/current-beats-boat-polar.csv"
+   ],
+   "load": "in the boat's polar view, choose Import and pick fixtures/data/boats/current-beats-boat-polar.csv",
+   "tickets": [
+    "SCRUM-1415"
+   ],
+   "proves": "A valid polar table giving 1.00 kn through the water at 6, 10 and 14 kn of wind, so the recorded Deception Pass current of 2.7 to 6.9 kn is greater than the boat speed on the course; the plan still finishes, shows a Gap naming the current, and does not hang or crash."
+  },
+  {
    "id": "san-juan-offshore",
    "kind": "course",
    "label": "Imported from san-juan-offshore.gpx",
