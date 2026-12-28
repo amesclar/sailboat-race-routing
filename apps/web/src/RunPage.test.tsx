@@ -268,6 +268,51 @@ describe("RunPage", () => {
     expect(print).toHaveBeenCalledTimes(2);
   });
 
+  it("pins the action bar and puts Saved plans below the schedule in the same panel (SCRUM-1352)", async () => {
+    mockApi((method, url, body) => {
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") {
+        return {
+          body: [
+            {
+              id: 31,
+              leg_id: 5,
+              name: "Sunday plan",
+              created_at: "2026-12-07T10:00:00Z",
+              starts_at: "2026-11-07T10:00:00Z",
+              course_kind: "verified",
+              legs: 1,
+              distance_nm: 12.4,
+              duration_seconds: 4600,
+              arrived_at: "2026-11-07T11:16:40Z",
+              warnings: 0,
+            },
+          ],
+        };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+    await drawAndPlan();
+
+    const drawer = screen.getByTestId("drawer");
+    const body = screen.getByTestId("drawer-body");
+    const actions = screen.getByTestId("drawer-actions");
+    // The exports and the print button sit in the pinned bar, outside the scrolling body.
+    expect(drawer).toContainElement(actions);
+    expect(actions).toContainElement(screen.getByTestId("export-gpx"));
+    expect(actions).toContainElement(screen.getByTestId("export-csv"));
+    expect(actions).toContainElement(screen.getByTestId("print-plan"));
+    expect(body).not.toContainElement(screen.getByTestId("print-plan"));
+    // Saved plans is a section of the same scrolling panel, below the schedule.
+    const schedule = screen.getByTestId("schedule");
+    const saved = await screen.findByTestId("saved-plans");
+    expect(body).toContainElement(schedule);
+    expect(body).toContainElement(saved);
+    expect(
+      schedule.compareDocumentPosition(saved) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("moves the chart to a course chosen from the leg's list (SCRUM-861)", async () => {
     // The fit shows only on the canvas, so the page's own trace says it was asked for.
     window.history.replaceState(null, "", "/?debug-map=1");

@@ -3,8 +3,8 @@
 // (SCRUM-873). It is the wider Plan Results panel (SCRUM-1350): a drag handle on its left edge sets
 // the width, a narrow window fills the space between the chrome, and the owner's close rule leaves
 // a handle on the right edge when the panel closes. SCRUM-1351 gives it the Plan Results header,
-// the usage sentence, the Sail changes tick box and the divider between the header and the rest of
-// the panel.
+// SCRUM-1352 pins the export and print bar at the bottom of the panel while the schedule and
+// Saved plans scroll above it.
 
 import type { KeyboardEvent, MouseEvent } from "react";
 
@@ -15,7 +15,7 @@ import { PlanInputsBlock } from "./PlanInputsBlock";
 import type { PlanInputs } from "./planInputs";
 import { PANEL_MIN_WIDTH } from "./planPanel";
 import type { ExportFormat } from "./Schedule";
-import { Schedule } from "./Schedule";
+import { PlanActions, Schedule } from "./Schedule";
 import { SavedPlans } from "./SavedPlans";
 import type { Units } from "./units";
 
@@ -136,13 +136,13 @@ export function RunDrawer({
       ) : null}
       <aside
         id="route-panels"
-        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex flex-col gap-4 overflow-y-auto bg-chart-drawer px-[1.1rem] pt-4 pb-6 transition-[transform,visibility] duration-[140ms] print:hidden ${narrow ? "" : "border-l border-hairline"} ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}
+        className={`fixed top-[3.05rem] right-0 bottom-[3.05rem] z-[3] flex flex-col bg-chart-drawer transition-[transform,visibility] duration-[140ms] print:hidden ${narrow ? "" : "border-l border-hairline"} ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}
         style={{ width: narrow ? "100%" : `${Math.round(width)}px` }}
         aria-label="Plan Results"
         data-testid="drawer"
         inert={!open}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex shrink-0 items-start gap-3 border-b border-hairline px-[1.1rem] pt-4 pb-3">
           <div className="min-w-0 flex-1">
             <h2 className="m-0 text-base font-bold">Plan Results</h2>
             {plan === null || planInputs === null ? null : (
@@ -162,6 +162,11 @@ export function RunDrawer({
           </button>
         </div>
 
+        {/* One scrolling surface (SCRUM-1352): the schedule, then Saved plans below it. */}
+        <div
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[1.1rem] pt-4 pb-6"
+          data-testid="drawer-body"
+        >
         {plan ? (
           <>
             {/* The Sail changes tick box moved here from the chart's top-left box (SCRUM-1351): it
@@ -199,6 +204,7 @@ export function RunDrawer({
               printsMap={printable}
               offSheet={offSheet}
               onShowAll={onShowAll}
+              actions={false}
             />
           </>
         ) : (
@@ -231,6 +237,22 @@ export function RunDrawer({
             onOpen={onOpenSaved}
           />
         )}
+        </div>
+
+        {/* The action bar stays pinned at the bottom while the panel scrolls (SCRUM-1352). */}
+        {plan ? (
+          <div
+            className="flex shrink-0 flex-wrap items-center gap-3 border-t border-hairline bg-chart-drawer px-[1.1rem] py-3"
+            data-testid="drawer-actions"
+          >
+            <PlanActions
+              onExport={onExport}
+              exporting={busy}
+              onPrint={onPrint}
+              printsMap={printable}
+            />
+          </div>
+        ) : null}
       </aside>
     </>
   );

@@ -234,6 +234,20 @@ describe("SavedPlans", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
+  it("uses the agreed sentence for saved plans (SCRUM-1352)", async () => {
+    mockApi((method, url) =>
+      method === "GET" && url === "/api/v1/legs/5/plans/saved"
+        ? { body: [] }
+        : { status: 404, body: { detail: "no route" } },
+    );
+    show();
+
+    const sentence = await screen.findByTestId("saved-plans-sentence");
+    expect(sentence).toHaveTextContent(
+      "Saved plans keeps its original inputs (boat, polars, weather, etc) and results. Editing the course and planning again creates a new plan in addition to the original plan.",
+    );
+  });
+
   it("says what the server refused", async () => {
     mockApi((method, url) =>
       method === "GET" && url === "/api/v1/legs/5/plans/saved"
