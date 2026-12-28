@@ -1,27 +1,32 @@
 # Map screen mock-up: owner review questions (SCRUM-1412)
 
 Review sheet for the Map screen mock-up, [map-screen-mockup.html](map-screen-mockup.html)
-(SCRUM-1376). Each row is an open question from the mock-up page.
-The recommended answer is what the mock-up draws today.
-Type your answer in the **Your answer** column, or write "accept" to take the recommended answer.
+(SCRUM-1376). Each row was an open question from the mock-up page. Owner answers are recorded
+below from Jira comment 12690 on SCRUM-1412 and the owner chat of 28 December 2026. The mock-up
+was redrawn the same day to show every answer.
 
 | # | Part | Question | Recommended | Your answer |
 | --- | --- | --- | --- | --- |
-| 1 | Top bar, centre group (section 4) | What order do **Model** and **Chart** keep, and does the **Model** picker keep the hour in its label? The Model picker is the bar's weather layer; the plan's model stays on the Start card. | **Model** then **Chart**, as today, and keep the hour in the Model label. |  |
-| 2 | Top bar, right icons (section 4) | Do the new drawings work for **Plan Setup** (waypoints on a line) and **Plan Results** (three performance bars)? SCRUM-1270 says Plan Setup is word and icon, and Plan Results is icon only with its name for a reader. | Accept both drawings. |  |
-| 3 | Bottom bar, model strip (section 8) | Are the words **last update** and **updates every 6 h** right? Does the strip also name the hour the copy answers for? A recorded or archived model reads **last update** as the recording's date, not today. | Keep both phrases; add the hour line; a recorded model shows the recording's date. |  |
-| 4 | Bottom bar, model strip (section 8) | What does **frequency** mean: the model's run cadence (for example HRRR's 6-hourly runs), or how often the page asks for new data? They differ, so the strip must say the true one. | The model's run cadence. |  |
-| 5 | Soundings and Depth overlay (section 5) | Is the two-sentence note enough? It sits under the Depth and Seamarks checkboxes in Settings, and the Depth label gains the word **shading**. Other option: a short note in the map legend box on the chart (not drawn in the mock-up). | The note in Settings, with **shading** in the Depth label. |  |
-| 6 | Move a waypoint (section 7) | Do you want the move-in-progress strip? It names the mark and **Escape**, with the dashed old position and the ghost line. | Keep the strip. |  |
-| 7 | Narrow width, 520 px (section 9) | On the narrow bar, does **Plan Setup** keep its word beside the icon, or show the icon only beside Plan Results? | Keep the word beside the icon. |  |
-| 8 | Narrow width, 520 px (section 9) | Where does the model strip go on a narrow screen: wrap under the footer, or hide? | Wrap under the footer. |  |
+| 1 | Top bar, picker group (part 5) | What order do **Model** and **Chart** keep, and does the **Model** picker keep the hour in its label? The Model picker is the bar's weather layer; the plan's model stays on the Start card. | **Model** then **Chart**, as today, and keep the hour in the Model label. | **Agreed 28 Dec 2026.** The order is the map picker first, then the weather model picker, together centred in the top bar. Wind-map style: the map picker is a folded-paper icon with a dropdown of the map name (`NOAA nautical`); the weather model picker is a layers icon with a dropdown of the model name. Names only: the words **Model** and **Chart** and the `3 km · 48 h` detail leave the bar. The resolution travels in the model's catalogue name (`NOAA HRRR (3 km) via Open-Meteo`), as wind-map does. On a narrow screen the two pickers wrap to line 2 of the top bar in the same order. |
+| 2 | Top bar, right icons (part 6) | Do the new drawings work for **Plan Setup** (waypoints on a line) and **Plan Results** (three performance bars)? SCRUM-1270 says Plan Setup is word and icon, and Plan Results is icon only with its name for a reader. | Accept both drawings. | **Agreed 28 Dec 2026.** **Plan Setup** is the word plus a **clipboard** icon (picture 2026-12-22_07-16-55.png). **Plan Results** is icon only: a **sailboat with three rising bars** (picture 2026-12-28_06-20-17.png). The map-with-route icon in 07-16-55 is dropped. At 520 px **Plan Setup** is the clipboard icon only, beside Plan Results. |
+| 3 | Footer, model facts (part 8) | Are the words **last update** and **updates every 6 h** right? Does the strip also name the hour the copy answers for? A recorded or archived model reads **last update** as the recording's date, not today. | Keep both phrases; add the hour line; a recorded model shows the recording's date. | **Agreed 28 Dec 2026.** The words are `Data as of 05:00 PST · Refresh info: every 6 h (next 12:00 PST)`. They sit in the footer bar, left of the version. **Data as of** is the shown weather model's last run; **Refresh info** gives its cadence and the next run, and follows the model chosen (HRRR hourly, GFS every 6 h). A recorded or archived model reads **Data as of** as the recording's date. |
+| 4 | Footer, model facts (part 8) | What does **frequency** mean: the model's run cadence (for example HRRR's 6-hourly runs), or how often the page asks for new data? They differ, so the strip must say the true one. | The model's run cadence. | **Agreed 28 Dec 2026.** **Refresh info** is the model's run cadence and next run. The page does not refresh itself: a crew that wants newer forecast data must refresh the app. |
+| 5 | Soundings and Depth overlay (part 10) | Is the two-sentence note enough? It sits under the Depth and Seamarks checkboxes in Settings, and the Depth label gains the word **shading**. Other option: a short note in the map legend box on the chart (not drawn in the mock-up). | The note in Settings, with **shading** in the Depth label. | **Agreed 28 Dec 2026.** The two-sentence note under the Depth and Seamarks checkboxes in Settings, and **shading** in the Depth label. The owner will double check the wording during the Settings UX review (SCRUM-1380). |
+| 6 | Move a waypoint (part 12) | Do you want the move-in-progress strip? It names the mark and **Escape**, with the dashed old position and the ghost line. | Keep the strip. | **Agreed 28 Dec 2026.** Keep the move-in-progress strip for a mark's **Move**. Correction: there is **no** alert strip for "click on track to add waypoint". Follow the contract in SCRUM-1417: a track-line click adds a locked user-moved waypoint at once, with no alert, no prompt and no replan; the pending waypoint highlights until the crew presses **Replan** (part 16). |
+| 7 | Narrow width, 520 px (part 14) | On the narrow bar, does **Plan Setup** keep its word beside the icon, or show the icon only beside Plan Results? | Keep the word beside the icon. | **Agreed 28 Dec 2026.** Icon only (the clipboard) at 520 px, to save space for words in other sections. |
+| 8 | Narrow width, 520 px (part 14) | Where does the model strip go on a narrow screen: wrap under the footer, or hide? | Wrap under the footer. | **Agreed 28 Dec 2026.** No separate strip: the model picker is in the header. The map and weather model pickers wrap to line 2 of the top bar in the new order (map left, model right). The footer's model facts stay in the footer and compress: the text clips from the right as needed (the view, not the data); the version stays at the right edge. |
 
 ## Additional items
 
-Add anything the questions do not cover, such as a new part, a wording change or a part to remove.
+Answers and corrections given outside the eight questions.
 
 | Item | Where on the page | Your note |
 | --- | --- | --- |
-|  |  |  |
-|  |  |  |
-|  |  |  |
+| App glyph | Top bar left of the title; browser tab icon | **Agreed 28 Dec 2026.** The app gets a glyph: two cyan map pins joined by a route line on a dark rounded tile (picture 2026-12-28_07-21-43.png). It sits left of the title in the top bar and is the browser tab icon. |
+| Title | Top bar left | **Agreed 28 Dec 2026.** The title is **Route Planner**. This replaces the earlier **Route Planning**. |
+| Chart credit | Above the footer | **Agreed 28 Dec 2026.** The map copyright stays right-aligned, directly above the footer bar. This corrects the earlier note that said left-aligned. |
+| Version | Footer right | As built: the version stays in the footer. |
+| Find a place, Locate me, Feedback, Settings | Top bar | As built: keep **Find a place** and **Locate me**; Feedback and Settings keep their icons. |
+| Track click, waypoint drag, Replan, waypoint dialog, mark move alert | The track line, between the double-click target and the plan | **Agreed 28 Dec 2026** in the contract of SCRUM-1417 (sections 3, 5 and 7) and drawn in part 16. No alert strip on a track click. |
+| Depth plans | Results table | **Agreed 28 Dec 2026** in SCRUM-1417 (section 4) and drawn in part 17: message, **Show alternate plan**, **Baseline \| Alternate** toggle, and the warning while the alternate is shown. |
+| Waypoint numbering | Contract SCRUM-1417, section 3 (SCRUM-1430) | **Settled 28 Dec 2026** by the owner decision written into the contract with SCRUM-1430: a waypoint added by a track-line click gets the next free `WPnn` (the highest number on screen plus one, for example `WP07`). A user waypoint keeps its id across moves and replans; a move changes its `order`, not its id. On a replan, generated waypoints take `WPnn` in track order and skip any id a user waypoint already holds. The mock-up part 16 shows this rule. The update request sent to the dev chat is no longer needed unless the owner wants to confirm the wording. |
