@@ -82,8 +82,8 @@ plans and displays one.
 
 - **Land:** never crossed. No change.
 - **Known shallow water:** recorded depth below the boat's depth criteria (draft × 3,
-  [ADR 0004](../adr/0004-depth-against-draft.md)): never crossed in either plan. This is my
-  recommendation; please confirm.
+  [ADR 0004](../adr/0004-depth-against-draft.md)): never crossed in either plan. Agreed by the
+  owner on 2026-12-27.
 - **Unknown depth:** no recorded depth (inside a depth box with no value, or outside the boxes).
 - **Baseline plan:** fastest elapsed time under the rules above. It may cross unknown depth.
 - **Clear plan:** fastest plan that also uses only water with known depth clearance. The system
@@ -219,11 +219,14 @@ frees up). App code is dev-owned, so the split adds one ownership line for those
 
 ## 11. Questions for the owner at the review
 
-1. **Known shallow water** stays a no-go in both plans. Confirm.
-2. **Roles and symbols:** start, finish and log marks are not rounded and draw as line symbols.
+Agreed before the review:
+
+- Known shallow water stays a no-go in both plans (owner, 2026-12-27).
+
+1. **Roles and symbols:** start, finish and log marks are not rounded and draw as line symbols.
    Confirm on Round Whidbey and Round the County day 1 (section 2).
-3. **Symbols table** in section 2 and the waypoint glyphs: accept or change.
-4. **Leg finding and Move waypoint** selects the nearest waypoint on that leg. Confirm.
-5. **GPX import of a `trk`** (sailed track): keep in 0.2.7 as T8, or move to 0.2.8?
-6. **Helper chats:** name T4, T7 and T8 as eligible for `0.2.7-other` (and `0.2.7-ux`) in the
+2. **Symbols table** in section 2 and the waypoint glyphs: accept or change.
+3. **Leg finding and Move waypoint** selects the nearest waypoint on that leg. Confirm.
+4. **GPX import of a `trk`** (sailed track): keep in 0.2.7 as T8, or move to 0.2.8?
+5. **Helper chats:** name T4, T7 and T8 as eligible for `0.2.7-other` (and `0.2.7-ux`) in the
    split, with one ownership line.
