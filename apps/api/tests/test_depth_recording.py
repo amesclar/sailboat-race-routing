@@ -130,12 +130,13 @@ def test_the_committed_asset_keeps_its_boxes_and_its_pin(directory: Path) -> Non
 
     assert body["available"] is True
     names = [box["name"] for box in body["boxes"]]
-    assert names[:3] == [
+    assert names[:4] == [
         "San Francisco Bay",
         "San Juan Islands",
         "Admiralty Inlet and Puget Sound",
+        "Bellingham Bay to Point Roberts",
     ]
-    assert len(names) == 4
+    assert len(names) == 5
 
 
 def test_a_box_already_recorded_answers_the_existing_job(directory: Path) -> None:

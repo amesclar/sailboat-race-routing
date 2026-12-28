@@ -19,7 +19,7 @@
    "latitude": 48.53,
    "longitude": -122.95,
    "file": "readings/2026-11-07-san-juan/wind-gfs.json",
-   "source": "Open-Meteo Historical Forecast API, models=ncep_gfs_seamless (NOAA GFS, 0.11°)",
+   "source": "Open-Meteo Historical Forecast API, models=ncep_gfs_seamless (NOAA GFS, 0.11\u00b0)",
    "retrieved": "2026-12-05T21:16Z"
   },
   {
@@ -82,9 +82,9 @@
    "start": "2026-11-07",
    "end": "2026-11-08",
    "file": "readings/2026-11-07-san-juan/waves-gfswave.json",
-   "source": "Open-Meteo Marine API, models=ncep_gfswave025 (NOAA GFS Wave, 0.25°)",
+   "source": "Open-Meteo Marine API, models=ncep_gfswave025 (NOAA GFS Wave, 0.25\u00b0)",
    "retrieved": "2026-12-05T21:16Z",
-   "note": "Every hour is 0.0 m: the 0.25° cell covers land inside the San Juans, so the reading is no sea point rather than calm water."
+   "note": "Every hour is 0.0 m: the 0.25\u00b0 cell covers land inside the San Juans, so the reading is no sea point rather than calm water."
   },
   {
    "kind": "current",
@@ -112,6 +112,114 @@
    "file": "readings/2026-11-07-san-juan/currents-PUG1743.json",
    "source": "NOAA CO-OPS currents_predictions, station PUG1743, bin 22, units=english, interval=60",
    "retrieved": "2026-12-11T01:52Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1605",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1605.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1605, bin 40, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1607",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1607.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1607, bin 33, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1610",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1610.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1610, bin 33, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1612",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1612.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1612, bin 10, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1625",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1625.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1625, bin 45, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1626",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1626.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1626, bin 20, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1627",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1627.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1627, bin 17, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1707",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1707.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1707, bin 28, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1708",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1708.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1708, bin 16, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1710",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1710.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1710, bin 14, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1726",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1726.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1726, bin 35, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
+  },
+  {
+   "kind": "current",
+   "detail": "PUG1741",
+   "start": "2026-11-07",
+   "end": "2026-11-08",
+   "file": "readings/2026-11-07-san-juan/currents-PUG1741.json",
+   "source": "NOAA CO-OPS currents_predictions, station PUG1741, bin 27, units=english, interval=60",
+   "retrieved": "2026-12-28T14:42Z"
   }
  ]
 }

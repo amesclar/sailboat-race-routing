@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
 from app import currents
+from app.geo import distance_nm
 
 TABLE = currents.load()
 
@@ -46,6 +48,7 @@ def test_the_table_holds_the_passes_the_reference_races_sail() -> None:
     ids = [station.id for station in TABLE.stations]
     assert ids[:3] == ["PUG1701", "PUG1721", "PUG1742"]
     assert "PUG1703" in ids and "PUG1718" in ids
+    assert {"PUG1625", "PUG1726", "PUG1741"} <= set(ids)
     assert TABLE.stations[0].name == "Deception Pass (Narrows)"
     assert TABLE.retrieved_at.year == 2026
     assert "public domain" in TABLE.licence
@@ -83,9 +86,43 @@ def test_the_table_lists_only_the_bins_the_service_publishes() -> None:
         "PUG1717": [28, 31, 35],
         "PUG1718": [29, 34, 36],
         "PUG1724": [27, 29, 31],
+        "PUG1605": [20, 30, 40],
+        "PUG1607": [1, 29, 33],
+        "PUG1610": [17, 32, 33],
+        "PUG1612": [1, 6, 10],
+        "PUG1625": [15, 34, 45],
+        "PUG1626": [7, 15, 20],
+        "PUG1627": [5, 11, 17],
+        "PUG1707": [6, 17, 28],
+        "PUG1708": [10, 14, 16],
+        "PUG1710": [3, 8, 14],
+        "PUG1726": [11, 29, 35],
+        "PUG1741": [5, 24, 27],
     }
     for station in TABLE.stations:
         assert [bin_.number for bin_ in station.bins] == published[station.id], station.id
+
+
+def test_every_mark_of_the_round_whidbey_and_byc_courses_is_within_20_nm() -> None:
+    """SCRUM-1369: the recorded stations reach every mark of those 14 courses."""
+    root = Path(__file__).resolve().parents[3]
+    courses = sorted((root / "fixtures/data/courses/round-whidbey-2026").glob("*.gpx"))
+    courses += sorted((root / "fixtures/data/courses/byc-long-distance-2026").glob("*.gpx"))
+    assert len(courses) == 14
+    namespace = {"g": "http://www.topografix.com/GPX/1/1"}
+    for course in courses:
+        points = ElementTree.parse(course).getroot().findall(".//g:rtept", namespace)
+        assert points, course.name
+        for point in points:
+            latitude = float(point.get("lat", ""))
+            longitude = float(point.get("lon", ""))
+            nearest = min(
+                distance_nm((latitude, longitude), (station.latitude, station.longitude))
+                for station in TABLE.stations
+            )
+            assert nearest <= 20.0, (
+                f"{course.name}: mark at {latitude}, {longitude} is {nearest:.1f} nm"
+            )
 
 
 def test_a_table_that_is_not_one_is_refused_by_name(tmp_path: Path) -> None:

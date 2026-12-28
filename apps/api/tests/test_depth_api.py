@@ -34,7 +34,7 @@ def test_the_route_names_every_recorded_box_and_its_source(client: TestClient) -
     body = response.json()
     assert body["available"] is True
     assert "NOAA ENC" in body["source"]
-    assert body["retrieved_at"] == "2026-12-09"
+    assert body["retrieved_at"] == "2026-12-28"
     assert body["cell_deg"] == pytest.approx(180.0 / 21_600)
 
     boxes = body["boxes"]
@@ -42,6 +42,7 @@ def test_the_route_names_every_recorded_box_and_its_source(client: TestClient) -
         "San Francisco Bay",
         "San Juan Islands",
         "Admiralty Inlet and Puget Sound",
+        "Bellingham Bay to Point Roberts",
     ]
     for box in boxes:
         assert box["east"] > box["west"]
@@ -49,9 +50,17 @@ def test_the_route_names_every_recorded_box_and_its_source(client: TestClient) -
     assert boxes[0]["west"] == pytest.approx(-122.55)
     assert boxes[1]["south"] == pytest.approx(48.35)
     # Each box names its own day, so a box recorded later is not dated by the older ones.
-    assert [box["retrieved_at"] for box in boxes] == ["2026-12-08", "2026-12-08", "2026-12-09"]
+    assert [box["retrieved_at"] for box in boxes] == [
+        "2026-12-08",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-28",
+    ]
     assert boxes[2]["west"] == pytest.approx(-122.85)
     assert boxes[2]["north"] == pytest.approx(48.45)
+    assert boxes[3]["west"] == pytest.approx(-123.05)
+    assert boxes[3]["south"] == pytest.approx(48.525)
+    assert boxes[3]["north"] == pytest.approx(49.008333, abs=1e-6)
 
 
 def test_a_missing_grid_is_an_answer_rather_than_an_error(

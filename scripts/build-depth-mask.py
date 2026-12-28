@@ -62,6 +62,17 @@ RECORDINGS = (
         rows=72,
         retrieved="2026-12-09",
     ),
+    # The water the BYC long-distance courses are sailed on (SCRUM-1369): Bellingham Bay to Point
+    # Roberts, 72 x 58 cells over `-123.05, 48.525, -122.45, 49.008333`.
+    Recording(
+        name="Bellingham Bay to Point Roberts",
+        path=DIRECTORY / "noaa-enc-byc-bellingham-bay-depth.geojson.gz",
+        west=-123.05,
+        south=48.525,
+        cols=72,
+        rows=58,
+        retrieved="2026-12-28",
+    ),
 )
 
 
