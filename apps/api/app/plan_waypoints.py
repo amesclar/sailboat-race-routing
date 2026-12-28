@@ -103,34 +103,34 @@ def build_waypoints(
 
     Each event is `(moment, kind, given_id, latitude, longitude, user_moved)`. A user waypoint
     keeps the id the request gave it; every other waypoint gets `WPnn` in order, with the start
-    first.
+    first, and skips any id a user waypoint already holds (SCRUM-1430).
     """
     start_latitude, start_longitude = behind_start(marks)
     ordered = sorted(events, key=lambda event: event[0])
+    reserved = {event[2] for event in ordered if event[2] is not None}
     waypoints: list[Waypoint] = []
     number = 1
     for position, event in enumerate([None, *ordered]):
         if event is None:
-            waypoints.append(
-                Waypoint(
-                    id=f"WP{number:02d}",
-                    latitude=start_latitude,
-                    longitude=start_longitude,
-                    kind="start",
-                    order=position,
-                )
-            )
+            kind, given, latitude, longitude = "start", None, start_latitude, start_longitude
+            user_moved = False
         else:
             _, kind, given, latitude, longitude, user_moved = event
-            waypoints.append(
-                Waypoint(
-                    id=given if given is not None else f"WP{number:02d}",
-                    latitude=latitude,
-                    longitude=longitude,
-                    kind=kind,
-                    order=position,
-                    user_moved=user_moved,
-                )
+        if given is not None:
+            waypoint_id = given
+        else:
+            while f"WP{number:02d}" in reserved:
+                number += 1
+            waypoint_id = f"WP{number:02d}"
+            number += 1
+        waypoints.append(
+            Waypoint(
+                id=waypoint_id,
+                latitude=latitude,
+                longitude=longitude,
+                kind=kind,
+                order=position,
+                user_moved=user_moved,
             )
-        number += 1
+        )
     return tuple(waypoints)

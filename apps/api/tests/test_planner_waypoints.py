@@ -215,6 +215,23 @@ def test_waypoints_are_built_in_track_order_with_unique_ids() -> None:
     ]
 
 
+def test_generated_waypoints_skip_an_id_a_user_waypoint_holds() -> None:
+    """User ids are kept and generated WPnn ids skip them in track order (SCRUM-1430)."""
+    events = [
+        (START_AT + timedelta(seconds=10), "tack", None, 48.001, -121.99, False),
+        (START_AT + timedelta(seconds=20), "user", "WP02", 48.002, -121.98, True),
+        (START_AT + timedelta(seconds=30), "tack", None, 48.003, -121.97, False),
+    ]
+    waypoints = build_waypoints([START, FINISH], events)
+
+    assert [(item.id, item.kind, item.order, item.user_moved) for item in waypoints] == [
+        ("WP01", "start", 0, False),
+        ("WP03", "tack", 1, False),
+        ("WP02", "user", 2, True),
+        ("WP04", "tack", 3, False),
+    ]
+
+
 def test_the_start_behind_two_identical_marks_stays_on_the_mark() -> None:
     same = ("Same", 48.0, -122.0)
     assert behind_start([same, same]) == pytest.approx((48.0, -122.0))
