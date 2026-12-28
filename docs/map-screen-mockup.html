@@ -961,13 +961,13 @@
                 <polyline fill="none" stroke="#1f6feb" stroke-width="2" stroke-dasharray="6 4" points="70,44 180,84 300,70 420,54"/>
                 <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" font-weight="700" fill="#1f6feb">
                   <circle cx="70" cy="44" r="5" fill="#fff" stroke="#1f6feb" stroke-width="2"/><text x="80" y="58">WP04</text>
-                  <circle cx="180" cy="84" r="8" fill="#fff" stroke="#1f6feb" stroke-width="2" stroke-dasharray="3 2"/><text x="192" y="98">U1 &#128274;</text>
+                  <circle cx="180" cy="84" r="8" fill="#fff" stroke="#1f6feb" stroke-width="2" stroke-dasharray="3 2"/><text x="192" y="98">WP07 &#128274;</text>
                   <circle cx="300" cy="70" r="5" fill="#fff" stroke="#1f6feb" stroke-width="2"/><text x="310" y="84">WP05</text>
                   <circle cx="420" cy="54" r="5" fill="#fff" stroke="#1f6feb" stroke-width="2"/><text x="430" y="68">WP06</text>
                 </g>
               </svg>
             </div>
-            <p class="note small">A click within 10 px of the track adds the waypoint at once. It is locked (a user-moved waypoint) and ringed as pending until <b>Replan</b>. No alert strip, no prompt, no replan. <b>U1</b> is a placeholder id: the numbering rule is open with the dev chat (see the review sheet).</p>
+            <p class="note small">A click within 10 px of the track adds the waypoint at once. It is locked (a user-moved waypoint) and ringed as pending until <b>Replan</b>. No alert strip, no prompt, no replan. The new waypoint gets the next free <b>WPnn</b>: the highest number on screen plus one (<b>WP07</b> here). A user waypoint keeps its id across moves and replans; generated waypoints take <b>WPnn</b> in track order and skip any id a user waypoint holds (contract section 3, SCRUM-1430).</p>
           </div>
           <div class="crop">
             <div class="crop-title">Replan: sends the pending waypoint edits <span class="pill ok">agreed (contract)</span></div>
@@ -1063,7 +1063,7 @@
         </table>
         <div class="question">
           <h3>Open items</h3>
-          <p class="note">No questions are open on this page. All eight review answers and the additional items are recorded in <a href="map-screen-review-questions.md">map-screen-review-questions.md</a>. Open with the dev chat: the waypoint numbering rule (sent as an update request to SCRUM-1417), the saved-plan update route for <b>Save</b>, and the alternate depth plan's missing legs.</p>
+          <p class="note">No questions are open on this page. All eight review answers and the additional items are recorded in <a href="map-screen-review-questions.md">map-screen-review-questions.md</a>. The waypoint numbering rule is settled in the contract (SCRUM-1430, 28 Dec 2026). Open with the dev chat: the saved-plan update route for <b>Save</b>, and the alternate depth plan's missing legs.</p>
         </div>
       </section>
     </main>
