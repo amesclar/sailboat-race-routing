@@ -1,0 +1,272 @@
+# Course marks and sailed waypoints
+
+- **Ticket:** [SCRUM-1417](https://nehes.atlassian.net/browse/SCRUM-1417) (5 points), under Router MVP
+  (SCRUM-1339), fix version 0.2.7.
+- **Status:** agreed contract, 2026-12-28. The owner agreed the design and the child split on
+  2026-12-28; this page replaces the design draft of the same day. The decisions are recorded as
+  decision 17 in [plans/decisions-0-2-7.md](plans/decisions-0-2-7.md).
+- **Inputs:** decisions 12 and 13 in [plans/decisions-0-2-7.md](plans/decisions-0-2-7.md), the owner
+  review of 2026-12-28, and the model as built today.
+
+## 1. The problem in one page
+
+Today one list does two jobs. A course mark is also the waypoint the track must touch: the planner
+solves leg by leg between marks, passes each mark about 0.02 nm off it, and refuses every grid cell
+with no recorded depth or depth below draft × 3. When a mark sits in shallow water or in a place
+with no depth data, the plan fails ("can't route here due to depth or don't have depth data").
+
+That is not how a race works. The boat must round the mark on the correct side. The track to the
+rounding and the water between the marks are the planner's choice.
+
+The redesign makes two objects:
+
+- **A course mark** is a constraint. It is rounded in order, on its side. It is not a point the
+  track must touch.
+- **A waypoint** is a deflection point of the plan: where the boat starts, tacks, gybes, changes
+  sail, or where the user makes it pass. The track line connects the waypoints.
+
+## 2. Course marks
+
+- **Fields:** name, latitude, longitude, order, `role`, `rounding`, note. The course keeps its
+  marks in order.
+- **Roles:** `round` (a mark to round), `start`, `finish`, `log` (a crossing line where the SI asks
+  the crew to log a time; not rounded).
+- **Rounding:** a red triangle = round to port; a green square = round to starboard. Every `round`
+  mark is rounded in order, on its side. `start`, `finish` and `log` marks are not rounded; a `log`
+  mark carries a clock glyph. The symbols are in the table below.
+- **Real-course check** (from the course fixtures in `fixtures/data/courses/`):
+  - Round Whidbey 2026 (`round-whidbey-2026.gpx`): start off Deception Pass (a line between a
+    committee boat and an inflatable); four green buoys kept to port (Partridge Point, Double
+    Bluff, Scatchet Head, Possession Point); a halfway line to log (Scatchet Head, longitude
+    122 26.00 W); finish on latitude 48 15.44 N west of R-2 (a line to log).
+  - Round the County 2026 day 1 long (`day-1-long.gpx`): start off Lydia Shoal (a line between
+    the buoy and the committee boat); Blakely, James, Kellett Ledge buoy, Kellett Ledge, Davidson
+    Rock, Colville and Lopez kept to starboard; the Iceberg Point short-course line to log; Long
+    Island and San Juan Island kept to starboard; finish off Mosquito Pass (a line).
+  - So a course is not only "round marks": it has start and finish lines and line marks to log.
+    The `role` names them. A mark's role is read on import from the name (`Start - ...`,
+    `Finish - ...`) and the comment ("This is a time to log", "Keep to port/starboard"), and can be
+    changed in the mark dialog. The owner confirmed the roles on both courses.
+- **Symbols (agreed 2026-12-28):**
+
+  | Object | Symbol |
+  | --- | --- |
+  | Round to port | red triangle with the mark's name or number |
+  | Round to starboard | green square with the mark's name or number |
+  | Mark with no side | small neutral circle with the mark's name or number |
+  | Start | a short line across the course with a flag, labelled **Start** |
+  | Finish | the same line with a checkered flag, labelled **Finish** |
+  | Log line | a thin dashed line, labelled with the name and a clock glyph |
+  | Comment on a mark | a small amber dot badge beside the symbol (the shape now carries the side only) |
+  | Waypoint (`start`, `tack`, `gybe`, `user`) | a small circle with its id |
+  | Sail change | a star with its id |
+  | User-moved waypoint | a lock glyph badge on the waypoint symbol |
+
+  Tack and gybe waypoints have no own glyph; they use the waypoint circle. A line is drawn across
+  the course through the mark's point. Storing the two ends of an SI line is a later refinement.
+- **No line connects the marks.** The course is not a drawn route. The only drawn line is the
+  plan's track.
+
+## 3. Waypoints and the track
+
+- **Generated waypoints:** the first waypoint sits somewhere behind the start line; then a waypoint
+  at each tack, gybe and sail change. The track line connects the start, the waypoints, the
+  roundings and the finish.
+- **Waypoint fields:** id, latitude, longitude, kind (`start`, `tack`, `gybe`, `sail_change`,
+  `user`), order, `user_moved` (true or false).
+- **A generated waypoint** is where the planner turns. The planner may move it on a replan.
+- **A user-moved waypoint** is a hard point. The plan must pass through it. It shows the lock glyph.
+- **A waypoint added by a click on the track line** has kind `user` and `user_moved` true. It is
+  locked at once.
+- **Changing waypoints never starts a replan.** A track-line click and a waypoint drag change the
+  plan only and wait for the user to press **Replan** (section 5).
+- **Not waypoints:** course marks and log lines. They are constraints, not track points.
+
+## 4. Depth: baseline plan and alternate plan
+
+- **Land:** never crossed. No change.
+- **Known shallow water:** recorded depth below the boat's depth criteria (draft × 3,
+  [ADR 0004](adr/0004-depth-against-draft.md)): never crossed in either plan. Agreed by the owner
+  on 2026-12-27.
+- **Unknown depth:** no recorded depth (inside a depth box with no value, or outside the boxes).
+- **Baseline plan:** the fastest plan that uses only water with known depth clearance. The system
+  shows it by default.
+- **Alternate plan:** a faster plan that may cross unknown depth. The system builds it when a
+  faster unknown-depth route may exist.
+- **When the alternate is faster:** the plan shows the message "The course could be finished HH:MM
+  sooner, but the track touches areas not covered by existing reference data." and a button **Show
+  alternate plan**. A toggle **Baseline | Alternate** switches the shown plan. HH and MM are the
+  time saved, to the nearest minute.
+- **While the alternate is shown:** a warning appears in the results table, the print, the CSV and
+  the GPX.
+- **When no baseline exists:** the alternate is the only plan shown, with the warning.
+- **When neither plan exists:** there is no plan; the current refusal rules apply.
+- **Where the warning shows:** the Plan Results warning block, the route check as a warning row,
+  the print when present, the exports, and the stored plan.
+- **Cost:** the alternate is solved only when the baseline can be beaten by an unknown-depth route.
+  I will measure it; a slow alternate solve gets a cap or a cached result.
+- **Route check:** unknown-depth stretches are warnings on the leg. They no longer block the plan.
+
+## 5. User moves
+
+The owner agreed this flow on 2026-12-28.
+
+1. Start state: a loaded course (marks only), a boat and a start time give the first baseline plan.
+2. **Click on the track line:** adds a locked user-moved waypoint at that point at once. No alert.
+   No replan. The user may add several waypoints.
+3. **Drag one or more waypoints:** the waypoints move, highlight and become user-moved hard points.
+   No alert. No replan. A multi-select drag moves all selected waypoints.
+4. **Replan:** the user presses **Replan**. The planner solves through all user-moved waypoints in
+   order for shortest elapsed time. The plan then updates. Pending waypoints highlight before the
+   replan.
+5. A user-moved waypoint shows the lock glyph. Its dialog shows the checkbox **User moved
+   waypoint**, checked.
+6. Right-click the waypoint and uncheck **User moved waypoint**. The lock goes and the next replan
+   treats the waypoint as a free generated waypoint.
+7. **Drag a mark:** this changes the course definition. The alert appears every time, for every
+   mark: "You are changing the course. Your changes will be lost unless you save." with **Save**
+   (update the saved plan), **Save as** (make a new saved plan) and **Cancel**. Save and Save as
+   then solve the plan for the changed course. Cancel restores the mark and stops the move. There
+   is no alert for a waypoint move or a track-line click.
+8. Drag a waypoint: this changes the plan only. Drag a mark: this changes the course definition.
+
+Details settled in the build: the multi-select drag; a cancelled mark drag moves nothing; a
+user-moved waypoint keeps its id across replans; the pending state on screen until **Replan**.
+
+## 6. Data model and API
+
+- **Course spine unchanged:** Event → Leg → Course → Mark. `Mark` gains `role` (`round`, `start`,
+  `finish`, `log`). `rounding` stays `port` or `starboard`, and is empty for the other roles.
+- **Plan request:** `PlanIn` and `RouteIn` gain an optional `hard_waypoints` list: id, latitude,
+  longitude. The course, boat and start time are unchanged.
+- **Plan response:** gains `waypoints`: id, latitude, longitude, kind, order, user_moved. It also
+  carries the two depth plans: the baseline and the alternate (elapsed time, track, the message and
+  a warning flag), and the plan shown by default is the baseline when it exists.
+- **Saved plan and run:** the stored plan JSON carries the same waypoints and depth plans; the
+  inputs snapshot is unchanged. No new table. `planning_model_version` goes from 2 to 3, so an older
+  saved plan shows the re-plan note.
+- **Route check input:** carries the plan's waypoints (with ids and kinds) and the marks. Each
+  finding carries an anchor: mark, waypoint or leg, with its id.
+
+## 7. Route check and Move waypoint
+
+- **Anchors:** a finding sits on a mark (rounding codes), a waypoint (a waypoint-level finding,
+  such as a waypoint in a restricted area), or a leg (land, shoal, restricted area, unknown
+  depth).
+- **Panel row:** names the object: "Mark 3", "WP04", "Leg 2".
+- **Move waypoint** (warning-panel mock-up, [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173)):
+  - a mark finding selects the mark and starts a mark move: the save alert first, then Save or
+    Save as, then a replan (section 5);
+  - a waypoint finding selects the waypoint; a drag makes it a user-moved waypoint; the user
+    presses **Replan**;
+  - a leg finding selects the nearest waypoint on that leg (agreed 2026-12-28); a drag makes it a
+    user-moved waypoint; the user presses **Replan**.
+  - a click on the track line adds a locked user-moved waypoint; no replan.
+- [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173) and
+  [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) hold the finding card and the dialog
+  block. This contract changes what they attach to and the words for the object.
+- The unknown-depth warning from section 4 is a warning row, not a blocker.
+
+## 8. Exports, print and saved plans
+
+| Output | Marks | Waypoints | Track | Depth note |
+| --- | --- | --- | --- | --- |
+| GPX export | `wpt` only: every mark, its role and its side in the comment | named track points (`<name>` = kind and id) | one `<trk>`, the planned track | warning in the track description when the alternate is shown |
+| CSV | a row per rounding mark, start, finish and log mark | a row per waypoint, with its kind | the leg samples as today | warning line when the alternate is shown |
+| PDF and print | rounding symbols, start, finish and log marks; the per-mark list stays for marks | waypoint symbols and the sail-change star | the planned track | warning printed when the alternate is shown |
+| Saved plan | the stored mark snapshot | the stored waypoint list, with the lock | the stored track | stored and shown on open, including the alternate warning |
+| GPX import (0.2.7) | `wpt` → course marks, with `role` and side from the name and comment; a `plan export` file is refused | none | none in 0.2.7 (sailed track import is T8, 0.2.8) | none |
+
+- **GPX export** follows the owner's rule: `wpt` = marks, `trk` = the sailed track. The plan's
+  track is the sailed track of the plan.
+- **Plan export marker (agreed 2026-12-28):** GPX export writes `plan export` in the GPX metadata
+  `<metadata><desc>`. A GPX file with no marker is a course. A file with the marker is refused in
+  0.2.7 with "This file is a saved plan export. Importing saved plans is not supported at this
+  time." Importing a saved plan is a later ticket and may reshape this marker.
+- **GPX import (0.2.7):** imports course marks only. Reading a `trk` as the sailed track of the leg
+  is T8 and moves to 0.2.8 (noted on SCRUM-1417). The sailed track, when built, is stored on the
+  leg (`sailed_track`: name, points, source file), drawn as a grey dashed line, not used by the
+  planner, and not exported.
+- **CSV:** one row per object (mark or waypoint) in order, with an object column; the polar line
+  stays.
+- **Print:** the chart shows marks with their round symbols, the start and finish symbols, the
+  track with the waypoints and the sail changes. The schedule stays one row per leg plus one row
+  per sail change.
+
+## 9. Child tickets
+
+Each child ticket is 8 points or less. The core is T1 to T3; T4, T5, T6 and T7 can run in parallel
+once T1 has merged.
+
+| # | Scope | Epic | Points | Depends on | Helper |
+| --- | --- | --- | ---: | --- | --- |
+| T1 | Plan contract and storage: `waypoints` in the plan response, `hard_waypoints` in the request, mark `role`, saved plan and run with the depth plans, planning model version 3 | Router MVP | 5 | — | dev, first |
+| T2 | Planner core: marks as ordered rounding constraints on their side; the planner's track and waypoints (start behind the line, tacks, gybes, sail changes); hard waypoints; no mark-to-mark solving | Router MVP | 8 | T1 | dev |
+| T3 | Depth: baseline plan in known-depth water, alternate plan that may cross unknown depth, the message and warning, unknown-depth warning in the route check | Router MVP | 5 | T2 | dev |
+| T4 | Chart: red triangle and green square, mark roles (start, finish, log, no side), waypoint circles, sail-change star, the user-moved lock, the comment badge, no course lines, the chart key | UX MVP | 5 | T1 | `0.2.7-other` |
+| T5 | Map and results-table interaction: track-line click adds a locked waypoint, drag and highlight, the **Replan** action, the **User moved waypoint** checkbox and right-click, mark move versus waypoint move, the Baseline/Alternate toggle, the **Show alternate plan** button and the warning | UX MVP | 5 | T1, T3 | `0.2.7-ux` |
+| T6 | Route check: anchors by object (mark, waypoint, leg), row words, the Move waypoint action per anchor | Router MVP | 5 | T1, T2 | dev |
+| T7 | Exports and print: GPX `wpt`/`trk` and the `plan export` marker, CSV object rows, PDF and print symbols and depth warning, saved plan exports | Router MVP | 5 | T1, T3 | `0.2.7-other` |
+
+Total 38 points for T1 to T7.
+
+- **T8 (GPX import: mark roles and a `trk` as the sailed track) moves to 0.2.8** (owner decision,
+  2026-12-28: no sailed sample data yet). It is noted on SCRUM-1417; there is no ticket for it yet.
+- **Plan import** (open a saved plan export) is a later ticket: Router MVP, 5 points, Delivery
+  phase `MVP +1`, no fix version yet (0.2.8 candidate), linked `Relates` to SCRUM-1417. Its shape
+  may change.
+- **Helper order:** `0.2.7-other` (T4, T7), `0.2.7-mt` (SCRUM-1411), `0.2.7-ux` (T5). App code is
+  dev-owned, so T4, T5 and T7 each carry one ownership line with their files. The helper start line
+  and hand-off messages are in [helper-handoff.md](helper-handoff.md).
+- **Sequencing for option A (the owner's choice):**
+
+  - **Mon 28 Dec:** the owner agrees the design and the split; I create T1 to T7 the same day.
+  - **Mon to Tue:** T1, then T2, then T3; T6 with them. T4, T5 and T7 start after T1 (T5 and T7
+    also need T3). Helper chats take T4, T5 and T7.
+  - **Wed 30 Dec, morning:** what has merged to `develop` is in the frozen build. Any child ticket
+    not merged follows path B: an agreed cherry-pick into `testing/0.2.7`, `freeze-exception`, new
+    hash recorded, affected keys re-run.
+  - **If T1 to T3 are not merged by Wednesday morning**, I bring the fallback choice to the owner
+    on Tuesday evening: open the round on the current build and follow path B, or move the redesign
+    to 0.2.8.
+
+## 10. Test impact
+
+- **Automated tests:** API and web suites around the router, route checks, validation, planning,
+  saved plans, exports, print, GPX and the mark model change with each ticket. New tests cover
+  the marks as constraints, the hard waypoints, the two depth plans and the user-moved flow.
+- **Manual keys:** several existing keys assume one waypoint list or a mark as a waypoint. These
+  will be trimmed, rewritten or dropped from the 0.2.7 package after the split: SCRUM-759
+  (rounding side bends the route), SCRUM-659, 1004, 908 and 927 (route-check rows and moving a
+  mark), SCRUM-1022 (waypoint modal), SCRUM-912, 849, 847, 848 and 1017 (mark shape and P/S
+  letters), SCRUM-895 and 916 (rounding course), SCRUM-921 (routed line and print), SCRUM-1122
+  and 1124 (sail change at a mark, tack and gybe badges), SCRUM-1107 (land and shallow gaps) and
+  SCRUM-839, 999 and 993 (saved plans). The 19-key package will be pruned and kept within 20 keys,
+  with the carried keys SCRUM-1103 and SCRUM-1104 first. New keys for the redesign are named as
+  the code lands.
+- **Pre-flight:** SCRUM-1414 checks the new steps and words before the round opens and at key
+  start.
+
+## 11. Owner decisions of 2026-12-28
+
+- **Roles and symbols:** accepted. Start, finish and log marks are not rounded; the rounding
+  sentence names the clock glyph for log marks and points to the symbols table.
+- **Symbols and waypoint glyphs:** accepted. A circle is every waypoint (start, tack, gybe, user);
+  a star is a sail change. Tack and gybe have no own glyph.
+- **Track-line click:** adds a locked user-moved waypoint at once. No alert, no yes/no prompt, no
+  replan. The user adds or moves several waypoints, then presses **Replan**.
+- **Depth plans:** baseline = fastest plan in known-depth water, shown by default; alternate =
+  faster plan that may cross unknown depth; the message and **Show alternate plan** button; the
+  **Baseline | Alternate** toggle; the warning in the results table, print, CSV and GPX while the
+  alternate is shown; with no baseline the alternate is the only plan shown, with the warning.
+- **Mark move alert:** "You are changing the course. Your changes will be lost unless you save."
+  with **Save**, **Save as** and **Cancel**. It appears for every mark move, and not for a waypoint
+  move or a track-line click.
+- **GPX plan export:** writes the marker `plan export` in the GPX metadata. Import refuses a
+  marked file in 0.2.7 with "This file is a saved plan export. Importing saved plans is not
+  supported at this time." Plan import is a later ticket.
+- **Leg finding and Move waypoint:** selects the nearest waypoint on that leg.
+- **T8** moves to 0.2.8.
+- **Epics:** Router MVP (T1, T2, T3, T6, T7), UX MVP (T4, T5); no Platform MVP ticket.
+- **Helper chats:** order `0.2.7-other` (T4, T7), `0.2.7-mt` (SCRUM-1411), `0.2.7-ux` (T5).
+  Hand-off messages are in [helper-handoff.md](helper-handoff.md).
