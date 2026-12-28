@@ -45,6 +45,46 @@ const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
   { format: "pdf", label: "Printable plan (PDF)", testId: "export-pdf" },
 ];
 
+/** The export and print buttons (SCRUM-1352): the pinned action bar of the Plan Results panel. */
+export function PlanActions({
+  onExport,
+  exporting = false,
+  onPrint,
+  printsMap = true,
+}: {
+  onExport: (format: ExportFormat) => void;
+  exporting?: boolean;
+  onPrint?: () => void;
+  printsMap?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="plan-actions">
+      {EXPORTS.map(({ format, label, testId }) => (
+        <button
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+          key={format}
+          type="button"
+          disabled={exporting}
+          data-testid={testId}
+          onClick={() => onExport(format)}
+        >
+          {label}
+        </button>
+      ))}
+      {onPrint ? (
+        <button
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+          type="button"
+          data-testid="print-plan"
+          onClick={onPrint}
+        >
+          {printsMap ? "Print the plan (map and tables)" : "Print the plan (tables)"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function Schedule({
   plan,
   units,
@@ -56,6 +96,7 @@ export function Schedule({
   onShowAll,
   atSeconds = null,
   bearings = "degrees",
+  actions = true,
 }: {
   plan: Plan;
   /** The units the schedule's speeds and distances are read in (SCRUM-708). */
@@ -85,6 +126,8 @@ export function Schedule({
   atSeconds?: number | null;
   /** How a wind and a current direction read (SCRUM-874, SCRUM-1272): degrees, a compass point, or a barb. */
   bearings?: Bearings;
+  /** Draw the export and print buttons under the table; off when the panel pins them (SCRUM-1352). */
+  actions?: boolean;
 }) {
   // The baseline and alternate depth plans (SCRUM-1419): the baseline is shown by default, and the
   // alternate is offered when it finishes at least a minute sooner. With no baseline the alternate
@@ -411,30 +454,14 @@ export function Schedule({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-        {EXPORTS.map(({ format, label, testId }) => (
-          <button
-            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-            key={format}
-            type="button"
-            disabled={exporting}
-            data-testid={testId}
-            onClick={() => onExport(format)}
-          >
-            {label}
-          </button>
-        ))}
-        {onPrint ? (
-          <button
-            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
-            type="button"
-            data-testid="print-plan"
-            onClick={onPrint}
-          >
-            {printsMap ? "Print the plan (map and tables)" : "Print the plan (tables)"}
-          </button>
-        ) : null}
-      </div>
+      {actions ? (
+        <PlanActions
+          onExport={onExport}
+          exporting={exporting}
+          onPrint={onPrint}
+          printsMap={printsMap}
+        />
+      ) : null}
     </section>
   );
 }

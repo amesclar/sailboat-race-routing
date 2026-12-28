@@ -147,9 +147,10 @@ export function SavedPlans({
     >
       <div>
         <h2 className="m-0 text-xl font-bold">Saved plans</h2>
-        <p className="m-0 max-w-[60ch] text-sm text-muted">
-          A saved plan keeps the numbers it was planned with, and reopening it shows those numbers.
-          Editing the course and planning again makes a new plan; this one stays as it was.
+        {/* The agreed sentence (SCRUM-1352, SCRUM-1312 part 7): it wraps at the panel or card width. */}
+        <p className="m-0 text-sm text-muted" data-testid="saved-plans-sentence">
+          Saved plans keeps its original inputs (boat, polars, weather, etc) and results. Editing
+          the course and planning again creates a new plan in addition to the original plan.
         </p>
       </div>
 
