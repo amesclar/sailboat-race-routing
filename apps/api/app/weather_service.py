@@ -10,7 +10,14 @@ from datetime import UTC, datetime, timedelta
 from weather_core.providers.marine import wave_series_warning
 
 from app import currents
-from app.weather_model import Conditions, Current, PlaceCurrent, Tide, Waves, Wind
+from app.weather_model import (
+    Conditions,
+    Current,
+    PlaceCurrent,
+    Tide,
+    Waves,
+    Wind,
+)
 from app.weather_parse import (
     _hours,
     _joined,
@@ -40,6 +47,24 @@ from app.weather_records import (
     _nearest,
 )
 from app.weather_sources import Source
+
+# The sentence a plan or a point report carries when no current station covers it (SCRUM-1368).
+# The planning message in Plan Setup (SCRUM-1373) says the same in future tense.
+CURRENT_UNAVAILABLE = (
+    "Water current data is not available for this area. No water current station is within "
+    "{radius} nm of this course. The plan uses wind and wave data only and assumes zero drift."
+)
+
+
+def current_unavailable_sentence() -> str:
+    """The warning for a plan or report that runs with zero drift (SCRUM-1368)."""
+    return CURRENT_UNAVAILABLE.format(radius=f"{STATION_RADIUS_NM:g}")
+
+
+def _note_once(notes: list[str], sentence: str) -> None:
+    """Add a warning once, so three missing-current paths do not repeat the same words."""
+    if sentence not in notes:
+        notes.append(sentence)
 
 
 @dataclass(frozen=True)
@@ -299,10 +324,10 @@ class ConditionsService:
                 if distance <= STATION_RADIUS_NM:
                     reach[station.id] = min(reach.get(station.id, distance), distance)
         if not reach:
-            where = ", ".join(f"{latitude:g}, {longitude:g}" for latitude, longitude in points)
-            raise ConditionsError(
-                f"no current-prediction station within {STATION_RADIUS_NM:g} nm of {where}"
-            )
+            # SCRUM-1368: no station near the course is a warning, not a refusal. The plan runs
+            # with zero drift and says so; wind still decides whether a plan can run.
+            _note_once(notes, current_unavailable_sentence())
+            return PlaceCurrent(places=(), radius_nm=STATION_RADIUS_NM)
         places: list[tuple[Station, tuple[CurrentSample, ...]]] = []
         for station_id, _ in sorted(reach.items(), key=lambda pair: pair[1])[:MAX_STATIONS]:
             station = table.station(station_id)
@@ -319,7 +344,9 @@ class ConditionsService:
             except ConditionsError as error:
                 notes.append(f"current station {station.name} was skipped: {error}")
         if not places:
-            raise ConditionsError("no current station answered for this window")
+            # SCRUM-1368: no station answered for the window, so the plan runs with zero drift.
+            _note_once(notes, current_unavailable_sentence())
+            return PlaceCurrent(places=(), radius_nm=STATION_RADIUS_NM)
         return PlaceCurrent(places=tuple(places), radius_nm=STATION_RADIUS_NM)
 
     def _current(
@@ -345,10 +372,9 @@ class ConditionsService:
         for at in _hours(start, end):
             sample = places.at(latitude, longitude, at)
             if sample is None:
-                raise ConditionsError(
-                    f"no current-prediction station within {STATION_RADIUS_NM:g} nm of "
-                    f"{latitude}, {longitude}"
-                )
+                # SCRUM-1368: a point no station reaches runs with zero drift, not a refusal.
+                _note_once(warnings, current_unavailable_sentence())
+                sample = CurrentSample(at=at, set_deg=0.0, drift_knots=0.0)
             blended.append(sample)
         near = places.near(latitude, longitude)
         if len(near) == 1:
@@ -361,7 +387,9 @@ class ConditionsService:
             "is its published mean flood or ebb direction, and the stations within "
             f"{STATION_RADIUS_NM:g} nm of a point are blended as vectors"
         )
-        names = ", ".join(station.name for station, _ in places.places)
+        names = (
+            ", ".join(station.name for station, _ in places.places) or "no current station in range"
+        )
         return Current(
             provenance=Provenance(
                 source=names,

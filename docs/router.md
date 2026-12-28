@@ -105,6 +105,10 @@ lookup per step, which the walk was already making room for.
   inside the depth grid with no recorded depth: dropped before it joins the frontier, counted, and
   named with the point, the recorded depth, the draft and the source. A search with no water left
   says how many were refused for depth (SCRUM-845).
+- A course with no water current station in range (none near any mark, none at a point, or none
+  answering for the window) is not refused (SCRUM-1368): the plan runs with zero drift and carries
+  the water-current warning, with the water-depth sentence outside the depth boxes. Wind still
+  blocks a plan; tide and waves warn only.
 
 ## Land (SCRUM-841)
 

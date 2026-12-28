@@ -43,6 +43,10 @@ it — so the table carries every bin rather than one chosen number.
 Every mark of the three Round Whidbey courses and the 11 BYC courses is within 20 nm of a recorded
 station (`tests/test_currents.py` holds it). Worst mark distance per course:
 
+A course outside the station coverage is not refused (SCRUM-1368): a plan with no station within
+20 nm, no station at a point, or no station answering for the window runs with zero drift and
+carries a warning that names water current and, outside the depth boxes, water depth.
+
 | Course | Worst mark distance | Nearest station |
 | --- | --- | --- |
 | `round-whidbey-2026` | 4.45 nm at Partridge Point buoy | PUG1625 Point Wilson, 2.7 mi. NE of |
