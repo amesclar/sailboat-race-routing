@@ -1,0 +1,220 @@
+"""Planner core for marks as constraints and waypoints (SCRUM-1418).
+
+T2 of the marks-and-waypoints redesign: the plan's waypoints are the start behind the line, tacks,
+gybes, sail changes and the user's hard waypoints; a hard waypoint is a point the plan passes.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.evaluate import DEFAULT_RULES, Conditions, SailRule, evaluate
+from app.geo import distance_nm
+from app.plan_waypoints import (
+    START_BEHIND_NM,
+    HardWaypoint,
+    assign_hard_waypoints,
+    behind_start,
+    build_waypoints,
+    expand_marks,
+)
+from app.polars import PolarTable
+from app.routing import HeldField, SeriesField, route_course
+from app.weather import CurrentSample, WindSample, conditions_series
+
+START_AT = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
+START = ("Start", 48.0, -122.0)
+MIDDLE = ("Middle", 48.0, -121.975)
+FINISH = ("Finish", 48.0, -121.95)
+NORTH = ("Finish", 48.02, -122.0)
+
+FLAT = PolarTable.from_points(
+    (twa, tws, 6.0) for twa in (45.0, 90.0, 135.0, 180.0) for tws in (5.0, 10.0, 20.0)
+)
+# A hull slow on the wind's axis and fast off it, so going upwind needs tacks and going downwind
+# needs gybes.
+TACKING = PolarTable.from_points(
+    (twa, tws, speed)
+    for twa, speed in ((0.0, 1.0), (45.0, 6.0), (90.0, 6.5), (135.0, 7.0), (180.0, 2.0))
+    for tws in (5.0, 10.0, 20.0)
+)
+CALM = Conditions(wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0)
+REACH_AND_BEAT = (
+    SailRule("Jib", 0.0, 59.0, 0.0, 30.0, 0.6),
+    SailRule("Kite", 59.0, 180.0, 0.0, 30.0, 1.3),
+)
+
+
+def _wind_turning() -> SeriesField:
+    """A series whose wind turns from north to east in ten minutes: the sail changes."""
+    series = conditions_series(
+        [
+            WindSample(at=START_AT, from_deg=0.0, knots=10.0),
+            WindSample(at=START_AT + timedelta(minutes=10), from_deg=90.0, knots=10.0),
+        ],
+        [
+            CurrentSample(at=START_AT, set_deg=90.0, drift_knots=0.0),
+            CurrentSample(at=START_AT + timedelta(minutes=10), set_deg=90.0, drift_knots=0.0),
+        ],
+    )
+    return SeriesField(series)
+
+
+def test_the_first_waypoint_is_the_start_behind_the_start_line() -> None:
+    plan = route_course(
+        [START, MIDDLE, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    ).plan
+    first = plan.waypoints[0]
+
+    assert first.kind == "start"
+    assert first.id == "WP01"
+    assert first.order == 0
+    assert first.user_moved is False
+    distance = distance_nm((first.latitude, first.longitude), (START[1], START[2]))
+    assert distance == pytest.approx(START_BEHIND_NM, abs=1e-3)
+    # Behind the line is away from the course: west of the start mark when the first leg runs east.
+    assert first.longitude < START[2]
+    assert [waypoint.order for waypoint in plan.waypoints] == list(range(len(plan.waypoints)))
+    assert len({waypoint.id for waypoint in plan.waypoints}) == len(plan.waypoints)
+
+
+def test_marks_are_constraints_and_not_waypoints() -> None:
+    plan = route_course(
+        [START, MIDDLE, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    ).plan
+
+    positions = {(waypoint.latitude, waypoint.longitude) for waypoint in plan.waypoints}
+    for name, latitude, longitude in (START, MIDDLE, FINISH):
+        assert (latitude, longitude) not in positions, name
+    assert {waypoint.kind for waypoint in plan.waypoints} == {"start"}
+    assert [leg.to_mark for leg in plan.legs] == ["Middle", "Finish"]
+
+
+@pytest.mark.parametrize(
+    ("wind_from", "kind"),
+    [(0.0, "tack"), (180.0, "gybe")],
+)
+def test_a_tack_and_a_gybe_are_waypoints_on_the_track(wind_from: float, kind: str) -> None:
+    conditions = Conditions(
+        wind_from_deg=wind_from, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
+    )
+    plan = route_course(
+        [START, NORTH], TACKING, HeldField(conditions), DEFAULT_RULES, starts_at=START_AT
+    ).plan
+
+    kinds = [waypoint.kind for waypoint in plan.waypoints]
+    assert kind in kinds
+    assert kinds[0] == "start"
+    track = {(point.latitude, point.longitude) for point in plan.legs[0].points}
+    for waypoint in plan.waypoints:
+        if waypoint.kind == kind:
+            assert (waypoint.latitude, waypoint.longitude) in track
+
+
+def test_a_sail_change_is_a_waypoint_and_a_leg_sail_change() -> None:
+    plan = route_course(
+        [START, FINISH],
+        FLAT,
+        _wind_turning(),
+        REACH_AND_BEAT,
+        starts_at=START_AT,
+    ).plan
+
+    changes = [waypoint for waypoint in plan.waypoints if waypoint.kind == "sail_change"]
+    assert changes, plan.waypoints
+    leg = plan.legs[0]
+    assert [change.sail for change in leg.sail_changes] == ["Main + Jib"]
+    assert (changes[0].latitude, changes[0].longitude) == pytest.approx(
+        (leg.sail_changes[0].latitude, leg.sail_changes[0].longitude)
+    )
+    assert [waypoint.order for waypoint in plan.waypoints] == list(range(len(plan.waypoints)))
+
+
+def test_hard_waypoints_are_passed_in_the_request_order_and_become_user_waypoints() -> None:
+    first = HardWaypoint("U2", 48.005, -121.97)
+    second = HardWaypoint("U1", 48.01, -121.96)
+    plan = route_course(
+        [START, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        hard_waypoints=(first, second),
+    ).plan
+
+    users = [waypoint for waypoint in plan.waypoints if waypoint.kind == "user"]
+    assert [waypoint.id for waypoint in users] == ["U2", "U1"]
+    assert all(waypoint.user_moved for waypoint in users)
+    assert [waypoint.order for waypoint in users] == [1, 2]
+    points = plan.legs[0].points
+    positions = [(point.latitude, point.longitude) for point in points]
+    first_at = positions.index((first.latitude, first.longitude))
+    second_at = positions.index((second.latitude, second.longitude))
+    assert first_at < second_at
+    assert plan.legs[0].distance_nm > distance_nm((START[1], START[2]), (FINISH[1], FINISH[2]))
+    assert (second.latitude, second.longitude) in set(positions)
+
+
+def test_a_hard_waypoint_on_a_leg_is_assigned_to_its_nearest_leg() -> None:
+    near_first = HardWaypoint("A", 48.001, -121.99)
+    near_second = HardWaypoint("B", 48.001, -121.96)
+    order = [HardWaypoint("C", 48.002, -121.985), HardWaypoint("D", 48.002, -121.992)]
+    assigned = assign_hard_waypoints([START, MIDDLE, FINISH], [near_second, near_first, *order])
+
+    assert [tuple(waypoint.id for waypoint in leg) for leg in assigned] == [
+        ("A", "C", "D"),
+        ("B",),
+    ]
+    assert [
+        stop[0] for stop in expand_marks([START, MIDDLE, FINISH], [near_first, near_second])
+    ] == [
+        "Start",
+        "A",
+        "Middle",
+        "B",
+        "Finish",
+    ]
+
+
+def test_a_hard_waypoint_on_a_fixed_track_is_a_user_waypoint() -> None:
+    waypoint = HardWaypoint("U1", 48.002, -121.985)
+    plan = evaluate(
+        [START, FINISH],
+        FLAT,
+        CALM,
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        hard_waypoints=(waypoint,),
+    )
+
+    assert [leg.to_mark for leg in plan.legs] == ["U1", "Finish"]
+    assert [(item.kind, item.id, item.order, item.user_moved) for item in plan.waypoints] == [
+        ("start", "WP01", 0, False),
+        ("user", "U1", 1, True),
+    ]
+    assert plan.waypoints[1].latitude == pytest.approx(waypoint.latitude)
+    assert plan.waypoints[1].longitude == pytest.approx(waypoint.longitude)
+    assert plan.legs[0].arrived_at < plan.legs[1].arrived_at
+
+
+def test_waypoints_are_built_in_track_order_with_unique_ids() -> None:
+    events = [
+        (START_AT + timedelta(seconds=60), "user", "U1", 48.001, -121.99, True),
+        (START_AT + timedelta(seconds=30), "tack", None, 48.002, -121.98, False),
+        (START_AT + timedelta(seconds=30), "sail_change", None, 48.002, -121.98, False),
+    ]
+    waypoints = build_waypoints([START, FINISH], events)
+
+    assert [(item.id, item.kind, item.order, item.user_moved) for item in waypoints] == [
+        ("WP01", "start", 0, False),
+        ("WP02", "tack", 1, False),
+        ("WP03", "sail_change", 2, False),
+        ("U1", "user", 3, True),
+    ]
+
+
+def test_the_start_behind_two_identical_marks_stays_on_the_mark() -> None:
+    same = ("Same", 48.0, -122.0)
+    assert behind_start([same, same]) == pytest.approx((48.0, -122.0))

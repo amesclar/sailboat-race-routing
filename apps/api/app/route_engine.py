@@ -388,9 +388,21 @@ def route(
     # The sails the line was sailed with, in the order they first appear. Taken from the selected
     # path rather than from the search, so a candidate that was dropped names nothing.
     sails: list[str] = []
-    for node in selected:
-        if node.sail is not None and node.sail.sail not in sails:
-            sails.append(node.sail.sail)
+    changes: list[tuple[str, float, float, datetime]] = []
+    for before, after in zip(selected, selected[1:], strict=False):
+        if after.sail is not None and after.sail.sail not in sails:
+            sails.append(after.sail.sail)
+        if (
+            before.sail is not None
+            and after.sail is not None
+            and after.sail.sail != before.sail.sail
+        ):
+            changes.append((after.sail.sail, after.latitude, after.longitude, after.arrived_at))
+    first_sail = selected[0].sail.sail if selected and selected[0].sail is not None else None
+    if first_sail is not None:
+        if first_sail in sails:
+            sails.remove(first_sail)
+        sails.insert(0, first_sail)
 
     points = route_points(selected)
 
@@ -451,4 +463,5 @@ def route(
         refused=refused,
         warnings=tuple(warnings),
         sails=tuple(sails),
+        sail_changes=tuple(changes),
     )

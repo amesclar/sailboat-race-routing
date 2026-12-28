@@ -40,6 +40,7 @@ from app.dependencies import (
 from app.evaluate import Conditions, DepthPlan, DepthPlans, TrackPoint, default_rules_for
 from app.exports import format_time
 from app.models import Run, snapshot
+from app.plan_waypoints import HardWaypoint
 from app.polars import PolarTable
 from app.routing import HeldField, RoutedCourse, SeriesField, route_course
 from app.schemas import RouteIn, RouteLegOut, RouteOut, RoutePointOut, RouteRunOut
@@ -137,9 +138,8 @@ def _route_pins(result: RoutedCourse, inputs: dict[str, object]) -> dict[str, ob
         ],
         "warnings": list(result.warnings),
         # The waypoints and the depth plans a run stores, in the same shape as a saved plan's
-        # (SCRUM-1420). T1 carries the baseline as the route itself and no generated waypoints;
-        # T2 (SCRUM-1418) fills the waypoints and T3 (SCRUM-1419) the alternate.
-        "waypoints": waypoints_document(()),
+        # (SCRUM-1420). T2 (SCRUM-1418) fills the waypoints; T3 (SCRUM-1419) adds the alternate.
+        "waypoints": waypoints_document(result.plan.waypoints),
         "depth_plans": depth_plans_document(
             DepthPlans(
                 baseline=DepthPlan(
@@ -282,7 +282,15 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             ),
             # The sides the course states, mark by mark: a mark the SI names a side for is rounded,
             # not crossed, so the line is one the route check can pass (SCRUM-759).
-            rounding=tuple(mark.rounding for mark in course.marks),
+            rounding=tuple(
+                mark.rounding if mark.role == "round" else None for mark in course.marks
+            ),
+            hard_waypoints=tuple(
+                HardWaypoint(
+                    id=waypoint.id, latitude=waypoint.latitude, longitude=waypoint.longitude
+                )
+                for waypoint in payload.hard_waypoints or ()
+            ),
             course_kind=course.kind,
             conditions_note=conditions_note(payload.conditions_source, posted is not None),
             inventory=sails_on_board,

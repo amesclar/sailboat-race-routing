@@ -262,6 +262,9 @@ class Route:
     # The sails the line was sailed with, in the order they first appear. One entry when the sail
     # was held, more when the search re-chose it at a heading (SCRUM-1082).
     sails: tuple[str, ...] = ()
+    # The sail changes along the selected line (SCRUM-1418): sail name, latitude, longitude and the
+    # moment the boat changed. They become `sail_change` waypoints and leg sail changes.
+    sail_changes: tuple[tuple[str, float, float, datetime], ...] = ()
 
 
 @dataclass(frozen=True)

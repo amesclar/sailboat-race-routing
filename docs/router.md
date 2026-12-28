@@ -275,10 +275,22 @@ refuses while the hole is open. The crew closes it by moving a mark, not by edit
 `RouteIn` accept an optional `hard_waypoints` list (id, latitude, longitude). The plan response
 carries `waypoints` (id, latitude, longitude, kind, order, user_moved) and `depth_plans`: the
 baseline and the alternate, each with elapsed seconds, track, message and warning flag, plus
-`shown`. T1 stores the plan itself as the baseline, with the baseline shown by default; the
-generated waypoints arrive with T2 (SCRUM-1418) and the alternate with T3 (SCRUM-1419). A saved
+`shown`. T1 stores the plan itself as the baseline, with the baseline shown by default; T2
+(SCRUM-1418) generates the waypoints (below); the alternate arrives with T3 (SCRUM-1419). A saved
 plan and a route run's `pins.route` carry the same waypoints and depth plans, and the route check
 input accepts the plan's waypoints with their ids and kinds.
+
+**The plan's waypoints are not its marks** (SCRUM-1418). A course mark is a constraint: a `round`
+mark is rounded in order on its side, and a `start`, `finish` or `log` mark is passed but never
+rounded. The plan's `waypoints` are the points the track passes: first `WP01` is the start, about
+`0.05` NM behind the start line, then one waypoint at every tack and gybe the track makes, at every
+sail change, and at every waypoint the user moved. Each carries its kind, its order along the
+track and `user_moved`; a user waypoint keeps the id the request gave it, and every other one is
+`WPnn`. Marks never appear in `waypoints`. The routed plan reports its sail changes on the leg and
+as waypoints; the fixed-track plan carries its user waypoints and its sail-change points. A
+request's `hard_waypoints` are sorted by the request's order into the leg whose chord is nearest,
+and the plan passes through them in that order for the shortest elapsed time; the waypoints are
+the stops the search solves between, and their positions lie on the leg's track.
 
 **The boat's tuning values scale the plan** (SCRUM-1206). A boat carries a boat-and-sail-age
 adjustment factor, a sail-change margin, a crew sail-change time and a tack/gybe time; a route or

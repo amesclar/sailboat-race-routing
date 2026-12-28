@@ -179,7 +179,9 @@ def test_a_plan_carries_waypoints_and_the_baseline_depth_plan(client: TestClient
 
     assert response.status_code == 200, response.text
     plan = response.json()
-    assert plan["waypoints"] == []
+    # T2 (SCRUM-1418): the first waypoint is the start, behind the start line.
+    assert [waypoint["kind"] for waypoint in plan["waypoints"]] == ["start"]
+    assert plan["waypoints"][0]["id"] == "WP01"
     depth_plans = plan["depth_plans"]
     assert depth_plans["shown"] == "baseline"
     assert depth_plans["alternate"] is None
@@ -231,7 +233,8 @@ def test_a_saved_plan_keeps_waypoints_and_depth_plans_and_an_older_one_asks_for_
     saved = _save(client, rig)
 
     assert saved["inputs"]["planning_model_version"] == 3
-    assert saved["plan"]["waypoints"] == computed["waypoints"] == []
+    assert saved["plan"]["waypoints"] == computed["waypoints"]
+    assert [waypoint["kind"] for waypoint in computed["waypoints"]] == ["start"]
     assert saved["plan"]["depth_plans"] == computed["depth_plans"]
     assert (
         saved["plan"]["depth_plans"]["baseline"]["elapsed_seconds"]
@@ -303,7 +306,9 @@ def test_a_route_run_stores_waypoints_and_depth_plans_and_the_hard_waypoints(
     run = client.get(f"/v1/runs/{response.json()['run_id']}").json()
     pins = run["pins"]["route"]
     assert pins["inputs"]["hard_waypoints"] == waypoints
-    assert pins["waypoints"] == []
+    assert [waypoint["kind"] for waypoint in pins["waypoints"]] == ["start", "user"]
+    assert pins["waypoints"][1]["id"] == "U1"
+    assert pins["waypoints"][1]["user_moved"] is True
     depth_plans = pins["depth_plans"]
     assert depth_plans["shown"] == "baseline"
     assert depth_plans["alternate"] is None
