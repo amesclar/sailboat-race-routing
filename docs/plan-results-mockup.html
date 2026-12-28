@@ -234,6 +234,8 @@
         font-size: 0.72rem;
         flex: none;
       }
+      .sailtog { display: flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; color: #e8eef4; }
+      .sailtog .hint { font-size: 0.68rem; color: #8fa6ba; }
       .panel-body {
         flex: 1;
         min-height: 0;
@@ -580,6 +582,7 @@
             </div>
 
             <div class="panel-body">
+              <div class="sailtog" aria-label="Chart: sail changes"><label><input type="checkbox" checked /> Sail changes</label><span class="hint">Shows sail-change chips on the chart</span></div>
               <p class="usage">
                 This plan is based on user entered data that has not been validated and should not be
                 used for navigation.
@@ -648,7 +651,7 @@
         </div>
 
         <p class="note">
-          This screen shows row <b>Option 2</b> of part 5 (a row for a sail change inside a leg, in
+          The <b>Sail changes</b> tick box now sits at the top of the panel (owner, 28 Dec 2026): it moved here from the chart top-left box, beside the chart it controls. This screen shows row <b>Option 2</b> of part 5 (a row for a sail change inside a leg, in
           time order), chosen by the owner on 26 December 2026. Both row options are drawn side by
           side under part 5 for the record. The colour of the
           warning block and its place are the app's warning style; the block shows only when the plan
@@ -1430,6 +1433,7 @@ not for navigation: a suggested route over public chart and forecast services…
             <tr><td>10</td><td><b>The states.</b> No plan: the No plan yet sentence, Saved plans still listed, no action bar. No plan for the current inputs: a sentence says the inputs changed (for example the boat is now Olson 25), so the plan on screen does not apply. No polar: the API's sentence under it (SCRUM-1092), as today.</td></tr>
             <tr><td>12</td><td><b>Show inputs opened.</b> The header line's <b>Show inputs</b> opens a block under the header with the plan's inputs: boat and hull, polar table with source and confidence, course with kind, version and mark count, start date and time with the zone, weather model, sail-change margin, crew sail-change time, tack/gybe time, the route flag and the conditions source line. A fresh plan reads the plan snapshot; an opened saved plan reads its saved inputs. A missing old field reads <b>Not recorded</b>. The block closes with <b>Hide inputs</b>.</td></tr>
             <tr><td>11</td><td><b>The samples of the outputs.</b> Four cards from the real generators on the sample plan: an Export GPX excerpt (waypoints and track), an Export CSV excerpt (header and rows, polar line), two PDF pages (page 1 cockpit sheet, page 2 full plan), and a picture of the browser print of the screen (chart picture and tables).</td></tr>
+            <tr><td>14</td><td><b>Sail changes tick box (owner, 28 Dec 2026).</b> The <b>Sail changes</b> tick box moves from the chart top-left corner to the top of the Plan Results panel, with the sentence "Shows sail-change chips on the chart". It stays beside the chart it controls: the chips still draw on the chart, and the box is offered only while the plan names a change.</td></tr>
             <tr><td>13</td><td><b>Water current and water depth not available.</b> Two messages with the same words and the correct tense: the planning message (future) on the <b>Plan the route</b> press when no current station is within 20 nm (SCRUM-1373), and the plan results warning (present) on a plan that runs with zero drift after SCRUM-1368. The depth sentence appears only when the course is outside the depth boxes; inside a box depth data exists and is checked. Wind still blocks a plan.</td></tr>
           </tbody>
         </table>

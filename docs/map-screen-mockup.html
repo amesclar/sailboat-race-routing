@@ -110,7 +110,7 @@
       }
       .brand { font-size: 0.9rem; font-weight: 700; margin: 0; }
       .brandwrap { display: inline-flex; align-items: center; gap: 0.35rem; }
-      .appglyph { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 0.35rem; background: #0e2233; flex: none; }
+      .appglyph { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 0.35rem; background: #fff; border: 1px solid var(--hairline); flex: none; }
       .tabmock { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--hairline); border-top-left-radius: 0.6rem; border-top-right-radius: 0.6rem; border-bottom: 0; background: #eef2f7; padding: 0.4rem 0.7rem 0.3rem; font-size: 0.78rem; width: fit-content; }
       .tsearch {
         display: inline-flex;
@@ -184,22 +184,6 @@
       .readout .sub { color: var(--muted); font-size: 0.64rem; margin: 0; }
       .readout .rrow { display: flex; justify-content: space-between; gap: 0.4rem; }
       .readout .rrow span:first-child { color: var(--muted); }
-      .toggles {
-        position: absolute;
-        top: 3.1rem; left: 0.9rem;
-        z-index: 3;
-        width: 11.5rem;
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid var(--hairline);
-        border-radius: 0.5rem;
-        padding: 0.3rem 0.5rem;
-        font-size: 0.72rem;
-        color: var(--muted);
-        display: flex;
-        flex-direction: column;
-        gap: 0.2rem;
-      }
-      .toggles label { display: flex; align-items: center; gap: 0.35rem; }
       .mapctl {
         position: absolute;
         right: 0.9rem; bottom: 7rem;
@@ -447,8 +431,8 @@
             </tr>
             <tr>
               <td><b>UC-6</b></td>
-              <td><b>Change what the chart draws.</b> Opens Settings to pick the overlay, Depth and Seamarks; picks the map and the weather model in the top bar.</td>
-              <td>The top bar keeps the map picker and the weather model picker, grouped in the centre. Overlay, Depth and Seamarks live in Settings, with Depth and Seamarks on by default.</td>
+              <td><b>Change what the chart draws.</b> Opens Settings to pick the overlay, Depth, Seamarks and Weather glyphs; picks the map and the weather model in the top bar; turns Sail changes on or off at the top of Plan Results.</td>
+              <td>The top bar keeps the map picker and the weather model picker, grouped in the centre. Overlay, Depth, Seamarks and Weather glyphs live in Settings, with Depth and Seamarks on by default. Sail changes moves to the top of Plan Results.</td>
               <td>Part 3, part 5</td>
             </tr>
             <tr>
@@ -479,8 +463,7 @@
             (layers icon, catalogue model name) sit together in the centre; <b>Plan Setup</b> gets a
             clipboard icon and <b>Plan Results</b> the sailboat with three rising bars; the model
             facts take their place in the footer bar, left of the version, and the chart credit is
-            right-aligned directly above the footer. The Conditions readout, the weather glyphs and
-            sail-change toggles, the zoom column and the footer steps stay as built.
+            right-aligned directly above the footer. The Conditions readout, the zoom column and the footer steps stay as built. The two chart tick boxes leave the chart: <b>Weather glyphs</b> moves to Settings, in the Map layers group, and <b>Sail changes</b> moves to the top of the Plan Results panel (owner, 28 Dec 2026).
           </p>
         </div>
 
@@ -554,7 +537,7 @@
           </svg>
 
                     <header class="topbar">
-            <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span><h1 class="brand">Route Planner</h1></span><span class="bubble">3</span>
+            <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#0891b2"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#0891b2" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#0891b2"/></svg></span><h1 class="brand">Route Planner</h1></span><span class="bubble">3</span>
             <span class="tsearch"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg> Find a place</span><span class="bubble">4</span>
             <span class="locate">Locate me</span><span class="bubble">7</span>
             <span class="mid">
@@ -570,10 +553,6 @@
             </span>
           </header>
 
-          <div class="toggles">
-            <label><input type="checkbox" checked /> Weather glyphs</label>
-            <label><input type="checkbox" checked /> Sail changes</label>
-          </div>
 
           <div class="readout">
             <h4>Conditions at 16:00</h4>
@@ -618,16 +597,16 @@
           <div class="crop">
             <div class="crop-title">Left: app glyph, title, search and Locate me <span class="pill ok">agreed</span></div>
             <div class="topbar">
-              <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span><h1 class="brand">Route Planner</h1></span>
+              <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#0891b2"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#0891b2" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#0891b2"/></svg></span><h1 class="brand">Route Planner</h1></span>
               <span class="tsearch"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg> Find a place</span>
               <span class="locate">Locate me</span>
             </div>
-            <p class="note small">The title reads <b>Route Planner</b> (changed 28 December 2026 from Route Planning). The app glyph is a dark rounded tile with two cyan pins and a route line; it sits left of the title. <b>Find a place</b> and <b>Locate me</b> stay as built.</p>
+            <p class="note small">The title reads <b>Route Planner</b> (changed 28 December 2026 from Route Planning). The app glyph is a white rounded tile with two cyan pins and a route line, like the other top-bar icons (owner, 28 Dec 2026); it sits left of the title. <b>Find a place</b> and <b>Locate me</b> stay as built.</p>
           </div>
           <div class="crop">
             <div class="crop-title">App glyph as the browser tab icon <span class="pill ok">agreed</span></div>
-            <div class="tabmock"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span> Route Planner</div>
-            <p class="note small">The same glyph is the browser tab icon (owner picture 07-21-43). The mock-up draws it as a close sketch, not the final artwork.</p>
+            <div class="tabmock"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#0891b2"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#0891b2" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#0891b2"/></svg></span> Route Planner</div>
+            <p class="note small">The same glyph is the browser tab icon (owner picture 07-21-43). It has a white tile like the other icons (owner, 28 Dec 2026). The mock-up draws it as a close sketch, not the final artwork.</p>
           </div>
           <div class="crop">
             <div class="crop-title">Centre: map picker, then weather model picker <span class="pill ok">agreed</span></div>
@@ -659,7 +638,8 @@
               </div>
               <div class="setrow"><label><input type="checkbox" checked /> Depth (CHS bathymetry shading)</label></div>
               <div class="setrow"><label><input type="checkbox" checked /> Seamarks (OpenSeaMap)</label></div>
-              <p class="note small" style="margin-top:0.2rem">The Settings group they move to; the whole Settings screen is SCRUM-1380. Agreed: all three live in Settings and Depth and Seamarks default to checked. The overlay picker stops being a chart control; the chart draws what Settings says.</p>
+              <div class="setrow"><label><input type="checkbox" checked /> Weather glyphs</label></div>
+              <p class="note small" style="margin-top:0.2rem">The Settings group they move to; the whole Settings screen is SCRUM-1380. Agreed: all of these live in Settings and Depth and Seamarks default to checked. The Weather glyphs tick box moves here from the chart's top-left box (owner, 28 Dec 2026). The overlay picker stops being a chart control; the chart draws what Settings says.</p>
             </div>
           </div>
         </div>
@@ -907,7 +887,7 @@
           <div class="crop" style="max-width:24rem">
             <div class="crop-title">Top bar at 520 px</div>
             <div class="topbar" style="flex-wrap:wrap;white-space:normal;row-gap:0.3rem">
-              <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span><h1 class="brand">Route Planner</h1></span>
+              <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#0891b2"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#0891b2" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#0891b2"/></svg></span><h1 class="brand">Route Planner</h1></span>
               <span class="tsearch"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg> Find a place</span>
               <span class="locate">Locate me</span>
               <span class="right" style="margin-left:auto">
@@ -1052,11 +1032,12 @@
           <tbody>
             <tr><td><b>3</b></td><td>Title reads <b>Route Planner</b> beside the new app glyph (also the browser tab icon); search reads <b>Find a place</b> with <b>Locate me</b> beside it; the centre holds the map picker (folded-paper icon, map name) on the left and the weather model picker (layers icon, catalogue model name) on the right, names only; <b>Plan Setup</b> is the word plus clipboard icon; <b>Plan Results</b> is the sailboat with three rising bars, icon only; Feedback and Settings keep their icons; Overlay, Depth and Seamarks move to Settings with Depth and Seamarks on by default.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
             <tr><td><b>4</b></td><td>Footer bar: steps, shown hour, then the model facts <b>Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</b> left of the version. Refresh info is the model's run cadence and next run; the page does not refresh itself. A recorded model shows the recording's date. The chart credit is right-aligned directly above the footer.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
-            <tr><td><b>5</b></td><td>Settings carries the Map layers group (Weather overlay, Depth, Seamarks); full Settings screen is SCRUM-1380.</td><td><span class="pill ok">agreed</span> to move; layout in SCRUM-1380</td></tr>
+            <tr><td><b>5</b></td><td>Settings carries the Map layers group (Weather overlay, Depth, Seamarks and Weather glyphs); full Settings screen is SCRUM-1380.</td><td><span class="pill ok">agreed</span> to move; Weather glyphs added 28 Dec 2026</td></tr>
             <tr><td><b>6</b></td><td>NOAA chart soundings versus the Depth overlay: the two-sentence note under the Settings checkboxes and the word <b>shading</b> in the Depth label. Wording re-checked in SCRUM-1380.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
             <tr><td><b>7</b></td><td>Move in progress: the strip that names the mark and Escape stays for a mark's <b>Move</b>. No alert strip for a track-line click; that follows SCRUM-1417 (part 16).</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
             <tr><td><b>8</b></td><td>Narrow width, 520 px: the two pickers wrap to line 2 of the top bar (map left, model right); Plan Setup is the clipboard icon only; the footer model facts stay and clip from the right, version at the right edge.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
-            <tr><td><b>9</b></td><td>Conditions readout, weather glyphs and sail-change toggles, zoom column, compass, footer steps, mark dialog: drawn as built, no change asked.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td><b>9</b></td><td>Conditions readout, zoom column, compass, footer steps, mark dialog: drawn as built, no change asked.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td><b>12</b></td><td>The two chart tick boxes leave the chart: <b>Weather glyphs</b> moves to Settings (Map layers) and <b>Sail changes</b> moves to the top of the Plan Results panel.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
             <tr><td><b>10</b></td><td>Waypoints on the track: track click adds a locked user-moved waypoint at once with no alert and no replan; drag moves and locks; Replan sends user-moved waypoints in track order; waypoint dialog has the <b>User moved waypoint</b> box; mark drag opens the save alert with Cancel, Save as, Save.</td><td><span class="pill ok">agreed</span> contract SCRUM-1417, built in SCRUM-1422</td></tr>
             <tr><td><b>11</b></td><td>Depth plans in the results table: message and <b>Show alternate plan</b> while the baseline is shown; <b>Baseline | Alternate</b> toggle when both exist; the warning while the alternate is shown, including when it is the only plan.</td><td><span class="pill ok">agreed</span> contract SCRUM-1417, built in SCRUM-1419 and SCRUM-1422</td></tr>
           </tbody>
