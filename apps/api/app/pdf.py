@@ -39,7 +39,15 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from app.exports import Mark, format_number, format_time, polar_source_text, waypoint_labels
+from app.exports import (
+    Mark,
+    depth_warning,
+    format_number,
+    format_time,
+    mark_details,
+    polar_source_text,
+    waypoint_labels,
+)
 
 if TYPE_CHECKING:
     from app.evaluate import Plan
@@ -80,6 +88,8 @@ class PlanSource:
     change_margin: float
     generated_at: datetime
     rounding: tuple[str | None, ...] = ()
+    # Each mark's role (SCRUM-1424), in the course's order; absent, the mark's name is read.
+    roles: tuple[str | None, ...] = ()
     # The other effective tuning values (SCRUM-1206). Old saved plans read 1.00 and 0/0 and print
     # those; a fresh plan prints the boat's own or the request's override.
     adjustment_factor: float = 1.0
@@ -107,6 +117,42 @@ def format_margin(margin: float) -> str:
     formatting keeps that out of the sheet without changing the value that was used.
     """
     return f"{round(margin * 100, 2):g}%"
+
+
+def mark_symbol_label(role: str, side: str | None) -> str:
+    """The symbol's words on paper, the same key the chart uses (SCRUM-1423)."""
+    if role == "start":
+        return "Start line with flag"
+    if role == "finish":
+        return "Finish line with checkered flag"
+    if role == "log":
+        return "Log line with clock"
+    if side == "port":
+        return "round to port (red triangle)"
+    if side == "starboard":
+        return "round to starboard (green square)"
+    return "no side (neutral circle)"
+
+
+def _mark_role(mark: Mark, position: int, source: PlanSource) -> str:
+    """The mark's role from the sheet source, else from the mark itself."""
+    if position < len(source.roles) and source.roles[position] in (
+        "round",
+        "start",
+        "finish",
+        "log",
+    ):
+        return str(source.roles[position])
+    return mark_details(mark).role
+
+
+def _mark_side(mark: Mark, position: int, source: PlanSource, role: str) -> str | None:
+    """Only a rounded mark carries a side; the source's side wins over an older tuple."""
+    if role != "round":
+        return None
+    if position < len(source.rounding) and source.rounding[position] in ("port", "starboard"):
+        return str(source.rounding[position])
+    return mark_details(mark).side
 
 
 def pdf_document(plan: Plan, marks: Sequence[Mark], source: PlanSource) -> bytes:
@@ -144,7 +190,8 @@ def _cockpit(
     styles: dict[str, ParagraphStyle],
 ) -> list[Flowable]:
     """Page 1: waypoints, arrivals and the sail to fly, in the largest type that fits."""
-    labels = waypoint_labels([name for name, _, _ in marks])
+    details = [mark_details(mark) for mark in marks]
+    labels = waypoint_labels([mark.name for mark in details])
     size = _cockpit_size(len(marks))
     story: list[Flowable] = [
         Paragraph("SAIL PLAN", styles["cockpit_brand"]),
@@ -163,7 +210,8 @@ def _cockpit(
     rows: list[list[Flowable]] = [
         [Paragraph(cell, _cockpit_cell(size, head=True)) for cell in head]
     ]
-    for position, (label, (name, _, _)) in enumerate(zip(labels, marks, strict=True)):
+    for position, (label, mark) in enumerate(zip(labels, details, strict=True)):
+        name = mark.name
         if position == 0:
             leg = plan.legs[0]
             arrival, sail, changed = leg.started_at, leg.sail, False
@@ -208,6 +256,9 @@ def _cockpit(
             )
     if any(leg.warnings or leg.outside_range for leg in plan.legs):
         notes.append("! this leg is flagged; the reason is on the plan's warning page")
+    warning = depth_warning(plan)
+    if warning is not None:
+        notes.append(f"! depth warning: {warning}")
     story.append(Spacer(1, 3 * mm))
     for note in notes:
         story.append(Paragraph(_escape(note), styles["cockpit_note"]))
@@ -223,7 +274,7 @@ def _full_plan(
     styles: dict[str, ParagraphStyle],
 ) -> list[Flowable]:
     """Pages 2 on: the summary, the conditions, the waypoints, the segments and the sources."""
-    labels = waypoint_labels([name for name, _, _ in marks])
+    labels = waypoint_labels([mark_details(mark).name for mark in marks])
     body = styles["body"]
     story: list[Flowable] = [
         Paragraph(f"Sail plan — {_escape(source.course_name)}", styles["title"]),
@@ -244,10 +295,16 @@ def _full_plan(
         Spacer(1, 3 * mm),
         Paragraph("Waypoints", styles["heading"]),
         _waypoints(plan, marks, labels, source, zone, styles),
+        Paragraph("Plan waypoints", styles["heading"]),
+        _plan_waypoints(plan, styles),
         Paragraph("Segment sail plan", styles["heading"]),
         _segments(plan, labels, zone, styles),
     ]
 
+    depth_note = depth_warning(plan)
+    if depth_note is not None:
+        story.append(Paragraph("Depth warning", styles["heading"]))
+        story.append(Paragraph(f"! {_escape(depth_note)}", styles["warning"]))
     if plan.warnings:
         story.append(Paragraph("Warnings", styles["heading"]))
         for warning in plan.warnings:
@@ -316,6 +373,12 @@ def _summary(
         ("Distance", f"{format_number(plan.distance_nm, 2)} nm over {len(plan.legs)} legs"),
         ("Elapsed", _elapsed(plan.duration_seconds)),
     ]
+    if plan.depth_plans.shown is not None:
+        depth_value = str(plan.depth_plans.shown)
+        depth_note = depth_warning(plan)
+        if depth_note is not None:
+            depth_value += f" — warning: {depth_note}"
+        rows.append(("Depth plan", _escape(depth_value)))
     data = [
         [Paragraph(f"<b>{key}</b>", styles["cell"]), Paragraph(value, styles["cell"])]
         for key, value in rows
@@ -333,27 +396,59 @@ def _waypoints(
     zone: tzinfo,
     styles: dict[str, ParagraphStyle],
 ) -> Table:
-    """One row per mark, with the rounding instruction the documents gave and the ETA."""
-    head = ["WP", "Mark", "Latitude", "Longitude", "Rounding", "Arrive"]
+    """One row per mark, with its symbol, rounding instruction and ETA."""
+    head = ["WP", "Mark", "Symbol", "Latitude", "Longitude", "Rounding", "Arrive"]
     data: list[list[Flowable]] = [[Paragraph(cell, styles["head"]) for cell in head]]
     times = [plan.legs[0].started_at, *(leg.arrived_at for leg in plan.legs)]
-    for position, (label, (name, latitude, longitude)) in enumerate(
-        zip(labels, marks, strict=True)
-    ):
-        rounding = source.rounding[position] if position < len(source.rounding) else None
+    for position, (label, mark) in enumerate(zip(labels, marks, strict=True)):
+        details = mark_details(mark)
+        role = _mark_role(mark, position, source)
+        side = _mark_side(mark, position, source, role)
+        symbol = mark_symbol_label(role, side)
         data.append(
             [
                 Paragraph(label, styles["cell"]),
-                Paragraph(_escape(name), styles["cell"]),
-                Paragraph(f"{latitude:.5f}", styles["cell"]),
-                Paragraph(f"{longitude:.5f}", styles["cell"]),
-                Paragraph(f"leave to {_escape(rounding)}" if rounding else "—", styles["cell"]),
+                Paragraph(_escape(details.name), styles["cell"]),
+                Paragraph(_escape(symbol), styles["cell"]),
+                Paragraph(f"{details.latitude:.5f}", styles["cell"]),
+                Paragraph(f"{details.longitude:.5f}", styles["cell"]),
+                Paragraph(f"leave to {_escape(side)}" if side else "—", styles["cell"]),
                 Paragraph(_clock(times[position], zone), styles["cell"]),
             ]
         )
     table = Table(
         data,
-        colWidths=[14 * mm, 52 * mm, 24 * mm, 26 * mm, 32 * mm, 30 * mm],
+        colWidths=[14 * mm, 28 * mm, 42 * mm, 22 * mm, 22 * mm, 26 * mm, 24 * mm],
+        repeatRows=1,
+    )
+    table.setStyle(_plan_table_style())
+    return table
+
+
+def _plan_waypoints(plan: Plan, styles: dict[str, ParagraphStyle]) -> Flowable:
+    """One row per plan waypoint, with a circle or star and the user-moved lock."""
+    if not plan.waypoints:
+        return Paragraph("No plan waypoints.", styles["note"])
+    head = ["Symbol", "ID", "Kind", "Position", "Lock"]
+    data: list[list[Flowable]] = [[Paragraph(cell, styles["head"]) for cell in head]]
+    for waypoint in sorted(plan.waypoints, key=lambda item: (item.order, item.id)):
+        symbol = "Sail change (star)" if waypoint.kind == "sail_change" else "Waypoint (circle)"
+        lock = "user-moved (lock)" if waypoint.user_moved else ""
+        data.append(
+            [
+                Paragraph(_escape(symbol), styles["cell"]),
+                Paragraph(_escape(waypoint.id), styles["cell"]),
+                Paragraph(_escape(waypoint.kind), styles["cell"]),
+                Paragraph(
+                    f"{waypoint.latitude:.5f}, {waypoint.longitude:.5f}",
+                    styles["cell"],
+                ),
+                Paragraph(lock, styles["cell"]),
+            ]
+        )
+    table = Table(
+        data,
+        colWidths=[38 * mm, 22 * mm, 28 * mm, 54 * mm, 36 * mm],
         repeatRows=1,
     )
     table.setStyle(_plan_table_style())

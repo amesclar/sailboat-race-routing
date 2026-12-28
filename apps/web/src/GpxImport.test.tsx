@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import sampleGpx from "./fixtures/gpx/sample-gpx-course.gpx?raw";
 import { GpxImport, SampleGpxDownload } from "./GpxImport";
-import { MAX_GPX_BYTES } from "./gpx";
+import { MAX_GPX_BYTES, PLAN_EXPORT_REFUSAL } from "./gpx";
 
 function chosen(text: string, name = "course.gpx"): File {
   return new File([text], name, { type: "application/gpx+xml" });
@@ -57,6 +57,22 @@ describe("importing a course", () => {
       "a GPX import carries at most 2 MB and this file is 2.0 MB",
     );
     expect(read).not.toHaveBeenCalled();
+    expect(onImport).not.toHaveBeenCalled();
+  });
+
+  it("shows the exact refusal for a saved plan export and imports nothing", async () => {
+    const onImport = vi.fn();
+    render(<GpxImport onImport={onImport} />);
+    const marked = `<?xml version="1.0"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test">
+  <metadata><desc>plan export</desc></metadata>
+  <wpt lat="47.2" lon="-122.4"><name>Start</name></wpt>
+  <wpt lat="47.3" lon="-122.5"><name>Finish</name></wpt>
+</gpx>`;
+
+    pick(chosen(marked, "plan.gpx"));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(PLAN_EXPORT_REFUSAL);
     expect(onImport).not.toHaveBeenCalled();
   });
 

@@ -15,7 +15,14 @@ import smallClean from "./fixtures/gpx/small-clean-course.gpx?raw";
 import smallLand from "./fixtures/gpx/small-land-crossing-course.gpx?raw";
 import smallRounding from "./fixtures/gpx/small-rounding-course.gpx?raw";
 
-import { GpxImportError, MAX_GPX_BYTES, MAX_IMPORT_MARKS, parseCourseGpx } from "./gpx";
+import {
+  GpxImportError,
+  MAX_GPX_BYTES,
+  MAX_IMPORT_MARKS,
+  PLAN_EXPORT_MARKER,
+  PLAN_EXPORT_REFUSAL,
+  parseCourseGpx,
+} from "./gpx";
 import { sampleCourse } from "./waypoints";
 
 const FIXTURES = {
@@ -302,10 +309,11 @@ describe("a rounding side the note names", () => {
     );
   });
 
-  it("reads it from a track point's description too", () => {
+  it("reads it from a track point's description too, and leaves a start mark unrounded", () => {
     const imported = parseCourseGpx(fixture("plotter-track-multi-segment.gpx"));
 
-    expect(imported.waypoints[0]?.rounding).toBe("port");
+    expect(imported.waypoints[0]?.role).toBe("start");
+    expect(imported.waypoints[0]?.rounding).toBeUndefined();
     expect(imported.waypoints[7]?.rounding).toBe("starboard");
   });
 
@@ -333,6 +341,33 @@ describe("a rounding side the note names", () => {
 
     expect(imported.waypoints[0]?.rounding).toBeUndefined();
     expect(imported.warnings).toEqual([]);
+  });
+});
+
+describe("a saved plan export (SCRUM-1424)", () => {
+  it("refuses a marked file with the exact sentence", () => {
+    const marked = course(
+      `<metadata><desc>${PLAN_EXPORT_MARKER}</desc></metadata>` +
+        point(47.2, -122.4, "<name>Start</name>") +
+        point(47.3, -122.5, "<name>Finish</name>"),
+    );
+
+    expect(refusal(marked)).toBe(PLAN_EXPORT_REFUSAL);
+    expect(PLAN_EXPORT_REFUSAL).toBe(
+      "This file is a saved plan export. Importing saved plans is not supported at this time.",
+    );
+  });
+
+  it("still imports an unmarked file as a course", () => {
+    const imported = parseCourseGpx(
+      course(
+        point(47.2, -122.4, "<name>Start - Lydia</name><cmt>start line</cmt>") +
+          point(47.3, -122.5, "<name>Log line</name><cmt>Log the time</cmt>") +
+          point(47.4, -122.6, "<name>Finish - Pass</name><cmt>finish line</cmt>"),
+      ),
+    );
+
+    expect(imported.waypoints.map((mark) => mark.role)).toEqual(["start", "log", "finish"]);
   });
 });
 

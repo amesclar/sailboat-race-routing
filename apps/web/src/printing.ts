@@ -6,7 +6,18 @@
 import type { SymbolShape, SymbolTone } from "./markSymbol";
 import type { PlannedLeg } from "./api";
 import type { Reading } from "./timeline";
-import { labels, type Waypoint } from "./waypoints";
+import {
+  labels,
+  type MarkRole,
+  type PlanWaypoint,
+  type PlanWaypointKind,
+  roleOf,
+  type Waypoint,
+} from "./waypoints";
+
+/** The warning the owner gave when the alternate depth plan is shown (SCRUM-1419, SCRUM-1424). */
+export const ALTERNATE_DEPTH_WARNING =
+  "The alternate plan touches areas not covered by existing reference data.";
 
 /** One point on the printed picture, as a fraction of its own width and height. */
 export type PicturePoint = { x: number; y: number };
@@ -145,6 +156,7 @@ export function planSailChanges(plan: { legs: readonly PlannedLeg[] }, readings:
 export type MarkRow = {
   frame: string;
   name: string;
+  role: MarkRole;
   latitude: string;
   longitude: string;
   constraint: string;
@@ -152,7 +164,19 @@ export type MarkRow = {
 };
 
 /** What a mark's constraint reads as on paper, in the words the chart's key uses. */
-export function constraintLabel(rounding: Waypoint["rounding"]): string {
+export function constraintLabel(
+  rounding: Waypoint["rounding"],
+  role: MarkRole = "round",
+): string {
+  if (role === "start") {
+    return "Start";
+  }
+  if (role === "finish") {
+    return "Finish";
+  }
+  if (role === "log") {
+    return "Log";
+  }
   if (rounding === "port") {
     return "Keep to port";
   }
@@ -169,12 +193,130 @@ export function constraintLabel(rounding: Waypoint["rounding"]): string {
  */
 export function markRows(course: readonly Waypoint[]): MarkRow[] {
   const frames = labels(course.length);
-  return course.map((mark, index) => ({
-    frame: frames[index],
-    name: mark.name,
-    latitude: mark.latitude.toFixed(5),
-    longitude: mark.longitude.toFixed(5),
-    constraint: constraintLabel(mark.rounding),
-    note: (mark.note ?? "").trim(),
-  }));
+  return course.map((mark, index) => {
+    const role = roleOf(mark);
+    return {
+      frame: frames[index],
+      name: mark.name,
+      role,
+      latitude: mark.latitude.toFixed(5),
+      longitude: mark.longitude.toFixed(5),
+      constraint: constraintLabel(mark.rounding, role),
+      note: (mark.note ?? "").trim(),
+    };
+  });
+}
+
+/** The warning while the alternate depth plan is shown, read from the plan response. */
+export function depthWarning(plan: unknown): string | null {
+  const depth = (plan as { depth_plans?: unknown } | null)?.depth_plans;
+  if (typeof depth !== "object" || depth === null) {
+    return null;
+  }
+  const value = depth as Record<string, unknown>;
+  if (value.shown !== "alternate") {
+    return null;
+  }
+  const alternate = value.alternate;
+  if (typeof alternate !== "object" || alternate === null) {
+    return null;
+  }
+  const planValue = alternate as Record<string, unknown>;
+  if (planValue.warning !== true) {
+    return null;
+  }
+  const message = typeof planValue.message === "string" ? planValue.message.trim() : "";
+  return message || ALTERNATE_DEPTH_WARNING;
+}
+
+/** The kind's words on paper, with the circle or star the chart uses. */
+export function waypointKindLabel(kind: PlanWaypointKind): string {
+  switch (kind) {
+    case "start":
+      return "Start";
+    case "tack":
+      return "Tack";
+    case "gybe":
+      return "Gybe";
+    case "sail_change":
+      return "Sail change";
+    case "user":
+      return "User waypoint";
+  }
+}
+
+export type WaypointRow = {
+  id: string;
+  kind: PlanWaypointKind;
+  label: string;
+  symbol: "circle" | "star";
+  latitude: string;
+  longitude: string;
+  lock: boolean;
+};
+
+/** One row per plan waypoint, in order, with its symbol and user-moved lock. */
+export function waypointRows(waypoints: readonly PlanWaypoint[]): WaypointRow[] {
+  return [...waypoints]
+    .sort((left, right) => left.order - right.order)
+    .map((waypoint) => ({
+      id: waypoint.id,
+      kind: waypoint.kind,
+      label: waypointKindLabel(waypoint.kind),
+      symbol: waypoint.kind === "sail_change" ? "star" : "circle",
+      latitude: waypoint.latitude.toFixed(5),
+      longitude: waypoint.longitude.toFixed(5),
+      lock: waypoint.user_moved,
+    }));
+}
+
+export type PlottedWaypoint = PlanWaypoint & PicturePoint;
+
+/**
+ * Place the plan waypoints over the captured picture from the marks' own projection.
+ *
+ * The chart snapshot carries the marks' positions as picture fractions; fitting the course
+ * bounds to those marks gives each waypoint its place on the paper without a live map.
+ */
+export function projectWaypoints(
+  picture: ChartPicture,
+  course: readonly Waypoint[],
+  waypoints: readonly PlanWaypoint[],
+): PlottedWaypoint[] {
+  const byFrame = new Map(labels(course.length).map((frame, index) => [frame, course[index]]));
+  const pairs = picture.marks.flatMap((mark) => {
+    const waypoint = byFrame.get(mark.frame);
+    return waypoint === undefined ? [] : [{ mark, waypoint }];
+  });
+  if (pairs.length === 0) {
+    return [];
+  }
+  const latitudes = pairs.map((pair) => pair.waypoint.latitude);
+  const longitudes = pairs.map((pair) => pair.waypoint.longitude);
+  const xs = pairs.map((pair) => pair.mark.x);
+  const ys = pairs.map((pair) => pair.mark.y);
+  const south = Math.min(...latitudes);
+  const north = Math.max(...latitudes);
+  const west = Math.min(...longitudes);
+  const east = Math.max(...longitudes);
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const place = (longitude: number, latitude: number): PicturePoint => ({
+    x:
+      east === west || right === left
+        ? (left + right) / 2
+        : left + ((longitude - west) / (east - west)) * (right - left),
+    y:
+      north === south || bottom === top
+        ? (top + bottom) / 2
+        : top + ((north - latitude) / (north - south)) * (bottom - top),
+  });
+  return [...waypoints]
+    .sort((leftWaypoint, rightWaypoint) => leftWaypoint.order - rightWaypoint.order)
+    .map((waypoint) => ({
+      ...waypoint,
+      ...place(waypoint.longitude, waypoint.latitude),
+    }));
 }

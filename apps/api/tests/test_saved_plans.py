@@ -16,7 +16,12 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.evaluate import Conditions, Plan, PlannedLeg, TrackPoint, evaluate
-from app.exports import CSV_COLUMNS, GPX_NAMESPACE
+from app.exports import (
+    ALTERNATE_DEPTH_WARNING,
+    CSV_COLUMNS,
+    GPX_NAMESPACE,
+    PLAN_EXPORT_MARKER,
+)
 from app.main import create_app
 from app.manoeuvres import Manoeuvre
 from app.models import SavedPlan
@@ -244,6 +249,23 @@ def test_a_saved_plan_exports_after_the_boat_it_named_is_gone(client: TestClient
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF")
+
+
+def test_a_saved_export_carries_its_waypoints_and_depth_warning(client: TestClient) -> None:
+    """The stored waypoints and the alternate warning travel into GPX and CSV (SCRUM-1424)."""
+    rig = _rig(client)
+    saved = _save(client, rig)
+
+    gpx = client.get(f"/v1/saved-plans/{saved['id']}/gpx").text
+    root = ElementTree.fromstring(gpx)
+    metadata_desc = root.find(f"{{{GPX_NAMESPACE}}}metadata/{{{GPX_NAMESPACE}}}desc")
+    assert metadata_desc is not None and metadata_desc.text == PLAN_EXPORT_MARKER
+    assert "start WP01" in gpx
+    assert ALTERNATE_DEPTH_WARNING in gpx
+
+    csv_rows = client.get(f"/v1/saved-plans/{saved['id']}/csv").text.splitlines()
+    assert f"# warning: {ALTERNATE_DEPTH_WARNING}" in csv_rows
+    assert any(",waypoint,start,WP01," in row for row in csv_rows)
 
 
 def test_a_saved_export_of_an_unknown_plan_is_a_404(client: TestClient) -> None:

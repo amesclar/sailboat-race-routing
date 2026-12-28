@@ -4,15 +4,26 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from xml.etree import ElementTree
 
 import pytest
 
-from app.evaluate import Plan, PlannedLeg, TrackPoint
+from app.evaluate import (
+    DepthPlan,
+    DepthPlans,
+    Plan,
+    PlannedLeg,
+    TrackPoint,
+    Waypoint,
+)
 from app.exports import (
+    ALTERNATE_DEPTH_WARNING,
     CSV_COLUMNS,
+    GPX_NAMESPACE,
     MAX_GPX_WAYPOINTS,
     MAX_ROUTE_POINTS,
     NOT_A_NAVIGATION_INSTRUCTION,
+    PLAN_EXPORT_MARKER,
     csv_document,
     format_number,
     format_time,
@@ -92,13 +103,55 @@ def test_the_csv_has_the_schedule_a_crew_reads() -> None:
     """The gun, then each arrival: sail, conditions, and the flag when a leg is off the table."""
     rows = csv_document(_plan(_leg(1, outside=True), _leg(2)), MARKS).splitlines()
     assert rows[0] == ",".join(CSV_COLUMNS)
+    assert "object" in CSV_COLUMNS
     start = "2026-11-07T16:00:00Z,WP01,Start,start,Spinnaker light"
-    assert rows[1] == f"{start},TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,"
+    assert rows[1] == (f"{start},TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,mark,start,WP01,")
     assert rows[2] == (
         "2026-11-07T16:50:00Z,WP02,Peapod Rocks,arrive,Spinnaker light,"
-        "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,true"
+        "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,mark,round,WP02,true"
     )
-    assert rows[3].endswith(",false")
+    assert rows[3].endswith(",mark,finish,WP03,false")
+
+
+def test_the_csv_names_each_waypoint_and_the_depth_warning() -> None:
+    """One row per waypoint in order, with its kind, and a warning line while alternate is shown."""
+    warning = (
+        "The course could be finished 00:10 sooner, but the track touches areas not covered by "
+        "existing reference data."
+    )
+    plan = replace(
+        _plan(_leg(1), _leg(2)),
+        waypoints=(
+            Waypoint("WP01", 48.5, -122.9, "start", 0),
+            Waypoint("WP04", 48.54, -122.86, "tack", 1),
+            Waypoint("WP05", 48.56, -122.84, "sail_change", 2),
+            Waypoint("U1", 48.58, -122.82, "user", 3, True),
+        ),
+        depth_plans=DepthPlans(
+            baseline=DepthPlan(3600.0),
+            alternate=DepthPlan(3000.0, message=warning, warning=True),
+            shown="alternate",
+        ),
+    )
+
+    rows = csv_document(plan, MARKS).splitlines()
+    waypoint_rows = [
+        row.split(",")
+        for row in rows
+        if not row.startswith("#") and row.split(",")[6] == "waypoint"
+    ]
+    assert [row[8] for row in waypoint_rows] == ["WP01", "WP04", "WP05", "U1"]
+    assert [row[7] for row in waypoint_rows] == ["start", "tack", "sail_change", "user"]
+    assert f"# warning: {warning}" in rows
+
+
+def test_the_csv_says_the_depth_warning_when_the_alternate_is_the_only_plan() -> None:
+    """With no message of its own, the alternate still gets the standard warning line."""
+    plan = replace(
+        _plan(_leg(1), _leg(2)),
+        depth_plans=DepthPlans(alternate=DepthPlan(3000.0, warning=True), shown="alternate"),
+    )
+    assert f"# warning: {ALTERNATE_DEPTH_WARNING}" in csv_document(plan, MARKS).splitlines()
 
 
 def test_the_csv_names_the_polar_behind_the_schedule() -> None:
@@ -132,6 +185,100 @@ def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:
     assert "leg 1: needs a tack" in document
     # The file says what it is not, as well as what it is (SCRUM-823).
     assert NOT_A_NAVIGATION_INSTRUCTION in document
+
+
+def test_the_gpx_marks_itself_as_a_plan_export_and_names_each_role_and_side() -> None:
+    """The metadata marker, the comment on every wpt and its role and side (SCRUM-1424)."""
+    marks = (
+        ("Start", 48.5, -122.9, "none", "start"),
+        ("Peapod Rocks", 48.6, -122.8, "starboard", "round"),
+        ("Log line", 48.55, -122.75, "none", "log"),
+    )
+    document = gpx_document(
+        _plan(_leg(1), _leg(2)),
+        marks,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.02,
+    )
+    root = ElementTree.fromstring(document)
+    metadata_desc = root.find(f"{{{GPX_NAMESPACE}}}metadata/{{{GPX_NAMESPACE}}}desc")
+    assert metadata_desc is not None and metadata_desc.text == PLAN_EXPORT_MARKER
+    comments = [
+        element.text for element in root.findall(f"{{{GPX_NAMESPACE}}}wpt/{{{GPX_NAMESPACE}}}cmt")
+    ]
+    assert comments == [
+        "role: start; side: none",
+        "role: round; side: starboard",
+        "role: log; side: none",
+    ]
+
+
+def test_the_gpx_names_waypoints_as_track_points_and_warns_for_the_alternate() -> None:
+    """Waypoints are named track points, not wpt, with the depth warning in the track."""
+    warning = (
+        "The course could be finished 00:10 sooner, but the track touches areas not covered by "
+        "existing reference data."
+    )
+    plan = replace(
+        _plan(_leg(1), _leg(2)),
+        waypoints=(
+            Waypoint("WP01", 48.5, -122.9, "start", 0),
+            Waypoint("WP04", 48.55, -122.86, "tack", 1),
+            Waypoint("WP05", 48.57, -122.83, "sail_change", 2, True),
+        ),
+        depth_plans=DepthPlans(
+            baseline=DepthPlan(3600.0),
+            alternate=DepthPlan(3000.0, message=warning, warning=True),
+            shown="alternate",
+        ),
+    )
+    document = gpx_document(
+        plan, MARKS, boat_name="Margaret II", course_name="Day one", change_margin=0.02
+    )
+    root = ElementTree.fromstring(document)
+    assert len(root.findall(f"{{{GPX_NAMESPACE}}}wpt")) == len(MARKS)
+    names = [
+        element.text
+        for element in root.findall(
+            f"{{{GPX_NAMESPACE}}}trk/{{{GPX_NAMESPACE}}}trkseg/"
+            f"{{{GPX_NAMESPACE}}}trkpt/{{{GPX_NAMESPACE}}}name"
+        )
+    ]
+    assert "start WP01" in names
+    assert "tack WP04" in names
+    assert "sail_change WP05" in names
+    description = root.find(f"{{{GPX_NAMESPACE}}}trk/{{{GPX_NAMESPACE}}}desc")
+    assert description is not None and description.text is not None
+    assert warning in description.text
+
+
+def test_a_saved_plan_document_exports_its_waypoints_and_depth_warning() -> None:
+    """The saved document round trip keeps what the saved-plan exports need (SCRUM-1424)."""
+    from app.stored import plan_document, plan_from_document
+
+    warning = (
+        "The course could be finished 00:10 sooner, but the track touches areas not covered by "
+        "existing reference data."
+    )
+    plan = replace(
+        _plan(_leg(1), _leg(2)),
+        waypoints=(Waypoint("WP01", 48.5, -122.9, "start", 0),),
+        depth_plans=DepthPlans(
+            baseline=DepthPlan(3600.0),
+            alternate=DepthPlan(3000.0, message=warning, warning=True),
+            shown="alternate",
+        ),
+    )
+    restored = plan_from_document(plan_document(plan))
+    gpx = gpx_document(
+        restored, MARKS, boat_name="Margaret II", course_name="Day one", change_margin=0.02
+    )
+    csv = csv_document(restored, MARKS)
+    assert "start WP01" in gpx
+    assert warning in gpx
+    assert f"# warning: {warning}" in csv.splitlines()
+    assert ",waypoint,start,WP01," in csv
 
 
 def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:

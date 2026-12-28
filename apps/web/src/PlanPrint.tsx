@@ -18,50 +18,83 @@ import {
   chartPrintable,
 } from "./chartSources";
 import { clock, dateOf, elapsed } from "./format";
-import { sidePlacement, type SymbolShape } from "./markSymbol";
+import { markSymbol } from "./markSymbol";
 import { PLAN_IS_NOT_NAVIGATION } from "./navigationNotice";
 import { POLAR_DISCLAIMER, sourceNote } from "./polarCopy";
-import type { ChartPicture } from "./printing";
 import {
+  type ChartPicture,
+  depthWarning,
   type MarkRow,
   markRows,
   marksOffSheet,
   offSheetPrintedSentence,
   planSailChanges,
+  projectWaypoints,
+  waypointKindLabel,
+  waypointRows,
 } from "./printing";
 import { Schedule } from "./Schedule";
 import { type Reading, instantOf } from "./timeline";
 import { type Units, formatDistance } from "./units";
-import type { Waypoint } from "./waypoints";
+import { labels, planWaypoints, type Waypoint } from "./waypoints";
 
-/** The mark's shape on paper: the same three flavours the chart uses, in ink rather than colour. */
-const SHAPES: Record<SymbolShape, string> = {
-  circle: "rounded-full",
-  square: "rounded-[0.1rem]",
-  diamond: "rotate-45 rounded-[0.08rem]",
-};
-
+/** A mark's printed symbol: the same role, glyph and comment badge as the live chart. */
 function MarkSymbol({
   frame,
-  shape,
-  side,
+  waypoint,
+  fallbackShape,
+  fallbackSide,
 }: {
   frame: string;
-  shape: SymbolShape;
-  side: "P" | "S" | "";
+  waypoint?: Waypoint;
+  fallbackShape: string;
+  fallbackSide: "P" | "S" | "";
 }) {
+  const symbol = markSymbol(
+    waypoint ?? {
+      name: frame,
+      latitude: 0,
+      longitude: 0,
+      rounding:
+        fallbackSide === "P" ? "port" : fallbackSide === "S" ? "starboard" : undefined,
+    },
+  );
+  const glyph = symbol.glyph;
+  const shapeClass =
+    glyph === "triangle"
+      ? "bg-[#d64545] text-white [clip-path:polygon(50%_0,0_100%,100%_100%)]"
+      : glyph === "square"
+        ? "rounded-[0.08rem] bg-good text-white"
+        : glyph === "circle"
+          ? "rounded-full border-2 border-black bg-white"
+          : "border-2 border-black bg-white";
+  const words =
+    glyph === "start"
+      ? "⚑ Start"
+      : glyph === "finish"
+        ? "🏁 Finish"
+        : glyph === "log"
+          ? `◷ ${frame}`
+          : frame;
   return (
     <span
-      className={`inline-flex h-5 w-5 items-center justify-center border-2 border-black bg-white text-[0.45rem] font-bold ring-2 ring-white ${SHAPES[shape]}`}
+      className={`relative inline-flex h-5 min-w-5 items-center justify-center px-[0.1rem] text-[0.45rem] font-bold ring-2 ring-white ${shapeClass}`}
       data-testid={`print-mark-${frame}`}
-      data-shape={shape}
-      data-side={side === "" ? "none" : side}
+      data-glyph={glyph}
+      data-role={symbol.role}
+      data-shape={fallbackShape}
+      data-side={fallbackSide === "" ? "none" : fallbackSide}
     >
-      <span className={shape === "diamond" ? "-rotate-45" : undefined}>
-        {sidePlacement(side) === "left" ? <sup>{side}</sup> : null}
-        {frame}
-        {sidePlacement(side) === "right" ? <sup>{side}</sup> : null}
+      <span className={glyph === "start" || glyph === "finish" ? "whitespace-nowrap" : undefined}>
+        {words}
       </span>
+      {symbol.comment ? (
+        <span
+          className="absolute -top-[0.15rem] -right-[0.15rem] h-2 w-2 rounded-full bg-amber-400 ring-1 ring-white"
+          data-comment-badge="true"
+          aria-hidden="true"
+        />
+      ) : null}
     </span>
   );
 }
@@ -113,7 +146,7 @@ export function PlanPrint({
   /** The leg's name, as the page names it above the schedule. */
   legName: string;
   boatName: string | null;
-  plan: Plan;
+  plan: Plan & { waypoints?: unknown; depth_plans?: unknown };
   polar: PolarSet | null;
   course: readonly Waypoint[];
   /** The plan's legs as the cursor reads them: the sail-change list comes from here. */
@@ -140,6 +173,12 @@ export function PlanPrint({
   // captured at all, and the reason takes its place.
   const drawn = licence.printable ? picture : null;
   const rows = markRows(course);
+  const waypoints = planWaypoints(plan);
+  const waypointRowsForPrint = waypointRows(waypoints);
+  const plottedWaypoints = drawn === null ? [] : projectWaypoints(drawn, course, waypoints);
+  const warning = depthWarning(plan);
+  const frameOf = labels(course.length);
+  const courseByFrame = new Map(frameOf.map((frame, index) => [frame, course[index]]));
   // A mark the camera left out of the picture is counted on the sheet (SCRUM-1098, SCRUM-1332).
   const off = drawn === null ? 0 : marksOffSheet(drawn.marks);
 
@@ -171,6 +210,15 @@ export function PlanPrint({
       <p className="m-0 mb-2 border border-black px-2 py-1 text-[0.7rem]" data-testid="print-notice">
         {PLAN_IS_NOT_NAVIGATION}
       </p>
+
+      {warning === null ? null : (
+        <p
+          className="m-0 mb-2 border border-black px-2 py-1 text-[0.7rem] font-bold"
+          data-testid="print-depth-warning"
+        >
+          ! {warning}
+        </p>
+      )}
 
       <section className="break-after-page" aria-label="The chart">
         <h2 className="mt-0 mb-1 text-[1rem]">The chart</h2>
@@ -231,8 +279,31 @@ export function PlanPrint({
                   key={`sail-${index}`}
                   style={{ left: `${sail.x * 100}%`, top: `${sail.y * 100}%` }}
                 >
-                  <span className="whitespace-nowrap border border-black bg-white px-[0.15rem] text-[0.45rem]">
-                    ▾ {sail.sail}
+                  <span
+                    className="whitespace-nowrap border border-black bg-white px-[0.15rem] text-[0.45rem]"
+                    data-testid={`print-sail-${index}`}
+                  >
+                    ★ {sail.sail}
+                  </span>
+                </span>
+              ))}
+              {plottedWaypoints.map((waypoint) => (
+                <span
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  key={`waypoint-${waypoint.id}`}
+                  style={{ left: `${waypoint.x * 100}%`, top: `${waypoint.y * 100}%` }}
+                >
+                  <span
+                    className="relative inline-flex items-center justify-center whitespace-nowrap border border-black bg-white px-[0.15rem] text-[0.45rem] font-bold"
+                    data-testid={`print-waypoint-${waypoint.id}`}
+                    data-kind={waypoint.kind}
+                    data-user-moved={String(waypoint.user_moved)}
+                    title={`${waypointKindLabel(waypoint.kind)} waypoint ${waypoint.id}${
+                      waypoint.user_moved ? ", user moved, locked" : ""
+                    }`}
+                  >
+                    {waypoint.kind === "sail_change" ? "★" : "●"} {waypoint.id}
+                    {waypoint.user_moved ? <span aria-hidden="true">🔒</span> : null}
                   </span>
                 </span>
               ))}
@@ -243,7 +314,12 @@ export function PlanPrint({
                   style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%` }}
                   title={`${mark.frame} ${mark.name}`}
                 >
-                  <MarkSymbol frame={mark.frame} shape={mark.shape} side={mark.side} />
+                  <MarkSymbol
+                    frame={mark.frame}
+                    waypoint={courseByFrame.get(mark.frame)}
+                    fallbackShape={mark.shape}
+                    fallbackSide={mark.side}
+                  />
                 </span>
               ))}
             </div>
@@ -286,6 +362,45 @@ export function PlanPrint({
       <section className="break-before-page" aria-label="The marks">
         <h2 className="mt-0 mb-1 text-[1rem]">Marks</h2>
         <MarkTable rows={rows} />
+      </section>
+
+      <section className="break-before-page" aria-label="Plan waypoints">
+        <h2 className="mt-0 mb-1 text-[1rem]">Plan waypoints</h2>
+        {waypointRowsForPrint.length === 0 ? (
+          <p className="m-0 text-[0.7rem]">No plan waypoints.</p>
+        ) : (
+          <table
+            className="w-full border-collapse text-[0.7rem]"
+            data-testid="print-waypoints"
+          >
+            <thead>
+              <tr>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Symbol</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">ID</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Kind</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Position</th>
+                <th className="border border-black px-1 py-[0.15rem] text-left">Lock</th>
+              </tr>
+            </thead>
+            <tbody>
+              {waypointRowsForPrint.map((row) => (
+                <tr key={row.id}>
+                  <td className="border border-black px-1 py-[0.1rem]">
+                    {row.symbol === "star" ? "★" : "●"}
+                  </td>
+                  <td className="border border-black px-1 py-[0.1rem]">{row.id}</td>
+                  <td className="border border-black px-1 py-[0.1rem]">{row.label}</td>
+                  <td className="border border-black px-1 py-[0.1rem] tabular-nums">
+                    {row.latitude}, {row.longitude}
+                  </td>
+                  <td className="border border-black px-1 py-[0.1rem]">
+                    {row.lock ? "🔒 user-moved" : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <section className="break-before-page" aria-label="The plan's tables">

@@ -28,7 +28,7 @@ import math
 import re
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 from xml.etree import ElementTree
 
 from app.boat_tuning import DEFAULT_TUNING, Tuning
@@ -56,14 +56,79 @@ CSV_COLUMNS: tuple[str, ...] = (
     "event",
     "sail",
     "conditions",
+    "object",
+    "kind",
+    "id",
     "outside_range",
 )
 
 # Registered once, so every element is written in the GPX namespace rather than as `ns0:`.
 ElementTree.register_namespace("", GPX_NAMESPACE)
 
-Mark = tuple[str, float, float]
-"""A mark as the evaluator receives it: its name and its coordinates."""
+Mark = (
+    tuple[str, float, float]
+    | tuple[str, float, float, str | None]
+    | tuple[str, float, float, str | None, str | None]
+)
+"""A mark as the evaluator receives it: name, position, and optional rounding and role."""
+
+# The marker that tells a GPX file is a saved plan export, not an organiser's course (SCRUM-1424).
+PLAN_EXPORT_MARKER = "plan export"
+
+# The warning when the alternate depth plan is shown but carries no owner message of its own.
+ALTERNATE_DEPTH_WARNING = "The alternate plan touches areas not covered by existing reference data."
+
+_ROLES = frozenset({"round", "start", "finish", "log"})
+_SIDES = frozenset({"port", "starboard", "none"})
+
+
+class MarkDetails(NamedTuple):
+    """What the exports need from one course mark, with its role and rounding side."""
+
+    name: str
+    latitude: float
+    longitude: float
+    role: str
+    side: str | None
+
+
+def _inferred_role(name: str) -> str:
+    """A mark role read from its name when an older caller passes only name and position."""
+    lowered = name.strip().lower()
+    if lowered.startswith("start"):
+        return "start"
+    if lowered.startswith("finish"):
+        return "finish"
+    if lowered.startswith("log"):
+        return "log"
+    return "round"
+
+
+def mark_details(mark: Mark) -> MarkDetails:
+    """Read a mark tuple, old three-field or with its side and role, into one shape."""
+    name = str(mark[0])
+    latitude = float(mark[1])
+    longitude = float(mark[2])
+    extras = [value for value in mark[3:] if isinstance(value, str)]
+    role = next((value for value in extras if value in _ROLES), _inferred_role(name))
+    side = next((value for value in extras if value in _SIDES and value != "none"), None)
+    if role != "round":
+        side = None
+    return MarkDetails(name, latitude, longitude, role, side)
+
+
+def depth_warning(plan: Plan) -> str | None:
+    """The warning while the alternate depth plan is shown, or nothing otherwise (SCRUM-1424)."""
+    depth_plans = plan.depth_plans
+    if (
+        depth_plans.shown != "alternate"
+        or depth_plans.alternate is None
+        or not depth_plans.alternate.warning
+    ):
+        return None
+    message = (depth_plans.alternate.message or "").strip()
+    return message or ALTERNATE_DEPTH_WARNING
+
 
 RoutePoint = tuple[float, float]
 """One point of a route: its latitude and longitude, in the order every other module uses."""
@@ -145,7 +210,8 @@ def gpx_document(
     sail-change margin the schedule used, and every warning the plan raised. A flagged leg is
     visible here rather than dropped, because the file is what someone sails from.
     """
-    labels = waypoint_labels([name for name, _, _ in marks])
+    details = [mark_details(mark) for mark in marks]
+    labels = waypoint_labels([mark.name for mark in details])
     if len(labels) > MAX_GPX_WAYPOINTS:
         raise ValueError(
             f"a GPX export carries at most {MAX_GPX_WAYPOINTS} waypoints and this course has "
@@ -164,14 +230,17 @@ def gpx_document(
 
     metadata = ElementTree.SubElement(root, f"{{{GPX_NAMESPACE}}}metadata")
     _text(metadata, "name", f"{boat_name} - {course_name}")
+    _text(metadata, "desc", PLAN_EXPORT_MARKER)
     _text(metadata, "time", format_time(plan.legs[0].started_at))
 
-    for label, (name, latitude, longitude) in zip(labels, marks, strict=True):
+    for label, mark in zip(labels, details, strict=True):
         waypoint = ElementTree.SubElement(
-            root, f"{{{GPX_NAMESPACE}}}wpt", _coordinates(latitude, longitude)
+            root, f"{{{GPX_NAMESPACE}}}wpt", _coordinates(mark.latitude, mark.longitude)
         )
+        # GPX schema order: name, cmt, desc. The comment carries the object's role and side.
         _text(waypoint, "name", label)
-        _text(waypoint, "desc", name)
+        _text(waypoint, "cmt", f"role: {mark.role}; side: {mark.side or 'none'}")
+        _text(waypoint, "desc", mark.name)
 
     track = ElementTree.SubElement(root, f"{{{GPX_NAMESPACE}}}trk")
     _text(track, "name", f"{boat_name} - {course_name}")
@@ -181,36 +250,80 @@ def gpx_document(
         _track_description(plan, boat_name, course_name, change_margin, tuning or DEFAULT_TUNING),
     )
     segment = ElementTree.SubElement(track, f"{{{GPX_NAMESPACE}}}trkseg")
-    if plan.legs[0].points:
-        # A routed plan carries the line the planner chose, point by point with its own moment,
-        # and the mark it reaches at the end of each leg keeps its `WP` label. A fixed track has
-        # no points, so its legs are walked mark to mark below.
-        for leg, label in zip(plan.legs, labels[1:], strict=True):
-            for last, track_point in enumerate(leg.points):
-                point = ElementTree.SubElement(
-                    segment,
-                    f"{{{GPX_NAMESPACE}}}trkpt",
-                    _coordinates(track_point.latitude, track_point.longitude),
-                )
-                _text(point, "time", format_time(track_point.arrived_at))
-                if last == len(leg.points) - 1:
-                    _text(point, "name", label)
-    else:
-        times = [plan.legs[0].started_at, *(leg.arrived_at for leg in plan.legs)]
-        for label, (_, latitude, longitude), moment in zip(labels, marks, times, strict=True):
-            point = ElementTree.SubElement(
-                segment, f"{{{GPX_NAMESPACE}}}trkpt", _coordinates(latitude, longitude)
-            )
-            # Schema order is fixed — time before name — and a schema validator does not
-            # forgive it.
+    for latitude, longitude, moment, track_label in _planned_track_points(plan, details, labels):
+        point = ElementTree.SubElement(
+            segment, f"{{{GPX_NAMESPACE}}}trkpt", _coordinates(latitude, longitude)
+        )
+        # Schema order is fixed — time before name — and a schema validator does not forgive it.
+        if moment is not None:
             _text(point, "time", format_time(moment))
-            _text(point, "name", label)
+        if track_label is not None:
+            _text(point, "name", track_label)
 
     # A plotter does not care, but a person opening this in a text editor does.
     ElementTree.indent(root, space="  ")
     # `tostring` is typed `Any` for a non-`unicode` encoding; the bytes are what it returns.
     document: bytes = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
     return document.decode("utf-8") + "\n"
+
+
+def _planned_track_points(
+    plan: Plan, marks: Sequence[MarkDetails], labels: Sequence[str]
+) -> list[tuple[float, float, datetime | None, str | None]]:
+    """The track points, using routed leg points and mark chords where a leg was walked.
+
+    A named track point is added for every plan waypoint, named `<kind> <id>`, so a plotter
+    shows the start, tacks, gybes, sail changes and user waypoints without them becoming `wpt`.
+    """
+    points: list[tuple[float, float, datetime | None, str | None]] = []
+    for leg in plan.legs:
+        position = leg.index
+        label = labels[position] if 0 < position < len(labels) else None
+        if leg.points:
+            for last, track_point in enumerate(leg.points):
+                points.append(
+                    (
+                        track_point.latitude,
+                        track_point.longitude,
+                        track_point.arrived_at,
+                        label if last == len(leg.points) - 1 else None,
+                    )
+                )
+        elif 0 < position <= len(marks) and position < len(labels):
+            start = marks[position - 1]
+            end = marks[position]
+            if not points:
+                points.append(
+                    (start.latitude, start.longitude, leg.started_at, labels[position - 1])
+                )
+            points.append((end.latitude, end.longitude, leg.arrived_at, labels[position]))
+    if not plan.waypoints:
+        return points
+
+    buckets: dict[int, list[tuple[float, float, datetime | None, str | None]]] = {}
+    for waypoint in sorted(plan.waypoints, key=lambda item: (item.order, item.id)):
+        nearest = 0
+        if points:
+            nearest = min(
+                range(len(points)),
+                key=lambda index: (
+                    (points[index][0] - waypoint.latitude) ** 2
+                    + (
+                        (points[index][1] - waypoint.longitude)
+                        * math.cos(math.radians(waypoint.latitude))
+                    )
+                    ** 2
+                ),
+            )
+        buckets.setdefault(nearest, []).append(
+            (waypoint.latitude, waypoint.longitude, None, f"{waypoint.kind} {waypoint.id}")
+        )
+    merged: list[tuple[float, float, datetime | None, str | None]] = []
+    for index, point in enumerate(points):
+        merged.extend(buckets.pop(index, []))
+        merged.append(point)
+    merged.extend(buckets.pop(len(points), []))
+    return merged
 
 
 def _local_nm(first: RoutePoint, second: RoutePoint) -> float:
@@ -253,7 +366,8 @@ def route_gpx_document(
             f"a GPX route carries at most {MAX_ROUTE_POINTS} points and this one has "
             f"{len(positions)}"
         )
-    labels = waypoint_labels([mark[0] for mark in marks])
+    details = [mark_details(mark) for mark in marks]
+    labels = waypoint_labels([mark.name for mark in details])
     root = ElementTree.Element(
         f"{{{GPX_NAMESPACE}}}gpx",
         {"version": "1.1", "creator": GPX_CREATOR},
@@ -263,12 +377,13 @@ def route_gpx_document(
 
     # The marks are still the course, so they stay visible beside the route rather than only in the
     # points where the route happens to pass them.
-    for label, (mark_name, latitude, longitude) in zip(labels, marks, strict=True):
+    for label, mark in zip(labels, details, strict=True):
         waypoint = ElementTree.SubElement(
-            root, f"{{{GPX_NAMESPACE}}}wpt", _coordinates(latitude, longitude)
+            root, f"{{{GPX_NAMESPACE}}}wpt", _coordinates(mark.latitude, mark.longitude)
         )
         _text(waypoint, "name", label)
-        _text(waypoint, "desc", mark_name)
+        _text(waypoint, "cmt", f"role: {mark.role}; side: {mark.side or 'none'}")
+        _text(waypoint, "desc", mark.name)
 
     track = ElementTree.SubElement(root, f"{{{GPX_NAMESPACE}}}trk")
     _text(track, "name", f"{name} - {course_name}")
@@ -285,8 +400,9 @@ def route_gpx_document(
         match = next(
             (
                 label
-                for label, mark in zip(labels, marks, strict=True)
-                if _local_nm((latitude, longitude), (mark[1], mark[2])) <= MARK_MATCH_NM
+                for label, mark in zip(labels, details, strict=True)
+                if _local_nm((latitude, longitude), (mark.latitude, mark.longitude))
+                <= MARK_MATCH_NM
             ),
             None,
         )
@@ -325,7 +441,8 @@ def csv_document(
     `polar`, when given, is written as a final `#` line: the crew reads which table the numbers
     came from, and a reader that stops at the last data row is not shifted by it (SCRUM-1040).
     """
-    labels = waypoint_labels([name for name, _, _ in marks])
+    details = [mark_details(mark) for mark in marks]
+    labels = waypoint_labels([mark.name for mark in details])
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
@@ -335,27 +452,54 @@ def csv_document(
         [
             format_time(first.started_at),
             labels[0],
-            marks[0][0],
+            details[0].name,
             "start",
             first.sail,
             _conditions(first),
+            "mark",
+            details[0].role,
+            labels[0],
             "",
         ]
     )
-    for leg, label, mark in zip(plan.legs, labels[1:], marks[1:], strict=True):
+    for leg, label, mark in zip(plan.legs, labels[1:], details[1:], strict=True):
         writer.writerow(
             [
                 format_time(leg.arrived_at),
                 label,
-                mark[0],
+                mark.name,
                 "arrive",
                 leg.sail,
                 _conditions(leg),
+                "mark",
+                mark.role,
+                label,
                 "true" if leg.outside_range else "false",
             ]
         )
-    # The tuning values the schedule was priced with (SCRUM-1206), then (when given) the polar
-    # table: the polar line stays the last line, so a reader that stops at the end is not shifted.
+    # One extra row per plan waypoint, in order, with its kind: the track deflection points sit
+    # beside the marks as their own objects in the cockpit file (SCRUM-1424).
+    for waypoint in sorted(plan.waypoints, key=lambda item: (item.order, item.id)):
+        writer.writerow(
+            [
+                "",
+                waypoint.id,
+                "",
+                "waypoint",
+                "",
+                "",
+                "waypoint",
+                waypoint.kind,
+                waypoint.id,
+                "",
+            ]
+        )
+    # The child's warning line, then the tuning values the schedule was priced with (SCRUM-1206),
+    # then (when given) the polar table: the polar line stays the last line, so a reader that stops
+    # at the end is not shifted.
+    warning = depth_warning(plan)
+    if warning is not None:
+        buffer.write(f"# warning: {warning}\n")
     buffer.write(f"# tuning: {tuning_line(tuning)}\n")
     if polar:
         buffer.write(f"# {polar}\n")
@@ -378,7 +522,11 @@ def _track_description(
     tuning: Tuning,
 ) -> str:
     """The provenance block: what this track is, how it was planned, and what not to trust."""
-    warnings = "; ".join(plan.warnings) if plan.warnings else "none"
+    warning_list = list(plan.warnings)
+    alternate = depth_warning(plan)
+    if alternate is not None:
+        warning_list.append(alternate)
+    warnings = "; ".join(warning_list) if warning_list else "none"
     # The track is the one thing a reader must not have to guess: a routed plan's line is the
     # one the planner found, and a fixed track's legs are chords between the marks.
     track = "the line the planner found" if plan.legs[0].points else "the marks joined straight"
