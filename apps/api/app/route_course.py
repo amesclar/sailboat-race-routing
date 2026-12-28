@@ -121,6 +121,7 @@ def route_course(
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
     hard_waypoints: Sequence[HardWaypoint] = (),
+    strict_depth: bool = False,
     course_kind: str = "verified",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
@@ -266,6 +267,7 @@ def route_course(
                 change_margin=change_margin,
                 inventory=inventory,
                 leg=index,
+                strict_depth=strict_depth,
             )
             last_field = result.field
             first = list(result.points) if not seg_points else list(result.points)[1:]
@@ -504,6 +506,7 @@ def route_plan(
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
     hard_waypoints: Sequence[HardWaypoint] = (),
+    strict_depth: bool = False,
     course_kind: str = "verified",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
@@ -528,6 +531,7 @@ def route_plan(
         depth=depth,
         rounding=rounding,
         hard_waypoints=hard_waypoints,
+        strict_depth=strict_depth,
         course_kind=course_kind,
         conditions_note=conditions_note,
         inventory=inventory,

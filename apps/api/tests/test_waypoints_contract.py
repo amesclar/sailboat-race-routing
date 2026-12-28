@@ -182,17 +182,19 @@ def test_a_plan_carries_waypoints_and_the_baseline_depth_plan(client: TestClient
     # T2 (SCRUM-1418): the first waypoint is the start, behind the start line.
     assert [waypoint["kind"] for waypoint in plan["waypoints"]] == ["start"]
     assert plan["waypoints"][0]["id"] == "WP01"
+    # T3 (SCRUM-1419): this stretch of water is outside the depth recording, so the baseline
+    # (known-depth water only) does not exist; the alternate is the only plan shown, with warning.
     depth_plans = plan["depth_plans"]
-    assert depth_plans["shown"] == "baseline"
-    assert depth_plans["alternate"] is None
-    baseline = depth_plans["baseline"]
-    assert baseline["elapsed_seconds"] == plan["duration_seconds"]
-    assert baseline["message"] is None
-    assert baseline["warning"] is False
+    assert depth_plans["shown"] == "alternate"
+    assert depth_plans["baseline"] is None
+    alternate = depth_plans["alternate"]
+    assert alternate["elapsed_seconds"] == plan["duration_seconds"]
+    assert alternate["message"] is None
+    assert alternate["warning"] is True
     # The walked track joins the two marks, with the times the legs start and arrive.
-    assert len(baseline["track"]) == 2
-    assert baseline["track"][0]["latitude"] == 48.3
-    assert baseline["track"][-1]["longitude"] == -123.0
+    assert len(alternate["track"]) == 2
+    assert alternate["track"][0]["latitude"] == 48.3
+    assert alternate["track"][-1]["longitude"] == -123.0
 
 
 def test_hard_waypoints_travel_in_the_request_and_must_have_unique_ids(
@@ -237,7 +239,7 @@ def test_a_saved_plan_keeps_waypoints_and_depth_plans_and_an_older_one_asks_for_
     assert [waypoint["kind"] for waypoint in computed["waypoints"]] == ["start"]
     assert saved["plan"]["depth_plans"] == computed["depth_plans"]
     assert (
-        saved["plan"]["depth_plans"]["baseline"]["elapsed_seconds"]
+        saved["plan"]["depth_plans"]["alternate"]["elapsed_seconds"]
         == (computed["duration_seconds"])
     )
     assert client.get(f"/v1/saved-plans/{saved['id']}").json()["model_note"] is None

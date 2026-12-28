@@ -35,10 +35,33 @@ class GapInBand(Recording):
         return not (self.south <= latitude <= self.north)
 
 
+class NoDepthRecorded(Recording):
+    """A recording whose box holds water with no depth area recorded: unknown depth too."""
+
+    def shallow(self, latitude: float, longitude: float) -> float | None:
+        return None
+
+
 def test_a_route_inside_the_recording_has_no_gap() -> None:
     positions = [(48.40, -122.80), (48.45, -122.75), (48.50, -122.70)]
 
     assert find_gaps(positions, depth=Recording()) == ()
+
+
+def test_water_inside_the_box_with_no_depth_area_is_a_gap_warning_row() -> None:
+    positions = [(48.40, -122.80), (48.45, -122.75)]
+
+    gaps = find_gaps(positions, depth=NoDepthRecorded())
+    assert len(gaps) == 1
+    assert "no data along leg 1" in gaps[0].message
+    assert "records no depth at this point" in gaps[0].evidence
+
+    validation = check(positions, obstacles=None, depth=NoDepthRecorded())
+    rows = [finding for finding in validation.warnings if finding.code == "depth_gap"]
+    assert len(rows) == 1
+    assert rows[0].level == "warning"
+    # Unknown depth is a warning row, never a blocker (SCRUM-1419).
+    assert validation.ok is True
 
 
 def test_a_leg_the_recording_does_not_cover_is_named_with_its_leg_and_point() -> None:

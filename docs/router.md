@@ -157,6 +157,23 @@ chart.
   narrower than a cell disappears into its neighbours; no sub-cell precision; and no water outside a
   recorded box. CUDEM at 1/3 arc-second is the finer answer and a new dependency.
 
+**Baseline and alternate depth plans** (SCRUM-1419). A routed plan is solved a second time only when
+unknown water can make a difference. The baseline plan uses known-depth water only: it refuses
+cells below draft × 3, cells inside a box with no depth area, and water outside every box. The plan
+shows the baseline by default. The alternate plan may cross unknown depth (inside a box with no
+depth area, or outside the boxes) and never crosses land or known shallow water. It is solved only
+when a sampled straight leg between the constraints touches unknown depth. When it finishes at
+least a minute sooner than the baseline, it travels as `depth_plans.alternate` with
+`warning: true` and the message "The course could be finished HH:MM sooner, but the track touches
+areas not covered by existing reference data."; otherwise it is dropped. When the baseline does not
+exist, the alternate is the only plan shown (`shown: "alternate"`) with the warning; when neither
+exists, the baseline's refusal is the answer. A walked plan follows the same rule: its strict walk
+is the baseline; when the strict walk's gap is only unknown depth, the looser walk is the
+alternate shown with the warning. The extra solve is one more `route` search per leg; on a 2.4 NM
+leg with the flat test polar, measured on 2026-12-28, it took about 17 ms. In the route check, a
+leg the depth recording does not cover, or water inside a box with no depth area, is a
+`depth_gap` warning row on the leg and never a blocker.
+
 **A crew is told when their water is not recorded.** `GET /v1/depth` (`app/depth_api.py`) answers with
 every box, its source and its day; the planning modal compares the marks on screen with those boxes
 (`apps/web/src/depth.ts`) and shows a notice when a mark lies outside all of them, or when the grid

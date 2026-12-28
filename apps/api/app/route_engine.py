@@ -72,6 +72,7 @@ def route(
     change_margin: float = CHANGE_MARGIN,
     inventory: Sequence[str] | None = None,
     leg: int = 1,
+    strict_depth: bool = False,
 ) -> Route:
     """Expand a frontier from `start` until it reaches `finish`, and return the path it came by.
 
@@ -104,6 +105,8 @@ def route(
     below the boat's draft times three is dropped and named with its depth and the draft, and a
     cell inside the grid with no recorded depth is refused rather than read as clear (SCRUM-845). A
     point outside the grid is not checked, and the route says how many samples it could not check.
+    With `strict_depth` a point outside the grid is refused as unknown depth too, which is the
+    baseline plan's rule (SCRUM-1419).
     """
     if starts_at.tzinfo is None or starts_at.utcoffset() is None:
         raise ValueError("starts_at must carry a timezone; times are stored and compared in UTC")
@@ -269,6 +272,7 @@ def route(
                             (finish_lat, finish_lon),
                             depth,
                             include_end=False,
+                            strict=strict_depth,
                         )
                         depth_unchecked += unchecked
                         if shallow is not None:
@@ -339,7 +343,10 @@ def route(
                     continue
                 if depth is not None:
                     shallow, unchecked = _first_shallow(
-                        (here.latitude, here.longitude), (latitude, longitude), depth
+                        (here.latitude, here.longitude),
+                        (latitude, longitude),
+                        depth,
+                        strict=strict_depth,
                     )
                     depth_unchecked += unchecked
                     if shallow is not None:

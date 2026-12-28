@@ -6,7 +6,8 @@ shares, and the small labels a saved plan carries.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
@@ -277,14 +278,15 @@ def sampled_conditions(
     return series, reading, source, report.current.places, readings
 
 
-def _with_depth_plans(plan: Plan, marks: Sequence[tuple[str, float, float]]) -> Plan:
-    """The plan with its depth plans (SCRUM-1420).
+# The sentence the plan shows when an alternate plan beats the baseline (SCRUM-1419).
+ALTERNATE_SOONER = (
+    "The course could be finished {sooner} sooner, but the track touches areas not covered by "
+    "existing reference data."
+)
 
-    T1 carries the plan itself as the baseline, with the track it walks or solves, and leaves the
-    alternate for T3 (SCRUM-1419). A plan with a gap is not a baseline plan, so neither appears.
-    """
-    if plan.gaps or not plan.legs:
-        return plan
+
+def _plan_track(plan: Plan, marks: Sequence[tuple[str, float, float]]) -> tuple[TrackPoint, ...]:
+    """The plan's whole track: the routed points, or the chords a walked plan crossed."""
     track: list[TrackPoint] = []
     for index, leg in enumerate(plan.legs):
         if leg.points:
@@ -301,11 +303,117 @@ def _with_depth_plans(plan: Plan, marks: Sequence[tuple[str, float, float]]) -> 
         elif index + 1 < len(marks):
             track.append(TrackPoint(marks[index][1], marks[index][2], leg.started_at))
             track.append(TrackPoint(marks[index + 1][1], marks[index + 1][2], leg.arrived_at))
-    baseline = DepthPlan(elapsed_seconds=plan.duration_seconds, track=tuple(track))
-    return replace(
-        plan,
-        depth_plans=DepthPlans(baseline=baseline, alternate=None, shown="baseline"),
+    return tuple(track)
+
+
+def _depth_plan(
+    plan: Plan,
+    marks: Sequence[tuple[str, float, float]],
+    *,
+    message: str | None = None,
+    warning: bool = False,
+) -> DepthPlan:
+    """One depth plan from a solved plan: its elapsed time, its track, its message and its flag."""
+    return DepthPlan(
+        elapsed_seconds=plan.duration_seconds,
+        track=_plan_track(plan, marks),
+        message=message,
+        warning=warning,
     )
+
+
+def _chords_touch_unknown(
+    marks: Sequence[tuple[str, float, float]], depth: depth_mask.DepthGrid
+) -> bool:
+    """Whether a straight leg between the constraints crosses water with no recorded depth.
+
+    A cheap guard before the extra alternate solve (SCRUM-1419): when the straight course stays in
+    known water, no unknown-depth route can beat the baseline that already goes straight.
+    """
+    for start, end in zip(marks, marks[1:], strict=False):
+        length = distance_nm((start[1], start[2]), (end[1], end[2]))
+        steps = max(1, math.ceil(length / 0.25))
+        for step in range(steps + 1):
+            latitude = start[1] + (end[1] - start[1]) * step / steps
+            longitude = start[2] + (end[2] - start[2]) * step / steps
+            if not depth.covers(latitude, longitude) or depth.shallow(latitude, longitude) is None:
+                return True
+    return False
+
+
+def _sooner(minutes: int) -> str:
+    """Minutes saved as HH:MM, the way the message names it."""
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _routed_depth_plans(
+    marks: Sequence[tuple[str, float, float]],
+    solve: Callable[[bool], Plan],
+    depth: depth_mask.DepthGrid | None,
+) -> tuple[Plan, DepthPlans]:
+    """The routed plan shown and its two depth plans (SCRUM-1419).
+
+    The baseline is solved in known-depth water only and is shown by default. The alternate plan
+    may cross unknown depth and is solved only when a straight leg touches it; when it is at least
+    a minute faster it is kept with the owner's message and the warning flag. When the baseline
+    does not exist the alternate is the only plan shown, with the warning; when neither exists the
+    baseline's refusal is raised.
+    """
+    failure: ValueError | None = None
+    baseline: Plan | None
+    try:
+        baseline = solve(True)
+    except ValueError as error:
+        baseline, failure = None, error
+    alternate: DepthPlan | None = None
+    if depth is not None and _chords_touch_unknown(marks, depth):
+        try:
+            candidate: Plan | None = solve(False)
+        except ValueError:
+            candidate = None
+        if candidate is not None:
+            if baseline is None:
+                return candidate, DepthPlans(
+                    alternate=_depth_plan(candidate, marks, warning=True), shown="alternate"
+                )
+            minutes = round((baseline.duration_seconds - candidate.duration_seconds) / 60)
+            if minutes >= 1:
+                alternate = _depth_plan(
+                    candidate,
+                    marks,
+                    message=ALTERNATE_SOONER.format(sooner=_sooner(minutes)),
+                    warning=True,
+                )
+    if baseline is None:
+        if failure is None:  # pragma: no cover - solve raised without a ValueError
+            raise ValueError("the baseline plan could not be solved")
+        raise failure
+    return baseline, DepthPlans(
+        baseline=_depth_plan(baseline, marks), alternate=alternate, shown="baseline"
+    )
+
+
+def _walked_depth_plans(
+    marks: Sequence[tuple[str, float, float]],
+    solve: Callable[[bool], Plan],
+    depth: depth_mask.DepthGrid | None,
+) -> tuple[Plan, DepthPlans]:
+    """The walked plan shown and its depth plans (SCRUM-1419).
+
+    A walk cannot take a different line, so the alternate only matters when the strict walk has a
+    gap from unknown depth and the looser walk has none: then the alternate is the only plan shown,
+    with the warning. A gap the water keeps in both plans leaves the plan with no depth plans, as
+    before.
+    """
+    plan = solve(True)
+    if not plan.gaps and plan.legs:
+        return plan, DepthPlans(baseline=_depth_plan(plan, marks), shown="baseline")
+    candidate = solve(False) if depth is not None and plan.gaps and plan.legs else None
+    if candidate is not None and not candidate.gaps:
+        return candidate, DepthPlans(
+            alternate=_depth_plan(candidate, marks, warning=True), shown="alternate"
+        )
+    return plan, DepthPlans()
 
 
 def plan_for(
@@ -390,48 +498,51 @@ def plan_for(
             HardWaypoint(id=waypoint.id, latitude=waypoint.latitude, longitude=waypoint.longitude)
             for waypoint in payload.hard_waypoints or ()
         )
-        if payload.route:
-            # The routed plan is the same `Plan` the fixed track is: the exports that take a
-            # plan take this one unchanged, with the line the router found in each leg's points.
-            # The walk's 5 s step is finer than the router's grid, and a step that short cannot
-            # leave a cell, so the route gets the shortest step its grid can record (SCRUM-925).
-            # That is a floor only: `route_course` lifts each leg's step to the speed that leg is
-            # sailed at, because a slow leg stepped at the polar's fastest-cell rate cannot move
-            # the search at all (SCRUM-1080).
-            step = max(payload.step_seconds, shortest_step_seconds(table))
-            plan = route_plan(
-                marks,
-                table,
-                plan_field(conditions, places, readings, reading),
-                rules,
-                starts_at=payload.starts_at,
-                step_seconds=step,
-                change_margin=tuning.change_margin,
-                adjustment_factor=tuning.adjustment_factor,
-                sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
-                # The grid that ships with the image, so a plan goes round a headland; unreadable,
-                # the route says land was not checked instead of claiming clear water.
-                land=land_mask.load(get_settings().land_mask_file),
-                # The recorded depth grid with this boat's draft applied; a boat with no draft on
-                # file gets no grid, and the route says depth was not checked (SCRUM-845).
-                depth=depth_mask.load_all(
-                    get_settings().depth_mask_file,
-                    get_settings().depth_overlay_dir,
-                    draft_m=draft_m,
-                ),
-                # The sides the course states, mark by mark: a round mark the SI names a side for
-                # is rounded, not crossed, so the plan's line is one the route check can pass
-                # (SCRUM-759). A start, finish or log mark is never rounded (SCRUM-1418).
-                rounding=tuple(
-                    mark.rounding if mark.role == "round" else None for mark in course.marks
-                ),
-                hard_waypoints=hard_waypoints,
-                course_kind=course.kind,
-                conditions_note=note,
-                inventory=sails_on_board,
-            )
-        else:
-            plan = evaluate(
+        # The grids both plans read: the land grid, and the recorded depth with this boat's draft
+        # applied (SCRUM-845). A boat with no draft on file gets no depth grid, and the plan says
+        # depth was not checked.
+        land = land_mask.load(get_settings().land_mask_file)
+        grid = depth_mask.load_all(
+            get_settings().depth_mask_file,
+            get_settings().depth_overlay_dir,
+            draft_m=draft_m,
+        )
+        stops = expand_marks(marks, hard_waypoints)
+        sides = tuple(mark.rounding if mark.role == "round" else None for mark in course.marks)
+
+        def solve(strict: bool) -> Plan:
+            """One solve of the course: known-depth water only when `strict` (SCRUM-1419)."""
+            if payload.route:
+                # The routed plan is the same `Plan` the fixed track is: the exports that take a
+                # plan take this one unchanged, with the line the router found in each leg's
+                # points. The walk's 5 s step is finer than the router's grid, and a step that
+                # short cannot leave a cell, so the route gets the shortest step its grid can
+                # record (SCRUM-925). That is a floor only: `route_course` lifts each leg's step
+                # to the speed that leg is sailed at (SCRUM-1080).
+                step = max(payload.step_seconds, shortest_step_seconds(table))
+                return route_plan(
+                    marks,
+                    table,
+                    plan_field(conditions, places, readings, reading),
+                    rules,
+                    starts_at=payload.starts_at,
+                    step_seconds=step,
+                    change_margin=tuning.change_margin,
+                    adjustment_factor=tuning.adjustment_factor,
+                    sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
+                    land=land,
+                    depth=grid,
+                    # The sides the course states, mark by mark: a round mark the SI names a side
+                    # for is rounded, not crossed, so the plan's line is one the route check can
+                    # pass (SCRUM-759). A start, finish or log mark is never rounded (SCRUM-1418).
+                    rounding=sides,
+                    hard_waypoints=hard_waypoints,
+                    strict_depth=strict,
+                    course_kind=course.kind,
+                    conditions_note=note,
+                    inventory=sails_on_board,
+                )
+            return evaluate(
                 marks,
                 table,
                 conditions,
@@ -446,16 +557,18 @@ def plan_for(
                 inventory=sails_on_board,
                 # The water the walk crosses is read from the same grids the route check reads
                 # (SCRUM-1107): a leg over land or over water shallower than the boat needs is a
-                # gap with its reason, not a schedule that quietly sails it. An asset that cannot
-                # be read gives no grid, and the leg is not refused for it.
-                land=land_mask.load(get_settings().land_mask_file),
-                depth=depth_mask.load_all(
-                    get_settings().depth_mask_file,
-                    get_settings().depth_overlay_dir,
-                    draft_m=draft_m,
-                ),
+                # gap with its reason, not a schedule that quietly sails it.
+                land=land,
+                depth=grid,
                 hard_waypoints=hard_waypoints,
+                strict_depth=strict,
             )
+
+        if payload.route:
+            plan, depth_plans = _routed_depth_plans(stops, solve, grid)
+        else:
+            plan, depth_plans = _walked_depth_plans(stops, solve, grid)
+        plan = replace(plan, depth_plans=depth_plans)
     except QuotaExceededError as error:
         # A spent upstream quota is a named 503, as the conditions route gives it.
         reset = f"; it resets at {error.reset_at.isoformat()}" if error.reset_at else ""
@@ -465,7 +578,6 @@ def plan_for(
         ) from error
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    plan = _with_depth_plans(plan, expand_marks(marks, hard_waypoints))
     return _Planning(
         plan=plan,
         marks=marks,
