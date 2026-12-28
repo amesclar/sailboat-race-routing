@@ -10,26 +10,23 @@
   line, and bumps nothing.
 - **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
   before the tag — and `./dev release` refuses a section without one.
-- **A manual round tests a `testing/<version>` branch, not `develop`** (SCRUM-1413): the branch is
-  cut from the frozen `develop` commit and `docs/freeze.json` records round, `VERSION`, commit,
-  branch, opened date and `round_closed`. `develop` stays open for code. One round at a time, one
-  week max.
+- **Round names** (SCRUM-1413): **round open** cuts `testing/<version>` from `develop` and records
+  round, `VERSION`, commit, branch, opened and `round_closed` in `docs/freeze.json`; **round close**
+  is the owner closing the master test ticket; the **cut** is the release tag and merge. A round
+  tests `testing/<version>`, not `develop`; `develop` stays open. One round at a time, one week max.
 - **Doc, data, step and test fixes:** merge to `develop`, then the same change into the testing
   branch (pull request), merge, delete the feature branch. No agreement.
 - **Blocker code fix:** feature branch to `develop`, merge, then cherry-pick to the testing branch
   after the owner agrees in chat. The pull request carries `freeze-exception`; record the commit in
-  `docs/freeze.json` and on the master test ticket; affected keys re-run.
+  `docs/freeze.json` and the master test ticket; affected keys re-run.
 - **The release is the tested build** (SCRUM-1404, option C): the cut pull request into the testing
   branch sets `VERSION`, keeps both manifests in step, writes that version's section with its
   `Review:` line and clears the record (`"round": null`); it changes no other code. `./dev release`
   tags it on the testing branch; merge the testing branch into `develop`; delete it, or keep it
   about a day for a re-test. `master` stays untouched until user-facing deployment is near.
-- **A closed round stays frozen:** when the owner closes the master test ticket,
-  `docs/freeze.json` sets `round_closed: true`; `freeze.py status` says "round closed, freeze until
-  cut". `develop` stays open.
-- **A carried key is an owner decision at the cut:** its code is in the frozen build. The owner
+- **A carried key is an owner decision at the cut:** its code is in the round build. The owner
   holds the release, or accepts it and names the carried keys in the notes as not checked by hand.
-- **A freeze exception needs the owner in chat** (2026-12-23): the owner names the ticket; it
+- **A blocker code fix needs the owner in chat** (2026-12-23): the owner names the ticket; it
   qualifies only when it blocks a current-round step or fixes a tested screen that is wrong; no new
   feature or nice-to-have, one per round.
 - **One end-of-iteration ticket per iteration** (SCRUM-1413): the shared wrap-up/check-in ticket

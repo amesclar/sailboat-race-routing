@@ -33,9 +33,8 @@
   - **List A:** tickets changed since the last report, except those that moved to Done.
   - **List B:** tickets that need the owner's guidance.
 - **Changes the agent makes without asking.** The agent may change acceptance criteria and the
-  estimate, and notes the change on the ticket.
-- **An unclear ticket.** Post one comment with the agent's reading and options, then wait. The
-  ticket goes on List B.
+  estimate; note it on the ticket.
+- **An unclear ticket.** Post one comment with the reading and options, then wait. It goes on List B.
 - **Story points measure the iteration.** Development velocity is Done development points per
   iteration; key test points do not count. The manual test measure is Done key test points per
   iteration and its ratio to Done development points. Both compare with the prior iteration.
