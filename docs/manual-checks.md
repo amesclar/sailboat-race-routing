@@ -4670,6 +4670,23 @@ Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.tes
 
 Covered by `apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py`, `apps/web/src/printing.test.ts` and `apps/web/src/PlanPrint.test.tsx`.
 
+## SCRUM-1415 — current greater than the boat speed
+
+**Goal:** Show that a plan on water where the current is faster than the boat returns a gap that names the current and finishes without a hang or crash.
+
+**System setup:** `Imported from deception-pass-current-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card and choose `J/120 - Generic` in **Boat and polar**. The chart holds no course yet; step 2 loads and imports it.
+
+1. **The weak polar table loads and is chosen.**
+   **Action:** Run `./dev data load current-beats-boat-polar`, open the boat's polar view, choose **Import**, pick `current-beats-boat-polar.csv`, press **Save polar**, and confirm the row `current-beats-boat-polar` is selected in **Polar sets**.
+   **Expected:** the row `current-beats-boat-polar` appears with generic confidence and is the chosen table; its cells show 1.00 kn through the water at 6, 10 and 14 kn of wind.
+2. **The current beats the boat and the plan names the gap.**
+   **Action:** Run `./dev data load deception-pass-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat and polar**, set the **Start** date to 7 November 2026 and the **Start time** to 07:00, leave **Route along the water** off, and press **Plan the route**.
+   **Expected:** the plan returns without a hang or crash with a **Gap** leg whose warning begins `leg N (` and reads `is a gap: the boat makes` followed by about 1.00 kn through the water `against` a negative current of about 2.5 to 4.8 kn; the legs after the gap read **Estimated** and the estimated-legs warning is shown. The other leg is **Planned** and shows the ground speed with the current.
+
+Covered by `apps/api/tests/test_evaluate.py` for the current gap and by `scripts/tests/test_testdata.py` for the set in the manifest.
+
 ## SCRUM-1091 — the footer and Feedback copy the same triage block
 
 **Goal:** Show that the footer's version button and the Feedback **Copy version** button paste the same triage block, which names the state at the moment of the press.
