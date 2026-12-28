@@ -48,6 +48,35 @@ block, so a round with thirty keys carries the setup one time.
 At the cut, write the goal first, run `./dev add-startup`, then add the summary table after the
 block.
 
+## Check the round before it starts
+
+`./dev preflight` checks a round's keys before testing starts and again at key start (SCRUM-1414).
+It reads `docs/manual-checks.md`, `fixtures/data/manifest.json` and the round record
+(`docs/manual-rounds.json`):
+
+```sh
+./dev preflight --round SCRUM-1088    # the keys of that round, in run order
+./dev preflight SCRUM-1355 SCRUM-1270 # the keys named
+./dev preflight                        # every key section on the page
+```
+
+It reports four kinds of finding for each key:
+
+- **data:** every set the key loads with `./dev data load <id>` exists in the manifest, names the
+  key in its tickets and matches the System setup label; a key that needs no set says `needs no test
+  data set`, and manifest problems from `./dev data check` are listed too.
+- **execution:** every step has a bold **Action** that names a screen, fold, control or field, and an
+  **Expected** result; the section has its Goal, System setup and Initial app state, and its steps
+  number from 1 without a gap.
+- **command:** every `./dev <command>` exists in `./dev help`; no step or the shared start block
+  names the old develop-freeze model, a bare `git switch develop` or `pull develop`.
+- **overlap:** two keys ask for the same validation; the report names the key that keeps the check
+  and the step to trim from the other.
+
+It exits 0 when every key passes, 1 when there is any finding, and 2 on bad usage. Record the result
+on the key test ticket or the master test ticket before the key starts; run it before the round
+opens and at each key start.
+
 ## Before you start
 
 The script needs the same three variables `scripts/jira-attach.sh` reads, set and exported in
