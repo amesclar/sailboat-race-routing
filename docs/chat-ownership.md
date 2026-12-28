@@ -73,9 +73,10 @@ and the proposed first topics. Wait for topic 1.
 
 ### `x.x.x-dev`
 
-- Own the code merges, the release cut and the held pull requests.
+- Own the code merges, the release cut, the testing branch and the freeze record.
 - Do not edit test steps. Send a step or data change to `x.x.x-mt`.
-- Clear `docs/freeze.json` after the owner closes the master test ticket.
+- Set `round_closed: true` in `docs/freeze.json` when the owner closes the master test ticket;
+  the cut pull request clears the record.
 - Own the final retrospective and include each chat's input page.
 - Keep `docs/README.md` in step with the docs changes.
 
@@ -106,7 +107,8 @@ and the proposed first topics. Wait for topic 1.
 - One chat owns each file or folder. A file must appear in only one chat's list.
 - If no chat owns a file, ask the owner before you edit it.
 - If you need a change outside your list, name the file and the owning chat. Do not edit it.
-- Rebase on `develop` and merge one pull request at a time.
+- Rebase on `develop` and merge one pull request at a time. Round fixes then merge into the
+  testing branch named in `docs/freeze.json`; `develop` stays open for code.
 - Write your findings page before archive, as `docs/chat-wrapup.md` says.
 - This table is for the parallel chats of the current iteration. Update it when the chats or owners
   change; a new iteration uses its own version in the chat names.

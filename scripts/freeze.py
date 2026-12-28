@@ -1,20 +1,19 @@
-"""The manual-round freeze on develop (SCRUM-1058).
+"""The manual-round freeze on the round's testing branch (SCRUM-1058, SCRUM-1413).
 
-While a manual test round is open, develop takes documentation and non-coding changes only: docs,
-rules, manual checks, tests, test data, scripts and CI. A change that can alter what the stack
-builds or serves waits on its branch until the cut (owner decision, 2026-12-27, SCRUM-1404). One
-exception: a change the owner asks for by name, whose pull request carries the label
-`freeze-exception`.
+A manual round tests a `testing/<version>` branch cut from the frozen `develop` commit (owner
+decision, 2026-12-27, SCRUM-1413). `develop` stays open for code; only the testing branch is
+frozen. `docs/freeze.json` is the freeze record: the open round, its `VERSION`, its commit, its
+testing branch, the date it opened and whether the round has closed before the cut, or
+`"round": null` when no round is open. The `rules check` job runs
 
-`docs/freeze.json` is the freeze record: the open round, its `VERSION`, its commit and the date it
-opened, or `"round": null` when no round is open. The `rules check` job runs
+    python scripts/freeze.py check --base <pull request base sha> --base-branch <base branch>
 
-    python scripts/freeze.py check --base <pull request base sha>
-
-and reads whether the pull request carries the label through `FREEZE_EXCEPTION`. Locally:
+on every pull request. The guard applies only when the pull request base is the testing branch
+named in the record; a pull request into `develop` is not blocked. A coding change on the testing
+branch needs the label `freeze-exception` (read through `FREEZE_EXCEPTION`). Locally:
 
     python scripts/freeze.py status
-    python scripts/freeze.py check --files <path>...
+    python scripts/freeze.py check --files <path>... [--base-branch <branch>]
 """
 
 from __future__ import annotations
@@ -28,7 +27,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FREEZE = ROOT / "docs" / "freeze.json"
-USAGE = "usage: python scripts/freeze.py [status | check (--base <ref> | --files <path>...) [--exception]]"
+USAGE = (
+    "usage: python scripts/freeze.py [status | check (--base <ref> | --files <path>...) "
+    "[--base-branch <branch>] [--exception]]"
+)
 # Paths whose change cannot change what the stack builds or serves.
 NON_CODING_PREFIXES = (
     "docs/",
@@ -78,31 +80,54 @@ def build(record: dict) -> str:
     return f"{record.get('version', '?')}-{record.get('commit', '?')}"
 
 
+def frozen_branch(record: dict) -> str:
+    """The testing branch an open round freezes, or a stop that names the missing field."""
+    branch = record.get("branch")
+    if record.get("round") and not branch:
+        raise Unreadable(
+            "docs/freeze.json: the open round has no branch; add the testing branch "
+            "(for example testing/0.2.7)"
+        )
+    return str(branch or "")
+
+
 def status(record: dict) -> str:
-    """One line for a person: the open round and its build, or that develop is not frozen."""
+    """One line for a person: the frozen testing branch and build, or that no round is open."""
     if not record.get("round"):
         return "no manual round is open; develop is not frozen"
+    branch = frozen_branch(record)
     opened = f", opened {record['opened']}" if record.get("opened") else ""
+    where = f"testing branch {branch} at {build(record)}"
+    if record.get("round_closed"):
+        return (
+            f"round closed, freeze until cut: {where} by manual round {record['round']}{opened}; "
+            "develop is open for code"
+        )
     return (
-        f"develop is frozen by manual round {record['round']} at {build(record)}{opened}; "
-        "documentation and non-coding changes merge, coding changes wait"
+        f"{where} is frozen by manual round {record['round']}{opened}; "
+        "develop is open for code"
     )
 
 
-def problems(files: list[str], record: dict) -> list[str]:
-    """Every coding path that waits while the record names an open round."""
+def problems(files: list[str], record: dict, base_branch: str | None = None) -> list[str]:
+    """Every coding path that waits while the record names an open round and frozen branch."""
     if not record.get("round"):
+        return []
+    branch = frozen_branch(record)
+    if base_branch is not None and base_branch != branch:
         return []
     waiting = sorted({path for path in files if is_coding(path)})
     if not waiting:
         return []
     said = [
-        f"develop is frozen by manual round {record['round']} at {build(record)}: "
-        "only documentation and non-coding changes merge during a round (SCRUM-1058)."
+        f"testing branch {branch} is frozen by manual round {record['round']} at {build(record)}: "
+        f"only documentation and non-coding changes merge into {branch} during a round "
+        "(SCRUM-1058, SCRUM-1413)."
     ]
     said.extend(f"coding change that waits: {path}" for path in waiting)
     said.append(
-        "If the owner asked for this change, the pull request carries the label 'freeze-exception'."
+        "If the owner agreed this blocker code fix in chat, the pull request carries the label "
+        "'freeze-exception'."
     )
     return said
 
@@ -125,6 +150,11 @@ def _exception_flag() -> bool:
     return value not in ("", "0", "false", "False")
 
 
+def _base_branch_flag() -> str | None:
+    value = os.environ.get("FREEZE_BASE_BRANCH", "").strip()
+    return value or None
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the freeze status or check a change, and return the exit status."""
     args = list(sys.argv[1:] if argv is None else argv)
@@ -136,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     exception = False
     base: str | None = None
+    base_branch = _base_branch_flag()
     files: list[str] = []
     saw_files = False
     rest = args[1:]
@@ -147,6 +178,9 @@ def main(argv: list[str] | None = None) -> int:
             index += 1
         elif word == "--base" and index + 1 < len(rest):
             base = rest[index + 1]
+            index += 2
+        elif word == "--base-branch" and index + 1 < len(rest):
+            base_branch = rest[index + 1]
             index += 2
         elif word == "--files":
             saw_files = True
@@ -165,16 +199,24 @@ def main(argv: list[str] | None = None) -> int:
     if not record.get("round"):
         print("no manual round is open; develop is not frozen")
         return 0
+    branch = frozen_branch(record)
+    if base_branch is not None and base_branch != branch:
+        print(
+            f"freeze check OK: base {base_branch} is not the frozen testing branch {branch}; "
+            "develop is open for code"
+        )
+        return 0
     if exception or _exception_flag():
         print(f"freeze exception: manual round {record['round']} allows this change (SCRUM-1058)")
         return 0
     changed = files if saw_files else git_files(base or "")
-    found = problems(changed, record)
+    found = problems(changed, record, base_branch)
     if found:
         print("\n".join(found), file=sys.stderr)
         return 1
     print(
-        f"freeze check OK: changes are documentation or non-coding (manual round {record['round']})"
+        f"freeze check OK: changes are documentation or non-coding "
+        f"(manual round {record['round']}, testing branch {branch})"
     )
     return 0
 

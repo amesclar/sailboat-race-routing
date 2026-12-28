@@ -25,7 +25,7 @@ over 7–8 November 2026.
 **Status: a working slice, not a release.** `VERSION` names the iteration: the last merge of an
 iteration sets it, keeps both manifests in step and writes that version's section of
 `docs/release-notes.md`, while the hash beside it in the top bar names the exact build;
-`docs/release.md` says how a version is tagged on `master` (SCRUM-922). The application already runs
+`docs/release.md` says how a version is tagged on the testing branch (SCRUM-922, SCRUM-1413). The application already runs
 end to end on one screen. The API holds the domain model — boats
 and their sails, polar sets, events with legs, courses, places and the runs pinned to the values
 they were planned from — and it plans a leg from a track and wind and current typed in or fetched
@@ -204,7 +204,7 @@ type:
 | `./dev watch` | the same, syncing saves into the running containers (Compose 2.22+) | no |
 | `./dev verify` | every gate CI runs: rules check, ruff, mypy, pytest, ESLint, tsc, vitest | no |
 | `./dev stack` | the production-shaped stack: nginx on 8080 over the built bundle | yes |
-| `./dev release` | tags `master` as `v<version>-<sha>` from `VERSION` and `docs/release-notes.md` | no |
+| `./dev release` | tags `master` or the testing branch as `v<version>-<sha>` from `VERSION` and `docs/release-notes.md` | no |
 
 `./dev web` and the `web-dev` service reinstall the web dependencies with `npm ci` when
 `apps/web/package.json` or `apps/web/package-lock.json` has changed since the last install. The stamp
@@ -235,8 +235,8 @@ and the images workflow pass at build time. Testing a feature uses `./dev api` a
 `./dev up`/`./dev watch`); only the image is baked and needs a rebuild. A test keeps `VERSION`,
 `apps/api/pyproject.toml` and `apps/web/package.json` in step. The last merge of an iteration moves
 `VERSION` and writes that version's section in `docs/release-notes.md` (SCRUM-922), so the number in
-the top bar names the iteration and the hash after it still names the exact commit. A release tags the version `develop` carries: it merges into `master` and
-`./dev release` writes `v<version>-<sha>` from [docs/release.md](docs/release.md), the procedure.
+the top bar names the iteration and the hash after it still names the exact commit. A release tags the version `develop` carries on the `testing/<version>` branch during a manual round and
+`./dev release` writes `v<version>-<sha>` from [docs/release.md](docs/release.md), the procedure; the testing branch then merges into `develop`.
 `0.1.0` was the first release.
 
 The top bar carries the build stamp beside its title (SCRUM-772), and the stamp is the way into
@@ -305,4 +305,5 @@ pinned at v0.2.16 and vendored under `.rules/`. `AGENTS.md`, `CLAUDE.md`, `GEMIN
 `python3 scripts/rules.py render`, never edit the generated files by hand.
 
 Every change has a Jira ticket, a branch from `develop` and a pull request into `develop`.
-`develop` is the trunk; `master` receives releases and nothing else.
+`develop` is the trunk and stays open; each manual round tests a `testing/<version>` branch, and
+`master` waits for user-facing deployment.

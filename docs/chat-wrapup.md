@@ -18,7 +18,9 @@ name.
 
 ## The wrap-up ticket
 
-- Each iteration has **one shared wrap-up ticket** for all its chats. It sits under Tooling MVP.
+- Each iteration has **one shared wrap-up ticket** for all its chats. It sits under Tooling MVP and
+  opens at round close, when the master test ticket closes (SCRUM-1413). For 0.2.7, SCRUM-1413
+  covers the 0.2.6 wrap-up and the 0.2.7 start.
 - Each chat adds **one `[agent]` comment** to that ticket before it archives. The comment gives what
   the chat covered, the findings not yet in Jira or the repository, and the open items with one
   owner and next step.

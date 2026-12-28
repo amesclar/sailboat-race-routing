@@ -37,6 +37,8 @@
   iteration and its ratio to Done development points. Both compare with the prior iteration.
 - **One refactor ticket per iteration at most.** It covers a code area the planned work does not
   touch. More needs the owner's word; if no area fits, the `dev-iteration` ticket says so.
+- **Estimates at round close** (SCRUM-1413): before the retrospective, add missing story points to
+  Done development tickets.
 - **Agree the ticket breakdown first** (2026-12-26, SCRUM-1374): in a planning or review chat, do
   not create tickets while questions are open. Converge on a summary, then create the agreed tickets
   with estimates. A concrete defect or blocker is still a ticket.
