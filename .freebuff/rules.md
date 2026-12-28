@@ -282,37 +282,39 @@ in the change that lifts the number to 80, which means a real browser suite for 
 # Agent writes in the tracker
 
 - **An agent marks its own tracker writes.** Every comment, attachment note and description change an
-  agent posts begins with `[agent]` on the first line, then the text. The tracker names the account,
-  not the tool; an integration signs in as a person, so the marker is the only durable way to tell an
-  agent's note from a person's.
-- **The marker is not a signature.** Do not add a name, a model or a vendor after it; the marker says
-  who wrote the text, not which tool ran.
-- **Do not rewrite a past write to add it.** The marker starts at the next write; editing history to
-  make old notes match makes the record less honest.
-- **A manual test round has a master test ticket and one key test ticket per key** (SCRUM-1348).
-  The agent opens them at the cut. Both are Tasks, parented to `Iteration MVP`, labelled
-  `manual-test`, `System` set, `Fix version` to the iteration, `Delivery phase` `MVP`; the master
-  is unpointed, the key tickets pointed.
+  agent posts begins with `[agent]` on line 1. The tracker names the account, not the tool; an
+  integration signs in as a person, so the marker tells an agent's note from a person's.
+- **The marker is not a signature.** Do not add a name, a model or a vendor; it says who wrote the
+  text, not which tool ran.
+- **Do not rewrite a past write to add it.** The marker starts at the next write; editing old notes
+  to match makes the record less honest.
+- **Number steps and Scope lists.** Number each step and Scope item (`1.`, `2.`) in every ticket
+  description; refer to one as `SCRUM-XXXX step N`. Other lists may use bullets.
+- **A round has a master test ticket and one key test ticket per key** (SCRUM-1348). The agent
+  opens them at round open, or earlier so data work and pre-flight run in parallel. Both are Tasks,
+  parented to `Iteration MVP`, labelled `manual-test`, `System` set, `Fix version` to the
+  iteration, `Delivery phase` `MVP`; the master is unpointed, the key tickets pointed.
 - **The master test ticket is the round's home.** It is linked `Relates` to the previous master.
-  Its description holds the iteration goal, the setup block and a summary table of the key test
-  tickets; there is no separate ticket list. The agent runs `./dev add-startup SCRUM-<master>` at the
-  cut; a second run replaces only the setup block. The agent updates the summary table as keys close. The tester closes the master
-  ticket when every key is done; the agent never closes it and names an open previous round.
+  Its description holds the iteration goal, a Readiness check block (data and step pre-flight, data
+  work and the build), the setup block and a summary table of the key test tickets; there is no
+  separate list. The agent runs `./dev add-startup SCRUM-<master>` at round open; a second run
+  replaces only the setup block. The agent updates the table as keys close. The tester closes the
+  master ticket when every key is done; the agent never closes it and names an open previous round.
 - **One key per shared test** (owner, 2026-12-26, SCRUM-1389). Group keys by the tester's sitting,
   not by dev ticket: steps that share one setup and one screen are one key ticket, linked to every
   dev ticket they cover. A step that repeats a check made at another key is trimmed to the new
   facts and names that key.
 - **A key test ticket carries one key's steps in its description.** It is linked `Relates` to the
   master and to every dev ticket the key covers, and its summary is `<version> MT <covered dev keys
-  as CSV>` (`0.2.7 MT SCRUM-1103, SCRUM-1104`, no `[agent]`). At the cut the description holds one
-  placeholder line: `Steps load when this key's test starts.` The agent estimates the key at the
-  cut from the net set of activities across the dev tickets it covers, with
+  as CSV>` (`0.2.7 MT SCRUM-1103, SCRUM-1104`, no `[agent]`). At creation the description holds one
+  placeholder line: `Steps load when this key's test starts.` The agent estimates the key at
+  creation from the net set of activities across the dev tickets it covers, with
   `Estimate: n points. <why>.`; the owner may change it; no 13: 1 simple validation, 2 short flow on
   one screen without special setup, 3 special setup or manual steps, 5 card or form validation, 8
   full page validation (expand/collapse and expanded form). At key start the agent runs
   `./dev steps SCRUM-<master> SCRUM-<key-section> SCRUM-<key-ticket>`: the description then starts
-  with `[agent]`, `For environment setup see SCRUM-<master>.` linked to the master, and the steps
-  from that heading of `docs/manual-checks.md`. The tester edits the description in place, may remove
+  with `[agent]`, the linked line `For environment setup see SCRUM-<master>.` and the steps from
+  that heading of `docs/manual-checks.md`. The tester edits the description in place, may remove
   the `[agent]` line when starting, and closes the key ticket when complete. A later run keeps line 1 and the pointer line and replaces the steps. The agent
   assesses findings, updates the steps and keeps the tester's marks, opens follow-ups linked
   `Relates` to the key ticket, reads the closed key ticket and updates the master summary table.
@@ -324,7 +326,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **A development ticket for the next iteration.** At round close, when the master test ticket
   closes, the agent opens it beside the manual test ticket: labelled `dev-iteration`, parented to
   `Iteration MVP`, `System` set, left unpointed. Its description holds the goal, the screen priority
-  list, the scope boundary and pointers to this file and the freeze rule in
+  list, the scope boundary and pointers to this file and the round rules in
   `.rules/local/release.md`; candidate tickets are linked with `Relates`, not listed in prose. At the
   next cut, the new manual test ticket copies its content.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
@@ -336,8 +338,8 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **Pause rule.** If a step does not sound right, pause and ask before running it (SCRUM-1413).
 - **The reason:** a plan in a reply carries no repository, cannot be Done and keeps no record of
   what a tester saw.
-- **The reason for the marker:** a bot account costs a licensed seat per tracker, so one
-  maintainer marks the writes instead; a copy with a bot account drops this rule.
+- **The reason for the marker:** a bot account costs a seat per tracker, so one maintainer marks
+  the writes; a copy with a bot account drops this rule.
 
 <!-- .rules/local/chat.md -->
 # Timestamps in a chat reply
@@ -345,9 +347,8 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **Open every chat reply with the local time.** The first line is `[YYYY-MM-DD HH:MM ZONE]`, read
   from the machine's clock when the reply starts, with the zone named and the offset it carries. The
   reply is that of its first line, so the stamp is not added at the end.
-- **The stamp is a reading for the reader, not product data.** It carries the reader's zone. The rule
-  that every time in the product is stored in UTC and shown in the event's local zone does not apply
-  here.
+- **The stamp is for the reader, not product data.** It carries the reader's zone. The rule that
+  product times are stored in UTC and shown in the event's local zone does not apply here.
 - **Chat only.** A tracker write keeps `[agent]` on its first line and needs no stamp. A ticket, a page
   or a comment carries its own date where it needs one; a reply that becomes a page drops the stamp.
 
@@ -383,9 +384,8 @@ in the change that lifts the number to 80, which means a real browser suite for 
   - **List A:** tickets changed since the last report, except those that moved to Done.
   - **List B:** tickets that need the owner's guidance.
 - **Changes the agent makes without asking.** The agent may change acceptance criteria and the
-  estimate, and notes the change on the ticket.
-- **An unclear ticket.** Post one comment with the agent's reading and options, then wait. The
-  ticket goes on List B.
+  estimate; note it on the ticket.
+- **An unclear ticket.** Post one comment with the reading and options, then wait. It goes on List B.
 - **Story points measure the iteration.** Development velocity is Done development points per
   iteration; key test points do not count. The manual test measure is Done key test points per
   iteration and its ratio to Done development points. Both compare with the prior iteration.
@@ -463,26 +463,23 @@ in the change that lifts the number to 80, which means a real browser suite for 
   line, and bumps nothing.
 - **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
   before the tag — and `./dev release` refuses a section without one.
-- **A manual round tests a `testing/<version>` branch, not `develop`** (SCRUM-1413): the branch is
-  cut from the frozen `develop` commit and `docs/freeze.json` records round, `VERSION`, commit,
-  branch, opened date and `round_closed`. `develop` stays open for code. One round at a time, one
-  week max.
+- **Round names** (SCRUM-1413): **round open** cuts `testing/<version>` from `develop` and records
+  round, `VERSION`, commit, branch, opened and `round_closed` in `docs/freeze.json`; **round close**
+  is the owner closing the master test ticket; the **cut** is the release tag and merge. A round
+  tests `testing/<version>`, not `develop`; `develop` stays open. One round at a time, one week max.
 - **Doc, data, step and test fixes:** merge to `develop`, then the same change into the testing
   branch (pull request), merge, delete the feature branch. No agreement.
 - **Blocker code fix:** feature branch to `develop`, merge, then cherry-pick to the testing branch
   after the owner agrees in chat. The pull request carries `freeze-exception`; record the commit in
-  `docs/freeze.json` and on the master test ticket; affected keys re-run.
+  `docs/freeze.json` and the master test ticket; affected keys re-run.
 - **The release is the tested build** (SCRUM-1404, option C): the cut pull request into the testing
   branch sets `VERSION`, keeps both manifests in step, writes that version's section with its
   `Review:` line and clears the record (`"round": null`); it changes no other code. `./dev release`
   tags it on the testing branch; merge the testing branch into `develop`; delete it, or keep it
   about a day for a re-test. `master` stays untouched until user-facing deployment is near.
-- **A closed round stays frozen:** when the owner closes the master test ticket,
-  `docs/freeze.json` sets `round_closed: true`; `freeze.py status` says "round closed, freeze until
-  cut". `develop` stays open.
-- **A carried key is an owner decision at the cut:** its code is in the frozen build. The owner
+- **A carried key is an owner decision at the cut:** its code is in the round build. The owner
   holds the release, or accepts it and names the carried keys in the notes as not checked by hand.
-- **A freeze exception needs the owner in chat** (2026-12-23): the owner names the ticket; it
+- **A blocker code fix needs the owner in chat** (2026-12-23): the owner names the ticket; it
   qualifies only when it blocks a current-round step or fixes a tested screen that is wrong; no new
   feature or nice-to-have, one per round.
 - **One end-of-iteration ticket per iteration** (SCRUM-1413): the shared wrap-up/check-in ticket
@@ -501,7 +498,7 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **Trunk is `develop`; a round tests a `testing/<version>` branch; `master` is an old snapshot**
   (SCRUM-1413). Every feature branches from and merges back to `develop` through a pull request.
   `master` receives nothing until user-facing deployment is near. `develop` stays open for code in
-  a round; the testing branch is cut from the frozen `develop` commit, and round fixes merge to
+  a round; the testing branch is cut from the `develop` commit, and round fixes merge to
   `develop` then the testing branch (`.rules/local/release.md`).
 - **`develop` is the repository's default branch**, so a fresh clone with no arguments lands on the
   maintained tree.

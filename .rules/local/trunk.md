@@ -3,7 +3,7 @@
 - **Trunk is `develop`; a round tests a `testing/<version>` branch; `master` is an old snapshot**
   (SCRUM-1413). Every feature branches from and merges back to `develop` through a pull request.
   `master` receives nothing until user-facing deployment is near. `develop` stays open for code in
-  a round; the testing branch is cut from the frozen `develop` commit, and round fixes merge to
+  a round; the testing branch is cut from the `develop` commit, and round fixes merge to
   `develop` then the testing branch (`.rules/local/release.md`).
 - **`develop` is the repository's default branch**, so a fresh clone with no arguments lands on the
   maintained tree.

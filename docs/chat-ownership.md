@@ -73,7 +73,7 @@ and the proposed first topics. Wait for topic 1.
 
 ### `x.x.x-dev`
 
-- Own the code merges, the release cut, the testing branch and the freeze record.
+- Own the code merges, the release cut, the testing branch and the round record (`docs/freeze.json`).
 - Do not edit test steps. Send a step or data change to `x.x.x-mt`.
 - Set `round_closed: true` in `docs/freeze.json` when the owner closes the master test ticket;
   the cut pull request clears the record.
