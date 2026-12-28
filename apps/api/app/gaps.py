@@ -86,8 +86,14 @@ def find_gaps(
         for step in range(steps + 1):
             latitude = start[0] + (end[0] - start[0]) * step / steps
             longitude = start[1] + (end[1] - start[1]) * step / steps
-            if depth.covers(latitude, longitude):
-                continue
+            if not depth.covers(latitude, longitude):
+                evidence = f"the {depth.source} covers no cell at this point"
+            else:
+                # Inside a box with no recorded depth area is unknown depth too (SCRUM-1419).
+                shallow = getattr(depth, "shallow", None)
+                if shallow is None or shallow(latitude, longitude) is not None:
+                    continue
+                evidence = f"the {depth.source} records no depth at this point"
             gaps.append(
                 Gap(
                     source="depth",
@@ -98,7 +104,7 @@ def find_gaps(
                         f"The depth recording has no data along leg {index + 1}; the route was "
                         "checked through it anyway."
                     ),
-                    evidence=f"the {depth.source} covers no cell at this point",
+                    evidence=evidence,
                 )
             )
             break

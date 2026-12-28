@@ -147,7 +147,12 @@ class _Shallow:
 
 
 def _first_shallow(
-    start: LatLon, end: LatLon, depth: DepthGrid, *, include_end: bool = True
+    start: LatLon,
+    end: LatLon,
+    depth: DepthGrid,
+    *,
+    include_end: bool = True,
+    strict: bool = False,
 ) -> tuple[_Shallow | None, int]:
     """The first point of a step that is too shallow, and how many points it could not check.
 
@@ -156,6 +161,10 @@ def _first_shallow(
     sampled for land: it was admitted by the step before it, or it is the mark the race set there.
     `include_end=False` is the last straight line to the finish, whose own cell is allowed to be
     shallow for the same reason a mark may sit on the shoreline.
+
+    With `strict`, water with no recorded depth is refused as well — outside every box or inside one
+    with no depth area — because the baseline plan uses known-depth water only (SCRUM-1419).
+    Without it, unknown water is not checked and is counted, which is the alternate plan's rule.
     """
     steps = max(1, math.ceil(distance_nm(start, end) / LAND_SAMPLE_NM))
     last = steps if include_end else steps - 1
@@ -164,6 +173,8 @@ def _first_shallow(
         latitude = start[0] + (end[0] - start[0]) * index / steps
         longitude = start[1] + (end[1] - start[1]) * index / steps
         if not depth.covers(latitude, longitude):
+            if strict:
+                return _Shallow(latitude=latitude, longitude=longitude, depth_m=None), unchecked
             unchecked += 1
             continue
         found = depth.shallow(latitude, longitude)

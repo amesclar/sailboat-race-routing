@@ -483,6 +483,7 @@ def evaluate(
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     hard_waypoints: Sequence[HardWaypoint] = (),
+    strict_depth: bool = False,
 ) -> Plan:
     """Walk a course in order and return the schedule, or refuse with a message naming the leg.
 
@@ -589,7 +590,12 @@ def evaluate(
         # (SCRUM-1107): the water is read along the chord at the grids the route check uses, so a
         # plan and a check of the same course cannot disagree about what is sailable.
         gap_reason: str | None = _water_refusal(
-            land, depth, (from_lat, from_lon), (to_lat, to_lon), leg_distance
+            land,
+            depth,
+            (from_lat, from_lon),
+            (to_lat, to_lon),
+            leg_distance,
+            strict=strict_depth,
         )
         if gap_reason is None and ground_speed <= 0:
             gap_reason = (
@@ -1110,6 +1116,8 @@ def _water_refusal(
     start: LatLon,
     end: LatLon,
     leg_nm: float,
+    *,
+    strict: bool = False,
 ) -> str | None:
     """The first point of the leg the boat cannot sail over, or `None` for open water (SCRUM-1107).
 
@@ -1135,12 +1143,20 @@ def _water_refusal(
                 f"the track crosses land at {latitude:.4f}, {longitude:.4f}, "
                 f"where the {land.source} calls it shore"
             )
-        if depth is not None and needed is not None and depth.covers(latitude, longitude):
-            found = depth.shallow(latitude, longitude)
-            if found is not None and found < needed:
+        if depth is not None and needed is not None:
+            covered = depth.covers(latitude, longitude)
+            found = depth.shallow(latitude, longitude) if covered else None
+            if covered and found is not None and found < needed:
                 return (
                     f"the water is {found:.1f} m deep at {latitude:.4f}, {longitude:.4f}, "
                     f"shallower than the {needed:.1f} m this boat needs"
+                )
+            # The baseline plan uses known-depth water only (SCRUM-1419): outside every box, or
+            # inside one with no depth area, is unknown depth and not a clear leg.
+            if strict and (not covered or found is None):
+                return (
+                    f"the depth recording has no data at {latitude:.4f}, {longitude:.4f}, "
+                    "so the baseline plan does not use this leg"
                 )
     return None
 
