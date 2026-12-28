@@ -2024,7 +2024,25 @@ triage.
    **Action:** In the boat's polar view, choose **Import** and pick `polar-sample-broken.csv`.
    **Expected:** the importer refuses it and names the reason.
 
-Step 3 proves the SCRUM-1368 retest on `small-rounding-course`: the check names Alcatraz and the shoal, the plan runs with zero drift, the warning ends at `assumes zero drift.` inside the San Francisco Bay depth box, and the routed line goes round both. The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
+Step 3 proves the SCRUM-1368 retest on `small-rounding-course`: the check names Alcatraz and the shoal, the plan runs with zero drift, the warning ends at `assumes zero drift.` inside the San Francisco Bay depth box, and the routed line goes round both. The outside-depth-box wording is read in SCRUM-1371 below. The chart's three states are read on `small-land-crossing-course` in SCRUM-1107, below.
+
+## SCRUM-1371 — recorded no-current set outside the depth boxes
+
+**Goal:** Show that the recorded no-current set, on a course outside every depth box, gives the Plan Setup notice and the plan-results warning with the water-depth sentence and zero drift.
+
+**System setup:** `Imported from offshore-no-current-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **Outside the depth boxes the notice adds the depth sentence.**
+   **Action:** Run `./dev data load offshore-no-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), keep **Route along the water** off, press **Plan the route**, and read the bar under the chart.
+   **Expected:** the Plan Setup bar shows the notice `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan will use wind and wave data only. Water depth data is not available for this area, so shallow water is not warned.` and no plan opens.
+2. **The saved plan keeps the warning, the depth sentence and zero drift.**
+   **Action:** Run `./dev data load offshore-no-current-plan`, open **Saved plans**, and open `offshore-no-current-plan — zero drift outside the depth boxes`.
+   **Expected:** the schedule opens with the warning `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift. Water depth data is not available for this area, so shallow water is not warned.` The leg's CUR drift reads 0.00, and the plan finishes without a hang or crash.
+
+Covered by `apps/api/tests/test_api.py` and `apps/api/tests/test_water_coverage.py` for the warning and the zero-drift plan; `scripts/tests/test_testdata.py` holds the set in the manifest.
+
 ## SCRUM-928 — the bars and the start card
 
 **Goal:** Show that the readiness bar names its ticks and the start card names the model.

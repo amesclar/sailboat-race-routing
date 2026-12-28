@@ -1,0 +1,44 @@
+{
+ "comment": "The saved plan SCRUM-1371's step needs: a plan whose recorded conditions have no current station within 20 nm and whose course is outside every depth box, so the plan shows zero drift and the water-current warning with the water-depth sentence (SCRUM-1368). Loaded with ./dev data load offshore-no-current-plan; the request posts no conditions, so the API reads the recorded weekend. The plan is named for the set id first, so a tester finds it under Saved plans (SCRUM-1087).",
+ "name": "offshore-no-current-plan — zero drift outside the depth boxes",
+ "event": {
+  "name": "Test data — offshore no current, 7 November 2026",
+  "starts_on": "2026-11-07",
+  "time_zone": "America/Los_Angeles",
+  "legs": [
+   {
+    "number": 1,
+    "name": "Strait of Juan de Fuca",
+    "starts_at": "2026-11-07T00:00:00Z"
+   }
+  ]
+ },
+ "boat": {
+  "type": "J/120"
+ },
+ "course": {
+  "kind": "verified",
+  "source_quote": "fixtures/data/courses/offshore-no-current-course.gpx",
+  "marks": [
+   {
+    "name": "Start — west of the San Juan box",
+    "latitude": 48.13,
+    "longitude": -123.44,
+    "rounding": "none",
+    "position": 0
+   },
+   {
+    "name": "Finish — west of the San Juan box",
+    "latitude": 48.13,
+    "longitude": -123.42,
+    "rounding": "none",
+    "position": 1
+   }
+  ]
+ },
+ "request": {
+  "starts_at": "2026-11-07T00:00:00Z",
+  "step_seconds": 5,
+  "change_margin": 0.02
+ }
+}

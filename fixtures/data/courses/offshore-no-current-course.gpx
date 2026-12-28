@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="sailboat-race-routing" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Offshore no-current course, 7 November 2026</name>
+    <desc>Test data for the 0.2.7 round (SCRUM-1371, SCRUM-1368). Two marks in the Strait of Juan de Fuca, west of the San Juan Islands depth box and more than 20 nm from every recorded current station, inside the recorded weekend of 7-8 November 2026. A plan made from the recorded wind, wave and tide files on 7 November 2026 runs with zero drift and shows the water-current warning with the water-depth sentence. Built by this project from reference coordinates for test use; not a race-day deployment.</desc>
+  </metadata>
+  <wpt lat="48.1300" lon="-123.4400"><name>Start — west of the San Juan box</name><cmt>start</cmt></wpt>
+  <wpt lat="48.1300" lon="-123.4200"><name>Finish — west of the San Juan box</name><cmt>finish</cmt></wpt>
+  <rte>
+    <name>Offshore no-current course, 7 November 2026</name>
+    <rtept lat="48.1300" lon="-123.4400"><name>Start — west of the San Juan box</name><cmt>start</cmt></rtept>
+    <rtept lat="48.1300" lon="-123.4200"><name>Finish — west of the San Juan box</name><cmt>finish</cmt></rtept>
+  </rte>
+</gpx>
