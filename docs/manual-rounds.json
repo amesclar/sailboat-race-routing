@@ -8,41 +8,106 @@
     {
      "name": "Round 1 - 4 screens",
      "items": [
-      {"key": "SCRUM-1012", "priority": "Highest", "why": "the shared boat data changed, so every section starts from it"},
-      {"key": "SCRUM-1011", "priority": "High", "why": "the sail list a user sees"},
-      {"key": "SCRUM-1017", "priority": "High", "why": "the rounding letter on a mark"},
-      {"key": "SCRUM-1022", "priority": "High", "why": "the waypoint modal's Delete"},
-      {"key": "SCRUM-1039", "priority": "High", "why": "a fitted course clear of the drawer"}
+      {
+       "key": "SCRUM-1012",
+       "priority": "Highest",
+       "why": "the shared boat data changed, so every section starts from it"
+      },
+      {
+       "key": "SCRUM-1011",
+       "priority": "High",
+       "why": "the sail list a user sees"
+      },
+      {
+       "key": "SCRUM-1017",
+       "priority": "High",
+       "why": "the rounding letter on a mark"
+      },
+      {
+       "key": "SCRUM-1022",
+       "priority": "High",
+       "why": "the waypoint modal's Delete"
+      },
+      {
+       "key": "SCRUM-1039",
+       "priority": "High",
+       "why": "a fitted course clear of the drawer"
+      }
      ]
     },
     {
      "name": "Round 2",
      "items": [
-      {"key": "SCRUM-997", "priority": "Medium"},
-      {"key": "SCRUM-991", "priority": "Medium"},
-      {"key": "SCRUM-999", "priority": "Medium"},
-      {"key": "SCRUM-1016", "priority": "Medium"},
-      {"key": "SCRUM-1004", "priority": "Medium"}
+      {
+       "key": "SCRUM-997",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-991",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-999",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1016",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1004",
+       "priority": "Medium"
+      }
      ]
     },
     {
      "name": "Round 3",
      "items": [
-      {"key": "SCRUM-992", "priority": "Medium"},
-      {"key": "SCRUM-996", "priority": "Medium"},
-      {"key": "SCRUM-1018", "priority": "Medium"},
-      {"key": "SCRUM-993", "priority": "Medium"}
+      {
+       "key": "SCRUM-992",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-996",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1018",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-993",
+       "priority": "Medium"
+      }
      ]
     },
     {
      "name": "Round 4",
      "items": [
-      {"key": "SCRUM-1000", "priority": "Medium"},
-      {"key": "SCRUM-1013", "priority": "Medium"},
-      {"key": "SCRUM-1014", "priority": "Medium"},
-      {"key": "SCRUM-1015", "priority": "Medium"},
-      {"key": "SCRUM-1002", "priority": "Medium"},
-      {"key": "SCRUM-1020", "priority": "Medium"}
+      {
+       "key": "SCRUM-1000",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1013",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1014",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1015",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1002",
+       "priority": "Medium"
+      },
+      {
+       "key": "SCRUM-1020",
+       "priority": "Medium"
+      }
      ]
     }
    ]
@@ -54,40 +119,217 @@
     {
      "name": "Round 1 - carried over and the screens changed during 0.2.5",
      "items": [
-      {"key": "SCRUM-996", "priority": "Highest", "why": "carried over from the 0.2.5 round"},
-      {"key": "SCRUM-1236", "priority": "High", "why": "the speed form moved to the top of the open polar chart"},
-      {"key": "SCRUM-1246", "priority": "High", "why": "the feedback dialog names the accepted files, and uploads are tested"},
-      {"key": "SCRUM-1094", "priority": "High", "why": "the boat filter reads the class and a narrow window keeps both controls"},
-      {"key": "SCRUM-1223", "priority": "High", "why": "the polar import form layout and CSV preview"}
+      {
+       "key": "SCRUM-996",
+       "priority": "Highest",
+       "why": "carried over from the 0.2.5 round"
+      },
+      {
+       "key": "SCRUM-1236",
+       "priority": "High",
+       "why": "the speed form moved to the top of the open polar chart"
+      },
+      {
+       "key": "SCRUM-1246",
+       "priority": "High",
+       "why": "the feedback dialog names the accepted files, and uploads are tested"
+      },
+      {
+       "key": "SCRUM-1094",
+       "priority": "High",
+       "why": "the boat filter reads the class and a narrow window keeps both controls"
+      },
+      {
+       "key": "SCRUM-1223",
+       "priority": "High",
+       "why": "the polar import form layout and CSV preview"
+      }
      ]
     },
     {
      "name": "Round 2 - warnings, the polar and the print",
      "items": [
-      {"key": "SCRUM-1092", "priority": "Medium", "why": "the schedule card names the type with no polar too"},
-      {"key": "SCRUM-1096", "priority": "Medium", "why": "a warning is a plain sentence"},
-      {"key": "SCRUM-1097", "priority": "Medium", "why": "the sail field lists the names the plan can choose"},
-      {"key": "SCRUM-1098", "priority": "Medium", "why": "the print warns when a mark is off the sheet"},
-      {"key": "SCRUM-1211", "priority": "Medium", "why": "the card and readiness follow a polar import"}
+      {
+       "key": "SCRUM-1092",
+       "priority": "Medium",
+       "why": "the schedule card names the type with no polar too"
+      },
+      {
+       "key": "SCRUM-1096",
+       "priority": "Medium",
+       "why": "a warning is a plain sentence"
+      },
+      {
+       "key": "SCRUM-1097",
+       "priority": "Medium",
+       "why": "the sail field lists the names the plan can choose"
+      },
+      {
+       "key": "SCRUM-1098",
+       "priority": "Medium",
+       "why": "the print warns when a mark is off the sheet"
+      },
+      {
+       "key": "SCRUM-1211",
+       "priority": "Medium",
+       "why": "the card and readiness follow a polar import"
+      }
      ]
     },
     {
      "name": "Round 3 - the shared planning model",
      "items": [
-      {"key": "SCRUM-1103", "priority": "High", "why": "the wind is read along the leg"},
-      {"key": "SCRUM-1104", "priority": "High", "why": "the sail is chosen along the leg"},
-      {"key": "SCRUM-1105", "priority": "High", "why": "a gap and the legs after it"},
-      {"key": "SCRUM-1106", "priority": "Medium", "why": "the wind model and its data date on the plan"},
-      {"key": "SCRUM-1107", "priority": "High", "why": "a gap for land and shallow water, and the three states on the chart"}
+      {
+       "key": "SCRUM-1103",
+       "priority": "High",
+       "why": "the wind is read along the leg"
+      },
+      {
+       "key": "SCRUM-1104",
+       "priority": "High",
+       "why": "the sail is chosen along the leg"
+      },
+      {
+       "key": "SCRUM-1105",
+       "priority": "High",
+       "why": "a gap and the legs after it"
+      },
+      {
+       "key": "SCRUM-1106",
+       "priority": "Medium",
+       "why": "the wind model and its data date on the plan"
+      },
+      {
+       "key": "SCRUM-1107",
+       "priority": "High",
+       "why": "a gap for land and shallow water, and the three states on the chart"
+      }
      ]
     },
     {
      "name": "Round 4 - test data and the dev command",
      "items": [
-      {"key": "SCRUM-1076", "priority": "Medium", "why": "the small courses and the finding each one shows"},
-      {"key": "SCRUM-1078", "priority": "Medium", "why": "the four Round the County courses"},
-      {"key": "SCRUM-1079", "priority": "Medium", "why": "the Round Whidbey courses"},
-      {"key": "SCRUM-1111", "priority": "Low", "why": "./dev down -v removes the store"}
+      {
+       "key": "SCRUM-1076",
+       "priority": "Medium",
+       "why": "the small courses and the finding each one shows"
+      },
+      {
+       "key": "SCRUM-1078",
+       "priority": "Medium",
+       "why": "the four Round the County courses"
+      },
+      {
+       "key": "SCRUM-1079",
+       "priority": "Medium",
+       "why": "the Round Whidbey courses"
+      },
+      {
+       "key": "SCRUM-1111",
+       "priority": "Low",
+       "why": "./dev down -v removes the store"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "SCRUM-1348",
+   "title": "Manual test round for 0.2.7 — marks and waypoints, depth plans, route check and exports",
+   "groups": [
+    {
+     "name": "Marks on the chart",
+     "items": [
+      {
+       "key": "SCRUM-1420",
+       "priority": "High",
+       "why": "the saved plan carries mark roles, waypoints and depth plans, and the older model says so"
+      },
+      {
+       "key": "SCRUM-1423",
+       "priority": "High",
+       "why": "red triangles, green squares, line marks, waypoint circles and the chart key"
+      }
+     ]
+    },
+    {
+     "name": "Waypoints and the track",
+     "items": [
+      {
+       "key": "SCRUM-1418",
+       "priority": "High",
+       "why": "the planner draws waypoints along the track and keeps marks as constraints"
+      },
+      {
+       "key": "SCRUM-1422",
+       "priority": "High",
+       "why": "track click, waypoint drag and right click, Replan and the mark move alert"
+      },
+      {
+       "key": "SCRUM-1430",
+       "priority": "Medium",
+       "why": "a new waypoint takes the next free WPnn and keeps its id"
+      }
+     ]
+    },
+    {
+     "name": "Depth plans",
+     "items": [
+      {
+       "key": "SCRUM-1419",
+       "priority": "High",
+       "why": "baseline and alternate plans, the message and warning, and unknown depth as a warning row"
+      }
+     ]
+    },
+    {
+     "name": "Route check, exports and print",
+     "items": [
+      {
+       "key": "SCRUM-1421",
+       "priority": "High",
+       "why": "finding rows name Mark, WP or Leg and Move waypoint acts on each"
+      },
+      {
+       "key": "SCRUM-1424",
+       "priority": "Medium",
+       "why": "GPX, CSV and print show marks, waypoints and the alternate warning"
+      }
+     ]
+    },
+    {
+     "name": "Carried unchanged keys",
+     "items": [
+      {
+       "key": "SCRUM-1103",
+       "priority": "High",
+       "why": "the wind is read along the leg"
+      },
+      {
+       "key": "SCRUM-1106",
+       "priority": "Medium",
+       "why": "the wind model and its data date on the plan"
+      },
+      {
+       "key": "SCRUM-1111",
+       "priority": "Low",
+       "why": "./dev down -v removes the store"
+      },
+      {
+       "key": "SCRUM-1091",
+       "priority": "Medium",
+       "why": "the footer and Feedback copy the same triage block"
+      },
+      {
+       "key": "SCRUM-1270",
+       "priority": "Medium",
+       "why": "top bar controls share one style"
+      },
+      {
+       "key": "SCRUM-1363",
+       "priority": "Medium",
+       "why": "assign a polar table and edit its speeds"
+      }
      ]
     }
    ]

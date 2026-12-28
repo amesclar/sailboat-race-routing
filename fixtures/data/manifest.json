@@ -41,7 +41,16 @@
     "SCRUM-1103",
     "SCRUM-1104",
     "SCRUM-1105",
-    "SCRUM-1096"
+    "SCRUM-1096",
+    "SCRUM-1122",
+    "SCRUM-1124",
+    "SCRUM-1420",
+    "SCRUM-1418",
+    "SCRUM-1422",
+    "SCRUM-1430",
+    "SCRUM-1419",
+    "SCRUM-1421",
+    "SCRUM-1424"
    ],
    "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
   },
@@ -60,7 +69,17 @@
     "SCRUM-1074",
     "SCRUM-1025",
     "SCRUM-1080",
-    "SCRUM-1085"
+    "SCRUM-1085",
+    "SCRUM-1106",
+    "SCRUM-1107",
+    "SCRUM-1124",
+    "SCRUM-1420",
+    "SCRUM-1418",
+    "SCRUM-1422",
+    "SCRUM-1430",
+    "SCRUM-1419",
+    "SCRUM-1421",
+    "SCRUM-1424"
    ],
    "proves": "Four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's 2.13 m draft needs, which apps/api/tests/test_course_fixtures.py holds against the two grids, so the route check names nothing blocking and a plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks."
   },
@@ -81,7 +100,8 @@
     "SCRUM-1025",
     "SCRUM-1080",
     "SCRUM-1085",
-    "SCRUM-1098"
+    "SCRUM-1098",
+    "SCRUM-1420"
    ],
    "proves": "A saved routed plan on the four-mark offshore course, with a typed wind and current, so the schedule changes sail at two marks and every leg carries the line the router solved. The load makes the course and the plan, and stops if the plan is already saved."
   },
@@ -98,7 +118,14 @@
     "SCRUM-926",
     "SCRUM-1097",
     "SCRUM-1092",
-    "SCRUM-1094"
+    "SCRUM-1094",
+    "SCRUM-1423",
+    "SCRUM-1430",
+    "SCRUM-1091",
+    "SCRUM-1270",
+    "SCRUM-1363",
+    "SCRUM-1355",
+    "SCRUM-1206"
    ],
    "proves": "Five marks over 3.4 nm with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs, so the route check passes and the chart draws without a finding."
   },
@@ -142,7 +169,10 @@
    ],
    "tickets": [
     "SCRUM-1076",
-    "SCRUM-926"
+    "SCRUM-926",
+    "SCRUM-1105",
+    "SCRUM-1107",
+    "SCRUM-1421"
    ],
    "proves": "Five marks over 4.3 nm with the leg from West mark to East mark drawn across an island, so the route check names land on one leg and the router has to go round."
   },
@@ -222,7 +252,8 @@
     "SCRUM-1074",
     "SCRUM-1025",
     "SCRUM-1103",
-    "SCRUM-1104"
+    "SCRUM-1104",
+    "SCRUM-1122"
    ],
    "proves": "Six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark. The last leg, WP05 to WP06, is 14.5 nm, so a leg outlasts one model hour and its two ends can read a different wind.",
    "label": "Imported from san-juan-6-marks.gpx"
@@ -286,7 +317,8 @@
    ],
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-northern-century-2026/northern-century-2026.gpx",
    "tickets": [
-    "SCRUM-1375"
+    "SCRUM-1375",
+    "SCRUM-1419"
    ],
    "proves": "The 2026 AYC Northern Century: 4 marks from Fidalgo Bay east of Cap Sante, Point Roberts R4 and Hein Bank G1 both kept to port with their rounding bearings, and the virtual finish west of Burrows Island Light. The SI scores it at 99.5 nm. Point Roberts lies north of the shipped San Juan depth chart, so this set names no depth chart."
   },
@@ -429,7 +461,9 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-long.gpx",
    "tickets": [
-    "SCRUM-1078"
+    "SCRUM-1078",
+    "SCRUM-1421",
+    "SCRUM-1423"
    ],
    "proves": "The Saturday full course: 12 marks in the SI's order, nine of them starboard roundings, the Iceberg Point line marked as a time to log and not a side to round, and the finish off Mosquito Pass. The SI scores it at 31.4 nm; its straight chords are 35.3 nm.",
    "label": "Imported from day-1-long.gpx"
