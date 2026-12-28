@@ -2,9 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type maplibregl from "maplibre-gl";
 
-import { drawLegStates, lineFeature, trailOf } from "./courseLayers";
+import {
+  drawCourse,
+  drawLegStates,
+  lineFeature,
+  trailOf,
+  updateCourseLine,
+} from "./courseLayers";
 import { LEG_STATES } from "./planStates";
 import type { Boat } from "./timeline";
+import type { Waypoint } from "./waypoints";
 
 const first = { latitude: 48.5, longitude: -122.9 };
 const second = { latitude: 48.6, longitude: -122.8 };
@@ -27,6 +34,56 @@ describe("trailOf", () => {
       first,
       { latitude: boat.latitude, longitude: boat.longitude },
     ]);
+  });
+});
+
+describe("the chart draws no course-mark line (SCRUM-1423)", () => {
+  const chart = () => {
+    const sources = new Map<string, { data: unknown; setData: (data: unknown) => void }>();
+    const layers: string[] = [];
+    const instance = {
+      getSource: (id: string) => sources.get(id),
+      addSource: (id: string, spec: { data: unknown }) => {
+        sources.set(id, {
+          data: spec.data,
+          setData: (data: unknown) => {
+            sources.set(id, { data, setData: () => undefined });
+          },
+        });
+      },
+      addLayer: (layer: { id: string }) => {
+        layers.push(layer.id);
+      },
+      getLayer: () => undefined,
+      isStyleLoaded: () => true,
+    };
+    return { instance: instance as unknown as maplibregl.Map, sources, layers };
+  };
+
+  it("draws no track line when there are fewer than two track points", () => {
+    const { instance, layers } = chart();
+
+    drawCourse(instance, []);
+    drawCourse(instance, [first]);
+
+    expect(layers).toEqual([]);
+  });
+
+  it("draws the plan's track when it has points", () => {
+    const { instance, layers } = chart();
+
+    drawCourse(instance, [first, second]);
+
+    expect(layers).toEqual(["course-line"]);
+  });
+
+  it("clears the old track when the plan has no line", () => {
+    const { instance, sources } = chart();
+    drawCourse(instance, [first, second]);
+
+    updateCourseLine(instance, [], [], []);
+
+    expect(sources.get("course")?.data).toEqual({ type: "FeatureCollection", features: [] });
   });
 });
 
@@ -67,6 +124,59 @@ describe("drawLegStates", () => {
     drawLegStates(instance, [], []);
 
     expect(made).toEqual(LEG_STATES.map((state) => `plan-legs-${state}`));
+  });
+
+  it("draws only routed legs, never a chord between two course marks", () => {
+    const added = new Map<string, unknown>();
+    const instance = {
+      isStyleLoaded: () => true,
+      getSource: () => undefined,
+      getLayer: () => undefined,
+      addSource: (id: string, spec: { data: unknown }) => {
+        added.set(id, spec.data);
+      },
+      addLayer: () => undefined,
+    } as unknown as maplibregl.Map;
+    const course: Waypoint[] = [
+      { name: "Start", latitude: 48.5, longitude: -122.9 },
+      { name: "Finish", latitude: 48.6, longitude: -122.8 },
+    ];
+    const routed = {
+      index: 1,
+      from_waypoint: "WP01",
+      to_waypoint: "WP02",
+      from_mark: "Start",
+      to_mark: "Finish",
+      bearing_deg: 0,
+      distance_nm: 6,
+      twa_deg: 30,
+      tws_knots: 12,
+      wind_from_deg: 0,
+      current_set_deg: 0,
+      current_drift_knots: 0,
+      boat_speed_knots: 6,
+      ground_speed_knots: 6,
+      sail: "Genoa",
+      outside_range: false,
+      started_at: "2026-11-07T16:00:00Z",
+      arrived_at: "2026-11-07T17:00:00Z",
+      points: [
+        { ...first, arrived_at: "2026-11-07T16:30:00Z" },
+        { ...second, arrived_at: "2026-11-07T17:00:00Z" },
+      ],
+    };
+    const walked = { ...routed, index: 2, from_waypoint: "WP02", to_waypoint: "WP03", points: undefined };
+
+    drawLegStates(instance, course, [routed, walked]);
+
+    const planned = added.get("plan-legs-planned") as {
+      features: { geometry: { coordinates: number[][] } }[];
+    };
+    expect(planned.features).toHaveLength(1);
+    expect(planned.features[0].geometry.coordinates).toEqual([
+      [first.longitude, first.latitude],
+      [second.longitude, second.latitude],
+    ]);
   });
 });
 

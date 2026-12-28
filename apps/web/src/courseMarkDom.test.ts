@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { findingElement, markElement, placeMarkerElement } from "./courseMarkDom";
+import {
+  findingElement,
+  markElement,
+  placeMarkerElement,
+  waypointElement,
+} from "./courseMarkDom";
+import type { PlanWaypoint } from "./waypoints";
 import type { ValidationFinding } from "./validation";
 
 const mark = {
@@ -34,26 +40,85 @@ describe("markElement", () => {
     expect(element.textContent).toContain("47.34125, -122.51275");
   });
 
-  it("draws the side's letter over the shape, so it is never hidden (SCRUM-1017)", () => {
-    const element = markElement(mark, "WP02", false);
-    const letter = [...element.querySelectorAll("span")].find(
-      (span) => span.textContent === "P" && span.className.includes("absolute"),
-    );
+  it("draws a red triangle for port, a green square for starboard and a circle with no side", () => {
+    const port = markElement(mark, "WP02", false);
+    const starboard = markElement({ ...mark, rounding: "starboard" }, "WP03", false);
+    const neutral = markElement({ ...mark, rounding: "none" }, "WP04", false);
 
-    expect(letter).toBeDefined();
-    // The shape is painted first, so the letter is on top of it rather than behind it.
-    const children = [...element.children];
-    expect(children.indexOf(letter as Element)).toBeGreaterThan(
-      children.findIndex((child) => child.className.includes("h-6")),
-    );
-    expect(markElement({ ...mark, rounding: "starboard" }, "WP03", false).textContent).toContain(
-      "S",
-    );
+    expect(port.dataset.glyph).toBe("triangle");
+    expect(port.querySelector('[data-glyph="triangle"]')?.className).toContain("bg-[#d64545]");
+    expect(starboard.dataset.glyph).toBe("square");
+    expect(starboard.querySelector('[data-glyph="square"]')?.className).toContain("bg-good");
+    expect(neutral.dataset.glyph).toBe("circle");
+    // The side is the shape now; no P/S side badge is drawn on the chart.
+    expect(port.querySelector("[data-side]")).toBeNull();
+  });
+
+  it("draws the start, finish and log roles as line symbols", () => {
+    const start = markElement({ ...mark, name: "Start - Deception Pass" }, "WP01", false);
+    const finish = markElement({ ...mark, name: "Finish line" }, "WP05", false);
+    const log = markElement({ ...mark, name: "Halfway", note: "This is a time to log" }, "WP06", false);
+
+    expect(start.dataset.glyph).toBe("start");
+    expect(start.textContent).toContain("⚑");
+    expect(start.textContent).toContain("Start");
+    expect(finish.dataset.glyph).toBe("finish");
+    expect(finish.textContent).toContain("🏁");
+    expect(finish.textContent).toContain("Finish");
+    expect(log.dataset.glyph).toBe("log");
+    expect(log.textContent).toContain("◷");
+    expect(log.textContent).toContain("Halfway");
+  });
+
+  it("adds an amber comment badge beside a commented mark without changing its shape", () => {
+    const element = markElement({ ...mark, note: "tide rips here" }, "WP02", false);
+
+    expect(element.dataset.glyph).toBe("triangle");
+    const badge = element.querySelector('[data-comment-badge="true"]');
+    expect(badge).not.toBeNull();
+    expect(badge?.className).toContain("bg-warn-edge");
   });
 
   it("rings only the mark the crew has selected", () => {
     expect(markElement(mark, "WP02", true).innerHTML).toContain("ring-2");
     expect(markElement(mark, "WP02", false).innerHTML).not.toContain("ring-2");
+  });
+});
+
+describe("waypointElement", () => {
+  const base: PlanWaypoint = {
+    id: "wp1",
+    latitude: 48.3,
+    longitude: -122.4,
+    kind: "tack",
+    order: 1,
+    user_moved: false,
+  };
+
+  it("draws a small circle with the waypoint's id for start, tack, gybe and user", () => {
+    for (const kind of ["start", "tack", "gybe", "user"] as const) {
+      const element = waypointElement({ ...base, kind });
+      expect(element.dataset.waypointKind).toBe(kind);
+      expect(element.textContent).toContain("wp1");
+      expect(element.querySelector('[data-glyph="waypoint-circle"]')).not.toBeNull();
+      expect(element.getAttribute("aria-label")).toContain("wp1");
+    }
+  });
+
+  it("draws a star with the waypoint's id for a sail change", () => {
+    const element = waypointElement({ ...base, id: "sc2", kind: "sail_change" });
+
+    expect(element.dataset.waypointKind).toBe("sail_change");
+    expect(element.textContent).toContain("★");
+    expect(element.textContent).toContain("sc2");
+  });
+
+  it("adds the lock glyph badge to a user-moved waypoint", () => {
+    const element = waypointElement({ ...base, kind: "user", user_moved: true });
+
+    expect(element.dataset.userMoved).toBe("true");
+    expect(element.querySelector('[data-lock-badge="true"]')?.textContent).toContain("🔒");
+    expect(element.getAttribute("aria-label")).toContain("locked");
   });
 });
 

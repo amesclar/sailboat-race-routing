@@ -30,8 +30,8 @@ import {
   useCourseMarkers,
   useFindingMarkers,
   useGlyphMarkers,
-  useManoeuvreMarkers,
   useSailMarkers,
+  useWaypointMarkers,
 } from "./courseMarkers";
 import {
   RIBBON_SOURCE,
@@ -40,11 +40,14 @@ import {
   trailOf,
   updateCourseLine,
 } from "./courseLayers";
-import { planManoeuvres } from "./manoeuvres";
 import { planGlyphs } from "./weatherGlyphs";
-import { type Boat, trackOf } from "./timeline";
-import { labels, type Position } from "./waypoints";
+import type { Boat } from "./timeline";
+import { labels, type PlanWaypoint, type Position } from "./waypoints";
+import type { SailChange } from "./printing";
 import type { CourseMapProps } from "./courseMapProps";
+
+const NO_SAIL_CHANGES: readonly SailChange[] = [];
+const NO_WAYPOINTS: readonly PlanWaypoint[] = [];
 
 export function CourseMap({
   course,
@@ -68,6 +71,7 @@ export function CourseMap({
   ribbon = [],
   captureRef,
   sailChanges = [],
+  waypoints = NO_WAYPOINTS,
   onCentre,
   onOffView,
   findings = [],
@@ -98,11 +102,28 @@ export function CourseMap({
   // owns, reported to React below, so a wheel or a pinch moves them too.
   const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
-  // The plan's tacks and gybes on the routed line (SCRUM-1124): none on a walked leg's chord.
-  const manoeuvres = useMemo(() => planManoeuvres(legs), [legs]);
-  // The line the chart draws (SCRUM-921): the route the plan solved when it has one, and the marks
-  // themselves when it does not. The marks stay where they are either way.
-  const track = useMemo(() => trackOf(course, legs), [course, legs]);
+  // The plan's track is its routed points only (SCRUM-1423): no line connects the course marks.
+  const track = useMemo(
+    () =>
+      legs.flatMap((leg) =>
+        (leg.points ?? []).map((point) => ({
+          latitude: point.latitude,
+          longitude: point.longitude,
+        })),
+      ),
+    [legs],
+  );
+  // A plan waypoint of kind sail_change is the star symbol; the old leg chips stand in only when
+  // the plan response carries no waypoints yet.
+  const hasSailWaypoints = waypoints.some((waypoint) => waypoint.kind === "sail_change");
+  const visibleWaypoints = useMemo(
+    () =>
+      waypoints.filter(
+        (waypoint) => waypoint.kind !== "sail_change" || showSails,
+      ),
+    [waypoints, showSails],
+  );
+  const visibleSailChanges = hasSailWaypoints ? NO_SAIL_CHANGES : sailChanges;
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
   const add = useRef(onAdd);
@@ -301,9 +322,9 @@ export function CourseMap({
 
   useGlyphMarkers({ instance: map, glyphs, show: showGlyphs });
 
-  useSailMarkers({ instance: map, sailChanges, show: showSails });
+  useSailMarkers({ instance: map, sailChanges: visibleSailChanges, show: showSails });
 
-  useManoeuvreMarkers({ instance: map, manoeuvres });
+  useWaypointMarkers({ instance: map, waypoints: visibleWaypoints });
 
   useBoatMarker({ instance: map, boat });
 
@@ -404,7 +425,7 @@ export function CourseMap({
         onShowGlyphs={setShowGlyphs}
         showSails={showSails}
         onShowSails={setShowSails}
-        hasSailChanges={sailChanges.length > 0}
+        hasSailChanges={sailChanges.length > 0 || hasSailWaypoints}
         glyphs={glyphs}
         glyphSource={glyphSource}
       />

@@ -5,11 +5,29 @@
 
 import type { Mark, Rounding } from "./api";
 
+/** What a course mark is for (SCRUM-1420): a rounding mark, or a line to cross or log. */
+export type MarkRole = "round" | "start" | "finish" | "log";
+
+/** The kinds of waypoint a plan carries (SCRUM-1420). */
+export type PlanWaypointKind = "start" | "tack" | "gybe" | "sail_change" | "user";
+
+/** One waypoint of a plan response: id, position, kind, order and whether the user moved it. */
+export type PlanWaypoint = {
+  id: string;
+  latitude: number;
+  longitude: number;
+  kind: PlanWaypointKind;
+  order: number;
+  user_moved: boolean;
+};
+
 export type Waypoint = {
   /** The mark's own name, as the race documents give it. */
   name: string;
   latitude: number;
   longitude: number;
+  /** The mark's role when the API or the dialog sets it (SCRUM-1420); read from the name/note otherwise. */
+  role?: MarkRole;
   /**
    * The crew's own words about the mark — "leave to port", "tide rips here" (SCRUM-758). The GPX
    * import carries one when the file has it (SCRUM-736, `docs/gpx-import.md`); an import is not
@@ -23,6 +41,70 @@ export type Waypoint = {
    */
   rounding?: Rounding;
 };
+
+const MARK_ROLES: readonly MarkRole[] = ["round", "start", "finish", "log"];
+
+/**
+ * What role a mark plays (SCRUM-1420): its explicit role when one is set, otherwise read from the
+ * name and comment the way the import rules name them (`Start - ...`, `Finish - ...`, "time to
+ * log"). Older stored courses and drafts carry no role field yet, so the chart reads those too.
+ */
+export function roleOf(waypoint: Pick<Waypoint, "name" | "note" | "role">): MarkRole {
+  if (waypoint.role !== undefined && MARK_ROLES.includes(waypoint.role)) {
+    return waypoint.role;
+  }
+  const name = waypoint.name.trim().toLowerCase();
+  if (/^start\b/.test(name)) {
+    return "start";
+  }
+  if (/^finish\b/.test(name)) {
+    return "finish";
+  }
+  if ((waypoint.note ?? "").toLowerCase().includes("time to log")) {
+    return "log";
+  }
+  return "round";
+}
+
+/**
+ * The waypoints a plan response holds (SCRUM-1420), in their own order. `Plan` in `api.ts` does not
+ * declare the field yet, so the raw response is read structurally and bad entries are skipped.
+ */
+export function planWaypoints(plan: unknown): PlanWaypoint[] {
+  const raw = (plan as { waypoints?: unknown } | null)?.waypoints;
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const parsed: PlanWaypoint[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null) {
+      continue;
+    }
+    const value = entry as Record<string, unknown>;
+    const kind = value.kind;
+    if (
+      typeof value.id !== "string" ||
+      typeof value.latitude !== "number" ||
+      typeof value.longitude !== "number" ||
+      (kind !== "start" &&
+        kind !== "tack" &&
+        kind !== "gybe" &&
+        kind !== "sail_change" &&
+        kind !== "user")
+    ) {
+      continue;
+    }
+    parsed.push({
+      id: value.id,
+      latitude: value.latitude,
+      longitude: value.longitude,
+      kind,
+      order: typeof value.order === "number" ? value.order : 0,
+      user_moved: value.user_moved === true,
+    });
+  }
+  return parsed.sort((left, right) => left.order - right.order);
+}
 
 const EARTH_RADIUS_NM = 3440.065;
 

@@ -2,7 +2,7 @@
 // hour the time bar names, the route check's list and the plan's clock. The page still owns the
 // state; this component says where each part goes.
 
-import type { RefObject } from "react";
+import { type RefObject, useMemo } from "react";
 
 import type { ConditionsReport, Plan, PlannedLeg } from "./api";
 import type { Bearings } from "./bearings";
@@ -18,7 +18,14 @@ import type { useChartReadout } from "./useChartReadout";
 import type { useCourse } from "./useCourse";
 import type { usePlan } from "./usePlan";
 import type { CameraFacts } from "./versionInfo";
-import { addWaypoint, labels, markIndexIn, moveWaypoint, removeWaypoint } from "./waypoints";
+import {
+  addWaypoint,
+  labels,
+  markIndexIn,
+  moveWaypoint,
+  planWaypoints,
+  removeWaypoint,
+} from "./waypoints";
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
 const NO_LEGS: PlannedLeg[] = [];
@@ -78,6 +85,7 @@ export function RunChart({
   panelOpen: boolean;
 }) {
   const marks = course.course;
+  const waypoints = useMemo(() => planWaypoints(plan), [plan]);
   return (
     <>
       {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
@@ -95,6 +103,7 @@ export function RunChart({
           ribbon={planState.ribbon}
           captureRef={capture}
           sailChanges={planState.printChanges}
+          waypoints={waypoints}
           onOffView={onOffView}
           onCentre={(latitude, longitude, zoom) => {
             readout.setCentre([longitude, latitude]);
