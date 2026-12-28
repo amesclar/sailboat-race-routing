@@ -237,6 +237,28 @@ def test_the_job_route_knows_no_other_id(directory: Path) -> None:
     assert response.status_code == 404
 
 
+def test_the_fetch_pages_while_the_service_says_more_remain_even_on_a_short_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A short page with exceededTransferLimit=true is not the last page (SCRUM-1429)."""
+    pages: list[dict[str, Any]] = [
+        {"features": [AREA] * 945, "exceededTransferLimit": True},
+        {"features": [AREA] * 55},
+    ]
+    offsets: list[int] = []
+
+    def page(_bounds: Bounds, offset: int, *, timeout: float = 60.0) -> dict[str, Any]:
+        offsets.append(offset)
+        return pages[len(offsets) - 1]
+
+    monkeypatch.setattr(depth_recording, "_page", page)
+
+    features = depth_recording.fetch_areas(Bounds(**NORTH_SEA))
+
+    assert len(features) == 1_000
+    assert offsets == [0, 945]
+
+
 def test_the_fetch_pages_past_the_services_answer_size(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
