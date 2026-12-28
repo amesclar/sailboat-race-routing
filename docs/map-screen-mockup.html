@@ -109,6 +109,9 @@
         white-space: nowrap;
       }
       .brand { font-size: 0.9rem; font-weight: 700; margin: 0; }
+      .brandwrap { display: inline-flex; align-items: center; gap: 0.35rem; }
+      .appglyph { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 0.35rem; background: #0e2233; flex: none; }
+      .tabmock { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--hairline); border-top-left-radius: 0.6rem; border-top-right-radius: 0.6rem; border-bottom: 0; background: #eef2f7; padding: 0.4rem 0.7rem 0.3rem; font-size: 0.78rem; width: fit-content; }
       .tsearch {
         display: inline-flex;
         align-items: center;
@@ -132,6 +135,7 @@
       }
       .mid { margin: 0 auto; display: inline-flex; align-items: center; gap: 0.55rem; }
       .ctl { position: relative; color: var(--muted); display: inline-flex; align-items: center; gap: 0.3rem; }
+      .ctl svg { flex: none; }
       .ctl b {
         color: var(--ink);
         font-weight: 500;
@@ -228,7 +232,7 @@
       }
       .credit {
         position: absolute;
-        left: 0.9rem; bottom: 3.6rem;
+        right: 0.9rem; bottom: 3.6rem;
         z-index: 2;
         font-size: 0.6rem;
         color: #f7fbff;
@@ -237,19 +241,25 @@
         padding: 0.12rem 0.4rem;
       }
       .modelfacts {
-        position: absolute;
-        right: 0.9rem; bottom: 3.6rem;
-        z-index: 3;
+        margin-left: auto;
         font-size: 0.68rem;
-        color: var(--ink);
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid var(--hairline);
-        border-radius: 0.4rem;
-        padding: 0.2rem 0.45rem;
+        color: var(--muted);
         white-space: nowrap;
       }
-      .modelfacts b { font-weight: 600; }
+      .modelfacts b { font-weight: 600; color: var(--ink); }
       .modelfacts .sep { color: var(--muted); margin: 0 0.15rem; }
+      .mfclip { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: 0.68rem; }
+      .bottomwrap { border: 1px solid var(--hairline); border-radius: 0.45rem; overflow: hidden; background: var(--sea); display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.55rem; }
+      .bottomwrap .credit { position: static; align-self: flex-end; margin-right: 0.7rem; }
+      .bottomwrap .footbar { position: static; }
+      .replanbar { display: inline-flex; align-items: center; gap: 0.55rem; border: 1px solid var(--hairline); border-radius: 0.45rem; background: #fff; padding: 0.35rem 0.6rem; font-size: 0.74rem; white-space: nowrap; }
+      .replanbar .grow { flex: 1; }
+      .warnbox { border: 1px solid #ecd9a8; background: var(--warn-bg); color: var(--warn); border-radius: 0.4rem; padding: 0.4rem 0.6rem; font-size: 0.74rem; }
+      .infobox { border: 1px solid #bfd5f5; background: #eef5ff; color: #1c4f9c; border-radius: 0.4rem; padding: 0.4rem 0.6rem; font-size: 0.74rem; }
+      .resrow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.74rem; }
+      .seg { display: inline-flex; border: 1px solid var(--hairline); border-radius: 0.4rem; overflow: hidden; font-size: 0.72rem; }
+      .seg span { padding: 0.22rem 0.55rem; }
+      .seg .on { background: var(--accent); color: #fff; font-weight: 600; }
       /* Footer: the one time control and the facts strip. */
       .footbar {
         position: absolute;
@@ -274,7 +284,7 @@
       }
       .tbtn.pressed { border-color: var(--accent); color: var(--accent); }
       .shown { color: var(--muted); }
-      .build { margin-left: auto; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; }
+      .build { margin-left: 0.4rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; }
       /* Crops and small pictures. */
       .crops { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.8rem; }
       .crop { border: 1px solid var(--hairline); border-radius: 0.6rem; padding: 0.7rem 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; }
@@ -380,13 +390,13 @@
   <body>
     <main>
       <p class="banner">
-        Static mock-up for <b>SCRUM-1376</b> — the Map screen. Nothing on this page is built. The
-        picture starts with the use cases, then covers the NOAA chart soundings against the Depth
-        overlay, the top bar and the bottom bar, with pan and zoom and waypoint move and edit. Every
-        part carries a tag: <span class="pill ok">agreed</span> for a point the owner already gave
-        (owner comments on SCRUM-1376, 26–27 December 2026, and the annotated picture
-        <code>map-view-update.png</code>), and <span class="pill na">needs agreement</span> for a
-        drawing made for this review. A part with no mark stays as built.
+        Static mock-up for <b>SCRUM-1376</b> — the Map screen. Nothing on this page is built except
+        where it cites the contract in SCRUM-1417. The owner answered the eight review questions on
+        28 December 2026; every answer is recorded in
+        <a href="map-screen-review-questions.md">map-screen-review-questions.md</a> and drawn here.
+        The banner tags: <span class="pill ok">agreed</span> marks a part the owner settled;
+        <span class="pill na">needs agreement</span> would mark an open drawing (none are left on
+        this page). A part with no mark stays as built.
       </p>
 
       <!-- 1. Use cases -->
@@ -420,13 +430,13 @@
             <tr>
               <td><b>UC-3</b></td>
               <td><b>Read the conditions at an hour.</b> Presses a forecast step in the footer.</td>
-              <td>The readout at the top right gives wind, current, waves and tide for that hour. The footer names the hour shown; the model strip names the model's last update and how often it updates.</td>
+              <td>The readout at the top right gives wind, current, waves and tide for that hour. The footer names the hour shown, then the model facts: <b>Data as of</b> and <b>Refresh info</b>.</td>
               <td>Part 2, part 8, part 9</td>
             </tr>
             <tr>
               <td><b>UC-4</b></td>
               <td><b>Move a waypoint.</b> Picks a mark on the chart, presses <b>Move</b>, then clicks the water at the new place.</td>
-              <td>The mark dialog closes and a strip names the move in progress. The next click on the water lands the mark; Escape cancels and leaves it where it was.</td>
+              <td>The mark dialog closes and a strip names the move in progress. The next click on the water lands the mark; Escape cancels and leaves it where it was. A mark drag on a plan opens the save alert first (part 16).</td>
               <td>Part 10</td>
             </tr>
             <tr>
@@ -437,9 +447,21 @@
             </tr>
             <tr>
               <td><b>UC-6</b></td>
-              <td><b>Change what the chart draws.</b> Opens Settings to pick the overlay, the chart, Depth and Seamarks; picks the model in the top bar.</td>
-              <td>The top bar keeps the Model and Chart pickers, grouped in the centre. Overlay, Depth and Seamarks live in Settings, with Depth and Seamarks on by default.</td>
-              <td>Part 3, part 12</td>
+              <td><b>Change what the chart draws.</b> Opens Settings to pick the overlay, Depth and Seamarks; picks the map and the weather model in the top bar.</td>
+              <td>The top bar keeps the map picker and the weather model picker, grouped in the centre. Overlay, Depth and Seamarks live in Settings, with Depth and Seamarks on by default.</td>
+              <td>Part 3, part 5</td>
+            </tr>
+            <tr>
+              <td><b>UC-7</b></td>
+              <td><b>Change the course on the track.</b> Clicks the track line to add a waypoint; clicks and drags one or more waypoints; presses <b>Replan</b>; right-clicks a waypoint to change whether it is user moved.</td>
+              <td>A track click adds a locked user-moved waypoint at once, with no alert and no replan. Moved waypoints are ringed until <b>Replan</b> sends them in track order. The waypoint dialog holds the <b>User moved waypoint</b> box.</td>
+              <td>Part 16</td>
+            </tr>
+            <tr>
+              <td><b>UC-8</b></td>
+              <td><b>Choose the depth plan.</b> Opens the results table when a faster alternate depth plan exists; presses <b>Show alternate plan</b> or the <b>Baseline | Alternate</b> toggle.</td>
+              <td>The table offers the alternate; the warning shows while the alternate is shown, and also when the alternate is the only plan.</td>
+              <td>Part 17</td>
             </tr>
           </tbody>
         </table>
@@ -450,12 +472,14 @@
         <div>
           <h1>The Map screen at 1440 &times; 900<span class="bubble">2</span></h1>
           <p class="summary">
-            The page as the owner's comments of 26–27 December 2026 ask for it. The title reads
-            <b>Route Planning</b>; the search field reads <b>Find a place</b> and <b>Locate me</b>
-            sits beside it; <b>Overlay</b>, <b>Depth</b> and <b>Seamarks</b> move to Settings;
-            <b>Model</b> and <b>Chart</b> are grouped in the centre; <b>Plan Setup</b> and
-            <b>Plan Results</b> get new icons; the model's last update and frequency take the
-            bottom-right corner above the footer. The Conditions readout, the weather glyphs and
+            The page with every owner answer of 28 December 2026 drawn. The title reads
+            <b>Route Planner</b> beside the new app glyph; the search field reads <b>Find a place</b>
+            and <b>Locate me</b> sits beside it; <b>Overlay</b>, <b>Depth</b> and <b>Seamarks</b> live
+            in Settings; the map picker (folded-paper icon, map name) and the weather model picker
+            (layers icon, catalogue model name) sit together in the centre; <b>Plan Setup</b> gets a
+            clipboard icon and <b>Plan Results</b> the sailboat with three rising bars; the model
+            facts take their place in the footer bar, left of the version, and the chart credit is
+            right-aligned directly above the footer. The Conditions readout, the weather glyphs and
             sail-change toggles, the zoom column and the footer steps stay as built.
           </p>
         </div>
@@ -529,35 +553,20 @@
             </g>
           </svg>
 
-          <header class="topbar">
-            <h1 class="brand">Route Planning<span class="bubble">3</span></h1>
-            <span class="tsearch">
-              <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg>
-              Find a place<span class="bubble">4</span>
-            </span>
-            <span class="locate">
-              <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="1" x2="8" y2="4" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="12" x2="8" y2="15" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="8" x2="4" y2="8" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/></svg>
-              Locate me<span class="bubble">7</span>
-            </span>
+                    <header class="topbar">
+            <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span><h1 class="brand">Route Planner</h1></span><span class="bubble">3</span>
+            <span class="tsearch"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg> Find a place</span><span class="bubble">4</span>
+            <span class="locate">Locate me</span><span class="bubble">7</span>
             <span class="mid">
-              <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b></span>
-              <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+              <span class="ctl"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M14.1 5.6a2 2 0 0 0 1.8 0l3.6-1.8A1 1 0 0 1 21 4.6v12.8a1 1 0 0 1-.6.9l-4.5 2.3a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.7 1.8A1 1 0 0 1 3 19.4V6.6a1 1 0 0 1 .6-.9l4.5-2.3a2 2 0 0 1 1.8 0z"/><path d="M15 5.8v15"/><path d="M9 3.2v15"/></svg><b>NOAA nautical &#9662;</b></span>
+              <span class="ctl"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m12.8 2.2a2 2 0 0 0-1.7 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.7 0l8.6-3.9a1 1 0 0 0 0-1.8z"/><path d="m22 17.7-9.2 4.2a2 2 0 0 1-1.7 0L2 17.7"/><path d="m22 12.7-9.2 4.2a2 2 0 0 1-1.7 0L2 12.7"/></svg><b>NOAA HRRR (3 km) via Open-Meteo &#9662;</b></span>
               <span class="bubble">5</span>
             </span>
             <span class="right">
-              <span class="planbtn">
-                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5 C5 12.5 5.5 4 8.5 4 C11 4 11 12 13.5 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="12.5" r="1.6" fill="currentColor"/><circle cx="13.5" cy="12" r="1.6" fill="currentColor"/></svg>
-                Plan Setup<span class="bubble">6</span>
-              </span>
-              <span class="iconbtn" aria-label="Plan Results" title="Plan Results">
-                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><line x1="2" y1="13" x2="14" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4" y1="13" x2="4" y2="8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              </span>
-              <span class="iconbtn" aria-label="Feedback" title="Feedback">
-                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 2.5V11H2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </span>
-              <span class="iconbtn" aria-label="Settings" title="Settings">
-                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              </span>
+              <span class="planbtn"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="4" width="11" height="17" rx="2"/><rect x="10.5" y="2.5" width="6" height="3.5" rx="1"/><path d="M11.5 11h4M11.5 15h4"/></svg>Plan Setup<span class="bubble">6</span></span>
+              <span class="iconbtn" aria-label="Plan Results" title="Plan Results"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M10 3 4.5 13H10Z"/><path d="M11 5.5 15.5 13H11Z"/><path d="M3 14c3 6 10 6 13 0Z"/><path d="M15.5 21v-2.5M18.5 21V14M21.5 21V10" stroke-width="2"/></svg></span>
+              <span class="iconbtn" aria-label="Feedback" title="Feedback"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 2.5V11H2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+              <span class="iconbtn" aria-label="Settings" title="Settings"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
             </span>
           </header>
 
@@ -583,15 +592,15 @@
           </div>
 
           <span class="credit">NOAA Office of Coast Survey &middot; Seamarks &copy; OpenSeaMap contributors &middot; Not for navigation</span>
-          <span class="modelfacts"><b>HRRR</b> &middot; 3 km<span class="sep">&middot;</span>last update 16:04 PST<span class="sep">&middot;</span>updates every 6 h<span class="bubble">8</span></span>
 
           <footer class="footbar">
             <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
             <span class="shown">Showing now &mdash; 16:00 local, at the chart's centre.</span>
+            <span class="modelfacts">Data as of 05:00 PST<span class="sep">&middot;</span>Refresh info: every 6 h (next 12:00 PST)<span class="bubble">8</span></span>
             <span class="build">v0.2.7-abc1234</span>
           </footer>
         </div>
-        <p class="screen-caption">1440 &times; 900 browser window, drawn at 0.8 scale. The compass is drawn turned on so the control is visible.</p>
+        <p class="screen-caption">1440 &times; 900 browser window, drawn at 0.8 scale. The compass is drawn turned on so the control is visible. The footer model facts are shown with the example words from the owner; the hours follow the shown model.</p>
       </section>
 
       <!-- 3. Top bar changes -->
@@ -599,43 +608,48 @@
         <div>
           <h1>The top bar: what moves and what stays<span class="bubble">3</span><span class="bubble">4</span><span class="bubble">5</span><span class="bubble">6</span><span class="bubble">7</span></h1>
           <p class="summary">
-            Each owner comment on <code>map-view-update.png</code> is answered below. The overlay
-            checkboxes (<b>Depth</b>, <b>Seamarks</b>) and the <b>Overlay</b> picker leave the bar
-            for Settings, so the bar is shorter and fits one row on a laptop. <b>Model</b> and
-            <b>Chart</b> stay and sit together in the centre.
+            All answers recorded 28 December 2026. The overlay checkboxes (<b>Depth</b>,
+            <b>Seamarks</b>) and the <b>Overlay</b> picker leave the bar for Settings, so the bar
+            fits one row on a laptop. The map picker and the weather model picker stay, grouped in
+            the centre in wind-map style: an icon and a name-only dropdown.
           </p>
         </div>
         <div class="crops">
           <div class="crop">
-            <div class="crop-title">Left: title, search and Locate me <span class="pill ok">agreed</span></div>
+            <div class="crop-title">Left: app glyph, title, search and Locate me <span class="pill ok">agreed</span></div>
             <div class="topbar">
-              <h1 class="brand">Route Planning</h1>
+              <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span><h1 class="brand">Route Planner</h1></span>
               <span class="tsearch"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg> Find a place</span>
               <span class="locate">Locate me</span>
             </div>
-            <p class="note small">The owner asked for the exact words <b>Route Planning</b> and <b>Find a place</b>, and for <b>Locate me</b> to move from the chart's lower left to the right of the search field. Its refusal notice follows it there.</p>
+            <p class="note small">The title reads <b>Route Planner</b> (changed 28 December 2026 from Route Planning). The app glyph is a dark rounded tile with two cyan pins and a route line; it sits left of the title. <b>Find a place</b> and <b>Locate me</b> stay as built.</p>
           </div>
           <div class="crop">
-            <div class="crop-title">Centre: Model and Chart grouped <span class="pill ok">agreed</span> <span class="pill na">needs agreement</span></div>
+            <div class="crop-title">App glyph as the browser tab icon <span class="pill ok">agreed</span></div>
+            <div class="tabmock"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span> Route Planner</div>
+            <p class="note small">The same glyph is the browser tab icon (owner picture 07-21-43). The mock-up draws it as a close sketch, not the final artwork.</p>
+          </div>
+          <div class="crop">
+            <div class="crop-title">Centre: map picker, then weather model picker <span class="pill ok">agreed</span></div>
             <div class="topbar">
               <span class="mid" style="margin:0 auto">
-                <span class="ctl">Model <b>HRRR &middot; 3 km &middot; 48 h &#9662;</b></span>
-                <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+                <span class="ctl"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M14.1 5.6a2 2 0 0 0 1.8 0l3.6-1.8A1 1 0 0 1 21 4.6v12.8a1 1 0 0 1-.6.9l-4.5 2.3a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.7 1.8A1 1 0 0 1 3 19.4V6.6a1 1 0 0 1 .6-.9l4.5-2.3a2 2 0 0 1 1.8 0z"/><path d="M15 5.8v15"/><path d="M9 3.2v15"/></svg><b>NOAA nautical &#9662;</b></span>
+                <span class="ctl"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m12.8 2.2a2 2 0 0 0-1.7 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.7 0l8.6-3.9a1 1 0 0 0 0-1.8z"/><path d="m22 17.7-9.2 4.2a2 2 0 0 1-1.7 0L2 17.7"/><path d="m22 12.7-9.2 4.2a2 2 0 0 1-1.7 0L2 12.7"/></svg><b>NOAA HRRR (3 km) via Open-Meteo &#9662;</b></span>
               </span>
             </div>
-            <p class="note small">Agreed: grouped and centred. Needs agreement: the exact order (<b>Model</b> then <b>Chart</b>, as today) and whether the Model picker keeps its hour in the label. The Model picker is the bar's weather layer; the plan's model stays on the Start card.</p>
+            <p class="note small">Agreed: map picker on the left, weather model picker on the right, together centred. Names only: the words <b>Model</b> and <b>Chart</b> and the <b>3 km &middot; 48 h</b> detail go from the bar. Like wind-map, the resolution rides in the model's catalogue name (<b>NOAA HRRR (3 km) via Open-Meteo</b>) and has no separate place. Icons follow wind-map: folded paper for the map, layers for the weather model.</p>
           </div>
           <div class="crop">
-            <div class="crop-title">Right: new icons for Plan Setup and Plan Results <span class="pill ok">agreed</span> <span class="pill na">needs agreement</span></div>
+            <div class="crop-title">Right: Plan Setup and Plan Results <span class="pill ok">agreed</span></div>
             <div class="topbar">
               <span class="right" style="margin-left:auto">
-                <span class="planbtn"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5 C5 12.5 5.5 4 8.5 4 C11 4 11 12 13.5 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="12.5" r="1.6" fill="currentColor"/><circle cx="13.5" cy="12" r="1.6" fill="currentColor"/></svg> Plan Setup</span>
-                <span class="iconbtn"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><line x1="2" y1="13" x2="14" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4" y1="13" x2="4" y2="8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-                <span class="iconbtn"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 2.5V11H2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
-                <span class="iconbtn"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                <span class="planbtn"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="4" width="11" height="17" rx="2"/><rect x="10.5" y="2.5" width="6" height="3.5" rx="1"/><path d="M11.5 11h4M11.5 15h4"/></svg>Plan Setup</span>
+                <span class="iconbtn" aria-label="Plan Results" title="Plan Results"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M10 3 4.5 13H10Z"/><path d="M11 5.5 15.5 13H11Z"/><path d="M3 14c3 6 10 6 13 0Z"/><path d="M15.5 21v-2.5M18.5 21V14M21.5 21V10" stroke-width="2"/></svg></span>
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 2.5V11H2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
               </span>
             </div>
-            <p class="note small">Agreed: a new icon for Plan Setup and one for Plan Results. SCRUM-1270 already names the shape: <b>Plan Setup</b> is word and icon, <b>Plan Results</b> is an icon only with its name for a reader. The drawings here (waypoints on a line; three performance bars) are a first pass and need the owner's yes. Feedback and Settings keep their icons.</p>
+            <p class="note small">Agreed: <b>Plan Setup</b> is the word plus a clipboard icon; <b>Plan Results</b> is the sailboat with three rising bars, icon only with its name for a reader. The map-with-route icon is dropped. Feedback and Settings keep their icons. At 520 px Plan Setup is the clipboard icon only (part 14).</p>
           </div>
           <div class="crop">
             <div class="crop-title">Moved out: Overlay, Depth and Seamarks <span class="pill ok">agreed</span></div>
@@ -645,7 +659,7 @@
               </div>
               <div class="setrow"><label><input type="checkbox" checked /> Depth (CHS bathymetry shading)</label></div>
               <div class="setrow"><label><input type="checkbox" checked /> Seamarks (OpenSeaMap)</label></div>
-              <p class="note small" style="margin-top:0.2rem">Shown here as the Settings group they move to; the whole Settings screen is SCRUM-1380. Agreed: all three live in Settings and Depth and Seamarks default to checked. The overlay picker stops being a chart control; the chart draws what Settings says.</p>
+              <p class="note small" style="margin-top:0.2rem">The Settings group they move to; the whole Settings screen is SCRUM-1380. Agreed: all three live in Settings and Depth and Seamarks default to checked. The overlay picker stops being a chart control; the chart draws what Settings says.</p>
             </div>
           </div>
         </div>
@@ -654,31 +668,35 @@
       <!-- 4. Bottom bar -->
       <section class="card" aria-label="Bottom bar changes">
         <div>
-          <h1>The bottom bar and the model strip<span class="bubble">8</span><span class="bubble">9</span></h1>
+          <h1>The bottom bar, the model facts and the chart credit<span class="bubble">8</span><span class="bubble">9</span></h1>
           <p class="summary">
-            The owner asked for the model's last update and update frequency in the bottom-right
-            corner, like wind-map. It sits just above the footer, on the right, where the chart's
-            credit used to run alone. The credit stays, at the lower left, because the chart licence
-            asks for it on screen and on paper. The forecast steps, the shown hour and the build
-            button stay as built.
+            Agreed 28 December 2026. The model facts sit in the footer bar, left of the version:
+            <b>Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</b>. The chart
+            credit stays right-aligned, directly above the footer bar. The forecast steps, the shown
+            hour and the version stay as built.
           </p>
         </div>
         <div class="crops">
           <div class="crop">
-            <div class="crop-title">Footer: steps, shown hour and build <span class="pill ok">agreed (as built)</span></div>
-            <div class="footbar">
-              <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
-              <span class="shown">Showing now &mdash; 16:00 local, at the chart's centre.</span>
-              <span class="build">v0.2.7-abc1234</span>
+            <div class="crop-title">Chart credit right-aligned above the footer <span class="pill ok">agreed</span></div>
+            <div class="bottomwrap">
+              <span class="credit">NOAA Office of Coast Survey &middot; Seamarks &copy; OpenSeaMap contributors &middot; Not for navigation</span>
+              <div class="footbar">
+                <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
+                <span class="shown">Showing now &mdash; 16:00 local, at the chart's centre.</span>
+                <span class="modelfacts">Data as of 05:00 PST<span class="sep">&middot;</span>Refresh info: every 6 h (next 12:00 PST)</span>
+                <span class="build">v0.2.7-abc1234</span>
+              </div>
             </div>
-            <p class="note small">No change asked. The steps move the hour of the Conditions readout and the forecast band of the model strip together.</p>
+            <p class="note small">The credit stays right-aligned directly above the footer (owner correction, 28 Dec 2026; I had it left before). The forecast steps move the readout hour and the <b>Data as of</b> hour together.</p>
           </div>
           <div class="crop">
-            <div class="crop-title">Model strip: last update and frequency <span class="pill ok">agreed</span> <span class="pill na">needs agreement</span></div>
-            <div class="footbar" style="justify-content:flex-end">
-              <span class="modelfacts" style="position:static"><b>HRRR</b> &middot; 3 km<span class="sep">&middot;</span>last update 16:04 PST<span class="sep">&middot;</span>updates every 6 h</span>
+            <div class="crop-title">Model facts in the footer bar <span class="pill ok">agreed</span></div>
+            <div class="footbar">
+              <span class="modelfacts" style="margin-left:auto">Data as of 05:00 PST<span class="sep">&middot;</span>Refresh info: every 6 h (next 12:00 PST)</span>
+              <span class="build">v0.2.7-abc1234</span>
             </div>
-            <p class="note small">Agreed: the model's last update and frequency sit here, like wind-map. Needs agreement: the words <b>last update</b> and <b>updates every 6 h</b>, whether the frequency is the model's run cadence or how often this page asks (they differ), and whether the strip also names the hour the copy answers for. A recorded or archived model reads <b>last update</b> as the recording's date, not today.</p>
+            <p class="note small"><b>Data as of</b> is the shown weather model's last run. <b>Refresh info</b> gives the model's run cadence and the next run, and follows the chosen model (HRRR runs hourly, GFS every 6 h); the example words are the owner's and the hours follow the model. The page does not refresh itself: a crew that wants newer data refreshes the app. For a recorded or archived model, <b>Data as of</b> shows the recording's date.</p>
           </div>
         </div>
       </section>
@@ -698,7 +716,7 @@
         </div>
         <div class="crops">
           <div class="crop">
-            <div class="crop-title">A &middot; Base chart only: NOAA paper chart with its printed soundings <span class="pill na">needs agreement</span></div>
+            <div class="crop-title">A &middot; Base chart only: NOAA paper chart with its printed soundings <span class="pill ok">as built</span></div>
             <div class="mapcrop">
               <svg viewBox="0 0 460 190" preserveAspectRatio="xMidYMid slice" aria-label="Chart crop with printed soundings">
                 <rect width="460" height="190" fill="#dce8f3"/>
@@ -735,11 +753,11 @@
             <p class="note small">The Depth layer is colour shading from CHS, keyed to the boat's draft. It sits under the chart's symbols, so the printed soundings still show through. Shading draws nothing until SCRUM-1393 is fixed.</p>
           </div>
           <div class="crop">
-            <div class="crop-title">The answer drawn: one line in Settings <span class="pill na">needs agreement</span></div>
+            <div class="crop-title">The answer drawn: one line in Settings <span class="pill ok">agreed</span></div>
             <div class="setbox">
               <p class="note small" style="margin:0"><b>About the numbers and shading on the chart.</b> Small numbers printed on the NOAA chart are the chart's own soundings and stay with it. <b>Depth</b> adds the shaded CHS depth layer for the boat's draft; it does not remove those numbers.</p>
             </div>
-            <p class="note small">Proposed: put those two sentences under the Depth and Seamarks checkboxes in Settings, where the control now lives, and add the word <b>shading</b> to the Depth label. The chart itself gains no new control. Alternative if the owner prefers it on the chart: a short note in the map legend box; this mock-up does not draw that.</p>
+            <p class="note small">Agreed 28 Dec 2026: those two sentences go under the Depth and Seamarks checkboxes in Settings, where the control now lives, and the Depth label gains the word <b>shading</b>. The chart gains no new control. The owner will double check the wording during the Settings UX review (SCRUM-1380).</p>
           </div>
         </div>
       </section>
@@ -785,14 +803,14 @@
           <h1>Move a waypoint<span class="bubble">12</span></h1>
           <p class="summary">
             UC-4. A mark is picked on the chart, the mark dialog opens, and <b>Move</b> hands the
-            next click on the water to that mark. One thing is new in this mock-up: a strip names
-            the move in progress, so a crew knows the chart is waiting for a click and what Escape
-            will do.
+            next click on the water to that mark. Agreed 28 December 2026: the move-in-progress
+            strip stays for a mark's <b>Move</b>. A track-line click gets no strip: it follows the
+            contract of SCRUM-1417 (part 16).
           </p>
         </div>
         <div class="crops">
           <div class="crop">
-            <div class="crop-title">The move in progress <span class="pill na">needs agreement</span></div>
+            <div class="crop-title">The move in progress <span class="pill ok">agreed</span></div>
             <div class="mapcrop">
               <svg viewBox="0 0 460 190" preserveAspectRatio="xMidYMid slice" aria-label="Chart waiting for the new place of WP03">
                 <rect width="460" height="190" fill="#dce8f3"/>
@@ -806,7 +824,7 @@
               </svg>
               <span class="movehint">Click the water to move WP03 &middot; Esc cancels</span>
             </div>
-            <p class="note small">The strip repeats the mark's label and the key that cancels. The mark's old position stays drawn, dashed, until the click lands it; the course line follows the pointer as a ghost.</p>
+            <p class="note small">The strip repeats the mark's label and the key that cancels. The mark's old position stays drawn, dashed, until the click lands it; the course line follows the pointer as a ghost. Correction (28 Dec 2026): this strip is not used for "click on track to add waypoint". That click follows SCRUM-1417 and adds a locked waypoint at once, with no alert strip.</p>
           </div>
           <div class="crop">
             <div class="crop-title">Then: the mark at its new place <span class="pill ok">agreed (as built)</span></div>
@@ -876,69 +894,176 @@
       <!-- 9. Narrow width -->
       <section class="card" aria-label="Narrow width">
         <div>
-          <h1>Narrow width, 520 px<span class="bubble">14</span><span class="pill na">needs agreement</span></h1>
+          <h1>Narrow width, 520 px<span class="bubble">14</span><span class="pill ok">agreed</span></h1>
           <p class="summary">
-            With Overlay, Depth and Seamarks gone from the bar, the narrow bar has room for the title,
-            search and icons on one row, and the Model and Chart pickers on a second row. The footer
-            wraps the steps and the build button; the readout takes the width under the bar.
+            Agreed 28 December 2026. The map picker and the weather model picker wrap to line 2 of
+            the top bar, map left and model right. <b>Plan Setup</b> is the clipboard icon only,
+            beside Plan Results. In the footer, the model facts stay and clip from the right as
+            needed; the version stays at the right edge. The credit stays right-aligned above the
+            footer. The readout takes the width under the bar.
           </p>
         </div>
         <div class="crops">
           <div class="crop" style="max-width:24rem">
             <div class="crop-title">Top bar at 520 px</div>
             <div class="topbar" style="flex-wrap:wrap;white-space:normal;row-gap:0.3rem">
-              <h1 class="brand">Route Planning</h1>
-              <span class="tsearch" style="width:7.5rem">Find a place</span>
+              <span class="brandwrap"><span class="appglyph"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15 C9 9 11 14 14 9 C16 6 17.5 7 18.5 6" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2"/><circle cx="6" cy="16" r="3" fill="#22d3ee"/><circle cx="17.5" cy="7.5" r="2.6" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="17.5" cy="7.5" r="1" fill="#22d3ee"/></svg></span><h1 class="brand">Route Planner</h1></span>
+              <span class="tsearch"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.6"/></svg> Find a place</span>
               <span class="locate">Locate me</span>
               <span class="right" style="margin-left:auto">
-                <span class="planbtn">Plan Setup</span>
-                <span class="iconbtn">&#9636;</span>
-                <span class="iconbtn">&#9673;</span>
-                <span class="iconbtn">&#9881;</span>
+                <span class="iconbtn" aria-label="Plan Setup" title="Plan Setup"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="4" width="11" height="17" rx="2"/><rect x="10.5" y="2.5" width="6" height="3.5" rx="1"/><path d="M11.5 11h4M11.5 15h4"/></svg></span>
+                <span class="iconbtn" aria-label="Plan Results" title="Plan Results"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M10 3 4.5 13H10Z"/><path d="M11 5.5 15.5 13H11Z"/><path d="M3 14c3 6 10 6 13 0Z"/><path d="M15.5 21v-2.5M18.5 21V14M21.5 21V10" stroke-width="2"/></svg></span>
+                <span class="iconbtn" aria-label="Feedback" title="Feedback"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 2.5V11H2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+                <span class="iconbtn" aria-label="Settings" title="Settings"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
               </span>
               <span class="mid" style="margin:0.2rem 0 0;width:100%;justify-content:center">
-                <span class="ctl">Model <b>HRRR &#9662;</b></span>
-                <span class="ctl">Chart <b>NOAA nautical &#9662;</b></span>
+                <span class="ctl"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M14.1 5.6a2 2 0 0 0 1.8 0l3.6-1.8A1 1 0 0 1 21 4.6v12.8a1 1 0 0 1-.6.9l-4.5 2.3a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.7 1.8A1 1 0 0 1 3 19.4V6.6a1 1 0 0 1 .6-.9l4.5-2.3a2 2 0 0 1 1.8 0z"/><path d="M15 5.8v15"/><path d="M9 3.2v15"/></svg><b>NOAA nautical &#9662;</b></span>
+                <span class="ctl"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m12.8 2.2a2 2 0 0 0-1.7 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.7 0l8.6-3.9a1 1 0 0 0 0-1.8z"/><path d="m22 17.7-9.2 4.2a2 2 0 0 1-1.7 0L2 17.7"/><path d="m22 12.7-9.2 4.2a2 2 0 0 1-1.7 0L2 12.7"/></svg><b>NOAA HRRR (3 km) via Open-Meteo &#9662;</b></span>
               </span>
             </div>
+            <p class="note small">Line 1 keeps the title, search, Locate me and the four icons; Plan Setup is the clipboard icon only. Line 2 carries the map picker left and the weather model picker right, in that order.</p>
           </div>
           <div class="crop" style="max-width:24rem">
             <div class="crop-title">Footer at 520 px</div>
-            <div class="footbar" style="flex-wrap:wrap;white-space:normal;row-gap:0.25rem">
-              <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
-              <span class="shown" style="width:100%">Showing now &mdash; 16:00 local, at the chart's centre.</span>
-              <span class="build" style="margin-left:0">v0.2.7-abc1234</span>
+            <div class="bottomwrap">
+              <span class="credit">NOAA Office of Coast Survey &middot; Seamarks &copy; OpenSeaMap contributors &middot; Not for navigation</span>
+              <div class="footbar" style="flex-wrap:wrap;white-space:normal;row-gap:0.25rem">
+                <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
+                <span class="shown" style="width:100%">Showing now &mdash; 16:00 local, at the chart's centre.</span>
+                <span class="mfclip">Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</span>
+                <span class="build" style="margin-left:auto">v0.2.7-abc1234</span>
+              </div>
             </div>
+            <p class="note small">The model facts line clips from the right as needed (the view, not the data); the version stays at the right edge.</p>
           </div>
         </div>
-        <p class="note">Needs agreement: whether <b>Plan Setup</b> keeps its word on the narrow bar or becomes the icon alone beside Plan Results, and whether the model strip wraps under the footer or hides on a narrow screen.</p>
+        <p class="note">Both narrow questions are settled: Plan Setup is the icon only, and the model facts stay in the footer (no separate strip) and clip on the right.</p>
       </section>
 
-      <!-- 10. What the review settles -->
+      <!-- 10. Waypoints on the track -->
+      <section class="card" aria-label="Waypoints on the track">
+        <div>
+          <h1>Waypoints on the track, under contract SCRUM-1417<span class="bubble">16</span><span class="pill ok">agreed</span></h1>
+          <p class="summary">
+            Contract sections 3, 5 and 7 (SCRUM-1417), built in SCRUM-1422. A track-line click adds
+            a locked user-moved waypoint at once, with no alert, no prompt and no replan. The owner
+            withdrew the track-click alert strip on 28 December 2026. Moved waypoints wait, ringed,
+            until <b>Replan</b>; a mark drag while a plan exists opens the save alert.
+          </p>
+        </div>
+        <div class="crops">
+          <div class="crop">
+            <div class="crop-title">Click the track line: one locked waypoint at once <span class="pill ok">agreed (contract)</span></div>
+            <div class="mapcrop" style="height:9rem">
+              <svg viewBox="0 0 460 160" preserveAspectRatio="xMidYMid slice" aria-label="Chart: track line click adds a locked waypoint">
+                <rect width="460" height="160" fill="#dce8f3"/>
+                <path d="M60 126 C120 100 200 108 260 118 C330 128 400 108 450 118 L450 160 L60 160 Z" fill="#e9e5d6" stroke="#b9b39c"/>
+                <polyline fill="none" stroke="#1f6feb" stroke-width="2" stroke-dasharray="6 4" points="70,44 180,84 300,70 420,54"/>
+                <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" font-weight="700" fill="#1f6feb">
+                  <circle cx="70" cy="44" r="5" fill="#fff" stroke="#1f6feb" stroke-width="2"/><text x="80" y="58">WP04</text>
+                  <circle cx="180" cy="84" r="8" fill="#fff" stroke="#1f6feb" stroke-width="2" stroke-dasharray="3 2"/><text x="192" y="98">U1 &#128274;</text>
+                  <circle cx="300" cy="70" r="5" fill="#fff" stroke="#1f6feb" stroke-width="2"/><text x="310" y="84">WP05</text>
+                  <circle cx="420" cy="54" r="5" fill="#fff" stroke="#1f6feb" stroke-width="2"/><text x="430" y="68">WP06</text>
+                </g>
+              </svg>
+            </div>
+            <p class="note small">A click within 10 px of the track adds the waypoint at once. It is locked (a user-moved waypoint) and ringed as pending until <b>Replan</b>. No alert strip, no prompt, no replan. <b>U1</b> is a placeholder id: the numbering rule is open with the dev chat (see the review sheet).</p>
+          </div>
+          <div class="crop">
+            <div class="crop-title">Replan: sends the pending waypoint edits <span class="pill ok">agreed (contract)</span></div>
+            <div class="replanbar"><span>2 waypoint edits pending</span><span class="grow"></span><span class="btn primary">Replan</span></div>
+            <p class="note small">Click one waypoint to select it; Shift, Cmd or Ctrl click adds to the selection. Drag moves the selected waypoints and locks them, with no alert and no replan. <b>Replan</b> sends the route request again with the user-moved waypoints in track order, so the planner passes through them in that order.</p>
+          </div>
+          <div class="crop">
+            <div class="crop-title">Right-click a waypoint: the waypoint dialog <span class="pill ok">agreed (contract)</span></div>
+            <div class="modalwrap">
+              <div class="modal">
+                <header><h3><span>WP04</span> &middot; Waypoint</h3><p>User moved</p></header>
+                <label class="setrow" style="justify-content:flex-start"><input type="checkbox" checked /> <b>User moved waypoint</b></label>
+                <p class="note small" style="margin:0">A user-moved waypoint is fixed: the planner must pass through it. Untick the box to release the lock; the next <b>Replan</b> may move it again.</p>
+                <div class="mfoot">
+                  <span class="spacer"></span>
+                  <span class="btn">Cancel</span>
+                  <span class="btn primary">Save</span>
+                </div>
+              </div>
+            </div>
+            <p class="note small">The dialog opens on right-click; Escape or Cancel closes it. A mark (WP03, Friday Harbor) keeps its own dialog from part 13.</p>
+          </div>
+          <div class="crop">
+            <div class="crop-title">Drag a mark on a plan: the save alert <span class="pill ok">agreed (contract)</span></div>
+            <div class="modalwrap">
+              <div class="modal">
+                <header><h3>Changing the course</h3></header>
+                <p style="margin:0">You are changing the course. Your changes will be lost unless you save.</p>
+                <div class="mfoot">
+                  <span class="spacer"></span>
+                  <span class="btn">Cancel</span>
+                  <span class="btn">Save as</span>
+                  <span class="btn primary">Save</span>
+                </div>
+              </div>
+            </div>
+            <p class="note small">The alert appears when a crew drags a mark while a plan exists. It does not appear for a waypoint drag or a track click. <b>Save</b> plans the changed course again; <b>Save as</b> also stores it as a new saved plan; <b>Cancel</b> puts the mark back. Open with the dev chat: there is no API route to update a saved plan's numbers (PATCH only renames), so <b>Save</b> stores the changed course while <b>Save as</b> makes a new saved plan.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. Depth plans -->
+      <section class="card" aria-label="Depth plans in the results table">
+        <div>
+          <h1>Depth plans in the results table<span class="bubble">17</span><span class="pill ok">agreed</span></h1>
+          <p class="summary">
+            Contract section 4 (SCRUM-1417), built in SCRUM-1419 and SCRUM-1422. When a faster
+            alternate depth plan exists, the results table says so and offers it. The warning
+            shows while the alternate plan is shown.
+          </p>
+        </div>
+        <div class="crops">
+          <div class="crop">
+            <div class="crop-title">Baseline shown, with a faster alternate available</div>
+            <div class="resrow">
+              <div class="infobox" style="flex:1">The course could be finished 16:00 sooner, but the track touches areas not covered by existing reference data.</div>
+              <span class="btn on">Show alternate plan</span>
+            </div>
+            <div class="resrow"><span class="seg"><span class="on">Baseline</span><span>Alternate</span></span><span class="muted small">When both plans exist</span></div>
+            <p class="note small">The message and <b>Show alternate plan</b> show while the baseline plan is shown. The <b>Baseline | Alternate</b> toggle appears when both plans exist.</p>
+          </div>
+          <div class="crop">
+            <div class="crop-title">Alternate shown: the warning shows</div>
+            <div class="resrow"><span class="seg"><span>Baseline</span><span class="on">Alternate</span></span></div>
+            <div class="warnbox">This plan may cross areas not covered by existing reference data.</div>
+            <p class="note small">The warning sits in the results table while the alternate plan is shown, with no table on the chart itself. Open with the dev chat: the alternate plan carries no legs yet, so the table keeps the baseline leg rows and the chart track does not switch.</p>
+          </div>
+          <div class="crop">
+            <div class="crop-title">Alternate is the only plan</div>
+            <div class="resrow"><div class="infobox" style="flex:1">The course could be finished 16:00 sooner, but the track touches areas not covered by existing reference data.</div></div>
+            <div class="warnbox">This plan may cross areas not covered by existing reference data.</div>
+            <p class="note small">With no baseline there is no toggle; the alternate is the only plan and the warning shows.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. What the review settles -->
       <section class="card" aria-label="What the review settles">
         <h1>What the review settles<span class="bubble">15</span></h1>
         <table class="dec">
           <thead><tr><th>Part</th><th>What it is</th><th>Tag</th></tr></thead>
           <tbody>
-            <tr><td><b>3</b></td><td>Title reads <b>Route Planning</b>; search placeholder reads <b>Find a place</b>; <b>Locate me</b> moves beside the search field; <b>Model</b> and <b>Chart</b> grouped and centred; <b>Overlay</b>, <b>Depth</b> and <b>Seamarks</b> move to Settings with Depth and Seamarks on by default; new icons for Plan Setup and Plan Results; model last update and frequency in the bottom-right corner.</td><td><span class="pill ok">agreed</span> owner comments, 26–27 Dec 2026</td></tr>
-            <tr><td><b>4</b></td><td>The words and order in the centre group; the icon drawings for Plan Setup and Plan Results.</td><td><span class="pill na">needs agreement</span></td></tr>
+            <tr><td><b>3</b></td><td>Title reads <b>Route Planner</b> beside the new app glyph (also the browser tab icon); search reads <b>Find a place</b> with <b>Locate me</b> beside it; the centre holds the map picker (folded-paper icon, map name) on the left and the weather model picker (layers icon, catalogue model name) on the right, names only; <b>Plan Setup</b> is the word plus clipboard icon; <b>Plan Results</b> is the sailboat with three rising bars, icon only; Feedback and Settings keep their icons; Overlay, Depth and Seamarks move to Settings with Depth and Seamarks on by default.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
+            <tr><td><b>4</b></td><td>Footer bar: steps, shown hour, then the model facts <b>Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</b> left of the version. Refresh info is the model's run cadence and next run; the page does not refresh itself. A recorded model shows the recording's date. The chart credit is right-aligned directly above the footer.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
             <tr><td><b>5</b></td><td>Settings carries the Map layers group (Weather overlay, Depth, Seamarks); full Settings screen is SCRUM-1380.</td><td><span class="pill ok">agreed</span> to move; layout in SCRUM-1380</td></tr>
-            <tr><td><b>6</b></td><td>NOAA chart soundings versus the Depth overlay: the two-sentence note under the Settings checkboxes and the word <b>shading</b> in the Depth label.</td><td><span class="pill na">needs agreement</span></td></tr>
-            <tr><td><b>7</b></td><td>Move in progress: the strip that names the mark and Escape, the dashed old position and the ghost line.</td><td><span class="pill na">needs agreement</span></td></tr>
-            <tr><td><b>8</b></td><td>Model strip words (<b>last update</b>, <b>updates every 6 h</b>), the meaning of <b>frequency</b>, and the recorded-model wording.</td><td><span class="pill na">needs agreement</span></td></tr>
-            <tr><td><b>9</b></td><td>Narrow width: Plan Setup word or icon only; where the model strip goes.</td><td><span class="pill na">needs agreement</span></td></tr>
-            <tr><td><b>10</b></td><td>Conditions readout, weather glyphs and sail-change toggles, zoom column, compass, footer steps, mark dialog: drawn as built, no change asked.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td><b>6</b></td><td>NOAA chart soundings versus the Depth overlay: the two-sentence note under the Settings checkboxes and the word <b>shading</b> in the Depth label. Wording re-checked in SCRUM-1380.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
+            <tr><td><b>7</b></td><td>Move in progress: the strip that names the mark and Escape stays for a mark's <b>Move</b>. No alert strip for a track-line click; that follows SCRUM-1417 (part 16).</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
+            <tr><td><b>8</b></td><td>Narrow width, 520 px: the two pickers wrap to line 2 of the top bar (map left, model right); Plan Setup is the clipboard icon only; the footer model facts stay and clip from the right, version at the right edge.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
+            <tr><td><b>9</b></td><td>Conditions readout, weather glyphs and sail-change toggles, zoom column, compass, footer steps, mark dialog: drawn as built, no change asked.</td><td><span class="pill ok">agreed (as built)</span></td></tr>
+            <tr><td><b>10</b></td><td>Waypoints on the track: track click adds a locked user-moved waypoint at once with no alert and no replan; drag moves and locks; Replan sends user-moved waypoints in track order; waypoint dialog has the <b>User moved waypoint</b> box; mark drag opens the save alert with Cancel, Save as, Save.</td><td><span class="pill ok">agreed</span> contract SCRUM-1417, built in SCRUM-1422</td></tr>
+            <tr><td><b>11</b></td><td>Depth plans in the results table: message and <b>Show alternate plan</b> while the baseline is shown; <b>Baseline | Alternate</b> toggle when both exist; the warning while the alternate is shown, including when it is the only plan.</td><td><span class="pill ok">agreed</span> contract SCRUM-1417, built in SCRUM-1419 and SCRUM-1422</td></tr>
           </tbody>
         </table>
         <div class="question">
-          <h3>Questions for the owner</h3>
-          <ul>
-            <li>Soundings: is the Settings note enough, or do you want a short note on the chart too?</li>
-            <li>Model strip: should <b>frequency</b> mean the model's run cadence (for example HRRR's 6-hourly runs) or how often the page refreshes its copy? The strip needs to say the true one.</li>
-            <li>Icons: do the waypoint-line and three-bar drawings work for Plan Setup and Plan Results, or should they be redrawn?</li>
-            <li>Move a waypoint: is the move-in-progress strip wanted, or should the chart alone wait for the click?</li>
-            <li>Narrow bar: keep the <b>Plan Setup</b> word beside its icon, or show the icon only?</li>
-          </ul>
+          <h3>Open items</h3>
+          <p class="note">No questions are open on this page. All eight review answers and the additional items are recorded in <a href="map-screen-review-questions.md">map-screen-review-questions.md</a>. Open with the dev chat: the waypoint numbering rule (sent as an update request to SCRUM-1417), the saved-plan update route for <b>Save</b>, and the alternate depth plan's missing legs.</p>
         </div>
       </section>
     </main>
