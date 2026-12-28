@@ -66,7 +66,7 @@ export function useBoats({
   onError: (message: string) => void;
   /** The plan no longer fits: all boats are gone. */
   onPlanCleared: () => void;
-  /** A boat was chosen: the plan belongs to the old boat, so the page drops it. */
+  /** A boat was chosen: the plan belongs to the old boat, so the panel says the inputs changed. */
   onBoatChosen: () => void;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
