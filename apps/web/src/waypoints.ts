@@ -325,17 +325,19 @@ export function depthPlansOf(plan: unknown): DepthPlansView {
 export type HardWaypoint = { id: string; latitude: number; longitude: number };
 
 /**
- * A new id for a waypoint the user adds, `U1`, `U2`, … until the numbering rule is agreed with the
- * planner. The planner names its generated waypoints `WPnn`, so a `U`-prefixed id never collides with
- * one on the next Replan, and the server keeps the id the request gives a user waypoint.
+ * The id for a waypoint the user adds on a track-line click (SCRUM-1430): the next free `WPnn`, the
+ * highest number on screen plus one. The user waypoint keeps that id across moves and replans, and
+ * the planner makes its generated waypoints skip any id a user waypoint holds.
  */
 export function nextUserWaypointId(waypoints: readonly PlanWaypoint[]): string {
-  const used = new Set(waypoints.map((waypoint) => waypoint.id));
-  let number = 1;
-  while (used.has(`U${number}`)) {
-    number += 1;
+  let highest = 0;
+  for (const waypoint of waypoints) {
+    const named = /^WP(\d+)$/.exec(waypoint.id);
+    if (named !== null) {
+      highest = Math.max(highest, Number(named[1]));
+    }
   }
-  return `U${number}`;
+  return `WP${String(highest + 1).padStart(2, "0")}`;
 }
 
 /** A locked, user-moved waypoint where the user clicked the track line (SCRUM-1422). */

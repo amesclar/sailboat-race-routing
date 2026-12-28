@@ -345,10 +345,10 @@ describe("depthPlansOf", () => {
 });
 
 describe("user waypoints and replan", () => {
-  it("allocates an id that never collides with the planner's WPnn ids", () => {
-    expect(nextUserWaypointId([])).toBe("U1");
-    expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "U1" })])).toBe("U2");
-    expect(nextUserWaypointId([waypoint({ id: "U2" })])).toBe("U1");
+  it("allocates the next free WPnn id, the highest number on screen plus one", () => {
+    expect(nextUserWaypointId([])).toBe("WP01");
+    expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "WP02" })])).toBe("WP03");
+    expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "WP05" })])).toBe("WP06");
   });
 
   it("adds a locked user waypoint on the track at five decimals", () => {
@@ -356,7 +356,7 @@ describe("user waypoints and replan", () => {
     const after = addTrackWaypoint(before, 47.281234, -122.441234);
     expect(after).toHaveLength(2);
     expect(after[1]).toMatchObject({
-      id: "U1",
+      id: "WP02",
       kind: "user",
       latitude: 47.28123,
       longitude: -122.44123,
@@ -393,7 +393,7 @@ describe("user waypoints and replan", () => {
     ];
     expect(pendingWaypointIds(base, base)).toEqual([]);
     expect(pendingWaypointIds(base, dragWaypoints(base, ["WP01"], 0.001, 0))).toEqual(["WP01"]);
-    expect(pendingWaypointIds(base, addTrackWaypoint(base, 47.3, -122.46))).toEqual(["U1"]);
+    expect(pendingWaypointIds(base, addTrackWaypoint(base, 47.3, -122.46))).toEqual(["WP03"]);
     expect(pendingWaypointIds(base, setWaypointUserMoved(base, "WP02", false))).toEqual([
       "WP02",
     ]);
