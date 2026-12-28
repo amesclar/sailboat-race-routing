@@ -277,7 +277,11 @@
         the new check line (part 5), the icon-only level with <b>Move WPx</b> on the title row
         (part 6), the i legend on blocking and warning (part 8), the clear and warning-only
         panels (part 7), the waypoint dialog link (part 9) and the selection sketch (part 10).
-        Nothing on this page is built. Page code changes in SCRUM-1173.
+        Later on 2026-12-28 the owner agreed the i legend (O3), Option A for the accepted break
+        (F2) and the same rule for <b>Acknowledge</b> (F4), deferred the track-break code rule
+        (F3), and asked for a visual on the stale report and the symbol key place (F6, drawn in
+        waypoint-dialog-mockup.html parts 11 and 12). The clear panel now uses the real
+        checked-against sentence. Nothing on this page is built. Page code changes in SCRUM-1173.
       </p>
 
       <section class="card" aria-label="The finding cards, one expanded">
@@ -455,7 +459,8 @@
             mean? Answer drawn here: an <b>i</b> button beside the <b>Route check</b> heading opens
             a short legend under the heading, on the same pattern as the Plan Results legend
             (SCRUM-1351). The button is pressed twice to close it. The legend sits above the verdict
-            line and stays on screen until the crew closes it.
+            line and stays on screen until the crew closes it. The owner agreed the legend text
+            and the <b>i</b> button place on 2026-12-28 (comment 12725): yes and yes.
           </p>
         </div>
         <div class="cols">
@@ -485,7 +490,7 @@
             <p class="verdict">5 blocking findings, 1 warning</p>
           </section>
           <div class="option">
-            <span class="tag">owner question — 2026-12-28</span>
+            <span class="tag">agreed — owner, 2026-12-28</span>
             <h3>Why the legend, and not words on each card</h3>
             <p class="plain">
               The level word leaves the title row (part 6), so the icon alone carries the level on the
@@ -509,7 +514,9 @@
             Owner mark on 2026-12-28: use case 1 was not drawn. Two panels follow: a clean check, and
             a check with warnings only. Both use the words and lines of
             <code>docs/route-validation.md</code> and <code>ValidationPanel.tsx</code>; no state
-            changes in SCRUM-1173.
+            changes in SCRUM-1173. The line under the verdict is the built panel's
+            <code>Checked against …</code> line, which names the data source the check read. The
+            GLOBE grid is bundled with the app; the built screen never says "shipped".
           </p>
         </div>
         <div class="cols">
@@ -523,7 +530,7 @@
             </div>
             <p class="panel-line">Route on screen has been checked. Check again after Move waypoint or Accept track break.</p>
             <p class="verdict good">No blocking findings</p>
-            <p class="rounding">Checked against the shipped land grid.</p>
+            <p class="rounding">Checked against GLOBE v1.0 1 km land/sea grid (NOAA/NCEI, doi:10.7289/V52R3PMS).</p>
             <p class="rounding">Rounding recorded: WP02 starboard, WP03 port.</p>
             <p class="panel-line">No blocking findings and no warnings.</p>
           </section>
@@ -587,9 +594,10 @@
           <div class="option">
             <h3>Open in SCRUM-1408</h3>
             <p class="plain">
-              SCRUM-1408 carries the dialog work, blocked by SCRUM-1173. The review still waits on
-              the two mock-up questions: no block when the report is stale (recommended), and the
-              symbol key above the button bar.
+              SCRUM-1408 carries the dialog work, blocked by SCRUM-1173. The owner asked on
+              2026-12-28 for a visual on the two mock-up questions: no block when the report is
+              stale (recommended), and the symbol key above the button bar. Both are drawn in
+              <a href="waypoint-dialog-mockup.html">waypoint-dialog-mockup.html</a> parts 11 and 12.
             </p>
           </div>
         </div>
@@ -719,10 +727,12 @@
           </div>
         </div>
         <p class="note">
-          The next review round settles how long an <b>Accept track break</b> lasts. Option A: it
-          clears when the marks change or a new check runs, so the crew accepts again after Check
-          again. Option B: it stays while the marks and course stay the same, so a re-check of the
-          same marks keeps it.
+          Agreed by the owner on 2026-12-28 (comment 12725): Option A. An <b>Accept track break</b>
+          clears when the marks change, a new check runs or a replan runs. The replan re-assesses
+          blocking and warning. <b>Acknowledge</b> follows the same rule, or whatever is easier to
+          build (F4). The rule on which blocking codes offer <b>Accept track break</b> is deferred
+          until the issue resurfaces, because the next routing model aims at sailable routes (F3);
+          the blocking cards here keep both actions.
         </p>
       </section>
 
@@ -857,7 +867,8 @@
               <td><b>What blocking and warning mean.</b></td>
               <td>
                 Added 2026-12-28: an <b>i</b> button beside the heading opens a legend above the
-                verdict line, on the Plan Results legend pattern.
+                verdict line, on the Plan Results legend pattern. Agreed by the owner on
+                2026-12-28 (comment 12725).
               </td>
             </tr>
             <tr>
