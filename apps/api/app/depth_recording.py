@@ -21,8 +21,11 @@ it. Nothing is kept in the process, because a request that ends must not take th
   rather than writing somewhere nobody named.
 
 The fetch is paged: the service returns at most 1,000 areas per answer, and a box the size of the
-San Juan recording holds 6,951. A failed fetch is retried once; a box already recorded, or already
-being recorded, answers the existing job rather than building a second grid.
+San Juan recording holds 6,951. A page is short of the page size only sometimes: the service can
+return fewer than 1,000 features and still set `exceededTransferLimit`, so the recorder pages while
+that flag is true (or a full page arrives) and stops at an empty or final short page (SCRUM-1429).
+A failed fetch is retried once; a box already recorded, or already being recorded, answers the
+existing job rather than building a second grid.
 """
 
 from __future__ import annotations
@@ -193,7 +196,12 @@ def fetch_areas(bounds: Bounds, *, timeout: float = TIMEOUT_S) -> list[dict[str,
         document = _page(bounds, offset, timeout=timeout)
         page = document.get("features") or []
         features.extend(page)
-        if len(page) < PAGE:
+        if not page:
+            break
+        # The service can send a short page and still say more remain (SCRUM-1429): trust the flag
+        # over the page size, and keep the full-page rule for answers that carry no flag.
+        more = document.get("exceededTransferLimit") is True or len(page) >= PAGE
+        if not more:
             break
         offset += len(page)
     if not features:
