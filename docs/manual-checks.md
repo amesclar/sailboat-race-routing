@@ -3798,9 +3798,8 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 **Goal:** Show that the wind is read at each leg's place and time and the leg carries both ends.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
-`./dev up --recorded`; no data load is needed. Course:
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack on the branch under test with `./dev down -v; git switch <branch>; git pull --ff-only; ./dev up --recorded; ./dev version`, where `<branch>` is the testing branch that `./dev reset` follows (or `develop` when no round is open). The version check passes (`./dev version` agrees with the page footer and
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
@@ -3823,9 +3822,8 @@ refuses that plan before the walk. The note's wording and the held last hour are
 
 **Goal:** Show that a sail change inside a leg is in the plan, on the chart and on paper.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. The conditions set `san-juan-conditions-2026-11-07` is already served by
-`./dev up --recorded`; no data load is needed. Course:
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack on the branch under test with `./dev down -v; git switch <branch>; git pull --ff-only; ./dev up --recorded; ./dev version`, where `<branch>` is the testing branch that `./dev reset` follows (or `develop` when no round is open). The version check passes (`./dev version` agrees with the page footer and
+the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
