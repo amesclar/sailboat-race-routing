@@ -30,6 +30,7 @@
 | 14 | **Branching with a testing branch; `master` out of the flow.** The branches are `develop` (trunk), feature branches and one testing branch per round (`testing/<version>`, for example `testing/0.2.7`). `master` is not used until user-facing deployment is near; the branch stays as an old snapshot. Feature branches merge to `develop` and are deleted. At the round open the agent cuts `testing/<version>` from the frozen `develop` commit and records the round, `VERSION`, commit and branch in `docs/freeze.json`; `develop` stays open for code. Doc, data, step and test fixes: feature branch to `develop`, merge, then the same change into the testing branch (pull request), merge, delete the feature branch. A blocker code fix follows the same path, but the cherry-pick to the testing branch needs the owner's agreement in chat; the pull request carries `freeze-exception`, the new commit goes into `docs/freeze.json` and the master test ticket, and affected keys re-run. At the cut a release pull request into the testing branch sets `VERSION`, the notes with the `Review:` line and clears `docs/freeze.json`; the agent tags `v<version>-<sha>` on that commit, merges the testing branch into `develop` (this brings the version, notes and cleared freeze record to `develop`), and deletes the testing branch, or keeps it about a day if a bug must be re-tested. `./dev reset` follows the branch in `docs/freeze.json` (or `develop` when no round is open). | 2026-12-27 | SCRUM-1413; this page |
 | 15 | **The dev chat is a trusted advisor and an execution machine.** The role spans both ends and changes with the situation. The agent may pause a topic and ask "why are we doing this" or "what is the use case". It may also carry agreed work through to done. The owner decides. Both aim for efficient and effective collaboration: shared goals, little friction, predictable results. | 2026-12-28 | SCRUM-1345; this page |
 | 16 | **Topic loop and chat start pack.** We converge one topic at a time until agreement. The agent then writes the execution block, the owner confirms it, and the agent executes all steps without the owner: branches, pull requests, checks, merges, ticket comments and this log. The owner is released and is needed only for a decision, an agreed cherry-pick or a failed check. New topics wait until the block ends. Each new chat starts from a short start pack named at wrap-up: `docs/chat-ownership.md`, the last decision log, the latest retrospective, the iteration package page, `docs/freeze.json` and the chat's open-items table. The agent reads them, posts a short state summary and waits for the first topic. | 2026-12-28 | SCRUM-1345; [chat-ownership.md](../chat-ownership.md), [chat-wrapup.md](../chat-wrapup.md) |
+| 17 | **Course marks and sailed waypoints contract (SCRUM-1417).** The owner agreed the design and the split on 2026-12-28. The contract is [marks-and-waypoints.md](../marks-and-waypoints.md), merged in PR #553 as `b939176`. T1 to T7 are created: SCRUM-1420 (T1, 5), SCRUM-1418 (T2, 8), SCRUM-1419 (T3, 5), SCRUM-1423 (T4, 5), SCRUM-1422 (T5, 5), SCRUM-1421 (T6, 5), SCRUM-1424 (T7, 5) = 38 points. Router MVP holds T1, T2, T3, T6, T7; UX MVP holds T4, T5; no Platform MVP ticket. T8 (GPX sailed-track import) moves to 0.2.8 and is noted on SCRUM-1417. Plan import is SCRUM-1426 (Router MVP, 5 points, `MVP +1`, 0.2.8 candidate). Helper hand-off is in [helper-handoff.md](../helper-handoff.md); the estimate sweep is SCRUM-1425 (1 point). | 2026-12-28 | SCRUM-1417; [marks-and-waypoints.md](../marks-and-waypoints.md), this page |
 
 ## Open issues
 
@@ -39,14 +40,61 @@
 | Mid-increment freeze lift for 0.2.7 | Not needed: `develop` stays open and the round tests `testing/0.2.7`. | Owner and agent | Close when SCRUM-1413 lands. |
 | `./dev reset` under the testing branch | Agreed: reset follows the branch in `docs/freeze.json`, or `develop` when no round is open. The start block and the steps keep `./dev reset`. | Agent | Change in SCRUM-1413 with the start block, the recorded-check line and the tests. |
 | Round open date | Target Wednesday 30 December, when the pre-flight passes. Past Tuesday 29 December close of business leaves less testing time. | Agent and owner | Run the pre-flight and record the freeze build. |
-| Course marks and waypoints design | SCRUM-1417 open, high priority. Owner answers 1 to 8 are recorded in decision 12. Still open: start and finish on real courses, the data model, route check attachment and "Move waypoint", exports, and the manual-test impact. The owner asked for context on route check and export. | Owner and agent | Start the design, agree it, then create the child tickets. |
-| SCRUM-1417 timing in 0.2.7 | The owner wants the change in 0.2.7. The design is not done yet, so the code cannot be in the frozen build on Wednesday 30 December unless it lands before the freeze or is cherry-picked to the testing branch by agreement. | Owner and agent | Agree the design on 28 or 29 December and decide: land before the freeze, cherry-pick, or 0.2.8. |
-| SCRUM-1369 parallel work and ownership | 1369 can run in parallel with SCRUM-1417. Data preparation can go to `0.2.7-other`; the data files under `apps/api/app/data/` need the dev chat or an ownership change. To be tested in 0.2.7, the files must be in the frozen build or an agreed cherry-pick. | Owner and agent | Confirm who does the preparation and whether 1369 lands before the freeze. |
+| Course marks and waypoints design | Settled 2026-12-28 (decision 17): contract [marks-and-waypoints.md](../marks-and-waypoints.md), PR #553 merged as `b939176`. T1–T7 created; T8 is noted on SCRUM-1417 for 0.2.8. | Agent | Start T1 (SCRUM-1420), then T2 (SCRUM-1418) and T3 (SCRUM-1419). |
+| SCRUM-1417 timing in 0.2.7 | Option A agreed: T1–T7 land on `develop` before the freeze cut on Wednesday 30 December. If T1–T3 are late, the owner chooses path B (agreed cherry-pick to `testing/0.2.7`) or 0.2.8 on Tuesday evening. | Agent and owner | Land T1–T3 Mon to Tue. |
+| SCRUM-1369 parallel work and ownership | Agreed 2026-12-28: data preparation goes to `0.2.7-other` under an ownership line for the data files; the helper ready note is posted. | Agent and `0.2.7-other` | Do the data work and merge before the freeze. |
 | Testing strategy after the new marks and waypoints model | Open. Several keys and steps assume one list of waypoints. | Agent and `0.2.7-mt` | Review the 19-key package after SCRUM-1417 is agreed. |
 | End-of-iteration goals discussion | Agreed to discuss beside the retrospective. | Owner and agent | Put it on the round-close ticket. |
 | Rules budget and slimming | Local budget rises to 18,000 on SCRUM-1413; slimming is SCRUM-1416. | Agent | Land SCRUM-1413 and SCRUM-1416. |
 | Pre-flight before the round opens | SCRUM-1411 (data) and SCRUM-1414 (steps) must pass before the first key. | Agent and `0.2.7-mt` | Build and run both. |
 | UX mock-up reviews | At least the top three screens need an owner review and produce 0.2.8 tickets. | Owner and `0.2.7-ux` | Continue in the agreed order. |
+| Helper chats for T4, T5, T7 | Agreed 2026-12-28: `0.2.7-other` takes T4 (SCRUM-1423) and T7 (SCRUM-1424); `0.2.7-ux` takes T5 (SCRUM-1422). Messages are in [helper-handoff.md](../helper-handoff.md). | Agent and owner | Post the ready note when T1 (and T3) merge. |
+| Estimate backfill and round-close check | SCRUM-1425 sets 1 point on the seven unpointed 0.2.6 tickets. The round-close estimate check goes in `.rules/local/planning.md` with SCRUM-1413. No metrics report change (owner, 2026-12-28). | Agent | Run SCRUM-1425 and add the rule line in SCRUM-1413. |
+
+## Course marks and waypoints — agreed 2026-12-28 (SCRUM-1417)
+
+The owner agreed the design review and the child split on 2026-12-28. The contract is
+[marks-and-waypoints.md](../marks-and-waypoints.md). PR #553 merged as `b939176`.
+
+- **Marks and symbols:** the roles are confirmed on Round Whidbey and Round the County day 1.
+  The symbols table is accepted. The rounding sentence names the clock glyph for log marks and
+  points to the symbols table. A circle is every waypoint (`start`, `tack`, `gybe`, `user`); a
+  star is a sail change; a lock badge is a user-moved waypoint. Tack and gybe have no own glyph.
+- **Track-line click and replan:** a click on the track adds a locked user-moved waypoint at
+  once. No alert, no yes/no prompt, no replan. A waypoint drag locks the waypoint with no alert
+  and no replan. The user adds or moves several waypoints, then presses **Replan**. The yes/no
+  replan question goes.
+- **Mark move alert:** "You are changing the course. Your changes will be lost unless you
+  save." with **Save**, **Save as** and **Cancel**. It appears for every mark move, and not for a
+  waypoint move or a track-line click. Save and Save as solve the plan for the changed course;
+  Cancel restores the mark.
+- **Depth plans:** baseline = the fastest plan in known-depth water, shown by default; alternate
+  = a faster plan that may cross unknown depth. When the alternate is faster: "The course could
+  be finished HH:MM sooner, but the track touches areas not covered by existing reference data.",
+  **Show alternate plan**, and the **Baseline | Alternate** toggle. While the alternate is
+  shown, a warning goes in the results table, print, CSV and GPX. With no baseline the alternate
+  is the only plan shown, with the warning.
+- **GPX plan export:** writes the marker `plan export` in the metadata `<metadata><desc>`. A
+  file without the marker is a course. A marked file is refused in 0.2.7 with "This file is a
+  saved plan export. Importing saved plans is not supported at this time." Plan import is
+  SCRUM-1426 (Router MVP, 5 points, Delivery phase `MVP +1`, 0.2.8 candidate), linked `Relates`
+  to SCRUM-1417; its shape may change.
+- **Leg finding:** selects the nearest waypoint on that leg.
+- **T8 (GPX sailed-track import)** moves to 0.2.8 and is noted on SCRUM-1417; no ticket yet.
+- **Epics and helpers:** Router MVP: T1, T2, T3, T6, T7. UX MVP: T4, T5. No Platform MVP ticket.
+  `0.2.7-other` takes T4 and T7; `0.2.7-ux` takes T5; `0.2.7-mt` takes SCRUM-1411; the dev chat
+  takes SCRUM-1413, 1414, T1, T2, T3 and T6. T4, T5 and T7 carry one ownership line each.
+- **Helper hand-off:** [helper-handoff.md](../helper-handoff.md) holds the shared recipe and the
+  `Helper done`, `Helper blocked` and `Dev answer` formats. The dev chat prepares the ticket and
+  the ready note with the start line; the owner copies the line to the helper chat. The helper
+  replies with one filled message; the owner copies it to the dev chat. The dev chat merges the
+  pull request or answers a block.
+- **Estimate sweep:** SCRUM-1425 sets 1 point on the seven unpointed 0.2.6 tickets (SCRUM-1346,
+  664, 1396, 1397, 1398, 1401, 1402). The round-close estimate check goes into
+  `.rules/local/planning.md` with SCRUM-1413. No metrics report change.
+- **Execution block done:** contract PR #553 merged (`b939176`); T1–T7 created; plan-import ticket
+  SCRUM-1426 and estimate ticket SCRUM-1425 created. Next: start SCRUM-1413, SCRUM-1414 and
+  T1–T3; post the helper ready notes when T1 (and T3) merge.
 
 ## Coding during the freeze — testing branch (agreed 2026-12-27)
 
