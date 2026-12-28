@@ -22,7 +22,9 @@ Answers and corrections given outside the eight questions.
 
 | Item | Where on the page | Your note |
 | --- | --- | --- |
-| App glyph | Top bar left of the title; browser tab icon | **Agreed 28 Dec 2026.** The app gets a glyph: two cyan map pins joined by a route line on a dark rounded tile (picture 2026-12-28_07-21-43.png). It sits left of the title in the top bar and is the browser tab icon. |
+| App glyph | Top bar left of the title; browser tab icon | **Agreed 28 Dec 2026.** The app gets a glyph: two cyan map pins joined by a route line (picture 2026-12-28_07-21-43.png). It sits left of the title in the top bar and is the browser tab icon. **Updated 28 Dec 2026:** the glyph sits on a **white** rounded tile like the other icons, not a dark tile. |
+| Weather glyphs tick box | Chart top-left; now Settings (Map layers) | **Agreed 28 Dec 2026.** The <b>Weather glyphs</b> tick box moves from the chart top-left corner to the **Map layers** group in Settings, beside Weather overlay, Depth and Seamarks. Its default stays as built. Drawn in settings-screen-mockup.html (SCRUM-1380). |
+| Sail changes tick box | Chart top-left; now top of Plan Results | **Agreed 28 Dec 2026.** The <b>Sail changes</b> tick box moves from the chart top-left corner to the **top of the Plan Results panel**, with the sentence "Shows sail-change chips on the chart". The chips still draw on the chart. Drawn in plan-results-mockup.html (SCRUM-1312). |
 | Title | Top bar left | **Agreed 28 Dec 2026.** The title is **Route Planner**. This replaces the earlier **Route Planning**. |
 | Chart credit | Above the footer | **Agreed 28 Dec 2026.** The map copyright stays right-aligned, directly above the footer bar. This corrects the earlier note that said left-aligned. |
 | Version | Footer right | As built: the version stays in the footer. |
