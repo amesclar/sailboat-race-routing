@@ -1,24 +1,34 @@
 // A mark's symbol, decided once, so the chart and the key beside it cannot disagree (SCRUM-819).
 //
-// Three flavours, told apart by shape first and colour second — a crew looking at a chart on a phone
-// in the sun gets nothing from a colour alone, and a colour-blind crew gets nothing from it either.
-// The precedence is the ticket's: a mark that carries a routing constraint reads as constrained even
-// when it also carries a note, because the constraint is the thing the planner acts on; the note is
-// still in the modal, one click away.
+// The chart symbol (SCRUM-1423) follows the role and rounding side of the mark: a round mark kept
+// to port is a red triangle, kept to starboard a green square, and with no side a neutral circle.
+// A start, finish or log mark draws its own line symbol. A comment is a badge beside the symbol,
+// not a shape of its own, so the shape always says how the mark is rounded.
+//
+// `shape`, `tone` and `side` keep the older print/export fields until T7 (SCRUM-1421) moves the
+// printed picture to the new symbols. The chart reads `glyph`, `role` and `comment`.
 
-import type { Waypoint } from "./waypoints";
+import { type MarkRole, type Waypoint, roleOf } from "./waypoints";
 
-export type SymbolShape = "circle" | "square" | "diamond";
-export type SymbolFlavour = "plain" | "constrained" | "commented";
+/** The chart's own shape names for a mark symbol. */
+export type MarkGlyph = "triangle" | "square" | "circle" | "start" | "finish" | "log";
+/** The shape name the printed picture still reads. Open so T7 can extend it without breaking print. */
+export type SymbolShape = "circle" | "square" | "diamond" | (string & {});
 /** Which colour the symbol takes; the chart maps these to its own tokens. */
 export type SymbolTone = "plain" | "port" | "starboard" | "comment";
 
 export type MarkSymbol = {
-  flavour: SymbolFlavour;
+  /** The mark's role: round, start, finish or log. */
+  role: MarkRole;
+  /** The symbol the chart and its key draw (SCRUM-1423). */
+  glyph: MarkGlyph;
+  /** Legacy shape for the printed picture until T7. */
   shape: SymbolShape;
   tone: SymbolTone;
-  /** The side, when the mark has one, so the side is on the mark and not only in its tooltip. */
+  /** The side, when the mark has one, for the printed picture until T7. */
   side: "P" | "S" | "";
+  /** True when the mark carries a non-empty comment: the chart draws an amber dot beside it. */
+  comment: boolean;
   /** What the symbol says, in words: the marker's accessible name and the key's own label. */
   meaning: string;
 };
@@ -31,32 +41,53 @@ function constrainedSide(rounding: Waypoint["rounding"]): "port" | "starboard" |
   return rounding === "port" || rounding === "starboard" ? rounding : null;
 }
 
+function glyphFor(role: MarkRole, side: "port" | "starboard" | null): MarkGlyph {
+  if (role !== "round") {
+    return role;
+  }
+  if (side === "port") {
+    return "triangle";
+  }
+  if (side === "starboard") {
+    return "square";
+  }
+  return "circle";
+}
+
+function meaningFor(
+  role: MarkRole,
+  side: "port" | "starboard" | null,
+  comment: boolean,
+): string {
+  if (role === "start") {
+    return "start line";
+  }
+  if (role === "finish") {
+    return "finish line";
+  }
+  if (role === "log") {
+    return "log line";
+  }
+  if (side !== null) {
+    return `keep to ${side}`;
+  }
+  return comment ? "has a comment" : "no constraint or comment";
+}
+
 export function markSymbol(waypoint: Waypoint): MarkSymbol {
   const side = constrainedSide(waypoint.rounding);
-  if (side !== null) {
-    return {
-      flavour: "constrained",
-      shape: "diamond",
-      tone: side,
-      side: side === "port" ? "P" : "S",
-      meaning: `keep to ${side}`,
-    };
-  }
-  if ((waypoint.note ?? "").trim() !== "") {
-    return {
-      flavour: "commented",
-      shape: "square",
-      tone: "comment",
-      side: "",
-      meaning: "has a comment",
-    };
-  }
+  const role = roleOf(waypoint);
+  const comment = (waypoint.note ?? "").trim() !== "";
+  // The printed picture's shape keeps its old precedence (constraint, then comment) until T7.
+  const shape: SymbolShape = side !== null ? "diamond" : comment ? "square" : "circle";
   return {
-    flavour: "plain",
-    shape: "circle",
-    tone: "plain",
-    side: "",
-    meaning: "no constraint or comment",
+    role,
+    glyph: glyphFor(role, side),
+    shape,
+    tone: side ?? "plain",
+    side: side === "port" ? "P" : side === "starboard" ? "S" : "",
+    comment,
+    meaning: meaningFor(role, side, comment),
   };
 }
 
@@ -85,17 +116,41 @@ export function sidePlacement(side: MarkSymbol["side"]): "left" | "right" | "non
 }
 
 /**
- * The three flavours as the key beside the chart names them. Ordered plain, constrained, commented
- * so the key reads as the precedence rule: what a mark is, then what it gains.
+ * The chart's mark key (SCRUM-1423): the rounding shapes, the line marks and the comment badge.
+ * The old wording for port/starboard and comments stays in the labels so the mark dialog's own
+ * test and copy still read them; the labels add the new shape words.
  */
 export const SYMBOL_KEY: readonly {
-  shape: SymbolShape;
+  glyph: MarkGlyph;
   tone: SymbolTone;
-  /** The letter the glyph carries, so the key shows the same mark as the chart (SCRUM-1017). */
-  side: MarkSymbol["side"];
+  comment?: boolean;
   label: string;
 }[] = [
-  { shape: "circle", tone: "plain", side: "", label: "no constraint" },
-  { shape: "diamond", tone: "port", side: "P", label: "keep to port or starboard" },
-  { shape: "square", tone: "comment", side: "", label: "a comment (a constraint wins)" },
+  { glyph: "triangle", tone: "port", label: "round to port (red triangle)" },
+  { glyph: "square", tone: "starboard", label: "round to starboard (green square)" },
+  { glyph: "circle", tone: "plain", label: "no side (neutral circle)" },
+  { glyph: "start", tone: "plain", label: "Start line with flag" },
+  { glyph: "finish", tone: "plain", label: "Finish line with checkered flag" },
+  { glyph: "log", tone: "plain", label: "Log line with clock" },
+  {
+    glyph: "circle",
+    tone: "plain",
+    comment: true,
+    label: "a comment (a constraint wins) - amber dot badge",
+  },
+];
+
+/** The waypoint key entries: a circle for every waypoint, a star for a sail change, and the lock. */
+export const WAYPOINT_KEY: readonly {
+  kind: "waypoint" | "sail_change" | "lock";
+  label: string;
+  note: string;
+}[] = [
+  {
+    kind: "waypoint",
+    label: "Waypoint",
+    note: "a small circle with its id: start, tack, gybe or user",
+  },
+  { kind: "sail_change", label: "Sail change", note: "a star with its id" },
+  { kind: "lock", label: "User-moved waypoint", note: "a lock glyph badge on the waypoint" },
 ];

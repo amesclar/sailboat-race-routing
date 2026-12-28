@@ -6,14 +6,18 @@
 import maplibregl from "maplibre-gl";
 import { type MutableRefObject, useEffect, useRef } from "react";
 
-import { findingElement, markElement } from "./courseMarkDom";
+import {
+  findingElement,
+  markElement,
+  sailChangeMarkerElement,
+  waypointElement,
+} from "./courseMarkDom";
 import { type ManoeuvreMark, manoeuvreMarkElement } from "./manoeuvres";
 import type { SailChange } from "./printing";
-import { sailMarkerElement } from "./sailMarkers";
 import type { Boat } from "./timeline";
 import type { ValidationFinding } from "./validation";
 import { glyphElement, type WeatherGlyph } from "./weatherGlyphs";
-import { labels, nudgeOf, type Waypoint } from "./waypoints";
+import { labels, nudgeOf, type PlanWaypoint, type Waypoint } from "./waypoints";
 
 /**
  * Markers are cheap to rebuild and dragging one is rare, so the whole set is replaced whenever the
@@ -179,6 +183,33 @@ export function useGlyphMarkers({
   }, [glyphs, show]);
 }
 
+/** The plan's waypoints are DOM markers (SCRUM-1423): circles with ids, stars for sail changes. */
+export function useWaypointMarkers({
+  instance,
+  waypoints,
+}: {
+  instance: MutableRefObject<maplibregl.Map | null>;
+  waypoints: readonly PlanWaypoint[];
+}) {
+  const markers = useRef<maplibregl.Marker[]>([]);
+  useEffect(() => {
+    const map = instance.current;
+    for (const marker of markers.current) {
+      marker.remove();
+    }
+    markers.current = [];
+    if (!map) {
+      return;
+    }
+    markers.current = waypoints.map((waypoint) =>
+      new maplibregl.Marker({ element: waypointElement(waypoint), anchor: "center" })
+        .setLngLat([waypoint.longitude, waypoint.latitude])
+        .addTo(map),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks read the page's refs; rebuilding a marker on their identity would drop a drag.
+  }, [waypoints]);
+}
+
 /** The sail changes are DOM markers too (SCRUM-840): rebuilt with the plan, gone with it. */
 export function useSailMarkers({
   instance,
@@ -199,10 +230,9 @@ export function useSailMarkers({
     if (!map || !show) {
       return;
     }
-    // The holder's bottom edge sits on the change's point and the chip inside clears the track
-    // (SCRUM-1025): the line the change belongs to runs unbroken under it.
+    // A sail change is a star with its id (SCRUM-1423), centred on the point it happens at.
     markers.current = sailChanges.map((change) =>
-      new maplibregl.Marker({ element: sailMarkerElement(change), anchor: "bottom" })
+      new maplibregl.Marker({ element: sailChangeMarkerElement(change), anchor: "center" })
         .setLngLat([change.longitude, change.latitude])
         .addTo(map),
     );

@@ -155,12 +155,12 @@ export function trailOf(boat: Boat | null, ribbon: readonly Position[]): Positio
 }
 
 /**
- * The course, above whatever the chart style put there. `setStyle` drops every source and layer, so
- * this runs again on each `style.load` — the initial one and one per chart change — and returns
- * early when the course is already drawn.
+ * The plan's track, above whatever the chart style put there (SCRUM-1423). There is no line
+ * between the course marks: a track with fewer than two points draws nothing. `setStyle` drops every
+ * source and layer, so this runs again on each `style.load` and returns early when already drawn.
  */
 export function drawCourse(instance: maplibregl.Map, track: readonly Position[]) {
-  if (instance.getSource(LINE_SOURCE)) {
+  if (track.length < 2 || instance.getSource(LINE_SOURCE)) {
     return;
   }
   instance.addSource(LINE_SOURCE, { type: "geojson", data: lineFeature(track) });
@@ -189,7 +189,10 @@ export function drawLegStates(
   if (!instance.isStyleLoaded()) {
     return;
   }
-  const features = legStateFeatures(legPaths(course, legs));
+  // No chord between the marks (SCRUM-1423): a leg draws only its routed track. A leg without
+  // routed points has no line of its own on the chart.
+  const routedLegs = legs.filter((leg) => (leg.points ?? []).length >= 2);
+  const features = legStateFeatures(legPaths(course, routedLegs));
   for (const state of LEG_STATES) {
     const style = LEG_STATE_STYLE[state];
     const id = `plan-legs-${state}`;
@@ -229,11 +232,15 @@ export function updateCourseLine(
 ) {
   const source = instance.getSource(LINE_SOURCE);
   if (source && "setData" in source) {
-    (source as maplibregl.GeoJSONSource).setData(lineFeature(track));
+    const data =
+      track.length >= 2
+        ? lineFeature(track)
+        : { type: "FeatureCollection" as const, features: [] };
+    (source as maplibregl.GeoJSONSource).setData(data);
   }
-  // Before the first style load there is no course source yet; the `style.load` handler draws
-  // whatever the refs hold when the chart is ready.
-  if (instance.getSource(LINE_SOURCE)) {
+  // Before the first style load there is no source yet; the `style.load` handler draws findings
+  // directly. Once loaded, findings are redrawn even when there is no track line at all.
+  if (instance.isStyleLoaded()) {
     drawFindings(instance, course, findings);
   }
 }

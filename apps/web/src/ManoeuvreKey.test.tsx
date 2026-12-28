@@ -53,25 +53,30 @@ const GYBE: Manoeuvre = {
 };
 
 describe("ManoeuvreKey", () => {
-  it("shows the two counts and both marks for a routed plan with turns (SCRUM-1124)", () => {
+  it("shows the tack and gybe counts beside the plan", () => {
     render(<ManoeuvreKey plan={plan([leg(1, [TACK, TACK]), leg(2, [GYBE])])} />);
 
     const key = screen.getByTestId("manoeuvre-key");
     expect(within(key).getByTestId("manoeuvre-counts")).toHaveTextContent("Tacks 2 · Gybes 1");
-    expect(within(key).getByTestId("manoeuvre-tack")).toHaveAttribute("data-present", "true");
-    expect(within(key).getByTestId("manoeuvre-gybe")).toHaveAttribute("data-present", "true");
-    expect(within(key).getByTestId("manoeuvre-tack")).toHaveTextContent("T");
-    expect(within(key).getByTestId("manoeuvre-tack")).toHaveTextContent("Tack");
-    expect(within(key).getByTestId("manoeuvre-gybe")).toHaveTextContent("G");
-    expect(within(key).getByTestId("manoeuvre-gybe")).toHaveTextContent("Gybe");
   });
 
-  it("counts zero and names no mix for a walked plan (SCRUM-1124)", () => {
+  it("counts zero for a walked plan", () => {
     render(<ManoeuvreKey plan={plan([leg(1)])} />);
 
     const key = screen.getByTestId("manoeuvre-key");
     expect(within(key).getByTestId("manoeuvre-counts")).toHaveTextContent("Tacks 0 · Gybes 0");
-    expect(within(key).getByTestId("manoeuvre-tack")).toHaveAttribute("data-present", "false");
-    expect(within(key).getByTestId("manoeuvre-gybe")).toHaveAttribute("data-present", "false");
+  });
+
+  it("shows the waypoint circle, the sail-change star and the user-moved lock", () => {
+    render(<ManoeuvreKey plan={plan([leg(1)])} />);
+
+    const key = screen.getByTestId("manoeuvre-key");
+    expect(within(key).getByTestId("waypoint-key-waypoint")).toHaveTextContent("Waypoint");
+    expect(within(key).getByTestId("waypoint-key-waypoint")).toHaveTextContent("id");
+    expect(within(key).getByTestId("waypoint-key-sail_change")).toHaveTextContent("Sail change");
+    expect(within(key).getByTestId("waypoint-key-sail_change")).toHaveTextContent("★");
+    expect(within(key).getByTestId("waypoint-key-sail_change")).toHaveTextContent("sc1");
+    expect(within(key).getByTestId("waypoint-key-lock")).toHaveTextContent("User-moved waypoint");
+    expect(within(key).getByTestId("waypoint-key-lock")).toHaveTextContent("🔒");
   });
 });

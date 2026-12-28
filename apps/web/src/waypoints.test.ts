@@ -10,7 +10,9 @@ import {
   moveWaypoint,
   nextWaypoint,
   nudgeOf,
+  planWaypoints,
   removeWaypoint,
+  roleOf,
   sameCourse,
   sampleCourse,
   toMarks,
@@ -127,6 +129,34 @@ describe("editing a course", () => {
     expect(placed.name).toBe("Mark 4");
     expect(placed.latitude).toBeGreaterThan(COURSE[2].latitude);
     expect(nextWaypoint([]).name).toBe("Start");
+  });
+});
+
+describe("mark roles and plan waypoints (SCRUM-1420, SCRUM-1423)", () => {
+  it("reads a role from the explicit field first, then from the name and comment", () => {
+    expect(roleOf({ name: "Start - Deception Pass" })).toBe("start");
+    expect(roleOf({ name: "Finish off Mosquito Pass" })).toBe("finish");
+    expect(roleOf({ name: "Halfway", note: "This is a time to log" })).toBe("log");
+    expect(roleOf({ name: "Peapod Rocks", rounding: "port" } as Waypoint)).toBe("round");
+    expect(roleOf({ name: "Start", role: "round" })).toBe("round");
+  });
+
+  it("reads the plan's waypoints in order and skips malformed entries", () => {
+    const waypoints = planWaypoints({
+      waypoints: [
+        { id: "wp2", latitude: 47.4, longitude: -122.5, kind: "tack", order: 2, user_moved: true },
+        { id: "wp1", latitude: 47.3, longitude: -122.4, kind: "start", order: 1 },
+        { id: "bad", latitude: "x", longitude: -122, kind: "tack" },
+        { id: "bad-kind", latitude: 47, longitude: -122, kind: "other" },
+      ],
+    });
+
+    expect(waypoints).toEqual([
+      { id: "wp1", latitude: 47.3, longitude: -122.4, kind: "start", order: 1, user_moved: false },
+      { id: "wp2", latitude: 47.4, longitude: -122.5, kind: "tack", order: 2, user_moved: true },
+    ]);
+    expect(planWaypoints(null)).toEqual([]);
+    expect(planWaypoints({})).toEqual([]);
   });
 });
 

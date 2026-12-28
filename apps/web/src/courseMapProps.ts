@@ -9,7 +9,7 @@ import type { ChartBaseId, ChartOverlayId } from "./chartSources";
 import type { CaptureChart, SailChange } from "./printing";
 import type { Boat } from "./timeline";
 import type { ValidationFinding } from "./validation";
-import type { Position, Waypoint } from "./waypoints";
+import type { PlanWaypoint, Position, Waypoint } from "./waypoints";
 
 export type CourseMapProps = {
 
@@ -56,6 +56,8 @@ export type CourseMapProps = {
   captureRef?: MutableRefObject<CaptureChart | null>;
   /** Where the plan changes sail, marked on the printed picture (SCRUM-830). */
   sailChanges?: readonly SailChange[];
+  /** The plan's waypoints (SCRUM-1423): circles with ids, stars for sail changes, lock for user moves. */
+  waypoints?: readonly PlanWaypoint[];
   /**
    * Where the chart is looking, reported when the map settles (SCRUM-738). The conditions readout
    * asks about this point when no course is drawn, so a crew that pans the chart reads the weather

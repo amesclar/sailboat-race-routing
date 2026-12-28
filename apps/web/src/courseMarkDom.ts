@@ -1,12 +1,70 @@
-// The DOM each chart marker is made of: a course mark with its tooltip, one route finding, and the
-// pill a searched place shows (SCRUM-992). Plain elements, with no map, so a test can build them.
+// The DOM each chart marker is made of: a course mark with its tooltip, one route finding, the
+// pill a searched place shows (SCRUM-992), and the plan's waypoint and sail-change symbols
+// (SCRUM-1423). Plain elements, with no map, so a test can build them.
 
-import { markSymbol, markTooltip, sidePlacement } from "./markSymbol";
-import { SHAPE_CLASS, TONE_CLASS } from "./markStyle";
+import {
+  COMMENT_BADGE_CLASS,
+  GLYPH_CLASS,
+  LOCK_BADGE_CLASS,
+  MARK_LINE_CLASS,
+  MARK_LOG_LINE_CLASS,
+  SAIL_STAR_CLASS,
+  WAYPOINT_CIRCLE_CLASS,
+} from "./markStyle";
+import { markSymbol, markTooltip, type MarkGlyph } from "./markSymbol";
+import type { SailChange } from "./printing";
 import { FINDING_STYLE, type ValidationFinding } from "./validation";
-import type { Waypoint } from "./waypoints";
+import type { PlanWaypoint, Waypoint } from "./waypoints";
 
-/** One mark on the chart: its frame, its symbol, and the side letter when it carries one. */
+/** The line symbol for a start, finish or log mark: a short line across the course with its mark. */
+function lineSymbolElement(glyph: "start" | "finish" | "log", label: string): HTMLElement {
+  const symbol = document.createElement("span");
+  symbol.dataset.glyph = glyph;
+  symbol.className = "relative inline-flex flex-col items-center";
+  const line = document.createElement("span");
+  line.className = glyph === "log" ? MARK_LOG_LINE_CLASS : MARK_LINE_CLASS;
+  symbol.append(line);
+  if (glyph !== "log") {
+    const flag = document.createElement("span");
+    flag.className =
+      "absolute -top-[0.55rem] left-1/2 -translate-x-1/2 rounded bg-panel/90 px-[0.1rem] text-[0.6rem] leading-none text-ink";
+    flag.textContent = glyph === "start" ? "⚑" : "🏁";
+    symbol.append(flag);
+  }
+  const caption = document.createElement("span");
+  caption.className =
+    "mt-[0.1rem] inline-flex items-center gap-[0.1rem] rounded bg-panel/90 px-[0.15rem] text-[0.55rem] leading-none font-bold text-ink";
+  if (glyph === "log") {
+    const clock = document.createElement("span");
+    clock.textContent = "◷";
+    clock.setAttribute("aria-hidden", "true");
+    caption.append(clock);
+  }
+  const words = document.createElement("span");
+  words.textContent = label;
+  caption.append(words);
+  symbol.append(caption);
+  return symbol;
+}
+
+/** The shape part of a round mark: triangle for port, square for starboard, circle for no side. */
+function roundSymbolElement(glyph: "triangle" | "square" | "circle", frame: string): HTMLElement {
+  const shape = document.createElement("span");
+  shape.dataset.glyph = glyph;
+  const base =
+    glyph === "triangle"
+      ? "relative inline-flex h-6 w-6 items-end justify-center pb-[0.1rem] text-[0.42rem] font-bold"
+      : glyph === "square"
+        ? "relative inline-flex h-6 w-6 items-center justify-center text-[0.55rem] font-bold"
+        : "relative inline-flex h-5 w-5 items-center justify-center text-[0.5rem] font-bold";
+  shape.className = `${base} ${GLYPH_CLASS[glyph]}`;
+  const text = document.createElement("span");
+  text.textContent = frame;
+  shape.append(text);
+  return shape;
+}
+
+/** One mark on the chart: its frame, its role symbol and the amber comment dot when it has one. */
 export function markElement(
   waypoint: Waypoint,
   frame: string,
@@ -15,33 +73,23 @@ export function markElement(
   const symbol = markSymbol(waypoint);
   const element = document.createElement("button");
   element.type = "button";
+  element.dataset.glyph = symbol.glyph;
+  element.dataset.role = symbol.role;
   element.className =
     "group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
-  const shape = document.createElement("span");
-  shape.className = [
-    // A thicker band, so the side's colour reads at chart size rather than as a hairline round the
-    // frame (SCRUM-912).
-    "relative inline-flex h-6 w-6 items-center justify-center border-2 text-[0.6rem] font-bold",
-    SHAPE_CLASS[symbol.shape],
-    TONE_CLASS[symbol.tone],
-    selected ? "ring-2 ring-accent" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const text = document.createElement("span");
-  text.className = `relative ${symbol.shape === "diamond" ? "-rotate-45" : ""}`;
-  text.textContent = frame;
-  shape.append(text);
-  // The shape goes on first, so the side's letter is painted over it rather than under it
-  // (SCRUM-1017): the letter sat behind the shape and read as missing.
+  const shape =
+    symbol.glyph === "start" || symbol.glyph === "finish" || symbol.glyph === "log"
+      ? lineSymbolElement(symbol.glyph, symbol.glyph === "log" ? waypoint.name : symbol.glyph === "start" ? "Start" : "Finish")
+      : roundSymbolElement(symbol.glyph as "triangle" | "square" | "circle", frame);
+  if (selected) {
+    shape.classList.add("ring-2", "ring-accent");
+  }
   element.append(shape);
-  // The letter sits on the side it names, and outside the rotated text so a diamond's turn never
-  // tips it over (SCRUM-848).
-  if (symbol.side !== "") {
+  if (symbol.comment) {
     const badge = document.createElement("span");
-    const edge = sidePlacement(symbol.side) === "left" ? "-left-[0.4rem]" : "-right-[0.4rem]";
-    badge.className = `absolute top-1/2 z-[1] -translate-y-1/2 rounded-full bg-sea px-[0.15rem] text-[0.55rem] font-bold leading-none text-ink ${edge}`;
-    badge.textContent = symbol.side;
+    badge.dataset.commentBadge = "true";
+    badge.className = COMMENT_BADGE_CLASS;
+    badge.setAttribute("aria-hidden", "true");
     element.append(badge);
   }
   // The tooltip is anchored to this mark and reads the same as its modal (SCRUM-849); the native
@@ -64,6 +112,72 @@ export function markElement(
   // The accessible name is those three facts, so a screen reader hears what the tooltip shows.
   element.setAttribute("aria-label", `${tooltip.heading} — ${tooltip.side}, ${tooltip.position}`);
   return element;
+}
+
+const WAYPOINT_LABELS: Record<Exclude<PlanWaypoint["kind"], "sail_change">, string> = {
+  start: "Start",
+  tack: "Tack",
+  gybe: "Gybe",
+  user: "Waypoint",
+};
+
+/** One plan waypoint: a small circle with its id, or a star with its id for a sail change. */
+export function waypointElement(waypoint: PlanWaypoint): HTMLElement {
+  const element = document.createElement("div");
+  element.dataset.waypoint = waypoint.kind;
+  element.dataset.waypointKind = waypoint.kind;
+  element.dataset.waypointId = waypoint.id;
+  element.dataset.userMoved = String(waypoint.user_moved);
+  element.className = "relative inline-flex items-center justify-center";
+  const locked = waypoint.user_moved ? ", user moved, locked" : "";
+  if (waypoint.kind === "sail_change") {
+    const star = document.createElement("span");
+    star.className = SAIL_STAR_CLASS;
+    star.dataset.glyph = "star";
+    const glyph = document.createElement("span");
+    glyph.className = "text-[0.85rem] leading-none text-accent";
+    glyph.textContent = "★";
+    glyph.setAttribute("aria-hidden", "true");
+    const id = document.createElement("span");
+    id.textContent = waypoint.id;
+    star.append(glyph, id);
+    element.append(star);
+    const title = `Sail change waypoint ${waypoint.id}${locked}`;
+    element.title = title;
+    element.setAttribute("role", "img");
+    element.setAttribute("aria-label", title);
+  } else {
+    const circle = document.createElement("span");
+    circle.className = WAYPOINT_CIRCLE_CLASS;
+    circle.dataset.glyph = "waypoint-circle";
+    circle.textContent = waypoint.id;
+    element.append(circle);
+    const title = `${WAYPOINT_LABELS[waypoint.kind]} waypoint ${waypoint.id}${locked}`;
+    element.title = title;
+    element.setAttribute("role", "img");
+    element.setAttribute("aria-label", title);
+  }
+  if (waypoint.user_moved) {
+    const lock = document.createElement("span");
+    lock.className = LOCK_BADGE_CLASS;
+    lock.dataset.lockBadge = "true";
+    lock.textContent = "🔒";
+    lock.setAttribute("aria-hidden", "true");
+    element.append(lock);
+  }
+  return element;
+}
+
+/** A leg's sail change before the plan carries waypoints: the same star with the leg's id. */
+export function sailChangeMarkerElement(change: SailChange): HTMLElement {
+  return waypointElement({
+    id: change.waypoint,
+    latitude: change.latitude,
+    longitude: change.longitude,
+    kind: "sail_change",
+    order: 0,
+    user_moved: false,
+  });
 }
 
 /** One finding on the chart: its level's colour, and a mark that is not a level's twin. */
@@ -95,3 +209,5 @@ export function placeMarkerElement(label: string, detail: string): HTMLDivElemen
   element.append(name, line);
   return element;
 }
+
+export type { MarkGlyph };
