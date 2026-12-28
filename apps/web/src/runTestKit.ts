@@ -164,6 +164,9 @@ export const ROUTES: Handler = (method, url) => {
   if (method === "POST" && url === "/api/v1/legs/5/courses") {
     return { status: 201, body: { id: 11, leg_id: 5, kind: "verified", marks: [] } };
   }
+  if (method === "POST" && url === "/api/v1/water-coverage") {
+    return { body: { current_station_in_range: true, in_depth_box: false, notice: null } };
+  }
   if (method === "POST" && url === "/api/v1/legs/5/plans") return { body: PLAN };
   if (method === "POST" && url === "/api/v1/legs/5/validation") return { body: CLEAN };
   // The chart's readout asks on mount, before any plan exists (SCRUM-738).

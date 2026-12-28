@@ -438,6 +438,7 @@ export function RunPage({
                 ready={ready}
                 missing={planMissing}
                 busy={busy}
+                coverageNotice={planState.coverageNotice}
                 onPlan={() => void planState.planLeg()}
               />
             )

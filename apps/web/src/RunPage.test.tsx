@@ -141,6 +141,27 @@ describe("RunPage", () => {
     expect(within(schedule).getByTestId("leg-1-tack")).toHaveTextContent("P");
   });
 
+  it("shows the no-current notice in Plan Setup and sends no plan request (SCRUM-1373)", async () => {
+    const notice =
+      "Water current data is not available for this area. No water current station is within 20 " +
+      "nm of this course. The plan will use wind and wave data only.";
+    const { posted } = mockApi((method, url, body) => {
+      if (method === "POST" && url === "/api/v1/water-coverage") {
+        return { body: { current_station_in_range: false, in_depth_box: true, notice } };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPress();
+
+    const shown = await screen.findByTestId("water-coverage-notice");
+    expect(shown).toHaveTextContent(notice);
+    expect(posted.some((call) => call.url === "/api/v1/legs/5/validation")).toBe(false);
+    expect(posted.some((call) => call.url === "/api/v1/legs/5/plans")).toBe(false);
+    expect(screen.queryByTestId("schedule")).toBeNull();
+  });
+
   it("reads the schedule's directions in the chosen bearings (SCRUM-1272)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen bearings="cardinal" />);
@@ -515,9 +536,18 @@ describe("RunPage", () => {
     // The plan request follows the check: the findings are not the answer for this press.
     expect(
       posted
-        .filter((call) => call.url.endsWith("/validation") || call.url.endsWith("/plans"))
+        .filter(
+          (call) =>
+            call.url.endsWith("/water-coverage") ||
+            call.url.endsWith("/validation") ||
+            call.url.endsWith("/plans"),
+        )
         .map((call) => call.url),
-    ).toEqual(["/api/v1/legs/5/validation", "/api/v1/legs/5/plans"]);
+    ).toEqual([
+      "/api/v1/water-coverage",
+      "/api/v1/legs/5/validation",
+      "/api/v1/legs/5/plans",
+    ]);
     expect(await screen.findByTestId("schedule")).toBeTruthy();
   });
 

@@ -9,6 +9,7 @@ export function PlanBar({
   ready,
   missing,
   busy,
+  coverageNotice = null,
   onPlan,
 }: {
   courseCount: number;
@@ -20,10 +21,21 @@ export function PlanBar({
   /** Every piece the plan needs and has not got, in the words of its control. */
   missing: string[];
   busy: boolean;
+  /** The Plan Setup notice shown when no water current station reaches the course (SCRUM-1373). */
+  coverageNotice?: string | null;
   onPlan: () => void;
 }) {
   return (
     <>
+      {coverageNotice === null ? null : (
+        <p
+          className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-3 py-2 text-sm text-alert-ink"
+          role="alert"
+          data-testid="water-coverage-notice"
+        >
+          {coverageNotice}
+        </p>
+      )}
       {/* The ticks wrap and the button keeps its width, so both stay on screen in a narrow window
           (SCRUM-1094). */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">

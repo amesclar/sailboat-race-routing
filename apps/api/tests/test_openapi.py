@@ -59,6 +59,7 @@ PATHS = [
     "/v1/saved-plans/{saved_id}/csv",
     "/v1/saved-plans/{saved_id}/gpx",
     "/v1/saved-plans/{saved_id}/pdf",
+    "/v1/water-coverage",
 ]
 
 MODELS = [
@@ -158,6 +159,8 @@ MODELS = [
     "ValidationError",
     "ValidationIn",
     "ValidationOut",
+    "WaterCoverageIn",
+    "WaterCoverageOut",
     "WaveSampleOut",
     "WavesOut",
     "WaypointOut",

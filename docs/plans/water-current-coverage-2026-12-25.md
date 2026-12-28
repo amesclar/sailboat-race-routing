@@ -62,6 +62,9 @@ was decided, the facts behind it, and what rides which ticket.
 - It names water current, says the plan will use wind and wave data only, and adds the depth
   sentence when the course is outside the depth boxes.
 - No duplicate with the SCRUM-1368 plan results warning.
+- Built: `POST /v1/water-coverage` answers current coverage and depth-box coverage; Plan Setup
+  shows the notice in its pinned bar and sends no validation or plan request when no station
+  reaches the course.
 
 ### 4. Message and plan with no water current — SCRUM-1368 (raised from 3 to 5 points, Router MVP, MVP, fix 0.2.7)
 

@@ -111,6 +111,13 @@ export function usePlan({
   // from a saved plan's frozen inputs when it opens. Never read from the page while it shows.
   const [planInputs, setPlanInputs] = useState<PlanInputs | null>(null);
   const [checkFailure, setCheckFailure] = useState<string | null>(null);
+  // The Plan Setup notice when no water current station reaches the course (SCRUM-1373): the press
+  // shows it and sends no plan request. It is kept with the marks it was found for, so an edited
+  // course does not keep a stale notice.
+  const courseKey = course.map((mark) => `${mark.latitude},${mark.longitude}`).join("|");
+  const [coverageNotice, setCoverageNotice] = useState<{ key: string; notice: string } | null>(
+    null,
+  );
   const [checking, setChecking] = useState(false);
   const [selectedFinding, setSelectedFinding] = useState<number | null>(null);
   const [focusPoint, setFocusPoint] = useState<{
@@ -144,6 +151,20 @@ export function usePlan({
       if (course.length < 2) {
         throw new Error("A course needs at least two marks before it can be planned.");
       }
+      const positions = course.map((mark) => ({
+        latitude: mark.latitude,
+        longitude: mark.longitude,
+      }));
+      // The pre-plan coverage check (SCRUM-1373): no current station in range shows the notice in
+      // Plan Setup and sends no plan request. Wind still blocks a plan through the plan endpoint.
+      const coverage = await postJson<{ notice: string | null }>("/api/v1/water-coverage", {
+        positions,
+      });
+      if (coverage.notice !== null) {
+        setCoverageNotice({ key: courseKey, notice: coverage.notice });
+        return;
+      }
+      setCoverageNotice(null);
       // A course chosen from the leg's list needs no copy: the plan names it. Anything else is the
       // crew's own marks, stored as a verified course first.
       let chosenId = courseId;
@@ -171,10 +192,6 @@ export function usePlan({
       // findings stay on the chart beside the marks they name and do not stop the plan
       // (SCRUM-1284): a leg the water blocks comes back as a gap (SCRUM-1105), and only a refusal
       // from the plan endpoint stops the press.
-      const positions = course.map((mark) => ({
-        latitude: mark.latitude,
-        longitude: mark.longitude,
-      }));
       setChecking(true);
       setCheckFailure(null);
       let checkedNow: ValidationReport;
@@ -380,6 +397,8 @@ export function usePlan({
     validation,
     findings,
     checkFailure,
+    coverageNotice:
+      coverageNotice !== null && coverageNotice.key === courseKey ? coverageNotice.notice : null,
     checking,
     checkStale,
     checkBlocker,
