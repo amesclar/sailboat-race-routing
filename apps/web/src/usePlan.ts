@@ -325,6 +325,9 @@ export function usePlan({
         const report = await postJson<ValidationReport>(`/api/v1/legs/${leg.id}/validation`, {
           course_id: chosenId,
           positions,
+          // The plan's waypoints travel with the check so a waypoint inside a polygon is anchored
+          // to its own id (SCRUM-1421).
+          ...(plan === null ? {} : { waypoints: planWaypoints(plan) }),
         });
         setChecked({ courseId: chosenId, report });
         // A new answer is a new list: nothing in the old one stays selected.

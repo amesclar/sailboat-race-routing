@@ -19,7 +19,9 @@ from app.constraint_geometry import (
     _check_position,
     _cross,
     _distance_to_segment,
+    _in_a_hole,
     _line_crossing,
+    _point_in_ring,
     _project,
     _segment_hits_ring,
     _side_of_line,
@@ -27,6 +29,7 @@ from app.constraint_geometry import (
 )
 from app.constraint_obstacles import (
     CROSSING_CODES,
+    Anchor,
     CheckedAgainst,
     Finding,
     ObstacleSet,
@@ -35,6 +38,7 @@ from app.constraint_obstacles import (
 )
 from app.gaps import GAP_CODE, DepthCoverage, find_gaps
 from app.land_mask import LandGrid
+from app.plan_waypoints import Waypoint
 
 # How close a route has to come to a mark to have rounded it: about 90 m. A mark is a buoy, and a
 # route that passes a hundred metres away in open water has not rounded it.
@@ -49,11 +53,18 @@ LAND_SAMPLE_NM = 0.1
 # which is the grid's resolution rather than the boat's course.
 LAND_MIN_SAMPLES = 2
 
+# What each obstacle kind is called in a waypoint-level finding (SCRUM-1421).
+_AREA_WORDS: dict[str, str] = {
+    "land": "land",
+    "shoal": "a shoal",
+    "restricted": "a restricted area",
+}
+
 
 def _obstacle_findings(positions: list[Position], obstacles: ObstacleSet) -> list[Finding]:
     """Every segment that enters a polygon, reported once per polygon at its crossing point."""
     findings: list[Finding] = []
-    for start, end in zip(positions, positions[1:], strict=False):
+    for position, (start, end) in enumerate(zip(positions, positions[1:], strict=False), start=1):
         segment = _box(start, end)
         for obstacle in obstacles.obstacles:
             if not _boxes_overlap(segment, obstacle.bbox):
@@ -71,6 +82,37 @@ def _obstacle_findings(positions: list[Position], obstacles: ObstacleSet) -> lis
                     latitude=crossing[0],
                     longitude=crossing[1],
                     subject=obstacle.name,
+                    anchor=Anchor(kind="leg", id=str(position)),
+                )
+            )
+    return findings
+
+
+def _waypoint_findings(waypoints: tuple[Waypoint, ...], obstacles: ObstacleSet) -> list[Finding]:
+    """Waypoints that lie inside a polygon: a waypoint-level finding anchored to its own id.
+
+    A leg finding is anchored to the leg between two marks; a waypoint the user put inside a
+    restricted area or on a shoal is a different object and says so (SCRUM-1421).
+    """
+    findings: list[Finding] = []
+    for waypoint in waypoints:
+        point = (waypoint.latitude, waypoint.longitude)
+        for obstacle in obstacles.obstacles:
+            if not _point_in_ring(point, obstacle.ring) or _in_a_hole(point, obstacle.holes):
+                continue
+            findings.append(
+                Finding(
+                    level="blocking",
+                    code=CROSSING_CODES[obstacle.kind],
+                    message=(
+                        f"waypoint {waypoint.id} lies inside "
+                        f"{_AREA_WORDS.get(obstacle.kind, obstacle.kind)} at {obstacle.name}"
+                    ),
+                    latitude=point[0],
+                    longitude=point[1],
+                    subject=obstacle.name,
+                    evidence=f"the waypoint position is inside the {obstacle.kind} polygon",
+                    anchor=Anchor(kind="waypoint", id=waypoint.id),
                 )
             )
     return findings
@@ -90,9 +132,10 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
     """
     findings: list[Finding] = []
     mismatched: list[tuple[RoundMark, str]] = []
-    for mark in marks:
+    for position, mark in enumerate(marks, start=1):
         latitude, longitude = mark.position
         named = mark.label or mark.name
+        number = mark.number if mark.number is not None else position
         if mark.rounding not in ("port", "starboard"):
             continue
         nearest = min(
@@ -114,6 +157,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
                     latitude=latitude,
                     longitude=longitude,
                     subject=mark.name,
+                    anchor=Anchor(kind="mark", id=str(number)),
                 )
             )
             continue
@@ -144,6 +188,10 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
                     f"{side}"
                     for mark, side in mismatched
                 ),
+                anchor=Anchor(
+                    kind="mark",
+                    id=str(first.number if first.number is not None else marks.index(first) + 1),
+                ),
             )
         )
     return findings
@@ -164,9 +212,16 @@ def _line_findings(
     from either end of the race.
     """
     findings: list[Finding] = []
-    for line, where, course_side, leaving in (
-        (start_line, "start line", marks[0].position if marks else None, False),
-        (finish_line, "finish line", marks[-1].position if marks else None, True),
+    last_leg = max(1, len(positions) - 1)
+    for line, where, course_side, leaving, leg in (
+        (start_line, "start line", marks[0].position if marks else None, False, 1),
+        (
+            finish_line,
+            "finish line",
+            marks[-1].position if marks else None,
+            True,
+            last_leg,
+        ),
     ):
         if line is None:
             continue
@@ -186,6 +241,7 @@ def _line_findings(
                     latitude=middle[0],
                     longitude=middle[1],
                     subject=where,
+                    anchor=Anchor(kind="leg", id=str(leg)),
                 )
             )
             continue
@@ -224,6 +280,7 @@ def _line_findings(
                 latitude=point[0] if point is not None else middle[0],
                 longitude=point[1] if point is not None else middle[1],
                 subject=where,
+                anchor=Anchor(kind="leg", id=str(leg)),
             )
         )
     return findings
@@ -238,6 +295,7 @@ def check(
     marks: tuple[RoundMark, ...] = (),
     start_line: Line | None = None,
     finish_line: Line | None = None,
+    waypoints: tuple[Waypoint, ...] = (),
 ) -> Validation:
     """Check a route against the land grid, the polygons, the marks' sides and the two lines.
 
@@ -245,7 +303,8 @@ def check(
     grid did not load" one: each says in a warning what was not looked at, and they are separate
     because they are different sources with different limits. `depth` adds the pre-flight's gaps
     (SCRUM-944): the legs the depth recording does not cover are named as warnings, and the route
-    is still reported as it is, because a gap never blocks a plan.
+    is still reported as it is, because a gap never blocks a plan. `waypoints` adds waypoint-level
+    findings for a waypoint inside a polygon (SCRUM-1421).
     """
     if len(positions) < 2:
         raise ConstraintRefusal(
@@ -256,6 +315,7 @@ def check(
     findings: list[Finding] = []
     if obstacles is not None:
         findings.extend(_obstacle_findings(positions, obstacles))
+        findings.extend(_waypoint_findings(waypoints, obstacles))
     if mask is not None:
         findings.extend(_mask_findings(positions, mask))
     if depth is not None:
@@ -273,6 +333,7 @@ def check(
                 latitude=positions[0][0],
                 longitude=positions[0][1],
                 subject="land",
+                anchor=Anchor(kind="leg", id="1"),
             )
         )
     elif obstacles is None:
@@ -343,7 +404,7 @@ def _first_land_crossing(start: Position, end: Position, mask: LandGrid) -> Posi
 def _mask_findings(positions: list[Position], mask: LandGrid) -> list[Finding]:
     """Every segment the land grid says crosses land, once per segment at its first land sample."""
     findings: list[Finding] = []
-    for start, end in zip(positions, positions[1:], strict=False):
+    for position, (start, end) in enumerate(zip(positions, positions[1:], strict=False), start=1):
         crossing = _first_land_crossing(start, end, mask)
         if crossing is None:
             continue
@@ -356,6 +417,7 @@ def _mask_findings(positions: list[Position], mask: LandGrid) -> list[Finding]:
                 longitude=crossing[1],
                 subject="land",
                 evidence=f"the {mask.source} calls the 1 km cell at this point land",
+                anchor=Anchor(kind="leg", id=str(position)),
             )
         )
     return findings
@@ -376,6 +438,7 @@ def _gap_findings(positions: list[Position], depth: DepthCoverage) -> list[Findi
             longitude=gap.longitude,
             subject=gap.source,
             evidence=gap.evidence,
+            anchor=Anchor(kind="leg", id=str(gap.leg)),
         )
         for gap in find_gaps(positions, depth=depth)
     ]
@@ -394,5 +457,6 @@ def _shoal_findings(positions: list[Position]) -> list[Finding]:
             latitude=positions[0][0],
             longitude=positions[0][1],
             subject="shoals",
+            anchor=Anchor(kind="leg", id="1"),
         )
     ]

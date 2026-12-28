@@ -35,6 +35,21 @@ CROSSING_CODES: dict[str, str] = {
 
 Level = Literal["blocking", "warning"]
 
+# What a finding is attached to (SCRUM-1421): a course mark, a plan waypoint or a leg.
+AnchorKind = Literal["mark", "waypoint", "leg"]
+
+
+@dataclass(frozen=True)
+class Anchor:
+    """The object a finding sits on: its kind and its id.
+
+    A mark's id is its 1-based number in the course, so the screen calls it `Mark 3`; a waypoint's
+    id is its own id (`WP04`); a leg's id is its 1-based number in the route.
+    """
+
+    kind: AnchorKind
+    id: str
+
 
 @dataclass(frozen=True)
 class Obstacle:
@@ -135,6 +150,8 @@ class RoundMark:
     position: Position
     rounding: str | None = None
     label: str | None = None
+    # The mark's 1-based place in the course, so a finding can anchor to `Mark 3` (SCRUM-1421).
+    number: int | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +170,7 @@ class Finding:
     longitude: float
     subject: str
     evidence: str = ""
+    anchor: Anchor = Anchor(kind="leg", id="1")
 
 
 @dataclass(frozen=True)

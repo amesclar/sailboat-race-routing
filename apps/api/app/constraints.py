@@ -64,6 +64,8 @@ from app.constraint_geometry import (
 from app.constraint_obstacles import (
     CROSSING_CODES,
     KINDS,
+    Anchor,
+    AnchorKind,
     CheckedAgainst,
     Finding,
     Level,
@@ -80,6 +82,8 @@ __all__ = [
     "LAND_MIN_SAMPLES",
     "LAND_SAMPLE_NM",
     "ROUNDING_RADIUS_NM",
+    "Anchor",
+    "AnchorKind",
     "CheckedAgainst",
     "ConstraintRefusal",
     "Finding",

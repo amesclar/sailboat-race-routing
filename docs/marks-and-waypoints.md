@@ -81,6 +81,10 @@ The redesign makes two objects:
 - **Changing waypoints never starts a replan.** A track-line click and a waypoint drag change the
   plan only and wait for the user to press **Replan** (section 5).
 - **Not waypoints:** course marks and log lines. They are constraints, not track points.
+- **Waypoint ids (owner decision, 2026-12-28):** a waypoint added by a track-line click gets the next
+  free `WPnn`: the highest number on screen plus one (for example `WP05`). A user waypoint keeps its
+  id across moves and replans; a move changes its `order`, not its id. On a replan, generated
+  waypoints take `WPnn` in track order and skip any id a user waypoint already holds.
 
 ## 4. Depth: baseline plan and alternate plan
 

@@ -38,7 +38,7 @@ const REPLANNED = {
   ...PLAN_WITH_WAYPOINTS,
   waypoints: [
     { id: "WP01", latitude: 47.28, longitude: -122.44, kind: "start", order: 0, user_moved: false },
-    { id: "U1", latitude: 47.29, longitude: -122.42, kind: "user", order: 1, user_moved: true },
+    { id: "WP03", latitude: 47.29, longitude: -122.42, kind: "user", order: 1, user_moved: true },
     { id: "WP02", latitude: 47.3, longitude: -122.39, kind: "tack", order: 2, user_moved: true },
   ],
 } as unknown as Plan;
@@ -88,13 +88,13 @@ describe("usePlan waypoint editing (SCRUM-1422)", () => {
     act(() => result.current.addTrackWaypoint(47.285, -122.43));
     expect(result.current.waypoints).toHaveLength(3);
     expect(result.current.waypoints[2]).toMatchObject({
-      id: "U1",
+      id: "WP03",
       kind: "user",
       user_moved: true,
       latitude: 47.285,
       longitude: -122.43,
     });
-    expect(result.current.pendingWaypoints).toEqual(["U1"]);
+    expect(result.current.pendingWaypoints).toEqual(["WP03"]);
   });
 
   it("drags a waypoint and locks it, and releases a lock from the dialog", () => {
@@ -125,7 +125,7 @@ describe("usePlan waypoint editing (SCRUM-1422)", () => {
     // WP02 is already locked; drag it past WP01 and add a new waypoint nearer the start.
     act(() => result.current.dragWaypoints(["WP02"], 0, -0.06));
     act(() => result.current.addTrackWaypoint(47.285, -122.44));
-    expect(result.current.pendingWaypoints).toEqual(["WP02", "U1"]);
+    expect(result.current.pendingWaypoints).toEqual(["WP02", "WP03"]);
 
     await act(async () => {
       await result.current.replan();
@@ -136,7 +136,7 @@ describe("usePlan waypoint editing (SCRUM-1422)", () => {
       | undefined;
     expect(body?.route).toBe(true);
     expect(body?.hard_waypoints).toEqual([
-      { id: "U1", latitude: 47.285, longitude: -122.44 },
+      { id: "WP03", latitude: 47.285, longitude: -122.44 },
       { id: "WP02", latitude: 47.3, longitude: -122.45 },
     ]);
     expect(result.current.plan).toBe(REPLANNED);

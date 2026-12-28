@@ -245,6 +245,69 @@ describe("the panel's pre-flight gaps (SCRUM-944)", () => {
   });
 });
 
+describe("finding anchors and Move waypoint (SCRUM-1421)", () => {
+  const MARK = {
+    ...BLOCKING,
+    waypoint: "WP03",
+    anchor: { kind: "mark" as const, id: "3" },
+  };
+  const LEG = {
+    ...BLOCKING,
+    code: "crosses_land",
+    waypoint: "WP02",
+    anchor: { kind: "leg" as const, id: "2" },
+  };
+  const WPOINT = {
+    ...WARNING,
+    code: "enters_restricted_area",
+    waypoint: "WP04",
+    anchor: { kind: "waypoint" as const, id: "WP04" },
+  };
+  const ANCHORED: ValidationReport = {
+    ...REPORT,
+    blocking: [MARK, LEG],
+    warnings: [WPOINT],
+    positions: 4,
+  };
+
+  it("names the mark, the waypoint and the leg each finding sits on", () => {
+    render(
+      <ValidationPanel report={ANCHORED} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("Mark 3");
+    expect(screen.getByTestId("finding-1")).toHaveTextContent("Leg 2");
+    expect(screen.getByTestId("finding-2")).toHaveTextContent("WP04");
+  });
+
+  it("offers Move waypoint on every row and hands the page the finding", () => {
+    const onMove = vi.fn();
+    render(
+      <ValidationPanel
+        report={ANCHORED}
+        blocked={null}
+        onCheck={() => undefined}
+        onSelect={() => undefined}
+        onMove={onMove}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("move-finding-0"));
+    fireEvent.click(screen.getByTestId("move-finding-1"));
+    fireEvent.click(screen.getByTestId("move-finding-2"));
+    expect(onMove).toHaveBeenNthCalledWith(1, MARK, 0);
+    expect(onMove).toHaveBeenNthCalledWith(2, LEG, 1);
+    expect(onMove).toHaveBeenNthCalledWith(3, WPOINT, 2);
+  });
+
+  it("prints no Move waypoint when the page gives no handler", () => {
+    render(
+      <ValidationPanel report={ANCHORED} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
+    );
+    expect(screen.queryByTestId("move-finding-0")).toBeNull();
+  });
+});
+
 describe("the rounding sides (SCRUM-965, SCRUM-1033)", () => {
   const REVIEW = {
     level: "warning" as const,

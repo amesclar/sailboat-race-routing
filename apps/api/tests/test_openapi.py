@@ -62,6 +62,7 @@ PATHS = [
 ]
 
 MODELS = [
+    "AnchorOut",
     "BoatIn",
     "BoatOut",
     "BoatPatch",
