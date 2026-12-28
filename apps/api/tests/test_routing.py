@@ -23,6 +23,7 @@ from app.routing import (
     PlaceField,
     ProbeField,
     Route,
+    RoutedCourse,
     SeriesField,
     WindProbe,
     route,
@@ -1187,3 +1188,230 @@ def test_a_table_or_a_margin_that_cannot_choose_is_refused() -> None:
             rules=DEFAULT_RULES,
             change_margin=1.0,
         )
+
+
+# A boat that is fast at 45° TWA and slow on the wind's axis, so an upwind leg must tack and a
+# downwind leg must gybe (SCRUM-1207). The speeds are invented for the test, not a measurement.
+TACKING_POLAR = PolarTable.from_points(
+    (twa, 10.0, {0: 0.5, 45: 6.0, 90: 2.0, 135: 2.0, 180: 0.5}[int(twa)])
+    for twa in (0.0, 45.0, 90.0, 135.0, 180.0)
+)
+GYBING_POLAR = PolarTable.from_points(
+    (twa, 10.0, {0: 0.5, 45: 2.0, 90: 2.0, 135: 6.0, 180: 0.5}[int(twa)])
+    for twa in (0.0, 45.0, 90.0, 135.0, 180.0)
+)
+NORTH_WIND = HeldField(Conditions(0.0, 10.0, 90.0, 0.0))
+
+
+def _penalty_warning(warnings: tuple[str, ...]) -> str | None:
+    for warning in warnings:
+        if "tack/gybe time" in warning:
+            return warning
+    return None
+
+
+def test_a_turn_through_the_bow_is_a_tack_and_through_dead_downwind_is_a_gybe() -> None:
+    """The router and the chart use one rule for a turn across the wind's axis (SCRUM-1207)."""
+    from app.manoeuvres import turn_kind
+
+    # Wind from the north: 315° and 45° are both 45° TWA, on opposite tacks.
+    assert turn_kind(315.0, 45.0, 45.0, 45.0) == "tack"
+    # 135° and 225° are both 135° TWA, on opposite gybes.
+    assert turn_kind(135.0, 135.0, 225.0, 135.0) == "gybe"
+    # A turn that stays on one side of the wind is neither.
+    assert turn_kind(90.0, 90.0, 60.0, 60.0) is None
+    assert turn_kind(45.0, 45.0, 45.0, 45.0) is None
+
+
+def test_a_tack_adds_the_boats_time_to_the_arrival_and_names_it() -> None:
+    """An upwind leg tacks once; the penalty is in the arrival and in a warning (SCRUM-1207)."""
+    finish = ("F", 48.0 + 0.1 / 60.0, -122.0)
+
+    def sail(penalty: float) -> Route:
+        return route(
+            START,
+            finish,
+            TACKING_POLAR,
+            NORTH_WIND,
+            starts_at=START_AT,
+            step_seconds=40.0,
+            cell_nm=0.05,
+            heading_step_deg=45.0,
+            max_turn_deg=90.0,
+            max_steps=500,
+            tack_gybe_penalty_seconds=penalty,
+        )
+
+    plain = sail(0.0)
+    charged = sail(60.0)
+
+    assert [point.heading_deg for point in charged.points] == [
+        point.heading_deg for point in plain.points
+    ]
+    assert charged.arrived_at == plain.arrived_at + timedelta(seconds=60)
+    assert charged.duration_seconds == plain.duration_seconds + 60.0
+    assert _penalty_warning(plain.warnings) is None
+    assert _penalty_warning(charged.warnings) == (
+        "1 tack charged the tack/gybe time of 60 s each, 60 s added to the route"
+    )
+
+
+def test_a_gybe_adds_the_boats_time_to_the_arrival_and_names_it() -> None:
+    """A downwind leg gybes once; the penalty is in the arrival and in a warning (SCRUM-1207)."""
+    finish = ("F", 48.0 - 0.2 / 60.0, -122.0)
+
+    def sail(penalty: float) -> Route:
+        return route(
+            START,
+            finish,
+            GYBING_POLAR,
+            NORTH_WIND,
+            starts_at=START_AT,
+            step_seconds=100.0,
+            cell_nm=0.05,
+            heading_step_deg=45.0,
+            max_turn_deg=90.0,
+            max_steps=500,
+            tack_gybe_penalty_seconds=penalty,
+        )
+
+    plain = sail(0.0)
+    charged = sail(60.0)
+
+    assert [point.heading_deg for point in charged.points] == [
+        point.heading_deg for point in plain.points
+    ]
+    assert charged.arrived_at == plain.arrived_at + timedelta(seconds=60)
+    assert _penalty_warning(charged.warnings) == (
+        "1 gybe charged the tack/gybe time of 60 s each, 60 s added to the route"
+    )
+
+
+def test_a_turn_on_one_side_of_the_wind_is_not_charged() -> None:
+    """Several turns on one side of the wind cost the boat nothing (SCRUM-1207)."""
+    finish = ("F", 48.0 + 0.2 / 60.0, -122.0)
+    charged = route(
+        START,
+        finish,
+        TACKING_POLAR,
+        NORTH_WIND,
+        starts_at=START_AT,
+        step_seconds=40.0,
+        cell_nm=0.05,
+        heading_step_deg=45.0,
+        max_turn_deg=90.0,
+        max_steps=500,
+        tack_gybe_penalty_seconds=60.0,
+    )
+
+    # The headings move from 315° towards north on the same tack before the one tack at about 39°.
+    headings = [point.heading_deg or 0.0 for point in charged.points]
+    assert any(315.0 < heading < 360.0 for heading in headings)
+    assert _penalty_warning(charged.warnings) == (
+        "1 tack charged the tack/gybe time of 60 s each, 60 s added to the route"
+    )
+
+
+def test_zero_tack_gybe_penalty_matches_the_route_without_the_penalty() -> None:
+    """A zero penalty leaves the route exactly as it was (SCRUM-1207)."""
+    default = route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT)
+    zero = route(
+        START,
+        FINISH,
+        FLAT,
+        HeldField(CALM),
+        starts_at=START_AT,
+        tack_gybe_penalty_seconds=0.0,
+    )
+    assert zero == default
+    assert _penalty_warning(default.warnings) is None
+
+
+def test_a_tack_gybe_penalty_can_make_the_router_take_another_heading() -> None:
+    """When a tack costs time, the router may choose a different heading (SCRUM-1207)."""
+    finish = ("F", 48.0 + 0.2 / 60.0, -122.0)
+
+    def sail(penalty: float) -> Route:
+        return route(
+            START,
+            finish,
+            TACKING_POLAR,
+            NORTH_WIND,
+            starts_at=START_AT,
+            step_seconds=40.0,
+            cell_nm=0.05,
+            heading_step_deg=45.0,
+            max_turn_deg=90.0,
+            max_steps=500,
+            tack_gybe_penalty_seconds=penalty,
+        )
+
+    plain = sail(0.0)
+    charged = sail(180.0)
+
+    assert [point.heading_deg for point in charged.points] != [
+        point.heading_deg for point in plain.points
+    ]
+    assert charged.arrived_at > plain.arrived_at
+    assert _penalty_warning(charged.warnings) == (
+        "1 tack charged the tack/gybe time of 180 s each, 180 s added to the route"
+    )
+
+
+def test_tack_gybe_penalty_is_validated_in_seconds() -> None:
+    """A penalty outside 0 to 180 seconds is refused by the field's name (SCRUM-1207)."""
+    with pytest.raises(ValueError, match="Tack/gybe time"):
+        route(
+            START,
+            FINISH,
+            FLAT,
+            HeldField(CALM),
+            starts_at=START_AT,
+            tack_gybe_penalty_seconds=-1,
+        )
+    with pytest.raises(ValueError, match="Tack/gybe time"):
+        route(
+            START,
+            FINISH,
+            FLAT,
+            HeldField(CALM),
+            starts_at=START_AT,
+            tack_gybe_penalty_seconds=181,
+        )
+    with pytest.raises(ValueError, match="Tack/gybe time"):
+        route_course(
+            [START, FINISH],
+            FLAT,
+            HeldField(CALM),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            tack_gybe_penalty_seconds=181,
+        )
+
+
+def test_a_routed_plan_carries_the_penalty_warning_and_extra_time() -> None:
+    """A routed plan shows the penalty in its arrival and warning (SCRUM-1207)."""
+    marks = [START, ("F", 48.0 + 0.1 / 60.0, -122.0)]
+
+    def plan(penalty: int) -> RoutedCourse:
+        return route_course(
+            marks,
+            TACKING_POLAR,
+            NORTH_WIND,
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            step_seconds=40.0,
+            cell_nm=0.05,
+            heading_step_deg=45.0,
+            max_turn_deg=90.0,
+            max_steps=500,
+            tack_gybe_penalty_seconds=penalty,
+        )
+
+    plain = plan(0)
+    charged = plan(60)
+
+    assert charged.arrived_at == plain.arrived_at + timedelta(seconds=60)
+    assert _penalty_warning(charged.legs[0].warnings) == (
+        "1 tack charged the tack/gybe time of 60 s each, 60 s added to the route"
+    )

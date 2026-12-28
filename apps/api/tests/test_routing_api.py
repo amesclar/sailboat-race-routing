@@ -562,3 +562,68 @@ def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     assert chorded.status_code == 200, chorded.text
     assert chorded.json()["legs"][0]["points"] == []
     assert chorded.json()["legs"][0]["manoeuvres"] == []
+
+
+def test_a_route_run_uses_the_boats_tack_gybe_time_and_an_override_wins(client: TestClient) -> None:
+    """The effective tack/gybe time enters the route and the run keeps it (SCRUM-1207)."""
+    leg_id = _leg(client)
+    boat = _boat(client)
+    polar = client.post(
+        f"/v1/boats/{boat['id']}/polar-sets",
+        json={
+            "name": "Upwind table",
+            "source": "invented for this test, not a measurement",
+            "confidence": "generic",
+            "points": [
+                {"twa_deg": 0.0, "tws_knots": 10.0, "speed_knots": 0.5},
+                {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 6.0},
+                {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 2.0},
+                {"twa_deg": 135.0, "tws_knots": 10.0, "speed_knots": 2.0},
+                {"twa_deg": 180.0, "tws_knots": 10.0, "speed_knots": 0.5},
+            ],
+        },
+    )
+    assert polar.status_code == 201, polar.text
+    course = _course(
+        client,
+        leg_id,
+        marks=[
+            {**MARK_START},
+            {
+                "name": "Finish",
+                "latitude": 47.6,
+                "longitude": -122.47,
+                "position": 1,
+            },
+        ],
+    )
+    upwind = {
+        "wind_from_deg": 270.0,
+        "wind_knots": 10.0,
+        "current_set_deg": 90.0,
+        "current_drift_knots": 0.0,
+    }
+    base = _payload(
+        course_id=course["id"],
+        boat_id=boat["id"],
+        polars_id=polar.json()["id"],
+        conditions=upwind,
+        step_seconds=40.0,
+        heading_step_deg=45.0,
+        max_turn_deg=90.0,
+        cell_nm=0.05,
+        max_steps=500,
+    )
+
+    plain = _route(client, leg_id, {**base, "tack_gybe_penalty_seconds": 0})
+    assert plain.status_code == 201, plain.text
+    charged = _route(client, leg_id, {**base, "tack_gybe_penalty_seconds": 120})
+    assert charged.status_code == 201, charged.text
+
+    plain_route = plain.json()["route"]
+    charged_route = charged.json()["route"]
+    assert charged_route["duration_seconds"] > plain_route["duration_seconds"]
+    assert any("tack/gybe time" in warning for warning in charged_route["legs"][0]["warnings"])
+    assert not any("tack/gybe time" in warning for warning in plain_route["legs"][0]["warnings"])
+    run = client.get(f"/v1/runs/{charged.json()['run_id']}").json()
+    assert run["pins"]["tuning"]["tack_gybe_penalty_seconds"] == 120

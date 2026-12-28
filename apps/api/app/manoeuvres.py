@@ -60,20 +60,22 @@ def _turn_deg(before: float, after: float) -> float:
     return ((after - before + 180.0) % 360.0) - 180.0
 
 
-def _kind(before: PointReading, after: PointReading) -> ManoeuvreKind | None:
-    """The manoeuvre between two points: a tack, a gybe, or None."""
-    if (
-        before.heading_deg is None
-        or after.heading_deg is None
-        or before.twa_deg is None
-        or after.twa_deg is None
-    ):
-        return None
-    turn = abs(_turn_deg(before.heading_deg, after.heading_deg))
+def turn_kind(
+    before_heading_deg: float,
+    before_twa_deg: float,
+    after_heading_deg: float,
+    after_twa_deg: float,
+) -> ManoeuvreKind | None:
+    """The manoeuvre one turn makes: a tack, a gybe, or None (SCRUM-1207).
+
+    This is the rule both the router penalty and `find_manoeuvres` use, so a charged turn and a
+    marked turn cannot disagree.
+    """
+    turn = abs(_turn_deg(before_heading_deg, after_heading_deg))
     if turn < 1e-9:
         return None
-    first = abs(before.twa_deg)
-    second = abs(after.twa_deg)
+    first = abs(before_twa_deg)
+    second = abs(after_twa_deg)
     # Same side first: a tie with a crossing is not made a manoeuvre by rounding.
     best = abs(turn - abs(first - second))
     best_kind: ManoeuvreKind | None = None
@@ -87,6 +89,18 @@ def _kind(before: PointReading, after: PointReading) -> ManoeuvreKind | None:
             best = gap
             best_kind = kind
     return best_kind
+
+
+def _kind(before: PointReading, after: PointReading) -> ManoeuvreKind | None:
+    """The manoeuvre between two points: a tack, a gybe, or None."""
+    if (
+        before.heading_deg is None
+        or after.heading_deg is None
+        or before.twa_deg is None
+        or after.twa_deg is None
+    ):
+        return None
+    return turn_kind(before.heading_deg, before.twa_deg, after.heading_deg, after.twa_deg)
 
 
 def find_manoeuvres(points: Sequence[PointReading]) -> list[Manoeuvre]:

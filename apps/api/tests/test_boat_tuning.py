@@ -116,6 +116,7 @@ def test_a_saved_tuning_block_is_read_as_pinned() -> None:
 def test_the_model_note_names_the_areas_that_changed() -> None:
     assert mismatch_note(PLANNING_MODEL_VERSION) is None
     assert changed_areas(PLANNING_MODEL_VERSION) == ()
+    assert changed_areas(3) == ("tack/gybe penalty",)
     note = mismatch_note(1)
     assert note is not None
     assert "version 1" in note and "boat and sail age adjustment" in note

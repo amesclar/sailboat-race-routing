@@ -234,7 +234,7 @@ def test_a_saved_plan_keeps_waypoints_and_depth_plans_and_an_older_one_asks_for_
 
     saved = _save(client, rig)
 
-    assert saved["inputs"]["planning_model_version"] == 3
+    assert saved["inputs"]["planning_model_version"] == 4
     assert saved["plan"]["waypoints"] == computed["waypoints"]
     assert [waypoint["kind"] for waypoint in computed["waypoints"]] == ["start"]
     assert saved["plan"]["depth_plans"] == computed["depth_plans"]
