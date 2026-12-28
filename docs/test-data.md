@@ -60,6 +60,9 @@ file set is named the same way: `load` prints its full absolute path to choose i
 | Set | What it holds | Ticket |
 | --- | --- | --- |
 | `san-juan-conditions-2026-11-07` | Wind, current, tide and wave files for 7–8 November 2026 in the San Juan Islands, recorded with their sources and retrieval times; the water also has a depth chart | SCRUM-1074 |
+| `no-current-offshore-conditions-2026-11-07` | Wind, wave and tide files for 7–8 November 2026, shared with the San Juan recording, with no current file; the course `offshore-no-current-course` is more than 20 nm from every recorded current station and outside every depth box, so the no-current warning adds the water-depth sentence | SCRUM-1076, SCRUM-1371 |
+| `offshore-no-current-course` | Two marks at 48.13 N, 123.44 W to 123.42 W in the Strait of Juan de Fuca, outside every depth box and more than 20 nm from every recorded current station, inside the recorded weekend; the Plan Setup press shows the future-tense no-current notice with the depth sentence | SCRUM-1076, SCRUM-1371 |
+| `offshore-no-current-plan` | A saved plan on that course with no posted conditions, so the API reads the recorded weekend: zero drift on the leg and the plan-results warning with the depth sentence | SCRUM-1076, SCRUM-1371 |
 | `san-juan-offshore` | A GPX course of four marks round Cattle Point at the south end of San Juan Island, on the shipped depth chart and inside the recorded weekend. Every mark is at least 18 m deep and every chord is clear of land and of water shallower than a J/120's draft needs, which `apps/api/tests/test_course_fixtures.py` holds against the two grids, so the route check names nothing blocking and the plan can be made from the page. The legs run south, east and north, so a plan on 7 November 2026 changes sail at two marks | SCRUM-1074, SCRUM-1025, SCRUM-1080, SCRUM-1085 |
 | `san-juan-1025-plan` | A saved routed plan on that course, wind and current typed, with a start at 19:00Z on 7 November 2026. The schedule changes sail at two marks, so the chart offers **Sail changes**, and each leg carries the line the router solved | SCRUM-1075, SCRUM-1025, SCRUM-1080 |
 | `san-juan-6-marks` | A GPX course of six marks over San Juan Islands water, on the shipped depth chart and inside the recorded weekend. The legs turn from south to west to north-west, so a plan on 7 November 2026 changes sail at a mark | SCRUM-1074, SCRUM-1025 |
@@ -126,6 +129,10 @@ The Bellingham Bay to Point Roberts depth box (SCRUM-1369) covers every mark of 
 sets, and the Admiralty Inlet and Puget Sound box covers every mark of the three Round Whidbey sets;
 the manifest's `depth_chart` names the recording for each. Every mark of these 14 courses is within
 20 nm of a recorded CO-OPS harmonic current station, the worst 7.1 nm at Point Roberts Buoy #4.
+
+The `offshore-no-current-course` set is the counter-example from SCRUM-1371: its two marks lie
+outside every depth box and more than 20 nm from every recorded current station, so the
+`offshore-no-current-plan` saved plan shows the zero-drift warning with the water-depth sentence.
 
 ## Adding a case
 

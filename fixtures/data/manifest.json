@@ -55,6 +55,56 @@
    "proves": "The stack answers wind, current and tide for the San Juan Islands on 7-8 November 2026 with no network, and the same water has a depth chart."
   },
   {
+   "id": "no-current-offshore-conditions-2026-11-07",
+   "kind": "conditions",
+   "label": "Strait of Juan de Fuca west, 7–8 November 2026, recorded",
+   "water": "Strait of Juan de Fuca",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-hrrr.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/wind-gfs.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/waves-gfswave.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/tide-9449880.json"
+   ],
+   "load": "./dev up --recorded",
+   "tickets": [
+    "SCRUM-1371"
+   ],
+   "proves": "The recorded wind, wave and tide files serve a course west of the San Juan Islands depth box with no current station within 20 nm; a plan on 7 November 2026 runs with zero drift and shows the water-current warning with the water-depth sentence (SCRUM-1368)."
+  },
+  {
+   "id": "offshore-no-current-course",
+   "kind": "course",
+   "label": "Imported from offshore-no-current-course.gpx",
+   "water": "Strait of Juan de Fuca",
+   "day": "2026-11-07",
+   "files": [
+    "fixtures/data/courses/offshore-no-current-course.gpx"
+   ],
+   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/offshore-no-current-course.gpx",
+   "tickets": [
+    "SCRUM-1371"
+   ],
+   "proves": "Two marks at 48.13 N, 123.44 W to 123.42 W in the Strait of Juan de Fuca: outside every depth box and more than 20 nm from every recorded current station, inside the recorded weekend. On the recorded stack the Plan Setup press shows the future-tense no-current notice with the depth sentence and sends no plan; the saved plan offshore-no-current-plan shows the plan-results warning, zero drift and no depth check."
+  },
+  {
+   "id": "offshore-no-current-plan",
+   "kind": "plan",
+   "label": "offshore-no-current-plan — zero drift outside the depth boxes",
+   "water": "Strait of Juan de Fuca",
+   "day": "2026-11-07",
+   "file": "fixtures/data/plans/offshore-no-current-plan.json",
+   "files": [
+    "fixtures/data/plans/offshore-no-current-plan.json",
+    "fixtures/data/courses/offshore-no-current-course.gpx"
+   ],
+   "load": "./dev data load offshore-no-current-plan",
+   "tickets": [
+    "SCRUM-1371"
+   ],
+   "proves": "A saved plan on the offshore no-current course, with no posted conditions: the API reads the recorded weekend, runs with zero drift (CUR drift 0.00 on the leg), and carries the warning `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift. Water depth data is not available for this area, so shallow water is not warned.` the load makes the course and the plan, and stops if the plan is already saved."
+  },
+  {
    "id": "san-juan-offshore",
    "kind": "course",
    "label": "Imported from san-juan-offshore.gpx",
