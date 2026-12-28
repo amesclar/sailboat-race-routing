@@ -117,6 +117,13 @@ weather models are also too coarse to see a pass, and no route has been compared
   button beside **Leg** opens the legend for the leg states, sail names and tack P/S; the old state
   key is gone. The **Sail changes** tick box sits at the top of the panel while the plan names a
   change.
+- **The Plan Results action bar and Saved plans** — **delivered** (SCRUM-1352): the export and print
+  buttons stay pinned at the bottom of the panel while the schedule and Saved plans scroll above
+  them, and wrap on a narrow panel. Saved plans stays a section of the same panel below the
+  schedule. Its sentence reads "Saved plans keeps its original inputs (boat, polars, weather, etc)
+  and results. Editing the course and planning again creates a new plan in addition to the original
+  plan." and wraps at the panel width. The Plan name field, Save this plan, and the Open, Rename and
+  Delete rows with the delete confirmation stay. No totals sentence sits above Saved plans.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
