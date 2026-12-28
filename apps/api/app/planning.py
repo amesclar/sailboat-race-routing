@@ -6,6 +6,7 @@ shares, and the small labels a saved plan carries.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
@@ -45,6 +46,7 @@ from app.models import (
     PolarSet,
     Run,
 )
+from app.plan_waypoints import HardWaypoint, expand_marks
 from app.polars import (
     PolarTable,
 )
@@ -275,7 +277,7 @@ def sampled_conditions(
     return series, reading, source, report.current.places, readings
 
 
-def _with_depth_plans(plan: Plan, marks: list[tuple[str, float, float]]) -> Plan:
+def _with_depth_plans(plan: Plan, marks: Sequence[tuple[str, float, float]]) -> Plan:
     """The plan with its depth plans (SCRUM-1420).
 
     T1 carries the plan itself as the baseline, with the track it walks or solves, and leaves the
@@ -384,6 +386,10 @@ def plan_for(
         sails_on_board = [sail.name for sail in boat.sails]
         rules = supplied if supplied is not None else default_rules_for(sails_on_board)
         note = conditions_note(source, per_leg)
+        hard_waypoints = tuple(
+            HardWaypoint(id=waypoint.id, latitude=waypoint.latitude, longitude=waypoint.longitude)
+            for waypoint in payload.hard_waypoints or ()
+        )
         if payload.route:
             # The routed plan is the same `Plan` the fixed track is: the exports that take a
             # plan take this one unchanged, with the line the router found in each leg's points.
@@ -413,10 +419,13 @@ def plan_for(
                     get_settings().depth_overlay_dir,
                     draft_m=draft_m,
                 ),
-                # The sides the course states, mark by mark: a mark the SI names a side for is
-                # rounded, not crossed, so the plan's line is one the route check can pass
-                # (SCRUM-759).
-                rounding=tuple(mark.rounding for mark in course.marks),
+                # The sides the course states, mark by mark: a round mark the SI names a side for
+                # is rounded, not crossed, so the plan's line is one the route check can pass
+                # (SCRUM-759). A start, finish or log mark is never rounded (SCRUM-1418).
+                rounding=tuple(
+                    mark.rounding if mark.role == "round" else None for mark in course.marks
+                ),
+                hard_waypoints=hard_waypoints,
                 course_kind=course.kind,
                 conditions_note=note,
                 inventory=sails_on_board,
@@ -445,6 +454,7 @@ def plan_for(
                     get_settings().depth_overlay_dir,
                     draft_m=draft_m,
                 ),
+                hard_waypoints=hard_waypoints,
             )
     except QuotaExceededError as error:
         # A spent upstream quota is a named 503, as the conditions route gives it.
@@ -455,7 +465,7 @@ def plan_for(
         ) from error
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    plan = _with_depth_plans(plan, marks)
+    plan = _with_depth_plans(plan, expand_marks(marks, hard_waypoints))
     return _Planning(
         plan=plan,
         marks=marks,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.boat_tuning import (
     LABEL_ADJUSTMENT_FACTOR,
@@ -15,6 +15,7 @@ from app.boat_tuning import (
 from app.depth_mask import DepthGrid
 from app.evaluate import (
     CHANGE_MARGIN,
+    LegSailChange,
     Plan,
     PlannedLeg,
     SailRule,
@@ -29,6 +30,11 @@ from app.exports import waypoint_labels
 from app.geo import distance_nm
 from app.land_mask import LandGrid
 from app.manoeuvres import find_manoeuvres
+from app.plan_waypoints import (
+    HardWaypoint,
+    assign_hard_waypoints,
+    build_waypoints,
+)
 from app.polars import PolarTable
 from app.route_checks import _rounding_points, _rounding_warnings
 from app.route_engine import route
@@ -41,6 +47,7 @@ from app.route_geometry import (
     DEFAULT_STEP_SECONDS,
     MAX_HORIZON_SECONDS,
     Rounding,
+    Route,
     RoutePoint,
     VectorField,
     _twa,
@@ -113,6 +120,7 @@ def route_course(
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
+    hard_waypoints: Sequence[HardWaypoint] = (),
     course_kind: str = "verified",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
@@ -176,14 +184,15 @@ def route_course(
     labels = waypoint_labels([name for name, _, _ in marks])
     legs: list[RoutedLeg] = []
     planned: list[PlannedLeg] = []
-    # The sails' notices also go on the plan, because the GPX and the CSV read the plan's list
-    # rather than each leg's (SCRUM-976).
     notices: list[str] = []
+    events: list[tuple[datetime, str, str | None, float, float, bool]] = []
     in_force: SailRule | None = None
     cursor = starts_at
+    hard_assigned = assign_hard_waypoints(marks, hard_waypoints)
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
         from_name, from_lat, from_lon = previous
         to_name, to_lat, to_lon = following
+        leg_started = cursor
         reading = field.at(from_lat, from_lon, cursor)
         bearing = bearing_deg((from_lat, from_lon), (to_lat, to_lon))
         twa = _twa(bearing, reading.wind_from_deg)
@@ -191,63 +200,118 @@ def route_course(
             rules, twa, reading.wind_knots, in_force, change_margin, index, inventory=inventory
         )
         start_speed, outside = polar.speed(twa, reading.wind_knots)
-        # The step has to cross a grid cell at the speed this leg is sailed at, not at the speed
-        # of the polar's fastest cell: the sail's factor is part of that speed, and a light-air
-        # leg stepped at a fast leg's rate cannot move the frontier at all (SCRUM-1080).
-        sailed_knots = start_speed * in_force.factor
-        # The step has to cross a grid cell at the speed every heading makes good, not only the
-        # boat's speed through the water: the current is added to the boat's vector, and a heading
-        # that fights it makes less. A step sized from the boat speed alone leaves that heading
-        # inside the cell it started in, where the search drops it as dominated, so the frontier
-        # dies and the leg is refused — which meant a boat could not sail up-current at all, and
-        # the line could not climb north off Salmon Bank against a south-setting tide
-        # (SCRUM-1084). The polar's speed at the leg's bearing is an upper bound on that heading's
-        # ground speed, so subtracting the drift is the safe side of it.
-        slowest_knots = sailed_knots - reading.current_drift_knots
-        if slowest_knots > 0:
-            wanted_step = step_for_speed(slowest_knots)
-        elif sailed_knots > 0:
-            # The current can cancel the boat on its slowest heading, and no step moves a heading
-            # that makes no ground. The leg is then stepped at the boat's own speed and searched
-            # on the headings that do make ground, which is what it did before this fix.
-            wanted_step = step_for_speed(sailed_knots)
-        else:
-            wanted_step = step_seconds
-        # A step longer than the plan's horizon can carry is refused by `route`, so the slowest
-        # heading takes the longest step the default count allows rather than a horizon the plan
-        # would not look along.
-        leg_step = max(step_seconds, min(wanted_step, MAX_HORIZON_SECONDS / DEFAULT_MAX_STEPS))
-        # The horizon follows the leg rather than a fixed count of steps: a 12 NM beat in a
-        # light breeze is hours, and a plan refused because its horizon was shorter than the
-        # leg is a refusal a crew cannot act on. Three times the leg at the sail's own speed,
-        # floored by whatever the caller asked for, is what is searched.
-        reach = distance_nm((from_lat, from_lon), (to_lat, to_lon))
-        expected_seconds = reach / max(sailed_knots, 1.0) * 3600.0
-        # The default is a horizon and an explicit count is a limit: a caller that passed its
-        # own number meant it, and a caller that left the default asked for enough steps to sail
-        # the leg it handed over.
-        derived = max(DEFAULT_MAX_STEPS, int(3.0 * expected_seconds / leg_step) + 60)
-        horizon = derived if max_steps == DEFAULT_MAX_STEPS else max_steps
-        result = route(
+        # The marks are constraints on the course; the leg is solved from the previous rounding
+        # point (or mark) through any hard waypoint of this leg, in the order the user gave them
+        # (SCRUM-1418). A leg with no hard waypoint is one search, as before.
+        stops: list[tuple[str, float, float]] = [
             points[index - 1],
+            *(
+                (waypoint.id, waypoint.latitude, waypoint.longitude)
+                for waypoint in hard_assigned[index - 1]
+            ),
             points[index],
-            polar,
-            field,
-            starts_at=cursor,
-            step_seconds=leg_step,
-            heading_step_deg=heading_step_deg,
-            max_turn_deg=max_turn_deg,
-            cell_nm=cell_nm,
-            max_steps=horizon,
-            max_evaluations=max_evaluations,
-            sail_factor=in_force.factor,
-            land=land,
-            depth=depth,
-            rules=rules,
-            in_force=in_force,
-            change_margin=change_margin,
-            inventory=inventory,
-            leg=index,
+        ]
+        seg_points: list[RoutePoint] = []
+        seg_changes: list[LegSailChange] = []
+        seg_warnings: list[str] = []
+        seg_sails: list[str] = []
+        total_distance = 0.0
+        total_seconds = 0.0
+        total_steps = 0
+        total_candidates = 0
+        total_refused = 0
+        last_field = field.describe()
+        seg_cursor = cursor
+        sailing = in_force
+        for segment, (a, b) in enumerate(zip(stops, stops[1:], strict=False)):
+            here = field.at(a[1], a[2], seg_cursor)
+            seg_bearing = bearing_deg((a[1], a[2]), (b[1], b[2]))
+            seg_twa = _twa(seg_bearing, here.wind_from_deg)
+            sailing = choose_sail(
+                rules, seg_twa, here.wind_knots, sailing, change_margin, index, inventory=inventory
+            )
+            # The step has to cross a grid cell at the speed this leg is sailed at, not at the speed
+            # of the polar's fastest cell, and the current is part of the speed the slowest heading
+            # makes good (SCRUM-1080, SCRUM-1084).
+            sailed_knots = polar.speed(seg_twa, here.wind_knots)[0] * sailing.factor
+            slowest_knots = sailed_knots - here.current_drift_knots
+            if slowest_knots > 0:
+                wanted_step = step_for_speed(slowest_knots)
+            elif sailed_knots > 0:
+                wanted_step = step_for_speed(sailed_knots)
+            else:
+                wanted_step = step_seconds
+            leg_step = max(step_seconds, min(wanted_step, MAX_HORIZON_SECONDS / DEFAULT_MAX_STEPS))
+            reach = distance_nm((a[1], a[2]), (b[1], b[2]))
+            expected_seconds = reach / max(sailed_knots, 1.0) * 3600.0
+            derived = max(DEFAULT_MAX_STEPS, int(3.0 * expected_seconds / leg_step) + 60)
+            horizon = derived if max_steps == DEFAULT_MAX_STEPS else max_steps
+            result = route(
+                a,
+                b,
+                polar,
+                field,
+                starts_at=seg_cursor,
+                step_seconds=leg_step,
+                heading_step_deg=heading_step_deg,
+                max_turn_deg=max_turn_deg,
+                cell_nm=cell_nm,
+                max_steps=horizon,
+                max_evaluations=max_evaluations,
+                sail_factor=sailing.factor,
+                land=land,
+                depth=depth,
+                rules=rules,
+                in_force=sailing,
+                change_margin=change_margin,
+                inventory=inventory,
+                leg=index,
+            )
+            last_field = result.field
+            first = list(result.points) if not seg_points else list(result.points)[1:]
+            for name, latitude, longitude, at in result.sail_changes:
+                seg_changes.append(
+                    LegSailChange(
+                        sail=sail_plan(name),
+                        distance_nm=round(total_distance + _along_nm(result.points, at), 3),
+                        from_seconds=round((at - leg_started).total_seconds(), 1),
+                        latitude=round(latitude, 6),
+                        longitude=round(longitude, 6),
+                    )
+                )
+            seg_points.extend(first)
+            total_distance += result.distance_nm
+            total_seconds += (result.arrived_at - seg_cursor).total_seconds()
+            total_steps += result.steps
+            total_candidates += result.candidates
+            total_refused += result.refused
+            seg_warnings.extend(item for item in result.warnings if item not in seg_warnings)
+            seg_sails.extend(name for name in result.sails if name not in seg_sails)
+            if segment < len(stops) - 2:
+                waypoint = hard_assigned[index - 1][segment]
+                events.append(
+                    (
+                        result.arrived_at,
+                        "user",
+                        waypoint.id,
+                        waypoint.latitude,
+                        waypoint.longitude,
+                        True,
+                    )
+                )
+            seg_cursor = result.arrived_at
+        result = Route(
+            course_kind=course_kind,
+            field=last_field,
+            points=tuple(seg_points),
+            distance_nm=round(total_distance, 4),
+            duration_seconds=round(total_seconds, 3),
+            arrived_at=seg_cursor,
+            steps=total_steps,
+            candidates=total_candidates,
+            refused=total_refused,
+            warnings=tuple(seg_warnings),
+            sails=tuple(seg_sails),
         )
         # A sail the boat lacks, or one past its design range, reaches the leg, the schedule, the
         # CSV, the GPX and both PDF tables through these two lists (SCRUM-976).
@@ -317,6 +381,29 @@ def route_course(
             )
             for point in result.points
         )
+        manoeuvres = tuple(find_manoeuvres(track_points))
+        for manoeuvre in manoeuvres:
+            events.append(
+                (
+                    manoeuvre.arrived_at,
+                    manoeuvre.kind,
+                    None,
+                    manoeuvre.latitude,
+                    manoeuvre.longitude,
+                    False,
+                )
+            )
+        for change in seg_changes:
+            events.append(
+                (
+                    leg_started + timedelta(seconds=change.from_seconds),
+                    "sail_change",
+                    None,
+                    change.latitude,
+                    change.longitude,
+                    False,
+                )
+            )
         planned.append(
             PlannedLeg(
                 index=index,
@@ -344,7 +431,8 @@ def route_course(
                     "because a routed leg bends",
                 ),
                 points=track_points,
-                manoeuvres=tuple(find_manoeuvres(track_points)),
+                manoeuvres=manoeuvres,
+                sail_changes=tuple(seg_changes),
             )
         )
         cursor = result.arrived_at
@@ -373,6 +461,7 @@ def route_course(
         duration_seconds=round((cursor - starts_at).total_seconds(), 3),
         arrived_at=cursor,
         warnings=tuple(warnings),
+        waypoints=build_waypoints(marks, events),
     )
     return RoutedCourse(
         course_kind=course_kind,
@@ -390,6 +479,16 @@ def route_course(
     )
 
 
+def _along_nm(points: Sequence[RoutePoint], moment: datetime) -> float:
+    """How far along a segment's points a moment is, in nautical miles from its start."""
+    total = 0.0
+    for before, after in zip(points, points[1:], strict=False):
+        total += distance_nm((before.latitude, before.longitude), (after.latitude, after.longitude))
+        if after.arrived_at == moment:
+            break
+    return total
+
+
 def route_plan(
     marks: Sequence[tuple[str, float, float]],
     polar: PolarTable,
@@ -404,6 +503,7 @@ def route_plan(
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
+    hard_waypoints: Sequence[HardWaypoint] = (),
     course_kind: str = "verified",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
@@ -427,6 +527,7 @@ def route_plan(
         land=land,
         depth=depth,
         rounding=rounding,
+        hard_waypoints=hard_waypoints,
         course_kind=course_kind,
         conditions_note=conditions_note,
         inventory=inventory,

@@ -36,6 +36,14 @@ from app.exports import waypoint_labels
 from app.geo import distance_nm
 from app.land_mask import LandGrid
 from app.manoeuvres import Manoeuvre
+from app.plan_waypoints import (
+    HardWaypoint,
+    build_waypoints,
+    expand_marks,
+)
+from app.plan_waypoints import (
+    Waypoint as Waypoint,
+)
 from app.polars import PolarTable
 
 # A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
@@ -221,22 +229,6 @@ class TrackPoint:
 
 
 @dataclass(frozen=True)
-class Waypoint:
-    """One waypoint of a plan (SCRUM-1420): id, position, kind, order and whether a user moved it.
-
-    The kinds are `start`, `tack`, `gybe`, `sail_change` and `user`; a course mark is a constraint
-    and not a waypoint. The planner fills these from T2 (SCRUM-1418).
-    """
-
-    id: str
-    latitude: float
-    longitude: float
-    kind: str
-    order: int
-    user_moved: bool = False
-
-
-@dataclass(frozen=True)
 class DepthPlan:
     """One depth plan (SCRUM-1420): its elapsed time, its track, the message and a warning flag."""
 
@@ -332,7 +324,8 @@ class Plan:
     warnings: tuple[str, ...]
     # The legs the water blocked, in order. Empty is a plan that can be sailed as drawn.
     gaps: tuple[Gap, ...] = ()
-    # The planner's waypoints (SCRUM-1420): empty until T2 (SCRUM-1418) generates them.
+    # The planner's waypoints (SCRUM-1418): start behind the line, tacks, gybes, sail changes and
+    # user-moved waypoints, in track order.
     waypoints: tuple[Waypoint, ...] = ()
     # The depth plans (SCRUM-1420): T1 carries the baseline; T3 (SCRUM-1419) adds the alternate.
     depth_plans: DepthPlans = DepthPlans()
@@ -489,6 +482,7 @@ def evaluate(
     inventory: Sequence[str] | None = None,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
+    hard_waypoints: Sequence[HardWaypoint] = (),
 ) -> Plan:
     """Walk a course in order and return the schedule, or refuse with a message naming the leg.
 
@@ -538,9 +532,12 @@ def evaluate(
     in_force: SailRule | None = None
     cursor = starts_at
 
-    labels = waypoint_labels([name for name, _, _ in marks])
+    # A hard waypoint is a point the track must pass: the walk goes through it before the leg's
+    # mark, in the order the request gives (SCRUM-1418).
+    stops = expand_marks(marks, hard_waypoints)
+    labels = waypoint_labels([name for name, _, _ in stops])
     gaps: list[Gap] = []
-    for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
+    for index, (previous, following) in enumerate(zip(stops, stops[1:], strict=False), start=1):
         # A leg after a gap is a guess, and says so (SCRUM-1105).
         provisional = bool(gaps)
         from_name, from_lat, from_lon = previous
@@ -770,6 +767,30 @@ def evaluate(
     if conditions_note:
         warnings.append(conditions_note)
 
+    arrivals = {leg.to_mark: leg.arrived_at for leg in legs}
+    events: list[tuple[datetime, str, str | None, float, float, bool]] = [
+        (
+            arrivals.get(waypoint.id, starts_at),
+            "user",
+            waypoint.id,
+            waypoint.latitude,
+            waypoint.longitude,
+            True,
+        )
+        for waypoint in hard_waypoints
+    ]
+    for leg in legs:
+        events.extend(
+            (
+                leg.started_at + timedelta(seconds=change.from_seconds),
+                "sail_change",
+                None,
+                change.latitude,
+                change.longitude,
+                False,
+            )
+            for change in leg.sail_changes
+        )
     total = sum(leg.distance_nm for leg in legs)
     return Plan(
         course_kind=course_kind,
@@ -779,6 +800,7 @@ def evaluate(
         arrived_at=cursor,
         warnings=tuple(warnings),
         gaps=tuple(gaps),
+        waypoints=build_waypoints(marks, events),
     )
 
 
