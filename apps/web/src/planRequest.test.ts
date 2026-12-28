@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { planExportPath, planFileName, planRequestFor, savedPlanFileName } from "./planRequest";
+import {
+  planExportPath,
+  planFileName,
+  planRequestFor,
+  replanRequest,
+  savedPlanFileName,
+} from "./planRequest";
 
 const INPUTS = {
   courseId: 7,
@@ -46,5 +52,34 @@ describe("the export path and file name", () => {
 
   it("names a saved plan's file from its id", () => {
     expect(savedPlanFileName(12, "csv")).toBe("saved-plan-12.csv");
+  });
+});
+
+describe("replanRequest", () => {
+  const BASE = planRequestFor(INPUTS);
+
+  it("keeps the plan's own body, turns the routed solver on and sends the hard waypoints in order", () => {
+    const body = replanRequest(BASE, [
+      { id: "U1", latitude: 47.3, longitude: -122.5 },
+      { id: "WP04", latitude: 47.31, longitude: -122.51 },
+    ]);
+    expect(body.course_id).toBe(7);
+    expect(body.boat_id).toBe(3);
+    expect(body.polar_set_id).toBe(11);
+    expect(body.starts_at).toBe(BASE.starts_at);
+    expect(body.route).toBe(true);
+    expect(body.hard_waypoints).toEqual([
+      { id: "U1", latitude: 47.3, longitude: -122.5 },
+      { id: "WP04", latitude: 47.31, longitude: -122.51 },
+    ]);
+    // The base request is left as it was: the export of the plan before the replan is unchanged.
+    expect(BASE.route).toBeUndefined();
+    expect(BASE).not.toHaveProperty("hard_waypoints");
+  });
+
+  it("sends no hard waypoints when none are locked", () => {
+    const body = replanRequest(BASE, []);
+    expect(body.route).toBe(true);
+    expect(body).not.toHaveProperty("hard_waypoints");
   });
 });

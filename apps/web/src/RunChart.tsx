@@ -2,7 +2,7 @@
 // hour the time bar names, the route check's list and the plan's clock. The page still owns the
 // state; this component says where each part goes.
 
-import { type RefObject, useMemo } from "react";
+import { type RefObject, useState } from "react";
 
 import type { ConditionsReport, Plan, PlannedLeg } from "./api";
 import type { Bearings } from "./bearings";
@@ -11,6 +11,7 @@ import type { CaptureChart } from "./printing";
 import { PlanTimeline } from "./PlanTimeline";
 import { ValidationPanel } from "./ValidationPanel";
 import { CourseMap } from "./CourseMap";
+import { MarkMoveAlert } from "./MarkModal";
 import { CrewLocation } from "./CrewLocation";
 import type { ChartBaseId, ChartOverlayId } from "./chartSources";
 import type { Units } from "./units";
@@ -23,8 +24,8 @@ import {
   labels,
   markIndexIn,
   moveWaypoint,
-  planWaypoints,
   removeWaypoint,
+  type Waypoint,
 } from "./waypoints";
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
@@ -85,7 +86,12 @@ export function RunChart({
   panelOpen: boolean;
 }) {
   const marks = course.course;
-  const waypoints = useMemo(() => planWaypoints(plan), [plan]);
+  // The mark a drag just moved, while the course-change alert is open (SCRUM-1422): the mark has
+  // already followed the pointer, and Cancel puts it back where it was.
+  const [markMoved, setMarkMoved] = useState<{
+    index: number;
+    from: Waypoint;
+  } | null>(null);
   return (
     <>
       {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
@@ -103,7 +109,11 @@ export function RunChart({
           ribbon={planState.ribbon}
           captureRef={capture}
           sailChanges={planState.printChanges}
-          waypoints={waypoints}
+          waypoints={planState.waypoints}
+          pendingWaypoints={planState.pendingWaypoints}
+          onWaypointDrag={planState.dragWaypoints}
+          onWaypointLock={planState.setWaypointLock}
+          onTrackClick={plan !== null ? planState.addTrackWaypoint : undefined}
           onOffView={onOffView}
           onCentre={(latitude, longitude, zoom) => {
             readout.setCentre([longitude, latitude]);
@@ -126,14 +136,20 @@ export function RunChart({
               }),
             )
           }
-          onMove={(index, latitude, longitude) =>
+          onMove={(index, latitude, longitude) => {
+            const from = marks[index];
             course.changeCourse(
               moveWaypoint(marks, index, {
                 latitude: Number(latitude.toFixed(5)),
                 longitude: Number(longitude.toFixed(5)),
               }),
-            )
-          }
+            );
+            // A mark drag changes the course itself, so a plan on screen asks before it is lost
+            // (SCRUM-1422). A waypoint drag and a track-line click never ask.
+            if (plan !== null && from !== undefined) {
+              setMarkMoved({ index, from });
+            }
+          }}
           findings={planState.findings}
           selectedFinding={planState.selectedFinding}
           onSelectFinding={planState.setSelectedFinding}
@@ -227,6 +243,74 @@ export function RunChart({
           units={units}
         />
       ) : null}
+
+      {/* Waypoint edits wait for the crew's Replan press (SCRUM-1422): nothing asks the planner
+          until then, and the pending waypoints are ringed on the chart. */}
+      {plan !== null ? (
+        <ReplanBar
+          pending={planState.pendingWaypoints.length}
+          replanning={planState.replanning}
+          onReplan={() => void planState.replan()}
+        />
+      ) : null}
+
+      {/* A mark drag on a plan asks before the changed course is planned again (SCRUM-1422). */}
+      {markMoved !== null ? (
+        <MarkMoveAlert
+          onSave={() => {
+            setMarkMoved(null);
+            void planState.planLeg();
+          }}
+          onSaveAs={() => {
+            setMarkMoved(null);
+            void planState.planLeg(true);
+          }}
+          onCancel={() => {
+            const { index, from } = markMoved;
+            setMarkMoved(null);
+            course.changeCourse(moveWaypoint(course.course, index, from));
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+/** The Replan control on the chart while a plan exists (SCRUM-1422). */
+export function ReplanBar({
+  pending,
+  replanning,
+  onReplan,
+}: {
+  /** How many waypoints differ from the plan on screen: added, moved or unlocked since it was made. */
+  pending: number;
+  /** True while the replan request is out. */
+  replanning: boolean;
+  onReplan: () => void;
+}) {
+  const line =
+    pending === 0
+      ? "No waypoint edits are pending."
+      : pending === 1
+        ? "1 waypoint edit is pending until you press Replan."
+        : `${pending} waypoint edits are pending until you press Replan.`;
+  return (
+    <div
+      className="fixed top-[3.6rem] left-1/2 z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
+      role="group"
+      aria-label="Replan"
+      data-testid="replan-bar"
+    >
+      <span data-testid="replan-pending">{line}</span>
+      <button
+        type="button"
+        className="shrink-0 cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+        data-testid="replan-plan"
+        disabled={pending === 0 || replanning}
+        onClick={onReplan}
+      >
+        Replan
+      </button>
+    </div>
   );
 }

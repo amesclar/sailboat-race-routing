@@ -20,18 +20,18 @@ import { MapControls } from "./MapControls";
 import { MapToggles } from "./MapToggles";
 import { ChartCredit, MapMoving, MapPicking } from "./MapNotices";
 import { MarkModalHost } from "./MarkModalHost";
+import { WaypointDialog } from "./MarkModal";
 import { flightTo, mapControlState } from "./mapCamera";
 import { trace } from "./mapTrace";
 import type { CourseFitter } from "./mapView";
 import { mountCourseMap, requestGoogleTile, watchChartResize } from "./courseMount";
-import { placeMarkerElement } from "./courseMarkDom";
+import { placeMarkerElement, waypointElement } from "./courseMarkDom";
 import {
   useBoatMarker,
   useCourseMarkers,
   useFindingMarkers,
   useGlyphMarkers,
   useSailMarkers,
-  useWaypointMarkers,
 } from "./courseMarkers";
 import {
   RIBBON_SOURCE,
@@ -42,14 +42,37 @@ import {
 } from "./courseLayers";
 import { planGlyphs } from "./weatherGlyphs";
 import type { Boat } from "./timeline";
-import { labels, type PlanWaypoint, type Position } from "./waypoints";
+import {
+  TRACK_CLICK_TOLERANCE_PX,
+  distanceToPolylinePx,
+  labels,
+  type PlanWaypoint,
+  type Position,
+} from "./waypoints";
 import type { SailChange } from "./printing";
 import type { CourseMapProps } from "./courseMapProps";
 
 const NO_SAIL_CHANGES: readonly SailChange[] = [];
 const NO_WAYPOINTS: readonly PlanWaypoint[] = [];
+const NO_PENDING: readonly string[] = [];
+
+/** The waypoint interactions the plan adds on top of the course map's props (SCRUM-1422). */
+type WaypointMapProps = {
+  /** The pending waypoint ids: they are ringed on the chart until the crew presses Replan. */
+  pendingWaypoints?: readonly string[];
+  /** A drag of one or more waypoints, by the change from where each one was. */
+  onWaypointDrag?: (ids: string[], dLatitude: number, dLongitude: number) => void;
+  /** The waypoint dialog's checkbox: true locks it as a hard point, false releases the lock. */
+  onWaypointLock?: (id: string, userMoved: boolean) => void;
+  /** A click within a few pixels of the planned track line: add a locked waypoint here. */
+  onTrackClick?: (latitude: number, longitude: number) => void;
+};
 
 export function CourseMap({
+  pendingWaypoints = NO_PENDING,
+  onWaypointDrag,
+  onWaypointLock,
+  onTrackClick,
   course,
   onAdd,
   onMove,
@@ -79,7 +102,7 @@ export function CourseMap({
   onSelectFinding,
   focus = null,
   panelOpen = false,
-}: CourseMapProps) {
+}: CourseMapProps & WaypointMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   // The saved place the top bar's search picked, if any: one pill, replaced on each pick.
@@ -135,7 +158,13 @@ export function CourseMap({
   /** True while an arrow key is moving the selected mark, so its rebuilt marker takes the focus. */
   const nudged = useRef(false);
   const pick = useRef(onPick);
+  const dragWaypointsAt = useRef(onWaypointDrag);
+  const lockWaypointAt = useRef(onWaypointLock);
+  const trackClickAt = useRef(onTrackClick);
   const placing = useRef(picking);
+  // The waypoint the dialog edits, and the waypoints selected for a multi-drag (SCRUM-1422).
+  const [editingWaypoint, setEditingWaypoint] = useState<string | null>(null);
+  const [selectedWaypoints, setSelectedWaypoints] = useState<string[]>([]);
   // Which mark a click on the water is repositioning (the popover's Move), if any.
   const movingIndex = useRef<number | null>(null);
   const [moving, setMoving] = useState<number | null>(null);
@@ -145,6 +174,8 @@ export function CourseMap({
   // The mark whose modal was last open, so focus goes back to its marker when the modal closes.
   const lastSelected = useRef<number | null>(null);
   const drawn = useRef(course);
+  /** The plan waypoint markers, drawn by the effect below (SCRUM-1422). */
+  const waypointMarkers = useRef<maplibregl.Marker[]>([]);
   const trackNow = useRef<readonly Position[]>(track);
   const overlayIds = useRef(overlays);
   const applied = useRef<string | null>(null);
@@ -170,13 +201,32 @@ export function CourseMap({
   const frames = labels(course.length);
 
   useEffect(() => {
-    add.current = onAdd;
+    // A click on the planned track line adds a locked waypoint; a click on the water still adds a
+    // mark. The hit test is in screen pixels, so "on the line" means what the crew sees.
+    add.current = (latitude: number, longitude: number) => {
+      const instance = map.current;
+      const onTrack = trackClickAt.current;
+      if (instance !== null && onTrack && trackNow.current.length >= 2) {
+        const point = instance.project([longitude, latitude]);
+        const line = trackNow.current.map((position) =>
+          instance.project([position.longitude, position.latitude]),
+        );
+        if (distanceToPolylinePx(point, line) <= TRACK_CLICK_TOLERANCE_PX) {
+          onTrack(latitude, longitude);
+          return;
+        }
+      }
+      onAdd(latitude, longitude);
+    };
     move.current = onMove;
     edit.current = onEdit;
     drop.current = onDelete;
     choose.current = onSelect;
     openMark.current = onEditMark;
     pick.current = onPick;
+    dragWaypointsAt.current = onWaypointDrag;
+    lockWaypointAt.current = onWaypointLock;
+    trackClickAt.current = onTrackClick;
     placing.current = picking;
     movingIndex.current = moving;
     drawn.current = course;
@@ -324,7 +374,77 @@ export function CourseMap({
 
   useSailMarkers({ instance: map, sailChanges: visibleSailChanges, show: showSails });
 
-  useWaypointMarkers({ instance: map, waypoints: visibleWaypoints });
+  // The plan's waypoints are draggable circles and stars (SCRUM-1422): a click selects one, Shift or
+  // Cmd/Ctrl adds to the selection, a drag moves the selection and locks it, and a right click opens
+  // the waypoint dialog. They are rebuilt with the waypoints, so the page's draft is the one shown.
+  useEffect(() => {
+    const instance = map.current;
+    for (const marker of waypointMarkers.current) {
+      marker.remove();
+    }
+    waypointMarkers.current = [];
+    if (!instance) {
+      return;
+    }
+    const pending = new Set(pendingWaypoints);
+    const chosen = new Set(selectedWaypoints);
+    waypointMarkers.current = visibleWaypoints.map((waypoint) => {
+      const element = waypointElement(waypoint);
+      if (chosen.has(waypoint.id)) {
+        element.classList.add("rounded-full", "ring-2", "ring-accent");
+      } else if (pending.has(waypoint.id)) {
+        element.classList.add("rounded-full", "ring-2", "ring-warn-edge");
+      }
+      element.dataset.pending = String(pending.has(waypoint.id));
+      const draggable = waypoint.kind !== "sail_change";
+      if (draggable) {
+        element.style.cursor = "grab";
+        element.addEventListener("click", (event) => {
+          event.stopPropagation();
+          markerClickAt.current = Date.now();
+          const mouse = event as MouseEvent;
+          const multi = mouse.shiftKey || mouse.metaKey || mouse.ctrlKey;
+          setSelectedWaypoints((current) => {
+            if (!multi) {
+              return [waypoint.id];
+            }
+            return current.includes(waypoint.id)
+              ? current.filter((id) => id !== waypoint.id)
+              : [...current, waypoint.id];
+          });
+        });
+        element.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          markerClickAt.current = Date.now();
+          setSelectedWaypoints([waypoint.id]);
+          setEditingWaypoint(waypoint.id);
+        });
+      }
+      const marker = new maplibregl.Marker({
+        element,
+        anchor: "center",
+        draggable,
+      })
+        .setLngLat([waypoint.longitude, waypoint.latitude])
+        .addTo(instance);
+      if (draggable) {
+        marker.on("dragend", () => {
+          const position = marker.getLngLat();
+          const dLatitude = position.lat - waypoint.latitude;
+          const dLongitude = position.lng - waypoint.longitude;
+          if (Math.abs(dLatitude) < 1e-9 && Math.abs(dLongitude) < 1e-9) {
+            return;
+          }
+          const ids = selectedWaypoints.includes(waypoint.id)
+            ? selectedWaypoints
+            : [waypoint.id];
+          dragWaypointsAt.current?.(ids, dLatitude, dLongitude);
+        });
+      }
+      return marker;
+    });
+  }, [visibleWaypoints, pendingWaypoints, selectedWaypoints]);
 
   useBoatMarker({ instance: map, boat });
 
@@ -416,6 +536,11 @@ export function CourseMap({
     return watchChartResize(element, instance);
   }, []);
 
+  const editedWaypoint =
+    editingWaypoint === null
+      ? null
+      : (visibleWaypoints.find((waypoint) => waypoint.id === editingWaypoint) ?? null);
+
   // The map only ever renders inside `RunPage`'s fixed chart layer, so the height that layer used
   // to force through a descendant selector is the height written here.
   return (
@@ -472,6 +597,16 @@ export function CourseMap({
         />
       ) : null}
       <MapMoving frame={moving === null ? null : frames[moving]} />
+      {editedWaypoint === null ? null : (
+        <WaypointDialog
+          waypoint={editedWaypoint}
+          onSave={(moved) => {
+            lockWaypointAt.current?.(editedWaypoint.id, moved);
+            setEditingWaypoint(null);
+          }}
+          onCancel={() => setEditingWaypoint(null)}
+        />
+      )}
       <ChartCredit credits={chartCredits(chart, overlays)} />
       {/* No list of the marks floats over the chart (SCRUM-812), and the course panel no longer
           renders one either (SCRUM-819): the marks are on the chart, numbered, with a symbol that

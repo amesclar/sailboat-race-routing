@@ -12,7 +12,7 @@ import { type KeyboardEvent, useState } from "react";
 
 import { markSymbol } from "./markSymbol";
 import { SymbolKey } from "./SymbolKey";
-import type { Waypoint } from "./waypoints";
+import type { PlanWaypoint, Waypoint } from "./waypoints";
 
 const SIDES: { value: string; label: string }[] = [
   { value: "none", label: "Rounding (either side)" },
@@ -254,6 +254,134 @@ export function MarkModal({
               Save
             </button>
           </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * One plan waypoint, opened by a right click on the chart (SCRUM-1422): its one fact is whether it
+ * is a user-moved hard point. Save reports the checkbox; Cancel and Escape throw the draft away.
+ */
+export function WaypointDialog({
+  waypoint,
+  onSave,
+  onCancel,
+}: {
+  waypoint: PlanWaypoint;
+  /** The checkbox as saved: checked is a hard point the next Replan must pass through. */
+  onSave: (userMoved: boolean) => void;
+  onCancel: () => void;
+}) {
+  const [moved, setMoved] = useState(waypoint.user_moved);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      onCancel();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[3] flex items-center justify-center bg-scrim p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Waypoint ${waypoint.id}`}
+        onKeyDown={onKeyDown}
+        data-testid="waypoint-dialog"
+        className="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-xl border border-hairline bg-panel p-5 text-[0.85rem] text-ink shadow-lg"
+      >
+        <h2 className="m-0 text-lg font-bold tabular-nums">
+          <span className="text-accent">{waypoint.id}</span> · Waypoint
+        </h2>
+        <label className="flex cursor-pointer items-center gap-2 text-ink">
+          <input
+            type="checkbox"
+            checked={moved}
+            data-testid="user-moved-waypoint"
+            onChange={(event) => setMoved(event.target.checked)}
+          />{" "}
+          User moved waypoint
+        </label>
+        <p className="m-0 max-w-[60ch] text-[0.78rem] text-muted">
+          Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner
+          may move.
+        </p>
+        <div className="flex justify-end gap-2 border-t border-hairline pt-3">
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-accent bg-accent px-[0.9rem] py-[0.35rem] font-[inherit] font-bold text-sea"
+            onClick={() => onSave(moved)}
+          >
+            Save
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * The question a mark drag asks (SCRUM-1422): moving a mark changes the course definition, so the
+ * plan on screen no longer matches it. A waypoint drag and a track-line click never ask this.
+ */
+export function MarkMoveAlert({
+  onSave,
+  onSaveAs,
+  onCancel,
+}: {
+  onSave: () => void;
+  onSaveAs: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[4] flex items-center justify-center bg-scrim p-4">
+      <section
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Changing the course"
+        data-testid="mark-move-alert"
+        className="flex w-[min(26rem,calc(100vw-2rem))] flex-col gap-3 rounded-xl border border-hairline bg-panel p-5 text-[0.85rem] text-ink shadow-lg"
+      >
+        <h2 className="m-0 text-lg font-bold">Changing the course</h2>
+        <p className="m-0 max-w-[60ch] text-ink" data-testid="mark-move-message">
+          You are changing the course. Your changes will be lost unless you save.
+        </p>
+        <p className="m-0 max-w-[60ch] text-[0.78rem] text-muted">
+          Save solves the plan again for the changed course. Save as also saves it as a new saved
+          plan. Cancel puts the mark back where it was.
+        </p>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-hairline pt-3">
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-accent bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-accent"
+            onClick={onSaveAs}
+          >
+            Save as
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-accent bg-accent px-[0.9rem] py-[0.35rem] font-[inherit] font-bold text-sea"
+            onClick={onSave}
+          >
+            Save
+          </button>
         </div>
       </section>
     </div>

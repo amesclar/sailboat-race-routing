@@ -3,6 +3,8 @@
 // the number. Warnings are not collected in a footer, because a reader who sees "leg 2 is past the
 // polar's edge" at the bottom has already read leg 2.
 
+import { useState } from "react";
+
 import type { Plan } from "./api";
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron } from "./bearingGlyphs";
@@ -18,6 +20,10 @@ import {
   speedLabel,
   speedValue,
 } from "./units";
+import { depthPlansOf } from "./waypoints";
+
+/** The warning the results table carries while the alternate depth plan is the one shown. */
+const ALTERNATE_WARNING = "This plan may cross areas not covered by existing reference data.";
 
 /** The three files a plan leaves as. All take the body that produced this table. */
 export type ExportFormat = "gpx" | "csv" | "pdf";
@@ -83,6 +89,19 @@ export function Schedule({
   /** How a wind and a current direction read (SCRUM-874, SCRUM-1272): degrees, a compass point, or a barb. */
   bearings?: Bearings;
 }) {
+  // The baseline and alternate depth plans (SCRUM-1419): the baseline is shown by default, and the
+  // alternate is offered when it finishes at least a minute sooner. With no baseline the alternate
+  // is the only plan shown; either way the table warns while the alternate is the one shown.
+  const depth = depthPlansOf(plan);
+  const canToggle = depth.baseline !== null && depth.alternate !== null;
+  // The choice is kept with the plan it was made on: a new plan answers for the baseline again.
+  const [alternateChoice, setAlternateChoice] = useState<{ plan: Plan; alternate: boolean } | null>(
+    null,
+  );
+  const alternateChosen = alternateChoice !== null && alternateChoice.plan === plan && alternateChoice.alternate;
+  const chooseAlternate = (alternate: boolean) => setAlternateChoice({ plan, alternate });
+  const showingAlternate =
+    depth.shown === "alternate" || (canToggle && alternateChosen && depth.alternate !== null);
   const course = courseWarnings(plan);
   // A gap is a hole the crew must move a mark to close, and the legs after it are a guess
   // (SCRUM-1105). The sentence is the server's, so the page and the print cannot word it twice.
@@ -145,6 +164,64 @@ export function Schedule({
           </p>
         )}
       </div>
+
+      {/* The alternate depth plan (SCRUM-1419, SCRUM-1422): the message and its button while the
+          baseline is shown, the Baseline | Alternate toggle while both exist, and the warning while
+          the alternate is the plan shown. */}
+      {canToggle && depth.alternate?.message && !showingAlternate ? (
+        <div className="flex flex-wrap items-center gap-3" data-testid="alternate-offer">
+          <p className="m-0 min-w-[12rem] flex-1 text-[0.8rem] text-ink" role="status">
+            {depth.alternate.message}
+          </p>
+          <button
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+            type="button"
+            data-testid="show-alternate-plan"
+            onClick={() => chooseAlternate(true)}
+          >
+            Show alternate plan
+          </button>
+        </div>
+      ) : null}
+      {canToggle ? (
+        <div
+          className="flex items-center gap-2 text-[0.8rem]"
+          role="group"
+          aria-label="Depth plan"
+          data-testid="depth-toggle"
+        >
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.6rem] py-[0.25rem] font-[inherit] text-ink aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-sea"
+            aria-pressed={!showingAlternate}
+            data-testid="depth-baseline"
+            onClick={() => chooseAlternate(false)}
+          >
+            Baseline
+          </button>
+          <span aria-hidden="true" className="text-muted">
+            |
+          </span>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.6rem] py-[0.25rem] font-[inherit] text-ink aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-sea"
+            aria-pressed={showingAlternate}
+            data-testid="depth-alternate"
+            onClick={() => chooseAlternate(true)}
+          >
+            Alternate
+          </button>
+        </div>
+      ) : null}
+      {showingAlternate && depth.alternate !== null && depth.alternate.warning ? (
+        <p
+          className="m-0 rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
+          role="note"
+          data-testid="alternate-warning"
+        >
+          {ALTERNATE_WARNING}
+        </p>
+      ) : null}
 
       {/* A course warning is a sentence, not an item in a box (SCRUM-1096): no tinted panel and
           no marker, which read as red squares rather than as words. */}
