@@ -1,0 +1,56 @@
+// The Plan Results panel's width (SCRUM-1350): it grows out of the old 30 rem drawer to 52 rem or
+// 66% of the window, whichever is smaller. The crew can drag its left edge and the browser keeps
+// that width beside the units and bearings; on a narrow window below 900 px the panel fills the
+// space between the top bar and the footer. The close rule is the owner's first one: a panel
+// dragged narrower than a third of the window closes, and a handle stays visible to reopen it.
+
+/** The default panel width at 1440 px and wider: 52 rem. */
+export const PANEL_DEFAULT_MAX_REM = 52;
+/** The default panel's share of a narrower desktop window. */
+export const PANEL_DEFAULT_FRACTION = 0.66;
+/** Below this width the panel fills the window, as the mockup draws it. */
+export const PANEL_NARROW_BREAKPOINT = 900;
+/** The narrowest the panel can be dragged while it stays on screen. */
+export const PANEL_MIN_WIDTH = 280;
+/** The least chart width the maximum leaves usable. */
+export const PANEL_CHART_MIN_WIDTH = 280;
+/** The owner's first close rule: narrower than 1/3 of the landing page width. */
+export const PANEL_CLOSE_FRACTION = 1 / 3;
+
+/** Whether the viewport is in the panel's full-width narrow layout. */
+export function isNarrowPanel(viewportWidth: number): boolean {
+  return viewportWidth < PANEL_NARROW_BREAKPOINT;
+}
+
+/** The opening width on a desktop window: 52 rem or 66% of the window, whichever is smaller. */
+export function defaultPanelWidth(viewportWidth: number): number {
+  return Math.min(PANEL_DEFAULT_MAX_REM * 16, viewportWidth * PANEL_DEFAULT_FRACTION);
+}
+
+/** The widest the panel may be dragged while it leaves the chart usable. */
+export function maxPanelWidth(viewportWidth: number): number {
+  return Math.max(PANEL_MIN_WIDTH, viewportWidth - PANEL_CHART_MIN_WIDTH);
+}
+
+/** Keep a panel width between the minimum and the maximum for this window. */
+export function clampPanelWidth(viewportWidth: number, width: number): number {
+  return Math.min(Math.max(width, PANEL_MIN_WIDTH), maxPanelWidth(viewportWidth));
+}
+
+/**
+ * The width the panel shows: full width below 900 px; otherwise the remembered width, or the
+ * default when none was remembered, clamped so it stays on screen and leaves the chart usable.
+ */
+export function panelWidthFor(viewportWidth: number, storedWidth: number | null): number {
+  if (isNarrowPanel(viewportWidth)) {
+    return Math.max(0, viewportWidth);
+  }
+  const stored =
+    storedWidth !== null && Number.isFinite(storedWidth) && storedWidth > 0 ? storedWidth : null;
+  return Math.round(clampPanelWidth(viewportWidth, stored ?? defaultPanelWidth(viewportWidth)));
+}
+
+/** The owner's close rule: on a desktop window, narrower than a third of the window closes it. */
+export function panelShouldClose(viewportWidth: number, width: number): boolean {
+  return !isNarrowPanel(viewportWidth) && width < viewportWidth * PANEL_CLOSE_FRACTION;
+}

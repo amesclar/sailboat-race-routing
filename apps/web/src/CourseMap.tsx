@@ -589,6 +589,7 @@ export function CourseMap({
         onZoomOut={() => map.current?.zoomOut()}
         onResetBearing={() => map.current?.resetNorthPitch()}
         panelOpen={panelOpen}
+        panelWidth={panelInset}
       />
       <MapPicking picking={picking} />
       {editing !== null && course[editing] ? (

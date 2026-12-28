@@ -35,12 +35,19 @@ export type Settings = {
    * the row. It changes the words and the glyph, never the value the plan was computed from.
    */
   bearings: Bearings;
+  /**
+   * The Plan Results panel width in pixels, set by its drag handle (SCRUM-1350); null opens at the
+   * default for the window size. It is clamped when read, so a width from a wider window stays on
+   * screen and leaves the chart usable.
+   */
+  panelWidth: number | null;
 };
 
 /** Today's rendering exactly: metres, knots, nautical miles, metres, and bearings in degrees. */
 export const DEFAULT_SETTINGS: Settings = {
   units: PRESET_UNITS.nautical,
   bearings: DEFAULT_BEARINGS,
+  panelWidth: null,
 };
 
 /** One key, so a later setting joins the same object instead of a second key. */
@@ -48,9 +55,10 @@ const STORAGE_KEY = "sailboat-race-routing.settings";
 
 /**
  * Bumped when the stored shape changed: v1 was `{ units: "metric" | "imperial" }`, v2 added the
- * four-part units record, and v3 adds the bearings choice (SCRUM-874). A v2 record opens in degrees.
+ * four-part units record, v3 added the bearings choice (SCRUM-874), and v4 adds the Plan Results
+ * panel width (SCRUM-1350). A v3 record opens at the default panel width.
  */
-const STORAGE_VERSION = 3;
+const STORAGE_VERSION = 4;
 
 const PRESETS = Object.keys(PRESET_UNITS) as UnitPreset[];
 
@@ -79,25 +87,33 @@ function bearingsOf(value: unknown): Bearings {
     : DEFAULT_BEARINGS;
 }
 
+function panelWidthOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.round(value)
+    : null;
+}
+
 function migrate(stored: {
   version?: unknown;
   units?: unknown;
   bearings?: unknown;
+  panelWidth?: unknown;
 }): Settings {
+  const panelWidth = panelWidthOf(stored.panelWidth);
   if (typeof stored.units === "object" && stored.units !== null) {
     const candidate = stored.units as Partial<Units>;
     const preset = PRESETS.find((name) => sameUnits(PRESET_UNITS[name], candidate));
     return preset
-      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings) }
-      : DEFAULT_SETTINGS;
+      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth }
+      : { ...DEFAULT_SETTINGS, panelWidth };
   }
   if (stored.units === "metric") {
-    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS };
+    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth };
   }
   if (stored.units === "imperial") {
-    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS };
+    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth };
   }
-  return DEFAULT_SETTINGS;
+  return { ...DEFAULT_SETTINGS, panelWidth };
 }
 
 /** The stored choice, or the nautical preset when there is none or it cannot be read. */
@@ -107,7 +123,14 @@ export function loadSettings(): Settings {
     if (raw === null) {
       return DEFAULT_SETTINGS;
     }
-    return migrate(JSON.parse(raw) as { version?: unknown; units?: unknown; bearings?: unknown });
+    return migrate(
+      JSON.parse(raw) as {
+        version?: unknown;
+        units?: unknown;
+        bearings?: unknown;
+        panelWidth?: unknown;
+      },
+    );
   } catch {
     // A blocked store (private mode, a quota) is the default, not an error on the page.
     return DEFAULT_SETTINGS;
@@ -122,6 +145,7 @@ export function saveSettings(settings: Settings): void {
         version: STORAGE_VERSION,
         units: settings.units,
         bearings: settings.bearings,
+        panelWidth: settings.panelWidth,
       }),
     );
   } catch {
