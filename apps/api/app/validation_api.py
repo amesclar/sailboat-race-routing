@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from app import chart_data, depth_mask, land_mask
 from app.config import get_settings
 from app.constraints import (
+    AnchorKind,
     ConstraintRefusal,
     Finding,
     Line,
@@ -48,6 +49,7 @@ from app.gpxcheck import check_gpx
 from app.land_mask import LandGrid
 from app.models import Course
 from app.plan_schemas import WaypointOut
+from app.plan_waypoints import Waypoint
 
 router = APIRouter(prefix="/v1", tags=["validation"])
 
@@ -68,8 +70,8 @@ class LineIn(BaseModel):
 class ValidationIn(BaseModel):
     """A route to check: the course it is sailed on, its points, and the lines it must cross.
 
-    `waypoints` carries the plan's waypoints with their ids and kinds (SCRUM-1420); the finding
-    anchors that read them arrive with T6 (SCRUM-1421).
+    `waypoints` carries the plan's waypoints with their ids and kinds (SCRUM-1420); the check
+    anchors any waypoint-level finding to its id (SCRUM-1421).
     """
 
     course_id: int
@@ -87,11 +89,20 @@ class RouteGpxIn(BaseModel):
     name: str = Field(default="Optimised route", min_length=1, max_length=120)
 
 
+class AnchorOut(BaseModel):
+    """The object a finding sits on (SCRUM-1421): `mark`, `waypoint` or `leg`, with its id."""
+
+    kind: AnchorKind
+    id: str
+
+
 class FindingOut(BaseModel):
     """One finding, with the position the screen marks and the thing it is about.
 
     `waypoint` is the route point nearest the finding, named as the chart names it (`WP03`), so a
     reader can tell which mark a row is about when several marks crowd the same shore (SCRUM-908).
+    `anchor` is the object the finding belongs to (SCRUM-1421): a mark by its course number, a
+    waypoint by its id, or a leg by its number, so the row can name it (`Mark 3`, `WP04`, `Leg 2`).
     `evidence` is what the check looked at, kept out of `message` so the row stays one sentence.
     """
 
@@ -103,6 +114,7 @@ class FindingOut(BaseModel):
     subject: str
     waypoint: str
     evidence: str
+    anchor: AnchorOut
 
 
 class CheckedAgainstOut(BaseModel):
@@ -153,6 +165,7 @@ def _finding_out(finding: Finding, positions: list[Position], labels: list[str])
         subject=finding.subject,
         waypoint=_nearest_waypoint(finding, positions, labels),
         evidence=finding.evidence,
+        anchor=AnchorOut(kind=finding.anchor.kind, id=finding.anchor.id),
     )
 
 
@@ -233,8 +246,9 @@ def _marks(course: Course) -> tuple[RoundMark, ...]:
             position=(mark.latitude, mark.longitude),
             rounding=mark.rounding,
             label=label,
+            number=number,
         )
-        for mark, label in zip(course.marks, labels, strict=True)
+        for number, (mark, label) in enumerate(zip(course.marks, labels, strict=True), start=1)
     )
 
 
@@ -271,6 +285,17 @@ def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> V
             marks=_marks(course),
             start_line=_line(payload.start_line),
             finish_line=_line(payload.finish_line),
+            waypoints=tuple(
+                Waypoint(
+                    id=waypoint.id,
+                    latitude=waypoint.latitude,
+                    longitude=waypoint.longitude,
+                    kind=waypoint.kind,
+                    order=waypoint.order,
+                    user_moved=waypoint.user_moved,
+                )
+                for waypoint in payload.waypoints
+            ),
         )
     except ConstraintRefusal as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
