@@ -321,17 +321,19 @@ in the change that lifts the number to 80, which means a real browser suite for 
   version` adds the version it is pushed into while earlier values stay. A key dropped from the
   plan closes as Won't Do with a one-line reason, also not Done.
 - **A screenshot attaches to the key test ticket** whose test it shows.
-- **A development ticket for the next iteration.** At the end-of-iteration ceremony the agent opens
-  it beside the manual test ticket: labelled `dev-iteration`, parented to `Iteration MVP`, `System`
-  set, left unpointed. Its description holds the goal, the screen priority list, the scope boundary
-  and pointers to this file and the freeze rule in `.rules/local/release.md`; candidate tickets are
-  linked with `Relates`, not listed in prose. At the next cut, the new manual test ticket copies its content.
+- **A development ticket for the next iteration.** At round close, when the master test ticket
+  closes, the agent opens it beside the manual test ticket: labelled `dev-iteration`, parented to
+  `Iteration MVP`, `System` set, left unpointed. Its description holds the goal, the screen priority
+  list, the scope boundary and pointers to this file and the freeze rule in
+  `.rules/local/release.md`; candidate tickets are linked with `Relates`, not listed in prose. At the
+  next cut, the new manual test ticket copies its content.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
   it at the top of the priority list; a new finding's clock starts when its fix enters the pool.
 - **Fix version marks iteration scope.** Set the current iteration when work starts or the ticket
   joins; add the next on carry-over and when a completed ticket misses Sunday's merge; keep
   earlier values.
 - **A regression ticket opens each round** (SCRUM-1065).
+- **Pause rule.** If a step does not sound right, pause and ask before running it (SCRUM-1413).
 - **The reason:** a plan in a reply carries no repository, cannot be Done and keeps no record of
   what a tester saw.
 - **The reason for the marker:** a bot account costs a licensed seat per tracker, so one
@@ -389,6 +391,8 @@ in the change that lifts the number to 80, which means a real browser suite for 
   iteration and its ratio to Done development points. Both compare with the prior iteration.
 - **One refactor ticket per iteration at most.** It covers a code area the planned work does not
   touch. More needs the owner's word; if no area fits, the `dev-iteration` ticket says so.
+- **Estimates at round close** (SCRUM-1413): before the retrospective, add missing story points to
+  Done development tickets.
 - **Agree the ticket breakdown first** (2026-12-26, SCRUM-1374): in a planning or review chat, do
   not create tickets while questions are open. Converge on a summary, then create the agreed tickets
   with estimates. A concrete defect or blocker is still a ticket.
@@ -431,6 +435,9 @@ in the change that lifts the number to 80, which means a real browser suite for 
   sha256 with the copy, and the copied tool's own suite. SCRUM-700 added `tools tests` to the same
   workflow — `python3 -m unittest discover -s scripts/tests` — which holds each copy against its pin
   without the network, and `./dev verify` runs it. All three are advisory, like the gate jobs.
+- **The testing branch gets the same checks (SCRUM-1413).** Every pull request runs `rules check`
+  and gates; the freeze guard blocks coding only into the testing branch named in
+  `docs/freeze.json`, not `develop`.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until branch protection lists them, so a red product gate does not block a merge; the
   reviewer enforces them. Adding them to required checks waits for the owner's word.
@@ -452,45 +459,50 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **An iteration is the release unit** (SCRUM-922): its last merge sets `VERSION`, keeps both
   manifests in step, and writes that version's section. Merges before it bump nothing; the top bar
   names the iteration and the hash names the build.
-- **A release tags the version `develop` carries:** its pull request adds the date and the `Review:`
+- **A release tags the version `develop` carries:** its pull request adds the date and `Review:`
   line, and bumps nothing.
 - **Every release's section ends with a `Review:` line** — `clean`, or the follow-up tickets opened
   before the tag — and `./dev release` refuses a section without one.
-- **A manual round freezes `develop`** (SCRUM-1058, SCRUM-1404): while a round is open, and until the
-  cut, only docs and non-code changes merge; a coding change waits on its branch, small and rebased,
-  with its pull request unmerged, so the tested build hash does not change. The freeze ends at the
-  cut, not when the round ticket closes. One round at a time, one week max.
-- **The release is the tested build** (owner decision, 2026-12-27, SCRUM-1404, option C): the cut
-  takes the frozen build. Its pull request sets `VERSION`, keeps both manifests in step, writes that
-  version's section with its `Review:` line and clears `docs/freeze.json` (`"round": null`); it
-  changes no other code. `./dev release` tags it; the freeze lifts when the cut merges. Held pull
-  requests merge after the cut, in priority order, small and rebased; the next round opens on the new
-  build hash.
-- **A carried key is an owner decision at the cut:** its code is still in the frozen build. The owner
+- **A manual round tests a `testing/<version>` branch, not `develop`** (SCRUM-1413): the branch is
+  cut from the frozen `develop` commit and `docs/freeze.json` records round, `VERSION`, commit,
+  branch, opened date and `round_closed`. `develop` stays open for code. One round at a time, one
+  week max.
+- **Doc, data, step and test fixes:** merge to `develop`, then the same change into the testing
+  branch (pull request), merge, delete the feature branch. No agreement.
+- **Blocker code fix:** feature branch to `develop`, merge, then cherry-pick to the testing branch
+  after the owner agrees in chat. The pull request carries `freeze-exception`; record the commit in
+  `docs/freeze.json` and on the master test ticket; affected keys re-run.
+- **The release is the tested build** (SCRUM-1404, option C): the cut pull request into the testing
+  branch sets `VERSION`, keeps both manifests in step, writes that version's section with its
+  `Review:` line and clears the record (`"round": null`); it changes no other code. `./dev release`
+  tags it on the testing branch; merge the testing branch into `develop`; delete it, or keep it
+  about a day for a re-test. `master` stays untouched until user-facing deployment is near.
+- **A closed round stays frozen:** when the owner closes the master test ticket,
+  `docs/freeze.json` sets `round_closed: true`; `freeze.py status` says "round closed, freeze until
+  cut". `develop` stays open.
+- **A carried key is an owner decision at the cut:** its code is in the frozen build. The owner
   holds the release, or accepts it and names the carried keys in the notes as not checked by hand.
-- **A freeze exception needs the owner in chat** (2026-12-23): the owner names the ticket. It
+- **A freeze exception needs the owner in chat** (2026-12-23): the owner names the ticket; it
   qualifies only when it blocks a current-round step or fixes a tested screen that is wrong; no new
-  feature or nice-to-have, one per round. Its pull request carries `freeze-exception`, records its
-  commit in `docs/freeze.json` and the round ticket; only the affected section re-runs, later sections
-  are checked for impact.
-- **A `dev-iteration` ticket holds the next iteration's work** (2026-12-23): opened at the
-  ceremony beside the manual test ticket under `Iteration MVP`, labelled `dev-iteration`,
-  unpointed; `.rules/local/agents.md` gives its shape.
-- **`docs/freeze.json` names the open round and build**, or null; `scripts/freeze.py check` refuses a
-  coding pull request.
+  feature or nice-to-have, one per round.
+- **One end-of-iteration ticket per iteration** (SCRUM-1413): the shared wrap-up/check-in ticket
+  opens at round close, when the master test ticket closes; it holds the next iteration's work and
+  the chat wrap-up. For 0.2.7, SCRUM-1413 covers the 0.2.6 wrap-up and 0.2.7 start.
 - **A master manual test ticket per iteration and one key test ticket per key** (SCRUM-922,
   SCRUM-1348), labelled `manual-test`, the master linked `Relates` to the previous one;
   `.rules/local/agents.md` gives their shape.
-- **A cut names the round it opens.** The reply to a cut gives the version, the new manual test ticket
-  by key, and each item that waits on the owner during the round: a decision, a held pull request, a
-  step the build cannot test, and the round before it if still open.
+- **A cut names the round it opens.** The reply gives the version, tag, the new manual test ticket
+  by key, and each item that waits on the owner: a decision, a carry-over, a step the build cannot
+  test, and the previous round if still open.
 
 <!-- .rules/local/trunk.md -->
 # Trunk
 
-- **Trunk is `develop`; the release branch is `master`.** Every change branches from `develop` and
-  merges back into it through a pull request. `master` receives a release merge; work does not land
-  there.
+- **Trunk is `develop`; a round tests a `testing/<version>` branch; `master` is an old snapshot**
+  (SCRUM-1413). Every feature branches from and merges back to `develop` through a pull request.
+  `master` receives nothing until user-facing deployment is near. `develop` stays open for code in
+  a round; the testing branch is cut from the frozen `develop` commit, and round fixes merge to
+  `develop` then the testing branch (`.rules/local/release.md`).
 - **`develop` is the repository's default branch**, so a fresh clone with no arguments lands on the
   maintained tree.
 - **The split exists from the start.** Without it the first feature would land on the release branch
@@ -498,4 +510,5 @@ in the change that lifts the number to 80, which means a real browser suite for 
 - **History before the split is pre-convention:** one `Initial commit` with no ticket key and no pull
   request, then the onboarding merge. The convention starts at the onboarding epic in Jira; every
   change after it carries its ticket key.
-- **Why:** `develop` takes many small merges; `master` takes only reviewed releases.
+- **Why:** `develop` takes many small merges; the testing branch is the round's stable build;
+  `master` waits for deployment.

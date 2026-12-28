@@ -35,6 +35,9 @@
   sha256 with the copy, and the copied tool's own suite. SCRUM-700 added `tools tests` to the same
   workflow — `python3 -m unittest discover -s scripts/tests` — which holds each copy against its pin
   without the network, and `./dev verify` runs it. All three are advisory, like the gate jobs.
+- **The testing branch gets the same checks (SCRUM-1413).** Every pull request runs `rules check`
+  and gates; the freeze guard blocks coding only into the testing branch named in
+  `docs/freeze.json`, not `develop`.
 - **Only `rules check` is required by branch protection.** The `api gates` and `web gates` jobs are
   advisory until branch protection lists them, so a red product gate does not block a merge; the
   reviewer enforces them. Adding them to required checks waits for the owner's word.

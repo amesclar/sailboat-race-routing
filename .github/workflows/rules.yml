@@ -29,5 +29,6 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           FREEZE_BASE: ${{ github.event.pull_request.base.sha }}
+          FREEZE_BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
           FREEZE_EXCEPTION: ${{ contains(github.event.pull_request.labels.*.name, 'freeze-exception') && '1' || '' }}
-        run: python scripts/freeze.py check --base "$FREEZE_BASE"
+        run: python scripts/freeze.py check --base "$FREEZE_BASE" --base-branch "$FREEZE_BASE_BRANCH"

@@ -40,17 +40,19 @@
   version` adds the version it is pushed into while earlier values stay. A key dropped from the
   plan closes as Won't Do with a one-line reason, also not Done.
 - **A screenshot attaches to the key test ticket** whose test it shows.
-- **A development ticket for the next iteration.** At the end-of-iteration ceremony the agent opens
-  it beside the manual test ticket: labelled `dev-iteration`, parented to `Iteration MVP`, `System`
-  set, left unpointed. Its description holds the goal, the screen priority list, the scope boundary
-  and pointers to this file and the freeze rule in `.rules/local/release.md`; candidate tickets are
-  linked with `Relates`, not listed in prose. At the next cut, the new manual test ticket copies its content.
+- **A development ticket for the next iteration.** At round close, when the master test ticket
+  closes, the agent opens it beside the manual test ticket: labelled `dev-iteration`, parented to
+  `Iteration MVP`, `System` set, left unpointed. Its description holds the goal, the screen priority
+  list, the scope boundary and pointers to this file and the freeze rule in
+  `.rules/local/release.md`; candidate tickets are linked with `Relates`, not listed in prose. At the
+  next cut, the new manual test ticket copies its content.
 - **Carry-over.** A carried key goes first and is tested by the next round's end; two deferrals put
   it at the top of the priority list; a new finding's clock starts when its fix enters the pool.
 - **Fix version marks iteration scope.** Set the current iteration when work starts or the ticket
   joins; add the next on carry-over and when a completed ticket misses Sunday's merge; keep
   earlier values.
 - **A regression ticket opens each round** (SCRUM-1065).
+- **Pause rule.** If a step does not sound right, pause and ask before running it (SCRUM-1413).
 - **The reason:** a plan in a reply carries no repository, cannot be Done and keeps no record of
   what a tester saw.
 - **The reason for the marker:** a bot account costs a licensed seat per tracker, so one

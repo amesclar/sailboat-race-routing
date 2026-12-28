@@ -106,3 +106,18 @@ class TheLocalLoop(unittest.TestCase):
         self.assertIn("git status --porcelain", reset)
         self.assertIn("uncommitted", reset)
         self.assertLess(reset.index("git status --porcelain"), reset.index("git switch"))
+
+    def test_reset_follows_the_freeze_branch_or_develop(self) -> None:
+        """SCRUM-1413: a round follows docs/freeze.json; with no round open reset follows develop."""
+        reset = the_function("reset")
+        self.assertIn("freeze_branch", reset)
+        self.assertIn("git fetch origin", reset)
+        self.assertIn('branch=develop', reset)
+        self.assertIn('git switch "$branch"', reset)
+        self.assertIn('git pull --ff-only origin "$branch"', reset)
+        self.assertIn('--track "origin/$branch"', reset)
+        self.assertIn("branch:   %s", reset)
+        helper = the_function("freeze_branch")
+        self.assertIn("docs/freeze.json", helper)
+        self.assertIn('record.get("round")', helper)
+        self.assertIn('record.get("branch")', helper)
