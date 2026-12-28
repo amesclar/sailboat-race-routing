@@ -56,10 +56,10 @@ DRAFT_FACTOR = 3.0
 # The base of the words a warning repeats; a built grid carries its own line, naming its boxes.
 DEPTH_SOURCE = "NOAA ENC Depth_Area (DEPARE), 1 km cells, MLLW"
 # The newest day a bundled recording was fetched (UTC). Each box carries its own day beside it.
-DEPTH_RETRIEVED_AT = datetime(2026, 12, 9, tzinfo=UTC)
+DEPTH_RETRIEVED_AT = datetime(2026, 12, 28, tzinfo=UTC)
 # The asset is committed, so its hash is the pin: a copy that changes without this line changing
 # fails `tests/test_depth_mask.py` rather than shipping a grid nobody reviewed.
-DEPTH_SHA256 = "e82fbca176ddb3d8dced8ad2ff624bf37204688f1458213aca5a39f0061b427c"
+DEPTH_SHA256 = "403f21a3666366b16ef29316e92ea8224e3a0e208c6d2041684196b49ef3b4de"
 
 
 class DepthGrid(Protocol):

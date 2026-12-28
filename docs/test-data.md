@@ -122,6 +122,11 @@ event gets the set's own event made for it, and then that is the leg.
 The recordings live in `fixtures/weather/`, and their own manifest stays there because
 `RecordedSource` reads it. The depth charts live in `apps/api/app/data/depth/`.
 
+The Bellingham Bay to Point Roberts depth box (SCRUM-1369) covers every mark of the 11 BYC course
+sets, and the Admiralty Inlet and Puget Sound box covers every mark of the three Round Whidbey sets;
+the manifest's `depth_chart` names the recording for each. Every mark of these 14 courses is within
+20 nm of a recorded CO-OPS harmonic current station, the worst 7.1 nm at Point Roberts Buoy #4.
+
 ## Adding a case
 
 1. Put the file in `fixtures/data/<kind>/`.

@@ -161,10 +161,13 @@ Then, on the run page, press **Import a GPX course**, choose the path the comman
 how many marks it read and how many took their rounding side from their note: 4 and 2 for Vendovi
 short, 7 and 5 for Point Roberts long.
 
-The shipped San Juan Islands depth chart covers every mark of every course except the Point Roberts
-courses, whose last mark lies north of the chart's edge at 48.8748 N; those two sets name no
-`depth_chart`. The recorded conditions cover the San Juan Islands in November 2026, so a plan on a
-2026 BYC race date asks the forecast service for that date and needs the network.
+The Bellingham Bay to Point Roberts depth chart
+(`apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz`, SCRUM-1369) covers every
+mark of all 11 courses, and every set names it as `depth_chart`. Every mark is within 20 nm of a
+recorded CO-OPS harmonic current station: most courses are 6.4 nm from PUG1710 at the GP Outfall
+buoy, the governor's Point courses 6.5 nm at Chuckanut Island, and the Point Roberts courses 7.1 nm
+at Point Roberts Buoy #4. The recorded conditions cover the San Juan Islands in November 2026, so a
+plan on a 2026 BYC race date asks the forecast service for that date and needs the network.
 
 ## Check the files
 

@@ -12,6 +12,7 @@ import zlib
 from datetime import UTC
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
@@ -66,7 +67,8 @@ def test_the_bundled_grid_is_the_recordings_rebuild() -> None:
 
 
 def test_the_grid_holds_the_reference_races_water_and_the_bay() -> None:
-    """Three recordings, one asset: the bay, the San Juans, and the Whidbey water (SCRUM-914)."""
+    """Four recordings: the bay, the San Juans, Whidbey and the BYC water (SCRUM-1369)."""
+
     mask = depth_mask.read()
     assert mask is not None
 
@@ -74,6 +76,7 @@ def test_the_grid_holds_the_reference_races_water_and_the_bay() -> None:
         "San Francisco Bay",
         "San Juan Islands",
         "Admiralty Inlet and Puget Sound",
+        "Bellingham Bay to Point Roberts",
     ]
     # The central bay, south of Alcatraz, and the strait south of the San Juans.
     assert mask.covers(37.85, -122.45)
@@ -93,6 +96,34 @@ def test_the_grid_holds_the_reference_races_water_and_the_bay() -> None:
     assert whidbey.retrieved is not None
     assert whidbey.retrieved.isoformat() == "2026-12-09"
     assert (mask.shallow(48.20, -122.75) or 0.0) > 10.0
+
+    # The BYC courses are sailed on Bellingham Bay to Point Roberts (SCRUM-1369).
+    byc = mask.box_at(48.95158, -122.9871)
+    assert byc is not None
+    assert byc.name == "Bellingham Bay to Point Roberts"
+    assert byc.retrieved is not None
+    assert byc.retrieved.isoformat() == "2026-12-28"
+    assert mask.shallow(48.95158, -122.9871) is not None
+
+
+def test_every_round_whidbey_and_byc_mark_has_a_depth_box() -> None:
+    """SCRUM-1369: depth is checked inside the Round Whidbey and BYC boxes."""
+    mask = depth_mask.read()
+    assert mask is not None
+    root = ROOT.parents[1]
+    courses = sorted((root / "fixtures/data/courses/round-whidbey-2026").glob("*.gpx"))
+    courses += sorted((root / "fixtures/data/courses/byc-long-distance-2026").glob("*.gpx"))
+    assert len(courses) == 14
+    namespace = {"g": "http://www.topografix.com/GPX/1/1"}
+    for course in courses:
+        for point in ElementTree.parse(course).getroot().findall(".//g:rtept", namespace):
+            latitude = float(point.get("lat", ""))
+            longitude = float(point.get("lon", ""))
+            assert mask.covers(latitude, longitude), f"{course.name}: {latitude}, {longitude}"
+            if course.name.startswith("round-whidbey"):
+                assert mask.shallow(latitude, longitude) is not None, (
+                    f"{course.name}: {latitude}, {longitude}"
+                )
 
 
 def test_the_grid_has_no_jurisdiction_outside_every_box() -> None:
@@ -240,6 +271,7 @@ def test_the_asset_source_names_every_recording_it_holds() -> None:
     assert "NOAA ENC" in mask.source
     assert "San Francisco Bay" in mask.source
     assert "San Juan Islands" in mask.source
+    assert "Bellingham Bay to Point Roberts" in mask.source
     assert mask.retrieved_at.tzinfo == UTC
 
 
@@ -320,7 +352,7 @@ def test_the_overlay_is_read_beside_the_committed_grid(tmp_path: Path) -> None:
 
     assert mask is not None
     assert "Third" in [box.name for box in mask.boxes]
-    assert len(mask.boxes) == 4
+    assert len(mask.boxes) == 5
     assert depth_mask.available_all(depth_mask.DEPTH_PATH, overlay) is True
     assert depth_mask.load_all(depth_mask.DEPTH_PATH, overlay, draft_m=None) is None
     assert depth_mask.load_all(depth_mask.DEPTH_PATH, overlay, draft_m=2.0) is not None

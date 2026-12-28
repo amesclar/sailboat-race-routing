@@ -17,13 +17,26 @@ it is refused with the window the recording covers, never filled with nearby dat
 | `currents-PUG1717.json` | NOAA CO-OPS `currents_predictions`, station PUG1717, bin 35 | The same for Turn Point, Boundary Pass. |
 | `currents-PUG1718.json` | NOAA CO-OPS `currents_predictions`, station PUG1718, bin 36 | The same for Haro Strait, west of Kellett Bluff. |
 | `currents-PUG1724.json` | NOAA CO-OPS `currents_predictions`, station PUG1724, bin 31 | The same for South Haro Strait, south of Lime Kiln Light. |
+| `currents-PUG1605.json` | NOAA CO-OPS `currents_predictions`, station PUG1605, bin 40 | The same for Possession Sound Entrance. |
+| `currents-PUG1607.json` | NOAA CO-OPS `currents_predictions`, station PUG1607, bin 33 | The same for Point No Point, 2.1 mi. E of. |
+| `currents-PUG1610.json` | NOAA CO-OPS `currents_predictions`, station PUG1610, bin 33 | The same for Foulweather Bluff, 1.9 mi. NE of. |
+| `currents-PUG1612.json` | NOAA CO-OPS `currents_predictions`, station PUG1612, bin 10 | The same for Clinton Ferry Terminal. |
+| `currents-PUG1625.json` | NOAA CO-OPS `currents_predictions`, station PUG1625, bin 45 | The same for Point Wilson, 2.7 mi. NE of. |
+| `currents-PUG1626.json` | NOAA CO-OPS `currents_predictions`, station PUG1626, bin 20 | The same for Skagit Bay, 1 mi. north of Rocky Point. |
+| `currents-PUG1627.json` | NOAA CO-OPS `currents_predictions`, station PUG1627, bin 17 | The same for Skagit Bay, 1 mi. south of Goat Island. |
+| `currents-PUG1707.json` | NOAA CO-OPS `currents_predictions`, station PUG1707, bin 28 | The same for Sinclair Island, 1.0 nm NE of. |
+| `currents-PUG1708.json` | NOAA CO-OPS `currents_predictions`, station PUG1708, bin 16 | The same for Lawrence Point, Orcas Island, 1.3 nm NE of. |
+| `currents-PUG1710.json` | NOAA CO-OPS `currents_predictions`, station PUG1710, bin 14 | The same for Hale Passage, east of Lummi Point. |
+| `currents-PUG1726.json` | NOAA CO-OPS `currents_predictions`, station PUG1726, bin 35 | The same for Strait of Georgia, 4.5 nm SW of Point Roberts. |
+| `currents-PUG1741.json` | NOAA CO-OPS `currents_predictions`, station PUG1741, bin 27 | The same for Bellingham Channel North. |
 | `tide-9449880.json` | NOAA CO-OPS `predictions`, station 9449880 (Friday Harbor), datum MLLW | Hourly predicted water level in feet above MLLW, converted to metres when read. |
 
 The wind, tide and the first five currents were retrieved on 2026-12-05 at 21:16 UTC; the three
 missing currents — PUG1701, PUG1742 and PUG1743 — on 2026-12-11, so an offline plan reads a current
-at every pass the station table names (SCRUM-969). Each bin is the one a 2.13 m keel asks for, and
-`index.json` records the exact URL of every file. The window is the reference race weekend:
-7–8 November 2026.
+at every pass the station table names (SCRUM-969). The twelve currents added for the Round Whidbey
+and BYC stations (SCRUM-1369) were retrieved on 2026-12-28 at 14:42 UTC. Each bin is the one a
+2.13 m keel asks for, and `index.json` records the exact URL of every file. The window is the
+reference race weekend: 7–8 November 2026.
 
 **Licences and attribution.** NOAA data are open to the public; NOAA asks for attribution and
 forbids any implication of NOAA endorsement. Open-Meteo serves the same NOAA models under

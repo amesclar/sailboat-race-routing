@@ -30,22 +30,48 @@ boxes, queries, licences and cell editions; `CHART_DIR` points a deployment at a
 
 ## The current stations in this folder
 
-`currents/stations.json` is the recorded CO-OPS current-prediction station table the router blends
-by place (SCRUM-958): eight stations round the San Juan Islands, each with its name, its position
-and every depth bin it publishes, in metres below the surface. Read from the CO-OPS metadata API
-(`/mdapi/prod/webapi/stations/<id>.json` and `/<id>/bins.json`) on 2026-12-10; public domain as
-U.S. Government works. A station's bin is chosen per plan from the boat's draft — the published
-depth nearest it — so the table carries every bin rather than one chosen number.
+`currents/stations.json` is the recorded CO-OPS harmonic current-prediction station table the
+router blends by place (SCRUM-958, SCRUM-1369): twenty stations from Possession Sound and
+Admiralty Inlet north to Point Roberts, each with its name, its position and every depth bin it
+publishes, in metres below the surface. The first eight cover the San Juan Islands and were read
+on 2026-12-10; the twelve added for the Round Whidbey and BYC courses were read on 2026-12-28 from
+the same CO-OPS metadata API (`/mdapi/prod/webapi/stations/<id>.json` and `/<id>/bins.json`);
+public domain as U.S. Government works. Only the three bins CO-OPS publishes per station are
+listed. A station's bin is chosen per plan from the boat's draft — the published depth nearest
+it — so the table carries every bin rather than one chosen number.
+
+Every mark of the three Round Whidbey courses and the 11 BYC courses is within 20 nm of a recorded
+station (`tests/test_currents.py` holds it). Worst mark distance per course:
+
+| Course | Worst mark distance | Nearest station |
+| --- | --- | --- |
+| `round-whidbey-2026` | 4.45 nm at Partridge Point buoy | PUG1625 Point Wilson, 2.7 mi. NE of |
+| `round-whidbey-2026-sprint` | 4.45 nm at Partridge Point buoy | PUG1625 Point Wilson, 2.7 mi. NE of |
+| `round-whidbey-2026-along-whidbey` | 4.24 nm at Finish - Oak Harbor line | PUG1626 Skagit Bay, 1 mi. north of Rocky Point |
+| `vendovi-island-2026-short` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
+| `vendovi-island-2026-long` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
+| `governors-point-2026-short` | 6.49 nm at Chuckanut Island | PUG1707 Sinclair Island, 1.0 nm NE of |
+| `governors-point-2026-long` | 6.49 nm at Chuckanut Island | PUG1707 Sinclair Island, 1.0 nm NE of |
+| `point-roberts-2026-short` | 7.06 nm at Point Roberts - Buoy #4 | PUG1726 Strait of Georgia, 4.5 nm SW of Point Roberts |
+| `point-roberts-2026-long` | 7.06 nm at Point Roberts - Buoy #4 | PUG1726 Strait of Georgia, 4.5 nm SW of Point Roberts |
+| `marmetta-cup-2026` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
+| `round-lummi-2026-cw` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
+| `round-lummi-2026-ccw` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
+| `jack-island-2026-short` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
+| `jack-island-2026-long` | 6.40 nm at Start - GP Outfall - Buoy | PUG1710 Hale Passage, east of Lummi Point |
 
 ## The depth grid in this folder
 
 `depth_1km.bin.z` is the water depth the router tests a boat's draft against (SCRUM-845, SCRUM-880),
-on the same 0.008333° cells as the land grid. It holds three recorded boxes: San Francisco Bay, 30
+on the same 0.008333° cells as the land grid. It holds four recorded boxes: San Francisco Bay, 30
 columns × 18 rows over `-122.55, 37.75, -122.30, 37.90` (2026-12-08), the San Juan Islands, 78 × 60
-over `-123.20, 48.35, -122.55, 48.85` (2026-12-08), and Admiralty Inlet and Puget Sound, 66 × 72 over
+over `-123.20, 48.35, -122.55, 48.85` (2026-12-08), Admiralty Inlet and Puget Sound, 66 × 72 over
 `-122.85, 47.85, -122.30, 48.45` (2026-12-09), the water the Round Whidbey course is sailed on
-(SCRUM-914). Each box carries its own day in the header, so a box recorded later is not dated by the
-older ones. The file is zlib level 9 over a JSON header, a newline, then one
+(SCRUM-914), and Bellingham Bay to Point Roberts, 72 × 58 over `-123.05, 48.525, -122.45,
+49.008333` (2026-12-28), the water the BYC courses are sailed on (SCRUM-1369). The Round Whidbey
+box already held every mark of the three Round Whidbey courses, so this ticket adds only the BYC
+box. Each box carries its own day in the header, so a box recorded later is not dated by the older
+ones. The file is zlib level 9 over a JSON header, a newline, then one
 byte per cell: the header names each box (name, west, south, cols, rows, offset into the body), the
 cell size, the source and the day, so a recording added to the asset needs no constant in the code.
 Inside a box the cells run row-major from its north-west corner.
@@ -59,11 +85,16 @@ Inside a box the cells run row-major from its north-west corner.
   depth area round Orcas, San Juan and Lopez islands, both read through the same query and fields
   from NOAA's ENC Direct to GIS service (`encdirect/enc_harbour`, layer 227) on 2026-12-08, public
   domain as U.S. Government works. The third is `depth/noaa-enc-admiralty-inlet-depth.geojson.gz`,
-  every depth area in `-122.85, 47.85, -122.30, 48.45` from the same service and fields, fetched
-  2026-12-09: 2,040 areas, 4.3 MB gzipped, ENC cells US5SEA*. The San Juan extract is gzipped because it holds 6,951 areas;
+  every depth area in `-122.85, 47.85, -122.30, 48.45`   from the same service and fields, fetched
+  2026-12-09: 2,040 areas, 4.3 MB gzipped, ENC cells US5SEA*. The fourth is
+  `depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz`, every depth area in `-123.05, 48.525,
+  -122.45, 49.008333`, fetched 2026-12-28: 4,314 areas, 8.4 MB gzipped. It takes the harbour layer
+  (227) for Bellingham Bay and the coastal layer (166) for the Point Roberts water, which is
+  charted at coastal scale (ENC cells US5WA* and US3WA1EF); both carry the same `DRVAL1`, `DRVAL2`
+  and `DSNM` fields. The San Juan extract is gzipped because it holds 6,951 areas;
   `scripts/build-depth-mask.py` reads either suffix. The SF Bay file's own `metadata` block carries
   its query box, fields, notice and licence.
-- **Checksum.** `sha256 e82fbca176ddb3d8dced8ad2ff624bf37204688f1458213aca5a39f0061b427c`, asserted
+- **Checksum.** `sha256 403f21a3666366b16ef29316e92ea8224e3a0e208c6d2041684196b49ef3b4de`, asserted
   by `tests/test_depth_mask.py` and named in `app/depth_mask.py`. Upgrading the grid is a pull
   request that changes both, and `python3 scripts/build-depth-mask.py` rebuilds it from the recordings
   with the standard library alone (`--check` compares without writing).

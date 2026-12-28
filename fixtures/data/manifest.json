@@ -19,7 +19,19 @@
     "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1721.json",
     "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1724.json",
     "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1742.json",
-    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1743.json"
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1743.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1605.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1607.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1610.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1612.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1625.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1626.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1627.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1707.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1708.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1710.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1726.json",
+    "fixtures/weather/readings/2026-11-07-san-juan/currents-PUG1741.json"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "./dev up --recorded",
@@ -527,7 +539,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -543,7 +555,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -559,7 +571,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -575,7 +587,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -595,7 +607,8 @@
    "tickets": [
     "SCRUM-1359"
    ],
-   "proves": "The Point Roberts short course: 5 marks in the SI's order, two starboard roundings on Viti Rocks and Lummi Island, the halfway note on Village Point Light 18, and a finish at the last rounding mark, Point Roberts Buoy #4. The SI scores it at 32.10 nm. Its last mark lies north of the shipped San Juan depth chart, so this set names no depth chart."
+   "proves": "The Point Roberts short course: 5 marks in the SI's order, two starboard roundings on Viti Rocks and Lummi Island, the halfway note on Village Point Light 18, and a finish at the last rounding mark, Point Roberts Buoy #4. The SI scores it at 32.10 nm.",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz"
   },
   {
    "id": "point-roberts-2026-long",
@@ -610,7 +623,8 @@
    "tickets": [
     "SCRUM-1359"
    ],
-   "proves": "The Point Roberts long course: 7 marks in the SI's order, Viti Rocks and Lummi Island kept to starboard on the way north, Point Roberts Buoy #4 kept to port with the halfway note, Lummi Island and Viti Rocks kept to port on the return, and start and finish at the GP Outfall buoy. The SI scores it at 64.20 nm. Its northern mark lies north of the shipped San Juan depth chart, so this set names no depth chart."
+   "proves": "The Point Roberts long course: 7 marks in the SI's order, Viti Rocks and Lummi Island kept to starboard on the way north, Point Roberts Buoy #4 kept to port with the halfway note, Lummi Island and Viti Rocks kept to port on the return, and start and finish at the GP Outfall buoy. The SI scores it at 64.20 nm.",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz"
   },
   {
    "id": "marmetta-cup-2026",
@@ -621,7 +635,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -637,7 +651,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -653,7 +667,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -669,7 +683,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
@@ -685,7 +699,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx"
    ],
-   "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
+   "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
    "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"

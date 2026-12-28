@@ -21,7 +21,7 @@ weekend recorded in `fixtures/weather/`, which is what the offline tests replay.
 | NOAA HRRR, 3 km, via Open-Meteo `ncep_hrrr_conus` | Wind at 10 m | CONUS, 3 km | Open-Meteo's historical forecast from 2018-01-01 (2017-12-31 is all-null); HRRR itself runs from 2014-09-30 | New run hourly, 18 h; 48 h at 00/06/12/18Z | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Free, no key; 10 000 calls/day, 600/min | **First choice** for wind — the only free model that sees a pass, and still operational after the model change of 2026-11-03, which retired the NAM, not HRRR |
 | NOAA GFS, 0.11°, via Open-Meteo `ncep_gfs_seamless` | Wind at 10 m | Global, 13 km | Open-Meteo's historical forecast from 2018-01-01, verified through 2021 | Four runs a day, 16-day horizon | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Fallback** for wind. Not the retirement path: HRRR's own retirement is tied to RRFSv2, so the successor to compare against is RRFS, not GFS |
 | NOAA RRFS, 3 km, via Open-Meteo `ncep_rrfs_conus` | Wind at 10 m | North America, 3 km | Open-Meteo's historical forecast from the model's start (a 2026-11-07 day answers) | Hourly; 84 h on the 00/06/12/18Z runs, 18 h otherwise | Public domain (NOAA) served by Open-Meteo under CC BY 4.0 | Same as above | **Available, not wired**: NOAA made RRFSv1 operational on 2026-11-03 (SCN 26-48) and it answers here, but the planner still asks HRRR then GFS (SCRUM-718 corrected the comment that said otherwise) |
-| NOAA CO-OPS harmonic currents (`currents_predictions`, `bin=`) | Current speed and direction | Eight San Juan stations: PUG1701, PUG1721, PUG1742, PUG1703, PUG1743, PUG1717, PUG1718, PUG1724 | Harmonic predictions, not an archive: any date the constants cover | Hourly (`interval=60`) | Public domain (US Government) | Free, no key | **Used** — the only free current inside the islands |
+| NOAA CO-OPS harmonic currents (`currents_predictions`, `bin=`) | Current speed and direction | Twenty stations from Possession Sound and Admiralty Inlet to Point Roberts: the eight San Juan stations (PUG1701, PUG1721, PUG1742, PUG1703, PUG1743, PUG1717, PUG1718, PUG1724) and twelve added for Round Whidbey and BYC (PUG1605, PUG1607, PUG1610, PUG1612, PUG1625, PUG1626, PUG1627, PUG1707, PUG1708, PUG1710, PUG1726, PUG1741) | Harmonic predictions, not an archive: any date the constants cover | Hourly (`interval=60`) | Public domain (US Government) | Free, no key | **Used** — the only free current in this water; every mark of the three Round Whidbey and 11 BYC courses is within 20 nm (SCRUM-1369) |
 | NOAA CO-OPS tide predictions, station 9449880 Friday Harbor | Water level above MLLW | One station, San Juan Island | Harmonic predictions | Hourly (`interval=60`) | Public domain | Free, no key | **Used**, with a 25 nm warning |
 | NOAA GFS Wave, 0.25°, via Open-Meteo `ncep_gfswave025` | Significant wave height and period | Global, ~25 km | Same as GFS | Hourly, 16 days | Public domain, CC BY 4.0 through Open-Meteo | Same as above | **Shown only** — the cell that covers the San Juans is land |
 | ERA5, 0.25°, via Open-Meteo | Wind at 10 m | Global, 0.25° | **2016-01-01** to about five days ago through this endpoint (the last day with values on 2026-12-07 was 2026-12-01); 1940 is ERA5's own first day, not what Open-Meteo serves | Hourly | Copernicus licence, CC BY 4.0 through Open-Meteo | Same as above | **Not wired**: too coarse for a pass, and its five-day lag is not useful for a race week |
@@ -228,8 +228,7 @@ that tree. The package and the planner divide the work like this:
   `currents_predictions` reader with its signed flood/ebb axis (SCRUM-693, from the tag SCRUM-716
   cut), and the tide series and datum it is read against (`MLLW_DATUM`, with no conversion). The planner runs each call on its own
   loop and closes the client afterwards, because a sync route can arrive on any worker thread.
-- **The planner still decides** which sources and models to ask (HRRR, GFS, the five CO-OPS current
-  stations, Friday Harbor, GFS Wave), the window rules below, the provenance a series carries, the
+- **The planner still decides** which sources and models to ask (HRRR, GFS, the recorded CO-OPS current stations, Friday Harbor, GFS Wave), the window rules below, the provenance a series carries, the
   cache keys and their 30-minute lifetime, the spend counter and how `/health` reports it, and the
   503 a spent quota produces. It adapts the package's samples to its own response models and
   attaches the land-cell warning to `warnings`.
@@ -250,7 +249,7 @@ package's `ValueError` into a `ConditionsError`. Which stations exist and where,
 depth bins, the 20 nm radius, the two-station cap, the bin each draft reads and the blend by place
 all stay here, because they are planner policy rather than provider protocol. The station table is
 recorded data — `app/data/currents/stations.json`, read from the CO-OPS metadata API on
-2026-12-10 — so an offline stack and a test blend the same stations. The tide reader has no shared home because the package owns the tide *series*,
+2026-12-10 and extended on 2026-12-28 — so an offline stack and a test blend the same stations. The tide reader has no shared home because the package owns the tide *series*,
 window, datum and extremes (SCRUM-696), not the datagetter response.
 
 ## The model change of 2026-11-03, and what it did not change (SCRUM-688)
@@ -285,6 +284,8 @@ station's published bin.
 | CO-OPS currents, all eight stations and their published bins | 200 with `current_predictions.cp` for each: PUG1701 (33), PUG1721 (17), PUG1742 (21), PUG1703 (17), PUG1743 (22), PUG1717 (35), PUG1718 (36), PUG1724 (31). A bin the service does not publish is refused with the list it does |
 | CO-OPS tide, station 9449880, MLLW | 200 with hourly predictions |
 | The planner's own path end to end | one forecast day at the reference point returned all four series: HRRR wind, a two-station blended current, Friday Harbor tide, GFS Wave with the land-cell warning |
+
+On 2026-12-28 the twelve stations added for SCRUM-1369 were checked the same way: for each station the CO-OPS metadata API gave its name and position, and each of the three published bins answered the datagetter with `current_predictions.cp`. Bins the service does not publish are still refused with the list it does.
 
 Not re-checked, and stated as unverified rather than implied: the licence texts and the 10 000/day,
 600/min access figures come from the providers' pages and were not re-read line by line this pass,
