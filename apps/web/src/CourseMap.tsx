@@ -66,6 +66,10 @@ type WaypointMapProps = {
   onWaypointLock?: (id: string, userMoved: boolean) => void;
   /** A click within a few pixels of the planned track line: add a locked waypoint here. */
   onTrackClick?: (latitude: number, longitude: number) => void;
+  /** A Move waypoint on a mark finding (SCRUM-1421): select the mark and move it on the next click. */
+  moveMark?: { index: number; token: number } | null;
+  /** A Move waypoint on a waypoint or leg finding (SCRUM-1421): select this waypoint on the chart. */
+  chosenWaypoint?: { id: string; token: number } | null;
 };
 
 export function CourseMap({
@@ -73,6 +77,8 @@ export function CourseMap({
   onWaypointDrag,
   onWaypointLock,
   onTrackClick,
+  moveMark = null,
+  chosenWaypoint = null,
   course,
   onAdd,
   onMove,
@@ -167,7 +173,10 @@ export function CourseMap({
   const [selectedWaypoints, setSelectedWaypoints] = useState<string[]>([]);
   // Which mark a click on the water is repositioning (the popover's Move), if any.
   const movingIndex = useRef<number | null>(null);
-  const [moving, setMoving] = useState<number | null>(null);
+  const [movingState, setMoving] = useState<number | null>(null);
+  // A Move waypoint on a mark finding (SCRUM-1421) holds the mark in move mode until the next
+  // click moves it; the page clears `moveMark` when the click arrives. No effect is needed.
+  const moving = moveMark !== null && course[moveMark.index] ? moveMark.index : movingState;
   // When a marker was last clicked, so the click the marker handled is not also read as "add a mark
   // here" by the map underneath it.
   const markerClickAt = useRef(0);
@@ -246,6 +255,7 @@ export function CourseMap({
   useEffect(() => {
     reportOff.current?.();
   }, [course]);
+
 
   // The browser suite's read path (SCRUM-1062): the marks the chart draws and the one the crew
   // selected. Nothing is published unless the page was opened with `?debug-map=1`, and nothing
@@ -388,6 +398,11 @@ export function CourseMap({
     }
     const pending = new Set(pendingWaypoints);
     const chosen = new Set(selectedWaypoints);
+    // A Move waypoint on a waypoint or leg finding rings that waypoint until the crew picks
+    // another one on the chart (SCRUM-1421).
+    if (chosen.size === 0 && chosenWaypoint !== null) {
+      chosen.add(chosenWaypoint.id);
+    }
     waypointMarkers.current = visibleWaypoints.map((waypoint) => {
       const element = waypointElement(waypoint);
       if (chosen.has(waypoint.id)) {
@@ -444,7 +459,7 @@ export function CourseMap({
       }
       return marker;
     });
-  }, [visibleWaypoints, pendingWaypoints, selectedWaypoints]);
+  }, [visibleWaypoints, pendingWaypoints, selectedWaypoints, chosenWaypoint]);
 
   useBoatMarker({ instance: map, boat });
 

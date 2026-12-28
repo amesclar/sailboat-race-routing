@@ -309,6 +309,15 @@ request's `hard_waypoints` are sorted by the request's order into the leg whose 
 and the plan passes through them in that order for the shortest elapsed time; the waypoints are
 the stops the search solves between, and their positions lie on the leg's track.
 
+**Each route-check finding is anchored to its object** (SCRUM-1421). Every finding in
+`POST /v1/legs/<leg>/validation` now carries `anchor: {kind, id}`: `mark` with the mark's 1-based
+course number for the rounding findings (`mark_not_rounded` and `rounding_side_mismatch`), `leg`
+with the 1-based leg number for land, shoal, restricted-area, unknown-depth and line findings, and
+`waypoint` with the waypoint's own id when a requested waypoint lies inside a polygon. The nearest
+route point stays in `waypoint` for the screen's older rows. A waypoint-level finding names the
+waypoint in its message (`waypoint WP04 lies inside a restricted area at ...`) and blocks like the
+leg finding it replaces. The unknown-depth `depth_gap` stays a warning row anchored to its leg.
+
 **The boat's tuning values scale the plan** (SCRUM-1206). A boat carries a boat-and-sail-age
 adjustment factor, a sail-change margin, a crew sail-change time and a tack/gybe time; a route or
 plan request may override any of them for a what-if run. The router scales the polar once by the

@@ -19,6 +19,7 @@ import type { useChartReadout } from "./useChartReadout";
 import type { useCourse } from "./useCourse";
 import type { usePlan } from "./usePlan";
 import type { CameraFacts } from "./versionInfo";
+import { moveTarget } from "./validation";
 import {
   addWaypoint,
   labels,
@@ -92,6 +93,45 @@ export function RunChart({
     index: number;
     from: Waypoint;
   } | null>(null);
+  // Move waypoint on a finding (SCRUM-1421): a mark finding starts a mark move, and a waypoint or
+  // leg finding selects its waypoint. The token makes a second press on the same row act again.
+  const [markMove, setMarkMove] = useState<{ index: number; token: number } | null>(null);
+  const [chosenWaypoint, setChosenWaypoint] = useState<{ id: string; token: number } | null>(null);
+  const pickFinding = (finding: Parameters<typeof moveTarget>[0], move: boolean) => {
+    const target = moveTarget(finding, marks, planState.waypoints);
+    if (target === null) {
+      course.setSelectedMark(markIndexIn(finding.waypoint, marks.length));
+      planState.setFocusPoint({
+        latitude: finding.latitude,
+        longitude: finding.longitude,
+        token: Date.now(),
+      });
+      return;
+    }
+    if (target.kind === "mark") {
+      course.setSelectedMark(target.index);
+      if (move) {
+        course.setEditingMark(null);
+        setChosenWaypoint(null);
+        setMarkMove({ index: target.index, token: Date.now() });
+      }
+      planState.setFocusPoint({
+        latitude: finding.latitude,
+        longitude: finding.longitude,
+        token: Date.now(),
+      });
+      return;
+    }
+    course.setSelectedMark(null);
+    setMarkMove(null);
+    setChosenWaypoint({ id: target.id, token: Date.now() });
+    const waypoint = planState.waypoints.find((entry) => entry.id === target.id);
+    planState.setFocusPoint({
+      latitude: waypoint?.latitude ?? finding.latitude,
+      longitude: waypoint?.longitude ?? finding.longitude,
+      token: Date.now(),
+    });
+  };
   return (
     <>
       {/* The chart is the page: the chrome floats over it, and the panels sit in the drawer. */}
@@ -114,6 +154,8 @@ export function RunChart({
           onWaypointDrag={planState.dragWaypoints}
           onWaypointLock={planState.setWaypointLock}
           onTrackClick={plan !== null ? planState.addTrackWaypoint : undefined}
+          moveMark={markMove}
+          chosenWaypoint={chosenWaypoint}
           onOffView={onOffView}
           onCentre={(latitude, longitude, zoom) => {
             readout.setCentre([longitude, latitude]);
@@ -138,6 +180,7 @@ export function RunChart({
           }
           onMove={(index, latitude, longitude) => {
             const from = marks[index];
+            setMarkMove(null);
             course.changeCourse(
               moveWaypoint(marks, index, {
                 latitude: Number(latitude.toFixed(5)),
@@ -217,14 +260,13 @@ export function RunChart({
           onCheck={() => void planState.checkRoute()}
           onSelect={(finding, index) => {
             planState.setSelectedFinding(index);
-            // The zoom also picks the mark the finding names, so the next drag or arrow key acts on
-            // it instead of the crew hunting for it under the marker (SCRUM-927).
-            course.setSelectedMark(markIndexIn(finding.waypoint, marks.length));
-            planState.setFocusPoint({
-              latitude: finding.latitude,
-              longitude: finding.longitude,
-              token: Date.now(),
-            });
+            // The row selects the object it is anchored to, so the next drag or arrow key acts on
+            // it instead of the crew hunting for it under the marker (SCRUM-927, SCRUM-1421).
+            pickFinding(finding, false);
+          }}
+          onMove={(finding, index) => {
+            planState.setSelectedFinding(index);
+            pickFinding(finding, true);
           }}
         />
       )}

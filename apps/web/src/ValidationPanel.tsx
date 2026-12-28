@@ -10,6 +10,7 @@ import {
   type ValidationFinding,
   type ValidationReport,
   findingsOf,
+  findingObject,
   gapsLine,
   uncheckedNote,
   verdictLine,
@@ -27,6 +28,7 @@ export function ValidationPanel({
   rounding = [],
   onCheck,
   onSelect,
+  onMove,
 }: {
   /** The last answer, or none before the first check. */
   report: ValidationReport | null;
@@ -53,6 +55,8 @@ export function ValidationPanel({
   rounding?: { waypoint: string; side: string }[];
   onCheck: () => void;
   onSelect: (finding: ValidationFinding, index: number) => void;
+  /** Move waypoint on the row (SCRUM-1421): selects the mark or waypoint the finding sits on. */
+  onMove?: (finding: ValidationFinding, index: number) => void;
 }) {
   const findings = report === null ? [] : findingsOf(report);
   const rows = findings.map((finding, index) => ({ finding, index }));
@@ -197,10 +201,10 @@ export function ValidationPanel({
                         data-testid={`finding-${index}`}
                       >
                         <span className="flex flex-wrap items-center gap-[0.35rem]">
-                          {/* The waypoint first: five rows of the same sentence are told apart by
-                              the mark they are about (SCRUM-908). */}
+                          {/* The object first: five rows of the same sentence are told apart by
+                              the mark, waypoint or leg they are about (SCRUM-908, SCRUM-1421). */}
                           <span className="font-bold tabular-nums text-accent">
-                            {finding.waypoint}
+                            {findingObject(finding)}
                           </span>
                           <span className={`border px-[0.3rem] text-[0.62rem] font-bold ${style.marker}`}>
                             {style.label}
@@ -210,6 +214,18 @@ export function ValidationPanel({
                         </span>
                         <span className="text-[0.72rem]">{finding.message}</span>
                       </button>
+                      {onMove === undefined ? null : (
+                        <div className="px-2 pb-[0.25rem]">
+                          <button
+                            type="button"
+                            className="cursor-pointer rounded-[0.3rem] border border-accent bg-transparent px-[0.45rem] py-[0.05rem] font-[inherit] text-[0.68rem] text-accent"
+                            onClick={() => onMove(finding, index)}
+                            data-testid={`move-finding-${index}`}
+                          >
+                            Move waypoint
+                          </button>
+                        </div>
+                      )}
                       {/* The evidence is one click away, so the row stays one sentence. */}
                       <details className="px-2 pb-[0.3rem] text-[0.66rem] text-muted">
                         <summary className="cursor-pointer">Why</summary>

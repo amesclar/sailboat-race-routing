@@ -6,8 +6,10 @@ import {
   type ValidationFinding,
   type ValidationReport,
   findingsOf,
+  findingObject,
   gapFindings,
   gapsLine,
+  moveTarget,
   nearestSegment,
   segmentsByLevel,
   uncheckedNote,
@@ -193,5 +195,55 @@ describe("the pre-flight's gaps (SCRUM-944)", () => {
   it("says nothing when no gap was found", () => {
     expect(gapFindings(report([]))).toEqual([]);
     expect(gapsLine(report([]))).toBeNull();
+  });
+});
+
+describe("finding anchors and Move waypoint targets (SCRUM-1421)", () => {
+  const marks = [
+    { latitude: 37.8, longitude: -122.4 },
+    { latitude: 37.82, longitude: -122.4 },
+    { latitude: 37.82, longitude: -122.38 },
+  ];
+  const waypoints = [
+    { id: "WP01", latitude: 37.81, longitude: -122.4, kind: "start" as const, order: 0, user_moved: false },
+    { id: "WP04", latitude: 37.82, longitude: -122.395, kind: "user" as const, order: 1, user_moved: true },
+  ];
+
+  it("names the object of each anchor and falls back to the route point", () => {
+    expect(findingObject({ ...finding("blocking", "land"), anchor: { kind: "mark", id: "3" } })).toBe(
+      "Mark 3",
+    );
+    expect(
+      findingObject({ ...finding("blocking", "land"), anchor: { kind: "waypoint", id: "WP04" } }),
+    ).toBe("WP04");
+    expect(findingObject({ ...finding("blocking", "land"), anchor: { kind: "leg", id: "2" } })).toBe(
+      "Leg 2",
+    );
+    expect(findingObject(finding("blocking", "land"))).toBe("WP02");
+  });
+
+  it("sends a mark finding to its mark, a waypoint finding to its waypoint and a leg finding to the nearest waypoint on that leg", () => {
+    expect(
+      moveTarget({ ...finding("blocking", "land"), anchor: { kind: "mark", id: "3" } }, marks, waypoints),
+    ).toEqual({ kind: "mark", index: 2 });
+    expect(
+      moveTarget(
+        { ...finding("warning", "enters_restricted_area"), anchor: { kind: "waypoint", id: "WP04" } },
+        marks,
+        waypoints,
+      ),
+    ).toEqual({ kind: "waypoint", id: "WP04" });
+    // Leg 2 runs east along 37.82 from the middle mark; WP04 is closest to that chord.
+    expect(
+      moveTarget({ ...finding("blocking", "land"), anchor: { kind: "leg", id: "2" } }, marks, waypoints),
+    ).toEqual({ kind: "waypoint", id: "WP04" });
+    expect(
+      moveTarget({ ...finding("blocking", "land"), anchor: { kind: "waypoint", id: "U9" } }, marks, waypoints),
+    ).toBeNull();
+  });
+
+  it("keeps an old WPnn row pointing at its mark and returns null for no usable object", () => {
+    expect(moveTarget(finding("blocking", "land"), marks, waypoints)).toEqual({ kind: "mark", index: 1 });
+    expect(moveTarget({ ...finding("blocking", "land"), waypoint: "Mark" }, marks, waypoints)).toBeNull();
   });
 });

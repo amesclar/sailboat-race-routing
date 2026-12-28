@@ -193,6 +193,58 @@ def test_each_finding_names_the_route_point_nearest_it(
     assert shoal["waypoint"] == "WP02"
 
 
+def test_each_finding_is_anchored_to_its_object(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A leg finding is anchored to the leg, and a rounding finding to the mark (SCRUM-1421)."""
+    monkeypatch.setenv("CONSTRAINTS_PATH", str(OBSTACLES))
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+
+    body = _validation(client, leg["id"], course["id"], positions=ACROSS_THE_SHOAL).json()
+
+    findings = body["blocking"]
+    shoal = next(finding for finding in findings if finding["code"] == "crosses_shoal")
+    assert shoal["anchor"] == {"kind": "leg", "id": "1"}
+    missed = next(finding for finding in findings if finding["code"] == "mark_not_rounded")
+    assert missed["anchor"] == {"kind": "mark", "id": "2"}
+
+
+def test_a_waypoint_inside_a_restricted_area_is_anchored_to_the_waypoint(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A waypoint-level finding names the waypoint's own id, not a leg or a mark (SCRUM-1421)."""
+    monkeypatch.setenv("CONSTRAINTS_PATH", str(OBSTACLES))
+    monkeypatch.setenv("LAND_MASK_PATH", str(tmp_path / "no-grid.bin.z"))
+    leg = _leg(client)
+    course = _course(client, leg["id"])
+
+    body = _validation(
+        client,
+        leg["id"],
+        course["id"],
+        waypoints=[
+            {
+                "id": "WP04",
+                "latitude": 48.58,
+                "longitude": -122.82,
+                "kind": "user",
+                "order": 3,
+                "user_moved": True,
+            }
+        ],
+    ).json()
+
+    inside = next(
+        finding
+        for finding in body["blocking"] + body["warnings"]
+        if finding["code"] == "enters_restricted_area"
+    )
+    assert inside["anchor"] == {"kind": "waypoint", "id": "WP04"}
+    assert inside["message"] == "waypoint WP04 lies inside a restricted area at Synthetic range"
+    assert inside["level"] == "blocking"
+
+
 def test_a_clean_route_carries_no_finding(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -429,6 +481,7 @@ def test_a_start_line_crossed_backwards_is_blocking(
     assert "line_crossed_backwards" in codes
     line = body["blocking"][codes.index("line_crossed_backwards")]
     assert line["subject"] == "start line"
+    assert line["anchor"] == {"kind": "leg", "id": "1"}
 
 
 def test_a_mark_on_the_line_is_a_422_not_a_guess(
@@ -529,6 +582,7 @@ def test_the_preflight_names_a_leg_the_depth_recording_does_not_cover(
     gap = gaps[0]
     assert gap["level"] == "warning"
     assert gap["subject"] == "depth"
+    assert gap["anchor"] == {"kind": "leg", "id": "1"}
     assert "leg 1" in gap["message"]
     assert gap["waypoint"] in {"WP01", "WP02"}
     # A gap never blocks: it is never in the blocking list, and the route is answered as usual.
