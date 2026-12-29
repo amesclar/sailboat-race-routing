@@ -157,7 +157,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
                     latitude=latitude,
                     longitude=longitude,
                     subject=mark.name,
-                    anchor=Anchor(kind="mark", id=str(number)),
+                    anchor=Anchor(kind="mark", id=mark.label or f"M{number:02d}"),
                 )
             )
             continue
@@ -174,6 +174,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
             )
     if mismatched:
         first, _ = mismatched[0]
+        first_number = first.number if first.number is not None else marks.index(first) + 1
         named = ", ".join(mark.label or mark.name for mark, _ in mismatched)
         findings.append(
             Finding(
@@ -188,10 +189,7 @@ def _rounding_findings(positions: list[Position], marks: tuple[RoundMark, ...]) 
                     f"{side}"
                     for mark, side in mismatched
                 ),
-                anchor=Anchor(
-                    kind="mark",
-                    id=str(first.number if first.number is not None else marks.index(first) + 1),
-                ),
+                anchor=Anchor(kind="mark", id=first.label or f"M{first_number:02d}"),
             )
         )
     return findings

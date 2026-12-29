@@ -26,7 +26,7 @@ function finding(level: "blocking" | "warning", code: string, point = "P"): Vali
     latitude: 37.81,
     longitude: -122.4,
     subject: point,
-    waypoint: "WP02",
+    waypoint: "M02",
     evidence: "",
   };
 }
@@ -211,6 +211,10 @@ describe("finding anchors and Move waypoint targets (SCRUM-1421)", () => {
   ];
 
   it("names the object of each anchor and falls back to the route point", () => {
+    expect(findingObject({ ...finding("blocking", "land"), anchor: { kind: "mark", id: "M03" } })).toBe(
+      "M03",
+    );
+    // An older numeric anchor still reads as it did before SCRUM-1462.
     expect(findingObject({ ...finding("blocking", "land"), anchor: { kind: "mark", id: "3" } })).toBe(
       "Mark 3",
     );
@@ -220,10 +224,13 @@ describe("finding anchors and Move waypoint targets (SCRUM-1421)", () => {
     expect(findingObject({ ...finding("blocking", "land"), anchor: { kind: "leg", id: "2" } })).toBe(
       "Leg 2",
     );
-    expect(findingObject(finding("blocking", "land"))).toBe("WP02");
+    expect(findingObject(finding("blocking", "land"))).toBe("M02");
   });
 
   it("sends a mark finding to its mark, a waypoint finding to its waypoint and a leg finding to the nearest waypoint on that leg", () => {
+    expect(
+      moveTarget({ ...finding("blocking", "land"), anchor: { kind: "mark", id: "M03" } }, marks, waypoints),
+    ).toEqual({ kind: "mark", index: 2 });
     expect(
       moveTarget({ ...finding("blocking", "land"), anchor: { kind: "mark", id: "3" } }, marks, waypoints),
     ).toEqual({ kind: "mark", index: 2 });
@@ -243,8 +250,13 @@ describe("finding anchors and Move waypoint targets (SCRUM-1421)", () => {
     ).toBeNull();
   });
 
-  it("keeps an old WPnn row pointing at its mark and returns null for no usable object", () => {
-    expect(moveTarget(finding("blocking", "land"), marks, waypoints)).toEqual({ kind: "mark", index: 1 });
+  it("keeps an old WPnn row and a new Mnn row pointing at its mark and returns null for no usable object", () => {
+    expect(
+      moveTarget({ ...finding("blocking", "land"), waypoint: "WP02" }, marks, waypoints),
+    ).toEqual({ kind: "mark", index: 1 });
+    expect(
+      moveTarget({ ...finding("blocking", "land"), waypoint: "M02" }, marks, waypoints),
+    ).toEqual({ kind: "mark", index: 1 });
     expect(moveTarget({ ...finding("blocking", "land"), waypoint: "Mark" }, marks, waypoints)).toBeNull();
   });
 });
@@ -253,32 +265,32 @@ describe("findingForMark (SCRUM-1408)", () => {
   it("finds an anchored mark finding by its course number and ignores other marks", () => {
     const onMark2: ValidationFinding = {
       ...finding("blocking", "crosses_shoal"),
-      anchor: { kind: "mark", id: "2" },
+      anchor: { kind: "mark", id: "M02" },
     };
-    expect(findingForMark([onMark2], 1, "WP02")).toBe(onMark2);
-    expect(findingForMark([onMark2], 2, "WP03")).toBeNull();
+    expect(findingForMark([onMark2], 1, "M02")).toBe(onMark2);
+    expect(findingForMark([onMark2], 2, "M03")).toBeNull();
   });
 
   it("puts a blocking finding before a warning on the same mark, as findingsOf orders them", () => {
     const blocking: ValidationFinding = {
       ...finding("blocking", "crosses_shoal"),
-      anchor: { kind: "mark", id: "2" },
+      anchor: { kind: "mark", id: "M02" },
     };
     const warning: ValidationFinding = {
       ...finding("warning", "rounding_side_mismatch"),
-      anchor: { kind: "mark", id: "2" },
+      anchor: { kind: "mark", id: "M02" },
     };
     const ordered = findingsOf({ ...REPORT, blocking: [blocking], warnings: [warning] });
-    expect(findingForMark(ordered, 1, "WP02")).toBe(blocking);
+    expect(findingForMark(ordered, 1, "M02")).toBe(blocking);
   });
 
   it("falls back to the nearest route point for an older answer with no anchor", () => {
     const old = finding("warning", "rounding_side_mismatch");
-    expect(findingForMark([old], 1, "WP02")).toBe(old);
-    expect(findingForMark([old], 2, "WP03")).toBeNull();
+    expect(findingForMark([old], 1, "M02")).toBe(old);
+    expect(findingForMark([old], 2, "M03")).toBeNull();
   });
 
   it("returns null for an empty list", () => {
-    expect(findingForMark([], 0, "WP01")).toBeNull();
+    expect(findingForMark([], 0, "M01")).toBeNull();
   });
 });

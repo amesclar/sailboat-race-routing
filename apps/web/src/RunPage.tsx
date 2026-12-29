@@ -205,9 +205,6 @@ export function RunPage({
       return { off, total };
     });
   }, []);
-  // Whether the next plan solves the legs between the marks instead of walking one fixed track.
-  // The screen, the GPX and the CSV are the same plan either way, so this only picks the solver.
-  const [routed, setRouted] = useState(false);
   // The Plan Results panel width (SCRUM-1350): the viewport sets the narrow and default sizes,
   // the crew's dragged width comes from settings, and a drag previews before it is saved. The
   // chart's fit inset and the chart controls read the same width (SCRUM-1039).
@@ -333,7 +330,6 @@ export function RunPage({
     polarId: boats.polarId,
     conditions: conditions.conditions,
     windModel: conditions.windModel,
-    routed,
     act,
     onPlanned,
     onStoredCourse: course.adoptStoredId,
@@ -346,7 +342,6 @@ export function RunPage({
     freshInputs,
     openSavedId,
     setOpenSavedId,
-    onRouteChoice: setRouted,
     showPlanCourse: course.showPlanCourse,
   });
   const print = usePrint({ chart, legName: leg?.name ?? raceForm.name });
@@ -364,7 +359,6 @@ export function RunPage({
       : null,
     margin: changeMargin(conditions.conditions),
     model: conditions.windModel,
-    routed,
   };
   const inputsChanged =
     plan !== null &&
@@ -534,7 +528,6 @@ export function RunPage({
       ? {
           start: plannedWith.starts_at,
           model: plannedWith.model ?? null,
-          route: plannedWith.route ?? false,
           margin: plannedWith.change_margin,
         }
       : null,
@@ -612,8 +605,6 @@ export function RunPage({
             course={course}
             conditions={conditions}
             fetchError={fetchError}
-            routed={routed}
-            setRouted={setRouted}
             raceName={raceName}
             raceStartsOn={raceStartsOn}
             raceForm={raceForm}

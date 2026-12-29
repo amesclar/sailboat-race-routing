@@ -106,12 +106,6 @@ export function marginText(fraction: number | null | undefined): string {
   return `${String(percent)}%`;
 }
 
-function routeText(route: boolean): string {
-  return route
-    ? "Route along the water: on — the line found on the water"
-    : "Route along the water: off — straight lines between the marks";
-}
-
 function textOr(value: string | null | undefined): string {
   const text = (value ?? "").trim();
   return text === "" ? NOT_RECORDED : text;
@@ -137,7 +131,6 @@ function assemble({
   timeZone,
   model,
   margin,
-  route,
   conditionsLine,
 }: {
   kind: PlanInputs["kind"];
@@ -155,7 +148,6 @@ function assemble({
   timeZone: string | null | undefined;
   model: string;
   margin: string;
-  route: boolean | null;
   conditionsLine: string;
 }): PlanInputs {
   const boat = textOr(boatName);
@@ -190,7 +182,6 @@ function assemble({
     { label: "Start", value: start, ...(startDetail === undefined ? {} : { detail: startDetail }) },
     { label: "Weather model", value: model },
     { label: "Sail-change margin", value: margin },
-    { label: "Route", value: route === null ? NOT_RECORDED : routeText(route) },
     { label: "Wind, current, waves", value: conditionsLine },
   ];
   const modelText = model === AUTOMATIC_MODEL ? "automatic model" : model;
@@ -220,7 +211,6 @@ export function savedPlanInputs(inputs: SavedPlanInputs): PlanInputs {
     timeZone: inputs.time_zone,
     model: model === "" ? AUTOMATIC_MODEL : model,
     margin: marginText(inputs.change_margin),
-    route: typeof inputs.route === "boolean" ? inputs.route : null,
     conditionsLine:
       source === null || source === undefined
         ? "entered by hand for this plan."
@@ -253,7 +243,6 @@ export function freshPlanInputs(fresh: FreshPlanInputs): PlanInputs {
           ? modelId
           : (fresh.modelLabel as string),
     margin: marginText(fresh.request.change_margin),
-    route: fresh.request.route === true,
     conditionsLine:
       fresh.conditionsNote === null || fresh.conditionsNote.trim() === ""
         ? "entered by hand for this plan."

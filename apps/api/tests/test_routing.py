@@ -587,8 +587,8 @@ def test_a_course_is_solved_leg_by_leg_with_an_arrival_at_each_mark() -> None:
 
     assert [leg.index for leg in result.legs] == [1, 2]
     assert [(leg.from_waypoint, leg.to_waypoint) for leg in result.legs] == [
-        ("WP01", "WP02"),
-        ("WP02", "WP03"),
+        ("M01", "M02"),
+        ("M02", "M03"),
     ]
     assert all(leg.sail for leg in result.legs)
     # The second leg starts inside the water the first one arrives in, not at the gun.
@@ -973,7 +973,7 @@ def test_a_course_with_one_stated_side_names_only_that_mark() -> None:
     )
 
     assert not any("no rounding side is recorded" in item for item in plan.warnings)
-    assert any("WP02 must be left to port" in item for item in plan.warnings)
+    assert any("M02 must be left to port" in item for item in plan.warnings)
 
 
 def test_a_side_on_the_first_or_last_mark_is_reported_rather_than_sailed() -> None:
@@ -989,8 +989,8 @@ def test_a_side_on_the_first_or_last_mark_is_reported_rather_than_sailed() -> No
 
     assert result.roundings == ()
     assert result.legs[0].points[-1].latitude == pytest.approx(MIDDLE[1], abs=1e-6)
-    assert any("'WP01' is not sailed" in item for item in result.warnings)
-    assert any("'WP03' is not sailed" in item for item in result.warnings)
+    assert any("'M01' is not sailed" in item for item in result.warnings)
+    assert any("'M03' is not sailed" in item for item in result.warnings)
 
 
 def test_the_same_sides_give_the_same_route() -> None:

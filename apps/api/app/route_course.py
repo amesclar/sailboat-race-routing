@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from app.boat_tuning import (
@@ -123,6 +123,7 @@ def route_course(
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
+    roles: Sequence[str] = (),
     hard_waypoints: Sequence[HardWaypoint] = (),
     strict_depth: bool = False,
     course_kind: str = "verified",
@@ -187,6 +188,10 @@ def route_course(
             f"rounding has {len(sides)} entries for {len(marks)} marks; a side belongs to one mark"
         )
     sides = sides or (None,) * len(marks)
+    if roles and len(roles) != len(marks):
+        raise ValueError(
+            f"roles has {len(roles)} entries for {len(marks)} marks; a role belongs to one mark"
+        )
     # The points the legs are solved between: each mark, or the point it is rounded at.
     points, roundings = _rounding_points(marks, sides)
 
@@ -196,6 +201,10 @@ def route_course(
     notices: list[str] = []
     events: list[tuple[datetime, str, str | None, float, float, bool]] = []
     in_force: SailRule | None = None
+    # The sail the previous leg finished with, after its own changes: a new leg that starts on a
+    # different sail records that change at the leg's start, on the leg that uses the new sail
+    # (SCRUM-1460).
+    previous_last_sail: str | None = None
     cursor = starts_at
     hard_assigned = assign_hard_waypoints(marks, hard_waypoints)
     for index, (previous, following) in enumerate(zip(marks, marks[1:], strict=False), start=1):
@@ -224,6 +233,30 @@ def route_course(
         seg_changes: list[LegSailChange] = []
         seg_warnings: list[str] = []
         seg_sails: list[str] = []
+        # A leg that starts on a sail the leg before did not finish with changes at its own start:
+        # the mark (or rounding point) and the leg's start moment (SCRUM-1460).
+        leg_start_sail = sail_plan(in_force.sail)
+        if previous_last_sail is not None and previous_last_sail != leg_start_sail:
+            start_latitude, start_longitude = points[index - 1][1], points[index - 1][2]
+            seg_changes.append(
+                LegSailChange(
+                    sail=leg_start_sail,
+                    distance_nm=0.0,
+                    from_seconds=0.0,
+                    latitude=round(start_latitude, 6),
+                    longitude=round(start_longitude, 6),
+                )
+            )
+            events.append(
+                (
+                    leg_started,
+                    "sail_change",
+                    None,
+                    round(start_latitude, 6),
+                    round(start_longitude, 6),
+                    False,
+                )
+            )
         total_distance = 0.0
         total_seconds = 0.0
         total_steps = 0
@@ -280,7 +313,13 @@ def route_course(
             )
             last_field = result.field
             first = list(result.points) if not seg_points else list(result.points)[1:]
+            final_segment = segment == len(stops) - 2
             for name, latitude, longitude, at in result.sail_changes:
+                # A change the final hop into the leg's arrival mark creates is not an intra-leg
+                # change: the next leg's start sail carries it, and the finish has no waypoint
+                # (SCRUM-1460).
+                if final_segment and at == result.arrived_at:
+                    continue
                 seg_changes.append(
                     LegSailChange(
                         sail=sail_plan(name),
@@ -311,6 +350,11 @@ def route_course(
                     )
                 )
             seg_cursor = result.arrived_at
+        if index == len(marks) - 1 and roles and roles[-1] == "finish" and len(seg_points) >= 2:
+            # End the track a short distance across the finish line (SCRUM-1465): continue on
+            # the last waypoint's bearing past the finish mark. No waypoint is added there; the
+            # finish stays a mark.
+            seg_points.append(_past_finish(seg_points))
         result = Route(
             course_kind=course_kind,
             field=last_field,
@@ -405,6 +449,9 @@ def route_course(
                 )
             )
         for change in seg_changes:
+            if change.from_seconds == 0.0 and change.distance_nm == 0.0:
+                # The leg-start change already has its event, at the leg's start moment.
+                continue
             events.append(
                 (
                     leg_started + timedelta(seconds=change.from_seconds),
@@ -446,6 +493,7 @@ def route_course(
                 sail_changes=tuple(seg_changes),
             )
         )
+        previous_last_sail = seg_changes[-1].sail if seg_changes else leg_start_sail
         cursor = result.arrived_at
 
     warnings: list[str] = []
@@ -462,6 +510,12 @@ def route_course(
     )
     warnings.extend(_rounding_warnings(marks, sides, roundings, labels))
     warnings.extend(notices)
+    # The plan and the sheet carry the leg warnings too (SCRUM-1465), as the walked plan does,
+    # so a flagged leg's reason reaches the GPX, CSV and print without a second list.
+    for leg in planned:
+        for warning in leg.warnings:
+            if warning not in warnings:
+                warnings.append(warning)
     if conditions_note:
         warnings.append(conditions_note)
 
@@ -490,6 +544,26 @@ def route_course(
     )
 
 
+FINISH_BEYOND_NM = 0.05
+
+
+def _past_finish(points: Sequence[RoutePoint]) -> RoutePoint:
+    """One point a short distance past the finish mark, on the last waypoint's bearing."""
+    before, end = points[-2], points[-1]
+    north = end.latitude - before.latitude
+    east = (end.longitude - before.longitude) * math.cos(math.radians(end.latitude))
+    length = math.hypot(east, north)
+    scale = FINISH_BEYOND_NM / length if length else 0.0
+    latitude = end.latitude + north * scale / 60.0
+    longitude = end.longitude + east * scale / (60.0 * math.cos(math.radians(end.latitude)))
+    return replace(
+        end,
+        index=end.index + 1,
+        latitude=round(latitude, 6),
+        longitude=round(longitude, 6),
+    )
+
+
 def _along_nm(points: Sequence[RoutePoint], moment: datetime) -> float:
     """How far along a segment's points a moment is, in nautical miles from its start."""
     total = 0.0
@@ -515,6 +589,7 @@ def route_plan(
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
     rounding: Sequence[str | None] = (),
+    roles: Sequence[str] = (),
     hard_waypoints: Sequence[HardWaypoint] = (),
     strict_depth: bool = False,
     course_kind: str = "verified",
@@ -541,6 +616,7 @@ def route_plan(
         land=land,
         depth=depth,
         rounding=rounding,
+        roles=roles,
         hard_waypoints=hard_waypoints,
         strict_depth=strict_depth,
         course_kind=course_kind,

@@ -96,9 +96,8 @@ class PlanIn(BaseModel):
     adjustment_factor: float | None = Field(default=None, ge=0.5, le=1.5, allow_inf_nan=False)
     sail_change_penalty_seconds: int | None = Field(default=None, ge=0, le=600)
     tack_gybe_penalty_seconds: int | None = Field(default=None, ge=0, le=180)
-    # One body, one evaluation: the same request either walks the marks or solves the legs
-    # between them (SCRUM-665), so the screen, the GPX and the CSV cannot disagree.
-    route: bool = False
+    # A plan always routes over the water (SCRUM-1465). A stored or older client body may still
+    # carry a `route` flag; it is ignored, so `route: false` has no effect.
 
     @model_validator(mode="after")
     def _series_needs_a_source(self) -> PlanIn:
@@ -398,9 +397,10 @@ class RoutePointOut(BaseModel):
 class RouteLegOut(BaseModel):
     """One leg of a routed course: the marks it joins, the sail, and the line it was found on.
 
-    `from_waypoint`/`to_waypoint` are the `WP01..WPn` labels of the course in order, the same ones
-    the map, the plan's GPX and the CSV use, so a leg cannot be named one way on screen and another
-    way in the file. `points` keep the reading that put each position there.
+    `from_waypoint`/`to_waypoint` are the `M01..Mnn` labels of the course marks in order, the same
+    ones the map, the plan's GPX and the CSV use, so a leg cannot be named one way on screen and
+    another way in the file; plan waypoints use `WPnn` (SCRUM-1462). `points` keep the reading
+    that put each position there.
     """
 
     model_config = ConfigDict(from_attributes=True)

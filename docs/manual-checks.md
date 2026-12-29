@@ -1352,19 +1352,16 @@ chart on screen. Import the course on the chart with **Import a GPX course** whe
 
 `small-rounding-course.gpx` from `apps/web/src/fixtures/gpx` is the course to use when the 20-mark
 Round Whidbey course is too slow: six marks, 4.79 nm, all in water the depth grid records, with its
-second leg drawn straight across Alcatraz and across a charted shoal. Import it, then plan it twice.
+second leg drawn straight across Alcatraz and across a charted shoal. Import it and plan it.
 
 1. **The import.** Six markers, fitted to the chart, and "Read 6 marks from the route." in the modal.
    The four marks that carry a description keep it as the mark's comment.
-2. **The straight chords.** Plan with **Route along the water** unticked. The chart draws one chord per pair of marks and the route check reports **five blocking
-   findings**: four `crosses_shoal` on NOAA ENC `US5OAKFG` depth areas (0–3.6 m and 3.6–5.4 m) and one
-   `crosses_land` on the OpenStreetMap coastline - Alcatraz. The plan runs too: the leg across
-   Alcatraz comes back as **Gap** and the legs after it **Estimated** (SCRUM-1284).
-3. **The routed line.** Tick **Route along the water** and plan again. The line bends round the island, and the same
-   check reports **one blocking finding**: `crosses_shoal` on the 0–5.4 m area the 1 km depth grid
+2. **The routed line.** Press **Plan the route** (the plan always routes over the water; there is no
+   Route along the water box, SCRUM-1465). The line bends round the island, and the route check
+   reports **one blocking finding**: `crosses_shoal` on the 0–5.4 m area the 1 km depth grid
    cannot resolve. The plan is five legs and 48 minutes at six knots, 4.83 nm; on 2026-12-09 the router
    solved it in 0.06 s, which is why this course exists.
-4. **The rounding sides the file states.** `Alcatraz West` says "leave the island to starboard" and
+3. **The rounding sides the file states.** `Alcatraz West` says "leave the island to starboard" and
    `Alcatraz East` says "leave the island to port", and the import reads each as the mark's rounding
    side (SCRUM-895). With both, the plan is 4.83 nm; with neither it is 4.79 nm, so the sides moved the
    line. Open **Alcatraz West**, set **Keep to port**, and plan: the line moves to the other side of
@@ -1420,21 +1417,18 @@ the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in
 **Boat and polar**, and set **Start** to today's date, 10:00. Import the course on the chart with
-**Import a GPX course** when step 1 starts, and leave **Plan Setup** open with **Route along the
-water** on screen.
+**Import a GPX course** when step 1 starts, and leave **Plan Setup** open.
 
 Use `small-rounding-course.gpx` (SCRUM-916): six marks, and its second leg is drawn straight across
 Alcatraz. Start with a boat and a polar, so the leg can be planned.
 
-1. **The chords.** Import the file, leave **Route along the water** unticked and plan. The chart draws
-   one straight line per pair of marks, and the second one runs across the island.
-2. **The routed line.** Tick **Route along the water** and plan again. The chart draws a line that
-   bends round the island. It is not the chord, and it does not cross the land.
-3. **The boat walks it.** Drag the time cursor to the middle of the plan. The boat sits on the routed
-   line, not on the chord, and its arrow follows the segment it is on.
-4. **The print.** Print the plan: the picture carries the same line as the screen.
-5. **Back to the chords.** Untick the box and plan again: the chords come back, and the boat walks
-   them.
+1. **The routed line.** Import the file and press **Plan the route**. The plan always routes over
+   the water (SCRUM-1465): there is no Route along the water box. The chart draws a line that bends
+   round the island; it does not cross the land.
+2. **The boat walks it.** Drag the time cursor to the middle of the plan. The boat sits on the routed
+   line and its arrow follows the segment it is on. The track, marks and waypoints show on every
+   leg, including legs between marks.
+3. **The print.** Print the plan: the picture carries the same line as the screen.
 
 What the eyes settle is the line and the boat on it. That the plan carries the points and the walk
 uses them is covered by `apps/api/tests/test_routing_api.py` and `apps/web/src/timeline.test.ts`.
@@ -1757,11 +1751,10 @@ course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
 and choose the printed path (answer **Replace them** if asked), and create a race in the **Race**
-card if the leg has none. Leave **Route along the water** unticked, press **Done**, and keep the
+card if the leg has none. Press **Done**, and keep the
 `Route check` panel at the chart's upper left on screen.
 
-Plan a route that crosses land more than once (`Route along the water` unticked on a coastline helps),
-then press `Check` at the chart's upper left.
+Plan a route that crosses land more than once, then press `Check` at the chart's upper left.
 
 1. **The line under the heading.** It reads `Checked on the marks on screen. A mark change needs Check
    again.` Move a mark: the line stays, and the list stays until you press again.
@@ -1993,8 +1986,9 @@ Both files are printed by their load commands. They are invented, not a race's m
    choosing the path its load command printed, and press **Plan the route**. The plan still runs: leg 1
    (Start to West mark) shows **Gap** in the State column with shallow water (5.4 m, shallower than the 6.4 m this boat
    needs), leg 2 (West mark to East mark) shows **Gap** in the State column with land, and legs 3 and 4 show **Estimated** in the State column
-   (SCRUM-1284). With **Route along the water** ticked and **Plan the route** pressed again, the line
-   goes round the shallow water and the island.
+   (SCRUM-1284). The plan always routes over the water (SCRUM-1465): there is no Route along the
+   water box. On a course the router can solve, the line goes round the shallow water and the
+   island, and straight lines show only when the router cannot route, with a leg warning.
 
 ## SCRUM-1076 — the small courses, and the finding each one shows
 
@@ -2013,9 +2007,9 @@ triage.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
    **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
-   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that names land, and legs 3 and 4 show **Estimated** in the State column. With **Route along the water** ticked and **Plan the route** pressed again, the line goes round the shallow water and the island, and no leg shows **Gap** in the State column.
+   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that names land, and legs 3 and 4 show **Estimated** in the State column. The plan always routes over the water (SCRUM-1465): press **Plan the route** to get the routed line round the shallow water and the island, and no leg shows **Gap** in the State column; straight lines show only when the router cannot route, with a leg warning.
 3. **The rounding course.**
-   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**). Tick **Route along the water** and press **Plan the route**.
+   **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**). Press **Plan the route** (the plan always routes over the water; there is no Route along the water box).
    **Expected:** the check names the island and the charted shoal on the second leg. The plan comes back with zero drift (the CUR drift on every leg reads 0.00) and the warning `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.` With no depth sentence after it, because the course lies inside the San Francisco Bay depth box. Close the schedule drawer with its **×** and look at the chart: the routed line goes round Alcatraz and the shoal.
 4. **A good polar table loads.**
    **Action:** Run `./dev data load polar-sample; ./dev data load polar-sample-broken`; each load names the file to pick in the boat's polar view. In the boat's polar view, choose **Import** and pick `polar-sample.csv`.
@@ -2035,7 +2029,7 @@ Step 3 proves the SCRUM-1368 retest on `small-rounding-course`: the check names 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **Outside the depth boxes the notice adds the depth sentence.**
-   **Action:** Run `./dev data load offshore-no-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), keep **Route along the water** off, press **Plan the route**, and read the bar under the chart.
+   **Action:** Run `./dev data load offshore-no-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, and read the bar under the chart.
    **Expected:** the Plan Setup bar shows the notice `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan will use wind and wave data only. Water depth data is not available for this area, so shallow water is not warned.` and no plan opens.
 2. **The saved plan keeps the warning, the depth sentence and zero drift.**
    **Action:** Run `./dev data load offshore-no-current-plan`, open **Saved plans**, and open `offshore-no-current-plan — zero drift outside the depth boxes`.
@@ -3628,10 +3622,10 @@ there.
 
 **Initial app state:** open the run page on 5173, press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark`. The chart draws the routed plan on the four-mark course with the J/120. Press **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 10:00; leave **Plan Setup** open for step 1.
 
-1. **The box changes the plan.** Plan the course with **Route along the water** off: the chart draws
-the chords between the marks, and the schedule's legs carry no line of their own. ✅ / ❌
-2. **The box makes a plan.** Tick the box and press **Plan the route** again: a plan comes back with
-   no error over it, and the line on the chart is the one the router solved, not the chords. ✅ / ❌
+1. **There is no box.** Open **Plan Setup**: there is no Route along the water checkbox
+   (SCRUM-1465); the plan always routes over the water. ✅ / ❌
+2. **The plan routes.** Press **Plan the route**: a plan comes back with
+   no error over it, and the line on the chart is the one the router solved, not straight lines. ✅ / ❌
 3. **The line stays in water.** Zoom in on each leg: the line crosses no land and no charted shoal,
    and the depth notice names no gap under it. ✅ / ❌
 4. **A leg upwind shows its tacks.** Look at the second leg of the set's plan: it lies almost head
@@ -3701,12 +3695,11 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 
 1. **The marks are deep enough.** The four marks round Cattle Point all sit in water 18 m deep or
    more, and the depth notice under the chart names no gap under a mark.
-2. **The chords are clear.** With **Route along the water** off, the straight chords cross no land
-   and no charted shoal, and pressing `Check` names nothing blocking.
+2. **The check is clean.** Pressing `Check` names nothing blocking on this course.
 3. **No leg warns about draft.** The legs run south, east and north, and no leg warns about water
    shallower than the J/120's 2.13 m draft.
-4. **The routed line keeps to the water.** Tick **Route along the water** and plan again: the line
-   follows the water on every leg, and the schedule changes sail at two marks.
+4. **The routed line keeps to the water.** Press **Plan the route** (the plan always routes over the
+   water, SCRUM-1465): the line follows the water on every leg, and the schedule changes sail at two marks.
 5. **The sheet draws the same course.** Print the plan: the picture carries the course, and no mark
    sits on land.
 
@@ -3918,21 +3911,21 @@ choose in the page.
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gaps.
 
 
-1. **A blocked leg is a gap, not a refusal.**
-   **Action:** With **Route along the water** off, press **Plan the route**.
-   **Expected:** the schedule still comes back, leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names the depth grid and the depth (5.4 m, shallower than the 6.4 m this boat needs), and leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that the track crosses land, names the land grid and the spot where it calls the water shore.
-2. **The plan goes on.**
-   **Action:** Read the legs after the gaps in the **schedule** table and the State column.
-   **Expected:** every leg after the gaps (legs 3 and 4) shows **Estimated** in the State column, and the schedule says `These legs are estimated. Please update the segment marked "Gap" and replan.`
-3. **A plan with no gap says nothing.**
-   **Action:** Tick **Route along the water** and press **Plan the route** again.
-   **Expected:** the route bends round the shallow water and the land, no gap line appears, no estimate sentence appears, and every leg reads planned.
-4. **No file leaves.**
-   **Action:** Plan again with **Route along the water** off, then press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
-   **Expected:** each is refused with a sentence that names the gap and says no file is written. Nothing downloads.
-5. **A saved plan keeps its gap.**
+1. **The plan routes round the obstacles.**
+   **Action:** Press **Plan the route** (the plan always routes over the water, SCRUM-1465; there is
+   no Route along the water box).
+   **Expected:** the schedule comes back, every leg reads planned, and the route bends round the
+   shallow water and the land. No gap line and no estimate sentence appear.
+2. **The exports carry the routed plan.**
+   **Action:** Press **Download GPX**, **Download CSV** and **Printable plan (PDF)**.
+   **Expected:** each file downloads and carries the same routed leg.
+3. **A saved plan keeps it.**
    **Action:** Save the plan in the **Saved plans** card, then open it again.
-   **Expected:** its legs still show **Gap** in the State column and **Estimated**, and its three downloads are still refused.
+   **Expected:** its legs still read planned and its three downloads still carry the routed leg.
+4. **The straight-line fallback.** A course with no route over the water uses straight lines between
+   the marks: the plan and each such leg carry a warning that says the plan uses straight lines
+   between the marks. Exports are refused with the gap sentence when a straight leg crosses land
+   or shallow water.
 
 The plan's own model is checked by `apps/api/tests/test_evaluate.py` (the gap, the provisional leg and
 the sentence) and `apps/web/src/Schedule.test.tsx` (the row states and the sentence). The chart's three states and the zero-drift warning are read in SCRUM-1107.
@@ -4040,18 +4033,15 @@ choose in the page.
 
 The old unknown-depth gap cases are gone on this course: it lies inside the Admiralty Inlet and Puget Sound depth box, so the depth is checked and the zero-drift warning carries no depth sentence. Only the shallow-water and land gaps remain.
 
-1. **The gap legs and the zero-drift warning.**
-   **Action:** With **Route along the water** off, press **Plan the route**. When the plan comes back, **Plan Setup** closes and the schedule opens in the drawer; read the warnings above the table and the State column.
-   **Expected:** the schedule still comes back: leg 1 shows **Gap** with the shallow-water warning (5.4 m, shallower than the 6.4 m this boat needs), leg 2 shows **Gap** with the land warning, and the legs after them show **Estimated** with the estimated sentence. The course warning reads `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.` and stops there; it has no depth sentence and no unknown-depth gap appears.
-2. **The chart's gap and estimated states.**
+1. **The routed plan and the zero-drift warning.**
+   **Action:** Press **Plan the route** (the plan always routes over the water, SCRUM-1465; there is
+   no Route along the water box). When the plan comes back, **Plan Setup** closes and the schedule opens in the drawer; read the warnings above the table and the State column.
+   **Expected:** the schedule comes back with every leg planned and the route bends round the shallow water and the land. The course warning reads `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.` and stops there; it has no depth sentence and no unknown-depth gap appears.
+2. **The chart's planned state.**
    **Action:** Close the schedule drawer with its **×** and look at the chart.
-   **Expected:** the two gap legs are short dashes, and the legs after them are long dashes.
-3. **Without colour.**
-   **Action:** At arm's length, and with the screen's colour turned down, look at the two gap legs and the estimated legs on the chart.
-   **Expected:** the gap legs and the estimated legs are still told apart by their dashes.
-4. **The chart's planned state.**
-   **Action:** Open **Plan Setup**, tick **Route along the water**, and press **Plan the route**. When the plan comes back, **Plan Setup** closes; close the schedule drawer with its **×**.
-   **Expected:** the route bends round the shallow water and the land, no gap line appears, and every leg is a solid line. The zero-drift warning still shows in the schedule, ending at `assumes zero drift.`
+   **Expected:** every leg is a solid line and the track shows on every leg. The zero-drift warning still shows in the schedule, ending at `assumes zero drift.`
+3. **The gap and estimated states remain for a fallback.** A leg that cannot be routed shows **Gap**
+   or **Estimated** as before, and the plan and that leg carry the straight-line warning.
 5. **The key.**
    **Action:** Open the schedule drawer and read the key above the table.
    **Expected:** the key names all three: Planned, Gap, Estimated, each with its own line sample.
@@ -4473,7 +4463,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Load the course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, tick **Route along the water**, and press **Plan the route**: the schedule opens in the drawer.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
 
 1. **The counts sit beside the schedule.**
    **Action:** Read the `Waypoints and sail changes on the chart` key above the schedule.
@@ -4484,9 +4474,8 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 3. **The key names the three symbols.**
    **Action:** Read the key list above the schedule.
    **Expected:** the key has three entries: `Waypoint` (a circle with its id: start, tack, gybe or user), `Sail change` (a star with its id), and `User-moved waypoint` (a lock glyph badge on the waypoint).
-4. **A walked line has no turns.**
-   **Action:** Open **Plan Setup** from the top bar again, untick **Route along the water**, and press **Plan the route**.
-   **Expected:** the key reads `Tacks 0 · Gybes 0`, and no tack or gybe circle sits on the straight chords.
+4. **The chart always routes.** Open **Plan Setup** from the top bar again: there is no Route along
+   the water checkbox (SCRUM-1465); the plan always routes over the water.
 5. **A saved plan keeps its turns.**
    **Action:** Plan the routed course again, save the plan in the **Saved plans** card, then open it from the list.
    **Expected:** the key shows the same two counts and the chart shows the same waypoint circles as the plan before it was saved.
@@ -4504,8 +4493,8 @@ water is the eye check above.
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **A new plan carries waypoints and depth plans.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**.
-   **Expected:** the schedule opens with a leg for each pair of waypoints (`WPnn → WPnn`) and the mark names beneath each leg. Close the drawer with its **×**: the chart shows the mark symbols, the track and small waypoint circles with ids, and no plan-model note above the plan.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box, SCRUM-1465).
+   **Expected:** the schedule opens with a leg for each pair of marks (`M01`..`Mnn`, for example `M01 → M02`) and the mark names beneath each leg; the plan's waypoint circles carry `WPnn` ids in track order, and no leg or mark uses `WP`. The finish is a mark (`Mnn`) and has no waypoint; the track ends 0.05 nm past the finish mark on the finish line. Close the drawer with its **×**: the chart shows the mark symbols with `Mnn` frames, the track on every leg with small waypoint circles with `WPnn` ids, and no plan-model note above the plan. **Show inputs** lists no Route line.
 2. **A saved plan keeps them.**
    **Action:** Open **Plan Results** and press **Save this plan** in the **Saved plans** card, then open the saved plan from the list.
    **Expected:** the saved plan opens with no planning-model note, the same waypoint circles and the same depth-plan state as before it was saved.
@@ -4525,7 +4514,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_pla
 
 1. **The Round the County marks read by shape.**
    **Action:** Run `./dev data load day-1-long`, press **Import a GPX course**, choose the path the load printed, answer **Replace them** if asked, and close **Plan Setup** with **Done**.
-   **Expected:** the chart shows 12 marks and no line joins them. The nine starboard roundings are green squares, the start is a flag line labelled Start, the finish is a checkered flag line labelled Finish, and Iceberg Point is a thin dashed log line with a clock. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter.
+   **Expected:** the chart shows 12 marks and no line joins them, each with its frame `M01`..`M12` in course order. The nine starboard roundings are green squares, the start is a flag line labelled Start with `M01`, the finish is a checkered flag line labelled Finish with `M12`, and Iceberg Point is a thin dashed log line with a clock and its `Mnn`. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter or a `WP` id.
 2. **The mark dialog names the symbols.**
    **Action:** Right-click a green square mark and read the symbol key at the top of the mark modal, then change its side to `Keep to port` and press **Save**.
    **Expected:** the key begins `For a round mark: keep to port or starboard by the shape.` and lists `round to port (red triangle)`, `round to starboard (green square)`, `no side (neutral circle)`, `Start line with flag`, `Finish line with checkered flag`, `Log line with clock`, and `a comment (a constraint wins) - amber dot badge`. The edited mark becomes a red triangle at once and stays so after the modal closes.
@@ -4533,8 +4522,8 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_pla
    **Action:** Open the **mark modal** for the start, then the Iceberg Point log mark and the finish one after another.
    **Expected:** each draws its line symbol, not a circle or square; the log mark's symbol has the clock, and its comment stays readable in the modal.
 4. **The waypoint key beside the schedule.**
-   **Action:** Open **Plan Setup**, run `./dev data load small-clean-course`, import `small-clean-course.gpx`, set the start in **Start** to 7 November 2026, tick **Route along the water**, press **Plan the route**, and read the key above the schedule table.
-   **Expected:** the key is headed `Waypoints and sail changes on the chart` and names `Waypoint` as a circle with its id, `Sail change` as a star with its id, and `User-moved waypoint` with the lock glyph.
+   **Action:** Open **Plan Setup**, run `./dev data load small-clean-course`, import `small-clean-course.gpx`, set the start in **Start** to 7 November 2026, press **Plan the route** (the plan always routes over the water; there is no Route along the water box), and read the key above the schedule table.
+   **Expected:** the key is headed `Waypoints and sail changes on the chart` and names `Waypoint` as a circle with its id, `Sail change` as a star with its id, and `User-moved waypoint` with the lock glyph. At 100% zoom the mark and waypoint ids read at the larger `0.72rem` size; a waypoint that shares a point with a mark sits offset with a leader line, and a sail-change star that shares a point with a tack or gybe circle sits offset with a leader line, so both symbols and both ids read (SCRUM-1461).
 
 Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`, `apps/web/src/ManoeuvreKey.test.tsx`, `apps/web/src/PlanPrint.test.tsx` and `apps/api/tests/test_waypoints_contract.py`.
 
@@ -4547,11 +4536,11 @@ Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`,
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The track runs round to round through waypoints.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**. Close the schedule drawer with its **×**.
-   **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles. The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box, SCRUM-1465). Close the schedule drawer with its **×**.
+   **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles on every leg, including legs between marks, and ends 0.05 nm past the finish mark on the finish line. Straight lines show only when the router cannot route, with a leg warning. Mark and waypoint ids read at 100% zoom; a waypoint at the start mark is offset below the mark with a leader line, so neither symbol hides the other (SCRUM-1461). The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints. On this 4-mark course the plan's waypoints are WP01 start behind the start line, WP02 sail change at South and WP03 sail change at East; no waypoint sits at Finish, and Tacks 0, Gybes 0.
 2. **The schedule names waypoints and marks.**
    **Action:** Open the schedule drawer and read the Leg column and the legs where the sail changes.
-   **Expected:** each leg reads `WPnn → WPnn` with the mark names beneath it; a sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark.
+   **Expected:** each leg reads `M01 → M02` with the mark names beneath it (marks `Mnn` in course order); the waypoint circles and the Plan waypoints table carry `WPnn` ids in track order, and no mark shares an id with a waypoint. A sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark. The sail-change rows sit under leg 2 at South and leg 3 at East only; leg 1 has none, and no row sits at Finish. The Plan waypoints table, the chart, the Route check and the exports name the same waypoints (SCRUM-1460, SCRUM-1462).
 3. **The print lists the waypoint kinds.**
    **Action:** Press **Print the plan (map and tables)** and read the **Plan waypoints** table.
    **Expected:** the table has the columns Symbol, ID, Kind, Position and Lock; its rows include kind `start` behind the start line and the tacks, gybes or sail changes the plan made, each with its own WPnn id. No two rows share an id.
@@ -4567,7 +4556,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The plan waits for Replan.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**. Close the schedule drawer with its **×** and read the bar under the chart.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box). Close the schedule drawer with its **×** and read the bar under the chart.
    **Expected:** the bar reads `No waypoint edits are pending.` and its **Replan** button is disabled. The track shows waypoint circles with ids.
 2. **A track click adds a locked waypoint at once.**
    **Action:** Click the **track line** away from a waypoint.
@@ -4596,8 +4585,8 @@ Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **Two clicks take the next two ids.**
-   **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the track line twice, away from the existing circles.
-   **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked and no two waypoint circles show the same id.
+   **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route** (the plan always routes over the water; there is no Route along the water box), close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the track line twice, away from the existing circles.
+   **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked, no two waypoint circles show the same id, and no mark uses `WP` or `W` (marks stay `Mnn`).
 2. **The id stays through drag, unlock and Replan.**
    **Action:** Drag the first new waypoint, right-click it, uncheck `User moved waypoint`, press **Save**, then press **Replan**.
    **Expected:** the waypoint keeps its own `WPnn` id throughout; after Replan the planner's generated waypoints skip that id, so the plan's waypoint circles and the **Plan waypoints** table each show it once.
@@ -4616,7 +4605,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The baseline is shown by default.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, and read the area above the schedule table.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, and read the area above the schedule table.
    **Expected:** no depth-plan message, no **Show alternate plan** button, no **Baseline | Alternate** toggle and no alternate depth warning appear; the plan is the baseline in known-depth water.
 2. **Unknown depth is a warning row, not a blocker.**
    **Action:** Open **Plan Setup**, run `./dev data load northern-century-2026`, import the path the load prints (answer **Replace them** if asked), set a start on 5 September 2026, close **Plan Setup** with **Done**, and press **Check** in the Route check panel.
@@ -4636,13 +4625,13 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The row names the leg first.**
-   **Action:** Run `./dev data load small-land-crossing-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), leave **Route along the water** off, press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
+   **Action:** Run `./dev data load small-land-crossing-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
    **Expected:** each finding row starts with the object in bold, such as `Leg 1` for the shallow-water finding and `Leg 2` for the land finding, before the level marker, code and message. Every row has a **Move waypoint** button.
 2. **Move waypoint on a leg selects its nearest waypoint.**
    **Action:** Press **Move waypoint** on the `Leg 1` row, look at the chart, drag the selected waypoint circle, then press **Replan**.
    **Expected:** the press selects the nearest waypoint circle on that leg and marks the row; the drag locks the waypoint as a pending edit, and **Replan** solves again through it. A finding on a waypoint itself starts its row with that `WPnn` id.
 3. **Move waypoint on a mark starts a mark move.**
-   **Action:** Open **Plan Setup**, run `./dev data load day-1-long`, import the path the load prints (answer **Replace them** if asked), close **Plan Setup** with **Done**, leave **Route along the water** off, and press **Check** in the Route check panel. If the check names a mark, press **Move waypoint** on that row.
+   **Action:** Open **Plan Setup**, run `./dev data load day-1-long`, import the path the load prints (answer **Replace them** if asked), close **Plan Setup** with **Done**, and press **Check** in the Route check panel. If the check names a mark, press **Move waypoint** on that row.
    **Expected:** a mark finding starts with `Mark <number>` in bold. Its **Move waypoint** selects that mark and starts a mark move: the `Changing the course` alert with **Save**, **Save as** and **Cancel** appears before the mark moves. Cancel leaves the mark where it was.
 
 Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.test.ts`, `apps/web/src/ValidationPanel.test.tsx` and `apps/web/src/RunChart.test.tsx`.
@@ -4656,7 +4645,7 @@ Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.tes
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The GPX export separates marks and track.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, close the drawer with its **×**, drag one waypoint, press **Replan**, open the schedule drawer, and press **Download GPX**. Open the downloaded file in a text editor.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the drawer with its **×**, drag one waypoint, press **Replan**, open the schedule drawer, and press **Download GPX**. Open the downloaded file in a text editor.
    **Expected:** the metadata description is `plan export`. Each mark is a `wpt` with its name and a comment `role: <role>; side: <side or none>`. The track is one `trk` whose track points are named `<kind> <id>` for the waypoints: start, tacks, gybes, sail changes and the locked user waypoint. Marks are not written as track points, and no waypoint is written as a `wpt`.
 2. **A plan export is not imported as a course.**
    **Action:** Return to **Plan Setup**, press **Import a GPX course**, and choose the GPX file just downloaded.
@@ -4682,7 +4671,7 @@ Covered by `apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py`, `apps
    **Action:** Run `./dev data load current-beats-boat-polar`, open the boat's polar view, choose **Import**, pick `current-beats-boat-polar.csv`, press **Save polar**, and confirm the row `current-beats-boat-polar` is selected in **Polar sets**.
    **Expected:** the row `current-beats-boat-polar` appears with generic confidence and is the chosen table; its cells show 1.00 kn through the water at 6, 10 and 14 kn of wind.
 2. **The current beats the boat and the plan names the gap.**
-   **Action:** Run `./dev data load deception-pass-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat and polar**, set the **Start** date to 7 November 2026 and the **Start time** to 07:00, leave **Route along the water** off, and press **Plan the route**.
+   **Action:** Run `./dev data load deception-pass-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat and polar**, set the **Start** date to 7 November 2026 and the **Start time** to 07:00, and press **Plan the route**.
    **Expected:** the plan returns without a hang or crash with a **Gap** leg whose warning begins `leg N (` and reads `is a gap: the boat makes` followed by about 1.00 kn through the water `against` a negative current of about 2.5 to 4.8 kn; the legs after the gap read **Estimated** and the estimated-legs warning is shown. The other leg is **Planned** and shows the ground speed with the current.
 
 Covered by `apps/api/tests/test_evaluate.py` for the current gap and by `scripts/tests/test_testdata.py` for the set in the manifest.

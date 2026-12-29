@@ -44,7 +44,6 @@ export type PlanInputFacts = {
   start?: string | null;
   /** The wind model's id, or empty for the planner's own chain (`auto`). */
   model?: string | null;
-  route?: boolean | null;
   /** The sail-change margin as the request holds it, a fraction of boat speed. */
   margin?: number | null;
   /** The unit preset (`nautical`, `metric`, `imperial`, or `custom`). */
@@ -82,7 +81,7 @@ export type TriageFacts = {
 
 /** What the run page reports to the shell for the block: the race, course, boat and plan facts. */
 export type RunFacts = Pick<TriageFacts, "race" | "leg" | "plan" | "course" | "boat"> & {
-  planInputs?: Pick<PlanInputFacts, "start" | "model" | "route" | "margin"> | null;
+  planInputs?: Pick<PlanInputFacts, "start" | "model" | "margin"> | null;
 };
 
 /** The chart's camera, in the chart's own units: degrees and zoom. */
@@ -147,7 +146,6 @@ function planInputsLine(inputs: PlanInputFacts | null | undefined): string {
   return [
     `Plan inputs: start ${orNone(inputs.start)}`,
     `model ${model}`,
-    `route ${inputs.route ? "on" : "off"}`,
     `margin ${marginPercent(inputs.margin)}`,
     `units ${orNone(inputs.units)}`,
     `bearings ${orNone(inputs.bearings)}`,

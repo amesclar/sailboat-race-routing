@@ -125,8 +125,9 @@ def test_a_saved_plan_is_the_schedule_the_plan_route_returns(client: TestClient)
     for frozen, shown in zip(saved["plan"]["legs"], computed["legs"], strict=True):
         assert set(frozen) == set(shown) | {"points"}
         assert {key: frozen[key] for key in shown} == shown
-        # A fixed track has no solved line to keep.
-        assert frozen["points"] == []
+        # The routed line is frozen with the plan too (SCRUM-1465).
+        assert frozen["points"] == shown["points"]
+        assert frozen["points"]
     assert saved["plan"]["legs"][0]["sail"] == computed["legs"][0]["sail"]
 
 
@@ -161,7 +162,8 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
     assert inputs["conditions_source"] is None
     # The request itself is kept: it is what reopening the form and the audit read.
     assert inputs["request"]["starts_at"].startswith("2026-11-07T10:00:00")
-    assert inputs["request"]["route"] is False
+    # The plan always routes now: no route flag is stored or needed (SCRUM-1465).
+    assert "route" not in inputs["request"]
 
 
 def test_an_unnamed_plan_is_named_for_its_start(client: TestClient) -> None:

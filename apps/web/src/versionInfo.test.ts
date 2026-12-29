@@ -23,7 +23,6 @@ const FACTS = {
   planInputs: {
     start: "2026-11-07T10:00:00.000Z",
     model: "ncep_hrrr_conus",
-    route: true,
     margin: 0.02,
     units: "nautical",
     bearings: "degrees",
@@ -49,7 +48,7 @@ describe("versionBlock", () => {
       "Browser: Mozilla/5.0 (Macintosh) Chrome/138.0.0.0",
       "State: race Puget Sound race · leg Day one · plan unsaved · course Imported from small-clean-course.gpx, 12, 5 marks",
       "Boat: J/120 - Margaret II (3) · J/120 · polar J/120 class table (7), generic",
-      "Plan inputs: start 2026-11-07T10:00:00.000Z · model ncep_hrrr_conus · route on · margin 2% · units nautical · bearings degrees",
+      "Plan inputs: start 2026-11-07T10:00:00.000Z · model ncep_hrrr_conus · margin 2% · units nautical · bearings degrees",
       "Chart: zoom 10.5 · centre 48.51234, -122.98765 · base paper_chart · overlay wind · step +2h (12:00)",
     ]);
   });
@@ -88,25 +87,26 @@ describe("versionBlock", () => {
     expect(block).toContain("Chart: none");
   });
 
-  it("names a boat with no polar set and a route that is off", () => {
+  it("names a boat with no polar set and its own margin", () => {
     const block = versionBlock("0.2.6-abc1234", {
       ...FACTS,
       boat: { name: "Olson 25", id: 5, type: null, polar: null },
-      planInputs: { ...FACTS.planInputs, route: false, margin: 0.075 },
+      planInputs: { ...FACTS.planInputs, margin: 0.075 },
     });
 
     expect(block).toContain("Boat: Olson 25 (5) · none · polar none");
-    expect(block).toContain("route off · margin 7.5%");
+    expect(block).toContain("margin 7.5%");
+    expect(block).not.toContain("route ");
   });
 
   it("says auto for a plan with no model and none for its missing inputs", () => {
     const block = versionBlock("0.2.6-abc1234", {
       ...FACTS,
-      planInputs: { start: "2026-11-07T10:00:00.000Z", model: null, route: null, margin: null },
+      planInputs: { start: "2026-11-07T10:00:00.000Z", model: null, margin: null },
     });
 
     expect(block).toContain(
-      "Plan inputs: start 2026-11-07T10:00:00.000Z · model auto · route off · margin none · units none · bearings none",
+      "Plan inputs: start 2026-11-07T10:00:00.000Z · model auto · margin none · units none · bearings none",
     );
   });
 

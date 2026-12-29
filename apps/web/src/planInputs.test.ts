@@ -37,7 +37,6 @@ const SAVED: SavedPlanInputs = {
   },
   change_margin: 0.075,
   step_seconds: 5,
-  route: true,
   time_zone: "America/Los_Angeles",
   course_name: "Day one",
   boat_dimensions: "LOA 12.09 m, beam 3.65 m, draft 2.13 m",
@@ -46,7 +45,7 @@ const SAVED: SavedPlanInputs = {
     { name: "Peapod Rocks", latitude: 48.6, longitude: -122.8, rounding: null },
     { name: "Finish", latitude: 48.55, longitude: -122.75, rounding: null },
   ],
-  request: { ...REQUEST, model: "ncep_gfs_seamless", route: true },
+  request: { ...REQUEST, model: "ncep_gfs_seamless" },
   pins: {
     boat: { name: "Margaret II" },
     polars: { name: "ORC certificate", source: "ORC", confidence: "measured" },
@@ -69,7 +68,7 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Start").detail).toBe("America/Los_Angeles");
     expect(row(inputs, "Weather model").value).toBe("ncep_gfs_seamless");
     expect(row(inputs, "Sail-change margin").value).toBe("7.5%");
-    expect(row(inputs, "Route").value).toContain("on");
+    expect(inputs.rows.map((entry) => entry.label)).not.toContain("Route");
     expect(row(inputs, "Wind, current, waves").value).toBe("NOAA HRRR (forecast)");
   });
 
@@ -103,7 +102,7 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Start").value).toMatch(/Sat 7 Nov 2026 07:00/);
     expect(row(inputs, "Weather model").value).toBe("NOAA GFS (0.11°) via Open-Meteo");
     expect(row(inputs, "Sail-change margin").value).toBe("2%");
-    expect(row(inputs, "Route").value).toContain("off");
+    expect(inputs.rows.map((entry) => entry.label)).not.toContain("Route");
     expect(row(inputs, "Wind, current, waves").value).toContain("NOAA HRRR");
   });
 
@@ -124,7 +123,7 @@ describe("the plan inputs", () => {
     });
 
     expect(row(inputs, "Weather model").value).toBe(AUTOMATIC_MODEL);
-    expect(row(inputs, "Route").value).toContain("off");
+    expect(inputs.rows.map((entry) => entry.label)).not.toContain("Route");
     expect(row(inputs, "Wind, current, waves").value).toBe("entered by hand for this plan.");
     expect(inputs.summary).toContain("automatic model");
   });
@@ -161,12 +160,11 @@ describe("the plan inputs", () => {
         course: { kind: "", version: 1 },
       },
       starts_at: "",
-      request: { ...REQUEST, starts_at: "", route: true },
-      route: undefined as unknown as boolean,
+      request: { ...REQUEST, starts_at: "" },
     };
     const missing = savedPlanInputs(bare);
     expect(row(missing, "Boat").value).toBe(NOT_RECORDED);
-    expect(row(missing, "Route").value).toBe(NOT_RECORDED);
+    expect(missing.rows.map((entry) => entry.label)).not.toContain("Route");
   });
 
   it("formats the margin as a percent and drops trailing zeros", () => {
