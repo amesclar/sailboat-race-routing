@@ -208,7 +208,7 @@ describe("BoatCard", () => {
     expect(screen.queryByTestId("search-polar-class")).toBeNull();
   });
 
-  it("offers the stored boat types by id and shows the tuning fields (SCRUM-1206)", async () => {
+  it("shows Type, the polar-through-type line, Dimensions and Crew performance with their defaults (SCRUM-1365)", async () => {
     const types = [
       { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 },
       { ...STORED_TYPE, id: 2, name: "San Juan 24", loa_m: 7.32, beam_m: 2.13, draft_m: 1.22 },
@@ -220,22 +220,132 @@ describe("BoatCard", () => {
     render(<BoatHarness />);
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
-    const select = screen.getByTestId("boat-type") as HTMLSelectElement;
+    const form = screen.getByTestId("new-boat-form");
+    const select = within(form).getByLabelText("Type") as HTMLSelectElement;
+    expect(select).toBe(screen.getByTestId("boat-type"));
     expect([...select.options].map((option) => option.text)).toEqual([
       "J/120",
       "San Juan 24",
       "Olson 25",
     ]);
     expect(select.value).toBe("1");
+    expect(within(form).getByText(/Polars are assigned through boat type/)).toHaveTextContent(
+      "Polars are assigned through boat type. Please change boat type to change polar.",
+    );
+    expect(within(form).getByRole("group", { name: "Dimensions" })).toBeInTheDocument();
+    expect(within(form).getByRole("group", { name: "Crew performance" })).toBeInTheDocument();
+    expect(within(form).getByLabelText("LOA, m")).toHaveValue(12.09);
+    expect(within(form).getByLabelText("Beam, m")).toHaveValue(3.65);
+    expect(within(form).getByLabelText("Draft, m")).toHaveValue(2.13);
+    expect(within(form).getByLabelText("Boat/Sail age correction")).toHaveValue(1);
+    expect(within(form).getByText(/^Adjustment factor for boat\/sail age/)).toHaveTextContent(
+      "Adjustment factor for boat/sail age >1 is better than polar performance",
+    );
+    expect(within(form).getByLabelText("Sail change duration, s")).toHaveValue(90);
+    expect(within(form).getByLabelText("Tack/gybe duration, s")).toHaveValue(15);
+    expect(within(form).getByLabelText(/^Sail inventory/)).toBeInTheDocument();
+    expect(within(form).getByTestId("create-boat-run")).toHaveTextContent("Save the boat");
+    expect(within(form).queryByTestId("boat-margin")).toBeNull();
+    // The margin keeps its own control outside the boat form.
+    expect(screen.getByTestId("sail-change-margin")).toBeInTheDocument();
+    expect(within(form).queryByTestId("sail-change-margin")).toBeNull();
 
     fireEvent.change(select, { target: { value: "3" } });
 
     expect(select.value).toBe("3");
-    // Dimensions live on the boat type only: the boat form has no length fields (SCRUM-1206).
-    expect(screen.queryByLabelText(/^LOA/)).toBeNull();
-    expect(screen.getByTestId("boat-adjustment")).toHaveValue(1);
-    expect(screen.getByTestId("boat-sail-change")).toHaveValue(90);
-    expect(screen.getByTestId("boat-tack-gybe")).toHaveValue(15);
+    expect(within(form).getByLabelText("LOA, m")).toHaveValue(7.62);
+    expect(within(form).getByLabelText("Beam, m")).toHaveValue(2.51);
+    expect(within(form).getByLabelText("Draft, m")).toHaveValue(1.37);
+  });
+
+  it("reads and saves changed dimensions in the settings units on the linked type (SCRUM-1365)", async () => {
+    const type = { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13, source: "class" };
+    const called: { method: string; url: string; body: unknown }[] = [];
+    const { posted } = mockApi((method, url, body) => {
+      if (method === "GET" && url === "/api/v1/boats") return { body: [] };
+      if (url === "/api/v1/boat-types") return { body: [type] };
+      if (method === "PUT" && url === "/api/v1/boat-types/1") {
+        const payload = body as { loa_m: number; beam_m: number; draft_m: number };
+        called.push({ method, url, body });
+        return { body: { ...type, loa_m: payload.loa_m, beam_m: payload.beam_m, draft_m: payload.draft_m } };
+      }
+      if (method === "POST" && url === "/api/v1/boats") {
+        called.push({ method, url, body });
+        return { status: 201, body: { ...BOAT, id: 9, boat_type_id: 1 } };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<BoatHarness units={PRESET_UNITS.imperial} />);
+
+    const form = await screen.findByTestId("new-boat-form");
+    expect(within(form).getByLabelText("LOA, ft")).toHaveValue(39.67);
+    expect(within(form).getByLabelText("Beam, ft")).toHaveValue(11.98);
+    expect(within(form).getByLabelText("Draft, ft")).toHaveValue(6.99);
+
+    fireEvent.change(within(form).getByLabelText("LOA, ft"), { target: { value: "40" } });
+    fireEvent.click(within(form).getByTestId("create-boat-run"));
+
+    await waitFor(() => expect(called.some((call) => call.method === "PUT")).toBe(true));
+    const put = called.find((call) => call.method === "PUT")?.body as {
+      name: string;
+      loa_m: number;
+      beam_m: number;
+      draft_m: number;
+      source: string;
+    };
+    expect(put.name).toBe("J/120");
+    expect(put.loa_m).toBeCloseTo(12.192, 3);
+    expect(put.beam_m).toBeCloseTo(3.65, 3);
+    expect(put.draft_m).toBeCloseTo(2.13, 3);
+    expect(put.source).toBe("class");
+    expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true);
+  });
+
+  it("prefills Type, dimensions, age correction and crew durations on edit (SCRUM-1365)", async () => {
+    const type = { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 };
+    const boat = {
+      ...BOAT,
+      boat_type_id: 1,
+      adjustment_factor: 0.92,
+      sail_change_penalty_seconds: 120,
+      tack_gybe_penalty_seconds: 30,
+    };
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    mockApi((method, url, body) => {
+      calls.push({ method, url, body });
+      if (url === "/api/v1/boats" && method === "GET") return { body: [boat] };
+      if (url === "/api/v1/boat-types") return { body: [type] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/1" && method === "PATCH") return { body: boat };
+      return ROUTES(method, url, body);
+    });
+    render(<BoatHarness />);
+
+    fireEvent.click(await screen.findByTestId("edit-boat"));
+    const form = await screen.findByTestId("edit-boat-form");
+    expect(within(form).getByLabelText("Type")).toHaveValue("1");
+    expect(within(form).getByLabelText("LOA, m")).toHaveValue(12.09);
+    expect(within(form).getByLabelText("Beam, m")).toHaveValue(3.65);
+    expect(within(form).getByLabelText("Draft, m")).toHaveValue(2.13);
+    expect(within(form).getByLabelText("Boat/Sail age correction")).toHaveValue(0.92);
+    expect(within(form).getByLabelText("Sail change duration, s")).toHaveValue(120);
+    expect(within(form).getByLabelText("Tack/gybe duration, s")).toHaveValue(30);
+    expect(within(form).getByTestId("create-boat-run")).toHaveTextContent("Save the changes");
+    expect(within(form).getByText(/Polars are assigned through boat type/)).toBeInTheDocument();
+
+    fireEvent.change(within(form).getByLabelText("Sail change duration, s"), {
+      target: { value: "75" },
+    });
+    fireEvent.click(within(form).getByTestId("create-boat-run"));
+    await waitFor(() =>
+      expect(calls.some((call) => call.url === "/api/v1/boats/1" && call.method === "PATCH")).toBe(true),
+    );
+    const patch = calls.find((call) => call.url === "/api/v1/boats/1" && call.method === "PATCH")?.body as {
+      sail_change_penalty_seconds: number;
+      change_margin?: number;
+    };
+    expect(patch.sail_change_penalty_seconds).toBe(75);
+    expect(patch.change_margin).toBeUndefined();
   });
 
   it("shows each seeded class once when the store returns its class rows (SCRUM-1230)", async () => {
@@ -315,7 +425,7 @@ describe("BoatCard", () => {
     expect(screen.queryByTestId("create-boat-run")).toBeNull();
   });
 
-  it("posts the boat's tuning values and the margin as a fraction (SCRUM-1206)", async () => {
+  it("posts the boat's age correction and crew durations without the margin (SCRUM-1365)", async () => {
     const { posted } = mockApi((method, url) => {
       // No boat yet, so the card offers the form this test types into.
       if (method === "GET" && url === "/api/v1/boats") return { body: [] };
@@ -328,7 +438,6 @@ describe("BoatCard", () => {
     render(<BoatHarness units={PRESET_UNITS.imperial} />);
 
     fireEvent.change(await screen.findByTestId("boat-adjustment"), { target: { value: "0.9" } });
-    fireEvent.change(screen.getByTestId("boat-margin"), { target: { value: "7.5" } });
     fireEvent.change(screen.getByTestId("boat-sail-change"), { target: { value: "120" } });
     fireEvent.change(screen.getByTestId("boat-tack-gybe"), { target: { value: "30" } });
     fireEvent.click(screen.getByTestId("create-boat-run"));
@@ -337,15 +446,16 @@ describe("BoatCard", () => {
     const body = posted.find((call) => call.url === "/api/v1/boats")?.body as {
       boat_type_id: number;
       adjustment_factor: number;
-      change_margin: number;
+      change_margin?: number;
       sail_change_penalty_seconds: number;
       tack_gybe_penalty_seconds: number;
     };
     expect(body.boat_type_id).toBe(1);
     expect(body.adjustment_factor).toBeCloseTo(0.9, 3);
-    expect(body.change_margin).toBeCloseTo(0.075, 4);
+    expect(body.change_margin).toBeUndefined();
     expect(body.sail_change_penalty_seconds).toBe(120);
     expect(body.tack_gybe_penalty_seconds).toBe(30);
+    expect(screen.getByTestId("sail-change-margin")).toHaveValue(2);
   });
 });
 

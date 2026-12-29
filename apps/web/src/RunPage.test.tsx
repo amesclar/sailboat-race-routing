@@ -1233,7 +1233,7 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("search-polar-class")).toBeNull();
   });
 
-  it("offers the stored boat types by id in the Class list (SCRUM-1206)", async () => {
+  it("offers the stored boat types by id and shows the chosen type's dimensions (SCRUM-1206, SCRUM-1365)", async () => {
     const types = [
       { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 },
       { ...STORED_TYPE, id: 3, name: "Olson 25", loa_m: 7.62, beam_m: 2.51, draft_m: 1.37 },
@@ -1250,8 +1250,10 @@ describe("RunPage", () => {
 
     fireEvent.change(select, { target: { value: "3" } });
     expect(select.value).toBe("3");
-    // Dimensions live on the type only: the boat form has no length fields (SCRUM-1206).
-    expect(screen.queryByLabelText(/^LOA/)).toBeNull();
+    expect(screen.getByLabelText("LOA, m")).toHaveValue(7.62);
+    expect(screen.getByLabelText("Beam, m")).toHaveValue(2.51);
+    expect(screen.getByLabelText("Draft, m")).toHaveValue(1.37);
+    expect(screen.getByText(/Polars are assigned through boat type/)).toBeInTheDocument();
   });
 
   it("shows the chosen boat's tuning values in the edit form (SCRUM-1206)", async () => {
@@ -1262,9 +1264,11 @@ describe("RunPage", () => {
     fireEvent.click(await screen.findByTestId("edit-boat"));
 
     expect(screen.getByTestId("boat-adjustment")).toHaveValue(1);
-    expect(screen.getByTestId("boat-margin")).toHaveValue(2);
-    expect(screen.getByTestId("boat-sail-change")).toHaveValue(90);
-    expect(screen.getByTestId("boat-tack-gybe")).toHaveValue(15);
+    expect(screen.queryByTestId("boat-margin")).toBeNull();
+    expect(screen.getByTestId("sail-change-margin")).toHaveValue(2);
+    expect(screen.getByLabelText("Boat/Sail age correction")).toBeInTheDocument();
+    expect(screen.getByLabelText("Sail change duration, s")).toHaveValue(90);
+    expect(screen.getByLabelText("Tack/gybe duration, s")).toHaveValue(15);
   });
 
   it("clears the chosen course row and leaves its marks on the chart (SCRUM-949)", async () => {

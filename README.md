@@ -150,6 +150,14 @@ weather models are also too coarse to see a pass, and no route has been compared
   polar to plan course. Please assign a polar." in Boats and the bar. Start holds conditions and the
   route toggle, and folds to "No start time set." when the start time is empty. The fold strips and
   fields wrap at 520 px.
+- **The boat form Type, dimensions and crew performance** — **delivered** (SCRUM-1365): Add boat
+  and Edit boat show **Type** (was Class) with the line "Polars are assigned through boat type.
+  Please change boat type to change polar.", name, a **Dimensions** fieldset with LOA, Beam and
+  Draft in the settings units and **Boat/Sail age correction** (default 1, with its hint), a **Crew
+  performance** fieldset with **Sail change duration, s** (default 90) and **Tack/gybe duration, s**
+  (default 15), and Sail inventory. A Type pick brings its stored dimensions into the fields, and a
+  changed dimension is saved back to the linked type. The sail-change margin stays its own control
+  outside the form and is not in the boat request body.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits

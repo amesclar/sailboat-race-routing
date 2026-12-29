@@ -14,21 +14,25 @@ import {
   describe,
   patchJson,
   postJson,
+  putJson,
   remove,
   request,
 } from "./api";
 import { boatLabels, boatType, classFirst } from "./boats";
-import { type Units, lengthValue } from "./units";
+import { type Units, lengthInMetres, lengthValue } from "./units";
 import type { Act } from "./useAct";
 
-/** The boat form's fields: the boat type, the name, the tuning values and its sails. */
+/** The boat form's fields: the boat type, the name, its dimensions, tuning and crew values. */
 export type BoatForm = {
   /** The stored boat type the boat links to (SCRUM-1206); its dimensions live there. */
   boatTypeId: number | null;
   name: string;
-  /** The four tuning values, as the form's fields read them (SCRUM-1206). */
+  /** The selected type's dimensions, in the page's units (SCRUM-1365). */
+  loa: string;
+  beam: string;
+  draft: string;
+  /** The boat's tuning and crew values (SCRUM-1206, SCRUM-1365). */
   adjustment: string;
-  marginPercent: string;
   sailChange: string;
   tackGybe: string;
   /** The sails the boat carries, comma separated. Empty keeps the boat's own list. */
@@ -43,12 +47,34 @@ function foldedName(name: string): string {
 const DEFAULT_BOAT: BoatForm = {
   boatTypeId: null,
   name: "J/120",
+  loa: "",
+  beam: "",
+  draft: "",
   adjustment: "1.00",
-  marginPercent: "2",
   sailChange: "90",
   tackGybe: "15",
   sails: "",
 };
+
+/** A stored type's dimensions as the boat form reads them, or blank when the type has none. */
+function dimensionsOf(type: BoatType | undefined, units: Units): Pick<BoatForm, "loa" | "beam" | "draft"> {
+  const field = (metres: number | null | undefined, unit: Units["length"]) =>
+    metres === null || metres === undefined ? "" : lengthValue(metres, unit).toFixed(2);
+  return {
+    loa: field(type?.loa_m, units.length),
+    beam: field(type?.beam_m, units.length),
+    draft: field(type?.draft_m, units.depth),
+  };
+}
+
+/** A typed dimension in metres for the API; blank or not positive reads as no measurement. */
+function typedMetres(text: string, unit: Units["length"]): number | null {
+  const value = Number(text.trim());
+  if (text.trim() === "" || !Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+  return lengthInMetres(value, unit);
+}
 
 const DEFAULT_CLASS = "J/120";
 
@@ -105,7 +131,11 @@ export function useBoats({
       // The form's Class starts on the seeded class type when there is one (SCRUM-1206).
       const seeded = loadedTypes.find((stored) => foldedName(stored.name) === foldedName(DEFAULT_CLASS));
       if (seeded !== undefined) {
-        setBoatForm((form) => (form.boatTypeId === null ? { ...form, boatTypeId: seeded.id } : form));
+        setBoatForm((form) =>
+          form.boatTypeId === null
+            ? { ...form, boatTypeId: seeded.id, ...dimensionsOf(seeded, units) }
+            : form,
+        );
       }
       // The class boat leads the list, so it is the boat the page opens on.
       const ordered = classFirst(loadedBoats);
@@ -116,15 +146,25 @@ export function useBoats({
         await loadPolars(first);
       }
     },
-    [loadPolars],
+    [loadPolars, units],
   );
 
-  /** A type the crew just added joins the Class list, and the form starts on it. */
+  /** A type the crew just added joins the type list, and the form starts on it. */
   const typeAdded = (created: BoatType) => {
     setBoatTypes((current) => [...current, created]);
-    // The new type becomes the form's Class: the boat links to it by id (SCRUM-1206).
-    setBoatForm((form) => ({ ...form, boatTypeId: created.id }));
+    // The new type becomes the form's Type: the boat links to it by id (SCRUM-1206).
+    setBoatForm((form) => ({ ...form, boatTypeId: created.id, ...dimensionsOf(created, units) }));
     setAddingType(false);
+  };
+
+  /** A Type picked in the boat form brings its stored dimensions into the fields (SCRUM-1365). */
+  const chooseBoatType = (id: number) => {
+    const chosenType = boatTypes.find((stored) => stored.id === id);
+    setBoatForm((form) => ({
+      ...form,
+      boatTypeId: id,
+      ...(chosenType === undefined ? {} : dimensionsOf(chosenType, units)),
+    }));
   };
 
   // The rows' names, with the saved date on two that would otherwise read the same (SCRUM-966).
@@ -166,10 +206,10 @@ export function useBoats({
     [boatTypes, units],
   );
 
-  /** The form's fields as the request's body: the hull, the name and the three dimensions. */
   /**
-   * The form's fields as the request's body (SCRUM-1011). An empty sail field sends no inventory at
-   * all, so a new boat keeps the default sails and an edit keeps the ones the boat already has.
+   * The form's fields as the request's body (SCRUM-1011, SCRUM-1206, SCRUM-1365). An empty sail
+   * field sends no inventory at all, so a new boat keeps the default sails and an edit keeps the
+   * ones the boat already has. The sail-change margin is not in the form and stays out of the body.
    */
   const boatBody = () => {
     const sails = boatForm.sails
@@ -181,11 +221,44 @@ export function useBoats({
       boat_type_id: boatForm.boatTypeId ?? 0,
       name: boatForm.name.trim() || DEFAULT_BOAT.name,
       adjustment_factor: Number(boatForm.adjustment),
-      change_margin: Number(boatForm.marginPercent) / 100,
       sail_change_penalty_seconds: Math.round(Number(boatForm.sailChange)),
       tack_gybe_penalty_seconds: Math.round(Number(boatForm.tackGybe)),
       ...(sails.length > 0 ? { sails } : {}),
     };
+  };
+
+  /**
+   * A dimension the crew changed in the boat form is saved on its linked type (SCRUM-1365):
+   * dimensions belong to the type (SCRUM-1206), so the type's fields are updated with the same
+   * measurements and the boats of that type follow at once. Untouched fields send no request.
+   */
+  const saveDimensions = async () => {
+    const typeId = boatForm.boatTypeId;
+    if (typeId === null) {
+      return;
+    }
+    const stored = boatTypes.find((candidate) => candidate.id === typeId);
+    if (stored === undefined) {
+      return;
+    }
+    const shown = dimensionsOf(stored, units);
+    const loaChanged = boatForm.loa !== shown.loa;
+    const beamChanged = boatForm.beam !== shown.beam;
+    const draftChanged = boatForm.draft !== shown.draft;
+    if (!loaChanged && !beamChanged && !draftChanged) {
+      return;
+    }
+    const updated = await putJson<BoatType>(`/api/v1/boat-types/${typeId}`, {
+      name: stored.name,
+      // Untouched fields keep the stored metres exactly, so a switch to feet does not round them.
+      loa_m: loaChanged ? typedMetres(boatForm.loa, units.length) : stored.loa_m,
+      beam_m: beamChanged ? typedMetres(boatForm.beam, units.length) : stored.beam_m,
+      draft_m: draftChanged ? typedMetres(boatForm.draft, units.depth) : stored.draft_m,
+      source: stored.source,
+    });
+    setBoatTypes((current) =>
+      current.map((candidate) => (candidate.id === updated.id ? updated : candidate)),
+    );
   };
 
   /**
@@ -196,6 +269,7 @@ export function useBoats({
    */
   const saveBoat = () =>
     act(async () => {
+      await saveDimensions();
       const body = boatBody();
       const chosen = boats.find((candidate) => candidate.id === boatId);
       if (editingBoat && chosen !== undefined) {
@@ -229,12 +303,16 @@ export function useBoats({
     if (chosenBoat === null) {
       return;
     }
+    const stored = boatTypes.find((candidate) =>
+      chosenBoat.boat_type_id !== null && chosenBoat.boat_type_id !== undefined
+        ? candidate.id === chosenBoat.boat_type_id
+        : foldedName(candidate.name) === foldedName(boatType(chosenBoat)),
+    );
     setBoatForm({
-      boatTypeId: chosenBoat.boat_type_id ?? null,
+      boatTypeId: chosenBoat.boat_type_id ?? stored?.id ?? null,
       name: chosenBoat.name,
+      ...dimensionsOf(stored, units),
       adjustment: (chosenBoat.adjustment_factor ?? 1).toFixed(2),
-      // The margin is stored as a fraction and read as a percent (SCRUM-1206).
-      marginPercent: String(Math.round((chosenBoat.change_margin ?? 0.02) * 1000) / 10),
       sailChange: String(chosenBoat.sail_change_penalty_seconds ?? 90),
       tackGybe: String(chosenBoat.tack_gybe_penalty_seconds ?? 15),
       sails: (chosenBoat.sails ?? []).map((sail) => sail.name).join(", "),
@@ -330,6 +408,7 @@ export function useBoats({
     setBoatFilter,
     adopt,
     typeAdded,
+    chooseBoatType,
     saveBoat,
     chooseBoat,
     startEditBoat,

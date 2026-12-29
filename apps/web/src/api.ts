@@ -499,6 +499,14 @@ export async function patchJson<T>(url: string, body: unknown): Promise<T> {
   });
 }
 
+export async function putJson<T>(url: string, body: unknown): Promise<T> {
+  return request<T>(url, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 /**
  * POST a body and save the file that comes back.
  *
