@@ -24,6 +24,8 @@ import {
   request,
 } from "./api";
 import type { Bearings } from "./bearings";
+import { boatLabel } from "./boats";
+import { changeMargin, startsAt } from "./conditions";
 import {
   type ChartBaseId,
   type ChartOverlayId,
@@ -54,7 +56,7 @@ import { useBoats } from "./useBoats";
 import { useChartReadout } from "./useChartReadout";
 import { useConditions } from "./useConditions";
 import { useCourse } from "./useCourse";
-import { usePlan } from "./usePlan";
+import { type PageInputs, samePageInputs, usePlan } from "./usePlan";
 import { usePrint } from "./usePrint";
 import type { Units } from "./units";
 import type { CameraFacts, RunFacts } from "./versionInfo";
@@ -272,17 +274,15 @@ export function RunPage({
   }, [hour]);
 
   const clearPlan = useCallback(() => setPlan(null), []);
-  const clearBoatPlan = useCallback(() => {
-    setPlan(null);
-    setPlannedWith(null);
-    setCursor(null);
-  }, []);
+  // A boat was chosen (SCRUM-1353): the plan stays on screen, and the panel says the inputs
+  // changed instead of the page dropping it.
+  const keepPlanOnBoatChosen = useCallback(() => undefined, []);
   const boats = useBoats({
     units,
     act,
     onError: setError,
     onPlanCleared: clearPlan,
-    onBoatChosen: clearBoatPlan,
+    onBoatChosen: keepPlanOnBoatChosen,
   });
   const course = useCourse({ leg, act });
   const conditions = useConditions({ leg, course: course.course, fetchError, setFetchError });
@@ -334,6 +334,42 @@ export function RunPage({
   });
   const print = usePrint({ chart, legName: leg?.name ?? raceForm.name });
   const readout = useChartReadout({ shownAt, course: course.course });
+
+  // The page inputs the plan would be made from now (SCRUM-1353). The hook keeps the inputs at the
+  // moment the plan was set or opened, so an opened saved plan keeps its own inputs until the
+  // crew changes a page input.
+  const pageInputs: PageInputs = {
+    courseId: course.selectedCourseId,
+    boatId: boats.boatId,
+    polarId: boats.polarId,
+    start: conditions.startSet
+      ? startsAt(conditions.conditions.startDate, conditions.conditions.startTime)
+      : null,
+    margin: changeMargin(conditions.conditions),
+    model: conditions.windModel,
+    routed,
+  };
+  const inputsChanged =
+    plan !== null &&
+    planState.pageInputsAtPlan !== null &&
+    !samePageInputs(pageInputs, planState.pageInputsAtPlan);
+  const boatNow = boats.chosenBoat === null ? null : boatLabel(boats.chosenBoat);
+  const boatBeforeRow =
+    planState.planInputs?.rows.find((row) => row.label === "Boat")?.value ?? null;
+  const boatBeforeStored =
+    plannedWith === null
+      ? null
+      : (boats.boats.find((candidate) => candidate.id === plannedWith.boat_id) ?? null);
+  const boatBefore = boatBeforeStored !== null ? boatLabel(boatBeforeStored) : boatBeforeRow;
+  const inputsChangedNote = !inputsChanged
+    ? null
+    : plannedWith !== null &&
+        boats.boatId !== null &&
+        boats.boatId !== plannedWith.boat_id &&
+        boatNow !== null &&
+        boatBefore !== null
+      ? `No plan for the current inputs. The boat is now ${boatNow}; the plan on screen was made for ${boatBefore}. Plan the route to make a plan for these inputs.`
+      : "No plan for the current inputs. The inputs changed since the plan on screen was made. Plan the route to make a plan for these inputs.";
 
   const { adopt } = boats;
   useEffect(() => {
@@ -595,6 +631,7 @@ export function RunPage({
         openSavedId={openSavedId}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
+        inputsChangedNote={inputsChangedNote}
         offSheet={chartPrintable(chart).printable ? offSheet : null}
         onShowAll={course.showAllMarks}
       />

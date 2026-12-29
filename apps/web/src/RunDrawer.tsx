@@ -4,7 +4,9 @@
 // the width, a narrow window fills the space between the chrome, and the owner's close rule leaves
 // a handle on the right edge when the panel closes. SCRUM-1351 gives it the Plan Results header,
 // SCRUM-1352 pins the export and print bar at the bottom of the panel while the schedule and
-// Saved plans scroll above it.
+// Saved plans scroll above it. SCRUM-1353 gives the panel its three states: no plan yet, no plan
+// for the current inputs and no polar; each keeps the heading, the close control and Saved plans,
+// and shows no action bar.
 
 import type { KeyboardEvent, MouseEvent } from "react";
 
@@ -51,6 +53,7 @@ export function RunDrawer({
   onOpenSaved,
   atSeconds = null,
   noPolar = null,
+  inputsChangedNote = null,
   offSheet = null,
   onShowAll,
 }: {
@@ -97,11 +100,15 @@ export function RunDrawer({
   atSeconds?: number | null;
   /** Why this boat cannot be planned at all, when its type has no polar (SCRUM-1092). */
   noPolar?: string | null;
+  /** The sentence for a plan the page's current inputs no longer fit, or null (SCRUM-1353). */
+  inputsChangedNote?: string | null;
   /** Marks the camera has left off the chart, when the plan prints a picture (SCRUM-1332). */
   offSheet?: { off: number; total: number } | null;
   /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
   onShowAll?: () => void;
 }) {
+  // The plan no longer fits the page's inputs (SCRUM-1353): the sentence takes the plan's place.
+  const changed = plan !== null && inputsChangedNote !== null;
   return (
     <>
       {open && !narrow ? (
@@ -167,7 +174,7 @@ export function RunDrawer({
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[1.1rem] pt-4 pb-6"
           data-testid="drawer-body"
         >
-        {plan ? (
+        {plan !== null && !changed ? (
           <>
             {/* The Sail changes tick box moved here from the chart's top-left box (SCRUM-1351): it
                 stays beside the chart it controls, at the top of the panel body, and it is offered
@@ -209,10 +216,23 @@ export function RunDrawer({
           </>
         ) : (
           <div className="flex flex-col gap-2">
-            <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-              No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the GPX,
-              CSV and PDF exports appear here, and nothing is saved until then.
-            </p>
+            {changed ? (
+              <p
+                className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted"
+                role="status"
+                data-testid="plan-inputs-changed"
+              >
+                {inputsChangedNote}
+              </p>
+            ) : (
+              <p
+                className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted"
+                data-testid="plan-empty"
+              >
+                No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the
+                exports and print appear here, and nothing is saved until then.
+              </p>
+            )}
             {/* The card says why there is nothing to plan (SCRUM-1092): a boat whose type has no
                 polar is not a boat with a plan waiting, and the reason names the type. */}
             {noPolar === null ? null : (
@@ -239,8 +259,9 @@ export function RunDrawer({
         )}
         </div>
 
-        {/* The action bar stays pinned at the bottom while the panel scrolls (SCRUM-1352). */}
-        {plan ? (
+        {/* The action bar stays pinned at the bottom while the panel scrolls (SCRUM-1352), and
+            shows only while the plan fits the current inputs (SCRUM-1353). */}
+        {plan !== null && !changed ? (
           <div
             className="flex shrink-0 flex-wrap items-center gap-3 border-t border-hairline bg-chart-drawer px-[1.1rem] py-3"
             data-testid="drawer-actions"

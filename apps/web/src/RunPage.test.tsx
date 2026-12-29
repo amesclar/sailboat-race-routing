@@ -961,6 +961,136 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("plan-no-polar")).toBeNull();
   });
 
+  it("shows No plan yet with Saved plans listed and no action bar (SCRUM-1353)", async () => {
+    mockApi((method, url) => {
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") {
+        return {
+          body: [
+            {
+              id: 31,
+              leg_id: 5,
+              name: "Sunday plan",
+              created_at: "2026-12-07T10:00:00Z",
+              starts_at: "2026-11-07T10:00:00Z",
+              course_kind: "verified",
+              legs: 1,
+              distance_nm: 12.4,
+              duration_seconds: 4600,
+              arrived_at: "2026-11-07T11:16:40Z",
+              warnings: 0,
+            },
+          ],
+        };
+      }
+      return ROUTES(method, url, null);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    expect(await screen.findByText("Sunday plan")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-empty")).toHaveTextContent(
+      "No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the exports and print appear here, and nothing is saved until then.",
+    );
+    expect(screen.queryByTestId("drawer-actions")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Plan Results" })).toBeInTheDocument();
+    expect(screen.getByTestId("close-drawer")).toBeInTheDocument();
+  });
+
+  it("says the inputs changed when the boat changes, naming both boats (SCRUM-1353)", async () => {
+    const J120 = { ...BOAT, id: 1, name: "Generic", type: "J/120" };
+    const OLSON = { ...BOAT, id: 2, name: "Generic", type: "Olson 25" };
+    const OLSON_POLAR = { ...POLAR, id: 8, name: "Olson 25 class table" };
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [J120, OLSON] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [OLSON_POLAR] };
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") {
+        return {
+          body: [
+            {
+              id: 31,
+              leg_id: 5,
+              name: "Sunday plan",
+              created_at: "2026-12-07T10:00:00Z",
+              starts_at: "2026-11-07T10:00:00Z",
+              course_kind: "verified",
+              legs: 1,
+              distance_nm: 12.4,
+              duration_seconds: 4600,
+              arrived_at: "2026-11-07T11:16:40Z",
+              warnings: 0,
+            },
+          ],
+        };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+    await drawAndPlan();
+    expect(screen.getByTestId("schedule")).toBeInTheDocument();
+
+    const field = (await screen.findByRole("combobox", { name: "Boat" })) as HTMLInputElement;
+    await waitFor(() => expect(field).toHaveValue("J/120 - Generic"));
+    fireEvent.change(field, { target: { value: "olson" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    const note = await screen.findByTestId("plan-inputs-changed");
+    expect(note).toHaveTextContent(
+      "No plan for the current inputs. The boat is now Olson 25 - Generic; the plan on screen was made for J/120 - Generic. Plan the route to make a plan for these inputs.",
+    );
+    // The panel shows the sentence where the plan would be, above Saved plans, with no action bar.
+    expect(screen.queryByTestId("schedule")).toBeNull();
+    expect(screen.queryByTestId("drawer-actions")).toBeNull();
+    expect(await screen.findByText("Sunday plan")).toBeInTheDocument();
+    expect(screen.getByTestId("close-drawer")).toBeInTheDocument();
+  });
+
+  it("shows the no-polar sentence and no action bar when the new boat has no polar (SCRUM-1353)", async () => {
+    const OLSON = { ...MARGARET, id: 2, name: "Margaret II", type: "Olson 25" };
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [BOAT, OLSON] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") {
+        return {
+          body: [
+            {
+              id: 31,
+              leg_id: 5,
+              name: "Sunday plan",
+              created_at: "2026-12-07T10:00:00Z",
+              starts_at: "2026-11-07T10:00:00Z",
+              course_kind: "verified",
+              legs: 1,
+              distance_nm: 12.4,
+              duration_seconds: 4600,
+              arrived_at: "2026-11-07T11:16:40Z",
+              warnings: 0,
+            },
+          ],
+        };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+    await drawAndPlan();
+
+    const field = (await screen.findByRole("combobox", { name: "Boat" })) as HTMLInputElement;
+    await waitFor(() => expect(field).toHaveValue("J/120 - J/120"));
+    fireEvent.change(field, { target: { value: "marg" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(await screen.findByTestId("plan-no-polar")).toHaveTextContent(
+      /The type Olson 25 has no polar set yet/,
+    );
+    expect(screen.getByTestId("plan-inputs-changed")).toHaveTextContent(
+      /No plan for the current inputs/,
+    );
+    expect(screen.queryByTestId("schedule")).toBeNull();
+    expect(screen.queryByTestId("drawer-actions")).toBeNull();
+    expect(await screen.findByText("Sunday plan")).toBeInTheDocument();
+    expect(screen.getByTestId("close-drawer")).toBeInTheDocument();
+  });
+
   it("fills the width on a narrow window and keeps no drag handle there (SCRUM-1350)", () => {
     const original = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 800 });

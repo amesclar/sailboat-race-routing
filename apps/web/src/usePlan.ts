@@ -15,7 +15,7 @@ import {
   describe,
   postJson,
 } from "./api";
-import type { ConditionInputs } from "./conditions";
+import { type ConditionInputs, changeMargin, startsAt } from "./conditions";
 import { type PlanInputs, savedPlanInputs } from "./planInputs";
 import {
   planRequestFor,
@@ -39,6 +39,29 @@ import {
   type PlanWaypoint,
   type Waypoint,
 } from "./waypoints";
+
+/** The page inputs a plan is made from, compared to say when they changed (SCRUM-1353). */
+export type PageInputs = {
+  courseId: number | null;
+  boatId: number | null;
+  polarId: number | null;
+  start: string | null;
+  margin: number;
+  model: string;
+  routed: boolean;
+};
+
+export function samePageInputs(left: PageInputs, right: PageInputs): boolean {
+  return (
+    left.courseId === right.courseId &&
+    left.boatId === right.boatId &&
+    left.polarId === right.polarId &&
+    left.start === right.start &&
+    left.margin === right.margin &&
+    left.model === right.model &&
+    left.routed === right.routed
+  );
+}
 
 /** Before a plan exists, the map has no legs to draw; one shared empty array keeps the prop stable. */
 const NO_LEGS: PlannedLeg[] = [];
@@ -110,6 +133,21 @@ export function usePlan({
   // The inputs the plan on screen was made with (SCRUM-1262): captured with the plan, or copied
   // from a saved plan's frozen inputs when it opens. Never read from the page while it shows.
   const [planInputs, setPlanInputs] = useState<PlanInputs | null>(null);
+  // The page inputs at the moment the plan on screen was set or opened (SCRUM-1353): a later
+  // change makes the panel say the plan no longer fits the current inputs.
+  const [pageInputsAtPlan, setPageInputsAtPlan] = useState<PageInputs | null>(null);
+  const pageInputsNow = (courseIdNow: number | null, routeNow: boolean): PageInputs => ({
+    courseId: courseIdNow,
+    boatId,
+    polarId,
+    start:
+      conditions.startDate.trim() !== "" && conditions.startTime.trim() !== ""
+        ? startsAt(conditions.startDate, conditions.startTime)
+        : null,
+    margin: changeMargin(conditions),
+    model: windModel,
+    routed: routeNow,
+  });
   const [checkFailure, setCheckFailure] = useState<string | null>(null);
   // The Plan Setup notice when no water current station reaches the course (SCRUM-1373): the press
   // shows it and sends no plan request. It is kept with the marks it was found for, so an edited
@@ -211,6 +249,7 @@ export function usePlan({
       setCursor(0);
       setPlannedWith(body);
       setPlanInputs(freshInputs(body, answer));
+      setPageInputsAtPlan(pageInputsNow(chosenId, routed));
       // A fresh evaluation is not the saved plan that was on screen a moment ago.
       setOpenSavedId(null);
       // Save as in the mark-move alert (SCRUM-1422): the solved plan is also kept as a new saved
@@ -253,6 +292,7 @@ export function usePlan({
     setPlan(saved.plan);
     setPlannedWith(saved.inputs.request);
     setPlanInputs(savedPlanInputs(saved.inputs));
+    setPageInputsAtPlan(pageInputsNow(saved.inputs.request.course_id, saved.inputs.route));
     setOpenSavedId(saved.id);
     onRouteChoice(saved.inputs.route);
     showPlanCourse(
@@ -378,6 +418,7 @@ export function usePlan({
         setCursor(0);
         setPlannedWith(body);
         setPlanInputs(freshInputs(body, answer));
+        setPageInputsAtPlan(pageInputsNow(courseId, routed));
         // A replan solves a new plan: it is not the saved plan that was on screen a moment ago.
         setOpenSavedId(null);
       } finally {
@@ -412,6 +453,7 @@ export function usePlan({
     ribbon,
     printChanges,
     planInputs,
+    pageInputsAtPlan,
     planLeg,
     exportPlan,
     openSavedPlan,
