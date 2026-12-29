@@ -166,7 +166,7 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-state-2")).toHaveTextContent("Planned");
   });
 
-  it("says what the print will carry: the map too, or the tables alone (SCRUM-872)", () => {
+  it("says what the print will carry: the map too, or the tables alone (SCRUM-872, SCRUM-1354)", () => {
     const { rerender } = render(
       <Schedule
         plan={PLAN}
@@ -177,9 +177,14 @@ describe("Schedule", () => {
         onPrint={() => undefined}
       />,
     );
-    expect(screen.getByTestId("print-plan")).toHaveTextContent("Print the plan (map and tables)");
+    fireEvent.click(screen.getByTestId("print-plan"));
+    expect(screen.getByTestId("print-choice-screen")).toHaveTextContent("Print this screen");
+    expect(screen.getByTestId("print-choice-screen")).toHaveTextContent(
+      "Saves to PDF through your browser's print dialog.",
+    );
+    expect(screen.getByTestId("print-choice-screen")).not.toHaveTextContent("(tables)");
 
-    // A chart licensed for display only is not copied onto the sheet, so the button stops promising it.
+    // A chart licensed for display only is not copied onto the sheet, so the card stops promising it.
     rerender(
       <Schedule
         plan={PLAN}
@@ -191,7 +196,11 @@ describe("Schedule", () => {
         printsMap={false}
       />,
     );
-    expect(screen.getByTestId("print-plan")).toHaveTextContent("Print the plan (tables)");
+    expect(screen.getByTestId("print-choice-screen")).toHaveTextContent("Print this screen (tables)");
+    expect(screen.getByTestId("print-choice-screen")).toHaveTextContent(
+      "This chart's terms do not allow its picture to be copied. The sheet prints the marks and tables without the chart picture.",
+    );
+    expect(screen.getByTestId("print-choice-screen")).not.toHaveTextContent("Saves to PDF");
   });
 
   it("names the waypoints the exports use and the sail per leg", () => {
@@ -448,16 +457,125 @@ describe("Schedule", () => {
     expect(screen.queryByTestId("plan-warning-block")).toBeNull();
   });
 
-  it("offers the printable plan beside the two data exports", () => {
+  it("keeps the button order and the two export callbacks (SCRUM-1354)", () => {
     const onExport = vi.fn();
-    render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={onExport} />);
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={onExport}
+        onPrint={() => undefined}
+      />,
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: /printable plan \(pdf\)/i }));
+    const buttons = within(screen.getByTestId("plan-actions")).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+      "Export GPX",
+      "Export CSV",
+      "Print plan… ▾",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Export GPX" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(onExport).toHaveBeenNthCalledWith(1, "gpx");
+    expect(onExport).toHaveBeenNthCalledWith(2, "csv");
+  });
 
+  it("opens the print choice with two cards, each with a picture and a name, and runs the chosen callback (SCRUM-1354)", () => {
+    const onExport = vi.fn();
+    const onPrint = vi.fn();
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={onExport}
+        onPrint={onPrint}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Print plan… ▾" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menu", { name: "Print plan choices" })).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("menu", { name: "Print plan choices" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("Plan summary (PDF)");
+    expect(items[0]).toHaveTextContent("The plan's tables only");
+    expect(items[1]).toHaveTextContent("Print this screen");
+    // Each card has a small decorative picture above its name.
+    for (const item of items) {
+      const picture = item.querySelector("svg[aria-hidden='true']");
+      const name = item.querySelector(".font-semibold");
+      expect(picture).not.toBeNull();
+      expect(name).not.toBeNull();
+      expect(
+        (picture as Element).compareDocumentPosition(name as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    // The note says both choices can save a PDF, with different contents.
+    expect(screen.getByTestId("print-plan-note")).toHaveTextContent(
+      "Both can save a PDF, but the files hold different things.",
+    );
+
+    // The first card asks for the server PDF, and the popup closes.
+    fireEvent.click(items[0]);
     expect(onExport).toHaveBeenCalledWith("pdf");
-    // The data exports keep their own buttons: the sheet is beside them, not instead of them.
-    expect(screen.getByTestId("export-gpx")).toBeEnabled();
-    expect(screen.getByTestId("export-csv")).toBeEnabled();
+    expect(screen.queryByRole("menu", { name: "Print plan choices" })).toBeNull();
+
+    // The second card runs the browser print.
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Print this screen/ }));
+    expect(onPrint).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu", { name: "Print plan choices" })).toBeNull();
+  });
+
+  it("closes the print choice on Escape and returns focus, and moves focus with the arrow keys (SCRUM-1354)", () => {
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        onPrint={() => undefined}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Print plan… ▾" });
+    fireEvent.click(trigger);
+    const first = screen.getByTestId("print-choice-summary");
+    const second = screen.getByTestId("print-choice-screen");
+    // Focus lands on the first card when the popup opens.
+    expect(first).toHaveFocus();
+
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: "ArrowRight" });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "ArrowLeft" });
+    expect(second).toHaveFocus();
+
+    fireEvent.keyDown(second, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Print plan choices" })).toBeNull();
+    expect(trigger).toHaveFocus();
+
+    // A press outside the bar closes the popup too.
+    fireEvent.click(trigger);
+    expect(screen.getByRole("menu", { name: "Print plan choices" })).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu", { name: "Print plan choices" })).toBeNull();
+  });
+
+  it("shows no action bar inside the print view (SCRUM-1354)", () => {
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        actions={false}
+      />,
+    );
+    expect(screen.queryByTestId("plan-actions")).toBeNull();
   });
 
   it("warns beside the print button when a mark is off the chart, and shows all marks on press (SCRUM-1332)", () => {
