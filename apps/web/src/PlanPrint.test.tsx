@@ -243,6 +243,13 @@ describe("PlanPrint", () => {
     expect(container.querySelectorAll("svg")).toHaveLength(1);
     expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/© NOAA Office of Coast Survey/);
     expect(screen.getByTestId("print-plan-view")).toHaveTextContent(/Not for navigation/);
+    // SCRUM-1387: the credit sits inside the chart figure, which avoids a page break, and the
+    // picture's width is capped so the figure fits one page.
+    const figure = screen.getByTestId("print-chart-figure");
+    expect(figure).toHaveClass("break-inside-avoid");
+    expect(figure).toHaveTextContent(/© NOAA Office of Coast Survey/);
+    expect(figure).toHaveTextContent(/Not for navigation/);
+    expect(picture.style.width).toContain("min(100%");
   });
 
   it("draws each mark in the glyph, role and comment badge its own symbol gives it (SCRUM-1423)", () => {
