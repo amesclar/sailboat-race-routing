@@ -303,6 +303,8 @@ export function usePlan({
         ...(mark.rounding === "port" || mark.rounding === "starboard"
           ? { rounding: mark.rounding }
           : {}),
+        // The mark's note travels with a saved plan's course (SCRUM-758).
+        ...(mark.note ? { note: mark.note } : {}),
       })),
       saved.inputs.request.course_id,
     );

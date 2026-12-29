@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { type Course, describe, remove, request } from "./api";
 import { DEFAULT_SETTINGS } from "./settings";
 import { type Units, formatDistance } from "./units";
-import { courseDistanceNm, type Waypoint } from "./waypoints";
+import { courseDistanceNm, labels, type Waypoint } from "./waypoints";
 
 /** A course as one line: what kind it is, how many marks, how long, its version and when stored. */
 function label(course: Course, units: Units): string {
@@ -180,6 +180,19 @@ export function CourseLibrary({
                     {course.source_quote ? (
                       <span className="block text-muted">{course.source_quote}</span>
                     ) : null}
+                    {/* The marks' own notes, each beside its frame (SCRUM-758): a stored course
+                        keeps the crew's words, and a crew choosing a course sees them here. */}
+                    {course.marks.map((mark, index) =>
+                      mark.note ? (
+                        <span
+                          key={index}
+                          className="block text-muted"
+                          data-testid={`course-note-${course.id}-${index}`}
+                        >
+                          {labels(course.marks.length)[index]}: {mark.note}
+                        </span>
+                      ) : null,
+                    )}
                     {selected ? (
                       <span className="ml-2 rounded-full border border-accent px-2 text-[0.7rem] text-accent">
                         in use

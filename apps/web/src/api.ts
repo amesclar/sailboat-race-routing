@@ -63,6 +63,8 @@ export type Mark = {
   longitude: number;
   /** The constraint, when the crew set one on the chart (SCRUM-745). */
   rounding?: Rounding | null;
+  /** The crew's own words about the mark, kept with the stored course (SCRUM-758). */
+  note?: string | null;
 };
 
 export type StoredMark = Mark & {
@@ -414,7 +416,13 @@ export type SavedPlanInputs = {
   time_zone: string;
   course_name: string;
   boat_dimensions: string;
-  marks: { name: string; latitude: number; longitude: number; rounding: string | null }[];
+  marks: {
+    name: string;
+    latitude: number;
+    longitude: number;
+    rounding: string | null;
+    note?: string | null;
+  }[];
   request: PlanRequest;
   pins: {
     boat: { name: string };

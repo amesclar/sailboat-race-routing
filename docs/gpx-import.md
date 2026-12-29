@@ -144,7 +144,9 @@ does everything above: the precedence, the segment joins, the 3 m collapse, the 
 limits and every refusal. A refused file changes nothing on the map, and names the line the parser
 stopped on or the point whose position is wrong. A note the file carried is kept on the mark
 (`Waypoint.note`), and the side it names becomes the mark's constraint; showing and editing the note
-is SCRUM-758.
+is SCRUM-758. A stored course keeps each mark's note (`MarkNote`, carried in `MarkIn`/`MarkOut`),
+so an import keeps its notes, a chosen stored course brings them back, and a new import over the
+chart replaces them with the new file's notes.
 
 **Download sample GPX** sits beside **Import a GPX course** in the course card (SCRUM-1201) and
 saves `sample-gpx-course.gpx`, the five-mark fixture in `apps/web/src/fixtures/gpx/`, without asking

@@ -281,6 +281,9 @@ class Mark(Base):
     source: Mapped[MarkSource | None] = relationship(
         back_populates="mark", cascade="all, delete-orphan", uselist=False
     )
+    note_row: Mapped[MarkNote | None] = relationship(
+        back_populates="mark", cascade="all, delete-orphan", uselist=False
+    )
     place_link: Mapped[MarkPlace | None] = relationship(
         back_populates="mark", cascade="all, delete-orphan", uselist=False
     )
@@ -289,6 +292,11 @@ class Mark(Base):
     def source_quote(self) -> str | None:
         """The document's own words for this mark, or nothing when the crew drew it."""
         return self.source.quote if self.source is not None else None
+
+    @property
+    def note(self) -> str | None:
+        """The crew's own words about this mark, or nothing when it carries none (SCRUM-758)."""
+        return self.note_row.note if self.note_row is not None else None
 
     @property
     def place_id(self) -> int | None:
@@ -309,6 +317,22 @@ class MarkSource(Base):
     quote: Mapped[str] = mapped_column(String(480))
 
     mark: Mapped[Mark] = relationship(back_populates="source")
+
+
+class MarkNote(Base):
+    """The crew's own words about a mark (SCRUM-758): a GPX comment, "leave to port", "tide rips".
+
+    A separate table beside `mark_sources`, for the same reason: a shipped table is never altered.
+    Nothing reads a note but a person; a rounding side the note names is the mark's own field, so
+    a note that names no side steers nothing.
+    """
+
+    __tablename__ = "mark_notes"
+
+    mark_id: Mapped[int] = mapped_column(ForeignKey("marks.id"), primary_key=True)
+    note: Mapped[str] = mapped_column(String(480))
+
+    mark: Mapped[Mark] = relationship(back_populates="note_row")
 
 
 class Place(Base):

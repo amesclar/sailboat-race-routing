@@ -69,6 +69,8 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
           longitude: mark.longitude,
           // The stored constraint comes back with the course, so the next plan still reads it.
           rounding: roundingOf(mark.rounding),
+          // The note comes back too (SCRUM-758): the crew's words survive a restore from the list.
+          ...(mark.note ? { note: mark.note } : {}),
         })),
     );
     setSelectedCourseId(stored.id);

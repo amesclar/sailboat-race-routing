@@ -378,6 +378,38 @@ def test_a_course_is_stored_against_its_leg_with_its_marks(client: TestClient) -
     assert client.get(f"/v1/legs/{leg_id}/courses").json()[0]["id"] == course["id"]
 
 
+def test_a_mark_note_is_stored_and_read_back_and_a_blank_one_is_dropped(
+    client: TestClient,
+) -> None:
+    event = _event(client)
+    leg_id = event["legs"][0]["id"]
+    course = client.post(
+        f"/v1/legs/{leg_id}/courses",
+        json={
+            "kind": "verified",
+            "marks": [
+                {
+                    "name": "Start",
+                    "latitude": 48.5,
+                    "longitude": -122.9,
+                    "note": "  leave to port  ",
+                },
+                {"name": "Finish", "latitude": 48.6, "longitude": -122.8, "note": "   "},
+            ],
+        },
+    ).json()
+
+    assert [mark["note"] for mark in course["marks"]] == ["leave to port", None]
+    # A note that names a side steers nothing by itself: the rounding field stays empty (SCRUM-758).
+    assert course["marks"][0]["rounding"] is None
+    read = client.get(f"/v1/legs/{leg_id}/courses").json()[0]
+    assert [mark["note"] for mark in read["marks"]] == ["leave to port", None]
+
+    # The note goes with its mark: deleting the course removes it too.
+    assert client.delete(f"/v1/courses/{course['id']}").status_code == 204
+    assert client.get(f"/v1/legs/{leg_id}/courses").json() == []
+
+
 def test_a_course_on_an_unknown_leg_is_a_404(client: TestClient) -> None:
     assert client.get("/v1/legs/999/courses").status_code == 404
     assert (
