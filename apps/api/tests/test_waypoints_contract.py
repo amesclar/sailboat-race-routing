@@ -191,8 +191,8 @@ def test_a_plan_carries_waypoints_and_the_baseline_depth_plan(client: TestClient
     assert alternate["elapsed_seconds"] == plan["duration_seconds"]
     assert alternate["message"] is None
     assert alternate["warning"] is True
-    # The walked track joins the two marks, with the times the legs start and arrive.
-    assert len(alternate["track"]) == 2
+    # The routed track joins the two marks, with the times the legs start and arrive.
+    assert len(alternate["track"]) > 2
     assert alternate["track"][0]["latitude"] == 48.3
     assert alternate["track"][-1]["longitude"] == -123.0
 

@@ -15,15 +15,14 @@ export type PlanRequestInputs = {
   polarId: number;
   conditions: ConditionInputs;
   windModel: string;
-  routed: boolean;
 };
 
 /**
  * The body the plan, the GPX and the CSV all take.
  *
  * The start and the model are all the weather input (SCRUM-891): the API reads the series at the
- * start and along the route, so the screen and the files walk the same hours. The same body
- * carries the route choice, so the exports leaving the page are the plan above.
+ * start and along the route, so the screen and the files walk the same hours. The plan always
+ * routes over the water, so the body carries no route flag (SCRUM-1465).
  */
 export function planRequestFor(inputs: PlanRequestInputs): PlanRequest {
   return {
@@ -33,14 +32,13 @@ export function planRequestFor(inputs: PlanRequestInputs): PlanRequest {
     starts_at: startsAt(inputs.conditions.startDate, inputs.conditions.startTime),
     change_margin: changeMargin(inputs.conditions),
     ...(inputs.windModel === "" ? {} : { model: inputs.windModel }),
-    ...(inputs.routed ? { route: true } : {}),
   };
 }
 
 /**
- * The body a replan posts (SCRUM-1422): the plan's own request, the routed solver on, and the
- * user-moved waypoints in track order. The exports re-post this body, so the files match the plan
- * on screen after a Replan. A request with no hard waypoints sends none: the planner is free.
+ * The body a replan posts (SCRUM-1422): the plan's own request and the user-moved waypoints in
+ * track order. The exports re-post this body, so the files match the plan on screen after a Replan.
+ * A request with no hard waypoints sends none: the planner is free.
  */
 export type WaypointPlanRequest = PlanRequest & { hard_waypoints?: HardWaypoint[] };
 
@@ -50,7 +48,6 @@ export function replanRequest(
 ): WaypointPlanRequest {
   return {
     ...base,
-    route: true,
     ...(hardWaypoints.length === 0
       ? {}
       : {

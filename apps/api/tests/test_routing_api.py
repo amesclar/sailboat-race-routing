@@ -579,11 +579,10 @@ def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     assert all(point["twa_deg"] is not None for point in points)
     assert routed.json()["legs"][0]["manoeuvres"] == []
 
-    # A plan that walks the marks has no line of its own: the chart draws the chord.
+    # `route: false` has no effect: the plan always routes over the water (SCRUM-1465).
     chorded = client.post(f"/v1/legs/{leg_id}/plans", json={**body, "route": False})
     assert chorded.status_code == 200, chorded.text
-    assert chorded.json()["legs"][0]["points"] == []
-    assert chorded.json()["legs"][0]["manoeuvres"] == []
+    assert chorded.json()["legs"][0]["points"] == points
 
 
 def test_a_route_run_uses_the_boats_tack_gybe_time_and_an_override_wins(client: TestClient) -> None:

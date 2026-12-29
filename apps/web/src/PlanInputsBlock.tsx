@@ -1,7 +1,7 @@
 // The plan's frozen inputs in the Plan Results panel (SCRUM-1262, SCRUM-1351): a one-line header
 // under the panel title that names the race, the leg and what the plan was made with, with Show
 // inputs at the end. Opened, the block sits under the header and names the boat, the polar table,
-// the course, the start, the model, the margin, the route flag and the conditions source.
+// the course, the start, the model, the margin and the conditions source.
 //
 // The component renders what its builder gives it and nothing else: an opened saved plan reads
 // its saved inputs, a fresh plan was captured when it came back (planInputs.ts).

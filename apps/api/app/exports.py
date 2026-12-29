@@ -282,13 +282,26 @@ def _planned_track_points(
         position = leg.index
         label = labels[position] if 0 < position < len(labels) else None
         if leg.points:
+            # A finish leg ends a short distance past its mark (SCRUM-1465): the mark's
+            # label stays on the point at the mark, and the extension point has no name.
+            labelled = len(leg.points) - 1
+            last_point = leg.points[-1]
+            if (
+                position == len(marks) - 1
+                and labelled > 0
+                and (
+                    abs(last_point.latitude - marks[-1].latitude) > 1e-4
+                    or abs(last_point.longitude - marks[-1].longitude) > 1e-4
+                )
+            ):
+                labelled -= 1
             for last, track_point in enumerate(leg.points):
                 points.append(
                     (
                         track_point.latitude,
                         track_point.longitude,
                         track_point.arrived_at,
-                        label if last == len(leg.points) - 1 else None,
+                        label if last == labelled else None,
                     )
                 )
         elif 0 < position <= len(marks) and position < len(labels):

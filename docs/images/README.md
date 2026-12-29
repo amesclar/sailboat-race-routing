@@ -28,7 +28,7 @@ All three share one build, one browser and one course:
 | Course | `apps/web/src/fixtures/gpx/small-clean-course.gpx` — five marks over 3.4 nm, invented for SCRUM-926 — imported in **Plan Setup**, stored and in use (`Verified course · 5 marks · 3.4 nm · v1 · Imported from small-clean-course.gpx`) |
 | Boat | `J/120 - Generic` with the generic seed polar, `generic polar · J/120 class table`, not verified |
 | Start | 7 November 2026, 10:00, on the offline recording (`CONDITIONS_RECORDINGS` set): the recorded conditions for 2026-11-07. The plan reads the archived NOAA HRRR series (3 km) through Open-Meteo; tide at Friday Harbor 1.61 m |
-| Route | `Plan the route` with **Route along the water** on: the route check found no blocking findings and no warnings (it notes `No data for: wind and current series.`), and the plan solved the route leg by leg between the five marks, each leg on a 0.1 NM grid at 15° heading steps |
+| Route | `Plan the route` (the plan always routes over the water): the route check found no blocking findings and no warnings (it notes `No data for: wind and current series.`), and the plan solved the route leg by leg between the five marks, each leg on a 0.1 NM grid at 15° heading steps |
 | Panels | the Schedule drawer open with its plan-legs key; the route check, the plan's clock and the sail-change chips left as the page drew them |
 
 Picture 1 exists because that route passes the check. The README must not show a route the check
@@ -45,7 +45,7 @@ refuses, so a later round that cannot find one drops the picture and the caption
 3. Open **Plan Setup**. In **Race** enter `2026 Round Whidbey`, 7 November 2026 and `Leg 1`, and
    press **Save the race**. Press **Import a GPX course** and choose
    `apps/web/src/fixtures/gpx/small-clean-course.gpx`; the course stores and comes in use. In
-   **Start** set 7 November 2026 and 10:00 and tick **Route along the water**.
+   **Start** set 7 November 2026 and 10:00.
 4. Press **Plan the route**. Confirm the **Route check** reads **No blocking findings** with no
    warnings. When the Schedule drawer opens, press **−** on the chart twice and wait for the tiles.
    Take picture 1 (`planned-route.png`).
