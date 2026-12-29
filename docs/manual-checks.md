@@ -4548,10 +4548,10 @@ Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`,
 
 1. **The track runs round to round through waypoints.**
    **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**. Close the schedule drawer with its **×**.
-   **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles. The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints.
+   **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles. The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints. On this 4-mark course the plan's waypoints are WP01 start behind the start line, WP02 sail change at South and WP03 sail change at East; no waypoint sits at Finish, and Tacks 0, Gybes 0.
 2. **The schedule names waypoints and marks.**
    **Action:** Open the schedule drawer and read the Leg column and the legs where the sail changes.
-   **Expected:** each leg reads `WPnn → WPnn` with the mark names beneath it; a sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark.
+   **Expected:** each leg reads `WPnn → WPnn` with the mark names beneath it; a sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark. The sail-change rows sit under leg 2 at South and leg 3 at East only; leg 1 has none, and no row sits at Finish. The Plan waypoints table, the chart, the Route check and the exports name the same waypoints (SCRUM-1460).
 3. **The print lists the waypoint kinds.**
    **Action:** Press **Print the plan (map and tables)** and read the **Plan waypoints** table.
    **Expected:** the table has the columns Symbol, ID, Kind, Position and Lock; its rows include kind `start` behind the start line and the tacks, gybes or sail changes the plan made, each with its own WPnn id. No two rows share an id.
