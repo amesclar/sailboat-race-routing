@@ -53,10 +53,10 @@ function roundSymbolElement(glyph: "triangle" | "square" | "circle", frame: stri
   shape.dataset.glyph = glyph;
   const base =
     glyph === "triangle"
-      ? "relative inline-flex h-6 w-6 items-end justify-center pb-[0.1rem] text-[0.42rem] font-bold"
+      ? "relative inline-flex h-6 min-w-8 items-end justify-center px-[0.2rem] pb-[0.1rem] text-[0.5rem] font-bold whitespace-nowrap"
       : glyph === "square"
-        ? "relative inline-flex h-6 w-6 items-center justify-center text-[0.55rem] font-bold"
-        : "relative inline-flex h-5 w-5 items-center justify-center text-[0.5rem] font-bold";
+        ? "relative inline-flex h-6 min-w-8 items-center justify-center px-[0.2rem] text-[0.58rem] font-bold whitespace-nowrap"
+        : "relative inline-flex h-6 min-w-8 items-center justify-center px-[0.2rem] text-[0.55rem] font-bold whitespace-nowrap";
   shape.className = `${base} ${GLYPH_CLASS[glyph]}`;
   const text = document.createElement("span");
   text.textContent = frame;
