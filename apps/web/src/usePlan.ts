@@ -268,7 +268,7 @@ export function usePlan({
       onPlanned();
     });
 
-  const exportPlan = (format: ExportFormat) =>
+  const exportPlan = (format: ExportFormat, report?: (message: string) => void) =>
     act(async () => {
       // An opened saved plan exports its stored numbers, not a new evaluation of its request.
       if (openSavedId !== null) {
@@ -279,7 +279,7 @@ export function usePlan({
         return;
       }
       await savePlanExport(leg, plannedWith, format);
-    });
+    }, report);
 
   /**
    * Reopen a saved plan: its frozen schedule goes on screen with the course it was planned from.

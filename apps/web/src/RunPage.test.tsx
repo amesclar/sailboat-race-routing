@@ -1483,6 +1483,32 @@ describe("RunPage", () => {
     );
   });
 
+  // SCRUM-1382: a gap refuses the exports, and the server's sentence shows in the drawer.
+  it("shows the gap refusal sentence beside the export buttons when a download is refused", async () => {
+    const refusal =
+      'the plan has a gap on leg 1 (Start -> West mark): land. No file is written. These legs are estimated. Please update the segment marked "Gap" and replan.';
+    mockApi((method, url, body) =>
+      method === "POST" && /^\/api\/v1\/legs\/5\/plans(\/gpx|\.csv|\.pdf)$/.test(url)
+        ? { status: 409, body: { detail: refusal } }
+        : ROUTES(method, url, body),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    const drawer = screen.getByTestId("drawer");
+    fireEvent.click(screen.getByTestId("export-gpx"));
+
+    expect(await within(drawer).findByTestId("export-error")).toHaveTextContent(refusal);
+    expect(within(screen.getByTestId("plan-actions")).getByRole("alert")).toHaveTextContent(
+      /No file is written/,
+    );
+
+    fireEvent.click(screen.getByTestId("export-csv"));
+    await waitFor(() =>
+      expect(within(drawer).getByTestId("export-error")).toHaveTextContent(refusal),
+    );
+  });
+
   it("keeps the GPX note with Upload GPX, and the hint to the click with stored courses (SCRUM-1016)", async () => {
     const stored = {
       id: 11,

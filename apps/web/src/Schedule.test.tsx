@@ -64,6 +64,28 @@ const PLAN: Plan = {
 };
 
 describe("Schedule", () => {
+  // SCRUM-1382: an export refused by the server puts its sentence beside the export buttons.
+  it("shows an export refusal beside the export buttons", () => {
+    const { rerender } = render(
+      <Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />,
+    );
+    expect(screen.queryByTestId("export-error")).toBeNull();
+
+    const refusal =
+      'the plan has a gap on leg 1 (Start -> West mark): land. No file is written. These legs are estimated. Please update the segment marked "Gap" and replan.';
+    rerender(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={() => undefined}
+        exportError={refusal}
+      />,
+    );
+    const actions = screen.getByTestId("plan-actions");
+    expect(within(actions).getByTestId("export-error")).toHaveTextContent(refusal);
+    expect(within(actions).getByRole("alert")).toHaveTextContent(/No file is written/);
+  });
+
   it("puts each leg's warning under that leg, not in a footer", () => {
     render(<Schedule plan={PLAN}  units={DEFAULT_SETTINGS.units}  onExport={() => undefined} />);
 
