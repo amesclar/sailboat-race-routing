@@ -4,9 +4,9 @@
 
 # Releases here
 
-- **Release notes live in `docs/release-notes.md`** (SCRUM-922): one `## <X.Y.Z>` section per release,
-  newest first, named for `VERSION` and written in the pull request that sets it; `./dev release`
-  tags it.
+- **Release notes live in `docs/release-notes.md`** (SCRUM-922): one `## <X.Y.Z>` section per
+  release, newest first, named for `VERSION` and written in the pull request that sets it;
+  `./dev release` tags it.
 - **An iteration is the release unit** (SCRUM-922): its last merge sets `VERSION`, keeps both
   manifests in step, and writes that version's section. Merges before it bump nothing; the top bar
   names the iteration and the hash names the build.
@@ -21,18 +21,18 @@
 - **Doc, data, step and test fixes:** merge to `develop`, then the same change into the testing
   branch (pull request), merge, delete the feature branch. No agreement.
 - **Blocker code fix:** feature branch to `develop`, merge, then cherry-pick to the testing branch
-  after the owner agrees in chat. The pull request carries `freeze-exception`; record the commit in
-  `docs/freeze.json` and the master test ticket; affected keys re-run.
+  after the owner agrees in chat (owner named the ticket, 2026-12-23). It qualifies only when it
+  blocks a current-round step or fixes a tested screen that is wrong; no new feature or
+  nice-to-have, one per round. Its pull request carries `freeze-exception`; record the commit in
+  `docs/freeze.json` and the master test ticket; re-run the affected keys.
 - **The release is the tested build** (SCRUM-1404, option C): the cut pull request into the testing
   branch sets `VERSION`, keeps both manifests in step, writes that version's section with its
   `Review:` line and clears the record (`"round": null`); it changes no other code. `./dev release`
   tags it on the testing branch; merge the testing branch into `develop`; delete it, or keep it
-  about a day for a re-test. `master` stays untouched until user-facing deployment is near.
+  about a day for a re-test. `master` stays untouched until user-facing deployment is near. The
+  next round opens on the new build hash.
 - **A carried key is an owner decision at the cut:** its code is in the round build. The owner
   holds the release, or accepts it and names the carried keys in the notes as not checked by hand.
-- **A blocker code fix needs the owner in chat** (2026-12-23): the owner names the ticket; it
-  qualifies only when it blocks a current-round step or fixes a tested screen that is wrong; no new
-  feature or nice-to-have, one per round.
 - **One end-of-iteration ticket per iteration** (SCRUM-1413): the shared wrap-up/check-in ticket
   opens at round close, when the master test ticket closes; it holds the next iteration's work and
   the chat wrap-up. For 0.2.7, SCRUM-1413 covers the 0.2.6 wrap-up and 0.2.7 start.
