@@ -9,13 +9,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
+  type ChartOverlayId,
   DEFAULT_CHART,
   DEFAULT_OVERLAYS,
   chartBase,
   chartCredits,
   chartStyle,
+  overlayNotice,
 } from "./chartSources";
-import { ChartTilesNotice } from "./ChartTilesNotice";
+import { ChartOverlayNotice, ChartTilesNotice } from "./ChartTilesNotice";
 import { publishE2E } from "./e2eMap";
 import { MapControls } from "./MapControls";
 import { MapToggles } from "./MapToggles";
@@ -131,6 +133,8 @@ export function CourseMap({
   // A tile request that failed is not the same as tiles that arrived: MapLibre settles and reports
   // idle either way, so the failure is what keeps the sentence on screen (SCRUM-907).
   const [tilesFailed, setTilesFailed] = useState(false);
+  // An overlay whose tiles failed again and again is named over the chart (SCRUM-1393).
+  const [failedOverlays, setFailedOverlays] = useState<ChartOverlayId[]>([]);
   // Google's tiles exist only inside a session the server opens (SCRUM-822): the row carries no
   // template of its own, so the chart asks for one and draws when it arrives.
   const [googleTile, setGoogleTile] = useState<string | null>(null);
@@ -310,6 +314,10 @@ export function CourseMap({
       setMoving,
       setTilesDrawn,
       setTilesFailed,
+      onOverlayFailed: (overlay) =>
+        setFailedOverlays((previous) =>
+          previous.includes(overlay) ? previous : [...previous, overlay],
+        ),
       hasDrawn,
       framed,
       applied,
@@ -330,8 +338,9 @@ export function CourseMap({
       return;
     }
     applied.current = key;
-    // A new chart or overlay set clears the last tile failure (SCRUM-1392).
+    // A new chart or overlay set clears the last tile failure (SCRUM-1392, SCRUM-1393).
     setTilesFailed(false);
+    setFailedOverlays([]);
     instance.setStyle(
       chartStyle(chart, overlays, googleTile ?? undefined) as StyleSpecification | string,
     );
@@ -595,6 +604,11 @@ export function CourseMap({
           source={chartBase(chart).label}
         />
       )}
+      {failedOverlays
+        .filter((overlay) => overlays.includes(overlay))
+        .map((overlay) => (
+          <ChartOverlayNotice key={overlay} message={overlayNotice(overlay)} />
+        ))}
       <MapControls
         view={view}
         onZoomIn={() => map.current?.zoomIn()}

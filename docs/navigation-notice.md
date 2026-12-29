@@ -40,6 +40,23 @@ The charts and the weather a plan is computed from are public services, not navi
 None of them carries a current edition date or Notices to Mariners, and the router answers one model's
 opinion over them. That is the sentence's whole content.
 
+## When an overlay does not answer (SCRUM-1393)
+
+The depth overlay is CHS NONNA's WMS at `https://nonna-geoserver.data.chs-shc.ca/geoserver/wms`
+(layer `nonna:NONNA 10`, version 1.3.0, EPSG:3857). That service can answer `503 no healthy
+upstream` again and again. A failed overlay tile is the overlay's problem, not the base chart's
+(SCRUM-1392), so the base chart keeps drawing. After an overlay's **third** failed tile request the
+chart shows one amber line at the lower left (`data-testid="chart-overlay-notice"`, from
+`overlayFailures` and `overlayNotice` in `apps/web/src/chartSources.ts`):
+
+> The Depth overlay is not answering. The base chart still shows. Turn Depth off in the chart
+> picker, or try again later.
+
+The notice names the overlay's own label, appears once per overlay, and goes when the chart or
+overlay selection changes (the style is rebuilt and the counts reset) or when the overlay is turned
+off. It is not on the printed sheet. The live check of the depth shading itself is still open on
+SCRUM-1393 until the CHS service answers again.
+
 ## Where it is asserted
 
 - `apps/api/tests/test_exports.py` — both GPX renderers carry the file's line.
