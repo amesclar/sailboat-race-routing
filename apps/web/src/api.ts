@@ -28,6 +28,9 @@ export type BoatType = {
   loa_m: number | null;
   beam_m: number | null;
   draft_m: number | null;
+  /** The type's polar table, when it has one (SCRUM-1363). */
+  polar_set_id?: number | null;
+  polar_name?: string | null;
   /** Where its default table came from: the file the crew uploaded. */
   source: string;
 };

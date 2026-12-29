@@ -158,6 +158,12 @@ weather models are also too coarse to see a pass, and no route has been compared
   (default 15), and Sail inventory. A Type pick brings its stored dimensions into the fields, and a
   changed dimension is saved back to the linked type. The sail-change margin stays its own control
   outside the form and is not in the boat request body.
+- **The Boat types fold and the type form** — **delivered** (SCRUM-1366): the Boat types fold lists
+  each stored type with its name, source, boat count and **Edit**, with no Delete yet. Add type and
+  Edit type use one form with Name, LOA, Beam and Draft in the settings units, a **Boat polar**
+  picker of the existing polars, **Create a polar** (opens the Polars fold with the Add polar form)
+  and the line "Please assign a boat polar or create a polar then assign." Saving with no polar
+  shows that message and does not save; Edit changes the name, dimensions or assigned polar.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits

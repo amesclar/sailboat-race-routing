@@ -49,6 +49,7 @@ export function PolarView({
   chosenBoatId,
   hull,
   onPolarImported,
+  openFormToken,
 }: {
   units: Units;
   /**
@@ -68,6 +69,8 @@ export function PolarView({
    * read the boat and its polars from their own state, so they must load them again.
    */
   onPolarImported?: (setId: number) => void | Promise<void>;
+  /** A press of Create a polar in the type form opens the Add polar form on this mount (SCRUM-1366). */
+  openFormToken?: number;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -84,7 +87,9 @@ export function PolarView({
   // Whether the import form is on screen (SCRUM-674). `null` follows the boat: a boat with no set
   // opens with the form, one that has a set starts with it closed, and Add polar or Cancel says
   // which way from then on.
-  const [formOpen, setFormOpen] = useState<boolean | null>(null);
+  const [formOpen, setFormOpen] = useState<boolean | null>(() =>
+    (openFormToken ?? 0) > 0 ? true : null,
+  );
   // Whether the curve is on screen (SCRUM-964). Closed on arrival: the card is short until the
   // crew asks for the picture, which is redrawn from the table it is showing.
   const [chartOpen, setChartOpen] = useState(false);

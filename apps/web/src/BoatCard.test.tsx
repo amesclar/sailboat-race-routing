@@ -565,6 +565,49 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
     expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
   });
 
+
+  it("lists boat types with name, source, boat count and Edit, and prefills Edit (SCRUM-1366)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13, source: "class seed", polar_set_id: 7, polar_name: "J/120 generic" },
+      { ...STORED_TYPE, id: 2, name: "Olson 25", loa_m: 7.62, beam_m: 2.51, draft_m: 1.37, source: "olson25.csv", polar_set_id: 8, polar_name: "Olson 25 seed" },
+    ];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [{ ...BOAT, boat_type_id: 1 }, { ...MARGARET, boat_type_id: 1 }] };
+      if (url === "/api/v1/boat-types") return { body: types };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [POLAR] };
+      return ROUTES(method, url, body);
+    });
+    render(<BoatHarness />);
+
+    fireEvent.click(await screen.findByTestId("boat-fold-types"));
+    expect(screen.queryByText(/A hull that is not in the Class list/)).toBeNull();
+    const first = await screen.findByTestId("boat-type-row-1");
+    expect(first).toHaveTextContent("J/120");
+    expect(first).toHaveTextContent("class seed");
+    expect(first).toHaveTextContent("2 boats");
+    const second = screen.getByTestId("boat-type-row-2");
+    expect(second).toHaveTextContent("Olson 25");
+    expect(second).toHaveTextContent("olson25.csv");
+    expect(second).toHaveTextContent("0 boats");
+    expect(within(first).queryByRole("button", { name: /delete/i })).toBeNull();
+    expect(within(second).queryByRole("button", { name: /delete/i })).toBeNull();
+
+    fireEvent.click(within(first).getByTestId("edit-boat-type-1"));
+    const form = await screen.findByTestId("add-boat-type-form");
+    expect(form).toHaveAttribute("aria-label", "Edit a type");
+    expect(within(form).getByTestId("boat-type-name")).toHaveValue("J/120");
+    expect(within(form).getByLabelText("LOA, m")).toHaveValue(12.09);
+    const picker = within(form).getByTestId("type-polar") as HTMLSelectElement;
+    expect(picker.value).toBe("7");
+    expect([...picker.options].map((option) => option.text)).toEqual([
+      "— choose a polar —",
+      "J/120 generic (J/120)",
+      "Olson 25 seed (Olson 25)",
+    ]);
+    expect(within(form).getByTestId("save-boat-type")).toHaveTextContent("Save the type");
+  });
+
   it("opens Boats on arrival and opens one fold at a time (SCRUM-1364)", async () => {
     mockApi(ROUTES);
     render(

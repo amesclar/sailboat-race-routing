@@ -95,6 +95,8 @@ export function PlanningBody({
     Partial<Record<SectionKey, { value: boolean; token: number }>>
   >({});
   const [boatFold, setBoatFold] = useState<BoatFold>("boats");
+  // Set when Create a polar in the type form asks the Polars fold to open its form (SCRUM-1366).
+  const [polarFormToken, setPolarFormToken] = useState(0);
   const [courseCount, setCourseCount] = useState<number | null>(null);
   const [initialToken] = useState(() => openRequest?.token ?? 0);
 
@@ -278,7 +280,17 @@ export function PlanningBody({
               onError={onError}
               polarNeeded={polarNeeded}
               fold={boatFold}
-              onFold={setBoatFold}
+              onFold={(next) => {
+                if (next !== "polars") {
+                  setPolarFormToken(0);
+                }
+                setBoatFold(next);
+              }}
+              openFormToken={polarFormToken}
+              onCreatePolar={() => {
+                setPolarFormToken((token) => token + 1);
+                setBoatFold("polars");
+              }}
             >
               {children}
             </BoatCard>
