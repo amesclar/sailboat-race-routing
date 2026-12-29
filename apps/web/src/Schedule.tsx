@@ -9,6 +9,7 @@ import type { Plan } from "./api";
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron } from "./bearingGlyphs";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
+import { PlanMessages } from "./PlanMessages";
 import { legStateStyle } from "./planStates";
 import { offSheetSentence } from "./printing";
 import { tackOf } from "./tack";
@@ -451,23 +452,10 @@ export function Schedule({
         </p>
       ) : null}
 
-      {/* The warning block (SCRUM-1351, SCRUM-1312 part 2): shown only when the plan raises a
-          warning or an error, in the app's warning style, above the schedule table. The per-leg
-          warnings keep their row under the leg they belong to. */}
-      {course.length > 0 ? (
-        <div
-          className="m-0 flex flex-col gap-[0.15rem] rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] break-words whitespace-normal text-warn-ink"
-          role="note"
-          aria-label="Plan warnings"
-          data-testid="plan-warning-block"
-        >
-          {course.map((warning) => (
-            <p key={warning} className="m-0">
-              {warning}
-            </p>
-          ))}
-        </div>
-      ) : null}
+      {/* The plan messages block (SCRUM-1351, SCRUM-1312 part 2, SCRUM-1384): shown only when the
+          plan raises a warning or an error, above the schedule table. Long text folds behind More;
+          the per-leg warnings keep their row under the leg they belong to. */}
+      <PlanMessages warnings={course} />
 
       {legendOpen ? (
         <div
