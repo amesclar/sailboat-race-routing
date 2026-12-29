@@ -45,8 +45,8 @@ only that section, up to the next heading or the end of the description, and pri
 `SCRUM-1050 start block updated`. Each key test ticket holds one pointer line instead of the whole
 block, so a round with thirty keys carries the setup one time.
 
-At the cut, write the goal first, run `./dev add-startup`, then add the summary table after the
-block.
+At the cut, write the goal first, run `./dev add-startup`, then add the summary table at the top,
+after the goal and before the setup block.
 
 ## Check the round before it starts
 
