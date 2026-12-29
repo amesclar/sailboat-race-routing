@@ -40,13 +40,53 @@ describe("ChartReadout", () => {
     expect(screen.getByTestId("readout-current")).toHaveTextContent("0.82 kn setting 020°");
     expect(screen.getByTestId("readout-waves")).toHaveTextContent("0.60 m ref. only · 7.2 s");
     expect(screen.getByTestId("readout-tide")).toHaveTextContent("1.23 m at Friday Harbor (MLLW)");
-    // Each value carries where it came from, how, and how old the copy is.
-    expect(screen.getByTestId("readout-wind-source")).toHaveTextContent(
-      /NOAA HRRR .* archived, 3 km .* 0 h old/,
-    );
-    expect(screen.getByTestId("readout-current-source")).toHaveTextContent(/prediction/);
-    expect(screen.getByTestId("readout-tide-source")).toHaveTextContent(/Friday Harbor/);
     expect(screen.getByTestId("readout-waves-note")).toHaveTextContent(/reference only/);
+    // The source lines are out of sight until the i button is pressed (SCRUM-1288).
+    expect(screen.queryByTestId("readout-wind-source")).toBeNull();
+    expect(screen.getByTestId("readout-info")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // SCRUM-1288: the i button beside the hour opens the four source lines and closes them again.
+  it("puts the source and age lines behind the info button", () => {
+    if (READING === null) {
+      throw new Error("the recorded report must read");
+    }
+    render(
+      <ChartReadout
+        reading={READING}
+        at={AT}
+        start={AT}
+        step="Now"
+        latitude={48.53}
+        longitude={-122.95}
+        place="Chart centre"
+        waveNote={waveNotice(RECORDED_CONDITIONS)}
+        units={UNITS}
+      />,
+    );
+
+    const info = screen.getByTestId("readout-info");
+    expect(info).toHaveAccessibleName("Where the conditions come from");
+    expect(info).toHaveAttribute("aria-controls", "readout-source-note");
+    expect(screen.queryByTestId("readout-source-note")).toBeNull();
+
+    fireEvent.click(info);
+    expect(info).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("readout-wind-source")).toHaveTextContent(
+      /^Wind: NOAA HRRR .* archived, 3 km .* 0 h old/,
+    );
+    expect(screen.getByTestId("readout-current-source")).toHaveTextContent(/^Current: .*prediction/);
+    expect(screen.getByTestId("readout-waves-source")).toHaveTextContent(/^Waves: /);
+    expect(screen.getByTestId("readout-tide-source")).toHaveTextContent(
+      /^Tide: .*Friday Harbor/,
+    );
+    // The review note stays beside its value, not in the note.
+    expect(screen.getByTestId("readout-waves-note")).toHaveTextContent(/reference only/);
+
+    fireEvent.click(info);
+    expect(info).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("readout-source-note")).toBeNull();
+    expect(screen.queryByTestId("readout-wind-source")).toBeNull();
   });
 
   it("reads the values in the page's units", () => {
@@ -92,9 +132,15 @@ describe("ChartReadout", () => {
     );
 
     expect(screen.getByTestId("readout-tide")).toHaveTextContent("not in this report");
-    expect(screen.getByTestId("readout-tide-source")).toHaveTextContent("No tide station answered");
     expect(screen.getByTestId("readout-waves")).toHaveTextContent("not in this report");
     expect(screen.getByTestId("readout-wind")).toHaveTextContent("15.4 kn");
+    fireEvent.click(screen.getByTestId("readout-info"));
+    expect(screen.getByTestId("readout-tide-source")).toHaveTextContent(
+      /^Tide: No tide station answered/,
+    );
+    expect(screen.getByTestId("readout-waves-source")).toHaveTextContent(
+      /^Waves: No wave series for this window/,
+    );
   });
 
   it("names the source it asks again for, and says what the retry is doing (SCRUM-952)", () => {

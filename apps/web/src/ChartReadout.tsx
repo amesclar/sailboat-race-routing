@@ -3,7 +3,7 @@
 // the mode and the age of the copy behind it. It is a reading, not a control — the layer toggle
 // that decides what the chart draws is SCRUM-709's.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron, WindBarb } from "./bearingGlyphs";
@@ -21,14 +21,12 @@ import { type Units, formatDepth, formatSpeed } from "./units";
 function Row({
   label,
   value,
-  source,
   note = null,
   testId,
   glyph = null,
 }: {
   label: string;
   value: ReactNode;
-  source: string;
   note?: string | null;
   testId: string;
   /** The drawing beside the label, so a row reads at a glance as well as in words. */
@@ -45,9 +43,6 @@ function Row({
           {value}
         </dd>
       </div>
-      <dd className="m-0 text-[0.74rem] text-muted" data-testid={`${testId}-source`}>
-        {source}
-      </dd>
       {note === null ? null : (
         <dd className="m-0 text-[0.74rem] text-warn-ink" data-testid={`${testId}-note`}>
           {note}
@@ -95,6 +90,30 @@ export function ChartReadout({
   /** Whether the page's retry for this hour is still out: the area says so while it runs (SCRUM-952). */
   retrying?: boolean;
 }) {
+  const [noteOpen, setNoteOpen] = useState(false);
+  const sources =
+    reading === null
+      ? []
+      : [
+          { key: "wind", label: "Wind", text: provenanceLine(reading.wind) },
+          { key: "current", label: "Current", text: provenanceLine(reading.current) },
+          {
+            key: "waves",
+            label: "Waves",
+            text:
+              reading.waves === null
+                ? "No wave series for this window"
+                : provenanceLine(reading.waves),
+          },
+          {
+            key: "tide",
+            label: "Tide",
+            text:
+              reading.tide === null
+                ? "No tide station answered"
+                : provenanceLine(reading.tide),
+          },
+        ];
   return (
     <section
       className="fixed top-[3.1rem] right-[0.9rem] z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.86rem] print:hidden"
@@ -102,7 +121,21 @@ export function ChartReadout({
       data-testid="chart-readout"
     >
       <div>
-        <h2 className="m-0 text-base font-bold">Conditions at {clock(at)}</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="m-0 text-base font-bold">Conditions at {clock(at)}</h2>
+          {/* Where each value comes from, one press away beside the hour it is for. */}
+          <button
+            type="button"
+            className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-hairline bg-transparent p-0 font-[inherit] text-xs font-bold text-muted hover:border-accent hover:text-accent"
+            aria-label="Where the conditions come from"
+            aria-expanded={noteOpen}
+            aria-controls="readout-source-note"
+            data-testid="readout-info"
+            onClick={() => setNoteOpen((open) => !open)}
+          >
+            i
+          </button>
+        </div>
         {/* Which step the hour comes from, and the hour it counts from (SCRUM-893). */}
         <p className="m-0 text-[0.76rem] text-muted" data-testid="readout-step">
           {stepLine(at, start, step)}
@@ -144,6 +177,20 @@ export function ChartReadout({
         </div>
       )}
 
+      {noteOpen && sources.length > 0 ? (
+        <div
+          id="readout-source-note"
+          className="flex flex-col gap-1 rounded-lg border border-hairline bg-sea px-3 py-2 text-muted"
+          data-testid="readout-source-note"
+        >
+          {sources.map((source) => (
+            <p key={source.key} className="m-0" data-testid={`readout-${source.key}-source`}>
+              {source.label}: {source.text}
+            </p>
+          ))}
+        </div>
+      ) : null}
+
       {reading === null ? (
         error === null ? (
           <p className="m-0 text-[0.8rem] text-muted" role="status" data-testid="readout-busy">
@@ -165,7 +212,6 @@ export function ChartReadout({
                 `${formatSpeed(reading.wind.knots, units.speed, 1)} from ${bearingText(reading.wind.fromDeg, bearings)}`
               )
             }
-            source={provenanceLine(reading.wind)}
             testId="readout-wind"
           />
           <Row
@@ -181,7 +227,6 @@ export function ChartReadout({
                 `${formatSpeed(reading.current.driftKnots, units.speed, 2)} setting ${bearingText(reading.current.setDeg, bearings)}`
               )
             }
-            source={provenanceLine(reading.current)}
             testId="readout-current"
           />
           <Row
@@ -196,7 +241,6 @@ export function ChartReadout({
                     .filter(Boolean)
                     .join(" · ")
             }
-            source={reading.waves === null ? "No wave series for this window" : provenanceLine(reading.waves)}
             note={waveNote}
             testId="readout-waves"
           />
@@ -207,7 +251,6 @@ export function ChartReadout({
                 ? "not in this report"
                 : `${formatDepth(reading.tide.heightM, units.depth)} at ${reading.tide.stationName} (${reading.tide.datum})`
             }
-            source={reading.tide === null ? "No tide station answered" : provenanceLine(reading.tide)}
             testId="readout-tide"
           />
         </dl>
