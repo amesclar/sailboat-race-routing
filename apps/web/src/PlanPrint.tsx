@@ -128,6 +128,9 @@ function MarkTable({ rows }: { rows: MarkRow[] }) {
   );
 }
 
+/** Tallest the printed chart picture may be, leaving room for the heading, warning and caption. */
+const PRINT_PICTURE_MAX_HEIGHT_MM = 195;
+
 export function PlanPrint({
   legName,
   boatName,
@@ -239,12 +242,17 @@ export function PlanPrint({
           </p>
         ) : null}
 
+        {/* The figure keeps its caption on one page (SCRUM-1387): break-inside avoid, and the
+            picture's width is capped so a tall capture still fits under the heading. */}
         {drawn === null ? null : (
-          <figure className="m-0">
+          <figure className="m-0 break-inside-avoid" data-testid="print-chart-figure">
             <div
-              className="relative w-full overflow-hidden"
+              className="relative mx-auto overflow-hidden"
               data-testid="print-picture"
-              style={{ aspectRatio: `${drawn.width} / ${drawn.height}` }}
+              style={{
+                aspectRatio: `${drawn.width} / ${drawn.height}`,
+                width: `min(100%, ${((PRINT_PICTURE_MAX_HEIGHT_MM * drawn.width) / drawn.height).toFixed(2)}mm)`,
+              }}
             >
               <img
                 className="block w-full"
