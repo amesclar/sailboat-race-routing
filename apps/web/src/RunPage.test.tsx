@@ -2131,11 +2131,13 @@ it("shows why there are no waves when the grid cell is land", async () => {
       expect(await within(readout).findByTestId("readout-wind")).toHaveTextContent(
         "15.4 kn from 212°",
       );
-      expect(within(readout).getByTestId("readout-wind-source")).toHaveTextContent(
-        /NOAA HRRR .* archived, 3 km .* 0 h old/,
-      );
       expect(within(readout).getByTestId("readout-current")).toHaveTextContent(
         "0.82 kn setting 020°",
+      );
+      // The source lines open from the i button beside the hour (SCRUM-1288).
+      fireEvent.click(within(readout).getByTestId("readout-info"));
+      expect(within(readout).getByTestId("readout-wind-source")).toHaveTextContent(
+        /NOAA HRRR .* archived, 3 km .* 0 h old/,
       );
       expect(within(readout).getByTestId("readout-current-source")).toHaveTextContent(/prediction/);
       expect(within(readout).getByTestId("readout-waves")).toHaveTextContent("0.60 m ref. only");
