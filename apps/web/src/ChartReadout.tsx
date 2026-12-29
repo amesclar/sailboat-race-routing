@@ -45,11 +45,11 @@ function Row({
           {value}
         </dd>
       </div>
-      <dd className="m-0 text-[0.66rem] text-muted" data-testid={`${testId}-source`}>
+      <dd className="m-0 text-[0.74rem] text-muted" data-testid={`${testId}-source`}>
         {source}
       </dd>
       {note === null ? null : (
-        <dd className="m-0 text-[0.66rem] text-warn-ink" data-testid={`${testId}-note`}>
+        <dd className="m-0 text-[0.74rem] text-warn-ink" data-testid={`${testId}-note`}>
           {note}
         </dd>
       )}
@@ -97,17 +97,17 @@ export function ChartReadout({
 }) {
   return (
     <section
-      className="fixed top-[3.1rem] right-[0.9rem] z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] print:hidden"
+      className="fixed top-[3.1rem] right-[0.9rem] z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.86rem] print:hidden"
       aria-label="Chart conditions"
       data-testid="chart-readout"
     >
       <div>
-        <h2 className="m-0 text-sm font-bold">Conditions at {clock(at)}</h2>
+        <h2 className="m-0 text-base font-bold">Conditions at {clock(at)}</h2>
         {/* Which step the hour comes from, and the hour it counts from (SCRUM-893). */}
-        <p className="m-0 text-[0.68rem] text-muted" data-testid="readout-step">
+        <p className="m-0 text-[0.76rem] text-muted" data-testid="readout-step">
           {stepLine(at, start, step)}
         </p>
-        <p className="m-0 text-[0.68rem] text-muted" data-testid="readout-place">
+        <p className="m-0 text-[0.76rem] text-muted" data-testid="readout-place">
           {place} · {coordinateLabel(latitude, longitude)} · {dateOf(at)}
         </p>
       </div>
@@ -115,25 +115,25 @@ export function ChartReadout({
       {error === null ? null : (
         <div className="flex flex-col items-start gap-1">
           <p
-            className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-2 py-1 text-[0.72rem] text-alert-ink"
+            className="m-0 rounded-lg border border-alert-edge bg-alert-bg px-2 py-1 text-[0.8rem] text-alert-ink"
             role="alert"
             data-testid="readout-error"
           >
             {error}
           </p>
           {retrying ? (
-            <p className="m-0 text-[0.68rem] text-muted" role="status" data-testid="readout-retrying">
+            <p className="m-0 text-[0.76rem] text-muted" role="status" data-testid="readout-retrying">
               {retryBusyLine("wind")}
             </p>
           ) : (
-            <p className="m-0 max-w-[60ch] text-[0.68rem] text-muted" data-testid="readout-help">
+            <p className="m-0 max-w-[60ch] text-[0.76rem] text-muted" data-testid="readout-help">
               {retryHelp("wind")}
             </p>
           )}
           {onRetry === undefined ? null : (
             <button
               type="button"
-              className="cursor-pointer rounded-[0.35rem] border border-accent bg-transparent px-[0.45rem] py-[0.1rem] font-[inherit] text-[0.7rem] text-accent"
+              className="cursor-pointer rounded-[0.35rem] border border-accent bg-transparent px-[0.45rem] py-[0.1rem] font-[inherit] text-[0.78rem] text-accent"
               onClick={onRetry}
               disabled={retrying}
               data-testid="readout-retry"
@@ -146,7 +146,7 @@ export function ChartReadout({
 
       {reading === null ? (
         error === null ? (
-          <p className="m-0 text-[0.72rem] text-muted" role="status" data-testid="readout-busy">
+          <p className="m-0 text-[0.8rem] text-muted" role="status" data-testid="readout-busy">
             {missingDataLine("wind")}
           </p>
         ) : null
