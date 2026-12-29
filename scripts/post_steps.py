@@ -12,8 +12,10 @@ block. The second argument names a section of `docs/manual-checks.md`, usually a
 heading that names several tickets is found by any part of its text, the same rule `./dev checks`
 uses. The last key is the key test ticket that receives the description, because it changes most.
 The description opens with `[agent]`, then one line: `For environment setup see SCRUM-1050.` linked
-to the master ticket, then the section's steps. A second run finds that pointer line and keeps every
-block before it (the first line as the tester left it), then writes the pointer and the steps again.
+to the master ticket, then a stamp line: `Steps updated <date time> PST, docs at develop <short hash>.`
+(SCRUM-1388), then the section's steps. A second run finds that pointer line and keeps every block
+before it (the first line as the tester left it), then writes the pointer, the stamp and the steps
+again.
 A missing master setup block stops the script and sends nothing.
 
 The setup block — `## Every test plan starts here` — goes into the master ticket's description once,
@@ -40,9 +42,11 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -131,6 +135,33 @@ def pointer(master: str, jira: str) -> dict:
 def agent_line() -> dict:
     """Return the marker paragraph that opens the agent's first write to a description."""
     return {"type": "paragraph", "content": [{"type": "text", "text": AGENT}]}
+
+
+def checkout_hash() -> str:
+    """Return the short hash of the checkout the script ran from (SCRUM-1388)."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return result.stdout.strip() or "unknown"
+
+
+def stamp_line(sha: str | None = None, moment: datetime | None = None) -> str:
+    """Return the line that says when the steps were written and from which checkout."""
+    when = (moment or datetime.now().astimezone()).astimezone()
+    zone = when.tzname() or "UTC"
+    short = sha if sha is not None else checkout_hash()
+    return f"Steps updated {when:%Y-%m-%d %H:%M} {zone}, docs at develop {short}."
+
+
+def stamp() -> dict:
+    """Return the stamp paragraph under the pointer line (SCRUM-1388)."""
+    return {"type": "paragraph", "content": [{"type": "text", "text": stamp_line()}]}
 
 
 def _marked(node: dict, kind: str, attrs: dict | None = None) -> None:
@@ -289,7 +320,7 @@ def steps_nodes(master: str, section: str, jira: str, page: Path = PAGE) -> list
         picked = manual_checks.select(found, [section])
     except LookupError as error:
         raise Refused(str(error)) from error
-    content = [pointer(master, jira)]
+    content = [pointer(master, jira), stamp()]
     content.extend(blocks("\n\n".join(manual_checks.render(picked_section) for picked_section in picked)))
     return content
 

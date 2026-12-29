@@ -13,6 +13,7 @@ import io
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -205,6 +206,23 @@ class TheDescription(unittest.TestCase):
             [{"type": "link", "attrs": {"href": "https://example.atlassian.net/browse/SCRUM-1050"}}],
         )
 
+    # SCRUM-1388: the stamp line sits under the pointer, with the time and the checkout's hash.
+    def test_the_stamp_line_sits_under_the_pointer_with_the_checkout_hash(self) -> None:
+        content, _ = self.insert([])
+        stamp = text_of(content[2])
+        self.assertRegex(
+            stamp,
+            r"^Steps updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} [A-Za-z]{2,5}, docs at develop [0-9a-f]{7,}\.$",
+        )
+        self.assertIn(f"docs at develop {post_steps.checkout_hash()}.", stamp)
+
+    def test_the_stamp_line_formats_a_given_time_and_hash(self) -> None:
+        moment = datetime(2026, 12, 28, 20, 35, tzinfo=timezone(timedelta(hours=-8)))
+        self.assertEqual(
+            post_steps.stamp_line("abc1234", moment),
+            "Steps updated 2026-12-28 20:35 PST, docs at develop abc1234.",
+        )
+
     def test_the_description_carries_no_setup_block(self) -> None:
         # The master ticket holds the block once, not once per key (SCRUM-1070).
         content, _ = self.insert([])
@@ -281,10 +299,11 @@ class TheText(unittest.TestCase):
     def test_a_wrapped_paragraph_stays_one_paragraph(self) -> None:
         content = self.nodes("**System setup:** one line that\nwraps onto the next.\n")
         paragraphs = [node for node in content if node["type"] == "paragraph"]
-        self.assertEqual(len(paragraphs), 3)
+        self.assertEqual(len(paragraphs), 4)
         self.assertEqual(text_of(paragraphs[0]), "[agent]")
         self.assertEqual(text_of(paragraphs[1]), "For environment setup see SCRUM-1050.")
-        self.assertEqual(text_of(paragraphs[2]), "System setup: one line that wraps onto the next.")
+        self.assertTrue(text_of(paragraphs[2]).startswith("Steps updated "))
+        self.assertEqual(text_of(paragraphs[3]), "System setup: one line that wraps onto the next.")
 
     def test_bold_across_a_wrap_and_code_inside_bold_keep_their_marks(self) -> None:
         content = self.nodes("1. **`+10 min` is\noff.**\n")
