@@ -139,6 +139,17 @@ weather models are also too coarse to see a pass, and no route has been compared
   **Print this screen (tables)** with the licence sentence. A note under the popup says both can
   save a PDF but hold different things. The bar stays pinned and wraps at narrow widths, and it is
   not in the print view.
+- **The Plan Setup folds** — **delivered** (SCRUM-1364): Plan Setup is one column of collapsible
+  sections: Race, Available courses, Boat and polar, and Start. Each folded section shows a one-line
+  summary and opens when its row or its bar tick is pressed; more than one section can stay open,
+  and the arrival opens the first missing piece. With no race, only Race shows and the bar reads
+  "Race is needed to plan the course. Please save the race."; a saved race opens Available courses,
+  with **Upload GPX**, the no-courses sentence when the leg holds none, and a course row that folds
+  to its name, mark count and distance. Boat and polar holds the four folds Boats, Boat types,
+  Polars and Boat links, one at a time, with a boat of a type without a polar showing "Boat needs
+  polar to plan course. Please assign a polar." in Boats and the bar. Start holds conditions and the
+  route toggle, and folds to "No start time set." when the start time is empty. The fold strips and
+  fields wrap at 520 px.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits

@@ -36,18 +36,15 @@ export function ConditionsForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
-      aria-label="Start"
+      className="flex flex-col gap-3"
+      aria-label="Start form"
       data-testid="start-card"
       onSubmit={(event) => event.preventDefault()}
     >
-      <div>
-        <h2 className="m-0 text-xl font-bold">Start</h2>
-        <p className="m-0 max-w-[70ch] text-sm text-muted">
-          The hour the leg begins, and the forecast it is read from. The line below says what that
-          hour holds at the first mark; the plan reads the same series at the start and along it.
-        </p>
-      </div>
+      <p className="m-0 max-w-[70ch] text-sm text-muted">
+        The hour the leg begins, and the forecast it is read from. The line below says what that
+        hour holds at the first mark; the plan reads the same series at the start and along it.
+      </p>
 
       <label className="flex max-w-[26rem] flex-col gap-1 text-[0.8rem] text-muted">
         Forecast model

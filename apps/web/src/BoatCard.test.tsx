@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
 import type { Units } from "./units";
 import { useAct } from "./useAct";
 import { useBoats } from "./useBoats";
+import type { BoatFold } from "./planSections";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,6 +36,7 @@ function BoatHarness({
     onBoatChosen: () => undefined,
   });
   const [margin, setMargin] = useState("2");
+  const [fold, setFold] = useState<BoatFold>("boats");
   const { adopt } = boat;
   useEffect(() => {
     let active = true;
@@ -59,6 +61,9 @@ function BoatHarness({
       marginPercent={margin}
       onMargin={setMargin}
       onError={setError}
+      polarNeeded="Boat needs polar to plan course. Please assign a polar."
+      fold={fold}
+      onFold={setFold}
     >
       {children}
     </BoatCard>
@@ -146,7 +151,7 @@ describe("BoatCard", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("puts the no-polar sentence under the boat selector (SCRUM-1237)", async () => {
+  it("puts the no-polar sentence under the boat selector (SCRUM-1237, SCRUM-1364)", async () => {
     mockApi((method, url) => {
       if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
       if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
@@ -160,33 +165,27 @@ describe("BoatCard", () => {
     fireEvent.click(screen.getByRole("option", { name: "J/120 - Margaret II" }));
 
     const strip = await screen.findByTestId("polar-strip");
-    await waitFor(() => expect(strip).toHaveTextContent(/has no polar/));
+    await waitFor(() =>
+      expect(strip).toHaveTextContent("Boat needs polar to plan course. Please assign a polar."),
+    );
     const row = field.parentElement?.parentElement?.parentElement;
-    const addType = screen.getByTestId("add-boat-type");
     expect(row?.parentElement).toContainElement(strip);
     expect(row!.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      strip.compareDocumentPosition(addType) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
-  it("names the polar trigger Import polar and uses the same words in the no-polar sentence (SCRUM-1309)", async () => {
-    mockApi((method, url) => {
-      if (url === "/api/v1/boats") return { body: [MARGARET, BOAT] };
-      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
-      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
-      return ROUTES(method, url, null);
-    });
-    render(<BoatHarness />);
+  it("keeps the boat row free of an import trigger and shows the polar view only in its fold (SCRUM-1364)", async () => {
+    mockApi(ROUTES);
+    render(
+      <BoatHarness>
+        <span data-testid="polar-child" />
+      </BoatHarness>,
+    );
 
-    const trigger = await screen.findByRole("button", { name: "Import polar" });
-    expect(trigger).toHaveAttribute("data-testid", "import-polar-table");
-    const field = screen.getByRole("combobox", { name: "Boat" });
-    fireEvent.focus(field);
-    fireEvent.click(screen.getByRole("option", { name: "J/120 - Margaret II" }));
-    const strip = await screen.findByTestId("polar-strip");
-    await waitFor(() => expect(strip).toHaveTextContent(/Import polar/));
-    expect(strip).not.toHaveTextContent(/Import a table/);
+    await screen.findByRole("combobox", { name: "Boat" });
+    expect(screen.queryByTestId("import-polar-table")).toBeNull();
+    expect(screen.queryByTestId("polar-child")).toBeNull();
+    fireEvent.click(screen.getByTestId("boat-fold-polars"));
+    expect(screen.getByTestId("polar-child")).toBeInTheDocument();
   });
 
   it("carries no Find at ORC link or ORC/PHRF wording on the boat row (SCRUM-1213)", async () => {
@@ -274,6 +273,7 @@ describe("BoatCard", () => {
     fireEvent.change(select, { target: { value: String(STORED_TYPE.id) } });
     expect(select.value).toBe(String(STORED_TYPE.id));
 
+    fireEvent.click(screen.getByTestId("boat-fold-types"));
     fireEvent.click(screen.getByTestId("add-boat-type"));
 
     expect(await screen.findByTestId("add-boat-type-form")).toBeInTheDocument();
@@ -450,8 +450,48 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
     );
 
     const card = await screen.findByRole("region", { name: /^boat$/i });
+    fireEvent.click(within(card).getByTestId("boat-fold-polars"));
     expect(within(card).getByTestId("polar-sentinel")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
+  });
+
+  it("opens Boats on arrival and opens one fold at a time (SCRUM-1364)", async () => {
+    mockApi(ROUTES);
+    render(
+      <BoatHarness>
+        <span data-testid="polar-child" />
+      </BoatHarness>,
+    );
+
+    const strip = await screen.findByRole("group", { name: "Boat folds" });
+    expect(strip).toHaveClass("flex-wrap");
+    expect(screen.getByTestId("boat-fold-boats")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("boats-fold")).toBeInTheDocument();
+    expect(screen.queryByTestId("types-fold")).toBeNull();
+    expect(screen.queryByTestId("polars-fold")).toBeNull();
+    expect(screen.queryByTestId("links-fold")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("boat-fold-types"));
+    expect(screen.queryByTestId("boats-fold")).toBeNull();
+    expect(screen.getByTestId("types-fold")).toBeInTheDocument();
+    expect(screen.getByTestId("add-boat-type")).toHaveTextContent("Add type");
+
+    fireEvent.click(screen.getByTestId("boat-fold-polars"));
+    expect(screen.queryByTestId("types-fold")).toBeNull();
+    expect(screen.getByTestId("polars-fold")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("boat-fold-links"));
+    expect(screen.queryByTestId("polars-fold")).toBeNull();
+    expect(screen.getByTestId("links-fold")).toBeInTheDocument();
+    expect(screen.getByLabelText("Boat links")).toHaveTextContent("J/120 - J/120");
+
+    // Add and Edit stay inside the Boats fold.
+    fireEvent.click(screen.getByTestId("boat-fold-boats"));
+    fireEvent.click(screen.getByTestId("show-boat-form"));
+    expect(within(screen.getByTestId("boats-fold")).getByTestId("new-boat-form")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("cancel-boat"));
+    fireEvent.click(screen.getByTestId("edit-boat"));
+    expect(within(screen.getByTestId("boats-fold")).getByTestId("edit-boat-form")).toBeInTheDocument();
   });
 });
 

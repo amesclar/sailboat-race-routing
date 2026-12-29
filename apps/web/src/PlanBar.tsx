@@ -1,19 +1,29 @@
 // The bar the planning modal pins under its body (SCRUM-1008): what the plan still needs, and the
-// one press that checks the route and plans it (SCRUM-906, SCRUM-937).
+// one press that checks the route and plans it (SCRUM-906, SCRUM-937). A missing tick opens its
+// section in the modal (SCRUM-1364).
+
+import type { SectionKey } from "./planSections";
 
 export function PlanBar({
+  raceMissing,
   courseCount,
   courseSet,
+  boat,
   boatSet,
   startSet,
   ready,
   missing,
   busy,
   coverageNotice = null,
+  onOpenSection,
   onPlan,
 }: {
+  /** True until a race exists; the bar then shows only the race sentence. */
+  raceMissing: boolean;
   courseCount: number;
   courseSet: boolean;
+  /** The chosen boat's readiness text: `ok`, `none` or `polar`. */
+  boat: "ok" | "none" | "polar";
   boatSet: boolean;
   startSet: boolean;
   /** Every piece the plan needs is set, so the one control is offered. */
@@ -23,8 +33,11 @@ export function PlanBar({
   busy: boolean;
   /** The Plan Setup notice shown when no water current station reaches the course (SCRUM-1373). */
   coverageNotice?: string | null;
+  onOpenSection: (section: SectionKey) => void;
   onPlan: () => void;
 }) {
+  const tickClass =
+    "cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-left underline-offset-2 hover:underline";
   return (
     <>
       {coverageNotice === null ? null : (
@@ -43,16 +56,61 @@ export function PlanBar({
           className="m-0 flex min-w-0 list-none flex-wrap items-center gap-4 p-0 text-sm"
           aria-label="What the plan needs"
         >
-          <li data-testid="tick-course" data-set={courseSet}>
-            <span aria-hidden="true">{courseSet ? "✓" : "○"}</span> Course chosen
-            {courseCount > 0 ? ` · ${courseCount} mark${courseCount === 1 ? "" : "s"}` : ""}
-          </li>
-          <li data-testid="tick-boat" data-set={boatSet}>
-            <span aria-hidden="true">{boatSet ? "✓" : "○"}</span> Boat and polar
-          </li>
-          <li data-testid="tick-start" data-set={startSet}>
-            <span aria-hidden="true">{startSet ? "✓" : "○"}</span> Start time
-          </li>
+          {raceMissing ? (
+            <li data-testid="tick-race" data-set="false">
+              <button
+                type="button"
+                className={tickClass}
+                data-testid="open-race"
+                onClick={() => onOpenSection("race")}
+              >
+                <span aria-hidden="true">○</span> Race is needed to plan the course. Please save the
+                race.
+              </button>
+            </li>
+          ) : (
+            <>
+              <li data-testid="tick-course" data-set={courseSet}>
+                <button
+                  type="button"
+                  className={tickClass}
+                  data-testid="open-courses"
+                  onClick={() => onOpenSection("courses")}
+                >
+                  <span aria-hidden="true">{courseSet ? "✓" : "○"}</span>{" "}
+                  {courseSet
+                    ? `Course chosen${courseCount > 0 ? ` · ${courseCount} mark${courseCount === 1 ? "" : "s"}` : ""}`
+                    : "Course chosen"}
+                </button>
+              </li>
+              <li data-testid="tick-boat" data-set={boatSet}>
+                <button
+                  type="button"
+                  className={tickClass}
+                  data-testid="open-boat"
+                  onClick={() => onOpenSection("boat")}
+                >
+                  <span aria-hidden="true">{boatSet ? "✓" : "○"}</span>{" "}
+                  {boat === "polar"
+                    ? "Boat needs polar to plan course. Please assign a polar."
+                    : boat === "ok"
+                      ? "Boat and polar chosen"
+                      : "Boat and polar: No boat chosen"}
+                </button>
+              </li>
+              <li data-testid="tick-start" data-set={startSet}>
+                <button
+                  type="button"
+                  className={tickClass}
+                  data-testid="open-start"
+                  onClick={() => onOpenSection("start")}
+                >
+                  <span aria-hidden="true">{startSet ? "✓" : "○"}</span>{" "}
+                  {startSet ? "Start time set" : "Start time: set the start date and time in Start"}
+                </button>
+              </li>
+            </>
+          )}
         </ul>
         {/* One press plans the route (SCRUM-906, decision in SCRUM-913): the check runs
             first and its findings stay on the chart; the plan follows and a leg the water
@@ -71,7 +129,7 @@ export function PlanBar({
           </button>
         ) : null}
       </div>
-      {!busy && missing.length > 0 ? (
+      {!busy && !raceMissing && missing.length > 0 ? (
         <ul
           className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-muted"
           data-testid="plan-blocked"

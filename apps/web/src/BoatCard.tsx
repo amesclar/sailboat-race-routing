@@ -13,7 +13,8 @@ import {
 } from "react";
 
 import { AddBoatType } from "./AddBoatType";
-import { boatType } from "./boats";
+import { boatLabel, boatType } from "./boats";
+import type { BoatFold } from "./planSections";
 import { KNOWN_SAILS, knownSail, nearestSail, sailNames, unknownSails } from "./sailNames";
 import type { Units } from "./units";
 import type { useBoats } from "./useBoats";
@@ -24,6 +25,9 @@ export function BoatCard({
   marginPercent,
   onMargin,
   onError,
+  polarNeeded,
+  fold,
+  onFold,
   children,
 }: {
   boat: ReturnType<typeof useBoats>;
@@ -34,6 +38,11 @@ export function BoatCard({
   marginPercent: string;
   onMargin: (value: string) => void;
   onError: (message: string) => void;
+  /** The sentence the Boats fold shows when the chosen boat's type has no polar. */
+  polarNeeded: string;
+  /** The open fold of Boat and polar (SCRUM-1364): one at a time. */
+  fold: BoatFold;
+  onFold: (fold: BoatFold) => void;
   /** Panels the page renders inside the card — the boat's polar view. */
   children?: ReactNode;
 }) {
@@ -131,32 +140,42 @@ export function BoatCard({
       sails: [...sailNames(current.sails), sailToAdd].join(", "),
     }));
 
-  /**
-   * The polar import lives with the polar chart below; the button takes the crew to its file field.
-   * The form is closed once the boat has a set (SCRUM-674), so the button opens it first and then
-   * waits a tick for the field to be on the page before it takes the focus.
-   */
-  const focusPolarImport = () => {
-    const opener = document.querySelector<HTMLElement>('[data-testid="show-polar-form"]');
-    opener?.click();
-    window.setTimeout(() => {
-      const field = document.getElementById("polar-import-file");
-      if (field instanceof HTMLElement) {
-        field.scrollIntoView?.({ block: "center" });
-        field.focus();
-      }
-    }, 0);
-  };
-
   return (
-    <section
-      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
-      aria-label="Boat"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="m-0 text-xl font-bold">Boat and polar</h2>
-        {boats.length > 0 ? (
-          <div className="flex flex-wrap items-baseline gap-3">
+    <section className="flex flex-col gap-3" aria-label="Boat">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Boat folds">
+        {(
+          [
+            ["boats", "Boats"],
+            ["types", "Boat types"],
+            ["polars", "Polars"],
+            ["links", "Boat links"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`cursor-pointer rounded-[0.4rem] border bg-transparent px-[0.7rem] py-[0.25rem] font-[inherit] text-sm ${
+              fold === key
+                ? "border-accent text-accent"
+                : "border-hairline text-muted hover:border-accent hover:text-accent"
+            }`}
+            aria-pressed={fold === key}
+            data-testid={`boat-fold-${key}`}
+            onClick={() => onFold(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {fold === "boats" ? (
+        <div className="flex flex-col gap-3" data-testid="boats-fold">
+          <p className="m-0 max-w-[70ch] text-sm text-muted">
+            The hull the polar is estimated from. The J/120 values are the class boat.
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[0.8rem] text-muted">Boat</span>
+            {boats.length > 0 ? (
+              <div className="flex flex-wrap items-baseline gap-3">
             {/* Add boat stays after a save, so a second boat never needs a reload (SCRUM-966). */}
             <button
               type="button"
@@ -193,12 +212,9 @@ export function BoatCard({
             >
               Delete boat
             </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
-      <p className="m-0 max-w-[70ch] text-sm text-muted">
-        The hull the polar is estimated from. The J/120 values are the class boat.
-      </p>
       {boats.length > 0 ? (
         <div className="flex flex-col gap-2">
           {/* Two ways to give a boat, on one row (SCRUM-892, note 18): the type-ahead field
@@ -315,43 +331,13 @@ export function BoatCard({
                 </div>
               ) : null}
             </div>
-            <button
-              type="button"
-              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-              disabled={busy}
-              data-testid="import-polar-table"
-              onClick={focusPolarImport}
-            >
-              Import polar
-            </button>
           </div>
           {polar === null ? (
             // The no-polar sentence sits directly under the boat selector, where the crew looks
-            // after choosing a boat (SCRUM-1041, SCRUM-1237).
+            // after choosing a boat (SCRUM-1041, SCRUM-1237, SCRUM-1364).
             <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="polar-strip">
-              {chosenBoat === null ? "This boat's type" : `The type ${boatType(chosenBoat)}`} has no
-              polar: load a table with <b>Import polar</b>, or choose a boat of a type that has
-              one. No plan can be made without it.
+              {polarNeeded}
             </p>
-          ) : null}
-          {/* A hull the list does not hold: add it once, with the table its boats start from
-              (SCRUM-951). The type is stored; each boat of it copies the table when saved. */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-              disabled={busy}
-              data-testid="add-boat-type"
-              onClick={() => setAddingType((open) => !open)}
-            >
-              Add a type
-            </button>
-            <span className="text-sm text-muted">
-              A hull that is not in the Class list, with the table its boats start from.
-            </span>
-          </div>
-          {addingType ? (
-            <AddBoatType disabled={busy} onAdded={typeAdded} onError={onError} />
           ) : null}
         </div>
       ) : null}
@@ -615,6 +601,28 @@ export function BoatCard({
           </div>
         </form>
       ) : null}
+        </div>
+      ) : null}
+      {fold === "types" ? (
+        <div className="flex flex-col gap-2" data-testid="types-fold">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+              disabled={busy}
+              data-testid="add-boat-type"
+              onClick={() => setAddingType((open) => !open)}
+            >
+              Add type
+            </button>
+          </div>
+          {addingType ? (
+            <AddBoatType disabled={busy} onAdded={typeAdded} onError={onError} />
+          ) : null}
+        </div>
+      ) : null}
+      {fold === "polars" ? (
+        <div className="flex flex-col gap-2" data-testid="polars-fold">
       {/* The polar card is the page's child, and it follows the boat this card has chosen
           (SCRUM-1015): the choice is handed to it here, so the curve is the chosen hull's. */}
       {isValidElement(children)
@@ -633,6 +641,31 @@ export function BoatCard({
             },
           )
         : children}
+        </div>
+      ) : null}
+      {fold === "links" ? (
+        <div className="flex flex-col gap-2" data-testid="links-fold">
+          <p className="m-0 max-w-[70ch] text-sm text-muted">
+            This information is for reference only. Boat/Polar changes are done in the Boat screen
+            by assigning a different Boat type.
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" aria-label="Boat links">
+            {boats.map((listed) => (
+              <li key={listed.id} className="flex flex-wrap gap-1">
+                <span>{boatLabel(listed)}</span>
+                <span aria-hidden="true">→</span>
+                <span>{boatType(listed)}</span>
+                <span aria-hidden="true">→</span>
+                <span>
+                  {chosenBoat !== null && boatType(chosenBoat) === boatType(listed)
+                    ? (polar?.name ?? "no polar")
+                    : "no polar"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

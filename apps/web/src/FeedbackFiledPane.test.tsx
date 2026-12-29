@@ -43,7 +43,7 @@ describe("the filed feedback pane", () => {
   it("holds the app's acknowledgement alone, with no second thanks among the fields", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("open-planning"));
-    await screen.findByTestId("create-boat");
+    await screen.findByTestId("section-race");
 
     fireEvent.click(await screen.findByTestId("feedback-link"));
     const dialog = screen.getByTestId("feedback-dialog");

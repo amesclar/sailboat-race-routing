@@ -47,7 +47,7 @@ function ModalHarness() {
 
 /** Put the course that ships on the chart: the modal's own way to change it, a file (SCRUM-975). */
 async function drawSampleCourse() {
-  await screen.findByLabelText("Import a GPX course");
+  await screen.findByLabelText("Upload GPX");
   const marks = sampleCourse()
     .map(
       (mark) =>
@@ -55,7 +55,7 @@ async function drawSampleCourse() {
     )
     .join("");
   const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">${marks}</gpx>`;
-  fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+  fireEvent.change(screen.getByLabelText("Upload GPX"), {
     target: { files: [new File([gpx], "sample-course.gpx", { type: "application/gpx+xml" })] },
   });
   await waitFor(() =>
@@ -63,6 +63,24 @@ async function drawSampleCourse() {
       `${sampleCourse().length} marks on the chart`,
     ),
   );
+  // The body opens the first missing piece on arrival; older tests then work in Boat and Start.
+  for (const id of ["boat", "start"] as const) {
+    await openSection(id);
+  }
+}
+
+/** Open a folded Plan Setup section when it is not already open. */
+async function openSection(id: "race" | "courses" | "boat" | "start") {
+  const section = await screen.findByTestId(`section-${id}`);
+  if (section.getAttribute("data-open") !== "true") {
+    fireEvent.click(within(section).getByTestId(`section-${id}-change`));
+  }
+}
+
+/** Open the Boat and polar section and its Polars fold. */
+async function openPolarsFold() {
+  await openSection("boat");
+  fireEvent.click(await screen.findByTestId("boat-fold-polars"));
 }
 
 /** Draw the three-mark course, then press the one button that checks the route and plans it. */
@@ -681,7 +699,7 @@ describe("RunPage", () => {
     expect(await screen.findByTestId("finding-0")).toHaveTextContent("Alcatraz Island");
 
     // The crew edits the course to fix what the list named: the list stays, marked as old.
-    fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+    fireEvent.change(screen.getByLabelText("Upload GPX"), {
       target: { files: [new File([editedGpx], "edited.gpx", { type: "application/gpx+xml" })] },
     });
     fireEvent.click(await screen.findByRole("button", { name: "Replace them" }));
@@ -754,9 +772,11 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("plan-leg")).toBeNull();
     expect(screen.getByTestId("tick-course")).toHaveAttribute("data-set", "false");
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
-      /at least two marks in Available courses/i,
+      /Upload a course GPX file or create a course using the map/i,
     );
-    // The start card names where the conditions come from (SCRUM-928).
+    // The Start section is folded on arrival; opened, it names where the conditions come from
+    // (SCRUM-928).
+    await openSection("start");
     expect(screen.getByTestId("model-line")).toHaveTextContent(/HRRR then GFS/);
 
     await drawSampleCourse();
@@ -804,7 +824,7 @@ describe("RunPage", () => {
 
     await screen.findByTestId("tick-boat");
     // Two pieces missing: two lines, not the first one only.
-    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/at least two marks/i);
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/Upload a course GPX file or create a course using the map/i);
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/Choose the boat/i);
 
     await drawSampleCourse();
@@ -812,7 +832,7 @@ describe("RunPage", () => {
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
       /Choose the boat in Boat and polar/i,
     );
-    expect(screen.queryByTestId("plan-blocked")).not.toHaveTextContent(/at least two marks/i);
+    expect(screen.queryByTestId("plan-blocked")).not.toHaveTextContent(/Upload a course GPX file or create a course using the map/i);
     expect(screen.queryByTestId("plan-leg")).toBeNull();
   });
 
@@ -828,11 +848,14 @@ describe("RunPage", () => {
 
     // The tick reads the polar as well as the boat, so it stays empty with no table (SCRUM-1041).
     expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
-    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/The type Olson 25 has no polar/);
-    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/Boat and polar/);
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
+      "Boat needs polar to plan course. Please assign a polar.",
+    );
     expect(screen.queryByTestId("plan-leg")).toBeNull();
     // The card says the same in its own words, and offers no curve from a stand-in.
-    expect(screen.getByTestId("polar-strip")).toHaveTextContent(/The type Olson 25 has no polar/);
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(
+      "Boat needs polar to plan course. Please assign a polar.",
+    );
     expect(screen.queryByTestId("show-polar-chart")).toBeNull();
     // The schedule card says why it is empty, in the same words (SCRUM-1092), so a drawer with no
     // plan is never a blank page beside a chart.
@@ -869,9 +892,10 @@ describe("RunPage", () => {
 
     await drawSampleCourse();
     expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
-    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(/The type J\/105 has no polar set yet/);
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent("Boat needs polar to plan course. Please assign a polar.");
     expect(screen.queryByTestId("plan-leg")).toBeNull();
 
+    await openPolarsFold();
     const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
     fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
     await screen.findByTestId("polar-preview");
@@ -882,6 +906,7 @@ describe("RunPage", () => {
     );
     expect(screen.queryByTestId("plan-blocked")).toBeNull();
     expect(screen.getByTestId("plan-leg")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("boat-fold-boats"));
     expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/);
   });
 
@@ -931,6 +956,7 @@ describe("RunPage", () => {
     await drawSampleCourse();
     expect(screen.getByTestId("polar-strip")).toHaveTextContent(/San Juan 24 class table/);
 
+    await openPolarsFold();
     fireEvent.click(await screen.findByTestId("show-polar-form"));
     const file = new File(["TWA/TWS,4,6\n60,4.49,6.07\n"], "polar-sample.csv", { type: "text/csv" });
     fireEvent.change(await screen.findByLabelText(/polar file/i), { target: { files: [file] } });
@@ -938,13 +964,18 @@ describe("RunPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() =>
+      expect(screen.getByTestId("polar-provenance")).toHaveTextContent(
+        /type: San Juan 24 \(Generic\)/,
+      ),
+    );
+    fireEvent.click(screen.getByTestId("boat-fold-boats"));
+    await waitFor(() =>
       expect(screen.getByTestId("polar-strip")).toHaveTextContent(/polar-sample/),
     );
     expect(screen.getByTestId("polar-strip")).not.toHaveTextContent(/class table/);
     expect(screen.getByTestId("boats-same-table")).toHaveTextContent(
       /No other boat reads San Juan 24 \(Generic\)'s table\./,
     );
-    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: San Juan 24 \(Generic\)/);
 
     fireEvent.click(screen.getByTestId("plan-leg"));
     await waitFor(() =>
@@ -958,7 +989,7 @@ describe("RunPage", () => {
     mockApi((method, url) => ROUTES(method, url, null));
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByRole("combobox", { name: "Boat" });
+    await screen.findByTestId("tick-boat");
 
     expect(screen.getByTestId("drawer")).toHaveTextContent(/No plan yet/);
     expect(screen.queryByTestId("plan-no-polar")).toBeNull();
@@ -1121,6 +1152,7 @@ describe("RunPage", () => {
       return ROUTES(method, url, null);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     const field = (await screen.findByRole("combobox", { name: "Boat" })) as HTMLInputElement;
     await waitFor(() => expect(field).toHaveValue("J/120 - J/120"));
@@ -1188,6 +1220,7 @@ describe("RunPage", () => {
       return ROUTES(method, url, null);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     const field = await screen.findByRole("combobox", { name: "Boat" });
     fireEvent.focus(field);
@@ -1209,6 +1242,7 @@ describe("RunPage", () => {
       url === "/api/v1/boat-types" ? { body: types } : ROUTES(method, url, body),
     );
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     const select = screen.getByTestId("boat-type") as HTMLSelectElement;
@@ -1223,6 +1257,7 @@ describe("RunPage", () => {
   it("shows the chosen boat's tuning values in the edit form (SCRUM-1206)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("edit-boat"));
 
@@ -1271,7 +1306,9 @@ describe("RunPage", () => {
       </RunPage>,
     );
 
+    await openSection("boat");
     const card = await screen.findByRole("region", { name: /^boat$/i });
+    fireEvent.click(within(card).getByTestId("boat-fold-polars"));
     expect(within(card).getByTestId("polar-sentinel")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
     expect(screen.queryByText(/Import the course as a GPX file/)).toBeNull();
@@ -1422,25 +1459,41 @@ describe("RunPage", () => {
     );
   });
 
-  it("keeps the GPX note with the Import control, and the hint to the click (SCRUM-1016)", async () => {
-    mockApi(ROUTES);
+  it("keeps the GPX note with Upload GPX, and the hint to the click with stored courses (SCRUM-1016)", async () => {
+    const stored = {
+      id: 11,
+      leg_id: 5,
+      kind: "verified",
+      version: 1,
+      source_quote: null,
+      created_at: "2026-12-07T10:00:00Z",
+      marks: [
+        { id: 110, name: "Start", latitude: 47.28, longitude: -122.44, position: 0, rounding: null },
+        { id: 111, name: "Finish", latitude: 47.31, longitude: -122.51, position: 1, rounding: null },
+      ],
+    };
+    mockApi((method, url, body) =>
+      method === "GET" && url === "/api/v1/legs/5/courses"
+        ? { body: [stored] }
+        : ROUTES(method, url, body),
+    );
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByLabelText("Import a GPX course");
+    await screen.findByTestId("select-11");
 
     // The line under the list names the click and nothing else.
     expect(screen.getByTestId("mark-hint")).toHaveTextContent(/^Click the water to add a mark\.$/);
     // The note about the file sits in the row that chooses it.
     const note = screen.getByTestId("gpx-note");
     expect(note).toHaveTextContent("read in this browser and is never uploaded");
-    expect(note.parentElement).toContainElement(screen.getByLabelText("Import a GPX course"));
+    expect(note.parentElement).toContainElement(screen.getByLabelText("Upload GPX"));
   });
 
   it("offers the print choice only once a plan exists", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByLabelText("Import a GPX course");
+    await screen.findByLabelText("Upload GPX");
     expect(screen.queryByTestId("print-plan")).not.toBeInTheDocument();
 
     await drawAndPlan();
@@ -1495,7 +1548,7 @@ describe("RunPage", () => {
       '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>',
       "</gpx>",
     ].join("");
-    fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+    fireEvent.change(screen.getByLabelText("Upload GPX"), {
       target: {
         files: [new File([twoMarks], "two-marks.gpx", { type: "application/gpx+xml" })],
       },
@@ -1516,10 +1569,11 @@ describe("RunPage", () => {
       return ROUTES(method, url, null);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     // SCRUM-960 removed the seed; SCRUM-970 took out the button it left behind.
     expect(await screen.findByTestId("polar-strip")).toHaveTextContent(
-      /has no polar.*Import polar.*no plan can be made/is,
+      "Boat needs polar to plan course. Please assign a polar.",
     );
     expect(screen.queryByTestId("seed-polar-run")).toBeNull();
     expect(screen.queryByTestId("show-polar-chart")).toBeNull();
@@ -1548,7 +1602,7 @@ describe("RunPage", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("the polar store is down"),
     );
     expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
-      /has no polar set yet.*Boat and polar/is,
+      "Boat needs polar to plan course. Please assign a polar.",
     );
     // No Plan the route at all while the polar is missing (SCRUM-937): nothing to press, and
     // nothing grey to wonder about.
@@ -1784,16 +1838,18 @@ it("says the model gives no data date when it publishes none (SCRUM-1106)", asyn
   );
 });
 
-it("says when the conditions panel appears, before a course exists (SCRUM-1018)", async () => {
-  // No event yet, so there is no leg and no course: the state a crew meets on a fresh store.
+it("shows only the Race form before a race exists (SCRUM-1018, SCRUM-1364)", async () => {
+  // No event yet, so only the Race section shows; the conditions note waits inside Start.
   mockApi((method, url) =>
     url === "/api/v1/events" ? { body: [] } : ROUTES(method, url, null),
   );
   render(<RunPage planningOpen drawerOpen />);
 
-  expect(await screen.findByTestId("conditions-when")).toHaveTextContent(
-    /appears once a course exists/,
-  );
+  expect(await screen.findByTestId("section-race")).toHaveAttribute("data-open", "true");
+  expect(screen.queryByTestId("section-courses")).toBeNull();
+  expect(screen.queryByTestId("section-boat")).toBeNull();
+  expect(screen.queryByTestId("section-start")).toBeNull();
+  expect(screen.queryByTestId("conditions-when")).toBeNull();
   expect(screen.queryByTestId("tide-waves")).toBeNull();
 });
 
@@ -1857,8 +1913,8 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
-    await screen.findByLabelText("Import a GPX course");
-    fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+    await screen.findByLabelText("Upload GPX");
+    fireEvent.change(screen.getByLabelText("Upload GPX"), {
       target: { files: [new File([gpx], "round-whidbey.gpx", { type: "application/gpx+xml" })] },
     });
 
@@ -1897,7 +1953,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
         marks,
         "</gpx>",
       ].join("");
-      fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+      fireEvent.change(screen.getByLabelText("Upload GPX"), {
         target: { files: [new File([gpx], name, { type: "application/gpx+xml" })] },
       });
     };
@@ -1915,6 +1971,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
     // Done leaves with the edit, as the × always has.
     fireEvent.click(screen.getByTestId("done-planning"));
     fireEvent.click(screen.getByRole("button", { name: "open planning" }));
+    await openSection("courses");
     expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
 
     // Cancel puts back what the modal was opened with.
@@ -1925,6 +1982,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
     );
     fireEvent.click(screen.getByTestId("cancel-planning"));
     fireEvent.click(screen.getByRole("button", { name: "open planning" }));
+    await openSection("courses");
     expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart");
   });
 });
@@ -1961,8 +2019,8 @@ it("shows why there are no waves when the grid cell is land", async () => {
       });
 
     const pick = async () => {
-      await screen.findByLabelText("Import a GPX course");
-      fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+      await screen.findByLabelText("Upload GPX");
+      fireEvent.change(screen.getByLabelText("Upload GPX"), {
         target: { files: [file()] },
       });
     };
@@ -2156,6 +2214,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       return ROUTES(method, url, body);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Selkie" } });
@@ -2189,6 +2248,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       return ROUTES(method, url, body);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("edit-boat"));
     const form = await screen.findByTestId("edit-boat-form");
@@ -2232,6 +2292,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       return ROUTES(method, url, body);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Selkie" } });
@@ -2269,6 +2330,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       return ROUTES(method, url, body);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("edit-boat"));
     const form = await screen.findByTestId("edit-boat-form");
@@ -2285,6 +2347,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
   it("suggests the table's sail names, and names a typed one the plan cannot choose (SCRUM-1030)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     const field = screen.getByTestId("boat-sails");
@@ -2320,6 +2383,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
   it("adds a sail from the plan's list, and never twice (SCRUM-1097)", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("show-boat-form"));
     expect(screen.getByTestId("boat-sails")).toHaveValue("");
@@ -2341,6 +2405,7 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       return ROUTES(method, url, body);
     });
     render(<RunPage planningOpen drawerOpen />);
+    await openSection("boat");
 
     fireEvent.click(await screen.findByTestId("delete-boat"));
     const question = screen.getByRole("group", { name: "Delete the boat" });
@@ -2353,5 +2418,189 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
     // The store is empty now, so the card offers the form that makes the first boat.
     expect(await screen.findByTestId("new-boat-form")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
+  });
+});
+
+describe("Plan Setup folds (SCRUM-1364)", () => {
+  it("opens only Race with the race sentence when no race exists, then opens Available courses", async () => {
+    const created = {
+      id: 4,
+      name: "Puget Sound race",
+      starts_on: "2026-12-19",
+      time_zone: "America/Los_Angeles",
+      legs: [{ id: 5, number: 1, name: "Day one" }],
+    };
+    let saved = false;
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/events" && method === "GET") return { body: saved ? [created] : [] };
+      if (url === "/api/v1/events" && method === "POST") {
+        saved = true;
+        return { status: 201, body: created };
+      }
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    const race = await screen.findByTestId("section-race");
+    expect(race).toHaveAttribute("data-open", "true");
+    expect(screen.queryByTestId("section-courses")).toBeNull();
+    expect(screen.queryByTestId("section-boat")).toBeNull();
+    expect(screen.queryByTestId("section-start")).toBeNull();
+    expect(screen.getByTestId("tick-race")).toHaveTextContent(
+      "Race is needed to plan the course. Please save the race.",
+    );
+    expect(screen.queryByTestId("plan-leg")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Race" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Date")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Leg" })).toBeInTheDocument();
+    expect(screen.getByTestId("create-race")).toHaveTextContent("Save the race");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Race" }), {
+      target: { value: "Puget Sound race" },
+    });
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-19" } });
+    fireEvent.click(screen.getByTestId("create-race"));
+
+    expect(await screen.findByTestId("section-courses")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("section-race")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-race-summary")).toHaveTextContent(
+      "Puget Sound race · 12/19/2026 · Day one",
+    );
+    expect(await screen.findByTestId("no-courses")).toHaveTextContent(
+      "No courses saved for Puget Sound race. Please upload a course GPX file or create a course using the map.",
+    );
+    expect(screen.queryByTestId("section-courses-close")).toBeNull();
+    expect(screen.getByLabelText("Upload GPX")).toBeInTheDocument();
+  });
+
+  it("opens the first missing piece on arrival, shows summaries, and lets ticks open sections", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    expect(await screen.findByTestId("section-courses")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("section-race")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-race-summary")).toHaveTextContent(
+      /^Puget Sound race · \d{1,2}\/\d{1,2}\/\d{4} · Day one$/,
+    );
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-boat-summary")).toHaveTextContent(
+      "J/120 - J/120 · J/120 · class seed",
+    );
+    expect(screen.getByTestId("section-start")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-start-summary")).toHaveTextContent(
+      /^\d{1,2}\/\d{1,2}\/\d{4} 10:00 · Automatic$/,
+    );
+    expect(await screen.findByTestId("no-courses")).toHaveTextContent(
+      "No courses saved for Puget Sound race. Please upload a course GPX file or create a course using the map.",
+    );
+
+    // A tick opens its section while the others stay as they are: more than one may be open.
+    fireEvent.click(screen.getByTestId("open-boat"));
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("section-courses")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("boat-fold-boats")).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByTestId("section-boat-close"));
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "false");
+    // A click on the folded row expands it too.
+    fireEvent.click(screen.getByTestId("section-boat"));
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "true");
+
+    fireEvent.click(screen.getByTestId("open-start"));
+    expect(screen.getByTestId("section-start")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("section-courses")).toHaveAttribute("data-open", "true");
+  });
+
+  it("opens the missing boat tick and shows the no-polar message in Boats and the bar", async () => {
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [{ ...BOAT, type: "Olson 25" }] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    expect(await screen.findByTestId("section-boat")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-boat-summary")).toHaveTextContent(
+      "Olson 25 - J/120 · Olson 25 · no polar",
+    );
+    expect(screen.getByTestId("tick-boat")).toHaveAttribute("data-set", "false");
+    expect(screen.getByTestId("tick-boat")).toHaveTextContent(
+      "Boat needs polar to plan course. Please assign a polar.",
+    );
+
+    fireEvent.click(screen.getByTestId("open-boat"));
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "true");
+    // A boat of a type with no polar still shows in the selector.
+    expect((await screen.findByRole("combobox", { name: "Boat" })) as HTMLInputElement).toHaveValue(
+      "Olson 25 - J/120",
+    );
+    expect(screen.getByTestId("polar-strip")).toHaveTextContent(
+      "Boat needs polar to plan course. Please assign a polar.",
+    );
+    expect(screen.getByTestId("plan-blocked")).toHaveTextContent(
+      "Boat needs polar to plan course. Please assign a polar.",
+    );
+  });
+
+  it("folds a chosen stored course to its line and caps the open list", async () => {
+    const stored = {
+      id: 11,
+      leg_id: 5,
+      kind: "verified",
+      version: 1,
+      source_quote: "Course A",
+      created_at: "2026-12-07T10:00:00Z",
+      marks: [
+        { id: 110, name: "Start", latitude: 47.28, longitude: -122.44, position: 0, rounding: null },
+        { id: 111, name: "Finish", latitude: 47.31, longitude: -122.51, position: 1, rounding: null },
+      ],
+    };
+    mockApi((method, url, body) =>
+      method === "GET" && url === "/api/v1/legs/5/courses"
+        ? { body: [stored] }
+        : ROUTES(method, url, body),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    const list = await screen.findByTestId("course-list");
+    expect(list).toHaveClass("max-h-[15rem]", "overflow-y-auto");
+    fireEvent.click(screen.getByTestId("select-11"));
+    await waitFor(() =>
+      expect(screen.getByTestId("chart-course")).toHaveTextContent("2 marks on the chart"),
+    );
+
+    fireEvent.click(screen.getByTestId("section-courses-close"));
+    expect(screen.getByTestId("section-courses")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-courses-summary")).toHaveTextContent(
+      /^Course A · 2 marks · .* nm$/,
+    );
+    fireEvent.click(screen.getByTestId("section-courses-change"));
+    expect(screen.getByTestId("section-courses")).toHaveAttribute("data-open", "true");
+  });
+
+  it("keeps conditions and the route toggle in Start, and folds to No start time set", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    expect(await screen.findByTestId("section-start")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-start-summary")).toHaveTextContent(
+      /^\d{1,2}\/\d{1,2}\/\d{4} 10:00 · Automatic$/,
+    );
+    expect(document.querySelector('[data-testid="section-conditions"]')).toBeNull();
+
+    fireEvent.click(screen.getByTestId("open-start"));
+    const start = screen.getByTestId("section-start");
+    expect(within(start).getByTestId("forecast-model")).toBeInTheDocument();
+    expect(within(start).getByLabelText("Start date")).toBeInTheDocument();
+    expect(within(start).getByLabelText("Start time")).toBeInTheDocument();
+    expect(within(start).getByTestId("route-leg")).toBeInTheDocument();
+    expect(within(start).getByTestId("conditions-when")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Conditions" })).toBeNull();
+
+    fireEvent.change(within(start).getByLabelText("Start time"), { target: { value: "" } });
+    expect(screen.getByTestId("tick-start")).toHaveAttribute("data-set", "false");
+    fireEvent.click(screen.getByTestId("section-start-close"));
+    expect(screen.getByTestId("section-start-summary")).toHaveTextContent("No start time set");
   });
 });
