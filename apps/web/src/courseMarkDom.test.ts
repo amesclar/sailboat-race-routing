@@ -54,6 +54,19 @@ describe("markElement", () => {
     expect(port.querySelector("[data-side]")).toBeNull();
   });
 
+  // SCRUM-1391: the full leading-zero frame shows inside every round shape, not a clipped prefix.
+  it("shows the full leading-zero frame on every round shape", () => {
+    for (const [rounding, frame] of [
+      ["port", "WP01"],
+      ["starboard", "WP12"],
+      ["none", "WP03"],
+    ] as const) {
+      const element = markElement({ ...mark, rounding }, frame, false);
+      const shape = element.querySelector(`[data-glyph="${rounding === "port" ? "triangle" : rounding === "starboard" ? "square" : "circle"}"]`);
+      expect(shape?.textContent).toBe(frame);
+    }
+  });
+
   it("draws the start, finish and log roles as line symbols", () => {
     const start = markElement({ ...mark, name: "Start - Deception Pass" }, "WP01", false);
     const finish = markElement({ ...mark, name: "Finish line" }, "WP05", false);
