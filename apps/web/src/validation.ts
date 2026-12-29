@@ -36,8 +36,9 @@ export type ValidationFinding = {
 /**
  * The row's first words: the object the finding sits on (SCRUM-1421).
  *
- * `Mark 3` for a mark's course number, `WP04` for a waypoint's own id, `Leg 2` for a leg. An answer
- * with no anchor falls back to the nearest route point, as rows read before the anchor existed.
+ * `M03` for a mark's course frame, `WP04` for a waypoint's own id, `Leg 2` for a leg (SCRUM-1462).
+ * An answer with no anchor falls back to the nearest route point, as rows read before the anchor
+ * existed; an old numeric mark anchor still reads `Mark 3`.
  */
 export function findingObject(finding: ValidationFinding): string {
   const anchor = finding.anchor;
@@ -45,7 +46,7 @@ export function findingObject(finding: ValidationFinding): string {
     return finding.waypoint;
   }
   if (anchor.kind === "mark") {
-    return `Mark ${anchor.id}`;
+    return /^\d+$/.test(anchor.id) ? `Mark ${anchor.id}` : anchor.id;
   }
   if (anchor.kind === "leg") {
     return `Leg ${anchor.id}`;
@@ -62,8 +63,9 @@ export type MoveTarget =
  * The finding the mark dialog shows for one mark (SCRUM-1408): the first finding on that mark in
  * `findingsOf` order, so a blocking finding comes before a warning on the same mark.
  *
- * An anchored finding names the mark by its course number (`Mark 3`); an older answer with no anchor
- * names the nearest route point, which is the mark's frame (`WP03`). `null` when the mark has none.
+ * An anchored finding names the mark by its frame (`M03`); an older answer with no anchor names the
+ * nearest route point, which is the mark's frame (`M03`, or `WP03` before SCRUM-1462). `null` when
+ * the mark has none.
  */
 export function findingForMark(
   findings: readonly ValidationFinding[],
@@ -73,7 +75,8 @@ export function findingForMark(
   for (const finding of findings) {
     const anchor = finding.anchor;
     if (anchor !== undefined) {
-      if (anchor.kind === "mark" && Number(anchor.id) - 1 === markIndex) {
+      const named = anchor.kind === "mark" ? /(\d+)$/.exec(anchor.id) : null;
+      if (named !== null && Number(named[1]) - 1 === markIndex) {
         return finding;
       }
     } else if (finding.waypoint === frame) {
@@ -86,9 +89,9 @@ export function findingForMark(
 /**
  * The object a finding's Move waypoint selects (SCRUM-1421).
  *
- * A mark finding selects that mark by its course number. A waypoint finding selects that waypoint.
+ * A mark finding selects that mark by its course frame. A waypoint finding selects that waypoint.
  * A leg finding selects the nearest waypoint on that leg, the closest waypoint to the leg's chord
- * between its marks. With no anchor, an old `WPnn` row selects its mark as it did before.
+ * between its marks. With no anchor, an old `WPnn` or `Mnn` row selects its mark as it did before.
  */
 export function moveTarget(
   finding: ValidationFinding,
@@ -97,12 +100,13 @@ export function moveTarget(
 ): MoveTarget | null {
   const anchor = finding.anchor;
   if (anchor === undefined) {
-    const named = /^WP(\d+)$/.exec(finding.waypoint);
+    const named = /^(?:M|WP)(\d+)$/.exec(finding.waypoint);
     const index = named === null ? null : Number(named[1]) - 1;
     return index !== null && index >= 0 && index < marks.length ? { kind: "mark", index } : null;
   }
   if (anchor.kind === "mark") {
-    const index = Number(anchor.id) - 1;
+    const named = /(\d+)$/.exec(anchor.id);
+    const index = named === null ? NaN : Number(named[1]) - 1;
     return Number.isInteger(index) && index >= 0 && index < marks.length
       ? { kind: "mark", index }
       : null;

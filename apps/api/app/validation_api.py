@@ -99,7 +99,7 @@ class AnchorOut(BaseModel):
 class FindingOut(BaseModel):
     """One finding, with the position the screen marks and the thing it is about.
 
-    `waypoint` is the route point nearest the finding, named as the chart names it (`WP03`), so a
+    `waypoint` is the route point nearest the finding, named with the mark frame (`M03`), so a
     reader can tell which mark a row is about when several marks crowd the same shore (SCRUM-908).
     `anchor` is the object the finding belongs to (SCRUM-1421): a mark by its course number, a
     waypoint by its id, or a leg by its number, so the row can name it (`Mark 3`, `WP04`, `Leg 2`).
@@ -236,8 +236,8 @@ def _depth() -> DepthCoverage | None:
 def _marks(course: Course) -> tuple[RoundMark, ...]:
     """The confirmed course's marks, in order, with the side the documents gave and its number.
 
-    Each mark carries its `WPnn` label (SCRUM-1031), so the sentences the check makes name a mark
-    the way the schedule, the CSV, the GPX and both PDF tables name it.
+    Each mark carries its `Mnn` label (SCRUM-1031, SCRUM-1462), so the sentences the check makes
+    name a mark the way the schedule, the CSV, the GPX and both PDF tables name it.
     """
     labels = waypoint_labels([mark.name for mark in course.marks])
     return tuple(

@@ -103,7 +103,8 @@ def build_waypoints(
 
     Each event is `(moment, kind, given_id, latitude, longitude, user_moved)`. A user waypoint
     keeps the id the request gave it; every other waypoint gets `WPnn` in order, with the start
-    first, and skips any id a user waypoint already holds (SCRUM-1430).
+    first, and skips any id a user waypoint already holds (SCRUM-1430, SCRUM-1462). A course mark
+    is never a waypoint and uses `Mnn`, so a mark id and a waypoint id can never be equal.
     """
     start_latitude, start_longitude = behind_start(marks)
     ordered = sorted(events, key=lambda event: event[0])

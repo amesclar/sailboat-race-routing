@@ -397,7 +397,7 @@ def _waypoints(
     styles: dict[str, ParagraphStyle],
 ) -> Table:
     """One row per mark, with its symbol, rounding instruction and ETA."""
-    head = ["WP", "Mark", "Symbol", "Latitude", "Longitude", "Rounding", "Arrive"]
+    head = ["ID", "Mark", "Symbol", "Latitude", "Longitude", "Rounding", "Arrive"]
     data: list[list[Flowable]] = [[Paragraph(cell, styles["head"]) for cell in head]]
     times = [plan.legs[0].started_at, *(leg.arrived_at for leg in plan.legs)]
     for position, (label, mark) in enumerate(zip(labels, marks, strict=True)):

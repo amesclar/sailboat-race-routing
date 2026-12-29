@@ -114,7 +114,7 @@ describe("the stored-course list", () => {
     show();
 
     expect(await screen.findByTestId("course-note-11-0")).toHaveTextContent(
-      "WP01: start line, west end; leave to port",
+      "M01: start line, west end; leave to port",
     );
     expect(screen.queryByTestId("course-note-11-1")).toBeNull();
   });

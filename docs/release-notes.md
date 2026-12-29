@@ -12,6 +12,10 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 - **Sail changes are recorded at the leg they change on** (SCRUM-1460): a leg that starts on a new
   sail records the change once at its start, on the leg that uses it; the finish has no waypoint.
+- **Marks are `Mnn` and plan waypoints are `WPnn`** (SCRUM-1462): course marks read `M01`..`Mnn`
+  in course order in the schedule, chart, exports, print and route-check messages; plan waypoints
+  keep `WPnn` in track order, and a user waypoint still takes the next free `WPnn`. Marks never use
+  `WP` or `W`; the finish stays a mark. Saved plans from before this change open as stored.
 
 ## 0.2.6
 

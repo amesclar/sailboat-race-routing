@@ -4505,7 +4505,7 @@ water is the eye check above.
 
 1. **A new plan carries waypoints and depth plans.**
    **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**.
-   **Expected:** the schedule opens with a leg for each pair of waypoints (`WPnn → WPnn`) and the mark names beneath each leg. Close the drawer with its **×**: the chart shows the mark symbols, the track and small waypoint circles with ids, and no plan-model note above the plan.
+   **Expected:** the schedule opens with a leg for each pair of marks (`M01`..`Mnn`, for example `M01 → M02`) and the mark names beneath each leg; the plan's waypoint circles carry `WPnn` ids in track order, and no leg or mark uses `WP`. The finish is a mark (`Mnn`) and has no waypoint. Close the drawer with its **×**: the chart shows the mark symbols with `Mnn` frames, the track and small waypoint circles with `WPnn` ids, and no plan-model note above the plan.
 2. **A saved plan keeps them.**
    **Action:** Open **Plan Results** and press **Save this plan** in the **Saved plans** card, then open the saved plan from the list.
    **Expected:** the saved plan opens with no planning-model note, the same waypoint circles and the same depth-plan state as before it was saved.
@@ -4525,7 +4525,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_pla
 
 1. **The Round the County marks read by shape.**
    **Action:** Run `./dev data load day-1-long`, press **Import a GPX course**, choose the path the load printed, answer **Replace them** if asked, and close **Plan Setup** with **Done**.
-   **Expected:** the chart shows 12 marks and no line joins them. The nine starboard roundings are green squares, the start is a flag line labelled Start, the finish is a checkered flag line labelled Finish, and Iceberg Point is a thin dashed log line with a clock. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter.
+   **Expected:** the chart shows 12 marks and no line joins them, each with its frame `M01`..`M12` in course order. The nine starboard roundings are green squares, the start is a flag line labelled Start with `M01`, the finish is a checkered flag line labelled Finish with `M12`, and Iceberg Point is a thin dashed log line with a clock and its `Mnn`. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter or a `WP` id.
 2. **The mark dialog names the symbols.**
    **Action:** Right-click a green square mark and read the symbol key at the top of the mark modal, then change its side to `Keep to port` and press **Save**.
    **Expected:** the key begins `For a round mark: keep to port or starboard by the shape.` and lists `round to port (red triangle)`, `round to starboard (green square)`, `no side (neutral circle)`, `Start line with flag`, `Finish line with checkered flag`, `Log line with clock`, and `a comment (a constraint wins) - amber dot badge`. The edited mark becomes a red triangle at once and stays so after the modal closes.
@@ -4551,7 +4551,7 @@ Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`,
    **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles. The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints. On this 4-mark course the plan's waypoints are WP01 start behind the start line, WP02 sail change at South and WP03 sail change at East; no waypoint sits at Finish, and Tacks 0, Gybes 0.
 2. **The schedule names waypoints and marks.**
    **Action:** Open the schedule drawer and read the Leg column and the legs where the sail changes.
-   **Expected:** each leg reads `WPnn → WPnn` with the mark names beneath it; a sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark. The sail-change rows sit under leg 2 at South and leg 3 at East only; leg 1 has none, and no row sits at Finish. The Plan waypoints table, the chart, the Route check and the exports name the same waypoints (SCRUM-1460).
+   **Expected:** each leg reads `M01 → M02` with the mark names beneath it (marks `Mnn` in course order); the waypoint circles and the Plan waypoints table carry `WPnn` ids in track order, and no mark shares an id with a waypoint. A sail change sits on a leg as a star with its id, and no leg is a straight chord from mark to mark. The sail-change rows sit under leg 2 at South and leg 3 at East only; leg 1 has none, and no row sits at Finish. The Plan waypoints table, the chart, the Route check and the exports name the same waypoints (SCRUM-1460, SCRUM-1462).
 3. **The print lists the waypoint kinds.**
    **Action:** Press **Print the plan (map and tables)** and read the **Plan waypoints** table.
    **Expected:** the table has the columns Symbol, ID, Kind, Position and Lock; its rows include kind `start` behind the start line and the tacks, gybes or sail changes the plan made, each with its own WPnn id. No two rows share an id.
@@ -4597,7 +4597,7 @@ Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, 
 
 1. **Two clicks take the next two ids.**
    **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, press **Plan the route**, close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the track line twice, away from the existing circles.
-   **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked and no two waypoint circles show the same id.
+   **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked, no two waypoint circles show the same id, and no mark uses `WP` or `W` (marks stay `Mnn`).
 2. **The id stays through drag, unlock and Replan.**
    **Action:** Drag the first new waypoint, right-click it, uncheck `User moved waypoint`, press **Save**, then press **Replan**.
    **Expected:** the waypoint keeps its own `WPnn` id throughout; after Replan the planner's generated waypoints skip that id, so the plan's waypoint circles and the **Plan waypoints** table each show it once.

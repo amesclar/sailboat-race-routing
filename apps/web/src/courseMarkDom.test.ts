@@ -68,13 +68,14 @@ describe("markElement", () => {
   });
 
   it("draws the start, finish and log roles as line symbols", () => {
-    const start = markElement({ ...mark, name: "Start - Deception Pass" }, "WP01", false);
-    const finish = markElement({ ...mark, name: "Finish line" }, "WP05", false);
-    const log = markElement({ ...mark, name: "Halfway", note: "This is a time to log" }, "WP06", false);
+    const start = markElement({ ...mark, name: "Start - Deception Pass" }, "M01", false);
+    const finish = markElement({ ...mark, name: "Finish line" }, "M05", false);
+    const log = markElement({ ...mark, name: "Halfway", note: "This is a time to log" }, "M06", false);
 
     expect(start.dataset.glyph).toBe("start");
     expect(start.textContent).toContain("⚑");
     expect(start.textContent).toContain("Start");
+    expect(start.textContent).toContain("M01");
     expect(finish.dataset.glyph).toBe("finish");
     expect(finish.textContent).toContain("🏁");
     expect(finish.textContent).toContain("Finish");

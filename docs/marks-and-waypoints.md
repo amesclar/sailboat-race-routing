@@ -21,7 +21,7 @@ rounding and the water between the marks are the planner's choice.
 The redesign makes two objects:
 
 - **A course mark** is a constraint. It is rounded in order, on its side. It is not a point the
-  track must touch.
+  track must touch. It reads `Mnn` in course order: `M01` to `Mnn` (SCRUM-1462).
 - **A waypoint** is a deflection point of the plan: where the boat starts, tacks, gybes, changes
   sail, or where the user makes it pass. The track line connects the waypoints.
 
@@ -51,15 +51,15 @@ The redesign makes two objects:
 
   | Object | Symbol |
   | --- | --- |
-  | Round to port | red triangle with the mark's name or number |
-  | Round to starboard | green square with the mark's name or number |
-  | Mark with no side | small neutral circle with the mark's name or number |
-  | Start | a short line across the course with a flag, labelled **Start** |
-  | Finish | the same line with a checkered flag, labelled **Finish** |
-  | Log line | a thin dashed line, labelled with the name and a clock glyph |
+  | Round to port | red triangle with the mark's frame `Mnn` |
+  | Round to starboard | green square with the mark's frame `Mnn` |
+  | Mark with no side | small neutral circle with the mark's frame `Mnn` |
+  | Start | a short line across the course with a flag, labelled **Start** and `Mnn` |
+  | Finish | the same line with a checkered flag, labelled **Finish** and `Mnn` |
+  | Log line | a thin dashed line, labelled with the name, `Mnn` and a clock glyph |
   | Comment on a mark | a small amber dot badge beside the symbol (the shape now carries the side only) |
-  | Waypoint (`start`, `tack`, `gybe`, `user`) | a small circle with its id |
-  | Sail change | a star with its id |
+  | Waypoint (`start`, `tack`, `gybe`, `user`) | a small circle with its id `WPnn` |
+  | Sail change | a star with its id `WPnn` |
   | User-moved waypoint | a lock glyph badge on the waypoint symbol |
 
   Tack and gybe waypoints have no own glyph; they use the waypoint circle. A line is drawn across
@@ -87,10 +87,15 @@ The redesign makes two objects:
 - **Changing waypoints never starts a replan.** A track-line click and a waypoint drag change the
   plan only and wait for the user to press **Replan** (section 5).
 - **Not waypoints:** course marks and log lines. They are constraints, not track points.
-- **Waypoint ids (owner decision, 2026-12-28):** a waypoint added by a track-line click gets the next
-  free `WPnn`: the highest number on screen plus one (for example `WP05`). A user waypoint keeps its
-  id across moves and replans; a move changes its `order`, not its id. On a replan, generated
-  waypoints take `WPnn` in track order and skip any id a user waypoint already holds.
+- **Mark frames and waypoint ids (owner decision, 2026-12-29):** a course mark is `Mnn` in course
+  order (`M01`..`Mnn`); a plan waypoint is `WPnn` in track order (`WP01`..`WPnn`). A mark never
+  uses `WP` or `W`. A waypoint added by a track-line click gets the next free `WPnn`: the highest
+  number on screen plus one (for example `WP05`), skipping any mark frame on screen. A user
+  waypoint keeps its id across moves and replans; a move changes its `order`, not its id. On a
+  replan, generated waypoints take `WPnn` in track order and skip any id a user waypoint already
+  holds. The two ids can never be equal, so a leg `M02 → M03` names marks and a waypoint `WP04`
+  names a point on the track. The finish is always a mark (`Mnn`), never a waypoint. A saved plan
+  made before SCRUM-1462 opens and exports its stored labels unchanged.
 
 ## 4. Depth: baseline plan and alternate plan
 
@@ -155,15 +160,17 @@ user-moved waypoint keeps its id across replans; the pending state on screen unt
 - **Saved plan and run:** the stored plan JSON carries the same waypoints and depth plans; the
   inputs snapshot is unchanged. No new table. `planning_model_version` goes from 2 to 3, so an older
   saved plan shows the re-plan note.
-- **Route check input:** carries the plan's waypoints (with ids and kinds) and the marks. Each
-  finding carries an anchor: mark, waypoint or leg, with its id.
+- **Route check input:** carries the plan's waypoints (with `WPnn` ids and kinds) and the marks
+  (with `Mnn` labels). Each finding carries an anchor: mark (`Mnn`), waypoint (`WPnn`) or leg, with
+  its id.
 
 ## 7. Route check and Move waypoint
 
 - **Anchors:** a finding sits on a mark (rounding codes), a waypoint (a waypoint-level finding,
   such as a waypoint in a restricted area), or a leg (land, shoal, restricted area, unknown
   depth).
-- **Panel row:** names the object: "Mark 3", "WP04", "Leg 2".
+- **Panel row:** names the object: `M03` (a mark's frame; an old numeric anchor still reads
+  "Mark 3"), `WP04` (a waypoint), "Leg 2".
 - **Move waypoint** (warning-panel mock-up, [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173)):
   - a mark finding selects the mark and starts a mark move: the save alert first, then Save or
     Save as, then a replan (section 5);

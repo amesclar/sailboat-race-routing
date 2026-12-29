@@ -248,13 +248,13 @@ describe("the panel's pre-flight gaps (SCRUM-944)", () => {
 describe("finding anchors and Move waypoint (SCRUM-1421)", () => {
   const MARK = {
     ...BLOCKING,
-    waypoint: "WP03",
-    anchor: { kind: "mark" as const, id: "3" },
+    waypoint: "M03",
+    anchor: { kind: "mark" as const, id: "M03" },
   };
   const LEG = {
     ...BLOCKING,
     code: "crosses_land",
-    waypoint: "WP02",
+    waypoint: "M02",
     anchor: { kind: "leg" as const, id: "2" },
   };
   const WPOINT = {
@@ -275,7 +275,7 @@ describe("finding anchors and Move waypoint (SCRUM-1421)", () => {
       <ValidationPanel report={ANCHORED} blocked={null} onCheck={() => undefined} onSelect={() => undefined} />,
     );
 
-    expect(screen.getByTestId("finding-0")).toHaveTextContent("Mark 3");
+    expect(screen.getByTestId("finding-0")).toHaveTextContent("M03");
     expect(screen.getByTestId("finding-1")).toHaveTextContent("Leg 2");
     expect(screen.getByTestId("finding-2")).toHaveTextContent("WP04");
   });

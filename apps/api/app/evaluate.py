@@ -251,8 +251,9 @@ class DepthPlans:
 class PlannedLeg:
     """One leg of the schedule: what the boat sails, at what angle, and when it arrives.
 
-    `from_waypoint`/`to_waypoint` are the `WP01..WPn` labels the exports use, carried here so the
-    plan JSON, the GPX and the CSV name a mark the same way (see `app.exports.waypoint_labels`).
+    `from_waypoint`/`to_waypoint` are the `M01..Mnn` mark labels the exports use, carried here so
+    the plan JSON, the GPX and the CSV name a mark the same way (see `app.exports.waypoint_labels`).
+    Plan waypoints carry their own `WPnn` ids (SCRUM-1462).
     `points` is empty for a fixed track and holds the solved line for a routed leg.
     """
 
