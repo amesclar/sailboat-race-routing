@@ -11,6 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import {
   DEFAULT_CHART,
   DEFAULT_OVERLAYS,
+  chartBase,
   chartCredits,
   chartStyle,
 } from "./chartSources";
@@ -327,6 +328,8 @@ export function CourseMap({
       return;
     }
     applied.current = key;
+    // A new chart or overlay set clears the last tile failure (SCRUM-1392).
+    setTilesFailed(false);
     instance.setStyle(
       chartStyle(chart, overlays, googleTile ?? undefined) as StyleSpecification | string,
     );
@@ -583,7 +586,12 @@ export function CourseMap({
       {/* The tiles are the last thing to arrive on a cold load (SCRUM-890). A chart with no tiles to
           load has nothing to say. */}
       {chart === "no_chart" ? null : (
-        <ChartTilesNotice drawn={tilesDrawn} failed={tilesFailed} hasCourse={course.length > 0} />
+        <ChartTilesNotice
+          drawn={tilesDrawn}
+          failed={tilesFailed}
+          hasCourse={course.length > 0}
+          source={chartBase(chart).label}
+        />
       )}
       <MapControls
         view={view}

@@ -49,6 +49,19 @@ describe("the chart tiles notice", () => {
     expect(line).toHaveTextContent(/nothing to draw until a course is open/);
   });
 
+  // SCRUM-1392: the sentence names the chosen base chart, and a style change clears a failure.
+  it("names the base chart in the offline sentence", () => {
+    render(<ChartTilesNotice drawn failed hasCourse source="CHS" />);
+    expect(screen.getByTestId("chart-tiles-notice")).toHaveTextContent(/come from CHS over the internet/);
+  });
+
+  it("clears the failure when the chart style changes", () => {
+    const { rerender } = render(<ChartTilesNotice drawn failed hasCourse />);
+    expect(screen.getByTestId("chart-tiles-notice")).toHaveTextContent(/come from NOAA/);
+    rerender(<ChartTilesNotice drawn failed={false} hasCourse />);
+    expect(screen.queryByTestId("chart-tiles-notice")).toBeNull();
+  });
+
   it("goes when the chart reports it has drawn", () => {
     vi.useFakeTimers();
     const { rerender } = render(<ChartTilesNotice drawn={false} />);
