@@ -175,6 +175,9 @@ export function RunPage({
   const [fetchError, setFetchError] = useState<string | null>(null);
   const clearFetchError = useCallback(() => setFetchError(null), []);
   const { busy, error, setError, act } = useAct(clearFetchError);
+  // The refusal of an export, shown beside the export buttons in the Plan Results drawer
+  // (SCRUM-1382): the Plan Setup modal carries the page's other refusals.
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const [plan, setPlan] = useState<Plan | null>(null);
   // Whether the chart draws the plan's sail-change chips (SCRUM-1351): the Plan Results panel holds
@@ -645,7 +648,11 @@ export function RunPage({
         // The minute the time bar names, so the schedule follows it (SCRUM-1024).
         atSeconds={cursor}
         busy={busy}
-        onExport={(format) => void planState.exportPlan(format)}
+        onExport={(format) => {
+          setExportError(null);
+          void planState.exportPlan(format, setExportError);
+        }}
+        exportError={exportError}
         onPrint={print.printPlan}
         printable={chartPrintable(chart).printable}
         legId={leg?.id ?? null}

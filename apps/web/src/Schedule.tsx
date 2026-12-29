@@ -88,11 +88,14 @@ function ScreenThumb() {
 export function PlanActions({
   onExport,
   exporting = false,
+  exportError = null,
   onPrint,
   printsMap = true,
 }: {
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
+  /** The refusal of the last export, shown beside the export buttons (SCRUM-1382). */
+  exportError?: string | null;
   onPrint?: () => void;
   printsMap?: boolean;
 }) {
@@ -259,6 +262,15 @@ export function PlanActions({
           ) : null}
         </>
       ) : null}
+      {exportError === null ? null : (
+        <p
+          className="m-0 basis-full rounded-[0.6rem] border border-alert-edge bg-alert-bg px-3 py-2 text-[0.8rem] text-alert-ink"
+          role="alert"
+          data-testid="export-error"
+        >
+          {exportError}
+        </p>
+      )}
     </div>
   );
 }
@@ -268,6 +280,7 @@ export function Schedule({
   units,
   onExport,
   exporting = false,
+  exportError = null,
   onPrint,
   printsMap = true,
   offSheet = null,
@@ -281,6 +294,8 @@ export function Schedule({
   units: Units;
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
+  /** The refusal of the last export, shown beside the export buttons (SCRUM-1382). */
+  exportError?: string | null;
   /**
    * Print the plan, chart and tables together (SCRUM-830). Absent inside the print view itself, which
    * already is the copy, and in a test that only reads the table.
@@ -636,6 +651,7 @@ export function Schedule({
         <PlanActions
           onExport={onExport}
           exporting={exporting}
+          exportError={exportError}
           onPrint={onPrint}
           printsMap={printsMap}
         />

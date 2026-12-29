@@ -39,6 +39,7 @@ export function RunDrawer({
   bearings = "degrees",
   busy,
   onExport,
+  exportError = null,
   onPrint,
   printable,
   legId,
@@ -79,6 +80,8 @@ export function RunDrawer({
   /** A call is in flight: the exports are disabled while it is. */
   busy: boolean;
   onExport: (format: ExportFormat) => void;
+  /** The refusal of the last export, shown beside the export buttons (SCRUM-1382). */
+  exportError?: string | null;
   onPrint: () => void;
   /** Whether the chart's licence lets it be printed; a licensed-for-display chart cannot. */
   printable: boolean;
@@ -269,6 +272,7 @@ export function RunDrawer({
             <PlanActions
               onExport={onExport}
               exporting={busy}
+              exportError={exportError}
               onPrint={onPrint}
               printsMap={printable}
             />
