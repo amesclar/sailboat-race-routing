@@ -236,12 +236,13 @@
         <div class="item">
           <span class="no">3.5</span>
           <div>
-            <h3>Defaults and start time proposal <span class="pill na">needs agreement</span></h3>
+            <h3>Defaults and start time <span class="pill ok">agreed</span></h3>
             <p>
               The other fields default to the first item in each list as the system stores it, or to
-              the last value the crew used when they return. For the start time, this mock-up shows
-              the proposal <b>next Saturday at 10:00</b> (Sat 2 Jan 2027 in state B). The app today
-              proposes the current date at 10:00. Please confirm the next-Saturday proposal.
+              the last value the crew used when they return. The start time default is
+              <b>next Saturday at 10:00</b> (Sat 2 Jan 2027 in state B). Agreed by the owner on
+              29 December 2026. The app today proposes the current date at 10:00; change that
+              default with the Quick plan implementation.
             </p>
           </div>
         </div>
@@ -276,7 +277,6 @@
       "use strict";
 
       const OK = '<span class="pill ok">agreed</span>';
-      const NA = '<span class="pill na">needs agreement</span>';
 
       const BASE = {
         race: "Puget Sound race · 12/19/2026 · Day one",
@@ -478,13 +478,13 @@
 
       function startSection() {
         if (S.open !== "start") {
-          return foldedSec("start", "Start", NA, S.values.start || "No start time set", !S.values.start);
+          return foldedSec("start", "Start", OK, S.values.start || "No start time set", !S.values.start);
         }
         return (
           '<section class="sec" id="open-sec">' +
-          openSecHead("Start", NA) +
+          openSecHead("Start", OK) +
           '<label class="fld">Start time <input id="qp-start-input" type="datetime-local" value="' + PROPOSED_START + '"></label>' +
-          '<p class="note">Proposed start time: <b>next Saturday at 10:00</b> (Sat 2 Jan 2027 in this mock-up). The app today proposes the current date at 10:00. ' + NA + "</p>" +
+          '<p class="note">Start time default: <b>next Saturday at 10:00</b> (Sat 2 Jan 2027 in this mock-up). Agreed by the owner on 29 December 2026. The app today proposes the current date at 10:00; change that default with the Quick plan implementation.</p>' +
           '<div class="actions"><button type="button" class="btn accent" onclick="A.saveField(\'start\')">Save the start time</button></div>' +
           "</section>"
         );
