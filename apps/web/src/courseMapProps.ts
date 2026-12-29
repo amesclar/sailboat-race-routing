@@ -74,6 +74,9 @@ export type CourseMapProps = {
   findings?: readonly ValidationFinding[];
   /** The finding whose marker is ringed, or none: the page owns it so the list can move it. */
   selectedFinding?: number | null;
+  /** True when the report describes marks that have changed since (SCRUM-885): the mark dialog then
+   * shows no finding block (SCRUM-1408). */
+  staleFindings?: boolean;
   /** A click on a finding's marker, so the list can follow it. */
   onSelectFinding?: (index: number) => void;
   /**

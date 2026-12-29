@@ -59,6 +59,31 @@ export type MoveTarget =
   | { kind: "waypoint"; id: string };
 
 /**
+ * The finding the mark dialog shows for one mark (SCRUM-1408): the first finding on that mark in
+ * `findingsOf` order, so a blocking finding comes before a warning on the same mark.
+ *
+ * An anchored finding names the mark by its course number (`Mark 3`); an older answer with no anchor
+ * names the nearest route point, which is the mark's frame (`WP03`). `null` when the mark has none.
+ */
+export function findingForMark(
+  findings: readonly ValidationFinding[],
+  markIndex: number,
+  frame: string,
+): ValidationFinding | null {
+  for (const finding of findings) {
+    const anchor = finding.anchor;
+    if (anchor !== undefined) {
+      if (anchor.kind === "mark" && Number(anchor.id) - 1 === markIndex) {
+        return finding;
+      }
+    } else if (finding.waypoint === frame) {
+      return finding;
+    }
+  }
+  return null;
+}
+
+/**
  * The object a finding's Move waypoint selects (SCRUM-1421).
  *
  * A mark finding selects that mark by its course number. A waypoint finding selects that waypoint.

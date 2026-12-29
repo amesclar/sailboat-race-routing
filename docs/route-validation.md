@@ -67,6 +67,23 @@ router leaves is inside the 0.05 NM radius this check calls a rounding. A side t
 with is one amber line for every such mark, `Please review WP01, WP04 — the rounding side does not
 match the chart`, and it does not block (SCRUM-1033); a mark with no side costs no row at all.
 
+## The mark's dialog carries the finding (SCRUM-1408)
+
+The mark's modal (`MarkModal.tsx`) shows the last Route check report's finding for that mark, as the
+waypoint dialog mock-up drew it (SCRUM-1176): a read-only compact block under the header and above
+**Name**, in the same alert or warn tones as the Route check card. It holds the level badge with the
+stop or triangle icon, the code, the subject, the API's message, the subject and evidence behind
+**Why**, and one muted line: **From the last Route check on these marks. Check again in the Route
+check panel after a change.** The block has no actions: Move, Delete, Cancel and Save are the
+dialog's own, and the Route check panel keeps its actions. A mark with no finding shows no block. A
+stale report (the marks changed since the check) shows no block either; the Route check panel keeps
+the stale sentence. The finding is matched by its mark anchor, or by the nearest route point for an
+older answer with no anchor (`findingForMark` in `validation.ts`); a blocking finding comes before a
+warning on the same mark. The symbol key now sits behind a **Legend** expandable under the header,
+above **Name** (owner agreement 2026-12-28, part 9 of the mock-up), closed it is one line and open
+it shows the built key words. When SCRUM-1173 lands the shared plain sentence, the block reads the
+same message as the card.
+
 ## "Not checked" is not "clear"
 
 The report's `checked_against: null` means the check did not include land. The API then sends a
@@ -81,16 +98,20 @@ because a check that skipped land must never read like a clean one.
 | --- | --- |
 | `apps/web/src/validation.ts` | The API's shape, the finding order, `FINDING_STYLE`, `verdictOf`/`verdictLine`, the unchecked sentence, `nearestSegment` and `segmentsByLevel` |
 | `apps/web/src/ValidationPanel.tsx` | The list, the verdict, the error and the retry, the stale line, the waypoint-first row with its `Why`, the line naming why no check can be made |
+| `apps/web/src/MarkModal.tsx` | The mark dialog's read-only finding block and the **Legend** expandable (SCRUM-1408) |
 | `apps/web/src/CourseMap.tsx` | The component shell: the state the events report to, and the focus, fit and ribbon effects |
 | `apps/web/src/courseMarkDom.ts`, `courseLayers.ts` | The mark, finding and place markers; the course line, the boat's ribbon and the two painted check layers |
 | `apps/web/src/RunPage.tsx` | The request, storing the edited marks before it, the state, and when the answer reads as stale (SCRUM-885) |
 
 ## Tests
 
-`validation.test.ts` proves the order, the two tones, the verdicts, the unchecked sentence and the
-segment mapping (including blocking winning a stretch). `ValidationPanel.test.tsx` proves the list,
-the waypoint-first row and its `Why`, the on-screen line, the selection, the unchecked rendering, the
-failure state and the stale line. `apps/api/tests/test_validation_api.py` proves that each finding
+`validation.test.ts` proves the order, the two tones, the verdicts, the unchecked sentence, the
+mark's finding lookup (`findingForMark`, SCRUM-1408) and the segment mapping (including blocking
+winning a stretch). `ValidationPanel.test.tsx` proves the list, the waypoint-first row and its
+`Why`, the on-screen line, the selection, the unchecked rendering, the failure state and the stale
+line. `MarkModal.test.tsx` proves the dialog's finding block for a blocking finding, a warning and
+no finding, its `Why`, its source line, that it has no actions, and the Legend expandable above
+**Name** (SCRUM-1408). `apps/api/tests/test_validation_api.py` proves that each finding
 names the nearest route point; `test_constraints.py` proves a grid finding's one-sentence message and
 its evidence. `RunPage.test.tsx`
 proves the request names the stored course and the drawn marks, that the panel shows what came back,
