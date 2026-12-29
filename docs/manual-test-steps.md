@@ -64,7 +64,8 @@ It reports four kinds of finding for each key:
 
 - **data:** every set the key loads with `./dev data load <id>` exists in the manifest, names the
   key in its tickets and matches the System setup label; a key that needs no set says `needs no test
-  data set`, and manifest problems from `./dev data check` are listed too.
+  data set`, and manifest problems from `./dev data check` are listed too. No step names data that no
+  manifest set serves (SCRUM-1372).
 - **execution:** every step has a bold **Action** that names a screen, fold, control or field, and an
   **Expected** result; the section has its Goal, System setup and Initial app state, and its steps
   number from 1 without a gap.
