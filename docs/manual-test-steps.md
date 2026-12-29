@@ -17,15 +17,15 @@ The first key is the master test ticket of the round: its description must hold 
 middle argument names the section to load, and is found the way `./dev checks` finds it — a
 case-insensitive part of a `##` heading. The last key is the key test ticket that receives the
 description; it comes last because it changes most often. The description opens with `[agent]`, then one line:
-`For environment setup see SCRUM-1050.` with the master key linked to that ticket, then the
-section's steps.
+`For environment setup see SCRUM-1050.` with the master key linked to that ticket, then a stamp line
+`Steps updated <date time> PST, docs at develop <short hash>.` (SCRUM-1388), then the section's steps.
 
 The script checks the master first. It stops with a sentence and writes nothing when the master
 description has no setup block. Run `./dev add-startup SCRUM-1050` first.
 
 A second run finds the pointer line and updates the description. It prints
 `SCRUM-1103 test steps updated` and adds no second copy. It keeps line 1 as the tester left it — if
-the tester removed `[agent]`, the line stays gone — and replaces the pointer and the steps. So a
+the tester removed `[agent]`, the line stays gone — and replaces the pointer, the stamp and the steps. So a
 second run loses the tester's marks in the steps: run it again only at key start or when the owner
 asks.
 
