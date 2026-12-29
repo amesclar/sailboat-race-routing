@@ -62,6 +62,14 @@ The redesign makes two objects:
   | Sail change | a star with its id `WPnn` |
   | User-moved waypoint | a lock glyph badge on the waypoint symbol |
 
+  **Readable ids and shared points (SCRUM-1461):** mark and waypoint ids draw at `0.72rem` (the
+  lock badge at `0.65rem`) so they read at 100% zoom; selected and pending rings stay as before.
+  When a waypoint shares a position with a course mark, the mark stays at the point and the
+  waypoint is offset `26 px` below it with a thin leader line back to the point. When a
+  sail-change star shares a position with a tack or gybe circle, the circle stays at the point and
+  the star takes the next slot, with the same leader. Coordinates and the mark and waypoint data
+  do not change. The selected, pending and locked states remain on the offset symbol.
+
   Tack and gybe waypoints have no own glyph; they use the waypoint circle. A line is drawn across
   the course through the mark's point. Storing the two ends of an SI line is a later refinement.
 - **No line connects the marks.** The course is not a drawn route. The only drawn line is the

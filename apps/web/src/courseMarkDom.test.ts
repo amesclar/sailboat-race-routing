@@ -93,6 +93,13 @@ describe("markElement", () => {
     expect(badge?.className).toContain("bg-warn-edge");
   });
 
+  it("draws marker labels at the readable 0.72rem size (SCRUM-1461)", () => {
+    const port = markElement(mark, "M02", false);
+    const start = markElement({ ...mark, name: "Start" }, "M01", false);
+    expect(port.querySelector('[data-glyph="triangle"]')?.className).toContain("text-[0.72rem]");
+    expect(start.querySelector('[data-glyph="start"]')?.innerHTML).toContain("text-[0.72rem]");
+  });
+
   it("rings only the mark the crew has selected", () => {
     expect(markElement(mark, "WP02", true).innerHTML).toContain("ring-2");
     expect(markElement(mark, "WP02", false).innerHTML).not.toContain("ring-2");
@@ -125,6 +132,20 @@ describe("waypointElement", () => {
     expect(element.dataset.waypointKind).toBe("sail_change");
     expect(element.textContent).toContain("★");
     expect(element.textContent).toContain("sc2");
+  });
+
+  it("draws the waypoint circle and sail-change star at the readable 0.72rem size (SCRUM-1461)", () => {
+    const circle = waypointElement({ ...base, kind: "start" });
+    const star = waypointElement({ ...base, id: "sc2", kind: "sail_change" });
+    const locked = waypointElement({ ...base, kind: "user", user_moved: true });
+
+    expect(circle.querySelector('[data-glyph="waypoint-circle"]')?.className).toContain(
+      "text-[0.72rem]",
+    );
+    expect(star.firstElementChild?.className).toContain("text-[0.72rem]");
+    expect(locked.querySelector('[data-lock-badge="true"]')?.className).toContain(
+      "text-[0.65rem]",
+    );
   });
 
   it("adds the lock glyph badge to a user-moved waypoint", () => {

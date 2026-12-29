@@ -12,6 +12,11 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 - **Sail changes are recorded at the leg they change on** (SCRUM-1460): a leg that starts on a new
   sail records the change once at its start, on the leg that uses it; the finish has no waypoint.
+- **Mark and waypoint ids are readable at 100% zoom** (SCRUM-1461): mark and waypoint labels draw
+  at `0.72rem` (the lock badge at `0.65rem`) and keep the circle, star, lock, pending and selected
+  states. When a waypoint shares a position with a mark, or a sail-change star shares one with a
+  tack or gybe circle, one symbol is offset with a leader line so neither hides the other; the
+  coordinates and the mark and waypoint data do not change. The symbol key and docs are updated.
 - **The plan always routes over the water** (SCRUM-1465): the Route along the water checkbox and
   the plan request's `route` flag are removed; a request with `route: false` has no effect, and
   Show inputs no longer lists a Route line. The chart shows the track, marks and waypoints on

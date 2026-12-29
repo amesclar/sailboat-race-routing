@@ -149,7 +149,7 @@ export const WAYPOINT_KEY: readonly {
   {
     kind: "waypoint",
     label: "Waypoint",
-    note: "a small circle with its id: start, tack, gybe or user",
+    note: "a circle with its id: start, tack, gybe or user",
   },
   { kind: "sail_change", label: "Sail change", note: "a star with its id" },
   { kind: "lock", label: "User-moved waypoint", note: "a lock glyph badge on the waypoint" },
