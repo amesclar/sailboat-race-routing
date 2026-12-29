@@ -56,7 +56,7 @@
       "files": {
         "apps/api/feedback/README.md": {
           "path": "feedback/README.md",
-          "sha256": "02e886cb4f7a5eaac7c8431df46e1a2ca0f047e347f48f933d72dd7ec21a827e"
+          "sha256": "4d50a01ce74b35ac02651f2ab97a1878373112c38902ca5cbf299bed41d1c2cb"
         },
         "apps/api/feedback/api/__init__.py": {
           "path": "feedback/api/__init__.py",
@@ -120,11 +120,11 @@
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.test.tsx": {
           "path": "feedback/web/src/FeedbackDialog.test.tsx",
-          "sha256": "93a91c9ffd133c6cebac3a5e29ed706fdbec84931371151630fab00000447bf7"
+          "sha256": "ecfd9887a8f723f4273b69c924f9e73306ac7036a7f61cc14ccc78fb7d8b5c0c"
         },
         "apps/web/src/vendor/feedback/FeedbackDialog.tsx": {
           "path": "feedback/web/src/FeedbackDialog.tsx",
-          "sha256": "c162241d9b214e1e5a31c305bc726c3283ffdb1c71a6ba5c343fcaaca7a9fd78"
+          "sha256": "8a31b44f0eb2de2b2d5076ed1f318d26652deecf90e5e2b4aee5a410b7963398"
         },
         "apps/web/src/vendor/feedback/api.test.ts": {
           "path": "feedback/web/src/api.test.ts",
@@ -136,11 +136,11 @@
         },
         "apps/web/src/vendor/feedback/attachments.test.ts": {
           "path": "feedback/web/src/attachments.test.ts",
-          "sha256": "83bca6dd646601f00e88abacafe8333014e0950357a31683072523d41ec0bb45"
+          "sha256": "b5dfd8fd52cbd8881c5ab194b1e3045e3ebc8df73b3180add916ecd08d539adb"
         },
         "apps/web/src/vendor/feedback/attachments.ts": {
           "path": "feedback/web/src/attachments.ts",
-          "sha256": "5679fa75ead2e2efa551ee7b4e4ddc556b8647c862d3340b4c95dd86bc58bb50"
+          "sha256": "425c6b8774d3d7e783eb78b7c2b8aa4c9ff019003df8d00d4bca1bfc7c65891e"
         },
         "apps/web/src/vendor/feedback/report.test.ts": {
           "path": "feedback/web/src/report.test.ts",
@@ -160,7 +160,7 @@
         }
       },
       "repo": "amesclar/repo-tools",
-      "tag": "feedback-v0.2.6"
+      "tag": "feedback-v0.2.7"
     }
   }
 }

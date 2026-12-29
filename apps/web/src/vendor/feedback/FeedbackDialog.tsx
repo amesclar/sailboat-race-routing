@@ -214,7 +214,7 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
           />
         </label>
         <label>
-          What happened?
+          What happened? You can paste a screenshot here
           <textarea
             name="comments"
             value={comments}
@@ -244,7 +244,6 @@ export function FeedbackDialog({ open, onClose, appVersion, extra, endpoint = DE
           />
         </label>
         <p data-testid="attachment-hint">{attachmentHint()}</p>
-        <p>You can also paste a screenshot.</p>
         {problem && <p role="alert">{problem}</p>}
         {files.length > 0 && (
           <ul aria-label="Attachments">

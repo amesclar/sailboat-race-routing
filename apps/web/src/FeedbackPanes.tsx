@@ -12,6 +12,8 @@ import { viewportReport } from "./viewport";
  * around it is where this app dresses it: the scrim and the panel on the dialog's own root, and the
  * field, button and text utilities mapped onto the plain controls it renders. Arbitrary variants on
  * this one element keep every rule inside the app, and the copy stays the tagged bytes (SCRUM-650).
+ * The dialog's role="alert" lines (a refused file, a failed Send) take the app alert tokens so
+ * they stand out from the attachment list and the other text (SCRUM-1297).
  */
 // z-30 so the dialog, its scrim and the copy bar sit above the top bar controls pinned over Plan
 // Setup at z-20 (SCRUM-1242), like the Settings dialog.
@@ -26,6 +28,7 @@ const FEEDBACK_PANE = [
   "[&_textarea]:rounded-[0.4rem] [&_textarea]:border [&_textarea]:border-hairline [&_textarea]:bg-sea [&_textarea]:px-2 [&_textarea]:py-[0.35rem] [&_textarea]:text-ink",
   "[&_button]:cursor-pointer [&_button]:rounded-[0.4rem] [&_button]:border [&_button]:border-accent [&_button]:bg-transparent [&_button]:px-[0.9rem] [&_button]:py-[0.45rem] [&_button]:text-accent [&_button]:disabled:cursor-default [&_button]:disabled:opacity-50",
   "[&_p]:m-0 [&_p]:text-sm",
+  "[&_[role=alert]]:m-0 [&_[role=alert]]:rounded-[0.4rem] [&_[role=alert]]:border [&_[role=alert]]:border-alert-edge [&_[role=alert]]:bg-alert-bg [&_[role=alert]]:px-2 [&_[role=alert]]:py-[0.35rem] [&_[role=alert]]:font-semibold [&_[role=alert]]:text-alert-ink",
   "[&_ul]:m-0 [&_ul]:flex [&_ul]:list-none [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:p-0 [&_ul]:text-sm",
 ].join(" ");
 

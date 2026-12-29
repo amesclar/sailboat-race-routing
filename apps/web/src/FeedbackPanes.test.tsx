@@ -60,6 +60,24 @@ describe("FeedbackPanes", () => {
     expect(onCopy).toHaveBeenCalledTimes(1);
   });
 
+  it("styles the dialog's alert lines with the app alert tokens (SCRUM-1297)", () => {
+    const { container } = render(<FeedbackLayer open filed={false} enabled {...layer} />);
+
+    const pane = container.firstElementChild as HTMLElement;
+    expect(pane.className).toContain("[&_[role=alert]]:border-alert-edge");
+    expect(pane.className).toContain("[&_[role=alert]]:bg-alert-bg");
+    expect(pane.className).toContain("[&_[role=alert]]:text-alert-ink");
+
+    const dialog = screen.getByTestId("feedback-dialog");
+    const input = screen.getByLabelText("Screenshots or logs");
+    fireEvent.change(input, {
+      target: { files: [new File(["<svg/>"], "run.svg", { type: "image/svg+xml" })] },
+    });
+    const alert = screen.getByRole("alert");
+    expect(dialog.contains(alert)).toBe(true);
+    expect(alert.textContent).toBe("run.svg: SVG files are not supported. See supported file types above.");
+  });
+
   it("shows the shared confirmation, word for word, after a copy (SCRUM-1091)", () => {
     const { rerender } = render(
       <FeedbackLayer open filed={false} enabled {...layer} copied="done" />,
