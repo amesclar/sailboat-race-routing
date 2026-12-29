@@ -18,6 +18,7 @@ import {
   chartCredits,
   chartPrintable,
   chartStyle,
+  isOverlaySource,
   overlayRow,
   tileUrl,
 } from "./chartSources";
@@ -25,6 +26,15 @@ import {
 const spec = (style: StyleSpecification | string) => style as StyleSpecification;
 
 describe("the chart source table", () => {
+  // SCRUM-1392: a failed overlay tile is not the base chart's tile failure.
+  it("tells an overlay source apart from the base chart source", () => {
+    for (const overlay of CHART_OVERLAYS) {
+      expect(isOverlaySource(overlay.id)).toBe(true);
+    }
+    expect(isOverlaySource("chart")).toBe(false);
+    expect(isOverlaySource(undefined)).toBe(false);
+  });
+
   it("names a credit, a coverage line and either a source or a reason on every row", () => {
     for (const base of CHART_BASES) {
       expect(base.label).not.toBe("");

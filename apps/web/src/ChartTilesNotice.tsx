@@ -11,19 +11,26 @@ import { useEffect, useState } from "react";
 /** How long a chart may take before the line says what to do about it. */
 const TILES_SLOW_AFTER_MS = 20_000;
 
-const OFFLINE_WITH_COURSE =
-  "The chart's tiles come from NOAA over the internet, and they have not arrived. " +
-  "Choose No chart in the chart picker to draw the course without them.";
+function offlineWithCourse(source: string): string {
+  return (
+    `The chart's tiles come from ${source} over the internet, and they have not arrived. ` +
+    "Choose No chart in the chart picker to draw the course without them."
+  );
+}
 
-const OFFLINE_WITHOUT_COURSE =
-  "The chart's tiles come from NOAA over the internet, and they have not arrived. " +
-  "Choose No chart in the chart picker: it needs no tiles, and has nothing to draw until a " +
-  "course is open.";
+function offlineWithoutCourse(source: string): string {
+  return (
+    `The chart's tiles come from ${source} over the internet, and they have not arrived. ` +
+    "Choose No chart in the chart picker: it needs no tiles, and has nothing to draw until a " +
+    "course is open."
+  );
+}
 
 export function ChartTilesNotice({
   drawn,
   failed = false,
   hasCourse = false,
+  source = "NOAA",
 }: {
   /** True when the map reports it has nothing left to draw, which on a cold load means the tiles. */
   drawn: boolean;
@@ -34,6 +41,8 @@ export function ChartTilesNotice({
   failed?: boolean;
   /** True when a course is on the chart, so the offline sentence knows what No chart would draw. */
   hasCourse?: boolean;
+  /** The base chart's label, named in the offline sentence (SCRUM-1392). */
+  source?: string;
 }) {
   const [slow, setSlow] = useState(false);
 
@@ -61,8 +70,8 @@ export function ChartTilesNotice({
     >
       {offline
         ? hasCourse
-          ? OFFLINE_WITH_COURSE
-          : OFFLINE_WITHOUT_COURSE
+          ? offlineWithCourse(source)
+          : offlineWithoutCourse(source)
         : "Loading chart tiles…"}
     </p>
   );

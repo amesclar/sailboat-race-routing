@@ -171,6 +171,14 @@ export const CHART_BASES: readonly ChartBase[] = [
   },
 ];
 
+/**
+ * Whether a MapLibre error names an overlay's source rather than the base chart's (SCRUM-1392).
+ * An overlay that fails must not be reported as the base chart's tiles missing.
+ */
+export function isOverlaySource(sourceId: string | undefined): boolean {
+  return sourceId !== undefined && CHART_OVERLAYS.some((row) => row.id === sourceId);
+}
+
 export const DEFAULT_CHART: ChartBaseId = "paper_chart";
 
 /** The overlays, in draw order: depth under the aids, as wind-map's panes order them. */

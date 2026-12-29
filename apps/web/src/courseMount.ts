@@ -7,7 +7,7 @@ import type { StyleSpecification } from "maplibre-gl";
 import type { MutableRefObject } from "react";
 
 import type { PlannedLeg } from "./api";
-import { type ChartBaseId, type ChartOverlayId, chartStyle } from "./chartSources";
+import { type ChartBaseId, type ChartOverlayId, chartStyle, isOverlaySource } from "./chartSources";
 import {
   drawCourse,
   drawFindings,
@@ -160,7 +160,13 @@ export function mountCourseMap({
   map.current = instance;
   // `idle` is the map saying it has no work left, which on a cold load means the tiles are in —
   // unless a request failed first, in which case the water is blank and the notice stays.
-  instance.on("error", () => setTilesFailed(true));
+  instance.on("error", (event) => {
+    // A failed overlay tile is the overlay's problem, not the base chart's (SCRUM-1392).
+    const sourceId = (event as { sourceId?: string }).sourceId;
+    if (!isOverlaySource(sourceId)) {
+      setTilesFailed(true);
+    }
+  });
   instance.once("idle", () => setTilesDrawn(true));
   // `?debug-map=1` names the map and keeps a short log of every fit decision (SCRUM-815).
   trace("mount", {
