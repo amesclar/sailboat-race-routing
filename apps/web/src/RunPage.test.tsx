@@ -230,6 +230,7 @@ describe("RunPage", () => {
 
     await drawAndPlan();
     fireEvent.click(screen.getByTestId("print-plan"));
+    fireEvent.click(screen.getByTestId("print-choice-screen"));
 
     expect(print).toHaveBeenCalledTimes(1);
     // A saved PDF is named after the page's title, so the title is the course and the day while the
@@ -260,10 +261,12 @@ describe("RunPage", () => {
 
     await drawAndPlan();
     fireEvent.click(screen.getByTestId("print-plan"));
+    fireEvent.click(screen.getByTestId("print-choice-screen"));
     // The event landed before the listener could have been added after print(): the copy still left.
     expect(screen.queryByTestId("print-plan-view")).toBeNull();
 
     fireEvent.click(screen.getByTestId("print-plan"));
+    fireEvent.click(screen.getByTestId("print-choice-screen"));
 
     expect(print).toHaveBeenCalledTimes(2);
   });
@@ -1397,7 +1400,7 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
-    fireEvent.click(screen.getByRole("button", { name: /download gpx/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Export GPX" }));
 
     await waitFor(() =>
       expect(posted.some((call) => call.url === "/api/v1/legs/5/plans/gpx")).toBe(true),
@@ -1433,15 +1436,20 @@ describe("RunPage", () => {
     expect(note.parentElement).toContainElement(screen.getByLabelText("Import a GPX course"));
   });
 
-  it("offers the printable plan only once a plan exists", async () => {
+  it("offers the print choice only once a plan exists", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
     await screen.findByLabelText("Import a GPX course");
-    expect(screen.queryByTestId("export-pdf")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("print-plan")).not.toBeInTheDocument();
 
     await drawAndPlan();
-    expect(screen.getByRole("button", { name: /printable plan \(pdf\)/i })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Print plan… ▾" }));
+    // The two cards sit in the pinned bar's popup: the server PDF and the browser print.
+    const menu = screen.getByRole("menu", { name: "Print plan choices" });
+    expect(menu).toContainElement(screen.getByTestId("print-choice-summary"));
+    expect(menu).toContainElement(screen.getByTestId("print-choice-screen"));
+    expect(screen.getByTestId("drawer-actions")).toContainElement(menu);
   });
 
   it("posts the printable plan the same body that produced the schedule", async () => {
@@ -1449,7 +1457,8 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
-    fireEvent.click(screen.getByTestId("export-pdf"));
+    fireEvent.click(screen.getByTestId("print-plan"));
+    fireEvent.click(screen.getByTestId("print-choice-summary"));
 
     await waitFor(() =>
       expect(posted.some((call) => call.url === "/api/v1/legs/5/plans.pdf")).toBe(true),

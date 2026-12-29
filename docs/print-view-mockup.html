@@ -142,6 +142,14 @@
           </div>
         </div>
         <p class="note small">On a chart licensed for display only (Esri, Google) the second card reads <b>Print this screen (tables)</b>, with the line: “This chart's terms do not allow its picture to be copied. The sheet prints the marks and tables without the chart picture.” <span class="pill ok">agreed (SCRUM-1354, SCRUM-872)</span></p>
+        <div class="note small" aria-label="Settled choices for SCRUM-1354">
+          <h3>Settled choices for the build (SCRUM-1354, 29 Dec 2026)</h3>
+          <ol>
+            <li><b>How each card picture is produced.</b> Each picture is a fixed inline SVG drawn in the code: a small sheet with heading and table lines for <b>Plan summary (PDF)</b>, and a small chart with a dashed track and three marks for <b>Print this screen</b>. The pictures are decorative (<code>aria-hidden</code>), need no network, no canvas capture and no extra data; they do not change with the plan.</li>
+            <li><b>Popup keyboard and focus.</b> The <b>Print plan… ▾</b> button has <code>aria-haspopup="menu"</code>, <code>aria-expanded</code> and points at the popup. The popup is a menu named <b>Print plan choices</b>; opening moves focus to the first card; ArrowRight/ArrowDown and ArrowLeft/ArrowUp move between the two cards and wrap; Escape closes and returns focus to the button; Tab closes the popup and lets focus move on; a click outside closes it. Picking a card closes the popup, runs the action and returns focus to the button.</li>
+            <li><b>Card text.</b> Plan summary (PDF): “The plan's tables only: every leg with its sail, tack, speeds, course and ETA, plus the weather line. No chart picture.” Print this screen: “The chart as it shows now, with the marks, sail changes and weather glyphs, then the marks list and the plan's tables. Saves to PDF through your browser's print dialog.” Tables-only card: name <b>Print this screen (tables)</b> with “This chart's terms do not allow its picture to be copied. The sheet prints the marks and tables without the chart picture.” The note under the popup: “Both can save a PDF, but the files hold different things. Plan summary (PDF) is made by the server; Print this screen is the browser print of the open page.”</li>
+          </ol>
+        </div>
       </section>
 
       <section class="card" aria-label="Printed sheet page one: header, inputs and chart">

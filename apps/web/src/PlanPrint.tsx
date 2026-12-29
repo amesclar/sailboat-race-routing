@@ -410,6 +410,7 @@ export function PlanPrint({
           units={units}
           bearings={bearings}
           onExport={() => undefined}
+          actions={false}
         />
       </section>
 

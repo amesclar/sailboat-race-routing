@@ -3,7 +3,7 @@
 // the number. Warnings are not collected in a footer, because a reader who sees "leg 2 is past the
 // polar's edge" at the bottom has already read leg 2.
 
-import { useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import type { Plan } from "./api";
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
@@ -40,12 +40,51 @@ function sailChangeText(
 }
 
 const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
-  { format: "gpx", label: "Download GPX", testId: "export-gpx" },
-  { format: "csv", label: "Download CSV", testId: "export-csv" },
-  { format: "pdf", label: "Printable plan (PDF)", testId: "export-pdf" },
+  { format: "gpx", label: "Export GPX", testId: "export-gpx" },
+  { format: "csv", label: "Export CSV", testId: "export-csv" },
 ];
 
-/** The export and print buttons (SCRUM-1352): the pinned action bar of the Plan Results panel. */
+/** The card text the print choice carries (SCRUM-1354, docs/print-view-mockup.html). */
+const PRINT_SCREEN_LINE =
+  "The chart as it shows now, with the marks, sail changes and weather glyphs, then the marks list and the plan's tables. Saves to PDF through your browser's print dialog.";
+const PRINT_TABLES_LINE =
+  "This chart's terms do not allow its picture to be copied. The sheet prints the marks and tables without the chart picture.";
+const PRINT_NOTE =
+  "Both can save a PDF, but the files hold different things. Plan summary (PDF) is made by the server; Print this screen is the browser print of the open page.";
+
+/** The small sheet picture on the Plan summary card (SCRUM-1354): fixed, decorative, no capture. */
+function SummaryThumb() {
+  return (
+    <svg viewBox="0 0 120 30" width="100%" height="100%" aria-hidden="true">
+      <rect width="120" height="30" fill="#fff" />
+      <rect x="34" y="4" width="52" height="4" fill="#c9d2dd" />
+      <rect x="6" y="11" width="108" height="3" fill="#c9d2dd" />
+      <rect x="6" y="17" width="108" height="3" fill="#c9d2dd" />
+      <rect x="6" y="23" width="108" height="3" fill="#c9d2dd" />
+    </svg>
+  );
+}
+
+/** The small chart picture on the Print this screen card (SCRUM-1354): fixed and decorative. */
+function ScreenThumb() {
+  return (
+    <svg viewBox="0 0 120 30" width="100%" height="100%" aria-hidden="true">
+      <rect width="120" height="30" fill="#dce8f3" />
+      <path
+        d="M8 22 C30 10 50 18 70 10 C88 4 100 12 112 6"
+        fill="none"
+        stroke="#1f6feb"
+        strokeWidth="2"
+        strokeDasharray="4 3"
+      />
+      <circle cx="8" cy="22" r="2.4" fill="#fff" stroke="#1f6feb" strokeWidth="1.5" />
+      <circle cx="70" cy="10" r="2.4" fill="#fff" stroke="#1f6feb" strokeWidth="1.5" />
+      <circle cx="112" cy="6" r="2.4" fill="#fff" stroke="#1f6feb" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** The export and print buttons (SCRUM-1352, SCRUM-1354): the pinned action bar of the panel. */
 export function PlanActions({
   onExport,
   exporting = false,
@@ -57,8 +96,67 @@ export function PlanActions({
   onPrint?: () => void;
   printsMap?: boolean;
 }) {
+  // The print choice popup (SCRUM-1354): two cards, one for the server PDF and one for the
+  // browser print of this screen. Focus moves to the first card on open, the arrow keys move
+  // between the cards, and Escape closes and returns focus to the Print plan button.
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const bar = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cards = useRef<(HTMLButtonElement | null)[]>([null, null]);
+
+  const closePopup = (restoreFocus: boolean) => {
+    setOpen(false);
+    if (restoreFocus) {
+      trigger.current?.focus();
+    }
+  };
+  const choose = (run: () => void) => {
+    setOpen(false);
+    run();
+    trigger.current?.focus();
+  };
+
+  // The open card takes focus; the arrow keys change `active`, so the next card takes it too.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    cards.current[active]?.focus();
+  }, [open, active]);
+
+  // A press outside the bar closes the popup.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onPointerDown = (event: MouseEvent) => {
+      if (bar.current !== null && !bar.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open]);
+
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePopup(true);
+    } else if (event.key === "Tab") {
+      closePopup(false);
+    } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((index) => (index + 1) % 2);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      // Two cards wrap either way, so the previous card is the other one.
+      setActive((index) => (index + 1) % 2);
+    }
+  };
+
   return (
-    <div className="flex flex-wrap items-center gap-3" data-testid="plan-actions">
+    <div ref={bar} className="relative flex flex-wrap items-center gap-3" data-testid="plan-actions">
       {EXPORTS.map(({ format, label, testId }) => (
         <button
           className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
@@ -72,14 +170,94 @@ export function PlanActions({
         </button>
       ))}
       {onPrint ? (
-        <button
-          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
-          type="button"
-          data-testid="print-plan"
-          onClick={onPrint}
-        >
-          {printsMap ? "Print the plan (map and tables)" : "Print the plan (tables)"}
-        </button>
+        <>
+          <button
+            ref={trigger}
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] font-semibold text-accent"
+            type="button"
+            data-testid="print-plan"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls="print-plan-popup"
+            onClick={() => setOpen((value) => !value)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setActive(0);
+                setOpen(true);
+              }
+            }}
+          >
+            Print plan… ▾
+          </button>
+          {open ? (
+            <div
+              className="absolute right-0 bottom-full z-10 mb-2 w-[min(34rem,calc(100vw-2rem))] print:hidden"
+              data-testid="print-plan-popup"
+            >
+              <div
+                id="print-plan-popup"
+                role="menu"
+                aria-label="Print plan choices"
+                className="grid grid-cols-1 gap-[0.7rem] rounded-[0.65rem] border border-hairline bg-panel p-3 shadow-[0_8px_20px_rgba(29,36,51,0.14)] sm:grid-cols-2"
+                onKeyDown={onMenuKeyDown}
+              >
+                <button
+                  ref={(element) => {
+                    cards.current[0] = element;
+                  }}
+                  role="menuitem"
+                  type="button"
+                  disabled={exporting}
+                  data-testid="print-choice-summary"
+                  className="flex cursor-pointer flex-col gap-[0.3rem] rounded-[0.55rem] border border-hairline bg-transparent p-[0.6rem] text-left font-[inherit] text-ink hover:border-accent disabled:cursor-default disabled:opacity-50"
+                  onClick={() => choose(() => onExport("pdf"))}
+                >
+                  <span
+                    className="block h-[3.1rem] overflow-hidden rounded-[0.35rem] border border-hairline bg-[#f5f9fc]"
+                    data-testid="print-choice-summary-picture"
+                  >
+                    <SummaryThumb />
+                  </span>
+                  <span className="block text-[0.86rem] font-semibold">Plan summary (PDF)</span>
+                  <span className="block text-[0.74rem] text-muted">
+                    The plan's tables only: every leg with its sail, tack, speeds, course and ETA,
+                    plus the weather line. No chart picture.
+                  </span>
+                </button>
+                <button
+                  ref={(element) => {
+                    cards.current[1] = element;
+                  }}
+                  role="menuitem"
+                  type="button"
+                  data-testid="print-choice-screen"
+                  className="flex cursor-pointer flex-col gap-[0.3rem] rounded-[0.55rem] border border-hairline bg-transparent p-[0.6rem] text-left font-[inherit] text-ink hover:border-accent"
+                  onClick={() => choose(onPrint)}
+                >
+                  <span
+                    className="block h-[3.1rem] overflow-hidden rounded-[0.35rem] border border-hairline bg-[#f5f9fc]"
+                    data-testid="print-choice-screen-picture"
+                  >
+                    <ScreenThumb />
+                  </span>
+                  <span className="block text-[0.86rem] font-semibold">
+                    {printsMap ? "Print this screen" : "Print this screen (tables)"}
+                  </span>
+                  <span className="block text-[0.74rem] text-muted">
+                    {printsMap ? PRINT_SCREEN_LINE : PRINT_TABLES_LINE}
+                  </span>
+                </button>
+              </div>
+              <p
+                className="m-0 mt-[0.4rem] rounded-[0.55rem] border border-hairline bg-panel px-[0.6rem] py-[0.4rem] text-[0.74rem] text-muted"
+                data-testid="print-plan-note"
+              >
+                {PRINT_NOTE}
+              </p>
+            </div>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

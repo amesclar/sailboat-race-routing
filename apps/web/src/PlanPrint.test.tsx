@@ -175,6 +175,13 @@ describe("PlanPrint", () => {
     );
   });
 
+  it("prints the schedule table without the action bar (SCRUM-1354)", () => {
+    show();
+
+    expect(screen.getByTestId("print-plan-view")).not.toHaveTextContent("Export GPX");
+    expect(screen.getByTestId("print-plan-view")).not.toHaveTextContent("Print plan");
+  });
+
   it("names the leg, its hours, the boat and the plan's own totals", () => {
     show();
 
