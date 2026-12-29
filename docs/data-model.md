@@ -96,7 +96,7 @@ What each aggregate holds:
 - **Saved plan** — the results (the schedule: per-leg wind, current, boat and ground speed, sail,
   times, warnings, sail changes, routed track points, gaps and totals; the planner's waypoints; and
   the baseline and alternate depth plans) plus the frozen inputs (boat, polar table, course, start,
-  conditions, source, margin, step, route flag and hard waypoints). Tacks and gybes are not stored
+  conditions, source, margin, step and hard waypoints). A saved plan made before SCRUM-1465 may keep a stored route flag; the request ignores it. Tacks and gybes are not stored
   as events: the plan works at leg level.
 
 The screens:
@@ -107,7 +107,7 @@ The screens:
   recorded chart data for the depth notice under the readiness bar.
 - **Plan Results** shows the plan and the inputs it was made with (boat and hull, polar table with
   confidence and source, course with kind, version and mark count, start date and time with the
-  time zone, weather model, sail-change margin, route flag and conditions source; SCRUM-1262),
+  time zone, weather model, sail-change margin and conditions source; SCRUM-1262; the route flag is removed by SCRUM-1465),
   saves it as a saved plan, lists, opens, renames and deletes the leg's saved plans, and starts
   the exports and the print. A fresh plan reads the request it posted and the picks that made it;
   an opened saved plan reads its frozen inputs only.

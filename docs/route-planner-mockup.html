@@ -1370,9 +1370,6 @@
           "</div>" +
           '<p class="note">Wind, current and waves are read at the start and at each point along the route.</p>' +
           '<p class="note">Tide and waves preview: 0.6 ft tide at 10:00, waves 0.4 ft — a reading, not an input.</p>' +
-          '<label class="fld" style="flex-direction: row; gap: 0.4rem; align-items: center">' +
-          '<input id="st-route" type="checkbox"' + (st.route ? " checked" : "") + "> Route along the water</label>" +
-          '<p class="small">Off — the plan follows straight lines between the marks. On — the plan follows the water, so the GPX and the CSV show the line found.</p>' +
           '<div class="actions"><button type="submit" class="btn accent">Save the start</button></div>' +
           "</form>" +
           "</section>"
@@ -1781,7 +1778,6 @@
             model: val("st-model") || MODEL_DEFAULT,
             date: val("st-date"),
             time: val("st-time"),
-            route: Boolean(document.getElementById("st-route") && document.getElementById("st-route").checked),
           };
           S.open.start = false;
           render();

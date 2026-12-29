@@ -95,23 +95,17 @@ async function drawAndPlan() {
 }
 
 describe("RunPage", () => {
-  it("routes the leg only when the box is ticked, and the same body is exported", async () => {
+  it("has no Route along the water checkbox and posts no route flag (SCRUM-1465)", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
+    expect(screen.queryByTestId("route-leg")).toBeNull();
+    expect(screen.queryByText(/Route along the water/i)).toBeNull();
     const first = posted.find((call) => call.url === "/api/v1/legs/5/plans")?.body as
       | Record<string, unknown>
       | undefined;
     expect(first).not.toHaveProperty("route");
-
-    fireEvent.click(screen.getByTestId("route-leg"));
-    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
-    await screen.findByTestId("schedule");
-
-    const plans = posted.filter((call) => call.url === "/api/v1/legs/5/plans");
-    expect((plans[plans.length - 1]?.body as Record<string, unknown>).route).toBe(true);
-    expect((screen.getByTestId("route-leg") as HTMLInputElement).checked).toBe(true);
   });
 
   it("reports the race, course, boat and plan facts for the triage block (SCRUM-1091)", async () => {
@@ -136,7 +130,7 @@ describe("RunPage", () => {
       type: null,
       polar: { name: "J/120 generic", id: 7, confidence: "generic" },
     });
-    expect(last.planInputs).toMatchObject({ route: false });
+    expect(last.planInputs).not.toHaveProperty("route");
     expect(last.planInputs?.start).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(typeof last.planInputs?.margin).toBe("number");
   });
@@ -484,7 +478,7 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
     expect(list).toHaveTextContent("Sail-change margin");
     expect(list).toHaveTextContent("2%");
-    expect(list).toHaveTextContent("Route along the water: off");
+    expect(list).not.toHaveTextContent("Route along the water");
   });
 
   it("shows an opened saved plan's own inputs, not the page's (SCRUM-1262)", async () => {
@@ -580,7 +574,7 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("America/Los_Angeles");
     expect(list).toHaveTextContent("ncep_gfs_seamless");
     expect(list).toHaveTextContent("7.5%");
-    expect(list).toHaveTextContent("Route along the water: on");
+    expect(list).not.toHaveTextContent("Route along the water");
     expect(list).toHaveTextContent("NOAA HRRR (forecast)");
     // None of the page's own picks show under the saved plan.
     expect(list).not.toHaveTextContent("J/120 generic");
@@ -2680,7 +2674,7 @@ describe("Plan Setup folds (SCRUM-1364)", () => {
     expect(screen.getByTestId("section-courses")).toHaveAttribute("data-open", "true");
   });
 
-  it("keeps conditions and the route toggle in Start, and folds to No start time set", async () => {
+  it("keeps conditions in Start without the route toggle, and folds to No start time set", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
@@ -2695,7 +2689,7 @@ describe("Plan Setup folds (SCRUM-1364)", () => {
     expect(within(start).getByTestId("forecast-model")).toBeInTheDocument();
     expect(within(start).getByLabelText("Start date")).toBeInTheDocument();
     expect(within(start).getByLabelText("Start time")).toBeInTheDocument();
-    expect(within(start).getByTestId("route-leg")).toBeInTheDocument();
+    expect(within(start).queryByTestId("route-leg")).toBeNull();
     expect(within(start).getByTestId("conditions-when")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Conditions" })).toBeNull();
 

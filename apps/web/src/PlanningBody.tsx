@@ -37,8 +37,6 @@ export function PlanningBody({
   course,
   conditions,
   fetchError,
-  routed,
-  setRouted,
   raceName,
   raceStartsOn,
   raceForm,
@@ -59,8 +57,6 @@ export function PlanningBody({
   conditions: ReturnType<typeof useConditions>;
   /** The start card's refusal, kept beside its own control (SCRUM-844). */
   fetchError: string | null;
-  routed: boolean;
-  setRouted: (routed: boolean) => void;
   raceName: string | null;
   raceStartsOn: string | null;
   raceForm: RaceForm;
@@ -321,22 +317,6 @@ export function PlanningBody({
               </p>
             )}
             {conditions.report ? <ConditionsPanel report={conditions.report} units={units} /> : null}
-            <label className="m-0 flex max-w-[70ch] flex-col gap-1 text-sm text-muted">
-              <span className="flex items-center gap-2 text-ink">
-                <input
-                  type="checkbox"
-                  checked={routed}
-                  disabled={busy}
-                  onChange={(event) => setRouted(event.target.checked)}
-                  data-testid="route-leg"
-                />{" "}
-                Route along the water
-              </span>
-              <span>
-                Off — the plan follows straight lines between the marks. On — the plan follows the
-                water, so the GPX and the CSV show the line found.
-              </span>
-            </label>
           </PlanSection>
 
           {/* The water this course is sailed in, when the recorded depth does not cover it

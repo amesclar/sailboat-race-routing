@@ -57,7 +57,6 @@ function setup() {
       polarId: 7,
       conditions: { startDate: "2026-11-07", startTime: "10:00", marginPercent: "2" },
       windModel: "",
-      routed: false,
       act: async (work) => {
         await work();
       },
@@ -72,7 +71,6 @@ function setup() {
       freshInputs: () => ({}) as unknown as PlanInputs,
       openSavedId,
       setOpenSavedId,
-      onRouteChoice: () => undefined,
       showPlanCourse: () => undefined,
     });
     return { ...state, plan, plannedWith, openSavedId };
@@ -113,7 +111,7 @@ describe("usePlan waypoint editing (SCRUM-1422)", () => {
     expect(result.current.pendingWaypoints).toEqual(["WP01", "WP02"]);
   });
 
-  it("posts the user-moved waypoints in track order with the routed solver on Replan", async () => {
+  it("posts the user-moved waypoints in track order and no route flag on Replan", async () => {
     const { result } = setup();
     const { posted } = mockApi((method, url) => {
       if (method === "POST" && url === "/api/v1/legs/5/plans") {
@@ -134,7 +132,7 @@ describe("usePlan waypoint editing (SCRUM-1422)", () => {
     const body = posted.find((call) => call.url === "/api/v1/legs/5/plans")?.body as
       | Record<string, unknown>
       | undefined;
-    expect(body?.route).toBe(true);
+    expect(body).not.toHaveProperty("route");
     expect(body?.hard_waypoints).toEqual([
       { id: "WP03", latitude: 47.285, longitude: -122.44 },
       { id: "WP02", latitude: 47.3, longitude: -122.45 },
