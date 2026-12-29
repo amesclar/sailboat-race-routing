@@ -42,6 +42,7 @@ import {
   updateCourseLine,
 } from "./courseLayers";
 import { planGlyphs } from "./weatherGlyphs";
+import { findingForMark } from "./validation";
 import type { Boat } from "./timeline";
 import {
   TRACK_CLICK_TOLERANCE_PX,
@@ -107,6 +108,7 @@ export function CourseMap({
   onOffView,
   findings = [],
   selectedFinding = null,
+  staleFindings = false,
   onSelectFinding,
   focus = null,
   panelOpen = false,
@@ -607,6 +609,7 @@ export function CourseMap({
           index={editing}
           frame={frames[editing]}
           waypoint={course[editing]}
+          finding={staleFindings ? null : findingForMark(findings, editing, frames[editing])}
           onSave={(change) => {
             edit.current(editing, change);
             openMark.current(null);

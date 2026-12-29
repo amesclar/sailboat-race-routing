@@ -198,6 +198,7 @@ export function RunChart({
             }
           }}
           findings={planState.findings}
+          staleFindings={planState.checkStale}
           selectedFinding={planState.selectedFinding}
           onSelectFinding={planState.setSelectedFinding}
           focus={placeFocus ?? planState.focusPoint}

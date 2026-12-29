@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { MarkModal, MarkMoveAlert, WaypointDialog } from "./MarkModal";
+import type { ValidationFinding } from "./validation";
 import type { PlanWaypoint, Waypoint } from "./waypoints";
 
 const mark: Waypoint = {
@@ -11,7 +12,7 @@ const mark: Waypoint = {
   rounding: "port",
 };
 
-function open(overrides: Partial<Waypoint> = {}) {
+function open(overrides: Partial<Waypoint> = {}, finding: ValidationFinding | null = null) {
   const onSave = vi.fn();
   const onMove = vi.fn();
   const onDelete = vi.fn();
@@ -20,6 +21,7 @@ function open(overrides: Partial<Waypoint> = {}) {
     <MarkModal
       frame="WP02"
       waypoint={{ ...mark, ...overrides }}
+      finding={finding}
       onSave={onSave}
       onMove={onMove}
       onDelete={onDelete}
@@ -28,6 +30,26 @@ function open(overrides: Partial<Waypoint> = {}) {
   );
   return { onSave, onMove, onDelete, onCancel };
 }
+
+const blockingFinding: ValidationFinding = {
+  level: "blocking",
+  code: "crosses_shoal",
+  message: "the route crosses shoal at NOAA ENC US5OAKFG depth area 3.6–5.4 m",
+  latitude: 37.821,
+  longitude: -122.448,
+  subject: "NOAA ENC US5OAKFG depth area 3.6–5.4 m",
+  waypoint: "WP02",
+  evidence: "NOAA ENC US5OAKFG depth area 3.6–5.4 m",
+  anchor: { kind: "mark", id: "2" },
+};
+
+const warningFinding: ValidationFinding = {
+  ...blockingFinding,
+  level: "warning",
+  code: "rounding_side_mismatch",
+  message: "Please review WP02 — the rounding side does not match the chart",
+  evidence: "",
+};
 
 describe("MarkModal", () => {
   it("shows the mark's label, name, position and constraint, and what its symbol means", () => {
@@ -82,12 +104,23 @@ describe("MarkModal", () => {
     expect(screen.getByRole("button", { name: "Delete WP02" })).toBeEnabled();
   });
 
-  it("names the three mark symbols beside the mark it edits", () => {
+  it("keeps the symbol key behind a Legend below the header and above Name (SCRUM-1408)", () => {
     open();
 
     const key = screen.getByTestId("symbol-key");
     expect(key.textContent).toContain("keep to port or starboard");
     expect(key.textContent).toContain("a comment (a constraint wins)");
+
+    // Closed by default: the dialog shows one Legend line; open it shows the built key words.
+    const legend = screen.getByTestId("mark-legend") as HTMLDetailsElement;
+    expect(legend.tagName).toBe("DETAILS");
+    expect(legend.open).toBe(false);
+    expect(legend.querySelector("summary")?.textContent).toBe("Legend");
+    expect(legend.contains(key)).toBe(true);
+    const header = screen.getByRole("heading", { level: 2 });
+    const name = screen.getByLabelText("Name of WP02");
+    expect(header.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(legend.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("writes nothing until Save: Cancel discards every draft", () => {
@@ -199,6 +232,66 @@ describe("MarkModal", () => {
       target: { value: "none" },
     });
     expect(screen.getByTestId("mark-symbol-meaning").textContent).toBe("has a comment");
+  });
+});
+
+describe("MarkModal finding block (SCRUM-1408)", () => {
+  it("shows a blocking finding under the header and above Name, in the card's words", () => {
+    open({}, blockingFinding);
+
+    const block = screen.getByTestId("mark-finding");
+    expect(block.getAttribute("role")).toBe("status");
+    expect(block.getAttribute("aria-label")).toBe("Route check finding for WP02");
+    expect(block.getAttribute("data-level")).toBe("blocking");
+    expect(block.className).toContain("border-alert-edge");
+    expect(block.textContent).toContain("Blocking");
+    expect(screen.getByTestId("finding-icon-blocking")).toBeTruthy();
+    expect(block.textContent).toContain("crosses_shoal");
+    expect(block.textContent).toContain("the route crosses shoal at NOAA ENC US5OAKFG");
+    expect(block.textContent).toContain("NOAA ENC US5OAKFG depth area 3.6–5.4 m");
+    // The subject and the evidence are behind Why, with the position and the code.
+    const why = block.querySelector("details");
+    expect(why?.querySelector("summary")?.textContent).toBe("Why");
+    expect(why?.textContent).toContain("WP02 at 37.82100,-122.44800. Code crosses_shoal.");
+    expect(screen.getByTestId("mark-finding-source").textContent).toBe(
+      "From the last Route check on these marks. Check again in the Route check panel after a change.",
+    );
+
+    const header = screen.getByRole("heading", { level: 2 });
+    const name = screen.getByLabelText("Name of WP02");
+    expect(header.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(block.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows a warning in the warning tones with the triangle icon", () => {
+    open({}, warningFinding);
+
+    const block = screen.getByTestId("mark-finding");
+    expect(block.getAttribute("data-level")).toBe("warning");
+    expect(block.className).toContain("border-warn-edge");
+    expect(block.textContent).toContain("Warning");
+    expect(screen.getByTestId("finding-icon-warning")).toBeTruthy();
+    expect(block.textContent).toContain("Please review WP02 — the rounding side does not match the chart");
+  });
+
+  it("shows no block when the mark has no finding", () => {
+    open({}, null);
+
+    expect(screen.queryByTestId("mark-finding")).toBeNull();
+    const header = screen.getByRole("heading", { level: 2 });
+    const legend = screen.getByTestId("mark-legend");
+    expect(header.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps the block read-only: Move, Delete, Cancel and Save are the only buttons", () => {
+    open({}, blockingFinding);
+
+    const block = screen.getByTestId("mark-finding");
+    expect(block.querySelectorAll("button")).toHaveLength(0);
+    expect(block.querySelectorAll("a")).toHaveLength(0);
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent?.trim()),
+    ).toEqual(["Move", "Delete WP02", "Cancel", "Save"]);
   });
 });
 

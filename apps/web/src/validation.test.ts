@@ -6,6 +6,7 @@ import {
   type ValidationFinding,
   type ValidationReport,
   findingsOf,
+  findingForMark,
   findingObject,
   gapFindings,
   gapsLine,
@@ -245,5 +246,39 @@ describe("finding anchors and Move waypoint targets (SCRUM-1421)", () => {
   it("keeps an old WPnn row pointing at its mark and returns null for no usable object", () => {
     expect(moveTarget(finding("blocking", "land"), marks, waypoints)).toEqual({ kind: "mark", index: 1 });
     expect(moveTarget({ ...finding("blocking", "land"), waypoint: "Mark" }, marks, waypoints)).toBeNull();
+  });
+});
+
+describe("findingForMark (SCRUM-1408)", () => {
+  it("finds an anchored mark finding by its course number and ignores other marks", () => {
+    const onMark2: ValidationFinding = {
+      ...finding("blocking", "crosses_shoal"),
+      anchor: { kind: "mark", id: "2" },
+    };
+    expect(findingForMark([onMark2], 1, "WP02")).toBe(onMark2);
+    expect(findingForMark([onMark2], 2, "WP03")).toBeNull();
+  });
+
+  it("puts a blocking finding before a warning on the same mark, as findingsOf orders them", () => {
+    const blocking: ValidationFinding = {
+      ...finding("blocking", "crosses_shoal"),
+      anchor: { kind: "mark", id: "2" },
+    };
+    const warning: ValidationFinding = {
+      ...finding("warning", "rounding_side_mismatch"),
+      anchor: { kind: "mark", id: "2" },
+    };
+    const ordered = findingsOf({ ...REPORT, blocking: [blocking], warnings: [warning] });
+    expect(findingForMark(ordered, 1, "WP02")).toBe(blocking);
+  });
+
+  it("falls back to the nearest route point for an older answer with no anchor", () => {
+    const old = finding("warning", "rounding_side_mismatch");
+    expect(findingForMark([old], 1, "WP02")).toBe(old);
+    expect(findingForMark([old], 2, "WP03")).toBeNull();
+  });
+
+  it("returns null for an empty list", () => {
+    expect(findingForMark([], 0, "WP01")).toBeNull();
   });
 });

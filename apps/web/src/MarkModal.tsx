@@ -12,6 +12,7 @@ import { type KeyboardEvent, useState } from "react";
 
 import { markSymbol } from "./markSymbol";
 import { SymbolKey } from "./SymbolKey";
+import { FINDING_STYLE, type ValidationFinding } from "./validation";
 import type { PlanWaypoint, Waypoint } from "./waypoints";
 
 const SIDES: { value: string; label: string }[] = [
@@ -25,9 +26,72 @@ function round5(value: number): number {
   return Number(value.toFixed(5));
 }
 
+/** The stop icon for a blocking finding, the triangle for a warning (SCRUM-1408). */
+function FindingIcon({ level }: { level: ValidationFinding["level"] }) {
+  if (level === "blocking") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" data-testid="finding-icon-blocking" className="h-[0.9rem] w-[0.9rem]">
+        <path d="M4.2 1h7.6L15 4.2v7.6L11.8 15H4.2L1 11.8V4.2Z" fill="#d9534f" />
+        <path d="M4.6 7.2h6.8v1.6H4.6z" fill="#fff" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" data-testid="finding-icon-warning" className="h-[0.9rem] w-[0.9rem]">
+      <path d="M8 1.2 15 14H1Z" fill="#d98b3a" />
+      <path d="M7.3 5.6h1.4l-.3 3.8H7.6z M7.3 10.6h1.4v1.5H7.3z" fill="#fff" />
+    </svg>
+  );
+}
+
+/**
+ * The Route check finding for the mark being edited (SCRUM-1408): read-only, in the Route check
+ * card's words and tones, under the header above Name. It has no actions: Move, Delete, Cancel
+ * and Save are the dialog's own, and the Route check panel keeps its actions.
+ */
+function MarkFinding({ frame, finding }: { frame: string; finding: ValidationFinding }) {
+  const style = FINDING_STYLE[finding.level];
+  return (
+    <section
+      role="status"
+      aria-label={`Route check finding for ${frame}`}
+      data-testid="mark-finding"
+      data-level={finding.level}
+      className={`flex flex-col gap-[0.28rem] rounded-[0.5rem] border px-[0.6rem] py-[0.5rem] text-[0.78rem] ${
+        finding.level === "blocking"
+          ? "border-alert-edge bg-alert-bg text-alert-ink"
+          : "border-warn-edge bg-warn-bg text-warn-ink"
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-[0.4rem]">
+        <span className="inline-flex items-center gap-[0.25rem] text-[0.72rem] font-bold">
+          <FindingIcon level={finding.level} />
+          {style.label}
+        </span>
+        <code className="text-[0.66rem] opacity-80">{finding.code}</code>
+        <span className="text-[0.66rem] opacity-80">{finding.subject}</span>
+      </div>
+      <p className="m-0">{finding.message}</p>
+      <details className="text-[0.7rem] text-muted">
+        <summary className="w-fit cursor-pointer">Why</summary>
+        {finding.evidence === "" ? null : <p className="mt-[0.15rem] mb-0">{finding.evidence}.</p>}
+        <p className="m-0">
+          {finding.waypoint} at {finding.latitude.toFixed(5)},{finding.longitude.toFixed(5)}. Code{" "}
+          {finding.code}.
+        </p>
+      </details>
+      <p className="m-0 text-[0.66rem] text-muted" data-testid="mark-finding-source">
+        From the last Route check on these marks. Check again in the Route check panel after a
+        change.
+      </p>
+    </section>
+  );
+}
+
 export function MarkModal({
   frame,
   waypoint,
+  finding = null,
   onSave,
   onMove,
   onDelete,
@@ -36,6 +100,11 @@ export function MarkModal({
   /** `WP03`: the mark's label on the chart, which is what the crew is pointing at. */
   frame: string;
   waypoint: Waypoint;
+  /**
+   * The last Route check finding on this mark, or null for none and for a stale report
+   * (SCRUM-1408). The page keeps the stale report's findings off the dialog.
+   */
+  finding?: ValidationFinding | null;
   /** The whole staged change, written once when Save is pressed. */
   onSave: (change: Partial<Waypoint>) => void;
   /** Hands the next click on the water to this mark instead of adding one. */
@@ -111,8 +180,17 @@ export function MarkModal({
           </p>
         </header>
 
-        {/* The three flavours, shown where one is chosen: this modal is what changes a mark's shape. */}
-        <SymbolKey />
+        {finding === null ? null : <MarkFinding frame={frame} finding={finding} />}
+
+        {/* The three flavours, shown where one is chosen: this modal is what changes a mark's shape.
+            From SCRUM-1408 the key sits behind a Legend expandable under the header: closed it is
+            one line, open it shows the built key words. */}
+        <details className="text-[0.7rem] text-muted" data-testid="mark-legend">
+          <summary className="w-fit cursor-pointer font-semibold">Legend</summary>
+          <div className="mt-[0.3rem]">
+            <SymbolKey />
+          </div>
+        </details>
 
         <label className="flex flex-col gap-1 text-muted">
           Name
