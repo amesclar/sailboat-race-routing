@@ -149,11 +149,23 @@ export function useBoats({
     [loadPolars, units],
   );
 
-  /** A type the crew just added joins the type list, and the form starts on it. */
-  const typeAdded = (created: BoatType) => {
-    setBoatTypes((current) => [...current, created]);
-    // The new type becomes the form's Type: the boat links to it by id (SCRUM-1206).
-    setBoatForm((form) => ({ ...form, boatTypeId: created.id, ...dimensionsOf(created, units) }));
+  /** A type the crew saved joins the list, or replaces the edited row, and the form follows it. */
+  const typeAdded = (saved: BoatType) => {
+    const known = boatTypes.some((candidate) => candidate.id === saved.id);
+    setBoatTypes((current) =>
+      known
+        ? current.map((candidate) => (candidate.id === saved.id ? saved : candidate))
+        : [...current, saved],
+    );
+    if (!known) {
+      // The new type becomes the form's Type: the boat links to it by id (SCRUM-1206).
+      setBoatForm((form) => ({ ...form, boatTypeId: saved.id, ...dimensionsOf(saved, units) }));
+    } else {
+      // An edited type's dimensions update a boat form that already points at it (SCRUM-1365).
+      setBoatForm((form) =>
+        form.boatTypeId === saved.id ? { ...form, ...dimensionsOf(saved, units) } : form,
+      );
+    }
     setAddingType(false);
   };
 

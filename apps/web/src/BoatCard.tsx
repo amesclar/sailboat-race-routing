@@ -12,7 +12,8 @@ import {
   useState,
 } from "react";
 
-import { AddBoatType } from "./AddBoatType";
+import { AddBoatType, type PolarChoice } from "./AddBoatType";
+import type { BoatType } from "./api";
 import { boatLabel, boatType } from "./boats";
 import type { BoatFold } from "./planSections";
 import { KNOWN_SAILS, knownSail, nearestSail, sailNames, unknownSails } from "./sailNames";
@@ -29,6 +30,8 @@ export function BoatCard({
   polarNeeded,
   fold,
   onFold,
+  openFormToken,
+  onCreatePolar,
   children,
 }: {
   boat: ReturnType<typeof useBoats>;
@@ -44,6 +47,9 @@ export function BoatCard({
   /** The open fold of Boat and polar (SCRUM-1364): one at a time. */
   fold: BoatFold;
   onFold: (fold: BoatFold) => void;
+  /** Opens the polar form when Create a polar in the type form was pressed (SCRUM-1366). */
+  openFormToken?: number;
+  onCreatePolar?: () => void;
   /** Panels the page renders inside the card — the boat's polar view. */
   children?: ReactNode;
 }) {
@@ -134,6 +140,7 @@ export function BoatCard({
   // text already typed, so a click on its arrow showed nothing when the field held a name. This
   // pick holds all eight in the table's spelling, and the button adds the chosen one. Nothing is
   // renamed: the crew's own words stay until the crew takes a suggestion.
+  const [editingType, setEditingType] = useState<BoatType | null>(null);
   const [sailToAdd, setSailToAdd] = useState<string>(KNOWN_SAILS[0]);
   const sailListed = sailNames(boatForm.sails).some((name) => knownSail(name) === sailToAdd);
   const addSail = () =>
@@ -141,6 +148,18 @@ export function BoatCard({
       ...current,
       sails: [...sailNames(current.sails), sailToAdd].join(", "),
     }));
+  // Each stored boat type owns one polar table; the picker offers the tables the store returns.
+  const existingPolars: PolarChoice[] = boatTypes.flatMap((stored) =>
+    stored.polar_set_id === null || stored.polar_set_id === undefined
+      ? []
+      : [{ id: stored.polar_set_id, name: stored.polar_name ?? `Polar ${stored.polar_set_id}`, type: stored.name }],
+  );
+  const boatsOfType = (stored: BoatType) =>
+    boats.filter((candidate) =>
+      candidate.boat_type_id !== null && candidate.boat_type_id !== undefined
+        ? candidate.boat_type_id === stored.id
+        : boatType(candidate) === stored.name,
+    ).length;
 
   return (
     <section className="flex flex-col gap-3" aria-label="Boat">
@@ -650,14 +669,67 @@ export function BoatCard({
               className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
               disabled={busy}
               data-testid="add-boat-type"
-              onClick={() => setAddingType((open) => !open)}
+              onClick={() => {
+                if (addingType && editingType === null) {
+                  setAddingType(false);
+                } else {
+                  setEditingType(null);
+                  setAddingType(true);
+                }
+              }}
             >
               Add type
             </button>
           </div>
           {addingType ? (
-            <AddBoatType disabled={busy} onAdded={typeAdded} onError={onError} />
+            <AddBoatType
+              disabled={busy}
+              units={units}
+              editing={editingType}
+              polars={existingPolars}
+              onAdded={(saved) => {
+                typeAdded(saved);
+                setEditingType(null);
+              }}
+              onError={onError}
+              onCancel={() => {
+                setAddingType(false);
+                setEditingType(null);
+              }}
+              onCreatePolar={onCreatePolar}
+            />
           ) : null}
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" aria-label="Boat types">
+            {boatTypes.map((stored) => {
+              const count = boatsOfType(stored);
+              return (
+                <li
+                  key={stored.id}
+                  className="flex flex-wrap items-center justify-between gap-2"
+                  data-testid={`boat-type-row-${stored.id}`}
+                >
+                  <span>
+                    <b>{stored.name}</b> — {stored.source}{" "}
+                    <span className="rounded-full border border-hairline px-2 py-[0.05rem] text-[0.72rem] text-muted">
+                      {count} {count === 1 ? "boat" : "boats"}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+                    disabled={busy}
+                    data-testid={`edit-boat-type-${stored.id}`}
+                    onClick={() => {
+                      setEditingType(stored);
+                      setAddingType(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       ) : null}
       {fold === "polars" ? (
@@ -670,10 +742,12 @@ export function BoatCard({
               chosenBoatId?: number | null;
               hull?: string | null;
               onPolarImported?: (setId: number) => void | Promise<void>;
+              openFormToken?: number;
             }>,
             {
               chosenBoatId: chosenBoat?.id ?? null,
               hull: chosenBoat === null ? null : boatType(chosenBoat),
+              openFormToken,
               // The card and the readiness follow an upload at once (SCRUM-1211). Only a component
               // child (the polar view) takes the callback; a DOM child would get an unknown prop.
               ...(typeof children.type === "string" ? {} : { onPolarImported: reloadAfterPolar }),

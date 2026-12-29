@@ -1271,6 +1271,28 @@ describe("RunPage", () => {
     expect(screen.getByLabelText("Tack/gybe duration, s")).toHaveValue(15);
   });
 
+
+  it("opens the Polars fold with the Add polar form from Create a polar in the type form (SCRUM-1366)", async () => {
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      return ROUTES(method, url, body);
+    });
+    render(
+      <RunPage planningOpen drawerOpen>
+        <PolarView units={DEFAULT_SETTINGS.units} insideCard />
+      </RunPage>,
+    );
+
+    await drawSampleCourse();
+    await openSection("boat");
+    fireEvent.click(screen.getByTestId("boat-fold-types"));
+    fireEvent.click(await screen.findByTestId("add-boat-type"));
+    fireEvent.click(await screen.findByTestId("create-polar-for-type"));
+
+    expect(screen.getByTestId("boat-fold-polars")).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("form", { name: "Import a polar" })).toBeInTheDocument();
+  });
+
   it("clears the chosen course row and leaves its marks on the chart (SCRUM-949)", async () => {
     const stored = {
       id: 11,
