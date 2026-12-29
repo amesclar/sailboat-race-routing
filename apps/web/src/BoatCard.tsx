@@ -141,6 +141,9 @@ export function BoatCard({
   // pick holds all eight in the table's spelling, and the button adds the chosen one. Nothing is
   // renamed: the crew's own words stay until the crew takes a suggestion.
   const [editingType, setEditingType] = useState<BoatType | null>(null);
+  // Tokens from the Boat links fold open the Polars fold with the table or the form (SCRUM-1362).
+  const [rowFormToken, setRowFormToken] = useState(0);
+  const [rowTableToken, setRowTableToken] = useState(0);
   const [sailToAdd, setSailToAdd] = useState<string>(KNOWN_SAILS[0]);
   const sailListed = sailNames(boatForm.sails).some((name) => knownSail(name) === sailToAdd);
   const addSail = () =>
@@ -160,6 +163,38 @@ export function BoatCard({
         ? candidate.boat_type_id === stored.id
         : boatType(candidate) === stored.name,
     ).length;
+  // The polar a listed boat reads: its stored type's table, or the chosen boat's table of the
+  // same type when the type list has not named it yet (SCRUM-1362).
+  const polarNameFor = (listed: (typeof boats)[number]): string | null => {
+    const stored = boatTypes.find((type) =>
+      listed.boat_type_id !== null && listed.boat_type_id !== undefined
+        ? type.id === listed.boat_type_id
+        : type.name.trim().toLowerCase() === boatType(listed).trim().toLowerCase(),
+    );
+    if (stored !== undefined) {
+      return stored.polar_set_id !== null && stored.polar_set_id !== undefined
+        ? (stored.polar_name ?? `Polar ${stored.polar_set_id}`)
+        : null;
+    }
+    if (
+      polar !== null &&
+      chosenBoat !== null &&
+      boatType(chosenBoat).trim().toLowerCase() === boatType(listed).trim().toLowerCase()
+    ) {
+      return polar.name;
+    }
+    return null;
+  };
+  const editPolarFromLink = (listed: (typeof boats)[number]) => {
+    chooseBoat(listed.id);
+    setRowTableToken((token) => token + 1);
+    onFold("polars");
+  };
+  const addPolarFromLink = (listed: (typeof boats)[number]) => {
+    chooseBoat(listed.id);
+    setRowFormToken((token) => token + 1);
+    onFold("polars");
+  };
 
   return (
     <section className="flex flex-col gap-3" aria-label="Boat">
@@ -743,11 +778,13 @@ export function BoatCard({
               hull?: string | null;
               onPolarImported?: (setId: number) => void | Promise<void>;
               openFormToken?: number;
+              openTableToken?: number;
             }>,
             {
               chosenBoatId: chosenBoat?.id ?? null,
               hull: chosenBoat === null ? null : boatType(chosenBoat),
-              openFormToken,
+              openFormToken: Math.max(openFormToken ?? 0, rowFormToken),
+              openTableToken: rowTableToken,
               // The card and the readiness follow an upload at once (SCRUM-1211). Only a component
               // child (the polar view) takes the callback; a DOM child would get an unknown prop.
               ...(typeof children.type === "string" ? {} : { onPolarImported: reloadAfterPolar }),
@@ -762,21 +799,85 @@ export function BoatCard({
             This information is for reference only. Boat/Polar changes are done in the Boat screen
             by assigning a different Boat type.
           </p>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" aria-label="Boat links">
-            {boats.map((listed) => (
-              <li key={listed.id} className="flex flex-wrap gap-1">
-                <span>{boatLabel(listed)}</span>
-                <span aria-hidden="true">→</span>
-                <span>{boatType(listed)}</span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  {chosenBoat !== null && boatType(chosenBoat) === boatType(listed)
-                    ? (polar?.name ?? "no polar")
-                    : "no polar"}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="boat-chain">
+            The chain is <b>boat → boat type → polar</b>: a boat reads the polar of its type. Press
+            a row to open the Boats fold with that boat selected. Boat links is a read-only view;
+            change the boat type in Edit boat to change its polar.
+          </p>
+          <div className="overflow-auto">
+            <table
+              className="w-full border-collapse text-left text-sm"
+              aria-label="Boat links"
+              data-testid="boat-links-table"
+            >
+              <thead>
+                <tr>
+                  <th className="border-b border-hairline px-2 py-1">Boat</th>
+                  <th className="border-b border-hairline px-2 py-1">Boat type</th>
+                  <th className="border-b border-hairline px-2 py-1">Polar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boats.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-2 py-1 text-muted" data-testid="boat-links-empty">
+                      No boat chosen.
+                    </td>
+                  </tr>
+                ) : (
+                  boats.map((listed) => {
+                    const polarName = polarNameFor(listed);
+                    const selected = listed.id === boatId;
+                    return (
+                      <tr
+                        key={listed.id}
+                        className={`cursor-pointer border-b border-hairline ${
+                          selected ? "bg-chart" : ""
+                        }`}
+                        data-testid={`boat-link-row-${listed.id}`}
+                        aria-selected={selected}
+                        onClick={() => {
+                          chooseBoat(listed.id);
+                          onFold("boats");
+                        }}
+                      >
+                        <td className="px-2 py-1 font-bold text-ink">{boatLabel(listed)}</td>
+                        <td className="px-2 py-1 text-muted">{boatType(listed)}</td>
+                        <td className="flex flex-wrap items-center gap-2 px-2 py-1">
+                          <span>{polarName ?? "no polar"}</span>
+                          {polarName !== null ? (
+                            <button
+                              type="button"
+                              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+                              data-testid={`edit-polar-${listed.id}`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                editPolarFromLink(listed);
+                              }}
+                            >
+                              Edit polar
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+                              data-testid={`add-polar-${listed.id}`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                addPolarFromLink(listed);
+                              }}
+                            >
+                              Add polar
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : null}
     </section>

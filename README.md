@@ -158,6 +158,12 @@ weather models are also too coarse to see a pass, and no route has been compared
   (default 15), and Sail inventory. A Type pick brings its stored dimensions into the fields, and a
   changed dimension is saved back to the linked type. The sail-change margin stays its own control
   outside the form and is not in the boat request body.
+- **The Boat links fold** — **delivered** (SCRUM-1362): Boat links is a read-only table
+  **Boat | Boat type | Polar** with the line "The chain is boat → boat type → polar: a boat reads the
+  polar of its type." A row press selects that boat and opens the Boats fold with no separate Edit
+  on the row. **Edit polar** opens the Polars fold with that polar's table (View table); **Add
+  polar** when the type has no polar opens the Add polar form in the Polars fold; the cell buttons
+  do not trigger the row press. The empty table reads "No boat chosen."
 - **The Polars fold** — **delivered** (SCRUM-1367): the Polars fold holds **Add polar** and the line
   "A polar belongs to the boat type, and a boat reads the polar of its type." Each row reads
   `<name> - <confidence> - <source>` with **NA** for a blank source, and offers **View chart** /
