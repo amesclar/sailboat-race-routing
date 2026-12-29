@@ -151,3 +151,7 @@ goes wrong in a round. That is a rule now (SCRUM-1077): a ticket that adds or ch
 a course or a step either adds its set here or names the set that already gives the state, and the same
 set serves the automated test. The rule is in `AGENTS.md`, under quality gates, and the check that holds
 it runs in `./dev verify`.
+
+No manual step names data that no manifest set serves (SCRUM-1372). Each step names its data set, or
+the dev ticket that writes the step adds the set in the same change. A step that loads data names a set
+id in `fixtures/data/manifest.json`; the docs test fails on an unknown id.

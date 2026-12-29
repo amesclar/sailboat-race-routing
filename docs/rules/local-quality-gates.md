@@ -9,14 +9,13 @@
 - **Branch protection requires it on both branches (set 2026-12-05, SCRUM-594 and SCRUM-595).** Each
   branch requires the `rules check` status from the GitHub Actions app (`app_id 15368`); force pushes and
   branch deletion are blocked, and administrator enforcement is off so the single maintainer keeps the
-  only bypass. There is no branches-up-to-date requirement, so a green run on an older base still counts.
+  only bypass. No branches-up-to-date requirement: an older green run still counts.
 - **A pull request is required before merging, on both branches (set 2026-12-05, SCRUM-596).** A direct
   push to `develop` or `master` is rejected, so the check cannot be bypassed by pushing past it. The
-  requirement asks for 0 approving reviews: the repository has one maintainer and GitHub does not let an
-  author approve their own pull request, so a higher count would block every merge. The rule against
-  direct pushes is now enforced rather than remembered.
+  requirement asks for 0 approving reviews: one maintainer, and GitHub does not let an
+  author approve their own pull request, so a higher count would block every merge.
 - **Product gates (SCRUM-602).** `.github/workflows/gates.yml` runs build, lint, types, tests with
-  coverage and the dependency audit for both apps, in the exact form `.rules/stack.md` documents,
+  coverage and the dependency audit, in the exact form `.rules/stack.md` documents,
   on every pull request and push to `develop` or `master`.
 - **The images build in CI from SCRUM-622.** `.github/workflows/images.yml` builds `apps/api` and
   `apps/web` with Buildx on every pull request and on every push to `develop` and `master`, with no
@@ -53,3 +52,5 @@
   (SCRUM-1077). The test reads the same set, never a copy.
 - **The check is a gate.** `./dev data check` runs in `./dev verify`: a listed file that went, or a
   data file the manifest does not name, fails.
+- **Each step names its data (SCRUM-1372).** Each step names a manifest set, or its dev ticket adds
+  it; loads name a set.

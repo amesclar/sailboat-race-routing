@@ -526,6 +526,19 @@ class TheSetupAndState(unittest.TestCase):
                 continue  # the placeholder in the writing rules
             self.assertIn(name, self.ids, name)
 
+    def test_every_set_id_named_in_a_section_exists_in_the_manifest(self) -> None:
+        # SCRUM-1372: no manual step names data that no manifest set serves.
+        self.assertEqual(manual_checks.missing_loads(self.found, self.ids), [])
+
+    def test_an_unknown_set_id_in_a_section_is_named(self) -> None:
+        found = manual_checks.sections(
+            "## SCRUM-1 — one\n\n**Goal:** One.\n\n**System setup:** `a set`: `./dev data load ghost-set`.\n\n"
+            "**Initial app state:** none — the run page.\n\n1. **A.** Run `./dev data load ghost-set`.\n"
+        )
+        said = manual_checks.missing_loads(found, self.ids)
+        self.assertEqual(len(said), 1)
+        self.assertIn("ghost-set is not a set in the manifest", said[0])
+
     def test_the_page_states_the_load_in_step_rule(self) -> None:
         # SCRUM-1076: a load sits in the step that uses the data, not in System setup.
         page = PAGE.read_text(encoding="utf-8")

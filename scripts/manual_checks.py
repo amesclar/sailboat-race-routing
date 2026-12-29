@@ -168,6 +168,30 @@ def labels(found: list[Section]) -> list[tuple[str, str]]:
     return found_labels
 
 
+LOAD = re.compile(r"`\./dev data load ([^`;]+)")
+
+
+def load_ids(section: Section) -> list[str]:
+    """Return the set ids a section loads, in order, skipping the placeholder in the rules (SCRUM-1372)."""
+    names: list[str] = []
+    for line in section.body:
+        for match in LOAD.finditer(line):
+            name = match.group(1).strip()
+            if name and not name.startswith("<") and name not in names:
+                names.append(name)
+    return names
+
+
+def missing_loads(found: list[Section], served: list[str]) -> list[str]:
+    """Return every set id a check names that the manifest does not serve (SCRUM-1372)."""
+    return [
+        f"{section.title}: {name} is not a set in the manifest"
+        for section in checks(found)
+        for name in load_ids(section)
+        if name not in served
+    ]
+
+
 def paths(found: list[Section]) -> list[str]:
     """Every System setup line that names a path, with the `./dev` command allowed (SCRUM-1090)."""
     said: list[str] = []
