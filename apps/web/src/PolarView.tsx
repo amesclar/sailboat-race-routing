@@ -4,24 +4,18 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
-import { describe, request } from "./api";
-import {
-  CONFIDENCE_NOTE,
-  POLAR_DISCLAIMER,
-  POLAR_SOURCE_NOTE,
-  loadedNote,
-  sourceNote,
-} from "./polarCopy";
+import { describe, putJson, request } from "./api";
+import { CONFIDENCE_NOTE, POLAR_DISCLAIMER, POLAR_SOURCE_NOTE } from "./polarCopy";
 import { ACCENT_BUTTON, INPUT, LABEL, NOTE, PANEL, PANEL_HEADING } from "./polarStyles";
 import { PolarChart, type PolarPoint } from "./PolarChart";
-import { PolarImport, SampleDownload } from "./PolarImport";
+import { PolarImport } from "./PolarImport";
 import { type Units, formatSpeed, formatSpeedCompact } from "./units";
 
 // The server's three words, verbatim: `estimated` is the API's value for a parametric fallback,
 // and a mismatch here would render an undefined label next to a predicted speed.
 export type Confidence = "measured" | "generic" | "estimated";
 
-type Boat = { id: number; name: string };
+type Boat = { id: number; name: string; type?: string };
 
 export type PolarSet = {
   id: number;
@@ -42,6 +36,13 @@ type Reading = {
   source: string;
 };
 
+function sourceCell(source: string | null | undefined): string {
+  return (source ?? "").trim() || "NA";
+}
+
+function tableKey(twa: number, tws: number): string {
+  return `${twa}|${tws}`;
+}
 
 export function PolarView({
   units,
@@ -90,16 +91,21 @@ export function PolarView({
   const [formOpen, setFormOpen] = useState<boolean | null>(() =>
     (openFormToken ?? 0) > 0 ? true : null,
   );
-  // Whether the curve is on screen (SCRUM-964). Closed on arrival: the card is short until the
-  // crew asks for the picture, which is redrawn from the table it is showing.
-  const [chartOpen, setChartOpen] = useState(false);
+  // Which row has its chart or editable table open (SCRUM-1367). Nothing is drawn until pressed.
+  const [chartFor, setChartFor] = useState<number | null>(null);
+  const [tableFor, setTableFor] = useState<number | null>(null);
+  const [tableDraft, setTableDraft] = useState<Record<string, string>>({});
+  const [tableMessage, setTableMessage] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
 
   const loadSets = useCallback(async (id: number, select?: number) => {
     const loaded = await request<PolarSet[]>(`/api/v1/boats/${id}/polar-sets`);
     setSets(loaded);
     setSetId(select ?? loaded[0]?.id ?? null);
     setReading(null);
-    setChartOpen(false);
+    setChartFor(null);
+    setTableFor(null);
+    setTableMessage(null);
   }, []);
 
   const loadBoats = useCallback(async () => {
@@ -169,18 +175,73 @@ export function PolarView({
     });
   };
 
+  const effectiveHull =
+    hull ?? boats.find((candidate) => candidate.id === boatId)?.type ?? null;
+
   const imported = useCallback(
-    async (set: PolarSet) => {
+    async (set: PolarSet, fileName?: string) => {
       if (boatId !== null) {
         // The set just imported becomes the one the panel reads, and the form gets out of the way.
         await loadSets(boatId, set.id);
         setFormOpen(false);
+        setSavedNote(`${effectiveHull ?? "The boat type"} receives polar ${fileName ?? set.name}`);
       }
       // The card and the page's readiness follow the import without a reload (SCRUM-1211).
       await onPolarImported?.(set.id);
     },
-    [boatId, loadSets, onPolarImported],
+    [boatId, effectiveHull, loadSets, onPolarImported],
   );
+
+  const toggleChart = (candidate: PolarSet) => {
+    setSetId(candidate.id);
+    setReading(null);
+    setChartFor((current) => (current === candidate.id ? null : candidate.id));
+  };
+
+  const toggleTable = (candidate: PolarSet) => {
+    setSetId(candidate.id);
+    if (tableFor === candidate.id) {
+      setTableFor(null);
+      return;
+    }
+    const draft: Record<string, string> = {};
+    for (const point of candidate.points) {
+      draft[tableKey(point.twa_deg, point.tws_knots)] = String(point.speed_knots);
+    }
+    setTableDraft(draft);
+    setTableMessage(null);
+    setTableFor(candidate.id);
+  };
+
+  const saveTable = (candidate: PolarSet) => {
+    void act(async () => {
+      const points = candidate.points.map((point) => {
+        const typed = tableDraft[tableKey(point.twa_deg, point.tws_knots)];
+        const speed = Number(typed);
+        return {
+          twa_deg: point.twa_deg,
+          tws_knots: point.tws_knots,
+          speed_knots:
+            typed !== undefined && typed.trim() !== "" && Number.isFinite(speed) && speed >= 0
+              ? speed
+              : point.speed_knots,
+        };
+      });
+      const updated = await putJson<PolarSet>(`/api/v1/polar-sets/${candidate.id}`, { points });
+      setSets((current) =>
+        current.map((stored) => (stored.id === updated.id ? updated : stored)),
+      );
+      setTableDraft(
+        Object.fromEntries(
+          updated.points.map((point) => [
+            tableKey(point.twa_deg, point.tws_knots),
+            String(point.speed_knots),
+          ]),
+        ),
+      );
+      setTableMessage(`Table saved for ${updated.name}.`);
+    });
+  };
 
   const polar = sets.find((candidate) => candidate.id === setId) ?? null;
   const showForm = formOpen ?? sets.length === 0;
@@ -253,170 +314,263 @@ export function PolarView({
           drawn: the upload below is the only way in, and a stand-in would read as data. */}
       {boats.length > 0 && sets.length === 0 ? (
         <p className="m-0 text-sm text-warn-ink" data-testid="polar-missing" role="status">
-          {hull ? `The type ${hull} has no polar.` : "This boat has no polar set yet."} Load a table
+          {effectiveHull ? `The type ${effectiveHull} has no polar.` : "This boat has no polar set yet."} Load a table
           below, or choose a boat of a type that has one: without a polar no plan can be made.
         </p>
       ) : null}
 
-      {/* Every set the boat holds, one row each (SCRUM-674): the name, what to think of it and
-          where it came from, with a click choosing the one the chart and the plan read. */}
+      {boats.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className={ACCENT_BUTTON}
+            disabled={busy}
+            data-testid="show-polar-form"
+            aria-expanded={showForm}
+            onClick={() => setFormOpen(true)}
+          >
+            Add polar
+          </button>
+          <span className="max-w-[60ch] text-sm text-muted" data-testid="polar-ownership-line">
+            A polar belongs to the boat type, and a boat reads the polar of its type.
+          </span>
+        </div>
+      ) : null}
+
+      {boats.length > 0 && showForm ? (
+        <>
+          <PolarImport
+            boatId={boatId}
+            boatType={effectiveHull}
+            units={units}
+            disabled={busy}
+            onImported={imported}
+            onError={(message) => setError(message)}
+          />
+          <button
+            type="button"
+            className="cursor-pointer self-start rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted hover:border-accent hover:text-accent"
+            data-testid="cancel-polar"
+            onClick={() => setFormOpen(false)}
+          >
+            Cancel
+          </button>
+        </>
+      ) : null}
+
+      {savedNote ? (
+        <p className="m-0 text-sm text-good-ink" role="status" data-testid="polar-saved-note">
+          {savedNote}
+        </p>
+      ) : null}
+
+      {/* Every set the boat holds, one row each (SCRUM-1367): the agreed text and the chart and
+          table actions. A press on the row chooses the set the plan reads. */}
       {sets.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Polar sets" data-testid="polar-sets">
+        <ul
+          className="m-0 flex list-none flex-col gap-2 p-0"
+          aria-label="Polar sets"
+          data-testid="polar-sets"
+        >
           {sets.map((candidate) => {
             const chosen = candidate.id === setId;
+            const chartOpen = chartFor === candidate.id;
+            const tableOpen = tableFor === candidate.id;
+            const twaList = [...new Set(candidate.points.map((point) => point.twa_deg))].sort(
+              (a, b) => a - b,
+            );
+            const twsList = [...new Set(candidate.points.map((point) => point.tws_knots))].sort(
+              (a, b) => a - b,
+            );
+            const speedAt = (angle: number, wind: number) =>
+              candidate.points.find(
+                (point) => point.twa_deg === angle && point.tws_knots === wind,
+              );
             return (
-              <li key={candidate.id}>
-                <button
-                  type="button"
-                  className={`flex w-full cursor-pointer flex-col items-start gap-[0.15rem] rounded-[0.5rem] border px-3 py-2 text-left font-[inherit] ${
-                    chosen
-                      ? "border-accent bg-chart"
-                      : "border-hairline bg-transparent hover:border-accent"
-                  }`}
-                  aria-pressed={chosen}
-                  data-testid={`polar-set-${candidate.id}`}
-                  onClick={() => {
-                    setSetId(candidate.id);
-                    setReading(null);
-                    setChartOpen(false);
-                  }}
-                >
-                  <span className="text-sm font-bold text-ink">{candidate.name}</span>
-                  <span className="text-xs text-muted">
-                    {CONFIDENCE_NOTE[candidate.confidence]} · source: {sourceNote(candidate.source)}
-                    {loadedNote(candidate.imported_at)}
+              <li
+                key={candidate.id}
+                className={`flex flex-col gap-2 rounded-[0.5rem] border px-3 py-2 ${
+                  chosen ? "border-accent bg-chart" : "border-hairline"
+                }`}
+                data-testid={`polar-row-${candidate.id}`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    className="cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-sm font-bold text-ink"
+                    aria-pressed={chosen}
+                    data-testid={`polar-set-${candidate.id}`}
+                    onClick={() => {
+                      setSetId(candidate.id);
+                      setReading(null);
+                    }}
+                  >
+                    {candidate.name} - {candidate.confidence} - {sourceCell(candidate.source)}
+                  </button>
+                  <span className="flex flex-wrap items-center gap-2 text-sm">
+                    <button
+                      type="button"
+                      className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+                      aria-expanded={chartOpen}
+                      data-testid={chosen ? "show-polar-chart" : `view-chart-${candidate.id}`}
+                      onClick={() => toggleChart(candidate)}
+                    >
+                      {chartOpen ? "Hide chart" : "View chart"}
+                    </button>
+                    <button
+                      type="button"
+                      className="cursor-pointer border-0 bg-transparent px-[0.3rem] py-[0.2rem] text-muted underline"
+                      aria-expanded={tableOpen}
+                      data-testid={chosen ? "show-polar-table" : `view-table-${candidate.id}`}
+                      onClick={() => toggleTable(candidate)}
+                    >
+                      {tableOpen ? "Hide table" : "View table"}
+                    </button>
                   </span>
-                </button>
+                </div>
+
+                {chartOpen ? (
+                  <div id="polar-chart" className="flex flex-col gap-2">
+                    <p className="m-0 text-sm font-bold" data-testid="polar-chart-title">
+                      {effectiveHull ?? candidate.name} · {candidate.name}
+                    </p>
+                    {/* The speed form and its reading sit with the curve they change, at the top of
+                        the graph and only while it is open (SCRUM-1236). */}
+                    <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
+                      <label className={LABEL}>
+                        TWA, °
+                        <input
+                          type="number"
+                          className={INPUT}
+                          min={0}
+                          max={180}
+                          value={twa}
+                          onChange={(event) => setTwa(event.target.value)}
+                        />
+                      </label>
+                      <label className={LABEL}>
+                        TWS, kn
+                        <input
+                          type="number"
+                          className={INPUT}
+                          min={1}
+                          step="0.5"
+                          value={tws}
+                          onChange={(event) => setTws(event.target.value)}
+                        />
+                      </label>
+                      <button type="submit" className={ACCENT_BUTTON} disabled={busy}>
+                        Predict speed
+                      </button>
+                    </form>
+                    {reading ? (
+                      <p className="m-0 tabular-nums" data-testid="polar-speed">
+                        {formatSpeed(reading.speed_knots, units.speed)} at {reading.twa_deg}° /{" "}
+                        {formatSpeedCompact(reading.tws_knots, units.speed)} —{" "}
+                        <span data-testid="polar-speed-confidence">
+                          {CONFIDENCE_NOTE[reading.confidence]}
+                        </span>
+                        {reading.outside_range ? " — outside the table's range" : ""}
+                      </p>
+                    ) : null}
+                    <PolarChart
+                      points={candidate.points}
+                      units={units}
+                      selected={
+                        reading
+                          ? { twa: reading.twa_deg, tws: reading.tws_knots, speed: reading.speed_knots }
+                          : undefined
+                      }
+                    />
+                  </div>
+                ) : null}
+
+                {tableOpen ? (
+                  <div className="flex flex-col gap-2" data-testid={`polar-table-${candidate.id}`}>
+                    <div className="max-h-64 overflow-auto rounded-lg border border-hairline bg-chart px-3 py-2">
+                      <table
+                        className="border-collapse text-left text-xs"
+                        data-testid="polar-table"
+                      >
+                        <tbody>
+                          <tr>
+                            <td className="px-2 py-0.5 text-muted">TWA \ TWS</td>
+                            {twsList.map((wind) => (
+                              <td key={wind} className="px-2 py-0.5 font-semibold text-ink">
+                                {wind}
+                              </td>
+                            ))}
+                          </tr>
+                          {twaList.map((angle) => (
+                            <tr key={angle}>
+                              <td className="px-2 py-0.5 font-semibold text-ink">{angle}</td>
+                              {twsList.map((wind) => {
+                                const point = speedAt(angle, wind);
+                                const key = tableKey(angle, wind);
+                                return (
+                                  <td key={wind} className="px-1 py-0.5">
+                                    {point ? (
+                                      <input
+                                        type="number"
+                                        min={0}
+                                        step="0.1"
+                                        className="w-16 rounded border border-hairline bg-sea px-1 py-0.5 font-[inherit] text-xs text-ink"
+                                        aria-label={`Speed at ${angle}° and ${wind} kn`}
+                                        data-twa={angle}
+                                        data-tws={wind}
+                                        data-testid={`polar-cell-${angle}-${wind}`}
+                                        value={tableDraft[key] ?? String(point.speed_knots)}
+                                        onChange={(event) =>
+                                          setTableDraft((current) => ({
+                                            ...current,
+                                            [key]: event.target.value,
+                                          }))
+                                        }
+                                      />
+                                    ) : (
+                                      <span className="px-1 text-muted">—</span>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        className={ACCENT_BUTTON}
+                        disabled={busy}
+                        data-testid="save-polar-table"
+                        onClick={() => saveTable(candidate)}
+                      >
+                        Save the table
+                      </button>
+                      <span className="text-xs text-muted">
+                        Edit any speed, then save. Boats of type {effectiveHull ?? "this type"} read
+                        this table.
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
               </li>
             );
           })}
         </ul>
       ) : null}
 
-      {/* The sample is offered whether the form is open or closed (SCRUM-1013): a crew that has no
-          table of its own needs it before it can fill the form in. */}
-      {boats.length > 0 ? <SampleDownload /> : null}
-
-      {boats.length > 0 && showForm ? (
-        <>
-          <PolarImport
-            boatId={boatId}
-            disabled={busy}
-            onImported={imported}
-            onError={(message) => setError(message)}
-          />
-          {/* A boat with no set opens with the form, so Cancel has nothing to hide it to. */}
-          {sets.length > 0 ? (
-            <button
-              type="button"
-              className="cursor-pointer self-start rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted hover:border-accent hover:text-accent"
-              data-testid="cancel-polar"
-              onClick={() => setFormOpen(false)}
-            >
-              Cancel
-            </button>
-          ) : null}
-        </>
-      ) : null}
-
-      {boats.length > 0 && !showForm ? (
-        <button
-          type="button"
-          className={ACCENT_BUTTON}
-          disabled={busy}
-          data-testid="show-polar-form"
-          onClick={() => setFormOpen(true)}
-        >
-          Add polar
-        </button>
+      {tableMessage ? (
+        <p className="m-0 text-sm text-good-ink" role="status" data-testid="polar-table-message">
+          {tableMessage}
+        </p>
       ) : null}
 
       {polar ? (
-        <>
-          {/* The confidence badge is gone (SCRUM-1042): nobody certifies the numbers, measured or
-              not, so the sentence below the chart says what they are worth. */}
-          <p className="m-0 text-sm text-muted" data-testid="polar-provenance">
-            {polar.name} · source: {sourceNote(polar.source)}
-            {loadedNote(polar.imported_at)}
-            {hull ? ` · type: ${hull}` : ""}
-          </p>
-
-          {/* The curve is a picture of the table below, not the table itself: it is drawn on a
-              press, and the press says which table it is for (SCRUM-964). */}
-          <button
-            type="button"
-            className={`${ACCENT_BUTTON} self-start`}
-            aria-expanded={chartOpen}
-            aria-controls="polar-chart"
-            aria-label={`${chartOpen ? "Hide" : "Show"} polar chart for ${polar.name}`}
-            data-testid="show-polar-chart"
-            onClick={() => setChartOpen((open) => !open)}
-          >
-            {chartOpen ? "Hide polar chart" : "Show polar chart"}
-          </button>
-
-          {chartOpen ? (
-            <div id="polar-chart" className="flex flex-col gap-2">
-              {/* The title names the hull the curve belongs to, so a crew reading two hulls in turn
-                  can tell which table is on screen (SCRUM-1015). */}
-              <p className="m-0 text-sm font-bold" data-testid="polar-chart-title">
-                {hull ?? polar.name} · {polar.name}
-              </p>
-              {/* The speed form and its reading sit with the curve they change, at the top of the
-                  graph and only while it is open (SCRUM-1236). */}
-              <form className="flex flex-wrap items-end gap-3" onSubmit={measure}>
-                <label className={LABEL}>
-                  TWA, °
-                  <input
-                    type="number"
-                    className={INPUT}
-                    min={0}
-                    max={180}
-                    value={twa}
-                    onChange={(event) => setTwa(event.target.value)}
-                  />
-                </label>
-                <label className={LABEL}>
-                  TWS, kn
-                  <input
-                    type="number"
-                    className={INPUT}
-                    min={1}
-                    step="0.5"
-                    value={tws}
-                    onChange={(event) => setTws(event.target.value)}
-                  />
-                </label>
-                <button type="submit" className={ACCENT_BUTTON} disabled={busy}>
-                  Predict speed
-                </button>
-              </form>
-              {reading ? (
-                <p className="m-0 tabular-nums" data-testid="polar-speed">
-                  {formatSpeed(reading.speed_knots, units.speed)} at {reading.twa_deg}° /{" "}
-                  {formatSpeedCompact(reading.tws_knots, units.speed)} —{" "}
-                  <span data-testid="polar-speed-confidence">
-                    {CONFIDENCE_NOTE[reading.confidence]}
-                  </span>
-                  {reading.outside_range ? " — outside the table's range" : ""}
-                </p>
-              ) : null}
-              <PolarChart
-                points={polar.points}
-                units={units}
-                selected={
-                  reading
-                    ? { twa: reading.twa_deg, tws: reading.tws_knots, speed: reading.speed_knots }
-                    : undefined
-                }
-              />
-            </div>
-          ) : null}
-
-          <p className="m-0 text-sm text-muted" data-testid="polar-disclaimer">
-            {POLAR_DISCLAIMER}
-          </p>
-        </>
+        <p className="m-0 text-sm text-muted" data-testid="polar-disclaimer">
+          {POLAR_DISCLAIMER}
+        </p>
       ) : null}
     </section>
   );
