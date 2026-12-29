@@ -4506,7 +4506,7 @@ water is the eye check above.
 
 1. **A new plan carries waypoints and depth plans.**
    **Action:** In the terminal, run `./dev data load san-juan-offshore`. In **Plan Setup**, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), tick **Route along the water**, and press **Plan the route**.
-   **Expected:** the schedule opens with a leg for each pair of waypoints (`WPnn → WPnn`) and the mark names beneath each leg. Close the drawer with its **×**: the chart shows the mark symbols, the track and small waypoint circles with ids, and no plan-model note above the plan.
+   **Expected:** **Show inputs** reads `Route along the water: on`. The schedule has 3 legs for 4 marks (not one row per arbitrary pair) and the mark names beneath each leg. The plan waypoints are the start plus tacks, gybes and sail changes, not one per mark: check the count, kind, order and relative position. Read exact positions from the GPX, the CSV or the **Plan waypoints** table, not from hard-coded latitude and longitude. Close the drawer with its **×**: the chart shows the mark symbols, the track and the waypoint circles with ids, and no plan-model note above the plan.
 2. **A saved plan keeps them.**
    **Action:** In **Plan Results**, press **Save this plan** in the **Saved plans** card, then open the saved plan from the list.
    **Expected:** the saved plan opens with no planning-model note, the same waypoint circles and the same depth-plan state as before it was saved.

@@ -29,6 +29,8 @@ The redesign makes two objects:
 
 - **Fields:** name, latitude, longitude, order, `role`, `rounding`, note. The course keeps its
   marks in order.
+- **Mark ids (owner decision, 2026-12-29):** a course mark shows `Mnn` in course order, `M01` to
+  `Mnn`. A mark never uses `WP` or `W`. `Mnn` lands in 0.2.7 (SCRUM-1462).
 - **Roles:** `round` (a mark to round), `start`, `finish`, `log` (a crossing line where the SI asks
   the crew to log a time; not rounded).
 - **Rounding:** a red triangle = round to port; a green square = round to starboard. Every `round`
@@ -69,6 +71,9 @@ The redesign makes two objects:
 
 ## 3. Waypoints and the track
 
+- **The plan always routes over water (owner decision, 2026-12-29):** the **Route along the
+  water** checkbox is removed (SCRUM-1465, 0.2.7). A straight line is only an internal fallback and
+  shows a leg warning.
 - **Generated waypoints:** the first waypoint sits somewhere behind the start line; then a waypoint
   at each tack, gybe and sail change. The track line connects the start, the waypoints, the
   roundings and the finish.
@@ -80,11 +85,16 @@ The redesign makes two objects:
   locked at once.
 - **Changing waypoints never starts a replan.** A track-line click and a waypoint drag change the
   plan only and wait for the user to press **Replan** (section 5).
-- **Not waypoints:** course marks and log lines. They are constraints, not track points.
-- **Waypoint ids (owner decision, 2026-12-28):** a waypoint added by a track-line click gets the next
-  free `WPnn`: the highest number on screen plus one (for example `WP05`). A user waypoint keeps its
-  id across moves and replans; a move changes its `order`, not its id. On a replan, generated
-  waypoints take `WPnn` in track order and skip any id a user waypoint already holds.
+- **Not waypoints:** course marks and log lines. They are constraints, not track points. The
+  finish is a mark, not a waypoint.
+- **The finish stays a mark (owner decision, 2026-12-29):** no waypoint sits at the finish. The
+  track runs to the finish line and ends a short distance past it, at the point on the line that
+  suits the last waypoint best. If the finish has no line, the track ends at the finish mark.
+- **Waypoint ids (owner decision, 2026-12-29):** plan waypoints use `WPnn` in track order. A
+  waypoint added by a track-line click gets the next free `WPnn`: the highest number on screen plus
+  one (for example `WP05`). A user waypoint keeps its id across moves and replans; a move changes
+  its `order`, not its id. On a replan, generated waypoints take `WPnn` in track order and skip any
+  id a user waypoint already holds. `Wnn` (dropping the `P`) is deferred to 0.2.8.
 
 ## 4. Depth: baseline plan and alternate plan
 
@@ -251,7 +261,18 @@ Total 38 points for T1 to T7.
 - **Pre-flight:** SCRUM-1414 checks the new steps and words before the round opens and at key
   start.
 
-## 11. Owner decisions of 2026-12-28
+## 11. Owner decisions of 2026-12-29
+
+- **Always route:** the plan always routes over water; remove the **Route along the water**
+  checkbox. Straight-line legs stay only as an internal fallback with a leg warning. Ticket
+  SCRUM-1465, Router MVP, 3 points, 0.2.7.
+- **Names:** marks `Mnn`; plan waypoints `WPnn` in track order. `Wnn` waits for 0.2.8.
+- **Finish:** finish stays a mark. The track ends across the finish line, a short distance past it,
+  or at the finish mark when there is no line. Ticket SCRUM-1462.
+- **Fix scope 0.2.7:** SCRUM-1460, SCRUM-1461, SCRUM-1462 and SCRUM-1465. SCRUM-1463 and
+  SCRUM-1464 stay in 0.2.8.
+
+## 12. Owner decisions of 2026-12-28
 
 - **Roles and symbols:** accepted. Start, finish and log marks are not rounded; the rounding
   sentence names the clock glyph for log marks and points to the symbols table.
