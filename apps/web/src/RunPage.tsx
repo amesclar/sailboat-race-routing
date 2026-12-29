@@ -47,6 +47,7 @@ import {
 } from "./planPanel";
 import { PlanPrint } from "./PlanPrint";
 import type { RaceForm } from "./RaceCard";
+import type { SectionKey } from "./planSections";
 import { publishE2E } from "./e2eMap";
 import { RunChart } from "./RunChart";
 import { RunDrawer } from "./RunDrawer";
@@ -148,8 +149,21 @@ export function RunPage({
   children?: ReactNode;
 }) {
   const [leg, setLeg] = useState<Leg | null>(null);
-  // The race the leg belongs to, for the copied triage block (SCRUM-1091).
+  // Whether the first fetch of boats, races and types has answered, so the modal can choose its
+  // first open section (SCRUM-1364).
+  const [loaded, setLoaded] = useState(false);
+  // The race the leg belongs to, for the copied triage block (SCRUM-1091) and the Race summary.
   const [raceName, setRaceName] = useState<string | null>(null);
+  const [raceStartsOn, setRaceStartsOn] = useState<string | null>(null);
+  // A tick in the pinned bar asks the body to open its section (SCRUM-1364).
+  const [openRequest, setOpenRequest] = useState<{ section: SectionKey; token: number } | null>(null);
+  const requestSection = (section: SectionKey) =>
+    setOpenRequest((current) => ({ section, token: (current?.token ?? 0) + 1 }));
+  // Reset the body's arrival choices when the modal closes, so the next open starts fresh.
+  const closePlanning = () => {
+    setOpenRequest(null);
+    onClosePlanning();
+  };
   const [raceForm, setRaceForm] = useState<RaceForm>({
     name: "Puget Sound race",
     date: new Date().toISOString().slice(0, 10),
@@ -387,10 +401,15 @@ export function RunPage({
         }
         setLeg(loadedRaces.flatMap((race) => race.legs)[0] ?? null);
         setRaceName(loadedRaces[0]?.name ?? null);
+        setRaceStartsOn(loadedRaces[0]?.starts_on ?? null);
         await adopt(loadedBoats, loadedTypes);
+        if (active) {
+          setLoaded(true);
+        }
       } catch (reason) {
         if (active) {
           setError(describe(reason));
+          setLoaded(true);
         }
       }
     })();
@@ -409,6 +428,7 @@ export function RunPage({
       });
       setLeg(created.legs[0] ?? null);
       setRaceName(created.name);
+      setRaceStartsOn(created.starts_on ?? raceForm.date);
     });
 
   // What the modal was opened with, so Cancel can put the marks and conditions back (SCRUM-770).
@@ -442,7 +462,7 @@ export function RunPage({
       course.restore(before.course);
       conditions.restore(before.conditions, before.fetched);
     }
-    onClosePlanning();
+    closePlanning();
   };
 
   // The three ticks of the readiness bar (SCRUM-892, note 19), and one value the ticks and the
@@ -462,17 +482,17 @@ export function RunPage({
         " has no polar set yet: load its table in Boat and polar, or choose a boat of a " +
         "type that has one, then plan."
       : null;
+  const polarNeeded = "Boat needs polar to plan course. Please assign a polar.";
+  const boatBar = boats.boatId === null ? "none" : boats.polarId === null ? "polar" : "ok";
   const planMissing: string[] = [];
-  if (leg === null) {
-    planMissing.push("Save the race before the leg can be planned.");
-  } else {
+  if (leg !== null) {
     if (!courseSet) {
-      planMissing.push("Draw at least two marks in Available courses before the leg can be planned.");
+      planMissing.push("Upload a course GPX file or create a course using the map.");
     }
     if (boats.boatId === null) {
       planMissing.push("Choose the boat in Boat and polar before the leg can be planned.");
-    } else if (noPolar !== null) {
-      planMissing.push(noPolar);
+    } else if (boats.polarId === null) {
+      planMissing.push(polarNeeded);
     }
     if (!startSet) {
       planMissing.push("Set the start date and the start time in Start before the leg can be planned.");
@@ -559,29 +579,31 @@ export function RunPage({
       {planningOpen ? (
         <PlanningModal
           title="Plan Setup"
-          onClose={onClosePlanning}
+          onClose={closePlanning}
           onCancel={cancelPlanning}
-          onDone={onClosePlanning}
+          onDone={closePlanning}
           bar={
-            leg === null ? null : (
-              <PlanBar
-                courseCount={course.course.length}
-                courseSet={courseSet}
-                boatSet={boatSet}
-                startSet={startSet}
-                ready={ready}
-                missing={planMissing}
-                busy={busy}
-                coverageNotice={planState.coverageNotice}
-                onPlan={() => void planState.planLeg()}
-              />
-            )
+            <PlanBar
+              raceMissing={leg === null}
+              courseCount={course.course.length}
+              courseSet={courseSet}
+              boat={boatBar}
+              boatSet={boatSet}
+              startSet={startSet}
+              ready={ready}
+              missing={planMissing}
+              busy={busy}
+              coverageNotice={planState.coverageNotice}
+              onOpenSection={requestSection}
+              onPlan={() => void planState.planLeg()}
+            />
           }
         >
-          <PlanningBody
-            error={error}
-            leg={leg}
-            units={units}
+          {loaded ? (
+            <PlanningBody
+              error={error}
+              leg={leg}
+              units={units}
             busy={busy}
             boats={boats}
             course={course}
@@ -589,13 +611,22 @@ export function RunPage({
             fetchError={fetchError}
             routed={routed}
             setRouted={setRouted}
+            raceName={raceName}
+            raceStartsOn={raceStartsOn}
             raceForm={raceForm}
             setRaceForm={setRaceForm}
             onCreateRace={createRace}
             onError={setError}
-          >
-            {children}
-          </PlanningBody>
+              openRequest={openRequest}
+              polarNeeded={polarNeeded}
+            >
+              {children}
+            </PlanningBody>
+          ) : (
+            <p role="status" className="m-0 text-sm text-muted">
+              Reading the race and the boat…
+            </p>
+          )}
         </PlanningModal>
       ) : null}
 

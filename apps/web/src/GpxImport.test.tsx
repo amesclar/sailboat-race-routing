@@ -12,7 +12,7 @@ function chosen(text: string, name = "course.gpx"): File {
 }
 
 function pick(file: File): void {
-  fireEvent.change(screen.getByLabelText("Import a GPX course"), {
+  fireEvent.change(screen.getByLabelText("Upload GPX"), {
     target: { files: [file] },
   });
 }
@@ -80,7 +80,7 @@ describe("importing a course", () => {
     const onImport = vi.fn();
     render(<GpxImport onImport={onImport} />);
 
-    fireEvent.change(screen.getByLabelText("Import a GPX course"), { target: { files: [] } });
+    fireEvent.change(screen.getByLabelText("Upload GPX"), { target: { files: [] } });
 
     expect(onImport).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();

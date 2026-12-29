@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Leg } from "./api";
@@ -47,7 +47,7 @@ function gpxFile(names: string[]): File {
 
 /** Pick a file in the card's own field. */
 function pick(file: File) {
-  fireEvent.change(screen.getByLabelText("Import a GPX course"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("Upload GPX"), { target: { files: [file] } });
 }
 
 describe("CourseCard", () => {
@@ -55,7 +55,7 @@ describe("CourseCard", () => {
     const { posted } = mockApi(ROUTES);
     render(<CourseHarness />);
 
-    await screen.findByLabelText("Import a GPX course");
+    await screen.findByLabelText("Upload GPX");
     pick(gpxFile(["Start", "Finish"]));
     await waitFor(() => expect(screen.getByTestId("marks")).toHaveTextContent("2"));
 
@@ -99,8 +99,7 @@ describe("CourseCard", () => {
     );
     render(<CourseHarness />);
 
-    const library = await screen.findByLabelText("Available courses");
-    fireEvent.click(await within(library).findByTestId("select-21"));
+    fireEvent.click(await screen.findByTestId("select-21"));
 
     await waitFor(() => expect(screen.getByTestId("marks")).toHaveTextContent("2"));
     expect(screen.getByTestId("select-21")).toHaveAttribute("aria-checked", "true");

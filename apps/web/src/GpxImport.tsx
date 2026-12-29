@@ -83,7 +83,7 @@ export function GpxImport({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-3">
       <label className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent has-[:disabled]:cursor-default has-[:disabled]:opacity-50">
-        Import a GPX course
+        Upload GPX
         <input
           type="file"
           accept=".gpx,application/gpx+xml,text/xml"

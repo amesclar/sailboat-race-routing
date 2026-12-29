@@ -3,7 +3,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 
 import App from "./App";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
-import { ROUTES, mockApi } from "./runTestKit";
+import { RACE, ROUTES, mockApi } from "./runTestKit";
 import { APP_VERSION } from "./version";
 
 // The shell carries the run page and the polar panel, both of which read the API on mount. A stub
@@ -70,7 +70,7 @@ function phoneViewport(matches: boolean) {
 /** The chart is the landing page (SCRUM-706), so a test that needs the planner opens it first. */
 async function openPlanning() {
   fireEvent.click(screen.getByTestId("open-planning"));
-  return screen.findByTestId("create-boat");
+  return screen.findByTestId("section-race");
 }
 
 describe("App", () => {
@@ -104,13 +104,25 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
   });
 
-  it("carries the polar sets inside the boat card", async () => {
+  it("carries the polar sets inside the boat card, in the Polars fold (SCRUM-955, SCRUM-1364)", async () => {
+    const race = { id: 3, name: "Puget Sound race", legs: [{ id: 5, number: 1, name: "Day one" }] };
+    const boat = { id: 1, name: "J/120" };
+    mockApi((_method, url) => {
+      if (url === "/api/v1/events") return { body: [race] };
+      if (url === "/api/v1/boats") return { body: [boat] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [] };
+      if (url === "/api/v1/boat-types") return { body: [] };
+      if (url.startsWith("/api/v1/conditions")) return { body: RECORDED_CONDITIONS };
+      return { body: [] };
+    });
     render(<App />);
-    await openPlanning();
-
-    // One card holds the boat and its polar (SCRUM-955): the polar is a group in it, not a panel.
-    const card = screen.getByRole("region", { name: /^boat$/i });
-    expect(within(card).getByRole("group", { name: /polar sets/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("open-planning"));
+    const raceSection = await screen.findByTestId("section-race");
+    expect(raceSection).toHaveAttribute("data-open", "false");
+    fireEvent.click(screen.getByTestId("open-boat"));
+    const card = await screen.findByRole("region", { name: /^boat$/i });
+    fireEvent.click(within(card).getByTestId("boat-fold-polars"));
+    expect(await within(card).findByRole("group", { name: /polar sets/i })).toBeInTheDocument();
     expect(within(card).getByRole("heading", { name: /polar sets/i })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /boat polar/i })).toBeNull();
   });
@@ -508,8 +520,13 @@ describe("App", () => {
   });
 
   it("puts the settings gear in the top bar and keeps the unit chosen", async () => {
+    mockApi((method, url, body) =>
+      url === "/api/v1/events" ? { body: [RACE] } : ROUTES(method, url, body),
+    );
     render(<App />);
     await openPlanning();
+    fireEvent.click(await screen.findByTestId("open-boat"));
+    fireEvent.click(screen.getByTestId("show-boat-form"));
 
     fireEvent.click(screen.getByRole("button", { name: /settings/i }));
     const dialog = screen.getByRole("dialog", { name: /settings/i });
@@ -540,8 +557,13 @@ describe("App", () => {
   });
 
   it("closes the settings dialog from inside it, and keeps the units", async () => {
+    mockApi((method, url, body) =>
+      url === "/api/v1/events" ? { body: [RACE] } : ROUTES(method, url, body),
+    );
     render(<App />);
     await openPlanning();
+    fireEvent.click(await screen.findByTestId("open-boat"));
+    fireEvent.click(screen.getByTestId("show-boat-form"));
 
     // Done closes it, and the choice survives: the boat form reads feet (SCRUM-679).
     fireEvent.click(screen.getByTestId("open-settings"));
@@ -806,10 +828,10 @@ describe("App", () => {
     const dialog = screen.getByRole("dialog", { name: /plan setup/i });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("region", { name: /run page/i })).toBeInTheDocument();
-    expect(within(dialog).getByText(/click the water to add a mark/i)).toBeInTheDocument();
-    // The course comes first (SCRUM-767): with no boat and no race, the import is still there.
-    expect(within(dialog).getByLabelText(/import a GPX course/i)).toBeInTheDocument();
-    // The row is how a course is chosen, so no button repeats it (SCRUM-975).
+    expect(await within(dialog).findByTestId("section-race")).toHaveAttribute("data-open", "true");
+    // With no race only Race shows; the course sections wait for the saved race (SCRUM-1364).
+    expect(within(dialog).queryByLabelText(/upload GPX/i)).toBeNull();
+    expect(within(dialog).queryByTestId("section-courses")).toBeNull();
     expect(
       within(dialog).queryByRole("button", { name: /start from this course/i }),
     ).toBeNull();
@@ -832,8 +854,13 @@ describe("App", () => {
   });
 
   it("opens the settings gear over Plan Setup and returns to the boat form in the new units", async () => {
+    mockApi((method, url, body) =>
+      url === "/api/v1/events" ? { body: [RACE] } : ROUTES(method, url, body),
+    );
     render(<App />);
     await openPlanning();
+    fireEvent.click(await screen.findByTestId("open-boat"));
+    fireEvent.click(screen.getByTestId("show-boat-form"));
 
     // The planner's backdrop covers the header, so the gear is pinned above it (SCRUM-1231): the
     // gear is outside the banner while the planner is open, so the backdrop cannot dismiss it.
@@ -904,6 +931,7 @@ describe("App", () => {
     mockApi(ROUTES);
     render(<App />);
     await openPlanning();
+    fireEvent.click(await screen.findByTestId("open-boat"));
 
     // Type in the one-field boat selector without picking a row: the text is planner state.
     const field = (await screen.findByTestId("boat-selector")) as HTMLInputElement;

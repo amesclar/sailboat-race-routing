@@ -167,6 +167,8 @@ export type Leg = {
 export type Race = {
   id: number;
   name: string;
+  starts_on?: string;
+  time_zone?: string;
   legs: Leg[];
 };
 

@@ -27,14 +27,15 @@ export function CourseLibrary({
   legId,
   selectedId,
   marksOnScreen,
-  screenDistance,
   units = DEFAULT_SETTINGS.units,
   unsaved,
   disabled = false,
   refreshToken = 0,
+  emptyMessage = "No courses stored for this leg yet. An upload or a planned course on screen is kept here.",
   onSelect,
   onClear,
   onDeleted,
+  onCount,
 }: {
   legId: number;
   /** The stored course the planner is using, if any. */
@@ -50,10 +51,14 @@ export function CourseLibrary({
   disabled?: boolean;
   /** Bumped by the page after it stores a course, so the list reads itself again. */
   refreshToken?: number;
+  /** The line shown when the leg holds no stored course. */
+  emptyMessage?: string;
   onSelect: (course: Course) => void;
   /** Pressing the chosen row again: the marks stay, and become the crew's own course (SCRUM-949). */
   onClear: () => void;
   onDeleted: (course: Course) => void;
+  /** Told how many courses the leg holds, so the folded summary can name the count. */
+  onCount?: (count: number) => void;
 }) {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -72,6 +77,7 @@ export function CourseLibrary({
           setCourses([...listed].reverse());
           setFailure(null);
           setLoaded(true);
+          onCount?.(listed.length);
         }
       } catch (reason) {
         if (active) {
@@ -82,7 +88,7 @@ export function CourseLibrary({
     return () => {
       active = false;
     };
-  }, [legId, refreshToken]);
+  }, [legId, refreshToken, onCount]);
 
   const choose = (course: Course) => {
     if (course.id === selectedId) {
@@ -102,7 +108,11 @@ export function CourseLibrary({
     void (async () => {
       try {
         await remove(`/api/v1/courses/${course.id}`);
-        setCourses((current) => current.filter((row) => row.id !== course.id));
+        setCourses((current) => {
+          const next = current.filter((row) => row.id !== course.id);
+          onCount?.(next.length);
+          return next;
+        });
         setDeleting(null);
         setFailure(null);
         onDeleted(course);
@@ -113,24 +123,7 @@ export function CourseLibrary({
     })();
 
   return (
-    <section
-      className="flex flex-col gap-3 rounded-xl border border-hairline bg-panel p-5"
-      aria-label="Available courses"
-    >
-      <div>
-        <h2 className="m-0 text-xl font-bold">Available courses</h2>
-        {/* The count and the length of the course on the chart, where the notes put them: the
-            header, not a hint under the buttons (SCRUM-892, notes 4 and 17). */}
-        <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="chart-course">
-          {"Every course stored for this leg. Click a row to plan it, press it again to clear " +
-            "the choice, or delete the ones you no longer need."}
-          {marksOnScreen === 0
-            ? ""
-            : ` ${marksOnScreen} mark${marksOnScreen === 1 ? "" : "s"} on the chart` +
-              `${screenDistance === undefined ? "" : ` · ${screenDistance}`}.`}
-        </p>
-      </div>
-
+    <div className="flex flex-col gap-3">
       {failure === null ? null : (
         <p
           role="alert"
@@ -146,7 +139,7 @@ export function CourseLibrary({
         </p>
       ) : courses.length === 0 ? (
         <p className="m-0 max-w-[60ch] rounded-[0.6rem] border border-dashed border-hairline p-4 text-sm text-muted">
-          No courses stored for this leg yet. An upload or a planned course on screen is kept here.
+          {emptyMessage}
         </p>
       ) : (
         <ul
@@ -254,6 +247,6 @@ export function CourseLibrary({
           })}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
