@@ -287,11 +287,16 @@ change that lifts it to 80 (a real browser suite for the map).
   `Iteration MVP`, labelled `manual-test`, `System` set, `Fix version` to the iteration, `Delivery
   phase` `MVP`; the master is unpointed, the key tickets pointed.
 - **The master test ticket is the round's home.** Linked `Relates` to the previous master. Its
-  description holds the iteration goal, a Readiness check block (data and step pre-flight, data
-  work and the build), the setup block and a summary table of the key test tickets; no separate
-  list. Run `./dev add-startup SCRUM-<master>` at round open; a second run replaces only the setup
-  block. Update the table as keys close. The tester closes the master when every key is done; the
-  agent never closes it and names an open previous round.
+  description starts with the iteration goal and the summary table of the key test tickets, at the
+  top before the Readiness check block (data and step pre-flight, data work and the build) and the
+  setup block; no separate list. The table has 3 columns: `test key — result`, `dev ticket(s)`,
+  `spawned ticket(s)`. The first cell starts with the row number, then the key test ticket and its
+  net result glyph. The dev ticket(s) cell lists each dev ticket the key covers with its glyph.
+  Spawned ticket(s) lists the follow-up tickets the key opens, or `—` when there are none. Run
+  `./dev add-startup SCRUM-<master>` at
+  round open; a second run replaces only the setup block. Update the table as keys close. The
+  tester closes the master when every key is done; the agent never closes it and names an open
+  previous round.
 - **One key per shared test** (owner, 2026-12-26, SCRUM-1389). Group keys by the tester's sitting,
   not by dev ticket: steps sharing one setup and one screen are one key ticket, linked to every dev
   ticket they cover. A step that repeats another key's check is trimmed and names that key.

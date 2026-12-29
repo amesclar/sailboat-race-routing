@@ -112,7 +112,11 @@ The redesign makes two objects:
   replan, generated waypoints take `WPnn` in track order and skip any id a user waypoint already
   holds. The two ids can never be equal, so a leg `M02 → M03` names marks and a waypoint `WP04`
   names a point on the track. The finish is always a mark (`Mnn`), never a waypoint. A saved plan
-  made before SCRUM-1462 opens and exports its stored labels unchanged.
+  made before SCRUM-1462 opens and exports its stored labels unchanged. `Wnn` (dropping the `P`) is
+  deferred to 0.2.8.
+- **The finish stays a mark:** no waypoint sits at the finish. The track runs to the finish line
+  and ends a short distance past it, at the point on the line that suits the last waypoint best.
+  If the finish has no line, the track ends at the finish mark.
 
 ## 4. Depth: baseline plan and alternate plan
 

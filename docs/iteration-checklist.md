@@ -95,14 +95,17 @@ Chat names use the iteration version; for 0.2.8 read `0.2.8-dev`, `0.2.8-mt`, `0
     Both are Tasks, parented to `Iteration MVP`, labelled `manual-test`, `System` set and `Fix
     version` set to the iteration; the master is unpointed and linked `Relates` to the previous
     master. Key test tickets carry story points. The agent does the ticket setup steps below.
-    - **Agent: write the master description.** It holds the iteration goal, the Readiness check
-      block, the setup block and the summary table, with no separate ticket list. The Readiness
-      check names data and step pre-flight, data work and the build; record each result on the
-      master or the key test ticket. Run `./dev add-startup SCRUM-<master>` once to write the setup
-      block into the description; a second run replaces only that block. Then add the summary
-      table, one row per key in run order: key, key test ticket, points and status
-      (`1. SCRUM-1103 — ❌`). Rows keep their order and a new result adds a row at the bottom, so
-      the numbers stay fixed for the round.
+    - **Agent: write the master description.** It holds the iteration goal, a summary table at the
+      top, the Readiness check block and the setup block, with no separate ticket list. The
+      Readiness check names data and step pre-flight, data work and the build; record each result
+      on the master or the key test ticket. Run `./dev add-startup SCRUM-<master>` once to write the
+      setup block into the description; a second run replaces only that block. Add the summary
+      table below the goal and above the Readiness check and setup blocks, one row per key in run
+      order in 3 columns: `test key — result`, `dev ticket(s)`, `spawned ticket(s)`. The first cell
+      starts with the row number, then the key test ticket and its net result glyph
+      (`1. SCRUM-1434 — ❌`); `dev ticket(s)` lists each covered dev ticket with its glyph;
+      `spawned ticket(s)` lists follow-ups or `—`. Rows keep their order and a new result adds a
+      row at the bottom, so the numbers stay fixed for the round.
     - **Agent: write the key test tickets.** Each is linked `Relates` to the master and to every dev
       ticket the key covers, and its summary is `<version> MT <covered dev keys as CSV>`
       (`0.2.7 MT SCRUM-1103, SCRUM-1104`, no `[agent]`). Its description holds one placeholder line:
