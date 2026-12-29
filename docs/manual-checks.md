@@ -2030,7 +2030,7 @@ Step 3 proves the SCRUM-1368 retest on `small-rounding-course`: the check names 
 
 **Goal:** Show that the recorded no-current set, on a course outside every depth box, gives the Plan Setup notice and the plan-results warning with the water-depth sentence and zero drift.
 
-**System setup:** `Imported from offshore-no-current-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from offshore-no-current-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4500,7 +4500,7 @@ water is the eye check above.
 
 **Goal:** Show that a plan carries mark roles, plan waypoints and depth plans, and that a plan saved under an older model says so.
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4684,7 +4684,7 @@ Covered by `apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py`, `apps
 
 **Goal:** Show that a plan on water where the current is faster than the boat returns a gap that names the current and finishes without a hang or crash.
 
-**System setup:** `Imported from deception-pass-current-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from deception-pass-current-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card and choose `J/120 - Generic` in **Boat and polar**. The chart holds no course yet; step 2 loads and imports it.
 
