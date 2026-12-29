@@ -72,7 +72,9 @@ export function totalAttachmentBytes(files: File[]): number {
 /** Why `candidate` cannot join `files`, or null when it can. */
 export function attachmentProblem(files: File[], candidate: File): string | null {
   if (!isAllowedAttachment(candidate)) {
-    return `${candidate.name}: attach an image, a PDF or a plain-text file.`;
+    const extension = extensionOf(candidate.name).slice(1).toUpperCase();
+    const unsupported = extension ? `${extension} files are not supported.` : 'This file type is not supported.';
+    return `${candidate.name}: ${unsupported} See supported file types above.`;
   }
   if (candidate.size === 0) return `${candidate.name}: the file is empty.`;
   if (candidate.size > MAX_FILE_BYTES) {

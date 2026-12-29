@@ -34,7 +34,7 @@ function respond(status: number, body: unknown): Response {
 
 function fill(subject = 'Arrows stop', comments = 'After a zoom') {
   fireEvent.change(screen.getByLabelText('Subject'), { target: { value: subject } });
-  fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: comments } });
+  fireEvent.change(screen.getByLabelText('What happened? You can paste a screenshot here'), { target: { value: comments } });
 }
 
 describe('the dialog', () => {
@@ -113,6 +113,21 @@ describe('the dialog', () => {
     fireEvent.change(input, { target: { files: [good, bad] } });
     expect(screen.getByLabelText('Attachments').textContent).toContain('shot.png');
     expect(screen.getByRole('alert').textContent).toContain('run.svg');
+  });
+
+  it('puts the paste hint in the comment box label and nowhere else', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    expect(screen.getByLabelText('What happened? You can paste a screenshot here').tagName).toBe('TEXTAREA');
+    expect(screen.queryByText('You can also paste a screenshot.')).toBeNull();
+  });
+
+  it('names the unsupported type in plain words and points to the hint', () => {
+    render(<FeedbackDialog open onClose={() => {}} appVersion="0.0.0-abc1234" />);
+    const input = screen.getByLabelText('Screenshots or logs');
+    fireEvent.change(input, { target: { files: [new File(['x'], 'run.svg', { type: 'image/svg+xml' })] } });
+    expect(screen.getByRole('alert').textContent).toBe(
+      'run.svg: SVG files are not supported. See supported file types above.',
+    );
   });
 
   it('states the accepted file types and limits under the file field (SCRUM-1245)', () => {

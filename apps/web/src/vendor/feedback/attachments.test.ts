@@ -32,6 +32,12 @@ describe('the attachment rules', () => {
 
   it('refuses what the server would refuse, and says why', () => {
     expect(attachmentProblem([], file('a.png', 'image/png', 10))).toBeNull();
+    expect(attachmentProblem([], file('run.svg', 'image/svg+xml', 10))).toBe(
+      'run.svg: SVG files are not supported. See supported file types above.',
+    );
+    expect(attachmentProblem([], file('README', '', 10))).toBe(
+      'README: This file type is not supported. See supported file types above.',
+    );
     expect(attachmentProblem([], file('a.png', 'image/png', 0))).toContain('empty');
     expect(attachmentProblem([], file('a.png', 'image/png', MAX_FILE_BYTES + 1))).toContain('at most 4 MB');
     const full = Array.from({ length: MAX_FILES }, (_, index) => file(`a${index}.png`, 'image/png', 10));
