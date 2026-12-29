@@ -235,3 +235,34 @@ def test_generated_waypoints_skip_an_id_a_user_waypoint_holds() -> None:
 def test_the_start_behind_two_identical_marks_stays_on_the_mark() -> None:
     same = ("Same", 48.0, -122.0)
     assert behind_start([same, same]) == pytest.approx((48.0, -122.0))
+
+
+def test_a_leg_that_starts_on_a_new_sail_records_it_at_its_start_only() -> None:
+    """A leg start change is one waypoint and one row at the mark; finish gets none (SCRUM-1460)."""
+    conditions = Conditions(
+        wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
+    )
+    plan = route_course(
+        [START, MIDDLE, ("Finish", 48.02, -121.975)],
+        FLAT,
+        HeldField(conditions),
+        REACH_AND_BEAT,
+        starts_at=START_AT,
+    ).plan
+
+    assert [leg.sail for leg in plan.legs] == ["Main + Kite", "Main + Jib"]
+    changes = [waypoint for waypoint in plan.waypoints if waypoint.kind == "sail_change"]
+    assert [(waypoint.latitude, waypoint.longitude) for waypoint in changes] == [
+        pytest.approx((MIDDLE[1], MIDDLE[2]))
+    ]
+    assert [waypoint.kind for waypoint in plan.waypoints] == ["start", "sail_change"]
+    second = plan.legs[1]
+    assert [
+        (change.sail, change.distance_nm, change.from_seconds) for change in second.sail_changes
+    ] == [("Main + Jib", 0.0, 0.0)]
+    assert (second.sail_changes[0].latitude, second.sail_changes[0].longitude) == pytest.approx(
+        (MIDDLE[1], MIDDLE[2])
+    )
+    # No waypoint at the finish mark, and no change row on the leg into it.
+    positions = [(waypoint.latitude, waypoint.longitude) for waypoint in plan.waypoints]
+    assert pytest.approx((48.02, -121.975)) not in positions

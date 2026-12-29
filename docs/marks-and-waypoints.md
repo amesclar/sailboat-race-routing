@@ -71,7 +71,13 @@ The redesign makes two objects:
 
 - **Generated waypoints:** the first waypoint sits somewhere behind the start line; then a waypoint
   at each tack, gybe and sail change. The track line connects the start, the waypoints, the
-  roundings and the finish.
+  roundings and the finish. The finish mark is never a waypoint.
+- **Sail changes are recorded at the leg they change on** (SCRUM-1460, owner decision 2026-12-29):
+  when a leg's start sail differs from the sail the leg before finished with, the change is
+  recorded once at the leg's start (the mark or rounding point, 0 nm, the leg's start moment), on
+  the leg that sails with the new sail. A change a final hop into an arrival mark would create
+  belongs to the next leg's start, and the finish has no change. A change the boat makes inside a
+  leg keeps its own position, distance and time.
 - **Waypoint fields:** id, latitude, longitude, kind (`start`, `tack`, `gybe`, `sail_change`,
   `user`), order, `user_moved` (true or false).
 - **A generated waypoint** is where the planner turns. The planner may move it on a replan.

@@ -4,6 +4,15 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.7
+
+Built from `develop` as `0.2.7-<sha>`. Not yet released.
+
+## Fixes
+
+- **Sail changes are recorded at the leg they change on** (SCRUM-1460): a leg that starts on a new
+  sail records the change once at its start, on the leg that uses it; the finish has no waypoint.
+
 ## 0.2.6
 
 Built from `develop` as `0.2.6-<sha>`. Released 2026-12-27 on `master` as `v0.2.6-<sha>`.
