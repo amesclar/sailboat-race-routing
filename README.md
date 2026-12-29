@@ -124,6 +124,13 @@ weather models are also too coarse to see a pass, and no route has been compared
   and results. Editing the course and planning again creates a new plan in addition to the original
   plan." and wraps at the panel width. The Plan name field, Save this plan, and the Open, Rename and
   Delete rows with the delete confirmation stay. No totals sentence sits above Saved plans.
+- **The Plan Results states** — **delivered** (SCRUM-1353): with no plan, the panel shows the No plan
+  yet sentence that points to Plan Setup, keeps Saved plans listed and shows no action bar. When the
+  page inputs change after a plan is made or opened (for example the boat changes), the plan stays
+  on screen and the panel shows the changed-inputs sentence, naming the new and old boat when the
+  boat changed, with Saved plans still reachable and no action bar. A boat with no polar shows the
+  no-polar sentence and no action bar. The heading Plan Results and the close control stay in each
+  state.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
