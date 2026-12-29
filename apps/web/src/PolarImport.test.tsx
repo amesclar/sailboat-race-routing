@@ -26,6 +26,7 @@ function Harness() {
     <>
       <PolarImport
         boatId={1}
+        boatType="J/120"
         onImported={(set) => setImported((current) => [...current, set])}
         onError={setError}
       />
@@ -55,7 +56,12 @@ function mockApi(handler: Handler) {
       String(input),
       body,
     );
-    return { ok: status < 400, status, json: async () => reply } as Response;
+    return {
+      ok: status < 400,
+      status,
+      json: async () => reply,
+      text: async () => (typeof reply === "string" ? reply : ""),
+    } as Response;
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -96,8 +102,8 @@ describe("PolarImport", () => {
     fireEvent.change(screen.getByLabelText(/source/i), {
       target: { value: "certificate US6172, 2025" },
     });
-    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "1" } });
-    fireEvent.change(screen.getByLabelText(/angle column/i), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/tws row/i), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(/twa column/i), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -198,9 +204,11 @@ describe("PolarImport", () => {
 
     render(<Harness />);
 
-    expect(screen.getByLabelText(/confidence/i)).toHaveValue("generic");
-    expect(screen.getByText("Blank shows “source not given”")).toBeInTheDocument();
-    expect(screen.getByText("Applies to this whole table")).toBeInTheDocument();
+    expect(screen.getByLabelText(/table confidence level/i)).toHaveValue("generic");
+    expect(screen.getByText("Blank shows “NA”")).toBeInTheDocument();
+    expect(screen.queryByText("Applies to this whole table")).toBeNull();
+    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Boat polar");
+    expect(screen.getByText("Select CSV or XLSX file or use sample")).toBeInTheDocument();
     expect(screen.getAllByText("Starts at 0")).toHaveLength(2);
   });
 
@@ -220,18 +228,18 @@ describe("PolarImport", () => {
     expect(preview.querySelector('[data-testid="polar-preview-head"]')).toBe(rows[0]);
     expect(preview.querySelectorAll('[data-angle-column="true"]')).toHaveLength(3);
 
-    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "1" } });
-    fireEvent.change(screen.getByLabelText(/angle column/i), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/tws row/i), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(/twa column/i), { target: { value: "2" } });
     expect(preview.querySelector('[data-testid="polar-preview-head"]')).toBe(rows[1]);
     const marked = rows[1].querySelectorAll('[data-angle-column="true"]');
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveTextContent("5.76");
 
-    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText(/tws row/i), { target: { value: "9" } });
     expect(screen.getByText("Out of range (0–2)")).toBeInTheDocument();
   });
 
-  it("previews at most fifteen rows and skips blank and comment lines (SCRUM-1223)", async () => {
+  it("previews at most ten rows and skips blank and comment lines (SCRUM-1367)", async () => {
     mockApi(() => ({ status: 404 }));
 
     render(<Harness />);
@@ -240,10 +248,10 @@ describe("PolarImport", () => {
     chooseFile("long.csv", lines.join("\n"));
 
     const preview = await screen.findByTestId("polar-preview");
-    expect(preview.querySelectorAll("tbody tr")).toHaveLength(15);
+    expect(preview.querySelectorAll("tbody tr")).toHaveLength(10);
     expect(preview.querySelector("tbody tr")).toHaveTextContent("0");
 
-    fireEvent.change(screen.getByLabelText(/wind-speed row/i), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText(/tws row/i), { target: { value: "20" } });
     expect(screen.getByText("Out of range (0–19)")).toBeInTheDocument();
   });
 
@@ -259,6 +267,73 @@ describe("PolarImport", () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId("polar-preview")).toBeNull();
     expect(screen.getAllByText("Starts at 0")).toHaveLength(2);
+  });
+
+  it("names the receiving boat type after a file is chosen (SCRUM-1367)", async () => {
+    mockApi(() => ({ status: 404 }));
+
+    render(<Harness />);
+
+    expect(screen.queryByTestId("polar-receives")).toBeNull();
+    chooseFile("j120.csv", CSV);
+
+    expect(await screen.findByTestId("polar-receives")).toHaveTextContent(
+      "J/120 receives polar j120.csv",
+    );
+  });
+
+  it("sends the default name Boat polar when the crew leaves it alone (SCRUM-1367)", async () => {
+    let sent: Record<string, unknown> | null = null;
+    mockApi((method, url, body) => {
+      if (method === "POST" && url.endsWith("/import")) {
+        sent = body as Record<string, unknown>;
+        return { status: 201, body: IMPORTED };
+      }
+      return { status: 404 };
+    });
+
+    render(<Harness />);
+
+    chooseFile("j120.csv", CSV);
+    await screen.findByTestId("polar-preview");
+    fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect((sent as unknown as Record<string, unknown>).name).toBe("Boat polar");
+  });
+
+  it("loads the sample file from the sample button and shows the same choices (SCRUM-1367)", async () => {
+    mockApi((_method, url) =>
+      url === "/api/v1/polar-sets/sample" ? { body: CSV } : { status: 404 },
+    );
+
+    render(<Harness />);
+
+    fireEvent.click(screen.getByTestId("use-polar-sample"));
+
+    expect(await screen.findByTestId("polar-receives")).toHaveTextContent(
+      "J/120 receives polar polar-sample.csv",
+    );
+    expect(screen.getByTestId("polar-preview")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save polar/i })).toBeEnabled();
+  });
+
+  it("does not draw the chosen file's chart until View chart is pressed (SCRUM-1367)", async () => {
+    mockApi(() => ({ status: 404 }));
+
+    render(<Harness />);
+
+    chooseFile("j120.csv", CSV);
+    await screen.findByTestId("polar-preview");
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+    const button = screen.getByRole("button", { name: "View chart" });
+
+    fireEvent.click(button);
+    expect(screen.getByTestId("polar-chart")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide chart" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide chart" }));
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
   });
 
   it("keeps the import disabled until a file is chosen", async () => {

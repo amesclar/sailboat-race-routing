@@ -964,9 +964,7 @@ describe("RunPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /save polar/i }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("polar-provenance")).toHaveTextContent(
-        /type: San Juan 24 \(Generic\)/,
-      ),
+      expect(screen.getByTestId("polar-set-9")).toHaveAttribute("aria-pressed", "true"),
     );
     fireEvent.click(screen.getByTestId("boat-fold-boats"));
     await waitFor(() =>
@@ -1290,7 +1288,7 @@ describe("RunPage", () => {
     fireEvent.click(await screen.findByTestId("create-polar-for-type"));
 
     expect(screen.getByTestId("boat-fold-polars")).toHaveAttribute("aria-pressed", "true");
-    expect(await screen.findByRole("form", { name: "Import a polar" })).toBeInTheDocument();
+    expect(await screen.findByRole("form", { name: "Add polar" })).toBeInTheDocument();
   });
 
   it("clears the chosen course row and leaves its marks on the chart (SCRUM-949)", async () => {

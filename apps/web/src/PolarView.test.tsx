@@ -32,12 +32,13 @@ const MEASURED = {
 };
 
 type Reply = { status?: number; body?: unknown };
-type Handler = (method: string, url: string) => Reply;
+type Handler = (method: string, url: string, body?: unknown) => Reply;
 
 /** Answer fetch from a route table, so each test describes the API it expects. */
 function mockApi(handler: Handler) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { status = 200, body = null } = handler(init?.method ?? "GET", String(input));
+    const sent: unknown = init?.body ? JSON.parse(String(init.body)) : null;
+    const { status = 200, body = null } = handler(init?.method ?? "GET", String(input), sent);
     return { ok: status < 400, status, json: async () => body } as Response;
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -63,13 +64,15 @@ describe("PolarView", () => {
       /planning purposes only and are not certified to be correct/i,
     );
     expect(screen.queryByTestId("polar-confidence")).toBeNull();
-    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(LEARNED);
+    expect(await screen.findByTestId("polar-sets")).toHaveTextContent(
+      `J/120 generic - generic - ${LEARNED}`,
+    );
     // The curve waits for a press (SCRUM-964): the card is short until the crew asks for it.
     expect(screen.queryByTestId("polar-chart")).toBeNull();
     expect(screen.getByTestId("show-polar-chart")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("names the source and the day the table was loaded (SCRUM-1040)", async () => {
+  it("writes the row as name, confidence and source without the source label (SCRUM-1367)", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
       if (url === "/api/v1/boats/1/polar-sets")
@@ -79,9 +82,9 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    const provenance = await screen.findByTestId("polar-provenance");
-    expect(provenance).toHaveTextContent(LEARNED);
-    expect(provenance).toHaveTextContent(/loaded/i);
+    const row = await screen.findByTestId("polar-row-7");
+    expect(row).toHaveTextContent(`J/120 generic - generic - ${LEARNED}`);
+    expect(row).not.toHaveTextContent(/source:/i);
   });
 
   it("says source not given when the crew left the line empty (SCRUM-1040)", async () => {
@@ -93,8 +96,8 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(
-      /source: source not given/i,
+    expect(await screen.findByTestId("polar-row-7")).toHaveTextContent(
+      "J/120 generic - generic - NA",
     );
   });
 
@@ -231,10 +234,10 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    expect(await screen.findByTestId("polar-provenance")).toHaveTextContent(LEARNED);
-    fireEvent.click(screen.getByTestId("polar-set-9"));
+    fireEvent.click(await screen.findByTestId("polar-set-9"));
 
-    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/boat certificate/i);
+    expect(screen.getByTestId("polar-set-9")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("lists every set as a row, and Add polar opens the form until Cancel", async () => {
@@ -250,7 +253,7 @@ describe("PolarView", () => {
     const rows = await screen.findByTestId("polar-sets");
     expect(rows).toHaveTextContent("J/120 generic");
     expect(rows).toHaveTextContent("ORC certificate");
-    expect(rows).toHaveTextContent("source: boat certificate, 2026");
+    expect(rows).toHaveTextContent("ORC certificate - measured - boat certificate, 2026");
     expect(screen.getByTestId("polar-set-7")).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByLabelText(/polar file/i)).toBeNull();
 
@@ -262,8 +265,7 @@ describe("PolarView", () => {
     expect(screen.getByTestId("show-polar-form")).toBeInTheDocument();
   });
 
-  it("offers the sample with the form closed, because a boat already holds a table", async () => {
-    // SCRUM-1013: the link lived inside the form, so the card showed no way to get a sample.
+  it("shows Add polar and the ownership line in the fold, with the sample in the form (SCRUM-1367)", async () => {
     mockApi((_method, url) => {
       if (url === "/api/v1/boats") return { body: [BOAT] };
       if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
@@ -273,10 +275,13 @@ describe("PolarView", () => {
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     await screen.findByTestId("polar-sets");
+    expect(
+      screen.getByText("A polar belongs to the boat type, and a boat reads the polar of its type."),
+    ).toBeInTheDocument();
     expect(screen.queryByLabelText(/polar file/i)).toBeNull();
-    const link = screen.getByTestId("download-polar-sample");
-    expect(link).toHaveAttribute("href", "/api/v1/polar-sets/sample");
-    expect(link).toHaveAttribute("download", "polar-sample.csv");
+    fireEvent.click(screen.getByTestId("show-polar-form"));
+    expect(screen.getByRole("button", { name: "Sample J/120 polar" })).toBeInTheDocument();
+    expect(screen.getByText("Select CSV or XLSX file or use sample")).toBeInTheDocument();
   });
 
   it("draws the chosen hull's table, and titles the chart with the hull (SCRUM-1015)", async () => {
@@ -306,12 +311,10 @@ describe("PolarView", () => {
     expect(screen.getByTestId("polar-curve-12")).toBeInTheDocument();
     expect(screen.queryByTestId("polar-curve-8")).toBeNull();
 
-    // The card says which type's table it reads, not only the chart title (SCRUM-1041).
-    expect(screen.getByTestId("polar-provenance")).toHaveTextContent(/type: J\/120/);
-
     // The other hull's table is a different series, and the title names that hull.
     rerender(<PolarView units={DEFAULT_SETTINGS.units} chosenBoatId={2} hull="Olson 25" />);
-    fireEvent.click(await screen.findByTestId("show-polar-chart"));
+    const row = await screen.findByTestId("polar-row-21");
+    fireEvent.click(within(row).getByRole("button", { name: "View chart" }));
     expect(screen.getByTestId("polar-chart-title")).toHaveTextContent("Olson 25 · Olson 25 generic");
     expect(screen.getByTestId("polar-curve-8")).toBeInTheDocument();
     expect(screen.queryByTestId("polar-curve-12")).toBeNull();
@@ -327,7 +330,7 @@ describe("PolarView", () => {
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
     expect(await screen.findByLabelText(/polar file/i)).toBeInTheDocument();
-    expect(screen.queryByTestId("show-polar-form")).toBeNull();
+    expect(screen.getByTestId("show-polar-form")).toBeInTheDocument();
   });
 
   it("adds an imported set to the list and selects it", async () => {
@@ -367,7 +370,7 @@ describe("PolarView", () => {
 
     render(<PolarView units={DEFAULT_SETTINGS.units} />);
 
-    await screen.findByTestId("polar-provenance");
+    await screen.findByTestId("polar-row-7");
     const info = screen.getByTestId("polar-info");
     expect(info).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("polar-source-note")).toBeNull();
@@ -399,18 +402,82 @@ describe("PolarView", () => {
     // Nothing is drawn on load: no SVG sits in the card until the press.
     expect(screen.queryAllByTestId("polar-chart")).toHaveLength(0);
     expect(document.querySelector("svg.polar-chart") ?? null).toBeNull();
-    expect(button).toHaveTextContent("Show polar chart");
+    expect(button).toHaveTextContent("View chart");
 
     fireEvent.click(button);
 
     expect(screen.getByTestId("polar-chart")).toBeInTheDocument();
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(button).toHaveTextContent("Hide polar chart");
+    expect(button).toHaveTextContent("Hide chart");
     // The picture is the table's: the chart's own SVG, drawn from the set it names.
     expect(screen.getByTestId("polar-chart").tagName.toLowerCase()).toBe("svg");
 
     fireEvent.click(button);
     expect(screen.queryByTestId("polar-chart")).toBeNull();
+  });
+
+  it("shows View chart and View table per row, with no Delete yet (SCRUM-1367)", async () => {
+    mockApi((_method, url) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC, MEASURED] };
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const first = await screen.findByTestId("polar-row-7");
+    expect(within(first).getByRole("button", { name: "View chart" })).toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "View table" })).toBeInTheDocument();
+    const second = screen.getByTestId("polar-row-9");
+    expect(within(second).getByRole("button", { name: "View chart" })).toBeInTheDocument();
+    expect(within(second).queryByRole("button", { name: /delete/i })).toBeNull();
+    // Nothing is drawn until the row action is pressed.
+    expect(screen.queryByTestId("polar-chart")).toBeNull();
+    expect(screen.queryByTestId("polar-table")).toBeNull();
+  });
+
+  it("opens an editable table on View table and saves the speeds it changes (SCRUM-1367)", async () => {
+    let sent: unknown = null;
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [BOAT] };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [GENERIC] };
+      if (method === "PUT" && url === "/api/v1/polar-sets/7") {
+        sent = body;
+        const points = (body as { points: typeof POINTS }).points.map((point) =>
+          point.twa_deg === 60 && point.tws_knots === 12
+            ? { ...point, speed_knots: 7.95 }
+            : point,
+        );
+        return { body: { ...GENERIC, points } };
+      }
+      return { status: 404 };
+    });
+
+    render(<PolarView units={DEFAULT_SETTINGS.units} />);
+
+    const row = await screen.findByTestId("polar-row-7");
+    fireEvent.click(within(row).getByRole("button", { name: "View table" }));
+    expect(within(row).getByRole("button", { name: "Hide table" })).toBeInTheDocument();
+    const cell = screen.getByLabelText("Speed at 60° and 12 kn");
+    expect(cell).toHaveValue(7.87);
+    fireEvent.change(cell, { target: { value: "7.95" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the table" }));
+
+    await screen.findByTestId("polar-table-message");
+    expect(screen.getByTestId("polar-table-message")).toHaveTextContent(
+      "Table saved for J/120 generic.",
+    );
+    const payload = sent as { points: { twa_deg: number; tws_knots: number; speed_knots: number }[] };
+    expect(payload.points).toHaveLength(4);
+    expect(
+      payload.points.find((point) => point.twa_deg === 60 && point.tws_knots === 12)
+        ?.speed_knots,
+    ).toBe(7.95);
+    expect(
+      payload.points.find((point) => point.twa_deg === 90 && point.tws_knots === 12)
+        ?.speed_knots,
+    ).toBe(8.12);
+    expect(screen.getByLabelText("Speed at 60° and 12 kn")).toHaveValue(7.95);
   });
 
   it("shows an error instead of an empty chart when the API fails", async () => {

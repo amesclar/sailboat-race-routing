@@ -7,6 +7,9 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
 
 import type { Confidence, PolarSet } from "./PolarView";
+import { PolarChart, type PolarPoint } from "./PolarChart";
+import { DEFAULT_SETTINGS } from "./settings";
+import type { Units } from "./units";
 
 const CONFIDENCE_CHOICES: { value: Confidence; label: string }[] = [
   { value: "measured", label: "measured" },
@@ -14,8 +17,8 @@ const CONFIDENCE_CHOICES: { value: Confidence; label: string }[] = [
   { value: "estimated", label: "estimated" },
 ];
 
-/** How many CSV rows the preview shows (SCRUM-1223). */
-const PREVIEW_LINES = 15;
+/** How many CSV rows the preview shows (SCRUM-1367). */
+const PREVIEW_LINES = 10;
 
 /** A chosen file, read the way both polar forms send it. */
 export type Upload = {
@@ -60,6 +63,39 @@ function readRows(text: string): Pick<Upload, "preview" | "rowCount" | "columnCo
     .map(cellsOf);
   const columnCount = rows.reduce((widest, row) => Math.max(widest, row.length), 0);
   return { preview: rows.slice(0, PREVIEW_LINES), rowCount: rows.length, columnCount };
+}
+
+/** Read the speeds out of a CSV table with the chosen row and column (SCRUM-1367). */
+function pointsOf(text: string, headerRow: number, twaColumn: number): PolarPoint[] {
+  const rows = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("#"))
+    .map(cellsOf);
+  const header = rows[headerRow] ?? [];
+  const twsList = header.slice(twaColumn + 1).map(Number);
+  const points: PolarPoint[] = [];
+  for (let r = headerRow + 1; r < rows.length; r += 1) {
+    const row = rows[r];
+    if (row[twaColumn] === undefined || row[twaColumn] === "") {
+      continue;
+    }
+    const twa = Number(row[twaColumn]);
+    if (!Number.isFinite(twa)) {
+      continue;
+    }
+    for (let c = twaColumn + 1; c < row.length; c += 1) {
+      const tws = twsList[c - (twaColumn + 1)];
+      if (row[c] === undefined || row[c] === "") {
+        continue;
+      }
+      const speed = Number(row[c]);
+      if (Number.isFinite(tws) && Number.isFinite(speed)) {
+        points.push({ twa_deg: twa, tws_knots: tws, speed_knots: speed });
+      }
+    }
+  }
+  return points;
 }
 
 export async function readUpload(file: File): Promise<Upload> {
@@ -116,9 +152,6 @@ const ACCENT_BUTTON =
 
 /**
  * The sample table, offered wherever the polar card is (SCRUM-1013).
- *
- * It sits outside the import form on purpose: the form is closed while a boat already holds a
- * table, and a crew with no file of its own needs the sample before it opens the form.
  */
 export function SampleDownload() {
   return (
@@ -139,21 +172,27 @@ export function SampleDownload() {
 
 export function PolarImport({
   boatId,
+  boatType,
+  units = DEFAULT_SETTINGS.units,
   disabled = false,
   onImported,
   onError,
 }: {
   boatId: number | null;
+  /** The type that receives the table, named in the chosen-file line (SCRUM-1367). */
+  boatType?: string | null;
+  units?: Units;
   disabled?: boolean;
-  onImported: (set: PolarSet) => void | Promise<void>;
+  onImported: (set: PolarSet, fileName?: string) => void | Promise<void>;
   onError: (message: string) => void;
 }) {
   const [upload, setUpload] = useState<Upload | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState("Boat polar");
   const [source, setSource] = useState("");
   const [confidence, setConfidence] = useState<Confidence>("generic");
   const [headerRow, setHeaderRow] = useState("0");
   const [twaColumn, setTwaColumn] = useState("0");
+  const [chartOpen, setChartOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
@@ -165,11 +204,33 @@ export function PolarImport({
       try {
         const loaded = await readUpload(chosen);
         setUpload(loaded);
-        if (!name) {
-          setName(chosen.name.replace(/\.(csv|xlsx)$/i, ""));
-        }
+        setChartOpen(false);
       } catch (reason) {
         onError(reason instanceof Error ? reason.message : String(reason));
+      }
+    })();
+  };
+
+  const useSample = () => {
+    setBusy(true);
+    void (async () => {
+      try {
+        const response = await fetch("/api/v1/polar-sets/sample");
+        if (!response.ok) {
+          throw new Error(`GET /api/v1/polar-sets/sample answered ${response.status}`);
+        }
+        const text = await response.text();
+        setUpload({
+          fileName: "polar-sample.csv",
+          format: "csv",
+          data: text,
+          ...readRows(text),
+        });
+        setChartOpen(false);
+      } catch (reason) {
+        onError(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        setBusy(false);
       }
     })();
   };
@@ -184,7 +245,7 @@ export function PolarImport({
     void (async () => {
       try {
         const created = await importPolar(`/api/v1/boats/${boatId}/polar-sets/import`, {
-          name: name.trim() || upload.fileName,
+          name: name.trim() || "Boat polar",
           format: upload.format,
           data: upload.data,
           // Emptied on purpose: the card then says no source was given (SCRUM-1040).
@@ -193,7 +254,7 @@ export function PolarImport({
           header_row: Number(headerRow),
           twa_column: Number(twaColumn),
         });
-        await onImported(created);
+        await onImported(created, upload.fileName);
       } catch (reason) {
         onError(reason instanceof Error ? reason.message : String(reason));
       } finally {
@@ -213,17 +274,22 @@ export function PolarImport({
   const angleHint = angleBad
     ? `Out of range (0–${upload.columnCount - 1})`
     : "Starts at 0";
+  const uploadPoints =
+    upload !== null && upload.format === "csv" && upload.rowCount > 0
+      ? pointsOf(upload.data, header, angleColumn)
+      : [];
 
   return (
     <form
       className="flex flex-col gap-4 rounded-[0.6rem] border border-dashed border-hairline p-[0.9rem]"
       onSubmit={submit}
-      aria-label="Import a polar"
+      aria-label="Add polar"
     >
-      <h3 className="m-0 text-base font-bold">Import a polar</h3>
+      <h3 className="m-0 text-base font-bold">Add polar</h3>
       <p className={NOTE}>
-        Drop in a CSV or Excel grid of boat speeds by TWA (degrees) and wind speed (knots). Check
-        the wind-speed row and angle column below.
+        Receiving boat type: <b>{boatType ?? "The current boat"}</b>. A polar belongs to the boat
+        type, and a boat reads the polar of its type. Plans use data the crew provides; it is not
+        verified and is for planning only.
       </p>
 
       <label className={LABEL}>
@@ -238,6 +304,24 @@ export function PolarImport({
           aria-label="Polar file"
         />
       </label>
+      <p className={HINT} data-testid="polar-file-hint">
+        Select CSV or XLSX file or use sample
+      </p>
+      <button
+        type="button"
+        className={ACCENT_BUTTON}
+        onClick={useSample}
+        disabled={disabled || busy}
+        data-testid="use-polar-sample"
+      >
+        Sample J/120 polar
+      </button>
+
+      {upload ? (
+        <p className={NOTE} data-testid="polar-receives">
+          {boatType ?? "The boat type"} receives polar {upload.fileName}
+        </p>
+      ) : null}
 
       {upload?.format === "xlsx" ? (
         <p className={HINT} data-testid="polar-preview-note">
@@ -248,7 +332,7 @@ export function PolarImport({
       {upload && upload.preview.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted">Preview</span>
+            <span className="text-xs font-medium text-muted">Preview — top 10 lines</span>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
@@ -302,6 +386,32 @@ export function PolarImport({
         </div>
       ) : null}
 
+      {upload ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className={ACCENT_BUTTON}
+              aria-expanded={chartOpen}
+              data-testid="show-upload-chart"
+              onClick={() => setChartOpen((open) => !open)}
+            >
+              {chartOpen ? "Hide chart" : "View chart"}
+            </button>
+            <span className={HINT}>The chart is drawn only when you press View chart.</span>
+          </div>
+          {chartOpen ? (
+            upload.format === "xlsx" ? (
+              <p className={HINT}>Chart is not shown for Excel files.</p>
+            ) : uploadPoints.length > 0 ? (
+              <PolarChart points={uploadPoints} units={units} />
+            ) : (
+              <p className={HINT}>No speeds could be read with these row and column numbers.</p>
+            )
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
         <label className={LABEL}>
           Name
@@ -309,7 +419,7 @@ export function PolarImport({
             className={INPUT}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="ORC certificate 2025"
+            placeholder="Boat polar"
           />
         </label>
         <label className={LABEL}>
@@ -320,13 +430,13 @@ export function PolarImport({
             onChange={(event) => setSource(event.target.value)}
             placeholder="Where does it come from?"
           />
-          <span className={HINT}>Blank shows “source not given”</span>
+          <span className={HINT}>Blank shows “NA”</span>
         </label>
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
         <label className={LABEL}>
-          Confidence
+          Table confidence level
           <select
             className={INPUT}
             value={confidence}
@@ -338,10 +448,9 @@ export function PolarImport({
               </option>
             ))}
           </select>
-          <span className={HINT}>Applies to this whole table</span>
         </label>
         <label className={LABEL}>
-          Wind-speed row
+          TWS row
           <input
             type="number"
             className={INPUT}
@@ -350,15 +459,12 @@ export function PolarImport({
             onChange={(event) => setHeaderRow(event.target.value)}
             aria-describedby="polar-wind-speed-row-hint"
           />
-          <span
-            id="polar-wind-speed-row-hint"
-            className={headerBad ? HINT_ALERT : HINT}
-          >
+          <span id="polar-wind-speed-row-hint" className={headerBad ? HINT_ALERT : HINT}>
             {headerHint}
           </span>
         </label>
         <label className={LABEL}>
-          Angle column
+          TWA column
           <input
             type="number"
             className={INPUT}

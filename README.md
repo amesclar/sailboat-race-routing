@@ -158,6 +158,15 @@ weather models are also too coarse to see a pass, and no route has been compared
   (default 15), and Sail inventory. A Type pick brings its stored dimensions into the fields, and a
   changed dimension is saved back to the linked type. The sail-change margin stays its own control
   outside the form and is not in the boat request body.
+- **The Polars fold** — **delivered** (SCRUM-1367): the Polars fold holds **Add polar** and the line
+  "A polar belongs to the boat type, and a boat reads the polar of its type." Each row reads
+  `<name> - <confidence> - <source>` with **NA** for a blank source, and offers **View chart** /
+  **Hide chart** and **View table** / **Hide table** (no Delete yet). Add polar offers the file
+  picker, "Select CSV or XLSX file or use sample", **Sample J/120 polar**, Name starting
+  "Boat polar", the Source hint "Blank shows “NA”", "Table confidence level", TWS row and TWA
+  column at 0, the top-10-line preview, the "<boat type> receives polar <filename>" line, a chart
+  drawn only on **View chart**, and **Save polar**. View table is an editable TWA × TWS grid with
+  **Save the table** and a saved message.
 - **The Boat types fold and the type form** — **delivered** (SCRUM-1366): the Boat types fold lists
   each stored type with its name, source, boat count and **Edit**, with no Delete yet. Add type and
   Edit type use one form with Name, LOA, Beam and Draft in the settings units, a **Boat polar**
