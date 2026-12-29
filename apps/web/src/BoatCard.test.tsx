@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type Boat, type BoatType, describe as describeFailure, request } from "./api";
 import { BoatCard } from "./BoatCard";
+import { PolarView } from "./PolarView";
 import { type Handler, ROUTES, STORED_TYPE, MARGARET, BOAT, POLAR, mockApi } from "./runTestKit";
 import { DEFAULT_SETTINGS, PRESET_UNITS } from "./settings";
 import type { Units } from "./units";
@@ -606,6 +607,146 @@ describe("a stored boat, edited and removed (SCRUM-966)", () => {
       "Olson 25 seed (Olson 25)",
     ]);
     expect(within(form).getByTestId("save-boat-type")).toHaveTextContent("Save the type");
+  });
+
+  it("lists every boat in the Boat links table with its type, polar and chain line (SCRUM-1362)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 1, name: "J/120", source: "class seed", polar_set_id: 7, polar_name: "J/120 generic" },
+      { ...STORED_TYPE, id: 2, name: "Olson 25", source: "olson25.csv", polar_set_id: null, polar_name: null },
+    ];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") {
+        return {
+          body: [
+            { ...BOAT, type: "J/120", boat_type_id: 1 },
+            { ...MARGARET, type: "Olson 25", boat_type_id: 2 },
+          ],
+        };
+      }
+      if (url === "/api/v1/boat-types") return { body: types };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(<BoatHarness />);
+
+    fireEvent.click(await screen.findByTestId("boat-fold-links"));
+    const chain = screen.getByTestId("boat-chain");
+    expect(chain).toHaveTextContent(/boat → boat type → polar/i);
+    expect(chain).toHaveTextContent(/a boat reads the polar of its type/i);
+    const table = screen.getByTestId("boat-links-table");
+    expect(within(table).getByRole("columnheader", { name: "Boat" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Boat type" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Polar" })).toBeInTheDocument();
+    const first = screen.getByTestId("boat-link-row-1");
+    expect(first).toHaveTextContent("J/120");
+    expect(first).toHaveTextContent("J/120 generic");
+    expect(within(first).getByRole("button", { name: "Edit polar" })).toBeInTheDocument();
+    expect(within(first).queryByRole("button", { name: /edit boat/i })).toBeNull();
+    const second = screen.getByTestId("boat-link-row-2");
+    expect(second).toHaveTextContent("Margaret II");
+    expect(second).toHaveTextContent("Olson 25");
+    expect(second).toHaveTextContent("no polar");
+    expect(within(second).getByRole("button", { name: "Add polar" })).toBeInTheDocument();
+  });
+
+  it("opens the Boats fold with that boat selected on a Boat links row click (SCRUM-1362)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 1, name: "J/120", source: "class seed", polar_set_id: 7, polar_name: "J/120 generic" },
+      { ...STORED_TYPE, id: 2, name: "Olson 25", source: "olson25.csv", polar_set_id: null, polar_name: null },
+    ];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") {
+        return {
+          body: [
+            { ...BOAT, type: "J/120", boat_type_id: 1 },
+            { ...MARGARET, type: "Olson 25", boat_type_id: 2 },
+          ],
+        };
+      }
+      if (url === "/api/v1/boat-types") return { body: types };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(<BoatHarness />);
+
+    fireEvent.click(await screen.findByTestId("boat-fold-links"));
+    fireEvent.click(screen.getByTestId("boat-link-row-2"));
+
+    expect(screen.getByTestId("boats-fold")).toBeInTheDocument();
+    expect(screen.getByTestId("boat-fold-boats")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() =>
+      expect((screen.getByTestId("boat-selector") as HTMLInputElement).value).toBe(
+        "Olson 25 - Margaret II",
+      ),
+    );
+  });
+
+  it("opens the Polars fold with that polar's table from Edit polar (SCRUM-1362)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 1, name: "J/120", source: "class seed", polar_set_id: 7, polar_name: "J/120 generic" },
+    ];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [{ ...BOAT, type: "J/120", boat_type_id: 1 }] };
+      if (url === "/api/v1/boat-types") return { body: types };
+      if (url === "/api/v1/boats/1/polar-sets") return { body: [POLAR] };
+      return ROUTES(method, url, body);
+    });
+    render(
+      <BoatHarness>
+        <PolarView units={DEFAULT_SETTINGS.units} />
+      </BoatHarness>,
+    );
+
+    fireEvent.click(await screen.findByTestId("boat-fold-links"));
+    fireEvent.click(screen.getByTestId("edit-polar-1"));
+
+    expect(screen.getByTestId("boat-fold-polars")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("boats-fold")).toBeNull();
+    const table = await screen.findByTestId("polar-table-7");
+    expect(table).toBeInTheDocument();
+    expect(within(table).getByTestId("polar-table")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save the table" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide table" })).toBeInTheDocument();
+  });
+
+  it("opens the Add polar form in the Polars fold from Add polar when the type has no polar (SCRUM-1362)", async () => {
+    const types = [
+      { ...STORED_TYPE, id: 2, name: "Olson 25", source: "olson25.csv", polar_set_id: null, polar_name: null },
+    ];
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [{ ...MARGARET, type: "Olson 25", boat_type_id: 2 }] };
+      if (url === "/api/v1/boat-types") return { body: types };
+      if (url === "/api/v1/boats/2/polar-sets") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(
+      <BoatHarness>
+        <PolarView units={DEFAULT_SETTINGS.units} />
+      </BoatHarness>,
+    );
+
+    fireEvent.click(await screen.findByTestId("boat-fold-links"));
+    fireEvent.click(screen.getByTestId("add-polar-2"));
+
+    expect(screen.getByTestId("boat-fold-polars")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("boats-fold")).toBeNull();
+    const form = await screen.findByRole("form", { name: "Add polar" });
+    expect(form).toHaveTextContent(/Receiving boat type:\s*Olson 25/);
+    expect(within(form).getByLabelText(/polar file/i)).toBeInTheDocument();
+  });
+
+  it("shows No boat chosen. in an empty Boat links table (SCRUM-1362)", async () => {
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [] };
+      if (url === "/api/v1/boat-types") return { body: [] };
+      return ROUTES(method, url, body);
+    });
+    render(<BoatHarness />);
+
+    fireEvent.click(await screen.findByTestId("boat-fold-links"));
+    expect(screen.getByTestId("boat-links-empty")).toHaveTextContent("No boat chosen.");
   });
 
   it("opens Boats on arrival and opens one fold at a time (SCRUM-1364)", async () => {

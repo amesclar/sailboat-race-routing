@@ -51,6 +51,7 @@ export function PolarView({
   hull,
   onPolarImported,
   openFormToken,
+  openTableToken,
 }: {
   units: Units;
   /**
@@ -72,6 +73,8 @@ export function PolarView({
   onPolarImported?: (setId: number) => void | Promise<void>;
   /** A press of Create a polar in the type form opens the Add polar form on this mount (SCRUM-1366). */
   openFormToken?: number;
+  /** A press of Edit polar in the Boat links fold opens the first polar's table (SCRUM-1362). */
+  openTableToken?: number;
 }) {
   const [boats, setBoats] = useState<Boat[]>([]);
   const [boatId, setBoatId] = useState<number | null>(null);
@@ -98,14 +101,24 @@ export function PolarView({
   const [tableMessage, setTableMessage] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
 
-  const loadSets = useCallback(async (id: number, select?: number) => {
+  const loadSets = useCallback(async (id: number, select?: number, openFirstTable = false) => {
     const loaded = await request<PolarSet[]>(`/api/v1/boats/${id}/polar-sets`);
+    const selected = select ?? loaded[0]?.id ?? null;
     setSets(loaded);
-    setSetId(select ?? loaded[0]?.id ?? null);
+    setSetId(selected);
     setReading(null);
     setChartFor(null);
     setTableFor(null);
     setTableMessage(null);
+    if (openFirstTable && loaded.length > 0) {
+      const target = loaded.find((candidate) => candidate.id === selected) ?? loaded[0];
+      const draft: Record<string, string> = {};
+      for (const point of target.points) {
+        draft[tableKey(point.twa_deg, point.tws_knots)] = String(point.speed_knots);
+      }
+      setTableDraft(draft);
+      setTableFor(target.id);
+    }
   }, []);
 
   const loadBoats = useCallback(async () => {
@@ -119,8 +132,8 @@ export function PolarView({
       setSetId(null);
       return;
     }
-    await loadSets(first);
-  }, [chosenBoatId, loadSets]);
+    await loadSets(first, undefined, (openTableToken ?? 0) > 0);
+  }, [chosenBoatId, loadSets, openTableToken]);
 
   useEffect(() => {
     // Every state write below happens after an await, so the first render is never cascaded into.
