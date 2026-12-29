@@ -131,6 +131,14 @@ weather models are also too coarse to see a pass, and no route has been compared
   boat changed, with Saved plans still reachable and no action bar. A boat with no polar shows the
   no-polar sentence and no action bar. The heading Plan Results and the close control stay in each
   state.
+- **The Plan Results print choice** — **delivered** (SCRUM-1354): the pinned action bar keeps
+  **Export GPX** and **Export CSV** as their own buttons and has one main **Print plan… ▾** button.
+  The button opens a choice popup with two cards, each with a small picture above its name: **Plan
+  summary (PDF)** for the server-made A4 plan and **Print this screen** for the browser print of the
+  open page. When the chart licence does not let the page copy its picture, the second card reads
+  **Print this screen (tables)** with the licence sentence. A note under the popup says both can
+  save a PDF but hold different things. The bar stays pinned and wraps at narrow widths, and it is
+  not in the print view.
 - **A reportable build**: the footer copies the build with the page, the chart's zoom and the browser,
   so a report names the code it was written against — **delivered** (SCRUM-680).
 - **Security headers on every response** — **delivered** (SCRUM-998): one content policy that admits
