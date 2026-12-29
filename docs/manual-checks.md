@@ -4214,9 +4214,10 @@ Prepare four small files: a PNG or JPG screenshot; a plain `.txt` file; a `.md` 
 `README.md`; and a copy of a `.gpx` file renamed `course.txt` (rename it, do not convert it).
 
 1. **The hint names the accepted types and caps.**
-   **Action:** Look under **Screenshots or logs** in the open dialog.
+   **Action:** Look at the comment box label and under **Screenshots or logs** in the open dialog.
    **Expected:** the hint names the accepted types (images, PDF and plain text) and the caps: up to
-   3 files, 4 MB each, 12 MB total. The line under it says a screenshot can also be pasted.
+   3 files, 4 MB each, 12 MB total. The comment box label is `What happened? You can paste a
+   screenshot here`, and no separate `You can also paste a screenshot.` line sits under the hint.
 2. **Allowed files attach.**
    **Action:** Press **Screenshots or logs** to open the file picker; note that `.md` and `.gpx`
    files are greyed out; then choose the PNG and the TXT together.
@@ -4224,15 +4225,15 @@ Prepare four small files: a PNG or JPG screenshot; a plain `.txt` file; a `.md` 
    button each; in the picker, `.md` and `.gpx` files are greyed out.
 3. **Other file types are refused.**
    **Action:** Drag the `.md` file and drop it on **Screenshots or logs**.
-   **Expected:** an alert reads `<name>: attach an image, a PDF or a plain-text file.` and the file is
-   not added to the list.
+   **Expected:** an alert in the alert colour with a border reads `<name>: MD files are not supported.
+   See supported file types above.` and the file is not added to the list.
 4. **The server checks the bytes, not the name.**
    **Action:** Drag `course.txt` (the renamed GPX copy) onto **Screenshots or logs**.
    **Expected:** the form accepts `course.txt` into the list.
    **Action:** Type a subject such as `Attachment sniff test — delete me` and a comment, and press
    **Send**.
-   **Expected:** the panel reads `The report could not be filed (feedback_attachment_type).`, the
-   form stays open, and no Jira issue is filed.
+   **Expected:** the panel reads `The report could not be filed (feedback_attachment_type).` in the
+   same alert colour and border, the form stays open, and no Jira issue is filed.
 5. **Files reach the tracker.**
    **Action:** Press **Remove** on `course.txt`. With the PNG and TXT in the list, type a subject such
    as `Attachment upload test — delete me` and a comment, choose **A comment** in **What is this
@@ -4509,7 +4510,10 @@ water is the eye check above.
 2. **A saved plan keeps them.**
    **Action:** Open **Plan Results** and press **Save this plan** in the **Saved plans** card, then open the saved plan from the list.
    **Expected:** the saved plan opens with no planning-model note, the same waypoint circles and the same depth-plan state as before it was saved.
-3. **An older saved plan names the model change.**
+3. **A saved plan freezes each mark's note.**
+   **Action:** Open **Plan Setup** and read the row for `san-juan-offshore.gpx` in **Available courses**. Open **Plan Results**, open the saved plan from step 2, right-click a mark, and read **Comments (yours alone, not read by the planner)**.
+   **Expected:** the stored-course row shows each mark's note under its frame (`data-testid="course-note-<id>-<index>"`), such as `WP01: start` and `WP02: no rounding`; the reopened plan keeps the notes in its `inputs.marks`, and the mark modal shows the mark's note in **Comments (yours alone, not read by the planner)**. A GPX import over the chart replaces the notes with the new file's notes.
+4. **An older saved plan names the model change.**
    **Action:** Run `./dev data load san-juan-1025-plan`, open **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
    **Expected:** the plan shows the note `This plan was made with planning model version 1; the current model is version 3. Changed since then: boat and sail age adjustment, crew sail-change time, sail-change margin from the boat, course marks and waypoints, baseline and alternate depth plans. Plan the route again to use the current model.`
 
@@ -4521,20 +4525,23 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_pla
 
 **System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 loads and imports it.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 loads and imports it. Open DevTools on its **Network** tab and keep it open.
 
 1. **The Round the County marks read by shape.**
    **Action:** Run `./dev data load day-1-long`, press **Import a GPX course**, choose the path the load printed, answer **Replace them** if asked, and close **Plan Setup** with **Done**.
    **Expected:** the chart shows 12 marks and no line joins them. The nine starboard roundings are green squares, the start is a flag line labelled Start, the finish is a checkered flag line labelled Finish, and Iceberg Point is a thin dashed log line with a clock. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter.
-2. **The mark dialog names the symbols.**
-   **Action:** Right-click a green square mark and read the symbol key at the top of the mark modal, then change its side to `Keep to port` and press **Save**.
-   **Expected:** the key begins `For a round mark: keep to port or starboard by the shape.` and lists `round to port (red triangle)`, `round to starboard (green square)`, `no side (neutral circle)`, `Start line with flag`, `Finish line with checkered flag`, `Log line with clock`, and `a comment (a constraint wins) - amber dot badge`. The edited mark becomes a red triangle at once and stays so after the modal closes.
+2. **The mark dialog names the symbols behind Legend.**
+   **Action:** Right-click a green square mark, read the **Legend** line under the header and above **Name**, press **Legend** to open it, then press **Legend** again to close it. Change its side to `Keep to port` and press **Save**.
+   **Expected:** **Legend** is closed as one line; open, the key begins `For a round mark: keep to port or starboard by the shape.` and lists `round to port (red triangle)`, `round to starboard (green square)`, `no side (neutral circle)`, `Start line with flag`, `Finish line with checkered flag`, `Log line with clock`, and `a comment (a constraint wins) - amber dot badge`; closed again, the key words go. The edited mark becomes a red triangle at once and stays so after the modal closes.
 3. **The start, log and finish marks are lines.**
    **Action:** Open the **mark modal** for the start, then the Iceberg Point log mark and the finish one after another.
    **Expected:** each draws its line symbol, not a circle or square; the log mark's symbol has the clock, and its comment stays readable in the modal.
 4. **The waypoint key beside the schedule.**
    **Action:** Open **Plan Setup**, run `./dev data load small-clean-course`, import `small-clean-course.gpx`, set the start in **Start** to 7 November 2026, tick **Route along the water**, press **Plan the route**, and read the key above the schedule table.
    **Expected:** the key is headed `Waypoints and sail changes on the chart` and names `Waypoint` as a circle with its id, `Sail change` as a star with its id, and `User-moved waypoint` with the lock glyph.
+5. **A failed chart overlay is named.**
+   **Action:** Open DevTools on its **Network** tab, find the **Chart overlays** group in the top bar, tick **Depth**, and wait for three failed Depth tile requests (CHS NONNA WMS returns 503). Read the lower left of the chart, then untick **Depth**.
+   **Expected:** the base chart keeps drawing; an amber line at the lower left reads `The Depth overlay is not answering. The base chart still shows. Turn Depth off in the chart picker, or try again later.` (`data-testid="chart-overlay-notice"`); it appears once per overlay and goes when **Depth** is unticked or the chart changes, and is not on the printed sheet. The live depth shading check stays pending while CHS NONNA WMS returns 503.
 
 Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`, `apps/web/src/ManoeuvreKey.test.tsx`, `apps/web/src/PlanPrint.test.tsx` and `apps/api/tests/test_waypoints_contract.py`.
 
@@ -4644,6 +4651,9 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
 3. **Move waypoint on a mark starts a mark move.**
    **Action:** Open **Plan Setup**, run `./dev data load day-1-long`, import the path the load prints (answer **Replace them** if asked), close **Plan Setup** with **Done**, leave **Route along the water** off, and press **Check** in the Route check panel. If the check names a mark, press **Move waypoint** on that row.
    **Expected:** a mark finding starts with `Mark <number>` in bold. Its **Move waypoint** selects that mark and starts a mark move: the `Changing the course` alert with **Save**, **Save as** and **Cancel** appears before the mark moves. Cancel leaves the mark where it was.
+4. **The mark dialog shows the finding.**
+   **Action:** With the check list from step 3 open, right-click a mark that a `Mark <number>` row names, read the block above **Name**, and press **Why**. Close the modal with **Cancel**, change that mark's **Course routing constraint**, press **Save**, then open the same mark modal again.
+   **Expected:** the first open shows a read-only block under the header and above **Name** in the alert or warn tones, with the stop or triangle icon, code, subject, message, **Why** and the source line `From the last Route check on these marks. Check again in the Route check panel after a change.`; the block has no buttons or links, and **Legend** is an expandable `<details>` under the header above **Name**. After the mark change the report is stale, so the block is gone while the Route check panel keeps its stale line; no block shows for a mark with no finding.
 
 Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.test.ts`, `apps/web/src/ValidationPanel.test.tsx` and `apps/web/src/RunChart.test.tsx`.
 
@@ -4697,7 +4707,8 @@ Covered by `apps/api/tests/test_evaluate.py` for the current gap and by `scripts
 seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in the
 **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**, choose
 the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar**, set the
-start in **Start** to 7 November 2026, press **Plan the route**, then press **Done**.
+start in **Start** to 7 November 2026, press **Plan the route**, then press **Done**. Open DevTools
+on its **Network** tab and keep it open.
 
 1. **The footer copies the full block.**
    **Action:** Press the version button at the right end of the footer and paste somewhere.
@@ -4720,6 +4731,12 @@ start in **Start** to 7 November 2026, press **Plan the route**, then press **Do
    **Action:** Look at the top bar and the footer with no dialog open.
    **Expected:** the footer's version button is the only place on the page that shows
    `v<version>-<hash>`.
+5. **The comment box carries the paste hint.**
+   **Action:** Open **Feedback** and read the comment box label and the area under **Screenshots or logs**.
+   **Expected:** the comment box label is `What happened? You can paste a screenshot here`; the separate line `You can also paste a screenshot.` is gone.
+6. **A refused file and a failed Send stand out.**
+   **Action:** In the open **Feedback** dialog, drag `docs/route-planner-mockup.svg` from the repository onto **Screenshots or logs**. Type a subject and a comment, choose **A comment** in **What is this about?**, open DevTools on its **Network** tab, set **Offline**, and press **Send**.
+   **Expected:** the refused file shows an alert in the alert colour with a border reading `route-planner-mockup.svg: SVG files are not supported. See supported file types above.`; the file is not added. The failed Send shows its error in the same alert style and the form stays open.
 
 Covered by `apps/web/src/versionInfo.test.ts`, `apps/web/src/App.test.tsx`,
 `apps/web/src/FeedbackPanes.test.tsx` and `apps/web/src/RunPage.test.tsx`.
