@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quick plan — interactive mock-up (SCRUM-1447)</title>
+    <style>
+      /* The app's dark tokens (apps/web/src/index.css). A review page only: no page code changes. */
+      :root {
+        --ink: #e8eef4;
+        --muted: #8fa6ba;
+        --sea: #0b1f2f;
+        --panel: #12293c;
+        --accent: #f4a259;
+        --hairline: #1d3d55;
+        --good: #7fd1a8;
+        --warn-bg: #2a2118;
+        --warn-ink: #ffd7a8;
+        --warn-edge: #d98b3a;
+        --ring: #e05252;
+        --bg: #071724;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 62rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+      h1 { margin: 0 0 0.35rem; font-size: 1.4rem; }
+      h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.8rem; font-size: 1.1rem; }
+      .num {
+        display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem;
+        border-radius: 0.45rem; background: var(--accent); color: #071724;
+        font-size: 0.95rem; font-weight: 700; padding: 0 0.35rem;
+      }
+      .card {
+        background: var(--panel); border: 1px solid var(--hairline);
+        border-radius: 0.8rem; padding: 1.25rem 1.5rem;
+      }
+      .note { margin: 0; color: var(--muted); font-size: 0.82rem; }
+      .small { font-size: 0.76rem; color: var(--muted); }
+      .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.7rem; }
+      .preset {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; color: var(--ink);
+        border-radius: 0.45rem; padding: 0.35rem 0.7rem; font: inherit; font-size: 0.82rem;
+      }
+      .preset:hover { border-color: var(--accent); }
+      .preset.active { border-color: var(--accent); color: var(--accent); background: rgba(244, 162, 89, 0.1); }
+      .narrow-tog { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.82rem; color: var(--muted); margin-left: auto; }
+      .narrow-tog input { width: auto; }
+
+      /* The Route plan card, as the app draws it: 56 rem on desktop, 520 px narrow. */
+      .route-card {
+        background: var(--panel); border: 1px solid var(--hairline); border-radius: 0.8rem;
+        max-width: 896px; width: 100%; margin: 0 auto; padding: 1rem 1.1rem;
+        display: flex; flex-direction: column; gap: 0.75rem;
+      }
+      .route-card.narrow { max-width: 520px; }
+      .card-head { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
+      .card-head h3 { margin: 0; font-size: 1.2rem; }
+      .sec {
+        border: 1px solid var(--hairline); border-radius: 0.7rem; padding: 0.85rem 1rem;
+        display: flex; flex-direction: column; gap: 0.65rem;
+      }
+      .sec.folded { cursor: pointer; }
+      .sec.folded:hover { border-color: var(--accent); }
+      .sec-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+      .sec-head h3 { margin: 0; font-size: 1.12rem; }
+      .grow { flex: 1; }
+      .summary { margin: 0; color: var(--muted); font-size: 0.86rem; }
+      .miss-text { color: #ff9b9b; }
+      .btn {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; color: var(--muted);
+        border-radius: 0.4rem; padding: 0.25rem 0.7rem; font: inherit; font-size: 0.8rem;
+      }
+      .btn:hover { border-color: var(--accent); color: var(--accent); }
+      .btn.accent { border-color: var(--accent); color: var(--accent); }
+      .btn:disabled { opacity: 0.45; cursor: default; border-color: var(--hairline); color: var(--muted); }
+      .btn.plan-btn { font-size: 0.88rem; padding: 0.45rem 0.9rem; text-align: center; }
+      .btn.plan-btn:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+      .pill {
+        display: inline-block; border-radius: 999px; border: 1px solid; padding: 0.02rem 0.5rem;
+        font-size: 0.7rem; font-weight: 600; white-space: nowrap;
+      }
+      .pill.ok { color: var(--good); border-color: var(--good); }
+      .pill.na { color: var(--warn-ink); border-color: var(--warn-edge); background: var(--warn-bg); }
+      .fold-strip { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+      .fold {
+        cursor: pointer; border: 1px solid var(--hairline); background: transparent; color: var(--muted);
+        border-radius: 0.4rem; padding: 0.3rem 0.75rem; font: inherit; font-size: 0.82rem;
+      }
+      .fold:hover { border-color: var(--accent); }
+      .fold.active { border-color: var(--accent); color: var(--accent); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+      label.fld { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--muted); min-width: 0; }
+      label.fld.ring { border: 2px solid var(--ring); border-radius: 1rem; padding: 0.4rem 0.6rem 0.55rem; }
+      input, select {
+        font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--sea);
+        border: 1px solid var(--hairline); border-radius: 0.4rem; padding: 0.3rem 0.5rem;
+        width: 100%; min-width: 0;
+      }
+      input[type="checkbox"] { width: auto; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .msg {
+        margin: 0; font-size: 0.8rem; color: var(--warn-ink); background: var(--warn-bg);
+        border: 1px solid var(--warn-edge); border-radius: 0.45rem; padding: 0.35rem 0.6rem;
+      }
+      .msg.good { color: var(--good); background: rgba(127, 209, 168, 0.08); border-color: var(--good); }
+
+      /* Quick plan: one row of fields. Each field keeps its heading with its value when the row wraps. */
+      .quick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.55rem 0.6rem; align-items: end; }
+      .qfield { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+      .qlabel { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+      .qbtn {
+        cursor: pointer; text-align: left; width: 100%; background: var(--sea);
+        border: 1px solid var(--hairline); color: var(--ink); border-radius: 0.45rem;
+        padding: 0.4rem 0.55rem; font: inherit; font-size: 0.86rem;
+        display: flex; align-items: center; gap: 0.4rem; min-height: 2.35rem;
+      }
+      .qbtn:hover { border-color: var(--accent); }
+      .qbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .qbtn .qval { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .qbtn .chev { color: var(--muted); font-size: 1rem; line-height: 1; }
+      .qfield.missing .qlabel { color: #ff9b9b; }
+      .qfield.missing .qbtn {
+        border: 2px solid var(--ring); border-radius: 1rem;
+        box-shadow: 0 0 0 3px rgba(224, 82, 82, 0.28);
+      }
+      .qfield.missing .qbtn .qval { color: #ff9b9b; }
+      .plan-cell { justify-content: flex-end; }
+      .plan-cell .qlabel { visibility: hidden; }
+
+      /* Numbered review notes. */
+      .item { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.5rem; padding: 0.65rem 0; border-top: 1px solid var(--hairline); }
+      .item:first-of-type { border-top: 0; padding-top: 0; }
+      .item .no { color: var(--accent); font-weight: 700; font-size: 0.86rem; }
+      .item h3 { margin: 0 0 0.15rem; font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .item p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.84rem; }
+      .item p b { color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Quick plan — interactive mock-up (SCRUM-1447)</h1>
+        <p class="note" style="max-width: 78ch">
+          The Route plan card as it lands when the crew presses <b>Route plan</b> in the toolbar:
+          <b>Quick plan</b> is expanded and the other sections are collapsed. Press a field value to
+          open its section. This page is a low-cost prototype for the owner review in the app's dark
+          tokens (<code>apps/web/src/index.css</code>). No page code changes.
+        </p>
+      </header>
+
+      <section class="card" aria-label="1 States">
+        <h2><span class="num">1</span> States — pick one, then press the fields in section 2</h2>
+        <div class="presets">
+          <button type="button" class="preset" data-preset="a" onclick="A.preset('a')">A · 80% case — start time missing</button>
+          <button type="button" class="preset" data-preset="b" onclick="A.preset('b')">B · Start time set</button>
+          <button type="button" class="preset" data-preset="c" onclick="A.preset('c')">C · Boat missing</button>
+          <button type="button" class="preset" data-preset="d" onclick="A.preset('d')">D · Narrow 520 px — 80% case</button>
+          <label class="narrow-tog">
+            <input type="checkbox" id="narrow-box" onchange="A.setNarrow(this.checked)" /> Narrow 520 px
+          </label>
+        </div>
+        <p class="note">
+          State A is the 80% case: race, course and boat are loaded; the crew sets only the start
+          time. Press a field value in the Quick plan row to open its section. Press <b>Close</b> or
+          press <b>Escape</b> to go back to Quick plan with focus on the field that opened it.
+        </p>
+      </section>
+
+      <section class="card" aria-label="2 Route plan card">
+        <h2><span class="num">2</span> Route plan card — press the controls to move through the flow</h2>
+        <div id="card" class="route-card" role="group" aria-label="Route plan"></div>
+      </section>
+
+      <section class="card" aria-label="3 Notes and decisions">
+        <h2><span class="num">3</span> Notes and decisions — owner chat of 29 December 2026</h2>
+
+        <div class="item">
+          <span class="no">3.1</span>
+          <div>
+            <h3>Quick plan row <span class="pill ok">agreed</span></h3>
+            <p>
+              One row: <b>Race</b>, <b>Course</b>, <b>Boat</b>, <b>Start time</b> and the
+              <b>Plan route</b> button. It sits at the top of the Route plan card and is expanded on
+              arrival; the other sections are collapsed. At narrow width the fields wrap to more
+              lines, and each heading stays with its field.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.2</span>
+          <div>
+            <h3>Field value is the button <span class="pill ok">agreed</span></h3>
+            <p>
+              Each field value is a button with a small chevron (›). A press opens that section and
+              moves focus to its first field. Data entry happens in the opened section, not in the
+              Quick plan row, so a data-entry click and a "take me there" click are different
+              actions.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.3</span>
+          <div>
+            <h3>Open, collapse and return <span class="pill ok">agreed</span></h3>
+            <p>
+              Only one section is open at a time; Quick plan collapses when another section opens.
+              <b>Close</b> or <b>Escape</b> collapses the section and returns to Quick plan with
+              focus on the field that opened it. Scrolling up also returns. Each opened section shows
+              one field text in this mock-up, not the full form; for Boat and polar, the first fold
+              (Boats) is drawn. The full forms stay in
+              <a href="route-planner-mockup.html">route-planner-mockup.html</a> (SCRUM-1357).
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.4</span>
+          <div>
+            <h3>Missing values <span class="pill ok">agreed</span></h3>
+            <p>
+              A field with no value has a red ring and the word <b>needed</b>. <b>Plan route</b> stays
+              off until all four values are set. State A shows the start time missing; state C shows
+              the boat missing. Set the value in the opened section to clear the ring.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.5</span>
+          <div>
+            <h3>Defaults and start time proposal <span class="pill na">needs agreement</span></h3>
+            <p>
+              The other fields default to the first item in each list as the system stores it, or to
+              the last value the crew used when they return. For the start time, this mock-up shows
+              the proposal <b>next Saturday at 10:00</b> (Sat 2 Jan 2027 in state B). The app today
+              proposes the current date at 10:00. Please confirm the next-Saturday proposal.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.6</span>
+          <div>
+            <h3>After Plan route <span class="pill ok">agreed</span></h3>
+            <p>
+              The Quick plan row stays, and Plan Results opens as it does now. Press <b>Plan route</b>
+              in state B to see the note.
+            </p>
+          </div>
+        </div>
+
+        <div class="item">
+          <span class="no">3.7</span>
+          <div>
+            <h3>Scope <span class="pill ok">done</span></h3>
+            <p>
+              Mock-up only; no page code changes. The page sits beside
+              <a href="route-planner-mockup.html">route-planner-mockup.html</a> (SCRUM-1357) and does
+              not replace it. Exit criteria for this mock-up ticket: final mock-up sign-off by the
+              owner and implementation ticket(s) created.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      const OK = '<span class="pill ok">agreed</span>';
+      const NA = '<span class="pill na">needs agreement</span>';
+
+      const BASE = {
+        race: "Puget Sound race · 12/19/2026 · Day one",
+        course: "Verified course · 20 marks · 24.6 nm",
+        boat: "J/120 - Generic",
+        start: "Sat 2 Jan 2027, 10:00",
+      };
+      const COURSES = [
+        "Official course · 20 marks · 24.6 nm",
+        "Verified course · 20 marks · 24.6 nm",
+        "Verified course · 12 marks · 18.2 nm",
+        "Verified course · 8 marks · 9.4 nm",
+      ];
+      const BOATS = ["J/120 - Generic", "J/120 - Bluebird"];
+      const PROPOSED_START = "2027-01-02T10:00";
+      const WDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      function esc(value) {
+        return String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      }
+
+      function fmtStart(value) {
+        if (!value) return null;
+        const parts = value.split("T");
+        if (parts.length !== 2) return value;
+        const d = parts[0].split("-");
+        if (d.length !== 3) return value;
+        const dt = new Date(Date.UTC(Number(d[0]), Number(d[1]) - 1, Number(d[2])));
+        return (
+          WDAY[dt.getUTCDay()] + " " + Number(d[2]) + " " + MON[Number(d[1]) - 1] + " " + d[0] + ", " + parts[1]
+        );
+      }
+
+      /* ---------- State ---------- */
+
+      let S = null;
+
+      function blankState() {
+        return {
+          preset: "",
+          narrow: false,
+          values: { ...BASE },
+          open: "quick",
+          boatFold: "boats",
+          navField: "race",
+          focusId: null,
+          planMsg: "",
+        };
+      }
+
+      function preset(name) {
+        S = blankState();
+        S.preset = name;
+        if (name === "a") S.values.start = null;
+        if (name === "c") S.values.boat = null;
+        if (name === "d") {
+          S.values.start = null;
+          S.narrow = true;
+        }
+        render();
+      }
+
+      const allSet = () => Object.values(S.values).every((v) => v !== null && v !== "");
+      const labelFor = (key) => ({ race: "Race", course: "Course", boat: "Boat", start: "Start time" }[key]);
+
+      /* ---------- Rendering ---------- */
+
+      function quickSectionHtml() {
+        if (S.open !== "quick") {
+          const summary =
+            S.values.race +
+            " · " +
+            S.values.course +
+            " · " +
+            (S.values.boat || "No boat chosen") +
+            " · " +
+            (S.values.start || "Start time not set");
+          return (
+            '<section class="sec folded" onclick="A.openQuick()">' +
+            '<div class="sec-head"><h3>Quick plan</h3>' + OK + '<span class="grow"></span>' +
+            '<button type="button" class="btn" onclick="event.stopPropagation();A.openQuick()">Change</button></div>' +
+            '<p class="summary">' + esc(summary) + "</p>" +
+            "</section>"
+          );
+        }
+        let out =
+          '<section class="sec" id="quick-sec">' +
+          '<div class="sec-head"><h3>Quick plan</h3>' + OK + '<span class="grow"></span>' +
+          '<span class="small">Press a field to open its section</span></div>' +
+          '<div class="quick-row">';
+        for (const key of ["race", "course", "boat", "start"]) {
+          const value = S.values[key];
+          const missing = !value;
+          const label = labelFor(key);
+          const text = missing ? "Set " + label.toLowerCase() : value;
+          const aria = missing
+            ? label + " (missing). Open the " + label + " section"
+            : label + ": " + value + ". Open the " + label + " section";
+          out +=
+            '<div class="qfield' + (missing ? " missing" : "") + '">' +
+            '<span class="qlabel">' + esc(label) + (missing ? " · needed" : "") + "</span>" +
+            '<button type="button" class="qbtn" id="quick-' + key + '" aria-label="' + esc(aria) + '" onclick="A.openField(\'' + key + '\')">' +
+            '<span class="qval">' + esc(text) + "</span>" +
+            '<span class="chev" aria-hidden="true">›</span>' +
+            "</button></div>";
+        }
+        out +=
+          '<div class="qfield plan-cell">' +
+          '<span class="qlabel" aria-hidden="true">&nbsp;</span>' +
+          '<button type="button" class="btn plan-btn" id="plan-route"' + (allSet() ? "" : " disabled") + ' onclick="A.plan()">Plan route</button>' +
+          "</div>";
+        out += "</div>";
+        out +=
+          '<p class="note">' +
+          (allSet()
+            ? "All four values are set. Plan route is on."
+            : "Plan route stays off until all four values are set.") +
+          "</p>";
+        if (S.planMsg) out += '<p class="msg good" role="status">' + esc(S.planMsg) + "</p>";
+        out += "</section>";
+        return out;
+      }
+
+      function foldedSec(key, title, tag, summary, missing) {
+        return (
+          '<section class="sec folded" id="sec-' + key + '" onclick="A.openField(\'' + key + '\')">' +
+          '<div class="sec-head"><h3>' + title + "</h3>" + tag + '<span class="grow"></span>' +
+          '<button type="button" class="btn" onclick="event.stopPropagation();A.openField(\'' + key + '\')">Change</button></div>' +
+          '<p class="summary' + (missing ? " miss-text" : "") + '">' + esc(summary) + "</p>" +
+          "</section>"
+        );
+      }
+
+      function openSecHead(title, tag) {
+        return (
+          '<div class="sec-head"><h3>' + title + "</h3>" + tag + '<span class="grow"></span>' +
+          '<button type="button" class="btn" onclick="A.closeSection()">Close</button></div>'
+        );
+      }
+
+      function raceSection() {
+        if (S.open !== "race") return foldedSec("race", "Race", OK, S.values.race, false);
+        return (
+          '<section class="sec" id="open-sec">' +
+          openSecHead("Race", OK) +
+          '<label class="fld">Race name <input id="qp-race" value="' + esc(S.values.race) + '"></label>' +
+          '<p class="note">One field text in this mock-up. The full Race section is in SCRUM-1357.</p>' +
+          '<div class="actions"><button type="button" class="btn accent" onclick="A.saveField(\'race\')">Save the race</button></div>' +
+          "</section>"
+        );
+      }
+
+      function courseSection() {
+        if (S.open !== "course") {
+          return foldedSec("course", "Available courses", OK, S.values.course || "No course chosen", !S.values.course);
+        }
+        const options = COURSES.includes(S.values.course) ? COURSES : [S.values.course, ...COURSES];
+        return (
+          '<section class="sec" id="open-sec">' +
+          openSecHead("Available courses", OK) +
+          '<label class="fld">Course <select id="qp-course">' +
+          options.map((c) => '<option' + (c === S.values.course ? " selected" : "") + ">" + esc(c) + "</option>").join("") +
+          "</select></label>" +
+          '<p class="note">One field text in this mock-up. The full Available courses section is in SCRUM-1357.</p>' +
+          '<div class="actions"><button type="button" class="btn accent" onclick="A.saveField(\'course\')">Save the course</button></div>' +
+          "</section>"
+        );
+      }
+
+      function boatSection() {
+        if (S.open !== "boat") {
+          return foldedSec("boat", "Boat and polar", OK, S.values.boat || "No boat chosen", !S.values.boat);
+        }
+        let out = '<section class="sec" id="open-sec">' + openSecHead("Boat and polar", OK) + '<div class="fold-strip">';
+        for (const [key, label] of [["boats", "Boats"], ["types", "Boat types"], ["polars", "Polars"], ["links", "Boat links"]]) {
+          out +=
+            '<button type="button" class="fold' + (S.boatFold === key ? " active" : "") + '" id="fold-' + key +
+            '" onclick="A.setBoatFold(\'' + key + '\')">' + label + "</button>";
+        }
+        out += "</div>";
+        if (S.boatFold === "boats") {
+          const missing = !S.values.boat;
+          out +=
+            '<label class="fld' + (missing ? " ring" : "") + '">Boat <select id="qp-boat">' +
+            '<option value="">— choose a boat —</option>' +
+            BOATS.map((b) => '<option' + (b === S.values.boat ? " selected" : "") + ">" + esc(b) + "</option>").join("") +
+            "</select></label>" +
+            '<p class="note">One field text in this mock-up. The full Boats fold is in SCRUM-1357.</p>' +
+            '<div class="actions"><button type="button" class="btn accent" onclick="A.saveField(\'boat\')">Save the boat</button></div>';
+        } else {
+          const name = { types: "Boat types", polars: "Polars", links: "Boat links" }[S.boatFold];
+          out +=
+            '<p class="summary">' + name + ": one field text only in this mock-up. Press <b>Boats</b> for the first fold; the full folds are in SCRUM-1357.</p>";
+        }
+        out += "</section>";
+        return out;
+      }
+
+      function startSection() {
+        if (S.open !== "start") {
+          return foldedSec("start", "Start", NA, S.values.start || "No start time set", !S.values.start);
+        }
+        return (
+          '<section class="sec" id="open-sec">' +
+          openSecHead("Start", NA) +
+          '<label class="fld">Start time <input id="qp-start-input" type="datetime-local" value="' + PROPOSED_START + '"></label>' +
+          '<p class="note">Proposed start time: <b>next Saturday at 10:00</b> (Sat 2 Jan 2027 in this mock-up). The app today proposes the current date at 10:00. ' + NA + "</p>" +
+          '<div class="actions"><button type="button" class="btn accent" onclick="A.saveField(\'start\')">Save the start time</button></div>' +
+          "</section>"
+        );
+      }
+
+      function cardHtml() {
+        return (
+          '<div class="card-head"><h3>Route plan</h3><span class="small">Landed here after <b>Route plan</b> in the toolbar</span></div>' +
+          quickSectionHtml() +
+          raceSection() +
+          courseSection() +
+          boatSection() +
+          startSection()
+        );
+      }
+
+      function render() {
+        const card = document.getElementById("card");
+        card.innerHTML = cardHtml();
+        card.className = "route-card" + (S.narrow ? " narrow" : "");
+        const box = document.getElementById("narrow-box");
+        if (box) box.checked = S.narrow;
+        document.querySelectorAll("[data-preset]").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-preset") === S.preset);
+        });
+        if (S.focusId) {
+          const id = S.focusId;
+          S.focusId = null;
+          const el = document.getElementById(id);
+          if (el) el.focus();
+        }
+      }
+
+      function sectionFocusId(key) {
+        if (key === "race") return "qp-race";
+        if (key === "course") return "qp-course";
+        if (key === "boat") return S.boatFold === "boats" ? "qp-boat" : "fold-" + S.boatFold;
+        if (key === "start") return "qp-start-input";
+        return null;
+      }
+
+      function val(id) {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : "";
+      }
+
+      /* ---------- Actions (called by the inline handlers) ---------- */
+
+      const A = {
+        preset(name) {
+          preset(name);
+        },
+        setNarrow(value) {
+          S.narrow = value;
+          render();
+        },
+        openField(key) {
+          S.open = key;
+          S.navField = key;
+          S.planMsg = "";
+          S.focusId = sectionFocusId(key);
+          render();
+        },
+        openQuick() {
+          S.open = "quick";
+          S.focusId = "quick-" + S.navField;
+          render();
+        },
+        closeSection() {
+          A.openQuick();
+        },
+        setBoatFold(fold) {
+          S.boatFold = fold;
+          S.focusId = "fold-" + fold;
+          render();
+        },
+        saveField(key) {
+          if (key === "race") {
+            const v = val("qp-race");
+            if (!v) return;
+            S.values.race = v;
+          }
+          if (key === "course") {
+            const v = val("qp-course");
+            if (!v) return;
+            S.values.course = v;
+          }
+          if (key === "boat") {
+            const v = val("qp-boat");
+            if (!v) return;
+            S.values.boat = v;
+          }
+          if (key === "start") {
+            const v = val("qp-start-input");
+            if (!v) return;
+            S.values.start = fmtStart(v);
+          }
+          S.open = "quick";
+          S.navField = key;
+          S.planMsg = "";
+          S.focusId = "quick-" + key;
+          render();
+        },
+        plan() {
+          if (!allSet()) return;
+          S.planMsg = "Mock only: Plan Results opens here, as it does now, and the Quick plan row stays.";
+          S.focusId = "plan-route";
+          render();
+        },
+      };
+
+      window.A = A;
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && S && S.open !== "quick") {
+          event.preventDefault();
+          A.closeSection();
+        }
+      });
+
+      preset("a");
+    </script>
+  </body>
+</html>
