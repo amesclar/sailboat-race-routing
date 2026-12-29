@@ -11,7 +11,7 @@ that is fast and a route that is allowed are two different questions.
 
 A course with marks between the first and the last is walked through every one of them, each leg
 solved from the arrival of the leg before it and given one sail from the crossover table with the
-change penalty (SCRUM-644). The legs carry the `WP01..WPn` labels the plan's GPX and CSV use, so the
+change penalty (SCRUM-644). The legs carry the `M01..Mnn` labels the plan's GPX and CSV use, so the
 map, the file and the schedule name a mark the same way.
 
 The run's `pins` carry the inputs as numbers beside the answer — the start moment, the wind and

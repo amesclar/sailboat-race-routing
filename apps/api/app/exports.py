@@ -6,9 +6,10 @@ saved copy to open later. The export routes therefore take the *same request bod
 same evaluation: one code path, three renderings. Saving a plan, and a URL that opens one, arrives
 with the run page (SCRUM-630); when it does, these functions take the stored plan unchanged.
 
-**Waypoint labels live here** so the plan JSON, the GPX and the CSV cannot disagree about which mark
-is `WP03`. `app.evaluate` imports `waypoint_labels` from this module for that reason; the import of
-the plan type is under `TYPE_CHECKING`, so the two modules do not cycle at run time.
+**Mark labels live here** so the plan JSON, the GPX and the CSV cannot disagree about which mark
+is `M03` (SCRUM-1462); plan waypoints keep their own `WPnn` ids. `app.evaluate` imports
+`waypoint_labels` from this module for that reason; the import of the plan type is under
+`TYPE_CHECKING`, so the two modules do not cycle at run time.
 
 Everything a reader formats goes through `format_time` and `format_number`, for the same reason: a
 CSV row whose time differs by a second from the schedule on screen is a bug nobody notices until
@@ -45,7 +46,7 @@ GPX_CREATOR = "sailboat-race-routing"
 # worse than one that never received the file. The readable mark names travel in the PDF.
 MAX_GPX_WAYPOINTS = 100
 
-# What a plotter can be relied on to hold: ASCII, short. `WP01`..`WP100` already satisfy it; the
+# What a plotter can be relied on to hold: ASCII, short. `M01`..`M100` already satisfy it; the
 # check is here so a future label change cannot break the file quietly.
 GPX_NAME = re.compile(r"[A-Za-z0-9_]{1,8}\Z")
 
@@ -133,7 +134,7 @@ def depth_warning(plan: Plan) -> str | None:
 RoutePoint = tuple[float, float]
 """One point of a route: its latitude and longitude, in the order every other module uses."""
 
-# A route point this close to a course mark is that mark, so the plotter shows `WP03` where the
+# A route point this close to a course mark is that mark, so the plotter shows `M03` where the
 # route rounds the third mark rather than an anonymous triangle beside it.
 MARK_MATCH_NM = 0.02
 
@@ -155,13 +156,14 @@ NM_PER_DEGREE = 60.0
 
 
 def waypoint_labels(names: Sequence[str]) -> list[str]:
-    """`WP01..WPn` for the course in order, padded to at least two digits.
+    """`M01..Mnn` for the course marks in order, padded to at least two digits (SCRUM-1462).
 
-    Two digits is what a cockpit sheet wants; a hundred marks get three, because `WP100` must not
-    sort between `WP10` and `WP11`.
+    A mark is never `WP` or `W`: plan waypoints use `WPnn` in track order, so the two objects can
+    never share an id in one plan. Two digits is what a cockpit sheet wants; a hundred marks get
+    three, because `M100` must not sort between `M10` and `M11`.
     """
     width = max(2, len(str(len(names))))
-    return [f"WP{position:0{width}d}" for position in range(1, len(names) + 1)]
+    return [f"M{position:0{width}d}" for position in range(1, len(names) + 1)]
 
 
 def format_time(moment: datetime) -> str:
@@ -350,8 +352,8 @@ def route_gpx_document(
     """The optimised route as GPX 1.1: one track through the points that were solved for.
 
     This is deliberately **not** the plan's file. `gpx_document` writes the course the SI published
-    as `WP01..WPn` waypoints along the marks, which is the official route; this writes the line the
-    planner chose, and names a track point `WP03` only where the route actually passes the third
+    as `M01..Mnn` waypoints along the marks, which is the official route; this writes the line the
+    planner chose, and names a track point `M03` only where the route actually passes the third
     mark. Two files that look alike but mean different things is exactly the confusion the two
     routes exist to prevent, so each says in its track description which one it is.
 

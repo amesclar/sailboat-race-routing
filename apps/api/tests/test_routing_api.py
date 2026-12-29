@@ -190,7 +190,7 @@ def test_a_run_pins_the_rounding_sides_that_steered_the_route(client: TestClient
     # The point the mark was rounded at is a few metres off it, not the mark itself.
     assert abs(pins["roundings"][0]["latitude"] - 47.62) < 0.001
     assert abs(pins["roundings"][0]["longitude"] + 122.45) < 0.001
-    assert any("WP02 must be left to starboard" in item for item in pins["warnings"])
+    assert any("M02 must be left to starboard" in item for item in pins["warnings"])
 
 
 def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
@@ -208,7 +208,7 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert route["course_kind"] == "verified"
     legs = route["legs"]
     assert len(legs) == 1
-    assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("WP01", "WP02")
+    assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("M01", "M02")
     assert legs[0]["sail"]
     assert len(legs[0]["points"]) >= 2
     assert legs[0]["points"][0]["latitude"] == 47.6
@@ -290,8 +290,8 @@ def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
     legs = route["legs"]
     assert [leg["index"] for leg in legs] == [1, 2]
     assert [(leg["from_waypoint"], leg["to_waypoint"]) for leg in legs] == [
-        ("WP01", "WP02"),
-        ("WP02", "WP03"),
+        ("M01", "M02"),
+        ("M02", "M03"),
     ]
     assert all(leg["sail"] for leg in legs)
     assert legs[1]["started_at"] == legs[0]["arrived_at"]

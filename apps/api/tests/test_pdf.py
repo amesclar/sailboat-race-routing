@@ -25,8 +25,8 @@ def _leg(
     """One leg of a three-mark plan, with the numbers a real one carries."""
     return PlannedLeg(
         index=index,
-        from_waypoint=f"WP0{index}",
-        to_waypoint=f"WP0{index + 1}",
+        from_waypoint=f"M0{index}",
+        to_waypoint=f"M0{index + 1}",
         from_mark=MARKS[index - 1][0],
         to_mark=MARKS[index][0],
         bearing_deg=55.0,
@@ -97,7 +97,7 @@ def test_the_cockpit_sheet_is_page_one_and_the_plan_follows() -> None:
 
     assert len(pages) >= 2
     assert "SAIL PLAN" in pages[0]
-    assert "WP01" in pages[0] and "WP02" in pages[0] and "WP03" in pages[0]
+    assert "M01" in pages[0] and "M02" in pages[0] and "M03" in pages[0]
     assert "Summary" not in pages[0]
     assert "SAIL PLAN" not in " ".join(pages[1:])
 
@@ -146,7 +146,7 @@ def test_margin_formatting_drops_float_noise_but_keeps_the_value() -> None:
 
 def test_a_flagged_leg_is_marked_and_explained_on_the_sheet() -> None:
     """A leg that needs a tack as drawn is visible on both pages, never dropped."""
-    warning = "leg 2 (WP02 - WP03): no polar data at 37 TWA in 12.0 kn - needs a tack as drawn"
+    warning = "leg 2 (M02 - M03): no polar data at 37 TWA in 12.0 kn - needs a tack as drawn"
     plan = _plan(_leg(1), _leg(2, outside=True, warnings=(warning,)), warnings=(warning,))
     document = pdf_document(plan, MARKS, _source())
     pages = _pages(document)
@@ -181,7 +181,7 @@ def test_a_change_inside_a_leg_is_named_under_the_cockpit_table() -> None:
     )
     cockpit = _pages(pdf_document(_plan(leg, _leg(2)), MARKS, _source()))[0]
 
-    assert "WP01 +2.4 nm: Main + Spinnaker light" in cockpit
+    assert "M01 +2.4 nm: Main + Spinnaker light" in cockpit
     assert "sail changes on this leg" in cockpit
 
 
@@ -351,7 +351,7 @@ def test_a_long_course_keeps_every_mark_on_paper() -> None:
     text = _text(document)
 
     for index in range(1, 26):
-        assert f"WP{index:02d}" in text
+        assert f"M{index:02d}" in text
     assert len(PdfReader(io.BytesIO(document)).pages) >= 2
 
 

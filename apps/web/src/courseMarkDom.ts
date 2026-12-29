@@ -17,7 +17,7 @@ import { FINDING_STYLE, type ValidationFinding } from "./validation";
 import type { PlanWaypoint, Waypoint } from "./waypoints";
 
 /** The line symbol for a start, finish or log mark: a short line across the course with its mark. */
-function lineSymbolElement(glyph: "start" | "finish" | "log", label: string): HTMLElement {
+function lineSymbolElement(glyph: "start" | "finish" | "log", label: string, frame: string): HTMLElement {
   const symbol = document.createElement("span");
   symbol.dataset.glyph = glyph;
   symbol.className = "relative inline-flex flex-col items-center";
@@ -42,7 +42,10 @@ function lineSymbolElement(glyph: "start" | "finish" | "log", label: string): HT
   }
   const words = document.createElement("span");
   words.textContent = label;
-  caption.append(words);
+  const markFrame = document.createElement("span");
+  markFrame.textContent = frame;
+  markFrame.className = "font-normal opacity-75";
+  caption.append(words, markFrame);
   symbol.append(caption);
   return symbol;
 }
@@ -79,7 +82,11 @@ export function markElement(
     "group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
   const shape =
     symbol.glyph === "start" || symbol.glyph === "finish" || symbol.glyph === "log"
-      ? lineSymbolElement(symbol.glyph, symbol.glyph === "log" ? waypoint.name : symbol.glyph === "start" ? "Start" : "Finish")
+      ? lineSymbolElement(
+          symbol.glyph,
+          symbol.glyph === "log" ? waypoint.name : symbol.glyph === "start" ? "Start" : "Finish",
+          frame,
+        )
       : roundSymbolElement(symbol.glyph as "triangle" | "square" | "circle", frame);
   if (selected) {
     shape.classList.add("ring-2", "ring-accent");
