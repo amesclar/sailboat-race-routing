@@ -305,6 +305,19 @@ def test_a_leg_with_no_covering_rule_is_refused_by_name() -> None:
         evaluate(NORTH_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
 
 
+def test_a_walked_plan_keeps_its_conditions_note() -> None:
+    """The straight-line fallback carries the conditions note with its warnings (SCRUM-1465)."""
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _conditions(wind_from=0.0),
+        DEFAULT_RULES,
+        starts_at=START,
+        conditions_note="conditions: recorded forecast, retrieved 2026-11-07T12:00Z.",
+    )
+    assert plan.warnings[-1] == "conditions: recorded forecast, retrieved 2026-11-07T12:00Z."
+
+
 def test_a_leg_that_cannot_be_made_good_is_a_gap_and_the_plan_goes_on() -> None:
     """Nine knots of current against an eight-knot boat is a hole, not a refusal (SCRUM-1105)."""
     course = (

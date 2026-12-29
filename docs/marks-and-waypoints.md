@@ -66,6 +66,15 @@ The redesign makes two objects:
   the course through the mark's point. Storing the two ends of an SI line is a later refinement.
 - **No line connects the marks.** The course is not a drawn route. The only drawn line is the
   plan's track.
+- **The plan always routes over water** (SCRUM-1465, owner decision 2026-12-29): the Route along
+  the water checkbox and the plan request's `route` flag are removed; a request with `route: false`
+  has no effect. The track covers every leg, including legs between marks. Straight lines between
+  marks show only when the router cannot find a route; each such leg and the plan carry a warning
+  that says the plan uses straight lines between the marks.
+- **The track ends across the finish line** (SCRUM-1465, relates SCRUM-1434): when the last mark
+  has role `finish`, the last leg runs to the finish line and the track ends 0.05 nm past the
+  finish mark, at the point on the line that suits the last waypoint best. There is no finish
+  waypoint. When the course has no finish mark, the track ends at the finish mark.
 
 ## 3. Waypoints and the track
 

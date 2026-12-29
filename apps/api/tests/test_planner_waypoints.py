@@ -252,6 +252,45 @@ def test_the_start_behind_two_identical_marks_stays_on_the_mark() -> None:
     assert behind_start([same, same]) == pytest.approx((48.0, -122.0))
 
 
+def test_the_track_ends_a_short_distance_past_a_finish_line_mark() -> None:
+    """A finish mark ends the track past itself; no waypoint is added there (SCRUM-1465)."""
+    plain = route_course(
+        [START, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    ).plan
+    finish = route_course(
+        [START, FINISH],
+        FLAT,
+        HeldField(CALM),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+        roles=("start", "finish"),
+    ).plan
+
+    assert plain.legs[-1].points[-1].longitude == pytest.approx(FINISH[2], abs=1e-6)
+    last = finish.legs[-1].points[-1]
+    assert last.longitude > FINISH[2]
+    assert last.latitude == pytest.approx(FINISH[1], abs=1e-6)
+    assert distance_nm((FINISH[1], FINISH[2]), (last.latitude, last.longitude)) == pytest.approx(
+        0.05, abs=1e-3
+    )
+    assert [waypoint.id for waypoint in finish.waypoints] == [
+        waypoint.id for waypoint in plain.waypoints
+    ]
+
+
+def test_roles_must_match_the_marks() -> None:
+    """One role belongs to one mark, as the rounding sides do."""
+    with pytest.raises(ValueError, match="roles has 1 entries for 2 marks"):
+        route_course(
+            [START, FINISH],
+            FLAT,
+            HeldField(CALM),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            roles=("finish",),
+        )
+
+
 def test_a_leg_that_starts_on_a_new_sail_records_it_at_its_start_only() -> None:
     """A leg start change is one waypoint and one row at the mark; finish gets none (SCRUM-1460)."""
     conditions = Conditions(

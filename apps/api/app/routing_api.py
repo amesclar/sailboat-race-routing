@@ -286,6 +286,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
             rounding=tuple(
                 mark.rounding if mark.role == "round" else None for mark in course.marks
             ),
+            roles=tuple(mark.role for mark in course.marks),
             hard_waypoints=tuple(
                 HardWaypoint(
                     id=waypoint.id, latitude=waypoint.latitude, longitude=waypoint.longitude

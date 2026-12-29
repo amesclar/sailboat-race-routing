@@ -319,6 +319,41 @@ def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:
     assert document.count("<trkpt ") > len(MARKS)
 
 
+def test_the_finish_label_stays_on_the_finish_mark_not_the_extension() -> None:
+    """The track ends past the finish mark, and the mark's label sits on the mark (SCRUM-1465)."""
+    routed = _plan(
+        _leg(1),
+        replace(
+            _leg(2),
+            points=(
+                TrackPoint(
+                    latitude=48.6, longitude=-122.8, arrived_at=START + timedelta(minutes=50)
+                ),
+                TrackPoint(
+                    latitude=48.55, longitude=-122.75, arrived_at=START + timedelta(minutes=80)
+                ),
+                TrackPoint(
+                    latitude=48.55, longitude=-122.7489, arrived_at=START + timedelta(minutes=80)
+                ),
+            ),
+        ),
+    )
+    root = ElementTree.fromstring(
+        gpx_document(
+            routed, MARKS, boat_name="Margaret II", course_name="Day one", change_margin=0.02
+        )
+    )
+    points = root.findall(f".//{{{GPX_NAMESPACE}}}trkpt")
+    names = [
+        point.findtext(f"{{{GPX_NAMESPACE}}}name") for point in points
+    ]
+    assert "M03" in names
+    assert names[-1] is None
+    finish_index = names.index("M03")
+    finish_point = points[finish_index]
+    assert float(finish_point.attrib["lon"]) == pytest.approx(-122.75)
+
+
 def test_a_route_file_says_what_it_is_not() -> None:
     """A route handed to a plotter carries the warning its description has room for."""
     document = route_gpx_document(

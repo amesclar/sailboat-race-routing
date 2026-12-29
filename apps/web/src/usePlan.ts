@@ -48,7 +48,6 @@ export type PageInputs = {
   start: string | null;
   margin: number;
   model: string;
-  routed: boolean;
 };
 
 export function samePageInputs(left: PageInputs, right: PageInputs): boolean {
@@ -58,8 +57,7 @@ export function samePageInputs(left: PageInputs, right: PageInputs): boolean {
     left.polarId === right.polarId &&
     left.start === right.start &&
     left.margin === right.margin &&
-    left.model === right.model &&
-    left.routed === right.routed
+    left.model === right.model
   );
 }
 
@@ -76,7 +74,6 @@ export function usePlan({
   polarId,
   conditions,
   windModel,
-  routed,
   act,
   onPlanned,
   onStoredCourse,
@@ -89,7 +86,6 @@ export function usePlan({
   freshInputs,
   openSavedId,
   setOpenSavedId,
-  onRouteChoice,
   showPlanCourse,
 }: {
   leg: Leg | null;
@@ -100,7 +96,6 @@ export function usePlan({
   polarId: number | null;
   conditions: ConditionInputs;
   windModel: string;
-  routed: boolean;
   act: Act;
   /** Called when a plan comes back, so the shell can close the modal and show the results. */
   onPlanned: () => void;
@@ -117,8 +112,6 @@ export function usePlan({
   freshInputs: (request: PlanRequest, plan: Plan) => PlanInputs;
   openSavedId: number | null;
   setOpenSavedId: (id: number | null) => void;
-  /** The saved plan's own route choice, so its export body is the one it was saved with. */
-  onRouteChoice: (routed: boolean) => void;
   /** A saved plan brings the marks it was made from. */
   showPlanCourse: (marks: Waypoint[], courseId: number) => void;
 }) {
@@ -136,7 +129,7 @@ export function usePlan({
   // The page inputs at the moment the plan on screen was set or opened (SCRUM-1353): a later
   // change makes the panel say the plan no longer fits the current inputs.
   const [pageInputsAtPlan, setPageInputsAtPlan] = useState<PageInputs | null>(null);
-  const pageInputsNow = (courseIdNow: number | null, routeNow: boolean): PageInputs => ({
+  const pageInputsNow = (courseIdNow: number | null): PageInputs => ({
     courseId: courseIdNow,
     boatId,
     polarId,
@@ -146,7 +139,6 @@ export function usePlan({
         : null,
     margin: changeMargin(conditions),
     model: windModel,
-    routed: routeNow,
   });
   const [checkFailure, setCheckFailure] = useState<string | null>(null);
   // The Plan Setup notice when no water current station reaches the course (SCRUM-1373): the press
@@ -224,7 +216,6 @@ export function usePlan({
         polarId,
         conditions,
         windModel,
-        routed,
       });
       // The check is the first step of the one press (SCRUM-906, decision in SCRUM-913). Its
       // findings stay on the chart beside the marks they name and do not stop the plan
@@ -249,7 +240,7 @@ export function usePlan({
       setCursor(0);
       setPlannedWith(body);
       setPlanInputs(freshInputs(body, answer));
-      setPageInputsAtPlan(pageInputsNow(chosenId, routed));
+      setPageInputsAtPlan(pageInputsNow(chosenId));
       // A fresh evaluation is not the saved plan that was on screen a moment ago.
       setOpenSavedId(null);
       // Save as in the mark-move alert (SCRUM-1422): the solved plan is also kept as a new saved
@@ -292,9 +283,8 @@ export function usePlan({
     setPlan(saved.plan);
     setPlannedWith(saved.inputs.request);
     setPlanInputs(savedPlanInputs(saved.inputs));
-    setPageInputsAtPlan(pageInputsNow(saved.inputs.request.course_id, saved.inputs.route));
+    setPageInputsAtPlan(pageInputsNow(saved.inputs.request.course_id));
     setOpenSavedId(saved.id);
-    onRouteChoice(saved.inputs.route);
     showPlanCourse(
       saved.inputs.marks.map((mark) => ({
         name: mark.name,
@@ -420,7 +410,7 @@ export function usePlan({
         setCursor(0);
         setPlannedWith(body);
         setPlanInputs(freshInputs(body, answer));
-        setPageInputsAtPlan(pageInputsNow(courseId, routed));
+        setPageInputsAtPlan(pageInputsNow(courseId));
         // A replan solves a new plan: it is not the saved plan that was on screen a moment ago.
         setOpenSavedId(null);
       } finally {

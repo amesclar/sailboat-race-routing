@@ -548,40 +548,44 @@ def plan_for(
         )
         stops = expand_marks(marks, hard_waypoints)
         sides = tuple(mark.rounding if mark.role == "round" else None for mark in course.marks)
+        roles = tuple(mark.role for mark in course.marks)
 
         def solve(strict: bool) -> Plan:
-            """One solve of the course: known-depth water only when `strict` (SCRUM-1419)."""
-            if payload.route:
-                # The routed plan is the same `Plan` the fixed track is: the exports that take a
-                # plan take this one unchanged, with the line the router found in each leg's
-                # points. The walk's 5 s step is finer than the router's grid, and a step that
-                # short cannot leave a cell, so the route gets the shortest step its grid can
-                # record (SCRUM-925). That is a floor only: `route_course` lifts each leg's step
-                # to the speed that leg is sailed at (SCRUM-1080).
-                step = max(payload.step_seconds, shortest_step_seconds(table))
-                return route_plan(
-                    marks,
-                    table,
-                    plan_field(conditions, places, readings, reading),
-                    rules,
-                    starts_at=payload.starts_at,
-                    step_seconds=step,
-                    change_margin=tuning.change_margin,
-                    adjustment_factor=tuning.adjustment_factor,
-                    sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
-                    tack_gybe_penalty_seconds=tuning.tack_gybe_penalty_seconds,
-                    land=land,
-                    depth=grid,
-                    # The sides the course states, mark by mark: a round mark the SI names a side
-                    # for is rounded, not crossed, so the plan's line is one the route check can
-                    # pass (SCRUM-759). A start, finish or log mark is never rounded (SCRUM-1418).
-                    rounding=sides,
-                    hard_waypoints=hard_waypoints,
-                    strict_depth=strict,
-                    course_kind=course.kind,
-                    conditions_note=note,
-                    inventory=sails_on_board,
-                )
+            """One routed solve: known-depth water only when `strict` (SCRUM-1419)."""
+            # The routed plan is the same `Plan` the fixed track is: the exports that take a plan
+            # take this one unchanged, with the line the router found in each leg's points. The
+            # walk's 5 s step is finer than the router's grid, and a step that short cannot leave
+            # a cell, so the route gets the shortest step its grid can record (SCRUM-925). That
+            # is a floor only: `route_course` lifts each leg's step to the speed that leg is
+            # sailed at (SCRUM-1080).
+            step = max(payload.step_seconds, shortest_step_seconds(table))
+            return route_plan(
+                marks,
+                table,
+                plan_field(conditions, places, readings, reading),
+                rules,
+                starts_at=payload.starts_at,
+                step_seconds=step,
+                change_margin=tuning.change_margin,
+                adjustment_factor=tuning.adjustment_factor,
+                sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
+                tack_gybe_penalty_seconds=tuning.tack_gybe_penalty_seconds,
+                land=land,
+                depth=grid,
+                # The sides the course states, mark by mark: a round mark the SI names a side
+                # for is rounded, not crossed, so the plan's line is one the route check can
+                # pass (SCRUM-759). A start, finish or log mark is never rounded (SCRUM-1418).
+                rounding=sides,
+                roles=roles,
+                hard_waypoints=hard_waypoints,
+                strict_depth=strict,
+                course_kind=course.kind,
+                conditions_note=note,
+                inventory=sails_on_board,
+            )
+
+        def walk(strict: bool) -> Plan:
+            """The internal straight-line fallback, when the router cannot find a route."""
             return evaluate(
                 marks,
                 table,
@@ -604,10 +608,23 @@ def plan_for(
                 strict_depth=strict,
             )
 
-        if payload.route:
+        try:
             plan, depth_plans = _routed_depth_plans(stops, solve, grid)
-        else:
-            plan, depth_plans = _walked_depth_plans(stops, solve, grid)
+        except ValueError as error:
+            # A straight line is internal only (SCRUM-1465): the router could not find a route
+            # over the water, so the plan falls back to the chords and every leg says so.
+            plan, depth_plans = _walked_depth_plans(stops, walk, grid)
+            fallback = (
+                "The plan uses straight lines between the marks because the router could not "
+                f"find a route over the water: {error}"
+            )
+            plan = replace(
+                plan,
+                warnings=(fallback, *plan.warnings),
+                legs=tuple(
+                    replace(leg, warnings=(fallback, *leg.warnings)) for leg in plan.legs
+                ),
+            )
         plan = replace(plan, depth_plans=depth_plans)
         # SCRUM-1368: a fetched plan with no current station covering the course runs with zero
         # drift and carries the warning; the depth sentence appears only outside the depth boxes.
