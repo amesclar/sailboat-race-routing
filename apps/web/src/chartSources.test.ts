@@ -19,6 +19,8 @@ import {
   chartPrintable,
   chartStyle,
   isOverlaySource,
+  overlayFailures,
+  overlayNotice,
   overlayRow,
   tileUrl,
 } from "./chartSources";
@@ -221,5 +223,49 @@ describe("the imagery rows (SCRUM-822)", () => {
     for (const id of ["paper_chart", "chs_chart", "seamap", "no_chart"] as ChartBaseId[]) {
       expect(chartPrintable(id)).toEqual({ printable: true, reason: null });
     }
+  });
+});
+
+describe("overlay failures (SCRUM-1393)", () => {
+  it("names the depth overlay only after its third failed tile request", () => {
+    const failures = overlayFailures();
+    expect(failures.fail("depth")).toBeNull();
+    expect(failures.fail("depth")).toBeNull();
+    expect(failures.fail("depth")).toBe("depth");
+    // More failures after the notice do not report the same overlay twice.
+    expect(failures.fail("depth")).toBeNull();
+  });
+
+  it("counts each overlay apart and ignores the base chart and an unknown source", () => {
+    const failures = overlayFailures();
+    expect(failures.fail("chart")).toBeNull();
+    expect(failures.fail(undefined)).toBeNull();
+    expect(failures.fail("nope")).toBeNull();
+    expect(failures.fail("seamarks")).toBeNull();
+    expect(failures.fail("seamarks")).toBeNull();
+    expect(failures.fail("depth")).toBeNull();
+    expect(failures.fail("depth")).toBeNull();
+    expect(failures.fail("seamarks")).toBe("seamarks");
+    expect(failures.fail("depth")).toBe("depth");
+  });
+
+  it("reports again after a reset, as a new style gives the overlay fresh requests", () => {
+    const failures = overlayFailures();
+    failures.fail("depth");
+    failures.fail("depth");
+    expect(failures.fail("depth")).toBe("depth");
+    failures.reset();
+    expect(failures.fail("depth")).toBeNull();
+    expect(failures.fail("depth")).toBeNull();
+    expect(failures.fail("depth")).toBe("depth");
+  });
+
+  it("gives one plain sentence for an overlay that does not answer", () => {
+    const line = overlayNotice("depth");
+    expect(line).toBe(
+      "The Depth overlay is not answering. The base chart still shows. " +
+        "Turn Depth off in the chart picker, or try again later.",
+    );
+    expect(overlayNotice("seamarks")).toContain("The Seamarks overlay is not answering.");
   });
 });

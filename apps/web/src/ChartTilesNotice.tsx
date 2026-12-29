@@ -76,3 +76,19 @@ export function ChartTilesNotice({
     </p>
   );
 }
+
+/**
+ * The notice for an overlay whose tiles failed again and again (SCRUM-1393): the base chart still
+ * shows, and the crew can turn the overlay off in the chart picker. It is not on the printed sheet.
+ */
+export function ChartOverlayNotice({ message }: { message: string }) {
+  return (
+    <p
+      className="absolute bottom-[3.6rem] left-[0.9rem] z-[1] m-0 max-w-[min(26rem,60vw)] rounded-lg border border-warn-edge bg-warn-bg px-[0.6rem] py-[0.35rem] text-[0.75rem] text-warn-ink print:hidden"
+      role="status"
+      data-testid="chart-overlay-notice"
+    >
+      {message}
+    </p>
+  );
+}

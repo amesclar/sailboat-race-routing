@@ -7,7 +7,13 @@ import type { StyleSpecification } from "maplibre-gl";
 import type { MutableRefObject } from "react";
 
 import type { PlannedLeg } from "./api";
-import { type ChartBaseId, type ChartOverlayId, chartStyle, isOverlaySource } from "./chartSources";
+import {
+  type ChartBaseId,
+  type ChartOverlayId,
+  chartStyle,
+  isOverlaySource,
+  overlayFailures,
+} from "./chartSources";
 import {
   drawCourse,
   drawFindings,
@@ -99,6 +105,7 @@ export function mountCourseMap({
   setMoving,
   setTilesDrawn,
   setTilesFailed,
+  onOverlayFailed,
   hasDrawn,
   framed,
   applied,
@@ -138,6 +145,8 @@ export function mountCourseMap({
   setMoving: (index: number | null) => void;
   setTilesDrawn: (drawn: boolean) => void;
   setTilesFailed: (failed: boolean) => void;
+  /** Called once when an overlay's tiles fail again and again (SCRUM-1393). */
+  onOverlayFailed?: (overlay: ChartOverlayId) => void;
   hasDrawn: MutableRefObject<boolean>;
   framed: MutableRefObject<boolean>;
   applied: MutableRefObject<string | null>;
@@ -160,11 +169,18 @@ export function mountCourseMap({
   map.current = instance;
   // `idle` is the map saying it has no work left, which on a cold load means the tiles are in —
   // unless a request failed first, in which case the water is blank and the notice stays.
+  const failures = overlayFailures();
   instance.on("error", (event) => {
     // A failed overlay tile is the overlay's problem, not the base chart's (SCRUM-1392).
     const sourceId = (event as { sourceId?: string }).sourceId;
     if (!isOverlaySource(sourceId)) {
       setTilesFailed(true);
+      return;
+    }
+    // A service that keeps answering 503 is named after its third failed tile (SCRUM-1393).
+    const failed = failures.fail(sourceId);
+    if (failed !== null) {
+      onOverlayFailed?.(failed);
     }
   });
   instance.once("idle", () => setTilesDrawn(true));
@@ -275,6 +291,8 @@ export function mountCourseMap({
 
   instance.on("style.load", () => {
     hasDrawn.current = true;
+    // A new style is a fresh set of overlay requests: an overlay that answers again is not named.
+    failures.reset();
     trace("style.load", { framed: framed.current, marks: drawn.current.length });
     drawOverlays(instance, overlayIds.current);
     drawCourse(instance, trackNow.current);

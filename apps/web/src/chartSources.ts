@@ -208,6 +208,55 @@ export const CHART_OVERLAYS: readonly ChartOverlayRow[] = [
 
 export const DEFAULT_OVERLAYS: readonly ChartOverlayId[] = ["seamarks"];
 
+/** Failed overlay tile requests before the chart says the overlay is not answering (SCRUM-1393). */
+export const OVERLAY_FAILURES_BEFORE_NOTICE = 3;
+
+/** Counts failed overlay tile requests per overlay, so one error is not yet a notice. */
+export type OverlayFailures = {
+  /** Records one failed tile request; returns the overlay id once it reaches the limit, once. */
+  fail: (sourceId: string | undefined) => ChartOverlayId | null;
+  /** Forgets every count, for a new style or a re-enabled overlay. */
+  reset: () => void;
+};
+
+/**
+ * Counts an overlay's failed tile requests (SCRUM-1393): the CHS NONNA depth service can answer
+ * 503 again and again without a chart error, so the app says the overlay is not answering after
+ * its third failed request. A base chart source and an unknown source are not counted.
+ */
+export function overlayFailures(limit = OVERLAY_FAILURES_BEFORE_NOTICE): OverlayFailures {
+  const counts = new Map<ChartOverlayId, number>();
+  const reported = new Set<ChartOverlayId>();
+  return {
+    fail(sourceId) {
+      const row = CHART_OVERLAYS.find((entry) => entry.id === sourceId);
+      if (row === undefined) {
+        return null;
+      }
+      const count = (counts.get(row.id) ?? 0) + 1;
+      counts.set(row.id, count);
+      if (count >= limit && !reported.has(row.id)) {
+        reported.add(row.id);
+        return row.id;
+      }
+      return null;
+    },
+    reset() {
+      counts.clear();
+      reported.clear();
+    },
+  };
+}
+
+/** The sentence for an overlay whose tiles did not arrive (SCRUM-1393): the base still shows. */
+export function overlayNotice(id: ChartOverlayId): string {
+  const row = overlayRow(id);
+  return (
+    `The ${row.label} overlay is not answering. The base chart still shows. ` +
+    `Turn ${row.label} off in the chart picker, or try again later.`
+  );
+}
+
 /**
  * The picker's rows in table order, with the Google row disabled when the server reports no key
  * (SCRUM-822). A row that cannot draw says why rather than vanishing from the list.

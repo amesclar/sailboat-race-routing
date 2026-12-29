@@ -3,7 +3,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ChartTilesNotice } from "./ChartTilesNotice";
+import { ChartOverlayNotice, ChartTilesNotice } from "./ChartTilesNotice";
 
 /** The component's own twenty seconds, restated here because the module keeps it private. */
 const TILES_SLOW_AFTER_MS = 20_000;
@@ -74,5 +74,16 @@ describe("the chart tiles notice", () => {
       vi.advanceTimersByTime(TILES_SLOW_AFTER_MS * 2);
     });
     expect(screen.queryByTestId("chart-tiles-notice")).toBeNull();
+  });
+});
+
+describe("the chart overlay notice (SCRUM-1393)", () => {
+  it("names the overlay that is not answering and says the base still shows", () => {
+    render(<ChartOverlayNotice message="The Depth overlay is not answering. The base chart still shows." />);
+
+    const line = screen.getByTestId("chart-overlay-notice");
+    expect(line.getAttribute("role")).toBe("status");
+    expect(line.textContent).toContain("The Depth overlay is not answering.");
+    expect(line.className).toContain("print:hidden");
   });
 });
