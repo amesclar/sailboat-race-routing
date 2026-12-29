@@ -254,9 +254,17 @@ erDiagram
   and a table's speeds can be replaced by id (SCRUM-1363).
 - **A boat names its hull by `type`**, a string matched to `BoatType.name`; it is not a foreign
   key. The sails are each boat's own.
-- **A Mark keeps its provenance.** `MarkSource` holds the quoted SI or NOR text, `MarkPlace` the
+- **A Mark keeps its provenance.** `MarkSource` holds the quoted SI or NOR text, `MarkNote` the
+  crew's own words about the mark (SCRUM-758: a GPX comment, "leave to port", "tide rips here";
+  trimmed, 480 characters at most, and part of `MarkIn`/`MarkOut`), `MarkPlace` the
   library place it was captured from and whether this race overrides it, `CourseUnplaceable` a
-  named mark that could not be placed, and `CourseIntake` the imported document.
+  named mark that could not be placed, and `CourseIntake` the imported document. `MarkNote` and
+  `MarkSource` are separate one-to-one tables beside `marks`, because a shipped table is never
+  altered. A note steers nothing by itself: the rounding side a note names is the mark's own
+  `rounding` field. The note travels with a stored course (`toMarks`), comes back when the course
+  is chosen from the list, is replaced when a GPX file is imported over the chart, and is frozen in
+  a saved plan's `inputs.marks`. It shows in the **Available courses** row and in the printed plan's
+  marks table.
 - **A SavedPlan holds JSON, not columns.** `plan` is the schedule the plan screen shows: per
   leg the bearing, distance, wind at departure and arrival, current, boat and ground speed, sail
   and any sail change (place and time after the start), start and arrival times, warnings, state,

@@ -173,6 +173,7 @@ def save_plan(
                     "longitude": mark.longitude,
                     "rounding": mark.rounding,
                     "role": mark.role,
+                    "note": mark.note,
                 }
                 for mark in planning.course.marks
             ],

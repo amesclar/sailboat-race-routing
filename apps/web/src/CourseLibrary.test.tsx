@@ -80,6 +80,45 @@ afterEach(() => {
 });
 
 describe("the stored-course list", () => {
+  it("shows each mark's note beside its frame in the row (SCRUM-758)", async () => {
+    mockApi((method, url) =>
+      method === "GET" && url === "/api/v1/legs/5/courses"
+        ? {
+            body: [
+              stored(11, {
+                marks: [
+                  {
+                    id: 110,
+                    name: "Start",
+                    latitude: 47.28,
+                    longitude: -122.44,
+                    position: 0,
+                    rounding: null,
+                    note: "start line, west end; leave to port",
+                  },
+                  {
+                    id: 111,
+                    name: "Finish",
+                    latitude: 47.31,
+                    longitude: -122.51,
+                    position: 1,
+                    rounding: null,
+                    note: null,
+                  },
+                ],
+              }),
+            ],
+          }
+        : LISTED(method, url),
+    );
+    show();
+
+    expect(await screen.findByTestId("course-note-11-0")).toHaveTextContent(
+      "WP01: start line, west end; leave to port",
+    );
+    expect(screen.queryByTestId("course-note-11-1")).toBeNull();
+  });
+
   it("lists the leg's courses newest first, with the one in use marked", async () => {
     mockApi(LISTED);
     show({ selectedId: 11 });

@@ -409,6 +409,41 @@ def test_confirming_creates_a_verified_version_and_leaves_the_import_alone(
     assert planned.status_code == 200, planned.text
 
 
+def test_confirming_keeps_the_note_each_mark_carries(client: TestClient) -> None:
+    leg_id = _leg(client)
+    imported = _import(client, leg_id, _document()).json()
+    marks = [
+        {
+            "name": "Turn Point",
+            "latitude": 48.7,
+            "longitude": -122.95,
+            "rounding": "port",
+            "note": "tide rips here",
+        },
+        {
+            "name": "Allen Shoal",
+            "latitude": 48.75,
+            "longitude": -122.9,
+            "rounding": "starboard",
+            "note": "leave to starboard",
+        },
+    ]
+
+    confirmed = client.post(f"/v1/courses/{imported['course']['id']}/confirm", json={"marks": marks})
+    assert confirmed.status_code == 201, confirmed.text
+    assert [mark["note"] for mark in confirmed.json()["marks"]] == [
+        "tide rips here",
+        "leave to starboard",
+    ]
+
+    listed = client.get(f"/v1/legs/{leg_id}/courses").json()
+    restored = next(course for course in listed if course["id"] == confirmed.json()["id"])
+    assert [mark["note"] for mark in restored["marks"]] == ["tide rips here", "leave to starboard"]
+    # The import itself carries no note, so the original keeps none.
+    original = next(course for course in listed if course["id"] == imported["course"]["id"])
+    assert all(mark["note"] is None for mark in original["marks"])
+
+
 def test_only_an_imported_course_is_confirmed(client: TestClient) -> None:
     assert (
         client.post(

@@ -199,13 +199,18 @@ export function sameCourse(
 
 /** Marks are sent with their index as `position`, which is what preserves the drawn order. */
 export function toMarks(course: Waypoint[]): Mark[] {
-  return course.map((waypoint) => ({
-    name: waypoint.name.trim() || "Mark",
-    latitude: waypoint.latitude,
-    longitude: waypoint.longitude,
-    // The constraint travels with the mark: a course stored from the chart keeps what the crew set.
-    rounding: waypoint.rounding ?? null,
-  }));
+  return course.map((waypoint) => {
+    const note = (waypoint.note ?? "").trim();
+    return {
+      name: waypoint.name.trim() || "Mark",
+      latitude: waypoint.latitude,
+      longitude: waypoint.longitude,
+      // The constraint travels with the mark: a course stored from the chart keeps what the crew set.
+      rounding: waypoint.rounding ?? null,
+      // The note travels too (SCRUM-758): a stored course keeps the crew's words about the mark.
+      note: note === "" ? null : note,
+    };
+  });
 }
 
 /** A position, with or without the rest of a mark: the import measures points it has no name for. */

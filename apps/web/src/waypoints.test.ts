@@ -126,7 +126,19 @@ describe("editing a course", () => {
       latitude: 47.34,
       longitude: -122.51,
       rounding: null,
+      note: null,
     });
+  });
+
+  it("carries a mark's note trimmed, and a blank note as null (SCRUM-758)", () => {
+    const marks = toMarks([
+      { ...COURSE[0], note: "  leave to port  " },
+      { ...COURSE[1], note: "   " },
+      COURSE[2],
+    ]);
+    expect(marks[0].note).toBe("leave to port");
+    expect(marks[1].note).toBeNull();
+    expect(marks[2].note).toBeNull();
   });
 
   it("carries a mark's routing constraint, and an unset one as null (SCRUM-745)", () => {

@@ -73,6 +73,7 @@ def _rig(client: TestClient) -> dict[str, Any]:
                     "latitude": 48.35,
                     "longitude": -123.0,
                     "rounding": "starboard",
+                    "note": "leave to starboard",
                     "position": 1,
                 },
             ],
@@ -141,6 +142,9 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
     assert inputs["pins"]["course"]["kind"] == "verified"
     assert [mark["name"] for mark in inputs["marks"]] == ["Start", "Peapod Rocks"]
     assert inputs["marks"][1]["rounding"] == "starboard"
+    # The mark's note is frozen with the plan's course (SCRUM-758).
+    assert inputs["marks"][1]["note"] == "leave to starboard"
+    assert inputs["marks"][0]["note"] is None
     assert inputs["course_name"] == "Day one"
     assert inputs["time_zone"] == "America/Los_Angeles"
     assert inputs["boat_dimensions"] == "LOA 12.09 m, beam 3.65 m, draft 2.13 m"

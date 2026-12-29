@@ -13,6 +13,7 @@ from app.models import (
     CourseIntake,
     CourseUnplaceable,
     Mark,
+    MarkNote,
     MarkPlace,
     MarkSource,
     Place,
@@ -30,27 +31,37 @@ from app.schemas import (
 router = APIRouter()
 
 
+def _note_of(note: str | None) -> str | None:
+    """The note as stored (SCRUM-758): trimmed, and nothing for blank text."""
+    trimmed = (note or "").strip()
+    return trimmed or None
+
+
+def _with_note(stored: Mark, note: str | None) -> None:
+    """Attach the mark's note, when it has one, in its own table beside `mark_sources`."""
+    cleaned = _note_of(note)
+    if cleaned is not None:
+        stored.note_row = MarkNote(note=cleaned)
+
+
 @router.post(
     "/legs/{leg_id}/courses", response_model=CourseOut, status_code=status.HTTP_201_CREATED
 )
 def create_course(leg_id: int, payload: CourseIn, session: SessionDep) -> Course:
     """Add a course to a leg: the published one, or the one the crew confirmed on the map."""
     leg = leg_or_404(session, leg_id)
-    course = Course(
-        kind=payload.kind,
-        source_quote=payload.source_quote,
-        marks=[
-            Mark(
-                name=mark.name,
-                latitude=mark.latitude,
-                longitude=mark.longitude,
-                rounding=mark.rounding,
-                role=mark.role,
-                position=mark.position,
-            )
-            for mark in payload.marks
-        ],
-    )
+    course = Course(kind=payload.kind, source_quote=payload.source_quote)
+    for mark in payload.marks:
+        stored = Mark(
+            name=mark.name,
+            latitude=mark.latitude,
+            longitude=mark.longitude,
+            rounding=mark.rounding,
+            role=mark.role,
+            position=mark.position,
+        )
+        _with_note(stored, mark.note)
+        course.marks.append(stored)
     leg.courses.append(course)
     session.flush()
     return course
@@ -221,6 +232,7 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
         quote = named.get(mark.name.strip().casefold(), ("", ""))[1]
         if quote:
             stored.source = MarkSource(quote=quote)
+        _with_note(stored, mark.note)
         place = places.get(mark.place_id) if mark.place_id is not None else None
         if place is not None:
             # The library keeps its position; the mark records that this race moved it, if it did.

@@ -1322,6 +1322,52 @@ describe("RunPage", () => {
     expect(screen.getByTestId("course-11")).not.toHaveTextContent("in use");
   });
 
+  it("restores a stored course's mark notes and prints them (SCRUM-758)", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    const stored = {
+      id: 11,
+      leg_id: 5,
+      kind: "verified",
+      version: 1,
+      source_quote: null,
+      created_at: "2026-12-07T10:00:00Z",
+      marks: [
+        {
+          id: 110,
+          name: "Start",
+          latitude: 47.28,
+          longitude: -122.44,
+          position: 0,
+          rounding: null,
+          note: "start line, west end; leave to port",
+        },
+        { id: 111, name: "Finish", latitude: 47.31, longitude: -122.51, position: 1, rounding: null },
+      ],
+    };
+    mockApi((method, url, body) =>
+      method === "GET" && url === "/api/v1/legs/5/courses"
+        ? { body: [stored] }
+        : ROUTES(method, url, body),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    fireEvent.click(await screen.findByTestId("select-11"));
+    await waitFor(() =>
+      expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "true"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
+    await screen.findByTestId("schedule");
+
+    // The stored note comes back with the course, and the printed mark table carries it.
+    fireEvent.click(screen.getByTestId("print-plan"));
+    fireEvent.click(screen.getByTestId("print-choice-screen"));
+    const view = await screen.findByTestId("print-plan-view");
+    expect(within(view).getByTestId("print-marks")).toHaveTextContent(
+      "start line, west end; leave to port",
+    );
+  });
+
   it("draws the polar sets inside the boat card, and no introduction above the courses (SCRUM-955)", async () => {
     mockApi(ROUTES);
     render(
@@ -1956,7 +2002,8 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const gpx = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">',
-      '<wpt lat="47.2805" lon="-122.4415"><name>Start</name></wpt>',
+      '<wpt lat="47.2805" lon="-122.4415"><name>Start</name>',
+      "<desc>leave the signal boat to port</desc></wpt>",
       '<wpt lat="47.3098" lon="-122.3872"><name>Finish</name></wpt>',
       "</gpx>",
     ].join("");
@@ -1974,11 +2021,13 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const stored = posted.find((call) => call.url === "/api/v1/legs/5/courses")?.body as {
       kind: string;
       source_quote: string;
-      marks: { name: string }[];
+      marks: { name: string; note: string | null }[];
     };
     expect(stored.kind).toBe("verified");
     expect(stored.source_quote).toBe("Imported from round-whidbey.gpx");
     expect(stored.marks.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
+    // The file's note is stored with its mark, and a mark with no note sends null (SCRUM-758).
+    expect(stored.marks.map((mark) => mark.note)).toEqual(["leave the signal boat to port", null]);
 
     fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
     await screen.findByTestId("schedule");

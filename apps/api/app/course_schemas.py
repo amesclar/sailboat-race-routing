@@ -15,6 +15,9 @@ class MarkIn(BaseModel):
 
     `role` is `round`, `start`, `finish` or `log` (SCRUM-1420). Only a `round` mark carries a
     rounding side; for the other roles `rounding` is empty.
+    `note` is the crew's own words about the mark (SCRUM-758): a GPX comment, "leave to port",
+    "tide rips here". It is prose for a person and steers nothing; the side a note names is the
+    mark's `rounding`, set by the import or the dialog.
     `place_id` is the library place the crew captured the position from, when they captured one.
     Left out, the mark is the crew's own point for this race and nothing is written to the library.
     """
@@ -24,6 +27,7 @@ class MarkIn(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     rounding: Literal["port", "starboard", "none"] | None = None
     role: MarkRole = "round"
+    note: str | None = Field(default=None, max_length=480)
     position: int = Field(default=0, ge=0)
     place_id: int | None = None
 
@@ -40,7 +44,7 @@ class MarkIn(BaseModel):
 
 
 class MarkOut(MarkIn):
-    """A stored mark, with the document's own words for it when it was imported."""
+    """A stored mark, with the document's own words for it when it was imported, and its note."""
 
     model_config = ConfigDict(from_attributes=True)
 
