@@ -303,11 +303,12 @@ def test_a_mark_outside_the_course_keeps_its_own_name() -> None:
 
 
 def test_a_labelled_mark_is_named_by_its_number() -> None:
-    """A mark in the course reads `WP02` in the review line; its own name stays the subject."""
-    marks = (RoundMark(name="Green 3", position=MARK, rounding="starboard", label="WP02"),)
+    """A mark in the course reads `M02` in the review line; its own name stays the subject."""
+    marks = (RoundMark(name="Green 3", position=MARK, rounding="starboard", label="M02"),)
     finding = _only(_check(PASSES_TO_PORT, marks=marks), "rounding_side_mismatch")
     assert finding.subject == "Green 3"
-    assert finding.message.startswith("Please review WP02 —")
+    assert finding.message.startswith("Please review M02 —")
+    assert finding.anchor.id == "M02"
 
 
 def test_a_repeated_position_is_a_zero_length_segment() -> None:

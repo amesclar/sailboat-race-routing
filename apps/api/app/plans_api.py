@@ -162,7 +162,6 @@ def save_plan(
             "tuning": planning.tuning.as_dict(),
             "planning_model_version": PLANNING_MODEL_VERSION,
             "step_seconds": posted.step_seconds,
-            "route": posted.route,
             "time_zone": planning.leg.event.time_zone,
             "course_name": planning.leg.name,
             "boat_dimensions": dimensions(planning.boat),

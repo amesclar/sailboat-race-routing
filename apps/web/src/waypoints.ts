@@ -116,16 +116,17 @@ const EARTH_RADIUS_NM = 3440.065;
  */
 export function labels(count: number): string[] {
   const width = Math.max(2, String(Math.max(count, 1)).length);
-  return Array.from({ length: count }, (_, index) => `WP${String(index + 1).padStart(width, "0")}`);
+  return Array.from({ length: count }, (_, index) => `M${String(index + 1).padStart(width, "0")}`);
 }
 
 /**
  * The mark a frame names, as its index in the course, or none (SCRUM-927). A finding carries the
- * frame of the point it is about (`WP03`), so the chart can select that mark and the crew can drag
- * or nudge it instead of looking for it.
+ * frame of the point it is about (`M03`), so the chart can select that mark and the crew can drag
+ * or nudge it instead of looking for it. An older answer used `WP03` for the same mark
+ * (SCRUM-1462), so the legacy prefix still reads; a generated mark never uses `WP`.
  */
 export function markIndexIn(frame: string, count: number): number | null {
-  const named = /^WP(\d+)$/.exec(frame);
+  const named = /^(?:M|WP)(\d+)$/.exec(frame);
   if (named === null) {
     return null;
   }

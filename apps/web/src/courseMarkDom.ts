@@ -8,6 +8,7 @@ import {
   LOCK_BADGE_CLASS,
   MARK_LINE_CLASS,
   MARK_LOG_LINE_CLASS,
+  MARKER_TEXT_CLASS,
   SAIL_STAR_CLASS,
   WAYPOINT_CIRCLE_CLASS,
 } from "./markStyle";
@@ -17,7 +18,7 @@ import { FINDING_STYLE, type ValidationFinding } from "./validation";
 import type { PlanWaypoint, Waypoint } from "./waypoints";
 
 /** The line symbol for a start, finish or log mark: a short line across the course with its mark. */
-function lineSymbolElement(glyph: "start" | "finish" | "log", label: string): HTMLElement {
+function lineSymbolElement(glyph: "start" | "finish" | "log", label: string, frame: string): HTMLElement {
   const symbol = document.createElement("span");
   symbol.dataset.glyph = glyph;
   symbol.className = "relative inline-flex flex-col items-center";
@@ -27,13 +28,13 @@ function lineSymbolElement(glyph: "start" | "finish" | "log", label: string): HT
   if (glyph !== "log") {
     const flag = document.createElement("span");
     flag.className =
-      "absolute -top-[0.55rem] left-1/2 -translate-x-1/2 rounded bg-panel/90 px-[0.1rem] text-[0.6rem] leading-none text-ink";
+      "absolute -top-[0.7rem] left-1/2 -translate-x-1/2 rounded bg-panel/90 px-[0.1rem] text-[0.72rem] leading-none text-ink";
     flag.textContent = glyph === "start" ? "⚑" : "🏁";
     symbol.append(flag);
   }
   const caption = document.createElement("span");
   caption.className =
-    "mt-[0.1rem] inline-flex items-center gap-[0.1rem] rounded bg-panel/90 px-[0.15rem] text-[0.55rem] leading-none font-bold text-ink";
+    `mt-[0.1rem] inline-flex items-center gap-[0.1rem] rounded bg-panel/90 px-[0.15rem] ${MARKER_TEXT_CLASS} leading-none font-bold text-ink`;
   if (glyph === "log") {
     const clock = document.createElement("span");
     clock.textContent = "◷";
@@ -42,7 +43,10 @@ function lineSymbolElement(glyph: "start" | "finish" | "log", label: string): HT
   }
   const words = document.createElement("span");
   words.textContent = label;
-  caption.append(words);
+  const markFrame = document.createElement("span");
+  markFrame.textContent = frame;
+  markFrame.className = "font-normal opacity-75";
+  caption.append(words, markFrame);
   symbol.append(caption);
   return symbol;
 }
@@ -53,10 +57,8 @@ function roundSymbolElement(glyph: "triangle" | "square" | "circle", frame: stri
   shape.dataset.glyph = glyph;
   const base =
     glyph === "triangle"
-      ? "relative inline-flex h-6 min-w-8 items-end justify-center px-[0.2rem] pb-[0.1rem] text-[0.5rem] font-bold whitespace-nowrap"
-      : glyph === "square"
-        ? "relative inline-flex h-6 min-w-8 items-center justify-center px-[0.2rem] text-[0.58rem] font-bold whitespace-nowrap"
-        : "relative inline-flex h-6 min-w-8 items-center justify-center px-[0.2rem] text-[0.55rem] font-bold whitespace-nowrap";
+      ? `relative inline-flex h-7 min-w-9 items-end justify-center px-[0.2rem] pb-[0.15rem] ${MARKER_TEXT_CLASS} font-bold whitespace-nowrap`
+      : `relative inline-flex h-7 min-w-9 items-center justify-center px-[0.2rem] ${MARKER_TEXT_CLASS} font-bold whitespace-nowrap`;
   shape.className = `${base} ${GLYPH_CLASS[glyph]}`;
   const text = document.createElement("span");
   text.textContent = frame;
@@ -79,7 +81,11 @@ export function markElement(
     "group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0";
   const shape =
     symbol.glyph === "start" || symbol.glyph === "finish" || symbol.glyph === "log"
-      ? lineSymbolElement(symbol.glyph, symbol.glyph === "log" ? waypoint.name : symbol.glyph === "start" ? "Start" : "Finish")
+      ? lineSymbolElement(
+          symbol.glyph,
+          symbol.glyph === "log" ? waypoint.name : symbol.glyph === "start" ? "Start" : "Finish",
+          frame,
+        )
       : roundSymbolElement(symbol.glyph as "triangle" | "square" | "circle", frame);
   if (selected) {
     shape.classList.add("ring-2", "ring-accent");
@@ -135,7 +141,7 @@ export function waypointElement(waypoint: PlanWaypoint): HTMLElement {
     star.className = SAIL_STAR_CLASS;
     star.dataset.glyph = "star";
     const glyph = document.createElement("span");
-    glyph.className = "text-[0.85rem] leading-none text-accent";
+    glyph.className = "text-[0.95rem] leading-none text-accent";
     glyph.textContent = "★";
     glyph.setAttribute("aria-hidden", "true");
     const id = document.createElement("span");

@@ -68,13 +68,14 @@ describe("markElement", () => {
   });
 
   it("draws the start, finish and log roles as line symbols", () => {
-    const start = markElement({ ...mark, name: "Start - Deception Pass" }, "WP01", false);
-    const finish = markElement({ ...mark, name: "Finish line" }, "WP05", false);
-    const log = markElement({ ...mark, name: "Halfway", note: "This is a time to log" }, "WP06", false);
+    const start = markElement({ ...mark, name: "Start - Deception Pass" }, "M01", false);
+    const finish = markElement({ ...mark, name: "Finish line" }, "M05", false);
+    const log = markElement({ ...mark, name: "Halfway", note: "This is a time to log" }, "M06", false);
 
     expect(start.dataset.glyph).toBe("start");
     expect(start.textContent).toContain("⚑");
     expect(start.textContent).toContain("Start");
+    expect(start.textContent).toContain("M01");
     expect(finish.dataset.glyph).toBe("finish");
     expect(finish.textContent).toContain("🏁");
     expect(finish.textContent).toContain("Finish");
@@ -90,6 +91,13 @@ describe("markElement", () => {
     const badge = element.querySelector('[data-comment-badge="true"]');
     expect(badge).not.toBeNull();
     expect(badge?.className).toContain("bg-warn-edge");
+  });
+
+  it("draws marker labels at the readable 0.72rem size (SCRUM-1461)", () => {
+    const port = markElement(mark, "M02", false);
+    const start = markElement({ ...mark, name: "Start" }, "M01", false);
+    expect(port.querySelector('[data-glyph="triangle"]')?.className).toContain("text-[0.72rem]");
+    expect(start.querySelector('[data-glyph="start"]')?.innerHTML).toContain("text-[0.72rem]");
   });
 
   it("rings only the mark the crew has selected", () => {
@@ -124,6 +132,20 @@ describe("waypointElement", () => {
     expect(element.dataset.waypointKind).toBe("sail_change");
     expect(element.textContent).toContain("★");
     expect(element.textContent).toContain("sc2");
+  });
+
+  it("draws the waypoint circle and sail-change star at the readable 0.72rem size (SCRUM-1461)", () => {
+    const circle = waypointElement({ ...base, kind: "start" });
+    const star = waypointElement({ ...base, id: "sc2", kind: "sail_change" });
+    const locked = waypointElement({ ...base, kind: "user", user_moved: true });
+
+    expect(circle.querySelector('[data-glyph="waypoint-circle"]')?.className).toContain(
+      "text-[0.72rem]",
+    );
+    expect(star.firstElementChild?.className).toContain("text-[0.72rem]");
+    expect(locked.querySelector('[data-lock-badge="true"]')?.className).toContain(
+      "text-[0.65rem]",
+    );
   });
 
   it("adds the lock glyph badge to a user-moved waypoint", () => {

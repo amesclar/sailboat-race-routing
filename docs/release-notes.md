@@ -4,6 +4,32 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.7
+
+Built from `develop` as `0.2.7-<sha>`. Not yet released.
+
+## Fixes
+
+- **Sail changes are recorded at the leg they change on** (SCRUM-1460): a leg that starts on a new
+  sail records the change once at its start, on the leg that uses it; the finish has no waypoint.
+- **Mark and waypoint ids are readable at 100% zoom** (SCRUM-1461): mark and waypoint labels draw
+  at `0.72rem` (the lock badge at `0.65rem`) and keep the circle, star, lock, pending and selected
+  states. When a waypoint shares a position with a mark, or a sail-change star shares one with a
+  tack or gybe circle, one symbol is offset with a leader line so neither hides the other; the
+  coordinates and the mark and waypoint data do not change. The symbol key and docs are updated.
+- **The plan always routes over the water** (SCRUM-1465): the Route along the water checkbox and
+  the plan request's `route` flag are removed; a request with `route: false` has no effect, and
+  Show inputs no longer lists a Route line. The chart shows the track, marks and waypoints on
+  every leg, including legs between marks. Straight lines between marks appear only when the
+  router cannot find a route; the plan and each such leg carry a warning that says so. When the
+  last mark is the finish, the last leg runs to the finish line and the track ends 0.05 nm past the
+  finish mark, at the point on the line that suits the last waypoint best; there is no finish
+  waypoint. With no finish mark, the track ends at the finish mark. Docs and mockups are updated.
+- **Marks are `Mnn` and plan waypoints are `WPnn`** (SCRUM-1462): course marks read `M01`..`Mnn`
+  in course order in the schedule, chart, exports, print and route-check messages; plan waypoints
+  keep `WPnn` in track order, and a user waypoint still takes the next free `WPnn`. Marks never use
+  `WP` or `W`; the finish stays a mark. Saved plans from before this change open as stored.
+
 ## 0.2.6
 
 Built from `develop` as `0.2.6-<sha>`. Released 2026-12-27 on `master` as `v0.2.6-<sha>`.

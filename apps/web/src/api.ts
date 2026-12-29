@@ -282,8 +282,6 @@ export type PlanRequest = {
   conditions_source?: ConditionsSource;
   /** Present only when the plan samples a posted series at each leg, not one reading. */
   conditions_series?: ConditionsSeries;
-  /** Present only when the leg is solved between its marks rather than walked on a fixed track. */
-  route?: boolean;
 };
 
 export type LegSailChange = {
@@ -412,7 +410,8 @@ export type SavedPlanInputs = {
   };
   planning_model_version?: number;
   step_seconds: number;
-  route: boolean;
+  /** A plan saved before SCRUM-1465 may carry this stored flag; it is not shown as an input. */
+  route?: boolean;
   time_zone: string;
   course_name: string;
   boat_dimensions: string;

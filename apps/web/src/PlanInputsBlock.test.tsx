@@ -50,11 +50,12 @@ describe("PlanInputsBlock", () => {
       "Start",
       "Weather model",
       "Sail-change margin",
-      "Route",
       "Wind, current, waves",
     ]) {
       expect(within(list).getByText(label)).toBeInTheDocument();
     }
+    expect(within(list).queryByText("Route")).toBeNull();
+    expect(list).not.toHaveTextContent("Route along the water");
     expect(list).toHaveTextContent("J/120 generic · generic polar");
     expect(list).toHaveTextContent("Source: class seed");
     expect(list).toHaveTextContent("Day one · verified course · 3 marks");

@@ -113,9 +113,9 @@ def _rounding_warnings(
     """What the route says about the marks whose side it was given.
 
     A mark with no stated side says nothing (SCRUM-1033): most marks in a race carry none, and a
-    sentence listing them buried the marks that matter. A mark is named by its number, `WPnn`, the
+    sentence listing them buried the marks that matter. A mark is named by its number, `Mnn`, the
     way the schedule, the CSV, the GPX and both PDF tables name it, so one warning and the file
-    about the same mark read the same (SCRUM-1031).
+    about the same mark read the same (SCRUM-1031, SCRUM-1462).
     """
     messages = [
         f"the rounding side on '{labels[index]}' is not sailed: a route begins and ends on the "

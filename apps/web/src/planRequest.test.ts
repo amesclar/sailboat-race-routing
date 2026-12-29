@@ -14,7 +14,6 @@ const INPUTS = {
   polarId: 11,
   conditions: { startDate: "2026-11-07", startTime: "10:00", marginPercent: "2" },
   windModel: "",
-  routed: false,
 };
 
 describe("planRequestFor", () => {
@@ -33,9 +32,8 @@ describe("planRequestFor", () => {
     expect(planRequestFor({ ...INPUTS, windModel: "gfs" }).model).toBe("gfs");
   });
 
-  it("asks for a routed leg only when the switch is on", () => {
-    expect(planRequestFor(INPUTS).route).toBeUndefined();
-    expect(planRequestFor({ ...INPUTS, routed: true }).route).toBe(true);
+  it("carries no route flag: the API always routes over the water", () => {
+    expect(planRequestFor(INPUTS)).not.toHaveProperty("route");
   });
 });
 
@@ -58,7 +56,7 @@ describe("the export path and file name", () => {
 describe("replanRequest", () => {
   const BASE = planRequestFor(INPUTS);
 
-  it("keeps the plan's own body, turns the routed solver on and sends the hard waypoints in order", () => {
+  it("keeps the plan's own body and sends the hard waypoints in order", () => {
     const body = replanRequest(BASE, [
       { id: "U1", latitude: 47.3, longitude: -122.5 },
       { id: "WP04", latitude: 47.31, longitude: -122.51 },
@@ -67,19 +65,19 @@ describe("replanRequest", () => {
     expect(body.boat_id).toBe(3);
     expect(body.polar_set_id).toBe(11);
     expect(body.starts_at).toBe(BASE.starts_at);
-    expect(body.route).toBe(true);
+    expect(body).not.toHaveProperty("route");
     expect(body.hard_waypoints).toEqual([
       { id: "U1", latitude: 47.3, longitude: -122.5 },
       { id: "WP04", latitude: 47.31, longitude: -122.51 },
     ]);
     // The base request is left as it was: the export of the plan before the replan is unchanged.
-    expect(BASE.route).toBeUndefined();
+    expect(BASE).not.toHaveProperty("route");
     expect(BASE).not.toHaveProperty("hard_waypoints");
   });
 
   it("sends no hard waypoints when none are locked", () => {
     const body = replanRequest(BASE, []);
-    expect(body.route).toBe(true);
+    expect(body).not.toHaveProperty("route");
     expect(body).not.toHaveProperty("hard_waypoints");
   });
 });

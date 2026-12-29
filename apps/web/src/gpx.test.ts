@@ -126,7 +126,7 @@ describe("the sample course offered for download (SCRUM-1201)", () => {
     expect(imported.summary).toBe("Read 5 marks from the route.");
     expect(imported.warnings).toEqual([
       "2 marks took their rounding side from their note; check them on the chart",
-      "1 mark names both port and starboard, so no rounding side was set: WP04",
+      "1 mark names both port and starboard, so no rounding side was set: M04",
     ]);
   });
 });
@@ -224,7 +224,7 @@ describe("a recorded track", () => {
     const names = imported.waypoints.map((mark) => mark.name);
 
     expect(names[0]).toBe("Start");
-    expect(names[1]).toBe("WP02");
+    expect(names[1]).toBe("M02");
     expect(names[3]).toBe("Bøje 3");
     expect(names[10]).toBe("Finish");
   });
@@ -233,7 +233,7 @@ describe("a recorded track", () => {
     const imported = parseCourseGpx(fixture("plotter-track-multi-segment.gpx"));
 
     expect(imported.waypoints[0]?.note).toBe("leave the signal boat to port");
-    expect(imported.waypoints[7]?.name).toBe("WP08");
+    expect(imported.waypoints[7]?.name).toBe("M08");
     expect(imported.waypoints[7]?.note).toBe("leave Allen Shoal to starboard");
   });
 
@@ -327,7 +327,7 @@ describe("a rounding side the note names", () => {
 
     expect(imported.waypoints[0]?.rounding).toBeUndefined();
     expect(imported.warnings).toContain(
-      "1 mark names both port and starboard, so no rounding side was set: WP01",
+      "1 mark names both port and starboard, so no rounding side was set: M01",
     );
   });
 

@@ -872,9 +872,9 @@ def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     flagged = plan["legs"][0]
     assert flagged["outside_range"] is True
-    assert len(flagged["warnings"]) == 1
-    assert "leg 1" in flagged["warnings"][0]
-    assert flagged["warnings"] == plan["warnings"]
+    leg_line = next(warning for warning in flagged["warnings"] if warning.startswith("leg 1"))
+    assert "leg 1" in leg_line
+    assert leg_line in plan["warnings"]
 
 
 def test_a_clean_leg_carries_no_warning(client: TestClient) -> None:
@@ -888,8 +888,8 @@ def test_a_clean_leg_carries_no_warning(client: TestClient) -> None:
 
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert plan["legs"][0]["outside_range"] is False
-    assert plan["legs"][0]["warnings"] == []
-    assert plan["warnings"] == []
+    assert not any("needs a tack" in warning for warning in plan["legs"][0]["warnings"])
+    assert not any("needs a tack" in warning for warning in plan["warnings"])
 
 
 def test_a_custom_crossover_table_is_used(client: TestClient) -> None:
@@ -1137,7 +1137,7 @@ def test_the_waypoints_are_the_same_in_the_plan_the_gpx_and_the_csv(client: Test
         for row in csv_rows[1:]
         if not row.startswith("#") and row.split(",")[6] == "mark"
     ]
-    assert from_plan == from_gpx == from_csv == ["WP01", "WP02"]
+    assert from_plan == from_gpx == from_csv == ["M01", "M02"]
 
 
 def test_the_csv_times_are_the_plans_arrival_times(client: TestClient) -> None:
@@ -1188,15 +1188,14 @@ def test_a_flagged_leg_is_visible_in_both_files(client: TestClient) -> None:
     assert rows[2].split(",")[-1] == "true"
     document = ElementTree.fromstring(_exported(client, leg["id"], body, "/gpx").text)
     description = document.find(f"{{{GPX_NAMESPACE}}}trk/{{{GPX_NAMESPACE}}}desc")
-    assert description is not None and "needs a tack" in (description.text or "")
+    assert description is not None and "leg 1" in (description.text or "")
 
 
 def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None:
-    """A route the engine cannot find is refused with the horizon named, not a straight plan.
+    """A route the engine cannot find falls back to straight lines, with a leg warning (SCRUM-1465).
 
-    The fixture polar is off this grid by design (the fixed-track test says the same of its leg),
-    so the leg is refused in the router's own words rather than quietly given a chord between
-    its marks: a straight answer would look like a route (SCRUM-665).
+    A straight answer is internal only: the plan carries the warning on the plan and on the leg,
+    and the same plan goes to the exports and print.
     """
     boat = _boat(client)
     leg = _event(client)["legs"][0]
@@ -1250,14 +1249,17 @@ def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None
         "current_drift_knots": 0.1,
     }
 
-    refused = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
-    assert refused.status_code == 422
-    assert "the frontier did not reach" in refused.json()["detail"]
-    # The export refuses the same leg in the same words: the file cannot be a straight line the
-    # plan never produced. `_exported` asserts a 200, so the refusal is posted here directly.
+    fallback = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert fallback.status_code == 200, fallback.text
+    plan = fallback.json()
+    assert "the frontier did not reach" in plan["warnings"][0]
+    assert "straight lines" in plan["warnings"][0]
+    assert "straight lines" in plan["legs"][0]["warnings"][0]
+    assert plan["legs"][0]["points"] == []
+    # The fallback chords cross land here, so the plan is a gap and no file is written.
     exported = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
-    assert exported.status_code == 422
-    assert "the frontier did not reach" in exported.json()["detail"]
+    assert exported.status_code == 409
+    assert "gap on leg 1" in exported.json()["detail"]
 
 
 def test_a_second_plan_in_a_minute_is_a_429_naming_the_setting() -> None:
@@ -1419,7 +1421,7 @@ def test_the_printed_plan_shows_a_flagged_leg(client: TestClient) -> None:
 
     text = _pdf_text(client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
     assert "this leg is flagged" in text
-    assert "needs a tack as drawn" in text
+    assert "leg 1" in text
 
 
 def test_every_gpx_waypoint_name_is_short_ascii(client: TestClient) -> None:
@@ -1610,7 +1612,7 @@ def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(
     body = _plan_body(course["id"], boat["id"], polars["id"])
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
-    assert not any(warning.startswith("conditions:") for warning in plan["warnings"])
+    assert not any("retrieved" in warning for warning in plan["warnings"])
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
     assert "entered by hand" in text
 

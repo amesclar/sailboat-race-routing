@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -11,6 +13,10 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.weather import ConditionsService, RecordedSource
+from tests.support import upload_generic_polar
+
+FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 
 START_AT = "2026-11-07T16:00:00Z"
 CONDITIONS = {
@@ -28,6 +34,22 @@ MARK_FINISH = {"name": "Finish", "latitude": 47.6, "longitude": -122.42, "positi
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    with TestClient(application) as client:
+        yield client
+    application.state.session_factory.kw["bind"].dispose()
+
+
+@pytest.fixture
+def recorded_client() -> Iterator[TestClient]:
+    """A client whose conditions come from the committed San Juan recording (SCRUM-1460)."""
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=ConditionsService(
+            RecordedSource(FIXTURES),
+            clock=lambda: datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -168,7 +190,7 @@ def test_a_run_pins_the_rounding_sides_that_steered_the_route(client: TestClient
     # The point the mark was rounded at is a few metres off it, not the mark itself.
     assert abs(pins["roundings"][0]["latitude"] - 47.62) < 0.001
     assert abs(pins["roundings"][0]["longitude"] + 122.45) < 0.001
-    assert any("WP02 must be left to starboard" in item for item in pins["warnings"])
+    assert any("M02 must be left to starboard" in item for item in pins["warnings"])
 
 
 def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
@@ -186,7 +208,7 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert route["course_kind"] == "verified"
     legs = route["legs"]
     assert len(legs) == 1
-    assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("WP01", "WP02")
+    assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("M01", "M02")
     assert legs[0]["sail"]
     assert len(legs[0]["points"]) >= 2
     assert legs[0]["points"][0]["latitude"] == 47.6
@@ -268,8 +290,8 @@ def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
     legs = route["legs"]
     assert [leg["index"] for leg in legs] == [1, 2]
     assert [(leg["from_waypoint"], leg["to_waypoint"]) for leg in legs] == [
-        ("WP01", "WP02"),
-        ("WP02", "WP03"),
+        ("M01", "M02"),
+        ("M02", "M03"),
     ]
     assert all(leg["sail"] for leg in legs)
     assert legs[1]["started_at"] == legs[0]["arrived_at"]
@@ -557,11 +579,10 @@ def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     assert all(point["twa_deg"] is not None for point in points)
     assert routed.json()["legs"][0]["manoeuvres"] == []
 
-    # A plan that walks the marks has no line of its own: the chart draws the chord.
+    # `route: false` has no effect: the plan always routes over the water (SCRUM-1465).
     chorded = client.post(f"/v1/legs/{leg_id}/plans", json={**body, "route": False})
     assert chorded.status_code == 200, chorded.text
-    assert chorded.json()["legs"][0]["points"] == []
-    assert chorded.json()["legs"][0]["manoeuvres"] == []
+    assert chorded.json()["legs"][0]["points"] == points
 
 
 def test_a_route_run_uses_the_boats_tack_gybe_time_and_an_override_wins(client: TestClient) -> None:
@@ -627,3 +648,97 @@ def test_a_route_run_uses_the_boats_tack_gybe_time_and_an_override_wins(client: 
     assert not any("tack/gybe time" in warning for warning in plain_route["legs"][0]["warnings"])
     run = client.get(f"/v1/runs/{charged.json()['run_id']}").json()
     assert run["pins"]["tuning"]["tack_gybe_penalty_seconds"] == 120
+
+
+def test_the_routed_san_juan_plan_puts_sail_changes_at_leg_starts(
+    recorded_client: TestClient,
+) -> None:
+    """The recorded san-juan-offshore route: start, change at South, change at East (SCRUM-1460)."""
+    client = recorded_client
+    event = client.post(
+        "/v1/events",
+        json={
+            "name": "San Juan offshore",
+            "starts_on": "2026-11-07",
+            "time_zone": "America/Los_Angeles",
+            "legs": [{"number": 1, "name": "Day one"}],
+        },
+    )
+    assert event.status_code == 201, event.text
+    leg_id = int(event.json()["legs"][0]["id"])
+    boat = _boat(client)
+    polar = upload_generic_polar(client, boat["id"])
+    course = _course(
+        client,
+        leg_id,
+        marks=[
+            {
+                "name": "Start — off South Beach",
+                "latitude": 48.455,
+                "longitude": -123.06,
+                "role": "start",
+                "position": 0,
+            },
+            {
+                "name": "South — off Salmon Bank",
+                "latitude": 48.42,
+                "longitude": -123.04,
+                "role": "round",
+                "position": 1,
+            },
+            {
+                "name": "East — east of Salmon Bank",
+                "latitude": 48.42,
+                "longitude": -122.95,
+                "role": "round",
+                "position": 2,
+            },
+            {
+                "name": "Finish — San Juan Channel north",
+                "latitude": 48.48,
+                "longitude": -122.955,
+                "role": "finish",
+                "position": 3,
+            },
+        ],
+    )
+    response = client.post(
+        f"/v1/legs/{leg_id}/plans",
+        json={
+            "course_id": course["id"],
+            "boat_id": boat["id"],
+            "polar_set_id": polar["id"],
+            "starts_at": "2026-11-07T18:00:00Z",
+            "route": True,
+        },
+    )
+    assert response.status_code == 200, response.text
+    plan = response.json()
+
+    assert [leg["sail"] for leg in plan["legs"]] == [
+        "Main + Genoa 3",
+        "Main + Genoa 1",
+        "Main + Genoa 2",
+    ]
+    waypoints = plan["waypoints"]
+    assert [waypoint["kind"] for waypoint in waypoints] == ["start", "sail_change", "sail_change"]
+    # WP01 starts behind the start line: north-west of Start, away from South (SCRUM-1460).
+    assert waypoints[0]["latitude"] > 48.455 and waypoints[0]["longitude"] < -123.06
+    assert (waypoints[1]["latitude"], waypoints[1]["longitude"]) == pytest.approx((48.42, -123.04))
+    assert (waypoints[2]["latitude"], waypoints[2]["longitude"]) == pytest.approx((48.42, -122.95))
+    assert all(
+        abs(waypoint["latitude"] - 48.48) > 1e-3 or abs(waypoint["longitude"] + 122.955) > 1e-3
+        for waypoint in waypoints
+    )
+    assert [
+        [
+            (change["sail"], change["distance_nm"], change["from_seconds"])
+            for change in leg["sail_changes"]
+        ]
+        for leg in plan["legs"]
+    ] == [
+        [],
+        [("Main + Genoa 1", 0.0, 0.0)],
+        [("Main + Genoa 2", 0.0, 0.0)],
+    ]
+    assert not any(waypoint["kind"] in ("tack", "gybe") for waypoint in waypoints)

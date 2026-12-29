@@ -305,6 +305,19 @@ def test_a_leg_with_no_covering_rule_is_refused_by_name() -> None:
         evaluate(NORTH_COURSE, POLAR, _conditions(wind_from=0.0), rules, starts_at=START)
 
 
+def test_a_walked_plan_keeps_its_conditions_note() -> None:
+    """The straight-line fallback carries the conditions note with its warnings (SCRUM-1465)."""
+    plan = evaluate(
+        NORTH_COURSE,
+        POLAR,
+        _conditions(wind_from=0.0),
+        DEFAULT_RULES,
+        starts_at=START,
+        conditions_note="conditions: recorded forecast, retrieved 2026-11-07T12:00Z.",
+    )
+    assert plan.warnings[-1] == "conditions: recorded forecast, retrieved 2026-11-07T12:00Z."
+
+
 def test_a_leg_that_cannot_be_made_good_is_a_gap_and_the_plan_goes_on() -> None:
     """Nine knots of current against an eight-knot boat is a hole, not a refusal (SCRUM-1105)."""
     course = (
@@ -315,8 +328,8 @@ def test_a_leg_that_cannot_be_made_good_is_a_gap_and_the_plan_goes_on() -> None:
     plan = evaluate(course, POLAR, _conditions(set_to=180.0, drift=9.0), starts_at=START)
 
     assert [gap.index for gap in plan.gaps] == [1]
-    assert plan.gaps[0].from_waypoint == "WP01"
-    assert plan.gaps[0].to_waypoint == "WP02"
+    assert plan.gaps[0].from_waypoint == "M01"
+    assert plan.gaps[0].to_waypoint == "M02"
     assert "through the water against" in plan.gaps[0].reason
     # The hole itself is named as one, and the clock does not move across it.
     assert plan.legs[0].state == "gap"
@@ -756,12 +769,12 @@ def test_an_export_refuses_a_plan_with_a_gap_and_names_it() -> None:
         duration_seconds=0.0,
         arrived_at=START,
         warnings=(GAP_SENTENCE,),
-        gaps=(Gap(2, "WP02", "WP03", "the boat makes 2.00 kn through the water against 9.00 kn"),),
+        gaps=(Gap(2, "M02", "M03", "the boat makes 2.00 kn through the water against 9.00 kn"),),
     )
     with pytest.raises(HTTPException) as raised:
         refuse_a_gap(plan)
     assert raised.value.status_code == 409
-    assert "WP02 -> WP03" in str(raised.value.detail)
+    assert "M02 -> M03" in str(raised.value.detail)
     assert "No file is written" in str(raised.value.detail)
     assert GAP_SENTENCE in str(raised.value.detail)
 
