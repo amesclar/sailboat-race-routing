@@ -29,12 +29,15 @@ export const GLYPH_CLASS: Record<"triangle" | "square" | "circle", string> = {
 export const COMMENT_BADGE_CLASS =
   "absolute -top-[0.25rem] -right-[0.25rem] z-[2] h-2 w-2 rounded-full border border-sea bg-warn-edge";
 
-/** The chart's waypoint circle, sail-change star and lock badge (SCRUM-1423). */
+/** The chart's marker label size: readable at 100% zoom (SCRUM-1461). */
+export const MARKER_TEXT_CLASS = "text-[0.72rem]";
+
+/** The chart's waypoint circle, sail-change star and lock badge (SCRUM-1423, SCRUM-1461). */
 export const WAYPOINT_CIRCLE_CLASS =
-  "inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-ink bg-panel px-[0.15rem] text-[0.55rem] leading-none font-bold text-ink";
+  "inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-ink bg-panel px-[0.15rem] text-[0.72rem] leading-none font-bold text-ink";
 export const SAIL_STAR_CLASS =
-  "inline-flex items-center gap-[0.15rem] rounded bg-panel/90 px-[0.15rem] text-[0.6rem] leading-none font-bold text-ink";
+  "inline-flex items-center gap-[0.15rem] rounded bg-panel/90 px-[0.15rem] text-[0.72rem] leading-none font-bold text-ink";
 export const LOCK_BADGE_CLASS =
-  "pointer-events-none absolute -top-[0.45rem] -right-[0.45rem] z-[2] text-[0.55rem] leading-none";
+  "pointer-events-none absolute -top-[0.45rem] -right-[0.45rem] z-[2] text-[0.65rem] leading-none";
 export const MARK_LINE_CLASS = "block w-10 border-t-2 border-ink";
 export const MARK_LOG_LINE_CLASS = "block w-10 border-t border-dashed border-ink";

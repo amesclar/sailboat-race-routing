@@ -947,7 +947,7 @@
                 </g>
               </svg>
             </div>
-            <p class="note small">A click within 10 px of the track adds the waypoint at once. It is locked (a user-moved waypoint) and ringed as pending until <b>Replan</b>. No alert strip, no prompt, no replan. The new waypoint gets the next free <b>WPnn</b>: the highest number on screen plus one (<b>WP07</b> here). A user waypoint keeps its id across moves and replans; generated waypoints take <b>WPnn</b> in track order and skip any id a user waypoint holds; course marks read <b>Mnn</b> and never use WP or W (contract section 3, SCRUM-1430, SCRUM-1462).</p>
+            <p class="note small">A click within 10 px of the track adds the waypoint at once. It is locked (a user-moved waypoint) and ringed as pending until <b>Replan</b>. No alert strip, no prompt, no replan. The new waypoint gets the next free <b>WPnn</b>: the highest number on screen plus one (<b>WP07</b> here). A user waypoint keeps its id across moves and replans; generated waypoints take <b>WPnn</b> in track order and skip any id a user waypoint holds; course marks read <b>Mnn</b> and never use WP or W (contract section 3, SCRUM-1430, SCRUM-1462). Marker ids draw at the readable 0.72rem size at 100% zoom; a waypoint that shares a point with a mark is offset with a leader line, and a sail-change star that shares a point with a tack or gybe circle is offset the same way, so each symbol and id reads (SCRUM-1461).</p>
           </div>
           <div class="crop">
             <div class="crop-title">Replan: sends the pending waypoint edits <span class="pill ok">agreed (contract)</span></div>

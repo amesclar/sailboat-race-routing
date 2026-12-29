@@ -53,6 +53,7 @@ import {
   type PlanWaypoint,
   type Position,
 } from "./waypoints";
+import { leaderElement, waypointOffsets } from "./markerLayout";
 import type { SailChange } from "./printing";
 import type { CourseMapProps } from "./courseMapProps";
 
@@ -421,8 +422,18 @@ export function CourseMap({
     if (chosen.size === 0 && chosenWaypoint !== null) {
       chosen.add(chosenWaypoint.id);
     }
+    const frames = labels(course.length);
+    const offsets = waypointOffsets(
+      course.map((mark, index) => ({
+        id: frames[index] ?? String(index),
+        latitude: mark.latitude,
+        longitude: mark.longitude,
+      })),
+      visibleWaypoints,
+    );
     waypointMarkers.current = visibleWaypoints.map((waypoint) => {
       const element = waypointElement(waypoint);
+      const offset = offsets.get(waypoint.id) ?? [0, 0];
       if (chosen.has(waypoint.id)) {
         element.classList.add("rounded-full", "ring-2", "ring-accent");
       } else if (pending.has(waypoint.id)) {
@@ -454,10 +465,14 @@ export function CourseMap({
           setEditingWaypoint(waypoint.id);
         });
       }
+      if (offset[0] !== 0 || offset[1] !== 0) {
+        element.append(leaderElement(offset));
+      }
       const marker = new maplibregl.Marker({
         element,
         anchor: "center",
         draggable,
+        offset: [offset[0], offset[1]],
       })
         .setLngLat([waypoint.longitude, waypoint.latitude])
         .addTo(instance);
@@ -477,7 +492,7 @@ export function CourseMap({
       }
       return marker;
     });
-  }, [visibleWaypoints, pendingWaypoints, selectedWaypoints, chosenWaypoint]);
+  }, [course, visibleWaypoints, pendingWaypoints, selectedWaypoints, chosenWaypoint]);
 
   useBoatMarker({ instance: map, boat });
 

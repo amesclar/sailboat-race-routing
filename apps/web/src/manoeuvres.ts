@@ -49,7 +49,7 @@ export const MANOEUVRE_STYLE: Record<
 };
 
 const MANOEUVRE_MARK_CLASS =
-  "flex h-[1.1rem] w-[1.1rem] items-center justify-center border border-ink bg-panel text-[0.68rem] leading-none font-bold text-ink";
+  "flex h-[1.1rem] w-[1.1rem] items-center justify-center border border-ink bg-panel text-[0.78rem] leading-none font-bold text-ink";
 
 /** One tack or gybe as the chart's marker: a DOM element, like the marks and the sail chips. */
 export function manoeuvreMarkElement(mark: Manoeuvre): HTMLElement {
