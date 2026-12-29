@@ -29,7 +29,7 @@ PLACE_KINDS: tuple[str, ...] = (
 )
 
 # A GPX waypoint name is ASCII and short, because the chartplotter is not chosen yet. The same
-# limit the exporter uses for `WP01..WPn` is the one a place code has to live inside.
+# limit the exporter uses for `M01..Mnn` is the one a place code has to live inside.
 SHORT_CODE_MAX = 8
 # Below this zoom a click is a wide gesture: the pixel under the cursor covers hundreds of metres.
 LOW_ZOOM = 12.0

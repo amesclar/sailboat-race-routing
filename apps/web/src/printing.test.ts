@@ -74,8 +74,8 @@ const PLAN = {
   legs: [
     {
       index: 1,
-      from_waypoint: "WP01",
-      to_waypoint: "WP02",
+      from_waypoint: "M01",
+      to_waypoint: "M02",
       from_mark: "Start",
       to_mark: "Peapod Rocks",
       bearing_deg: 312,
@@ -95,8 +95,8 @@ const PLAN = {
     },
     {
       index: 2,
-      from_waypoint: "WP02",
-      to_waypoint: "WP03",
+      from_waypoint: "M02",
+      to_waypoint: "M03",
       from_mark: "Peapod Rocks",
       to_mark: "Finish",
       bearing_deg: 140,
@@ -116,8 +116,8 @@ const PLAN = {
     },
     {
       index: 3,
-      from_waypoint: "WP03",
-      to_waypoint: "WP03",
+      from_waypoint: "M03",
+      to_waypoint: "M03",
       from_mark: "Finish",
       to_mark: "Finish",
       bearing_deg: 0,
@@ -146,7 +146,7 @@ describe("what the printed plan reads", () => {
     // The first leg's sail is what the plan starts with; the identical third leg is not a change.
     expect(changes).toHaveLength(1);
     expect(changes[0]).toMatchObject({
-      waypoint: "WP02",
+      waypoint: "M02",
       mark: "Peapod Rocks",
       sail: "Genoa 2",
       from: 2700,
@@ -188,7 +188,7 @@ describe("what the printed plan reads", () => {
       "Main + Spinnaker light",
     ]);
     expect(changes[1]).toMatchObject({
-      waypoint: "WP02",
+      waypoint: "M02",
       mark: "Peapod Rocks +2.4 nm",
       from: readings[1].from + 1200,
       latitude: 48.11,
@@ -214,7 +214,7 @@ describe("what the printed plan reads", () => {
 
     expect(markRows(course)).toEqual([
       {
-        frame: "WP01",
+        frame: "M01",
         name: "Start",
         role: "start",
         latitude: "47.28000",
@@ -223,7 +223,7 @@ describe("what the printed plan reads", () => {
         note: "",
       },
       {
-        frame: "WP02",
+        frame: "M02",
         name: "Peapod Rocks",
         role: "round",
         latitude: "47.34123",
@@ -232,7 +232,7 @@ describe("what the printed plan reads", () => {
         note: "tide rips",
       },
       {
-        frame: "WP03",
+        frame: "M03",
         name: "Finish",
         role: "finish",
         latitude: "47.31000",
@@ -369,7 +369,7 @@ describe("what the printed plan reads", () => {
     const rows = markRows(course);
 
     expect(rows).toHaveLength(20);
-    expect(rows[0]?.frame).toBe("WP01");
-    expect(rows[19]?.frame).toBe("WP20");
+    expect(rows[0]?.frame).toBe("M01");
+    expect(rows[19]?.frame).toBe("M20");
   });
 });

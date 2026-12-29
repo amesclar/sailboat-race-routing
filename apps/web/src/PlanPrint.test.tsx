@@ -34,8 +34,8 @@ const PLAN: PrintPlan = {
   legs: [
     {
       index: 1,
-      from_waypoint: "WP01",
-      to_waypoint: "WP02",
+      from_waypoint: "M01",
+      to_waypoint: "M02",
       from_mark: "Start",
       to_mark: "Peapod Rocks",
       bearing_deg: 312,
@@ -55,8 +55,8 @@ const PLAN: PrintPlan = {
     },
     {
       index: 2,
-      from_waypoint: "WP02",
-      to_waypoint: "WP03",
+      from_waypoint: "M02",
+      to_waypoint: "M03",
       from_mark: "Peapod Rocks",
       to_mark: "Finish",
       bearing_deg: 140,
@@ -117,7 +117,7 @@ const PICTURE: ChartPicture = {
       svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><path d="M24 30 L24 8"/></svg>',
     },
   ],
-  sails: [{ x: 0.5, y: 0.4, sail: "Genoa 2", waypoint: "WP02" }],
+  sails: [{ x: 0.5, y: 0.4, sail: "Genoa 2", waypoint: "M02" }],
 };
 
 function show({
@@ -236,8 +236,8 @@ describe("PlanPrint", () => {
       PICTURE.image,
     );
     const picture = screen.getByTestId("print-picture");
-    expect(within(picture).getByTitle("WP01 Start")).toBeInTheDocument();
-    expect(within(picture).getByTitle("WP03 Finish")).toBeInTheDocument();
+    expect(within(picture).getByTitle("M01 Start")).toBeInTheDocument();
+    expect(within(picture).getByTitle("M03 Finish")).toBeInTheDocument();
     expect(within(picture).getByTestId("print-sail-0")).toHaveTextContent(/★ Genoa 2/);
     // The weather glyph is the chart's own SVG, drawn over the picture.
     expect(container.querySelectorAll("svg")).toHaveLength(1);
@@ -257,15 +257,15 @@ describe("PlanPrint", () => {
 
     const picture = screen.getByTestId("print-picture");
     // Start is the start line; Peapod Rocks is round to port with a comment dot; Finish is the line.
-    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-glyph", "start");
-    expect(within(picture).getByTestId("print-mark-WP01")).toHaveAttribute("data-role", "start");
-    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-glyph", "triangle");
-    expect(within(picture).getByTestId("print-mark-WP02")).toHaveAttribute("data-role", "round");
+    expect(within(picture).getByTestId("print-mark-M01")).toHaveAttribute("data-glyph", "start");
+    expect(within(picture).getByTestId("print-mark-M01")).toHaveAttribute("data-role", "start");
+    expect(within(picture).getByTestId("print-mark-M02")).toHaveAttribute("data-glyph", "triangle");
+    expect(within(picture).getByTestId("print-mark-M02")).toHaveAttribute("data-role", "round");
     expect(
-      within(picture).getByTestId("print-mark-WP02").querySelector("[data-comment-badge]"),
+      within(picture).getByTestId("print-mark-M02").querySelector("[data-comment-badge]"),
     ).not.toBeNull();
-    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-glyph", "finish");
-    expect(within(picture).getByTestId("print-mark-WP03")).toHaveAttribute("data-role", "finish");
+    expect(within(picture).getByTestId("print-mark-M03")).toHaveAttribute("data-glyph", "finish");
+    expect(within(picture).getByTestId("print-mark-M03")).toHaveAttribute("data-role", "finish");
   });
 
   it("prints waypoints, the sail-change star, the lock and the alternate depth warning", () => {
@@ -324,7 +324,7 @@ describe("PlanPrint", () => {
 
     const changes = screen.getByTestId("print-sail-changes");
     expect(within(changes).getAllByRole("row")).toHaveLength(2);
-    expect(changes).toHaveTextContent("WP02");
+    expect(changes).toHaveTextContent("M02");
     expect(changes).toHaveTextContent("Peapod Rocks");
     expect(changes).toHaveTextContent("Genoa 2");
     expect(changes).toHaveTextContent(clock(instantOf(PLAN, 2700)!));
@@ -335,7 +335,7 @@ describe("PlanPrint", () => {
 
     const marks = screen.getByTestId("print-marks");
     expect(within(marks).getAllByRole("row")).toHaveLength(4);
-    expect(marks).toHaveTextContent("WP01");
+    expect(marks).toHaveTextContent("M01");
     expect(marks).toHaveTextContent("Keep to port");
     expect(marks).toHaveTextContent("tide rips");
     expect(marks).toHaveTextContent("47.34120");
@@ -351,7 +351,7 @@ describe("PlanPrint", () => {
 
     const marks = screen.getByTestId("print-marks");
     expect(within(marks).getAllByRole("row")).toHaveLength(21);
-    expect(marks).toHaveTextContent("WP20");
+    expect(marks).toHaveTextContent("M20");
   });
 
   it("refuses a chart whose terms stop at display, and says so in its own words", () => {

@@ -1137,7 +1137,7 @@ def test_the_waypoints_are_the_same_in_the_plan_the_gpx_and_the_csv(client: Test
         for row in csv_rows[1:]
         if not row.startswith("#") and row.split(",")[6] == "mark"
     ]
-    assert from_plan == from_gpx == from_csv == ["WP01", "WP02"]
+    assert from_plan == from_gpx == from_csv == ["M01", "M02"]
 
 
 def test_the_csv_times_are_the_plans_arrival_times(client: TestClient) -> None:

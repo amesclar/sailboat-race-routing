@@ -41,8 +41,8 @@ def _leg(index: int, *, outside: bool = False) -> PlannedLeg:
     """One leg of a two-leg plan, with the numbers a real one carries."""
     return PlannedLeg(
         index=index,
-        from_waypoint=f"WP0{index}",
-        to_waypoint=f"WP0{index + 1}",
+        from_waypoint=f"M0{index}",
+        to_waypoint=f"M0{index + 1}",
         from_mark=MARKS[index - 1][0],
         to_mark=MARKS[index][0],
         bearing_deg=55.0,
@@ -74,16 +74,16 @@ def _plan(*legs: PlannedLeg, warnings: tuple[str, ...] = ()) -> Plan:
 
 
 def test_two_digit_labels_are_the_default() -> None:
-    """Three marks read WP01..WP03: a cockpit sheet wants two digits, not one."""
-    assert waypoint_labels(["Start", "Peapod", "Finish"]) == ["WP01", "WP02", "WP03"]
+    """Three marks read M01..M03: a cockpit sheet wants two digits, not one (SCRUM-1462)."""
+    assert waypoint_labels(["Start", "Peapod", "Finish"]) == ["M01", "M02", "M03"]
 
 
 def test_a_hundred_marks_widen_to_three_digits() -> None:
-    """`WP100` must not sort between `WP10` and `WP11`, so the width follows the count."""
+    """`M100` must not sort between `M10` and `M11`, so the width follows the count."""
     labels = waypoint_labels([f"mark {index}" for index in range(101)])
-    assert labels[0] == "WP001"
-    assert labels[99] == "WP100"
-    assert labels[100] == "WP101"
+    assert labels[0] == "M001"
+    assert labels[99] == "M100"
+    assert labels[100] == "M101"
 
 
 def test_times_are_iso_utc_with_a_z() -> None:
@@ -104,13 +104,13 @@ def test_the_csv_has_the_schedule_a_crew_reads() -> None:
     rows = csv_document(_plan(_leg(1, outside=True), _leg(2)), MARKS).splitlines()
     assert rows[0] == ",".join(CSV_COLUMNS)
     assert "object" in CSV_COLUMNS
-    start = "2026-11-07T16:00:00Z,WP01,Start,start,Spinnaker light"
-    assert rows[1] == (f"{start},TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,mark,start,WP01,")
+    start = "2026-11-07T16:00:00Z,M01,Start,start,Spinnaker light"
+    assert rows[1] == (f"{start},TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,mark,start,M01,")
     assert rows[2] == (
-        "2026-11-07T16:50:00Z,WP02,Peapod Rocks,arrive,Spinnaker light,"
-        "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,mark,round,WP02,true"
+        "2026-11-07T16:50:00Z,M02,Peapod Rocks,arrive,Spinnaker light,"
+        "TWA 155.0 TWS 12.0 BS 8.13 GS 8.59,mark,round,M02,true"
     )
-    assert rows[3].endswith(",mark,finish,WP03,false")
+    assert rows[3].endswith(",mark,finish,M03,false")
 
 
 def test_the_csv_names_each_waypoint_and_the_depth_warning() -> None:
@@ -179,7 +179,7 @@ def test_the_gpx_carries_the_marks_the_warnings_and_the_margin() -> None:
     assert document.startswith("<?xml version='1.0' encoding='utf-8'?>")
     assert 'xmlns="http://www.topografix.com/GPX/1/1"' in document
     assert document.count("<wpt ") == 3
-    assert "<name>WP01</name>" in document
+    assert "<name>M01</name>" in document
     assert "<desc>Start</desc>" in document
     assert "sail-change margin: 2.0%" in document
     assert "leg 1: needs a tack" in document
@@ -314,8 +314,8 @@ def test_a_routed_plan_is_drawn_along_the_line_it_was_found_on() -> None:
 
     assert "the line the planner found" in document
     # The point a routed leg ends on is its mark, so the label the map uses names it.
-    assert "<name>WP02</name>" in document
-    assert "<name>WP03</name>" in document
+    assert "<name>M02</name>" in document
+    assert "<name>M03</name>" in document
     assert document.count("<trkpt ") > len(MARKS)
 
 
@@ -389,7 +389,7 @@ def test_the_route_gpx_is_a_track_through_its_points() -> None:
     # The course's marks stay visible even where the route does not pass them.
     assert document.count("<wpt ") == len(MARKS)
     # A point on a mark carries its label; a point between marks says which route point it is.
-    assert document.count("<name>WP01</name>") == 2
+    assert document.count("<name>M01</name>") == 2
     assert "route point 2" in document
     assert "points: 3" in document
 

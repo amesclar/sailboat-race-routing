@@ -188,9 +188,9 @@ def test_each_finding_names_the_route_point_nearest_it(
 
     findings = body["blocking"] + body["warnings"]
     assert findings
-    assert {finding["waypoint"] for finding in findings} <= {"WP01", "WP02", "WP03"}
+    assert {finding["waypoint"] for finding in findings} <= {"M01", "M02", "M03"}
     shoal = next(finding for finding in findings if finding["code"] == "crosses_shoal")
-    assert shoal["waypoint"] == "WP02"
+    assert shoal["waypoint"] == "M02"
 
 
 def test_each_finding_is_anchored_to_its_object(
@@ -207,7 +207,7 @@ def test_each_finding_is_anchored_to_its_object(
     shoal = next(finding for finding in findings if finding["code"] == "crosses_shoal")
     assert shoal["anchor"] == {"kind": "leg", "id": "1"}
     missed = next(finding for finding in findings if finding["code"] == "mark_not_rounded")
-    assert missed["anchor"] == {"kind": "mark", "id": "2"}
+    assert missed["anchor"] == {"kind": "mark", "id": "M02"}
 
 
 def test_a_waypoint_inside_a_restricted_area_is_anchored_to_the_waypoint(
@@ -270,7 +270,7 @@ def test_a_clean_route_carries_no_finding(
 def test_the_review_line_names_a_mark_by_its_number(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A side the chart disagrees with is one review line, naming the mark as `WP02`.
+    """A side the chart disagrees with is one review line, naming the mark as `M02`.
 
     The owner's finding (SCRUM-969): a warning that read `North mark` says nothing on a course of
     twenty marks, and the files already number them (SCRUM-1031). The line does not block, and it
@@ -303,7 +303,7 @@ def test_the_review_line_names_a_mark_by_its_number(
     review = next(
         finding for finding in body["warnings"] if finding["code"] == "rounding_side_mismatch"
     )
-    assert review["message"] == "Please review WP02 — the rounding side does not match the chart"
+    assert review["message"] == "Please review M02 — the rounding side does not match the chart"
     assert body["ok"] is True
 
 
@@ -584,7 +584,7 @@ def test_the_preflight_names_a_leg_the_depth_recording_does_not_cover(
     assert gap["subject"] == "depth"
     assert gap["anchor"] == {"kind": "leg", "id": "1"}
     assert "leg 1" in gap["message"]
-    assert gap["waypoint"] in {"WP01", "WP02"}
+    assert gap["waypoint"] in {"M01", "M02"}
     # A gap never blocks: it is never in the blocking list, and the route is answered as usual.
     assert "depth_gap" not in [finding["code"] for finding in body["blocking"]]
     assert body["positions"] == 2

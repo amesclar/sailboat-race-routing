@@ -38,21 +38,21 @@ const COURSE: Waypoint[] = [
 
 describe("waypoint labels", () => {
   it("pads to two digits and widens only when the count needs it", () => {
-    expect(labels(1)).toEqual(["WP01"]);
+    expect(labels(1)).toEqual(["M01"]);
     expect(labels(9)).toEqual([
-      "WP01",
-      "WP02",
-      "WP03",
-      "WP04",
-      "WP05",
-      "WP06",
-      "WP07",
-      "WP08",
-      "WP09",
+      "M01",
+      "M02",
+      "M03",
+      "M04",
+      "M05",
+      "M06",
+      "M07",
+      "M08",
+      "M09",
     ]);
-    expect(labels(10).at(-1)).toBe("WP10");
-    expect(labels(100).at(-1)).toBe("WP100");
-    expect(labels(100)[0]).toBe("WP001");
+    expect(labels(10).at(-1)).toBe("M10");
+    expect(labels(100).at(-1)).toBe("M100");
+    expect(labels(100)[0]).toBe("M001");
   });
 
   it("has no labels for an empty course", () => {
@@ -62,16 +62,18 @@ describe("waypoint labels", () => {
 
 describe("choosing a mark by its frame", () => {
   it("reads the frame a finding names as that mark's index", () => {
-    expect(markIndexIn("WP01", 3)).toBe(0);
+    expect(markIndexIn("M01", 3)).toBe(0);
+    expect(markIndexIn("M03", 3)).toBe(2);
+    // A saved finding from before SCRUM-1462 still names its mark with WPnn.
     expect(markIndexIn("WP03", 3)).toBe(2);
   });
 
   it("answers none for a frame the course does not hold", () => {
-    expect(markIndexIn("WP04", 3)).toBeNull();
-    expect(markIndexIn("WP00", 3)).toBeNull();
+    expect(markIndexIn("M04", 3)).toBeNull();
+    expect(markIndexIn("M00", 3)).toBeNull();
     expect(markIndexIn("", 3)).toBeNull();
     expect(markIndexIn("mark 2", 3)).toBeNull();
-    expect(markIndexIn("WP02", 0)).toBeNull();
+    expect(markIndexIn("M02", 0)).toBeNull();
   });
 });
 
@@ -103,7 +105,7 @@ describe("editing a course", () => {
   it("closes the gap when a mark is removed, so the labels re-index", () => {
     const trimmed = removeWaypoint(COURSE, 1);
     expect(trimmed.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
-    expect(labels(trimmed.length)).toEqual(["WP01", "WP02"]);
+    expect(labels(trimmed.length)).toEqual(["M01", "M02"]);
   });
 
   it("moves one mark and leaves the others untouched", () => {

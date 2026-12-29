@@ -92,6 +92,21 @@ def test_marks_are_constraints_and_not_waypoints() -> None:
     assert [leg.to_mark for leg in plan.legs] == ["Middle", "Finish"]
 
 
+def test_mark_frames_are_mnn_and_waypoint_ids_are_wpnn() -> None:
+    """Marks read Mnn in course order and waypoints WPnn in track order; finish stays a mark."""
+    plan = route_course(
+        [START, MIDDLE, FINISH], FLAT, HeldField(CALM), DEFAULT_RULES, starts_at=START_AT
+    ).plan
+
+    marks = [plan.legs[0].from_waypoint, *(leg.to_waypoint for leg in plan.legs)]
+    assert marks == ["M01", "M02", "M03"]
+    assert plan.legs[-1].to_mark == "Finish"
+    ids = {waypoint.id for waypoint in plan.waypoints}
+    assert ids == {"WP01"}
+    assert not ids & set(marks)
+    assert all(label.startswith("M") for label in marks)
+
+
 @pytest.mark.parametrize(
     ("wind_from", "kind"),
     [(0.0, "tack"), (180.0, "gybe")],
