@@ -1304,7 +1304,7 @@ restarts the stack live with `./dev up` (needs the network) as the step says. Co
 agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
-and choose the path the course command printed, answering **Replace them** if asked, choose `J/120 -
+and choose the path the course command printed, answering **Replace them** if asked, press **Save the race** in the **Race** card, choose `J/120 -
 Generic` in **Boat and polar**, and set **Start** to 7 November 2026, 10:00. Leave **Plan Setup**
 open on the **Start** card with the course on the chart.
 
@@ -1345,7 +1345,7 @@ passes (`./dev version` agrees with the page footer and the checkout); a mismatc
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the course path for
 the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in
 **Boat and polar**, set **Start** to today's date, 10:00, and leave **Plan Setup** open with the
 chart on screen. Import the course on the chart with **Import a GPX course** when step 1 starts.
 
@@ -1383,7 +1383,7 @@ the page to import.
 
 **Initial app state:** Open the run page on 5173 at 1280×800 (run the section again at 1772×1700).
 Press **Plan Setup**, press **Import a GPX course** and choose the path the load command printed
-(answer **Replace them** if asked), choose `J/120 - Generic` in **Boat and polar**, and set **Start**
+(answer **Replace them** if asked), press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set **Start**
 to today and a few hours ahead. Leave **Plan Setup** open with the course on the chart and the modal
 scrolled to the top.
 
@@ -1414,7 +1414,7 @@ passes (`./dev version` agrees with the page footer and the checkout); a mismatc
 a stop test and goes to triage. Then run `./dev data load small-rounding-course`; the load prints the course path for
 the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in
 **Boat and polar**, and set **Start** to today's date, 10:00. Import the course on the chart with
 **Import a GPX course** when step 1 starts, and leave **Plan Setup** open.
 
@@ -1623,7 +1623,7 @@ repository root for the curl request in step 1. The version check passes (`./dev
 and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
-and choose `Imported from san-juan-offshore.gpx` (answer **Replace them** if asked), choose `J/120 -
+and choose `Imported from san-juan-offshore.gpx` (answer **Replace them** if asked), press **Save the race** in the **Race** card, choose `J/120 -
 Generic` in **Boat and polar**, and set **Start** to 7 November 2026, 10:00. Leave **Plan Setup**
 open with the course on the chart.
 
@@ -2277,7 +2277,7 @@ agrees with the page footer and the checkout); a version mismatch is a stop test
 passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to
 triage.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup** and choose `J/120 - Generic` in **Boat and polar** (or another boat that holds a polar set). Leave **Plan Setup** open; step 5 imports a second table into the list.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, press **Save the race** in the **Race** card, and choose `J/120 - Generic` in **Boat and polar** (or another boat that holds a polar set). Leave **Plan Setup** open; step 5 imports a second table into the list.
 
 1. **Every set is a row.** **Polar sets**, inside **Boat and polar**, lists both, each with its name,
    its confidence and its source. The set the plan reads is marked as chosen. ✅ / ❌
@@ -2298,7 +2298,7 @@ triage.
 first); no network is needed. The version check passes (`./dev version` agrees with the page footer and the checkout);
 a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. No course or plan is needed.
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card. No course or plan is needed.
 
 1. **The list names the hull.** The boat list leads with `J/120 - Generic`, and every row reads its
    hull and then its name. ✅ / ❌
@@ -2490,7 +2490,7 @@ a version mismatch is a stop test and goes to triage.
 weather, needs the network). The version check passes (`./dev version` agrees with the page footer and the checkout);
 a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Choose a boat in **Boat and polar** and import
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card, then choose a boat in **Boat and polar** and import
 `polar-sample.csv` in its polar view with **Import**, so **Polar sets** shows its heading and one row.
 
 1. **The glyph is beside the polar sets' heading.** In **Boat and polar**, look at **Polar sets**: a
@@ -2510,8 +2510,8 @@ a version mismatch is a stop test and goes to triage.
 version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test
 and goes to triage.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**, with the **Polar sets** area of **Boat and
-polar** on screen.
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card, then open the **Polar sets** area of **Boat and
+polar**.
 
 1. **One generic boat.** The boat list holds `J/120 - Generic` and no `San Juan 24 - Generic` or
    `Olson 25 - Generic`. ✅ / ❌
@@ -2535,7 +2535,7 @@ polar** on screen.
 `./dev data load san-juan-offshore`. The version check passes (`./dev version` agrees with the page footer and the
 checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173. Open **Plan Setup**, import a course with two or more marks inside the
+**Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Save the race** in the **Race** card, import a course with two or more marks inside the
 recorded depth boxes with **Import a GPX course** (choose the path the course command printed), choose
 a boat with a polar, and set a start on 7–8 November 2026. Leave **Plan Setup** open on the confirmed
 course. For step 4, drag one mark well south of the recorded water, near 47.0 N, 122.5 W.
@@ -2723,7 +2723,7 @@ shown beside the boat's copy; both wait for a later ticket.
 checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load polar-sample`; the command prints the file path to choose in the boat's polar view.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Choose a boat of a type that ships no table in
+**Initial app state:** Open the run page on 5173 and open **Plan Setup**, press **Save the race** in the **Race** card. Choose a boat of a type that ships no table in
 **Boat and polar**. No course or plan is needed for step 1; steps 3 and 4 need a course and a start,
 chosen in **Available courses** and **Start**.
 
@@ -3005,7 +3005,7 @@ choose in the page. The version check passes (`./dev version` agrees with the pa
 mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Import a GPX course**
-and choose the path the course command printed (answer **Replace them** if asked), choose
+and choose the path the course command printed (answer **Replace them** if asked), press **Save the race** in the **Race** card, choose
 `J/120 - Generic` in **Boat and polar**, and press **Done** so **Plan Setup** is closed and the
 conditions readout sits at the chart's top right. No plan is needed until step 2. Open DevTools on
 its **Network** tab.
@@ -3152,7 +3152,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 the page.
 
 **Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
-course the set names (answer **Replace them** if asked), then open **Plan Setup**, choose
+course the set names (answer **Replace them** if asked), then open **Plan Setup**, press **Save the race** in the **Race** card, choose
 `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to today and a time a few
 hours ahead. Leave the plan unmade.
 
@@ -3214,7 +3214,7 @@ table. The course is `Imported from san-juan-offshore.gpx`: `./dev data load san
 hand: every file this section needs is in the repository. The version check passes (`./dev version` agrees with the
 page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. In **Boat and polar**,
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card, then open **Boat and polar**.
 choose `J/120 - Generic`, which reads the `J/120 class table`. In **Available courses**, press
 **Import a GPX course**, choose the path the course command printed, and answer **Replace them with
 the file** when the chart already holds marks. In **Start**, set the start to 7 November 2026 and
@@ -3289,7 +3289,7 @@ the page.
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press
 **Import a GPX course** and choose the course the set names (answer **Replace them** if asked),
-choose `J/120 - Generic` in **Boat and polar**, and set a start in **Start**. Leave **Plan Setup**
+press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set a start in **Start**. Leave **Plan Setup**
 open.
 
 1. **The card carries it.** Under **Polar sets**, below the chart, the card reads `The boat and polar
@@ -3312,7 +3312,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 the page.
 
 **Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
-course the set names (answer **Replace them** if asked), then open **Plan Setup**. In
+course the set names (answer **Replace them** if asked), then open **Plan Setup**, press **Save the race** in the **Race** card. In
 **Boat and polar**, press **Add boat**, name the boat, choose a hull nobody stored a table for (e.g.
 `J/105`), and press **Save the boat** so the new boat is chosen. In **Start**, set the start to
 today and a time a few hours ahead so the start tick is set.
@@ -3369,7 +3369,7 @@ The refusal, the sentence and the two states are covered by `apps/api/tests/test
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`; the command prints the file path to choose in the boat's polar view.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. In **Boat and polar**,
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card, then open **Boat and polar**.
 choose a boat whose type carries a table (`J/120 - Generic`); **Add polar** is offered under its
 polar set. A course is needed only at step 4.
 
@@ -3398,7 +3398,7 @@ command prints the file path to import in the boat's polar view, and the course 
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Import a GPX
 course** and choose the path the course command printed (answer **Replace them** if asked), so the
-marks are on the chart. In **Boat and polar**, choose a boat whose type carries a table (`J/120 -
+marks are on the chart. Press **Save the race** in the **Race** card. In **Boat and polar**, choose a boat whose type carries a table (`J/120 -
 Generic`), and set a start in **Start** to today and a time a few hours ahead. No plan is needed.
 
 >>> SCRUM-1040 — every polar says where its numbers come from
@@ -3434,7 +3434,7 @@ the checkout and the page is a stop test and goes to triage. Then run `./dev dat
 prints the course path for the page to import.
 
 **Initial app state:** Open the page at 8080, press **Import a GPX course** and choose the course
-the set names (answer **Replace them** if asked), then open **Plan Setup**, choose `J/120 - Generic`
+the set names (answer **Replace them** if asked), then open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic`
 in **Boat and polar**, set a start, and press **Plan the route**: the schedule opens in the drawer.
 Close the drawer with its **×** to see the plan drawn on the chart.
 
@@ -3591,7 +3591,7 @@ there. The store's first leg must be the one the page opens.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked), then open **Plan Setup**. The boat card offers **Add boat**.
+**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked), then open **Plan Setup** and press **Save the race** in the **Race** card. The boat card offers **Add boat**.
 
 1. **The field suggests the table's names.** Press **Add boat** and put the cursor in **Sail
    inventory**: the browser offers `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
@@ -3620,7 +3620,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the plan is already
 there.
 
-**Initial app state:** open the run page on 5173, press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark`. The chart draws the routed plan on the four-mark course with the J/120. Press **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 10:00; leave **Plan Setup** open for step 1.
+**Initial app state:** open the run page on 5173, press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark`. The chart draws the routed plan on the four-mark course with the J/120. Press **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 10:00; leave **Plan Setup** open for step 1.
 
 1. **There is no box.** Open **Plan Setup**: there is no Route along the water checkbox
    (SCRUM-1465); the plan always routes over the water. ✅ / ❌
@@ -3649,7 +3649,7 @@ Course: `Imported from small-clean-course.gpx`: `./dev data load small-clean-cou
 three boats; the polar load command prints the file to import in the boat's polar view and the course command prints
 the GPX path to import.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set **Start** to today and a time a few hours ahead so **Plan the route** is live. The boat card offers **Add boat** and the polar view offers **Import**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
+**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set **Start** to today and a time a few hours ahead so **Plan the route** is live. The boat card offers **Add boat** and the polar view offers **Import**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 >>> SCRUM-1030 — the sail names the plan can choose
 
@@ -3691,7 +3691,7 @@ are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.t
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-offshore`; the load prints the path or files to choose in the page.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The chart draws the four-mark offshore course, and the `Route check` panel sits at the chart's upper left. Open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026; leave it open for step 4.
+**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The chart draws the four-mark offshore course, and the `Route check` panel sits at the chart's upper left. Open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026; leave it open for step 4.
 
 1. **The marks are deep enough.** The four marks round Cattle Point all sit in water 18 m deep or
    more, and the depth notice under the chart names no gap under a mark.
@@ -4063,15 +4063,15 @@ seeded store with its three boats. The boat the tester adds is the mark that say
 is loaded. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch
 is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173 and wait for the chart to paint; the boat list starts with the three seeded boats. The steps restart the stack with `./dev down` and `./dev up --recorded`.
+**Initial app state:** open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card (Boat and polar shows only after a race exists); wait for the chart to paint. The boat list starts with the three seeded boats. The steps restart the stack with `./dev down` and `./dev up --recorded`.
 
 The boat you add is the mark that says whether the store survived; no set is loaded.
 
 1. **A down without the flag keeps the store.**
-   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. In a terminal at the repository root, run `./dev down; ./dev up --recorded`.
+   **Action:** Open **Plan Setup** (press **Save the race** in the **Race** card first if the card is open), press **Add boat**, and save the boat. In a terminal at the repository root, run `./dev down; ./dev up --recorded`.
    **Expected:** the run page still lists that boat.
 2. **The flag removes it.**
-   **Action:** Open **Plan Setup**, press **Add boat**, and save the boat. Run `./dev down -v; ./dev up --recorded` in the terminal.
+   **Action:** Open **Plan Setup** (press **Save the race** in the **Race** card first if the card is open), press **Add boat**, and save the boat. Run `./dev down -v; ./dev up --recorded` in the terminal.
    **Expected:** the run page lists three boats, `J/120 - Generic`, `San Juan 24 - Generic` and `Olson 25 - Generic`, and the boat you added is gone.
 3. **Another flag reaches compose too.**
    **Action:** Run `./dev down -v --rmi local`.
@@ -4122,7 +4122,7 @@ Covered by `apps/web/src/RunPage.test.tsx`.
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load polar-sample`; the command names the file to choose in **Import polar**.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic`
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, and choose `J/120 - Generic`
 in **Boat and polar**.
 
 1. **The fields are grouped and the hints are short.**
@@ -4164,7 +4164,7 @@ Covered by `apps/web/src/PolarImport.test.tsx`: the table preview, the 15-line l
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup** on a desktop window.
+**Initial app state:** Open the run page on 5173 on a desktop window, open **Plan Setup**, and press **Save the race** in the **Race** card.
 
 1. **The form waits for the chart.**
    **Action:** Choose `J/120 - Generic` in **Boat and polar** and look under **Polar sets**. Press
@@ -4250,7 +4250,7 @@ reports per hour.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose
 in the page.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic`
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, and choose `J/120 - Generic`
 in **Boat and polar**.
 
 1. **No Find at ORC.** The boat row holds the boat field and **Import polar**; no **Find at ORC**
@@ -4275,7 +4275,7 @@ Covered by `apps/web/src/BoatCard.test.tsx`, `apps/web/src/PolarView.test.tsx`,
 
 **System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, plan the course, and open **Plan Results** to show the schedule.
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, plan the course, and open **Plan Results** to show the schedule.
 
 1. **The columns read in the agreed order.**
    **Action:** In **Plan Results**, read the schedule headers from left to right.
@@ -4303,7 +4303,7 @@ Covered by `apps/web/src/Schedule.test.tsx` and `apps/web/src/tack.test.ts`.
 
 **System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**.
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, and choose `J/120 - Generic` in **Boat and polar**.
 
 1. **The four tuning fields sit in the boat form.**
    **Action:** Press **Edit boat** in **Plan Setup** and read the boat form.
@@ -4329,22 +4329,22 @@ Covered by `apps/api/tests/test_boat_tuning.py`, `apps/api/tests/test_saved_plan
 
 **System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, and choose `J/120 - Generic` in **Boat and polar**. The API is on `http://localhost:8000`; use a JSON content type on every call, and read the ids from `GET /v1/boat-types` and `GET /v1/boat-types/<id>/polar-sets`.
+**Initial app state:** On the run page, open **Plan Setup**, and press **Save the race** in the **Race** card (Boat and polar shows only after a race exists). In **Boat and polar**, choose `J/120 - Generic`. In a terminal at the repository root, send the API calls with `curl` (or with `fetch` in the DevTools Console). The API is on `http://localhost:8000`; use `-H 'Content-Type: application/json'` on every POST and PUT, and read the ids with `curl -sS http://localhost:8000/v1/boat-types` and `curl -sS http://localhost:8000/v1/boat-types/<id>/polar-sets`.
 
 1. **A type starts from an existing polar.**
-   **Action:** Send `POST /v1/boat-types` with `{"name":"Test 30","polar_set_id":<id>}` to the boat-types API, then read `GET /v1/boat-types`.
+   **Action:** Send `curl -sS -X POST -H 'Content-Type: application/json' -d '{"name":"Test 30","polar_set_id":<id>}' http://localhost:8000/v1/boat-types` with a polar set id from the list, then read `curl -sS http://localhost:8000/v1/boat-types | jq '.[] | {id, name, polar_set_id, polar_name}'`.
    **Expected:** the answer is 201 with the chosen `polar_set_id` and `polar_name`; the list shows the type with that `polar_set_id`, and the type that held the polar before shows `polar_set_id: null`.
 2. **A type with no polar is allowed.**
-   **Action:** Send `POST /v1/boat-types` with `{"name":"No table"}` to the boat-types API.
+   **Action:** Send `curl -sS -X POST -H 'Content-Type: application/json' -d '{"name":"No table"}' http://localhost:8000/v1/boat-types`.
    **Expected:** the answer is 201 with `polar_set_id: null` and `polar_name: null`.
 3. **Both a file and a polar are refused.**
-   **Action:** Send `POST /v1/boat-types` with `data` and `polar_set_id`, then send one with an unknown `polar_set_id`.
+   **Action:** Send `curl -sS -X POST -H 'Content-Type: application/json' -d '{"name":"Both 40","data":"TWA,6\n30,3.0\n","polar_set_id":1}' http://localhost:8000/v1/boat-types`, then send `curl -sS -X POST -H 'Content-Type: application/json' -d '{"name":"Broken 30","polar_set_id":999}' http://localhost:8000/v1/boat-types`.
    **Expected:** both answers are 422 and no type is made.
 4. **Edit assigns another polar.**
-   **Action:** Send `PUT /v1/boat-types/<id>` with `{"name":"Test 30","polar_set_id":<other>}`, then send one with an unknown `polar_set_id`.
-   **Expected:** the first answers 200; a boat of the type reads the new table and the old table is gone. The unknown one answers 422 and leaves the type as it was.
+   **Action:** Send `curl -sS -X PUT -H 'Content-Type: application/json' -d '{"name":"Test 30","polar_set_id":<other>}' http://localhost:8000/v1/boat-types/<type id>` with the Test 30 id and another polar set id, then send the same call with `"polar_set_id":999`. Read `curl -sS http://localhost:8000/v1/boat-types | jq '.[] | {id, name, polar_set_id, polar_name}'` and `curl -sS http://localhost:8000/v1/boat-types/<type id>/polar-sets | jq '.[] | {id, name}'`.
+   **Expected:** the first answers 200 and the list shows Test 30 with the new `polar_set_id` and `polar_name`; its polar sets list holds only the new table (the old one is gone). The unknown one answers 422 and leaves the type as it was.
 5. **A table's speeds can be replaced.**
-   **Action:** Send `PUT /v1/polar-sets/<id>` with `{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3}, ...]}`, then read `GET /v1/boats/<boat id>/polar-sets/<id>/speed?twa=30&tws=6`. Send a table with a gap and one with a repeated cell, and a request with an unknown polar id.
+   **Action:** Send `curl -sS -X PUT -H 'Content-Type: application/json' -d '{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3},{"twa_deg":30,"tws_knots":10,"speed_knots":4},{"twa_deg":90,"tws_knots":6,"speed_knots":5},{"twa_deg":90,"tws_knots":10,"speed_knots":6.5}]}' http://localhost:8000/v1/polar-sets/<polar id>` with a table that a seeded boat still holds (for example polar id 3 and the Olson 25 boat), then read `curl -sS 'http://localhost:8000/v1/boats/<boat id>/polar-sets/<polar id>/speed?twa=30&tws=6'`. Send a table with a gap: `-d '{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3},{"twa_deg":30,"tws_knots":10,"speed_knots":4},{"twa_deg":90,"tws_knots":6,"speed_knots":5}]}'`, a repeated cell: `-d '{"points":[{"twa_deg":30,"tws_knots":6,"speed_knots":3},{"twa_deg":30,"tws_knots":6,"speed_knots":3}]}'`, and an unknown polar: `http://localhost:8000/v1/polar-sets/999`.
    **Expected:** the replace answers 200, `version` rises by one, and the speed route returns the new speed. A gap or a repeated cell answers 400; an unknown polar answers 404; the stored table does not change.
 
 Covered by `apps/api/tests/test_boat_type_polar.py`.
@@ -4435,7 +4435,7 @@ The fixture, its checksum and the note rules are covered by `apps/web/src/gpx.te
 
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course: `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
-**Initial app state:** open the run page on 5173, open **Plan Setup**, choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and press **Plan the route**. Open the schedule.
+**Initial app state:** open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and press **Plan the route**. Open the schedule.
 
 1. **A leg with one change.**
    **Action:** Read the **schedule** rows of a leg where the wind turns.
