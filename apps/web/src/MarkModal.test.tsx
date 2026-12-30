@@ -446,3 +446,44 @@ describe("MarkMoveAlert (SCRUM-1422)", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("dialogs sit above the chart layers (SCRUM-1467)", () => {
+  it("renders the mark modal, waypoint dialog and alert outside the chart layer and keeps Delete clickable", () => {
+    const onDelete = vi.fn();
+    const { container } = render(
+      <div data-testid="chart-layer">
+        <MarkModal
+          frame="M01"
+          waypoint={{ name: "Peapod Rocks", latitude: 47.34, longitude: -122.51 }}
+          onSave={() => undefined}
+          onMove={() => undefined}
+          onDelete={onDelete}
+          onCancel={() => undefined}
+        />
+        <WaypointDialog
+          waypoint={planWaypoint}
+          onSave={() => undefined}
+          onConvert={() => undefined}
+          onDelete={() => undefined}
+          onCancel={() => undefined}
+        />
+        <MarkMoveAlert
+          onSave={() => undefined}
+          onSaveAs={() => undefined}
+          onCancel={() => undefined}
+        />
+      </div>,
+    );
+    const layer = screen.getByTestId("chart-layer");
+    for (const dialog of screen.getAllByRole("dialog")) {
+      expect(layer.contains(dialog)).toBe(false);
+    }
+    expect(layer.contains(screen.getByRole("alertdialog"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Delete M01" }));
+    const yes = screen.getByRole("button", { name: "Yes, delete M01" });
+    expect(yes).toBeEnabled();
+    fireEvent.click(yes);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(container.contains(screen.getByRole("dialog", { name: "Edit M01" }))).toBe(false);
+  });
+});

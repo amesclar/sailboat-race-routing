@@ -9,6 +9,7 @@
 // itself is not.
 
 import { type KeyboardEvent, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { markSymbol } from "./markSymbol";
 import { SymbolKey } from "./SymbolKey";
@@ -161,8 +162,10 @@ export function MarkModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[3] flex items-center justify-center bg-scrim p-4">
+  // Portalled to the body so the dialog sits above the Plan Results drawer and every floating card
+  // (SCRUM-1467); inside the chart layer its z-index cannot rise above the drawer.
+  return createPortal(
+    <div className="fixed inset-0 z-[50] flex items-center justify-center bg-scrim p-4">
       <section
         role="dialog"
         aria-modal="true"
@@ -334,7 +337,8 @@ export function MarkModal({
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -368,8 +372,8 @@ export function WaypointDialog({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[3] flex items-center justify-center bg-scrim p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[50] flex items-center justify-center bg-scrim p-4">
       <section
         role="dialog"
         aria-modal="true"
@@ -466,7 +470,8 @@ export function WaypointDialog({
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -483,8 +488,8 @@ export function MarkMoveAlert({
   onSaveAs: () => void;
   onCancel: () => void;
 }) {
-  return (
-    <div className="fixed inset-0 z-[4] flex items-center justify-center bg-scrim p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim p-4">
       <section
         role="alertdialog"
         aria-modal="true"
@@ -524,6 +529,7 @@ export function MarkMoveAlert({
           </button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
