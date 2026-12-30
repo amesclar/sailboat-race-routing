@@ -129,6 +129,17 @@ export function PlanBar({
           </button>
         ) : null}
       </div>
+      {/* While the plan runs, the bar says so (SCRUM-1232): the button stays disabled and the status
+          is announced, then clears when the request succeeds or fails. */}
+      {busy ? (
+        <p
+          role="status"
+          className="m-0 text-sm text-muted"
+          data-testid="plan-busy"
+        >
+          Planning the route…
+        </p>
+      ) : null}
       {!busy && !raceMissing && missing.length > 0 ? (
         <ul
           className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-muted"
