@@ -10,6 +10,9 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Mark and waypoint dialogs open above the Plan Results drawer** (SCRUM-1467): the mark modal,
+  waypoint dialog and course-change alert render at the top layer above the drawer, floating cards
+  and time bar, so Delete and Cancel stay visible and clickable with the drawer open.
 - **The waypoint dialog deletes a waypoint** (SCRUM-1468): **Delete `WPnn`** asks once with Keep
   and Yes, delete. Delete removes the waypoint from the plan draft and adds the change to the
   pending edits until Replan; the id stays reserved for the next user waypoint until that Replan,
