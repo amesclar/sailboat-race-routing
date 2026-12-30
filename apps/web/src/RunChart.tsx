@@ -26,6 +26,7 @@ import {
   markIndexIn,
   moveWaypoint,
   removeWaypoint,
+  type PlanWaypoint,
   type Waypoint,
 } from "./waypoints";
 
@@ -100,6 +101,12 @@ export function RunChart({
   // leg finding selects its waypoint. The token makes a second press on the same row act again.
   const [markMove, setMarkMove] = useState<{ index: number; token: number } | null>(null);
   const [chosenWaypoint, setChosenWaypoint] = useState<{ id: string; token: number } | null>(null);
+  // A waypoint converted to a mark (SCRUM-1466): the course changed, so the same alert as a mark
+  // move asks before the plan is lost; Cancel restores the mark and the waypoint.
+  const [converted, setConverted] = useState<{
+    mark: Waypoint;
+    waypoint: PlanWaypoint;
+  } | null>(null);
   const pickFinding = (finding: Parameters<typeof moveTarget>[0], move: boolean) => {
     const target = moveTarget(finding, marks, planState.waypoints);
     if (target === null) {
@@ -157,7 +164,17 @@ export function RunChart({
           pendingWaypoints={planState.pendingWaypoints}
           onWaypointDrag={planState.dragWaypoints}
           onWaypointLock={planState.setWaypointLock}
-          onTrackClick={plan !== null ? planState.addTrackWaypoint : undefined}
+          onChartClick={plan !== null ? planState.addTrackWaypoint : undefined}
+          onConvertWaypoint={(waypoint) => {
+            const mark: Waypoint = {
+              name: `Mark ${marks.length + 1}`,
+              latitude: Number(waypoint.latitude.toFixed(5)),
+              longitude: Number(waypoint.longitude.toFixed(5)),
+            };
+            course.changeCourse(addWaypoint(marks, mark));
+            planState.removeWaypoint(waypoint.id);
+            setConverted({ mark, waypoint });
+          }}
           moveMark={markMove}
           chosenWaypoint={chosenWaypoint}
           onOffView={onOffView}
@@ -173,15 +190,6 @@ export function RunChart({
           onEditMark={course.setEditingMark}
           onEdit={(index, change) => course.changeCourse(moveWaypoint(marks, index, change))}
           onDelete={(index) => course.changeCourse(removeWaypoint(marks, index))}
-          onAdd={(latitude, longitude) =>
-            course.changeCourse(
-              addWaypoint(marks, {
-                name: `Mark ${marks.length + 1}`,
-                latitude: Number(latitude.toFixed(5)),
-                longitude: Number(longitude.toFixed(5)),
-              }),
-            )
-          }
           onMove={(index, latitude, longitude) => {
             const from = marks[index];
             setMarkMove(null);
@@ -298,6 +306,25 @@ export function RunChart({
           pending={planState.pendingWaypoints.length}
           replanning={planState.replanning}
           onReplan={() => void planState.replan()}
+        />
+      ) : null}
+
+      {converted !== null ? (
+        <MarkMoveAlert
+          onSave={() => {
+            setConverted(null);
+            void planState.planLeg();
+          }}
+          onSaveAs={() => {
+            setConverted(null);
+            void planState.planLeg(true);
+          }}
+          onCancel={() => {
+            const { waypoint } = converted;
+            setConverted(null);
+            course.changeCourse(removeWaypoint(course.course, course.course.length - 1));
+            planState.restoreWaypoint(waypoint);
+          }}
         />
       ) : null}
 

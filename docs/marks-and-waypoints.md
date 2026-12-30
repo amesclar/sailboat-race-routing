@@ -99,10 +99,18 @@ The redesign makes two objects:
   `user`), order, `user_moved` (true or false).
 - **A generated waypoint** is where the planner turns. The planner may move it on a replan.
 - **A user-moved waypoint** is a hard point. The plan must pass through it. It shows the lock glyph.
-- **A waypoint added by a click on the track line** has kind `user` and `user_moved` true. It is
-  locked at once.
-- **Changing waypoints never starts a replan.** A track-line click and a waypoint drag change the
-  plan only and wait for the user to press **Replan** (section 5).
+- **A waypoint added by a chart click** (with a plan on screen) has kind `user` and `user_moved`
+  true. It is locked at once, with the next free `WPnn` (SCRUM-1466). A click on the water or on
+  the track line adds one; a click on any marker (mark, waypoint, sail-change star, finding, glyph,
+  boat) adds nothing. With no plan a bare chart click adds no mark: marks come from GPX import,
+  **Convert to Mark**, or the course editor.
+- **Convert to Mark:** the waypoint dialog has **Convert to Mark** with an i note that a waypoint
+  is a point on the plan's track while a mark is part of the course. The point becomes the next
+  course mark (`Mnn`, added in course order), leaves the waypoint draft, and the same **Changing
+  the course** alert as a mark move asks before the plan is lost: Save or Save as solves the plan
+  again; Cancel restores the mark and the waypoint.
+- **Changing waypoints never starts a replan.** A chart click and a waypoint drag change the plan
+  only and wait for the user to press **Replan** (section 5).
 - **Not waypoints:** course marks and log lines. They are constraints, not track points.
 - **Mark frames and waypoint ids (owner decision, 2026-12-29):** a course mark is `Mnn` in course
   order (`M01`..`Mnn`); a plan waypoint is `WPnn` in track order (`WP01`..`WPnn`). A mark never
@@ -148,8 +156,9 @@ The redesign makes two objects:
 The owner agreed this flow on 2026-12-28.
 
 1. Start state: a loaded course (marks only), a boat and a start time give the first baseline plan.
-2. **Click on the track line:** adds a locked user-moved waypoint at that point at once. No alert.
-   No replan. The user may add several waypoints.
+2. **Click the chart:** with a plan on screen, adds a locked user-moved waypoint at that point at
+   once (on the track line or on the water). No alert. No replan. The user may add several
+   waypoints. A click on a marker adds nothing; with no plan a click adds no mark.
 3. **Drag one or more waypoints:** the waypoints move, highlight and become user-moved hard points.
    No alert. No replan. A multi-select drag moves all selected waypoints.
 4. **Replan:** the user presses **Replan**. The planner solves through all user-moved waypoints in
@@ -165,6 +174,9 @@ The owner agreed this flow on 2026-12-28.
    then solve the plan for the changed course. Cancel restores the mark and stops the move. There
    is no alert for a waypoint move or a track-line click.
 8. Drag a waypoint: this changes the plan only. Drag a mark: this changes the course definition.
+9. **Convert to Mark:** right-click a waypoint and press **Convert to Mark**. The point becomes the
+   next course mark `Mnn`, which changes the course; the course-change alert then asks before the
+   plan is lost. Save or Save as solves the plan again; Cancel restores the mark and the waypoint.
 
 Details settled in the build: the multi-select drag; a cancelled mark drag moves nothing; a
 user-moved waypoint keeps its id across replans; the pending state on screen until **Replan**.
@@ -199,7 +211,7 @@ user-moved waypoint keeps its id across replans; the pending state on screen unt
     presses **Replan**;
   - a leg finding selects the nearest waypoint on that leg (agreed 2026-12-28); a drag makes it a
     user-moved waypoint; the user presses **Replan**.
-  - a click on the track line adds a locked user-moved waypoint; no replan.
+  - a chart click with a plan adds a locked user-moved waypoint; no replan.
 - [SCRUM-1173](https://nehes.atlassian.net/browse/SCRUM-1173) and
   [SCRUM-1408](https://nehes.atlassian.net/browse/SCRUM-1408) hold the finding card and the dialog
   block. This contract changes what they attach to and the words for the object.

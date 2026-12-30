@@ -1571,8 +1571,10 @@ describe("RunPage", () => {
 
     await screen.findByTestId("select-11");
 
-    // The line under the list names the click and nothing else.
-    expect(screen.getByTestId("mark-hint")).toHaveTextContent(/^Click the water to add a mark\.$/);
+    // The line under the list names GPX marks and the click for a waypoint (SCRUM-1466).
+    expect(screen.getByTestId("mark-hint")).toHaveTextContent(
+      /^Import a GPX course to add marks\. With a plan, click the water to add a waypoint\.$/,
+    );
     // The note about the file sits in the row that chooses it.
     const note = screen.getByTestId("gpx-note");
     expect(note).toHaveTextContent("read in this browser and is never uploaded");

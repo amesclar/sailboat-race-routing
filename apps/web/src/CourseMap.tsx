@@ -1,5 +1,5 @@
-// The working map: the chart under it, the drawn track as a line, one draggable marker per mark, and
-// a click on the water to append a mark. The interaction is the point of the ticket: jsdom has no
+// The working map: the chart under it, the drawn track as a line, one draggable marker per mark,
+// and a chart click to add a plan waypoint when a plan exists. The interaction is the point: jsdom has no
 // WebGL, so click, drag and delete are checked by a person in a browser, while the editor beside it
 // performs the same three edits from numbers, and those *are* tested.
 
@@ -46,13 +46,7 @@ import {
 import { planGlyphs } from "./weatherGlyphs";
 import { findingForMark } from "./validation";
 import type { Boat } from "./timeline";
-import {
-  TRACK_CLICK_TOLERANCE_PX,
-  distanceToPolylinePx,
-  labels,
-  type PlanWaypoint,
-  type Position,
-} from "./waypoints";
+import { labels, type PlanWaypoint, type Position } from "./waypoints";
 import { leaderElement, waypointOffsets } from "./markerLayout";
 import type { SailChange } from "./printing";
 import type { CourseMapProps } from "./courseMapProps";
@@ -69,8 +63,10 @@ type WaypointMapProps = {
   onWaypointDrag?: (ids: string[], dLatitude: number, dLongitude: number) => void;
   /** The waypoint dialog's checkbox: true locks it as a hard point, false releases the lock. */
   onWaypointLock?: (id: string, userMoved: boolean) => void;
-  /** A click within a few pixels of the planned track line: add a locked waypoint here. */
-  onTrackClick?: (latitude: number, longitude: number) => void;
+  /** A click on the chart with a plan on screen: add a locked waypoint here (SCRUM-1466). */
+  onChartClick?: (latitude: number, longitude: number) => void;
+  /** Convert this waypoint into a course mark (SCRUM-1466). */
+  onConvertWaypoint?: (waypoint: PlanWaypoint) => void;
   /** A Move waypoint on a mark finding (SCRUM-1421): select the mark and move it on the next click. */
   moveMark?: { index: number; token: number } | null;
   /** A Move waypoint on a waypoint or leg finding (SCRUM-1421): select this waypoint on the chart. */
@@ -81,11 +77,11 @@ export function CourseMap({
   pendingWaypoints = NO_PENDING,
   onWaypointDrag,
   onWaypointLock,
-  onTrackClick,
+  onChartClick,
+  onConvertWaypoint,
   moveMark = null,
   chosenWaypoint = null,
   course,
-  onAdd,
   onMove,
   onEdit,
   onDelete,
@@ -167,7 +163,7 @@ export function CourseMap({
   const visibleSailChanges = hasSailWaypoints ? NO_SAIL_CHANGES : sailChanges;
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
-  const add = useRef(onAdd);
+  const add = useRef<(latitude: number, longitude: number) => void>(() => undefined);
   const move = useRef(onMove);
   const edit = useRef(onEdit);
   const drop = useRef(onDelete);
@@ -178,7 +174,8 @@ export function CourseMap({
   const pick = useRef(onPick);
   const dragWaypointsAt = useRef(onWaypointDrag);
   const lockWaypointAt = useRef(onWaypointLock);
-  const trackClickAt = useRef(onTrackClick);
+  const chartClickAt = useRef(onChartClick);
+  const convertWaypointAt = useRef(onConvertWaypoint);
   const placing = useRef(picking);
   // The waypoint the dialog edits, and the waypoints selected for a multi-drag (SCRUM-1422).
   const [editingWaypoint, setEditingWaypoint] = useState<string | null>(null);
@@ -222,22 +219,12 @@ export function CourseMap({
   const frames = labels(course.length);
 
   useEffect(() => {
-    // A click on the planned track line adds a locked waypoint; a click on the water still adds a
-    // mark. The hit test is in screen pixels, so "on the line" means what the crew sees.
+    // A click on the chart adds a plan waypoint when a plan exists (SCRUM-1466): one locked user
+    // waypoint with the next free WPnn, whether the click is on the track line or on the water.
+    // With no plan there is nothing to add it to, and a bare click no longer adds a course mark;
+    // marks come from GPX import, Convert to Mark and the course editor.
     add.current = (latitude: number, longitude: number) => {
-      const instance = map.current;
-      const onTrack = trackClickAt.current;
-      if (instance !== null && onTrack && trackNow.current.length >= 2) {
-        const point = instance.project([longitude, latitude]);
-        const line = trackNow.current.map((position) =>
-          instance.project([position.longitude, position.latitude]),
-        );
-        if (distanceToPolylinePx(point, line) <= TRACK_CLICK_TOLERANCE_PX) {
-          onTrack(latitude, longitude);
-          return;
-        }
-      }
-      onAdd(latitude, longitude);
+      chartClickAt.current?.(latitude, longitude);
     };
     move.current = onMove;
     edit.current = onEdit;
@@ -247,7 +234,8 @@ export function CourseMap({
     pick.current = onPick;
     dragWaypointsAt.current = onWaypointDrag;
     lockWaypointAt.current = onWaypointLock;
-    trackClickAt.current = onTrackClick;
+    chartClickAt.current = onChartClick;
+    convertWaypointAt.current = onConvertWaypoint;
     placing.current = picking;
     movingIndex.current = moving;
     drawn.current = course;
@@ -664,6 +652,10 @@ export function CourseMap({
           waypoint={editedWaypoint}
           onSave={(moved) => {
             lockWaypointAt.current?.(editedWaypoint.id, moved);
+            setEditingWaypoint(null);
+          }}
+          onConvert={() => {
+            convertWaypointAt.current?.(editedWaypoint);
             setEditingWaypoint(null);
           }}
           onCancel={() => setEditingWaypoint(null)}

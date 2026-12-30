@@ -75,6 +75,7 @@ export function markElement(
   const symbol = markSymbol(waypoint);
   const element = document.createElement("button");
   element.type = "button";
+  element.dataset.mapMarker = "1";
   element.dataset.glyph = symbol.glyph;
   element.dataset.role = symbol.role;
   element.className =
@@ -130,6 +131,7 @@ const WAYPOINT_LABELS: Record<Exclude<PlanWaypoint["kind"], "sail_change">, stri
 /** One plan waypoint: a small circle with its id, or a star with its id for a sail change. */
 export function waypointElement(waypoint: PlanWaypoint): HTMLElement {
   const element = document.createElement("div");
+  element.dataset.mapMarker = "1";
   element.dataset.waypoint = waypoint.kind;
   element.dataset.waypointKind = waypoint.kind;
   element.dataset.waypointId = waypoint.id;
@@ -191,6 +193,7 @@ export function findingElement(finding: ValidationFinding, selected: boolean): H
   const style = FINDING_STYLE[finding.level];
   const element = document.createElement("button");
   element.type = "button";
+  element.dataset.mapMarker = "1";
   element.className =
     "inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border text-[0.7rem] font-bold" +
     ` ${style.marker}${selected ? " ring-2 ring-accent" : ""}`;
@@ -203,6 +206,7 @@ export function findingElement(finding: ValidationFinding, selected: boolean): H
 /** A searched place on the water: its name over the precision its capture earned. */
 export function placeMarkerElement(label: string, detail: string): HTMLDivElement {
   const element = document.createElement("div");
+  element.dataset.mapMarker = "1";
   element.dataset.testid = "place-marker";
   element.className =
     "flex flex-col items-center gap-[0.1rem] rounded-[0.35rem] border border-hairline bg-panel/95 px-[0.45rem] py-[0.25rem] text-center text-[0.68rem] leading-tight text-ink shadow-lg";
