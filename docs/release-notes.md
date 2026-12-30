@@ -20,7 +20,8 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 - **The plan always routes over the water** (SCRUM-1465): the Route along the water checkbox and
   the plan request's `route` flag are removed; a request with `route: false` has no effect, and
   Show inputs no longer lists a Route line. The chart shows the track, marks and waypoints on
-  every leg, including legs between marks. Straight lines between marks appear only when the
+  every leg, including legs between marks; a plan that arrives after the chart loaded draws its
+  track and leg lines then, not only when it arrives before the style loads. Straight lines between marks appear only when the
   router cannot find a route; the plan and each such leg carry a warning that says so. When the
   last mark is the finish, the last leg runs to the finish line and the track ends 0.05 nm past the
   finish mark, at the point on the line that suits the last waypoint best; there is no finish
