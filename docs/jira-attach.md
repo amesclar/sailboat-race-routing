@@ -1,7 +1,7 @@
 # Upload a file to a Jira ticket
 
-`scripts/jira-attach.sh` puts one file on one Jira ticket. A tester uses it to attach the screenshots
-to the key test ticket whose test they show (SCRUM-1009, SCRUM-1348).
+`scripts/jira-attach.sh` puts one or more files on one Jira ticket. A tester uses it to attach the
+screenshots to the key test ticket whose test they show (SCRUM-1009, SCRUM-1348, SCRUM-1459).
 
 ## Before you start
 
@@ -20,16 +20,20 @@ belongs in it.
 
 ```sh
 scripts/jira-attach.sh SCRUM-918 screenshot.png
+scripts/jira-attach.sh SCRUM-918 one.png two.png
+scripts/jira-attach.sh SCRUM-918 "one.png, two.png"
 ```
 
-The first argument is the ticket key, the second the file name inside `~/Downloads`. The file must be
-there: the script refuses a name it cannot find, and prints the path it tried. On success it prints
+The first argument is the ticket key. The remaining arguments are the file names inside
+`~/Downloads`, as separate arguments or as a comma-separated list with spaces. Every file must be
+there: the script checks them all first, refuses a name it cannot find, and prints the path it tried.
+No file uploads when one is missing. On success it prints one line per file:
 `Uploaded /Users/<you>/Downloads/screenshot.png to SCRUM-918.`
 
 ## What it does
 
-- It posts the file to `/rest/api/3/issue/<KEY>/attachments` with the account's basic credentials and
-  the `X-Atlassian-Token: no-check` header the attachment endpoint asks for.
+- It posts each file to `/rest/api/3/issue/<KEY>/attachments` with the account's basic credentials
+  and the `X-Atlassian-Token: no-check` header the attachment endpoint asks for.
 - `--fail-with-body` makes a refusal exit non-zero and print Jira's own answer, so a failed upload does
   not look like a success.
 

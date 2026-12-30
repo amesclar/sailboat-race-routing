@@ -7,10 +7,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PlanMessages } from "./PlanMessages";
 import { messageGroups, messageLevel, planMessages } from "./planMessageList";
 
-const ERROR_COURSE =
-  "the course is official, not verified by the crew; this plan follows a track nobody has confirmed";
 const ERROR_GAP =
   'These legs are estimated. Please update the segment marked "Gap" and replan.';
+const ERROR_SECOND_GAP =
+  'leg 2 (Peapod Rocks -> Finish) is a gap: land. These legs are estimated. Please update the segment marked "Gap" and replan.';
 const WARNING =
   "Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.";
 const NOTE_GRID =
@@ -18,7 +18,7 @@ const NOTE_GRID =
 const NOTE_SAIL =
   "the sail was re-chosen at each step with a 15% margin, so this leg flew Genoa 1, Genoa 3 rather than one sail throughout";
 
-const ALL = [ERROR_COURSE, ERROR_GAP, WARNING, NOTE_GRID, NOTE_SAIL];
+const ALL = [ERROR_GAP, ERROR_SECOND_GAP, WARNING, NOTE_GRID, NOTE_SAIL];
 
 /** Make the clamped preview report more lines than it shows, as a real overflow does. */
 function overflowPreview() {
@@ -59,8 +59,8 @@ describe("plan message groups", () => {
 
 describe("the plan messages block", () => {
   it("shows no More link when every message fits in the two clamped lines", () => {
-    render(<PlanMessages warnings={[ERROR_COURSE]} />);
-    expect(screen.getByTestId("plan-warning-block")).toHaveTextContent(ERROR_COURSE);
+    render(<PlanMessages warnings={[ERROR_GAP]} />);
+    expect(screen.getByTestId("plan-warning-block")).toHaveTextContent(ERROR_GAP);
     expect(screen.queryByTestId("plan-messages-more")).toBeNull();
   });
 
@@ -83,8 +83,8 @@ describe("the plan messages block", () => {
     const errors = within(dialog).getByTestId("plan-messages-error");
     expect(errors.className).toContain("bg-alert-bg");
     expect(errors.className).toContain("text-alert-ink");
-    expect(errors).toHaveTextContent(ERROR_COURSE);
     expect(errors).toHaveTextContent(ERROR_GAP);
+    expect(errors).toHaveTextContent(ERROR_SECOND_GAP);
     // A group with more than one item numbers its items.
     expect(within(errors).getByText("1.")).toBeInTheDocument();
     expect(within(errors).getByText("2.")).toBeInTheDocument();

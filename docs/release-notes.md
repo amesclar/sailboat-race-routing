@@ -10,6 +10,64 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Course provenance (official/verified) is removed end to end** (SCRUM-1454): the API no longer
+  stores or returns a course `kind` or plan/route `course_kind`, and no course is refused with 409
+  for not being confirmed—every stored course can be planned, routed, validated and exported. The
+  "not verified by the crew" warnings, the PDF confirmation lines and `(verified)`/`(official)`
+  export/print wording are gone. Saved plans stop writing the fields and still open old documents
+  without confirmation text. A startup migration drops `courses.kind` from existing SQLite stores.
+  Fixtures, mockups, docs and tests updated.
+- **Plan Setup course rows are compact and carry no Official/Verified label** (SCRUM-1455): each
+  row shows one summary line (`4 marks · 9.4 nm · v1 · stored 2026-12-29`), then the source line
+  or `Placed on the map`. Mark notes are one inline comma-separated list (`M01: start, M02: no
+  rounding, …`), capped at two lines' worth with `+N` and **Show all** / **Show less**. The
+  duplicate-course question uses the same neutral wording.
+- **Off-sheet warning and Show all marks stay pinned beside Export and Print** (SCRUM-1463): the
+  warning row moved from the scrolling schedule body into the pinned Plan Results action bar above
+  the export and print buttons, with the same sentence and button label. The print view and printed
+  sheet are unchanged.
+- **Route check reads the plan's hour, and the time bar moves to the plan start** (SCRUM-1464):
+  the Route check no longer reports `No data for: wind and current series.` from the map hour's
+  chart readout when the plan's own hour has the series. It still names the series when the plan
+  hour lacks them. When a plan opens (fresh, replanned or saved), the footer time bar rebases to
+  the plan's start hour with the first step pressed. The depth-gap line and rows are unchanged.
+- **Map screen layout follows the agreed mock-up** (SCRUM-1457, covering SCRUM-1121 and
+  SCRUM-1183): the top bar reads **Route Planner** beside the app glyph; **Find a place** stays on
+  the left; the map picker and the weather model picker sit centred with names only; **Plan Setup**
+  is the clipboard icon and word (icon only at 520 px) and **Plan Results** keeps the sailboat and
+  rising bars. **Weather overlay**, **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and
+  **Weather glyphs** moved from the bar and the old top-left chart box into **Settings → Map
+  layers**, with Depth and Seamarks on by default and a two-sentence soundings note. The footer
+  shows the shown model's facts (`Data as of … · Refresh info: every … h (next …)`) left of the
+  version. The chart fits the marks and the plan's track with room for the top bar, footer, open
+  Plan Results panel and the floating cards; readout, credit, zoom column and Replan bar stay on
+  the visible map and the cards reflow at narrow widths.
+
+- **Plan Results opens narrower and its resize grip is easier to grab** (SCRUM-1456): the default
+  desktop width is `min(39rem, 50% of the window)` (624 px at 1440 px, 540 px at 1080 px); the
+  minimum, maximum, narrow layout, close rule and saved widths are unchanged. The left-edge drag
+  handle keeps a slim visible grip line inside a 16 px hit area on desktop and a larger touch
+  target on coarse pointers, with drag, focus ring and arrow-key resize kept.
+- **The Replan bar hides when no waypoint edits are pending** (SCRUM-1458): with a plan and no
+  waypoint edits, no bar is shown; it appears with the pending count and an enabled Replan button
+  once an edit is pending and stays disabled while replanning.
+- **Plan the route shows a working status while the plan runs** (SCRUM-1232): the Plan Setup bar
+  says `Planning the route…` as an announced status, keeps the button disabled, and clears on
+  success or failure; the modal closes and the schedule opens only when the plan answer arrives.
+- **Mark and waypoint dialogs open above the Plan Results drawer** (SCRUM-1467): the mark modal,
+  waypoint dialog and course-change alert render at the top layer above the drawer, floating cards
+  and time bar, so Delete and Cancel stay visible and clickable with the drawer open.
+- **The waypoint dialog deletes a waypoint** (SCRUM-1468): **Delete `WPnn`** asks once with Keep
+  and Yes, delete. Delete removes the waypoint from the plan draft and adds the change to the
+  pending edits until Replan; the id stays reserved for the next user waypoint until that Replan,
+  and after Replan the waypoint is gone from the chart, the Plan waypoints table and the exports.
+- **A chart click adds a waypoint, not a mark** (SCRUM-1466): with a plan on screen, a click on
+  the water or the track line adds one locked user waypoint with the next free `WPnn`, and the
+  course marks do not change. A click on any marker (mark, waypoint, sail-change star, finding,
+  glyph, boat) adds nothing. With no plan, a bare chart click adds no mark; marks come from GPX
+  import, the course editor or **Convert to Mark**. The waypoint dialog has **Convert to Mark**
+  with an i note; the point becomes the next course mark `Mnn` in course order, and the
+  course-change alert asks before the plan is lost.
 - **Sail changes are recorded at the leg they change on** (SCRUM-1460): a leg that starts on a new
   sail records the change once at its start, on the leg that uses it; the finish has no waypoint.
 - **Mark and waypoint ids are readable at 100% zoom** (SCRUM-1461): mark and waypoint labels draw
@@ -20,7 +78,8 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 - **The plan always routes over the water** (SCRUM-1465): the Route along the water checkbox and
   the plan request's `route` flag are removed; a request with `route: false` has no effect, and
   Show inputs no longer lists a Route line. The chart shows the track, marks and waypoints on
-  every leg, including legs between marks. Straight lines between marks appear only when the
+  every leg, including legs between marks; a plan that arrives after the chart loaded draws its
+  track and leg lines then, not only when it arrives before the style loads. Straight lines between marks appear only when the
   router cannot find a route; the plan and each such leg carry a warning that says so. When the
   last mark is the finish, the last leg runs to the finish line and the track ends 0.05 nm past the
   finish mark, at the point on the line that suits the last waypoint best; there is no finish

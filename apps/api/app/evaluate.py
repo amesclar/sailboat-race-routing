@@ -317,7 +317,6 @@ GAP_SENTENCE = 'These legs are estimated. Please update the segment marked "Gap"
 class Plan:
     """The whole schedule: every leg in order, the totals, and what a reader must not trust."""
 
-    course_kind: str
     legs: tuple[PlannedLeg, ...]
     distance_nm: float
     duration_seconds: float
@@ -478,7 +477,6 @@ def evaluate(
     change_margin: float = CHANGE_MARGIN,
     adjustment_factor: float = 1.0,
     sail_change_penalty_seconds: int = 90,
-    course_kind: str = "official",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
     land: LandGrid | None = None,
@@ -764,11 +762,6 @@ def evaluate(
         # The owner's words (SCRUM-1105): the crew moves the marks either side of the hole, and a
         # plan with a hole in it reads as incomplete rather than as a schedule.
         warnings.append(GAP_SENTENCE)
-    if course_kind != "verified":
-        warnings.append(
-            f"the course is {course_kind}, not verified by the crew; "
-            "this plan follows a track nobody has confirmed"
-        )
     # A plan built on an archived forecast is a different promise from one built on a forecast for
     # tomorrow, and a crew reading only the JSON must not have to guess which.
     if conditions_note:
@@ -800,7 +793,6 @@ def evaluate(
         )
     total = sum(leg.distance_nm for leg in legs)
     return Plan(
-        course_kind=course_kind,
         legs=tuple(legs),
         distance_nm=round(total, 4),
         duration_seconds=round((cursor - starts_at).total_seconds(), 3),

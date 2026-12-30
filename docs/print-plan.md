@@ -59,13 +59,15 @@ The tables still print: the refusal is about the image, not the plan.
 
 ## A mark off the chart (SCRUM-1098, SCRUM-1332)
 
-The picture is the chart's view, not the course. If a mark is outside that view, the schedule drawer
-says so beside the print button, in an orange warning with the count:
+The picture is the chart's view, not the course. If a mark is outside that view, the pinned Plan
+Results action bar says so beside the export and print buttons, in an orange warning with the count
+(SCRUM-1463; it stays visible while the panel scrolls):
 
 `2 of 12 marks are off the chart and will not print. Adjust the view, or press Show all marks.`
 
-The warning and the **Show all marks** button share one row above the export and print buttons
-(SCRUM-1334): the warning text on the left, the button on the right. **Show all marks** fits the chart
+The warning and the **Show all marks** button share one row in the pinned action bar immediately
+above the export and print buttons (SCRUM-1334, SCRUM-1463): the warning text on the left, the
+button on the right. The print sheet is unchanged and carries no actions. **Show all marks** fits the chart
 to the whole course, leaving room for the drawer. The warning and the button show while at least one
 mark is off the chart, and both go
 when every mark is in view. A plan whose marks are all in view prints as it did before: no warning,

@@ -249,7 +249,6 @@ class RoutePoint:
 class Route:
     """The whole answer: every point in order, the totals, and what a reader must not trust."""
 
-    course_kind: str
     field: str
     points: tuple[RoutePoint, ...]
     distance_nm: float

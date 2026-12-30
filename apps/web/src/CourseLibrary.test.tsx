@@ -11,7 +11,6 @@ function stored(id: number, overrides: Partial<Course> = {}): Course {
   return {
     id,
     leg_id: 5,
-    kind: "verified",
     version: 1,
     source_quote: null,
     created_at: "2026-12-07T10:00:00Z",
@@ -46,7 +45,7 @@ function mockApi(handler: Handler) {
 
 const LISTED: Handler = (method, url) => {
   if (method === "GET" && url === "/api/v1/legs/5/courses") {
-    return { body: [stored(11), stored(12, { kind: "official", source_quote: "SI 7.1" })] };
+    return { body: [stored(11), stored(12, { source_quote: "SI 7.1" })] };
   }
   if (method === "DELETE" && url === "/api/v1/courses/11") return { status: 204 };
   if (method === "DELETE" && url === "/api/v1/courses/12") {
@@ -113,19 +112,52 @@ describe("the stored-course list", () => {
     );
     show();
 
-    expect(await screen.findByTestId("course-note-11-0")).toHaveTextContent(
-      "M01: start line, west end; leave to port",
+    // SCRUM-1455: one inline comma-separated list; a mark without a note reads `no rounding`.
+    expect(await screen.findByTestId("course-marks-11")).toHaveTextContent(
+      "M01: start line, west end; leave to port, M02: no rounding",
     );
-    expect(screen.queryByTestId("course-note-11-1")).toBeNull();
+  });
+
+  it("caps the mark list at two lines' worth, names +N, and shows all on Show all (SCRUM-1455)", async () => {
+    const marks = [0, 1, 2, 3, 4, 5].map((position) => ({
+      id: 200 + position,
+      name: `M${position + 1}`,
+      latitude: 47.2 + position * 0.01,
+      longitude: -122.4 - position * 0.01,
+      position,
+      rounding: null,
+      note: position === 0 ? "start" : position === 5 ? "finish" : null,
+    }));
+    mockApi((method, url) =>
+      method === "GET" && url === "/api/v1/legs/5/courses"
+        ? { body: [stored(11, { marks })] }
+        : LISTED(method, url),
+    );
+    show();
+
+    const list = await screen.findByTestId("course-marks-11");
+    expect(list).toHaveTextContent(
+      "M01: start, M02: no rounding, M03: no rounding, M04: no rounding, +2",
+    );
+    const toggle = screen.getByRole("button", { name: "Show all" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(screen.getByTestId("course-marks-11")).toHaveTextContent("M05: no rounding, M06: finish");
+    expect(screen.getByTestId("course-marks-11")).not.toHaveTextContent("+2");
+    fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.getByTestId("course-marks-11")).toHaveTextContent("+2");
   });
 
   it("lists the leg's courses newest first, with the one in use marked", async () => {
     mockApi(LISTED);
     show({ selectedId: 11 });
 
-    // A row names its kind, its marks, its length and its version (SCRUM-892, notes 3 and 17).
-    expect(await screen.findByText(/Official course · 2 marks · .* nm · v1/)).toBeInTheDocument();
+    // A row names its marks, length, version and stored date, with no Official/Verified label
+    // (SCRUM-1455); the source line or `Placed on the map` sits below it.
+    expect(await screen.findByTestId("course-12")).toHaveTextContent(/2 marks · .* nm · v1/);
+    expect(screen.queryByText(/Official course|Verified course/)).toBeNull();
     expect(screen.getByText("SI 7.1")).toBeInTheDocument();
+    expect(screen.getByTestId("course-source-11")).toHaveTextContent("Placed on the map");
     expect(screen.getByTestId("course-11")).toHaveTextContent("in use");
     // The row carries a checkbox, ticked on the course in use, and it is still pressable (SCRUM-949).
     expect(screen.getByTestId("select-11")).toHaveAttribute("aria-checked", "true");

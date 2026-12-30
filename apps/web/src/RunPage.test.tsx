@@ -294,7 +294,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -339,7 +338,6 @@ describe("RunPage", () => {
               {
                 id: 21,
                 leg_id: 5,
-                kind: "verified",
                 marks: [
                   { id: 1, name: "Start", latitude: 48.5, longitude: -122.9, position: 0 },
                   { id: 2, name: "Finish", latitude: 48.6, longitude: -122.8, position: 1 },
@@ -413,7 +411,7 @@ describe("RunPage", () => {
           pins: {
             boat: { name: "J/120" },
             polars: { name: "J/120 generic", source: "class seed", confidence: "generic" },
-            course: { kind: "verified", version: 1 },
+            course: { version: 1 },
           },
         },
       };
@@ -427,7 +425,6 @@ describe("RunPage", () => {
                 name: "Sunday plan",
                 created_at: "2026-12-07T10:00:00Z",
                 starts_at: "2026-11-07T10:00:00Z",
-                course_kind: "verified",
                 legs: 1,
                 distance_nm: 12.4,
                 duration_seconds: 4600,
@@ -440,7 +437,8 @@ describe("RunPage", () => {
         if (method === "GET" && url === "/api/v1/saved-plans/31") return { body: stored };
         return ROUTES(method, url, null);
       });
-      render(<RunPage planningOpen drawerOpen panelWidth={600} />);
+      const onPlanHour = vi.fn();
+      render(<RunPage planningOpen drawerOpen panelWidth={600} onPlanHour={onPlanHour} />);
 
       // Nothing has asked the chart to move: the plan that opens is what does.
       expect(traced().some((entry) => entry.event === "fit:request")).toBe(false);
@@ -450,6 +448,8 @@ describe("RunPage", () => {
       await waitFor(() => {
         expect(traced().some((entry) => entry.event === "fit:request")).toBe(true);
       });
+      // The plan's own start hour is reported so the time bar moves there (SCRUM-1464).
+      await waitFor(() => expect(onPlanHour).toHaveBeenCalledWith("2026-11-07T10:00:00Z"));
       // The fit inset follows the Plan Results panel's measured width (SCRUM-1350).
       const fit = traced().find((entry) => entry.event === "fit:request");
       expect(fit?.detail?.panelInset).toBe(600);
@@ -474,7 +474,7 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("J/120");
     expect(list).toHaveTextContent("J/120 generic · generic polar");
     expect(list).toHaveTextContent("Source: class seed");
-    expect(list).toHaveTextContent("Day one · verified course · 3 marks");
+    expect(list).toHaveTextContent("Day one · 3 marks");
     expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
     expect(list).toHaveTextContent("Sail-change margin");
     expect(list).toHaveTextContent("2%");
@@ -539,7 +539,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T14:30:00Z",
-              course_kind: "verified",
               legs: 2,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -569,7 +568,7 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("LOA 12.09 m, beam 3.65 m, draft 2.13 m");
     expect(list).toHaveTextContent("ORC certificate · measured polar");
     expect(list).toHaveTextContent("Source: ORC");
-    expect(list).toHaveTextContent("Sunday course · imported course · version 4 · 4 marks");
+    expect(list).toHaveTextContent("Sunday course · version 4 · 4 marks");
     expect(list).toHaveTextContent("Sat 7 Nov 2026 06:30");
     expect(list).toHaveTextContent("America/Los_Angeles");
     expect(list).toHaveTextContent("ncep_gfs_seamless");
@@ -669,7 +668,7 @@ describe("RunPage", () => {
     const { posted } = mockApi((method, url, body) => {
       if (method === "POST" && url === "/api/v1/legs/5/courses") {
         stored += 1;
-        return { status: 201, body: { id: 10 + stored, leg_id: 5, kind: "verified", marks: [] } };
+        return { status: 201, body: { id: 10 + stored, leg_id: 5, marks: [] } };
       }
       if (method === "POST" && url === "/api/v1/legs/5/validation") {
         const id = (body as { course_id: number }).course_id;
@@ -998,7 +997,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -1038,7 +1036,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -1085,7 +1082,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -1289,7 +1285,6 @@ describe("RunPage", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",
@@ -1322,7 +1317,6 @@ describe("RunPage", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",
@@ -1389,15 +1383,96 @@ describe("RunPage", () => {
     expect(onPlanned).toHaveBeenCalledTimes(1);
   });
 
-  it("posts the course as verified marks in drawn order, then plans it", async () => {
+  it("shows Planning the route… while the plan runs and clears it on success (SCRUM-1232)", async () => {
+    let release = () => {};
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (method === "POST" && url === "/api/v1/legs/5/plans") {
+          await wait;
+        }
+        const { status = 200, body = null } = ROUTES(method, url, null);
+        return {
+          ok: status < 400,
+          status,
+          json: async () => body,
+          blob: async () => new Blob(),
+        } as Response;
+      }),
+    );
+    const onPlanned = vi.fn();
+    render(<RunPage planningOpen drawerOpen onPlanned={onPlanned} />);
+
+    await drawSampleCourse();
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
+
+    const status = await screen.findByTestId("plan-busy");
+    expect(status).toHaveTextContent(/^Planning the route…$/);
+    expect(status).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("plan-leg")).toBeDisabled();
+    expect(onPlanned).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
+
+    act(() => release());
+    await screen.findByTestId("schedule");
+    expect(screen.queryByTestId("plan-busy")).not.toBeInTheDocument();
+    expect(onPlanned).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears Planning the route… when the plan is refused and shows the error (SCRUM-1232)", async () => {
+    let release = () => {};
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (method === "POST" && url === "/api/v1/legs/5/plans") {
+          await wait;
+          return {
+            ok: false,
+            status: 422,
+            json: async () => ({ detail: "the plan was refused" }),
+            blob: async () => new Blob(),
+          } as Response;
+        }
+        const { status = 200, body = null } = ROUTES(method, url, null);
+        return {
+          ok: status < 400,
+          status,
+          json: async () => body,
+          blob: async () => new Blob(),
+        } as Response;
+      }),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawSampleCourse();
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
+    expect(await screen.findByTestId("plan-busy")).toBeInTheDocument();
+
+    act(() => release());
+    expect(await screen.findByRole("alert")).toHaveTextContent(/the plan was refused/i);
+    expect(screen.queryByTestId("plan-busy")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
+  });
+
+  it("posts the course marks in drawn order, then plans it", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
 
     const course = posted.find((call) => call.url === "/api/v1/legs/5/courses");
-    const body = course?.body as { kind: string; marks: { name: string; position: number }[] };
-    expect(body.kind).toBe("verified");
+    const body = course?.body as { marks: { name: string; position: number }[] };
+    expect("kind" in body).toBe(false);
     expect(body.marks.map((mark) => mark.name)).toEqual(["Start", "Peapod Rocks", "Finish"]);
     expect(body.marks.map((mark) => mark.position)).toEqual([0, 1, 2]);
 
@@ -1553,7 +1628,6 @@ describe("RunPage", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",
@@ -1571,8 +1645,10 @@ describe("RunPage", () => {
 
     await screen.findByTestId("select-11");
 
-    // The line under the list names the click and nothing else.
-    expect(screen.getByTestId("mark-hint")).toHaveTextContent(/^Click the water to add a mark\.$/);
+    // The line under the list names GPX marks and the click for a waypoint (SCRUM-1466).
+    expect(screen.getByTestId("mark-hint")).toHaveTextContent(
+      /^Import a GPX course to add marks\. With a plan, click the water to add a waypoint\.$/,
+    );
     // The note about the file sits in the row that chooses it.
     const note = screen.getByTestId("gpx-note");
     expect(note).toHaveTextContent("read in this browser and is never uploaded");
@@ -2013,11 +2089,10 @@ it("shows why there are no waves when the grid cell is land", async () => {
       expect(posted.some((call) => call.url === "/api/v1/legs/5/courses")).toBe(true),
     );
     const stored = posted.find((call) => call.url === "/api/v1/legs/5/courses")?.body as {
-      kind: string;
       source_quote: string;
       marks: { name: string; note: string | null }[];
     };
-    expect(stored.kind).toBe("verified");
+    expect("kind" in stored).toBe(false);
     expect(stored.source_quote).toBe("Imported from round-whidbey.gpx");
     expect(stored.marks.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
     // The file's note is stored with its mark, and a mark with no note sends null (SCRUM-758).
@@ -2086,7 +2161,6 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const STORED = {
       id: 11,
       leg_id: 5,
-      kind: "official",
       version: 1,
       source_quote: "Imported from round-whidbey-2026-navionics-rte.gpx",
       created_at: "2026-12-04T09:15:00Z",
@@ -2127,7 +2201,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
 
       await pick();
       const question = await screen.findByLabelText("This course is already stored");
-      expect(question.textContent).toContain("official course · 20 marks · v1");
+      expect(question.textContent).toContain("20 marks · v1");
 
       // Nothing was written while the question was open.
       expect(storedPosts(posted)).toHaveLength(0);
@@ -2171,8 +2245,8 @@ it("shows why there are no waves when the grid cell is land", async () => {
       fireEvent.click(screen.getByRole("button", { name: "Import it again" }));
 
       await waitFor(() => expect(storedPosts(posted)).toHaveLength(1));
-      const body = storedPosts(posted)[0]?.body as { marks: unknown[]; kind: string };
-      expect(body.kind).toBe("verified");
+      const body = storedPosts(posted)[0]?.body as { marks: unknown[] };
+      expect("kind" in body).toBe(false);
       expect(body.marks).toHaveLength(20);
     });
 
@@ -2642,7 +2716,6 @@ describe("Plan Setup folds (SCRUM-1364)", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: "Course A",
       created_at: "2026-12-07T10:00:00Z",

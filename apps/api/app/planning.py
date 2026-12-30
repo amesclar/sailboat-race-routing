@@ -477,12 +477,6 @@ def plan_for(
     refusal = limiter.job_size_refusal(len(course.marks))
     if refusal is not None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, refusal)
-    if course.kind != "verified":
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"course {course.id} is {course.kind}, not confirmed; place its marks on the map and "
-            "confirm it before planning",
-        )
     table = PolarTable.from_points(
         (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
     )
@@ -579,7 +573,6 @@ def plan_for(
                 roles=roles,
                 hard_waypoints=hard_waypoints,
                 strict_depth=strict,
-                course_kind=course.kind,
                 conditions_note=note,
                 inventory=sails_on_board,
             )
@@ -596,7 +589,6 @@ def plan_for(
                 change_margin=tuning.change_margin,
                 adjustment_factor=tuning.adjustment_factor,
                 sail_change_penalty_seconds=tuning.sail_change_penalty_seconds,
-                course_kind=course.kind,
                 conditions_note=note,
                 inventory=sails_on_board,
                 # The water the walk crosses is read from the same grids the route check reads
@@ -621,9 +613,7 @@ def plan_for(
             plan = replace(
                 plan,
                 warnings=(fallback, *plan.warnings),
-                legs=tuple(
-                    replace(leg, warnings=(fallback, *leg.warnings)) for leg in plan.legs
-                ),
+                legs=tuple(replace(leg, warnings=(fallback, *leg.warnings)) for leg in plan.legs),
             )
         plan = replace(plan, depth_plans=depth_plans)
         # SCRUM-1368: a fetched plan with no current station covering the course runs with zero

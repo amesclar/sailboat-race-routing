@@ -9,10 +9,9 @@ import { Schedule } from "./Schedule";
 const LEG_WARNING =
   "leg 2 (Peapod Rocks -> Finish): no polar data at 37° TWA in 12.0 kn — a boat cannot hold 37° TWA, so this leg needs a tack as drawn";
 const COURSE_WARNING =
-  "the course is official, not verified by the crew; this plan follows a track nobody has confirmed";
+  "the route is the fastest path found on a 0.25 NM grid at 10° heading steps; a finer grid is a different, more expensive answer";
 
 const PLAN: Plan = {
-  course_kind: "official",
   distance_nm: 15.52,
   duration_seconds: 7182,
   arrived_at: "2026-11-07T17:59:42Z",
@@ -600,49 +599,6 @@ describe("Schedule", () => {
     expect(screen.queryByTestId("plan-actions")).toBeNull();
   });
 
-  it("warns beside the print button when a mark is off the chart, and shows all marks on press (SCRUM-1332)", () => {
-    const onShowAll = vi.fn();
-    const { rerender } = render(
-      <Schedule
-        plan={PLAN}
-        units={DEFAULT_SETTINGS.units}
-        onExport={() => undefined}
-        onPrint={() => undefined}
-        offSheet={{ off: 2, total: 4 }}
-        onShowAll={onShowAll}
-      />,
-    );
-
-    const warning = screen.getByTestId("print-off-sheet");
-    expect(warning).toHaveTextContent(
-      "2 of 4 marks are off the chart and will not print. Adjust the view, or press Show all marks.",
-    );
-    // The warning sits inside the schedule, beside the print button rather than over the chart.
-    expect(screen.getByTestId("schedule")).toContainElement(warning);
-    const showAll = screen.getByRole("button", { name: "Show all marks" });
-    // The warning and its button share one row: text left, button right (SCRUM-1334).
-    const row = screen.getByTestId("off-sheet-row");
-    expect(row).toContainElement(warning);
-    expect(row).toContainElement(showAll);
-    expect(row).not.toContainElement(screen.getByTestId("print-plan"));
-    fireEvent.click(showAll);
-    expect(onShowAll).toHaveBeenCalledTimes(1);
-
-    // The same test hides the warning and the button: every mark is in view again.
-    rerender(
-      <Schedule
-        plan={PLAN}
-        units={DEFAULT_SETTINGS.units}
-        onExport={() => undefined}
-        onPrint={() => undefined}
-        offSheet={null}
-        onShowAll={onShowAll}
-      />,
-    );
-    expect(screen.queryByTestId("off-sheet-row")).toBeNull();
-    expect(screen.queryByTestId("print-off-sheet")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Show all marks" })).toBeNull();
-  });
 });
 
 describe("formatting", () => {

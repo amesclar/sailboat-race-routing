@@ -1,13 +1,14 @@
-// The Plan Results panel's width (SCRUM-1350): it grows out of the old 30 rem drawer to 52 rem or
-// 66% of the window, whichever is smaller. The crew can drag its left edge and the browser keeps
-// that width beside the units and bearings; on a narrow window below 900 px the panel fills the
-// space between the top bar and the footer. The close rule is the owner's first one: a panel
-// dragged narrower than a third of the window closes, and a handle stays visible to reopen it.
+// The Plan Results panel's width (SCRUM-1350, SCRUM-1456): it grows out of the old 30 rem drawer to
+// 39 rem or 50% of the window, whichever is smaller. The crew can drag its left edge and the
+// browser keeps that width beside the units and bearings; on a narrow window below 900 px the
+// panel fills the space between the top bar and the footer. The close rule is the owner's first
+// one: a panel dragged narrower than a third of the window closes, and a handle stays visible to
+// reopen it.
 
-/** The default panel width at 1440 px and wider: 52 rem. */
-export const PANEL_DEFAULT_MAX_REM = 52;
-/** The default panel's share of a narrower desktop window. */
-export const PANEL_DEFAULT_FRACTION = 0.66;
+/** The default panel width at 1440 px and wider: 39 rem (SCRUM-1456). */
+export const PANEL_DEFAULT_MAX_REM = 39;
+/** The default panel's share of a narrower desktop window (SCRUM-1456). */
+export const PANEL_DEFAULT_FRACTION = 0.5;
 /** Below this width the panel fills the window, as the mockup draws it. */
 export const PANEL_NARROW_BREAKPOINT = 900;
 /** The narrowest the panel can be dragged while it stays on screen. */
@@ -22,7 +23,7 @@ export function isNarrowPanel(viewportWidth: number): boolean {
   return viewportWidth < PANEL_NARROW_BREAKPOINT;
 }
 
-/** The opening width on a desktop window: 52 rem or 66% of the window, whichever is smaller. */
+/** The opening width on a desktop window: 39 rem or 50% of the window, whichever is smaller. */
 export function defaultPanelWidth(viewportWidth: number): number {
   return Math.min(PANEL_DEFAULT_MAX_REM * 16, viewportWidth * PANEL_DEFAULT_FRACTION);
 }

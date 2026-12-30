@@ -2,19 +2,17 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReplanBar } from "./RunChart";
+import { checkMissingLine } from "./validation";
 
-describe("ReplanBar (SCRUM-1422)", () => {
-  it("says when no waypoint edits are pending and keeps Replan disabled", () => {
+describe("ReplanBar (SCRUM-1422, SCRUM-1458)", () => {
+  it("shows no Replan bar when no waypoint edits are pending", () => {
     const onReplan = vi.fn();
-    render(<ReplanBar pending={0} replanning={false} onReplan={onReplan} />);
-
-    expect(screen.getByRole("group", { name: "Replan" })).toBeInTheDocument();
-    expect(screen.getByTestId("replan-pending")).toHaveTextContent(
-      "No waypoint edits are pending.",
+    const { container } = render(
+      <ReplanBar pending={0} replanning={false} onReplan={onReplan} />,
     );
-    const button = screen.getByRole("button", { name: "Replan" });
-    expect(button).toBeDisabled();
-    fireEvent.click(button);
+
+    expect(screen.queryByRole("group", { name: "Replan" })).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
     expect(onReplan).not.toHaveBeenCalled();
   });
 
@@ -38,5 +36,23 @@ describe("ReplanBar (SCRUM-1422)", () => {
   it("disables Replan while the request is out", () => {
     render(<ReplanBar pending={2} replanning onReplan={() => undefined} />);
     expect(screen.getByRole("button", { name: "Replan" })).toBeDisabled();
+  });
+});
+
+describe("Route check missing series (SCRUM-1464)", () => {
+  it("does not report the map hour's failure when the plan hour has data", () => {
+    expect(checkMissingLine(true, "2026-11-07T10:00:00Z", null, "no data at Now")).toEqual([]);
+  });
+
+  it("still names wind and current when the plan hour lacks the series", () => {
+    expect(checkMissingLine(true, "2026-11-07T10:00:00Z", "no series", null)).toEqual([
+      "wind and current series",
+    ]);
+  });
+
+  it("reads the map hour when no plan is open", () => {
+    expect(checkMissingLine(false, null, null, "no series")).toEqual([
+      "wind and current series",
+    ]);
   });
 });

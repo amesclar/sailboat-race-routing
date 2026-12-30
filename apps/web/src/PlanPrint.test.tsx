@@ -26,7 +26,6 @@ const COURSE: Waypoint[] = [
 type PrintPlan = Plan & { waypoints?: unknown; depth_plans?: unknown };
 
 const PLAN: PrintPlan = {
-  course_kind: "verified",
   distance_nm: 12.4,
   duration_seconds: 4600,
   arrived_at: "2026-11-07T11:16:40Z",

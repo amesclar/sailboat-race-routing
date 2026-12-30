@@ -67,7 +67,7 @@ export function ValidationPanel({
 
   return (
     <section
-      className="fixed top-[9.5rem] left-[0.9rem] z-[2] flex max-h-[calc(100vh-16rem)] w-[min(22rem,calc(100vw-1.8rem))] flex-col gap-[0.45rem] overflow-y-auto rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] print:hidden"
+      className="fixed top-[7.8rem] left-[0.9rem] z-[2] flex max-h-[calc(100vh-14rem)] w-[min(22rem,calc(100vw-1.8rem))] flex-col gap-[0.45rem] overflow-y-auto rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] print:hidden"
       aria-label="Route check"
       data-testid="route-check"
     >

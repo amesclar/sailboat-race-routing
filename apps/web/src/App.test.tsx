@@ -83,16 +83,18 @@ describe("App", () => {
     expect(chs.disabled).toBe(false);
     expect(chs.title).toMatch(/Canadian waters/);
 
-    // Seamarks are on by default and the depth shading is not; flipping one flips the bar's credit.
+    // Depth and Seamarks are on by default in Settings (SCRUM-1457); flipping one flips the credit.
+    fireEvent.click(screen.getByTestId("open-settings"));
     expect((screen.getByTestId("overlay-seamarks") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByTestId("overlay-depth") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("overlay-depth") as HTMLInputElement).checked).toBe(true);
     expect(screen.getByTestId("chart-attribution")).toHaveTextContent(
-      "© NOAA Office of Coast Survey · Seamarks © OpenSeaMap contributors · Not for navigation",
+      "© NOAA Office of Coast Survey · Bathymetry © CHS NONNA · Seamarks © OpenSeaMap contributors · Not for navigation",
     );
     fireEvent.click(screen.getByTestId("overlay-depth"));
     expect(screen.getByTestId("chart-attribution")).toHaveTextContent(
-      "Bathymetry © CHS NONNA",
+      "© NOAA Office of Coast Survey · Seamarks © OpenSeaMap contributors · Not for navigation",
     );
+    expect(screen.getByTestId("chart-attribution")).not.toHaveTextContent("Bathymetry");
   });
 
   it("serves the planner shell with the run page", async () => {
@@ -100,7 +102,7 @@ describe("App", () => {
     // The polar panel settles its first fetch, so the assertions below are not racing it.
     await openPlanning();
 
-    expect(screen.getByRole("heading", { name: /sailboat race routing/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /route planner/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /run page/i })).toBeInTheDocument();
   });
 
@@ -541,7 +543,7 @@ describe("App", () => {
       "lengths ft, speeds kn, distances nm, depths ft",
     );
     expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
-      '{"version":4,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null}',
+      '{"version":5,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null,"overlays":["depth","seamarks"],"weatherGlyphs":false}',
     );
 
     // How a direction reads is the same dialog's second choice (SCRUM-874), kept beside the units.
@@ -593,31 +595,26 @@ describe("App", () => {
     const search = within(bar).getByLabelText(/location search/i);
     expect(search).toBeEnabled();
     expect(search.getAttribute("title") ?? "").not.toMatch(/SCRUM-\d+/);
-    expect(within(bar).getByLabelText(/model/i)).toBeDisabled();
-    // One overlay control, not a Wind/Currents pair (SCRUM-709): every layer is in its list, and
-    // the line a screen reader reads says what the chart draws already (SCRUM-740).
-    const layer = within(bar).getByLabelText(/weather overlay/i) as HTMLSelectElement;
-    expect(layer.value).toBe("wind");
-    expect([...layer.options].map((option) => option.textContent)).toEqual([
-      "Wind",
-      "Current",
-      "Waves",
-    ]);
-    // The reason names no ticket: a Done ticket's key reads as a promise that already landed.
-    expect(within(bar).getByTestId("weather-overlay-note").textContent).not.toMatch(/SCRUM-\d+/);
-    expect(within(bar).queryByRole("button", { name: "Wind" })).toBeNull();
-    expect(within(bar).queryByRole("button", { name: "Currents" })).toBeNull();
+    expect(within(bar).getByLabelText(/^model$/i)).toBeDisabled();
+    // Two pickers, names only (SCRUM-1457): the map picker and the model picker share the centre;
+    // the weather overlay, Depth, Seamarks and Weather glyphs moved into Settings.
+    const centre = within(bar).getByRole("group", { name: /map and weather model/i });
+    expect(within(centre).getByTestId("chart-source")).toBeEnabled();
+    expect(within(centre).getByLabelText(/^model$/i)).toBeDisabled();
+    expect(within(bar).queryByLabelText(/weather overlay/i)).toBeNull();
+    expect(within(bar).queryByTestId("overlay-depth")).toBeNull();
+    expect(within(bar).queryByTestId("overlay-seamarks")).toBeNull();
     expect(within(bar).getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
     expect(within(bar).getByTestId("open-planning")).toHaveAttribute("aria-expanded", "true");
     // The entry reads Plan Setup and the results control is a glyph named Plan Results (SCRUM-1035).
     expect(within(bar).getByTestId("open-planning")).toHaveTextContent("Plan Setup");
-    // The legend is the chart's key and rides with the glyphs, so the bar carries no key region.
-    expect(screen.queryByRole("complementary", { name: /map key/i })).toBeNull();
+    // The old top-left chart box is gone (SCRUM-1457).
+    expect(screen.queryByTestId("toggle-weather-glyphs")).toBeNull();
   });
 
   it("gives the top bar one control style with named icons and titles (SCRUM-1270)", async () => {
     render(<App />);
-    await screen.findByRole("group", { name: /weather layer/i });
+    await screen.findByRole("group", { name: /map and weather model/i });
 
     const bar = screen.getByRole("banner");
     const row = within(bar).getByRole("group", { name: "Top bar controls" });
@@ -723,17 +720,17 @@ describe("App", () => {
     expect(drawer).toHaveAttribute("inert");
   });
 
-  it("opens Plan Results at 52 rem and keeps a dragged width across a reload (SCRUM-1350)", async () => {
+  it("opens Plan Results at 39 rem and keeps a dragged width across a reload (SCRUM-1350, SCRUM-1456)", async () => {
     const original = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
     try {
       const first = render(<App />);
-      await screen.findByRole("group", { name: /weather layer/i });
+      await screen.findByRole("group", { name: /map and weather model/i });
       fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
       const drawer = screen.getByTestId("drawer");
-      expect(drawer).toHaveStyle({ width: "832px" });
+      expect(drawer).toHaveStyle({ width: "624px" });
 
-      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 608 });
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 816 });
       fireEvent.mouseMove(window, { clientX: 840 });
       fireEvent.mouseUp(window);
 
@@ -744,7 +741,7 @@ describe("App", () => {
 
       first.unmount();
       render(<App />);
-      await screen.findByRole("group", { name: /weather layer/i });
+      await screen.findByRole("group", { name: /map and weather model/i });
       fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
       expect(screen.getByTestId("drawer")).toHaveStyle({ width: "600px" });
     } finally {
@@ -761,11 +758,11 @@ describe("App", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
     try {
       render(<App />);
-      await screen.findByRole("group", { name: /weather layer/i });
+      await screen.findByRole("group", { name: /map and weather model/i });
       fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
       const drawer = screen.getByTestId("drawer");
 
-      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 608 });
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 816 });
       fireEvent.mouseMove(window, { clientX: 1040 });
       fireEvent.mouseUp(window);
 
@@ -776,7 +773,7 @@ describe("App", () => {
       fireEvent.click(reopen);
       expect(drawer).not.toHaveAttribute("inert");
       expect(screen.queryByTestId("panel-handle")).toBeNull();
-      expect(drawer).toHaveStyle({ width: "832px" });
+      expect(drawer).toHaveStyle({ width: "624px" });
     } finally {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,
@@ -788,7 +785,7 @@ describe("App", () => {
 
   it("greets the crew with the chart, with neither surface open", async () => {
     render(<App />);
-    await screen.findByRole("group", { name: /weather layer/i });
+    await screen.findByRole("group", { name: /map and weather model/i });
 
     // The map, its wind and current controls, and nothing over them: no readout and no route check
     // before a course is set (SCRUM-906), not the conditions a chart centre used to invent.
@@ -796,30 +793,35 @@ describe("App", () => {
     expect(screen.queryByTestId("route-check")).toBeNull();
     expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
     expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
-    expect(screen.getByLabelText(/weather overlay/i)).toHaveValue("wind");
+    expect(screen.getByLabelText(/^model$/i)).toBeDisabled();
     expect(screen.getByTestId("open-planning")).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("keeps the weather overlay chosen in the bar across a reload", async () => {
+  it("keeps the weather overlay chosen in Settings across a reload", async () => {
     const first = render(<App />);
-    await screen.findByRole("group", { name: /weather layer/i });
+    await screen.findByRole("group", { name: /map and weather model/i });
 
+    fireEvent.click(screen.getByTestId("open-settings"));
     fireEvent.change(screen.getByTestId("weather-overlay"), { target: { value: "current" } });
     expect(window.localStorage.getItem("sailboat-race-routing.weather-overlay")).toBe("current");
     expect(screen.getByTestId("weather-overlay-note").textContent).toContain(
       "this picker does not change it yet",
     );
+    // The Map layers group carries the moved controls and the soundings note (SCRUM-1457).
+    expect(screen.getByTestId("map-layers-note").textContent).toContain("own soundings");
+    expect(screen.getByTestId("toggle-weather-glyphs")).toBeInTheDocument();
 
     first.unmount();
     render(<App />);
+    fireEvent.click(screen.getByTestId("open-settings"));
 
     expect((screen.getByTestId("weather-overlay") as HTMLSelectElement).value).toBe("current");
   });
 
   it("opens Plan Setup from the top bar, and Escape puts the focus back on it", async () => {
     render(<App />);
-    await screen.findByRole("group", { name: /weather layer/i });
+    await screen.findByRole("group", { name: /map and weather model/i });
 
     const button = screen.getByTestId("open-planning");
     button.focus();

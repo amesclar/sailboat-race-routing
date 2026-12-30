@@ -780,15 +780,16 @@ export function BoatCard({
               openFormToken?: number;
               openTableToken?: number;
             }>,
-            {
-              chosenBoatId: chosenBoat?.id ?? null,
-              hull: chosenBoat === null ? null : boatType(chosenBoat),
-              openFormToken: Math.max(openFormToken ?? 0, rowFormToken),
-              openTableToken: rowTableToken,
-              // The card and the readiness follow an upload at once (SCRUM-1211). Only a component
-              // child (the polar view) takes the callback; a DOM child would get an unknown prop.
-              ...(typeof children.type === "string" ? {} : { onPolarImported: reloadAfterPolar }),
-            },
+            typeof children.type === "string"
+              ? {}
+              : {
+                  chosenBoatId: chosenBoat?.id ?? null,
+                  hull: chosenBoat === null ? null : boatType(chosenBoat),
+                  openFormToken: Math.max(openFormToken ?? 0, rowFormToken),
+                  openTableToken: rowTableToken,
+                  // The card and the readiness follow an upload at once (SCRUM-1211).
+                  onPolarImported: reloadAfterPolar,
+                },
           )
         : children}
         </div>

@@ -11,7 +11,6 @@ import { CurrentChevron } from "./bearingGlyphs";
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
 import { PlanMessages } from "./PlanMessages";
 import { legStateStyle } from "./planStates";
-import { offSheetSentence } from "./printing";
 import { tackOf } from "./tack";
 import {
   type Units,
@@ -284,8 +283,6 @@ export function Schedule({
   exportError = null,
   onPrint,
   printsMap = true,
-  offSheet = null,
-  onShowAll,
   atSeconds = null,
   bearings = "degrees",
   actions = true,
@@ -307,11 +304,6 @@ export function Schedule({
    * display but not copy prints the tables alone, and the button says so instead of promising a map.
    */
   printsMap?: boolean;
-  /** Marks the camera has left off the chart (SCRUM-1332): the warning and its button show while
-   * at least one mark is off, and go when every mark is in view. */
-  offSheet?: { off: number; total: number } | null;
-  /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
-  onShowAll?: () => void;
   /**
    * The minute the page's time bar names, in seconds from the plan's start, or null when no bar is
    * on screen (SCRUM-1024). The row the boat is on — and the warnings under it — follow the bar, so
@@ -610,30 +602,6 @@ export function Schedule({
       {/* No totals sentence under the table (SCRUM-1355): the agreed page keeps the reading line
           and the actions, not a repeat of the CSV's totals. The weather provenance sentence left
           this place too (SCRUM-1351): it now lives in Show inputs. */}
-
-      {/* The warning and its button share one row above the export and print buttons: the
-          warning text on the left, the button on the right (SCRUM-1334). */}
-      {offSheet !== null && offSheet.off > 0 ? (
-        <div className="flex flex-wrap items-center gap-3" data-testid="off-sheet-row">
-          <p
-            className="m-0 min-w-[12rem] flex-1 rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
-            role="status"
-            data-testid="print-off-sheet"
-          >
-            {offSheetSentence(offSheet.off, offSheet.total)}
-          </p>
-          {onShowAll ? (
-            <button
-              className="shrink-0 cursor-pointer whitespace-nowrap rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
-              type="button"
-              data-testid="show-all-marks"
-              onClick={onShowAll}
-            >
-              Show all marks
-            </button>
-          ) : null}
-        </div>
-      ) : null}
 
       {actions ? (
         <PlanActions

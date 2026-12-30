@@ -19,11 +19,14 @@ import type { Waypoint } from "./waypoints";
 export function useChartReadout({
   shownAt,
   course,
+  enabled = true,
 }: {
   /** The hour the shell's time bar names; a bare page reads the hour it opened in. */
   shownAt?: string;
   /** The marks on the chart: the first one is the start the readout reads. */
   course: Waypoint[];
+  /** False where the hook only exists to watch a second hour (SCRUM-1464): it asks the API nothing. */
+  enabled?: boolean;
 }) {
   const [openedAt] = useState(() => stepHour(new Date(), 0).toISOString());
   const hour = shownAt ?? openedAt;
@@ -45,6 +48,9 @@ export function useChartReadout({
   const placeName = startMark === null ? "Chart centre" : `${startMark.name} (start mark)`;
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     const { start, end } = conditionsWindow(hour);
     const query = new URLSearchParams({
       latitude: String(placeLatitude),
@@ -84,12 +90,12 @@ export function useChartReadout({
     return () => {
       live = false;
     };
-  }, [hour, placeLatitude, placeLongitude, chartTry]);
+  }, [hour, placeLatitude, placeLongitude, chartTry, enabled]);
 
   // An answer is only shown under the hour it was asked for, so a step change never puts last
   // hour's numbers under this hour's clock while the new fetch is still out.
-  const chartNow = chartAnswer?.at === hour ? chartAnswer.report : null;
-  const chartError = chartAnswer?.at === hour ? chartAnswer.error : null;
+  const chartNow = enabled && chartAnswer?.at === hour ? chartAnswer.report : null;
+  const chartError = enabled && chartAnswer?.at === hour ? chartAnswer.error : null;
   const reading = chartNow === null ? null : chartReading(chartNow, hour);
 
   const retry = () => {

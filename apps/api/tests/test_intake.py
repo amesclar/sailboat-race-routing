@@ -149,7 +149,7 @@ def test_a_document_imports_its_positioned_marks_with_their_quotes(client: TestC
     assert response.status_code == 201, response.text
     body = response.json()
 
-    assert body["course"]["kind"] == "official"
+    assert "kind" not in body["course"]
     assert body["course"]["version"] == 1
     assert [mark["name"] for mark in body["course"]["marks"]] == ["Turn Point", "Allen Shoal"]
     assert body["course"]["marks"][0]["source_quote"].startswith("SI 8.2 leg 1")
@@ -356,12 +356,11 @@ def test_confirming_requires_every_mark_placed_named_and_rounded(client: TestCli
     assert too_few.status_code == 422, too_few.text
 
 
-def test_confirming_a_manual_official_course_has_no_quotes_to_copy(client: TestClient) -> None:
+def test_confirming_a_manual_course_has_no_quotes_to_copy(client: TestClient) -> None:
     leg_id = _leg(client)
     course = client.post(
         f"/v1/legs/{leg_id}/courses",
         json={
-            "kind": "official",
             "marks": [
                 {"name": "A", "latitude": 48.5, "longitude": -122.9},
                 {"name": "B", "latitude": 48.6, "longitude": -122.8},
@@ -381,7 +380,7 @@ def test_confirming_a_manual_official_course_has_no_quotes_to_copy(client: TestC
     assert [mark["source_quote"] for mark in confirmed.json()["marks"]] == [None, None]
 
 
-def test_confirming_creates_a_verified_version_and_leaves_the_import_alone(
+def test_confirming_creates_a_new_version_and_leaves_the_import_alone(
     client: TestClient,
 ) -> None:
     leg_id = _leg(client)
@@ -395,16 +394,17 @@ def test_confirming_creates_a_verified_version_and_leaves_the_import_alone(
     confirmed = client.post(f"/v1/courses/{course_id}/confirm", json={"marks": marks})
     assert confirmed.status_code == 201, confirmed.text
     body = confirmed.json()
-    assert body["kind"] == "verified"
+    assert "kind" not in body
     assert body["version"] == 2
     assert body["marks"][1]["source_quote"].startswith("SI 8.2 leg 2")
 
     courses = client.get(f"/v1/legs/{leg_id}/courses").json()
     original = next(course for course in courses if course["id"] == course_id)
-    assert original["kind"] == "official" and original["version"] == 1
+    assert "kind" not in original and original["version"] == 1
     assert original["marks"][0]["source_quote"].startswith("SI 8.2 leg 1")
 
-    assert _plan(client, leg_id, course_id).status_code == 409
+    # Every stored course is planable, imported or confirmed (SCRUM-1454).
+    assert _plan(client, leg_id, course_id).status_code == 200
     planned = _plan(client, leg_id, body["id"])
     assert planned.status_code == 200, planned.text
 
@@ -429,7 +429,9 @@ def test_confirming_keeps_the_note_each_mark_carries(client: TestClient) -> None
         },
     ]
 
-    confirmed = client.post(f"/v1/courses/{imported['course']['id']}/confirm", json={"marks": marks})
+    confirmed = client.post(
+        f"/v1/courses/{imported['course']['id']}/confirm", json={"marks": marks}
+    )
     assert confirmed.status_code == 201, confirmed.text
     assert [mark["note"] for mark in confirmed.json()["marks"]] == [
         "tide rips here",
@@ -444,7 +446,7 @@ def test_confirming_keeps_the_note_each_mark_carries(client: TestClient) -> None
     assert all(mark["note"] is None for mark in original["marks"])
 
 
-def test_only_an_imported_course_is_confirmed(client: TestClient) -> None:
+def test_confirming_an_unknown_course_is_a_404(client: TestClient) -> None:
     assert (
         client.post(
             "/v1/courses/999/confirm",
@@ -457,29 +459,6 @@ def test_only_an_imported_course_is_confirmed(client: TestClient) -> None:
         ).status_code
         == 404
     )
-
-    leg_id = _leg(client)
-    verified = client.post(
-        f"/v1/legs/{leg_id}/courses",
-        json={
-            "kind": "verified",
-            "marks": [
-                {"name": "A", "latitude": 48.5, "longitude": -122.9},
-                {"name": "B", "latitude": 48.6, "longitude": -122.8},
-            ],
-        },
-    ).json()
-    again = client.post(
-        f"/v1/courses/{verified['id']}/confirm",
-        json={
-            "marks": [
-                {"name": "A", "latitude": 48.5, "longitude": -122.9, "rounding": "port"},
-                {"name": "B", "latitude": 48.6, "longitude": -122.8, "rounding": "port"},
-            ]
-        },
-    )
-    assert again.status_code == 409, again.text
-    assert "already verified" in again.json()["detail"]
 
 
 def test_the_winter_vashon_fixture_imports_then_confirms_once_positions_are_placed(

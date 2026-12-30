@@ -64,7 +64,6 @@ def _rig(client: TestClient) -> dict[str, Any]:
     course = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {
@@ -111,7 +110,6 @@ def test_a_mark_keeps_its_role_and_only_a_round_mark_has_a_side(client: TestClie
     response = client.post(
         f"/v1/legs/{leg_id}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {
                     "name": "Start",
@@ -155,7 +153,6 @@ def test_a_mark_keeps_its_role_and_only_a_round_mark_has_a_side(client: TestClie
     refused = client.post(
         f"/v1/legs/{leg_id}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {
                     "name": "Start",
@@ -275,7 +272,6 @@ def test_a_route_run_stores_waypoints_and_depth_plans_and_the_hard_waypoints(
     course = client.post(
         f"/v1/legs/{rig['leg']['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 47.6, "longitude": -122.45, "position": 0},
                 {"name": "Finish", "latitude": 47.6, "longitude": -122.42, "position": 1},
@@ -385,7 +381,6 @@ def test_a_plan_document_round_trips_waypoints_and_depth_plans() -> None:
         TrackPoint(48.35, -123.0, end),
     )
     plan = Plan(
-        course_kind="verified",
         legs=(leg,),
         distance_nm=6.2,
         duration_seconds=3600.0,

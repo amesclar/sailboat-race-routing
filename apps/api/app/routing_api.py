@@ -52,7 +52,6 @@ router = APIRouter(prefix="/v1", tags=["routing"])
 def _route_out(result: RoutedCourse) -> RouteOut:
     """The engine's answer as the contract's answer: a leg per mark pair, with its own points."""
     return RouteOut(
-        course_kind=result.course_kind,
         field=result.field,
         legs=[
             RouteLegOut(
@@ -216,7 +215,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
 
     Every refusal is the one the plan routes give, in the same words: an unknown leg, a boat or
     polar set this leg's boat does not own, a course that belongs to another leg, or a course the
-    crew has not confirmed. A route on an unconfirmed course would place a line on marks nobody
+    crew placed. A route on any stored course places a line on the marks the crew imported.
     checked, and a leg with no sail in the boat's inventory is refused rather than given one it
     does not carry (SCRUM-632).
     """
@@ -224,12 +223,6 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     boat = boat_or_404(session, payload.boat_id)
     polars = polars_for_boat(session, payload.polar_set_id, boat)
     course = course_for_leg(session, payload.course_id, leg)
-    if course.kind != "verified":
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"course {course.id} is {course.kind}, not confirmed; place its marks on the map and "
-            "confirm it before routing",
-        )
     marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
     if len(marks) < 2:
         raise HTTPException(
@@ -293,7 +286,6 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
                 )
                 for waypoint in payload.hard_waypoints or ()
             ),
-            course_kind=course.kind,
             conditions_note=conditions_note(payload.conditions_source, posted is not None),
             inventory=sails_on_board,
         )

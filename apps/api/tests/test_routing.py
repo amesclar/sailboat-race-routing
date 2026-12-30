@@ -265,7 +265,6 @@ def test_a_calm_uniform_field_follows_the_direct_line() -> None:
     # Two miles at six knots is 1204 seconds; the grid's own coarseness is worth a few seconds.
     assert 1180 < result.duration_seconds < 1230
     assert result.arrived_at > START_AT
-    assert result.course_kind == "verified"
 
 
 def test_a_favourable_band_pulls_the_route_into_it() -> None:
@@ -425,19 +424,17 @@ def test_a_route_carries_the_place_fields_sentence() -> None:
     assert places.asked  # the search read the water it was in, not one vector for the leg
 
 
-def test_an_unverified_course_and_a_conditions_note_both_travel_with_the_route() -> None:
-    """A route on a course nobody confirmed must say so, in the same words the plan uses."""
+def test_a_conditions_note_travels_with_the_route() -> None:
+    """A fetched conditions note is carried on the route's warnings."""
     result = route(
         START,
         FINISH,
         FLAT,
         HeldField(CALM),
         starts_at=START_AT,
-        course_kind="official",
         conditions_note="conditions: recorded forecast, retrieved 2026-11-07T12:00Z.",
     )
-    assert result.course_kind == "official"
-    assert any("not verified by the crew" in warning for warning in result.warnings)
+    assert not any("not verified by the crew" in warning for warning in result.warnings)
     assert result.warnings[-1].startswith("conditions: recorded forecast")
     # The grid is part of the answer, not a footnote: a coarser cell is a different route.
     assert any("NM grid at" in warning for warning in result.warnings)
@@ -859,19 +856,18 @@ def test_a_search_with_no_water_left_names_the_depth_that_blocked_it() -> None:
         route(START, FINISH, FLAT, HeldField(CALM), starts_at=START_AT, depth=wall)
 
 
-def test_an_unverified_course_and_fetched_conditions_are_named_on_the_course() -> None:
-    """The course, not each leg, carries the sentence a reader needs to distrust the whole plan."""
+def test_fetched_conditions_are_named_on_the_course() -> None:
+    """The course, not each leg, carries the conditions note."""
     result = route_course(
         [START, FINISH],
         FLAT,
         HeldField(CALM),
         DEFAULT_RULES,
         starts_at=START_AT,
-        course_kind="official",
         conditions_note="conditions: fetched from Open-Meteo HRRR",
     )
 
-    assert any("the course is official" in warning for warning in result.warnings)
+    assert not any("the course is official" in warning for warning in result.warnings)
     assert "conditions: fetched from Open-Meteo HRRR" in result.warnings
 
 

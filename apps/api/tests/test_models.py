@@ -56,7 +56,7 @@ def _leg(session: Session) -> Leg:
 
 
 def _course(session: Session, leg: Leg) -> Course:
-    course = Course(kind="verified", source_quote="Leave Peapod Rocks to starboard")
+    course = Course(source_quote="Leave Peapod Rocks to starboard")
     course.marks = [
         Mark(name="Start", latitude=48.5, longitude=-122.9, rounding=None, position=0),
         Mark(
@@ -120,7 +120,7 @@ def test_timestamps_are_written_in_utc() -> None:
     assert now.tzinfo is UTC
 
 
-def test_an_event_orders_its_legs_and_a_leg_keeps_one_course_per_kind(session: Session) -> None:
+def test_an_event_orders_its_legs_and_a_leg_keeps_its_course_marks(session: Session) -> None:
     leg = _leg(session)
     _course(session, leg)
     assert [item.number for item in leg.event.legs] == [1, 2]

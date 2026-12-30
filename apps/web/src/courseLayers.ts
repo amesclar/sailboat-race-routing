@@ -154,22 +154,37 @@ export function trailOf(boat: Boat | null, ribbon: readonly Position[]): Positio
     : [...ribbon, { latitude: boat.latitude, longitude: boat.longitude }];
 }
 
+/** The layers the track line sits below: the plan states and the route check's findings. */
+const TRACK_UNDER = [
+  `${BLOCKED_SOURCE}-line`,
+  `${WARNING_SOURCE}-line`,
+  ...LEG_STATES.map((state) => `plan-legs-${state}`),
+];
+
 /**
  * The plan's track, above whatever the chart style put there (SCRUM-1423). There is no line
  * between the course marks: a track with fewer than two points draws nothing. `setStyle` drops every
  * source and layer, so this runs again on each `style.load` and returns early when already drawn.
+ * A plan that arrives after the chart loaded adds the source and layer here (SCRUM-1465).
  */
-export function drawCourse(instance: maplibregl.Map, track: readonly Position[]) {
-  if (track.length < 2 || instance.getSource(LINE_SOURCE)) {
+export function drawCourse(
+  instance: maplibregl.Map,
+  track: readonly Position[],
+  ready: boolean = instance.isStyleLoaded() === true,
+) {
+  if (track.length < 2 || instance.getSource(LINE_SOURCE) || !ready) {
     return;
   }
   instance.addSource(LINE_SOURCE, { type: "geojson", data: lineFeature(track) });
-  instance.addLayer({
-    id: "course-line",
-    type: "line",
-    source: LINE_SOURCE,
-    paint: { "line-color": "#f4a259", "line-width": 2 },
-  });
+  instance.addLayer(
+    {
+      id: "course-line",
+      type: "line",
+      source: LINE_SOURCE,
+      paint: { "line-color": "#f4a259", "line-width": 2 },
+    },
+    TRACK_UNDER.find((id) => instance.getLayer(id)),
+  );
 }
 
 /**
@@ -181,12 +196,15 @@ export function drawLegStates(
   instance: maplibregl.Map,
   course: readonly Waypoint[],
   legs: readonly PlannedLeg[],
+  ready: boolean = instance.isStyleLoaded() === true,
 ) {
   // A map whose style is still loading cannot take a source, and MapLibre throws from `addSource`
   // when it is asked to (SCRUM-1115). The page calls this as the map is built, so the throw landed
   // in an effect and React took the whole page down. Nothing is lost by returning: the `style.load`
-  // handler draws the legs the page holds once the chart is ready.
-  if (!instance.isStyleLoaded()) {
+  // handler draws the legs the page holds once the chart is ready. The page passes `ready` once the
+  // style has loaded, because a chart whose tiles still stream reports `isStyleLoaded()` false
+  // (SCRUM-1465).
+  if (!ready) {
     return;
   }
   // No chord between the marks (SCRUM-1423): a leg draws only its routed track. A leg without
@@ -229,6 +247,7 @@ export function updateCourseLine(
   course: Waypoint[],
   track: readonly Position[],
   findings: readonly ValidationFinding[],
+  ready: boolean = instance.isStyleLoaded() === true,
 ) {
   const source = instance.getSource(LINE_SOURCE);
   if (source && "setData" in source) {
@@ -237,10 +256,13 @@ export function updateCourseLine(
         ? lineFeature(track)
         : { type: "FeatureCollection" as const, features: [] };
     (source as maplibregl.GeoJSONSource).setData(data);
+  } else {
+    // A plan that arrives after the chart loaded has no track source yet (SCRUM-1465).
+    drawCourse(instance, track, ready);
   }
   // Before the first style load there is no source yet; the `style.load` handler draws findings
   // directly. Once loaded, findings are redrawn even when there is no track line at all.
-  if (instance.isStyleLoaded()) {
+  if (ready) {
     drawFindings(instance, course, findings);
   }
 }

@@ -21,7 +21,6 @@ const LEG_TWO = distanceNm(COURSE[1], COURSE[2]);
 /** Two legs off Tacoma, 10:00 → 10:45 → 11:16:40, with the drawn track's own distances. */
 function planOf(legOne = LEG_ONE, legTwo = LEG_TWO): Plan {
   return {
-    course_kind: "verified",
     distance_nm: legOne + legTwo,
     duration_seconds: 4600,
     arrived_at: "2026-11-07T11:16:40Z",

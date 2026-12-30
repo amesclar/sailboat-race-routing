@@ -306,7 +306,15 @@ const planWaypoint: PlanWaypoint = {
 
 describe("WaypointDialog (SCRUM-1422)", () => {
   it("shows the User moved waypoint checkbox checked for a locked waypoint", () => {
-    render(<WaypointDialog waypoint={planWaypoint} onSave={() => undefined} onCancel={() => undefined} />);
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={() => undefined}
+        onConvert={() => undefined}
+        onDelete={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole("dialog", { name: "Waypoint U1" })).toBeInTheDocument();
     const box = screen.getByLabelText("User moved waypoint") as HTMLInputElement;
@@ -316,7 +324,15 @@ describe("WaypointDialog (SCRUM-1422)", () => {
   it("saves the checkbox as unchecked, releasing the lock", () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
-    render(<WaypointDialog waypoint={planWaypoint} onSave={onSave} onCancel={onCancel} />);
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={onSave}
+        onConvert={() => undefined}
+        onDelete={() => undefined}
+        onCancel={onCancel}
+      />,
+    );
 
     fireEvent.click(screen.getByLabelText("User moved waypoint"));
     expect(onSave).not.toHaveBeenCalled();
@@ -331,6 +347,8 @@ describe("WaypointDialog (SCRUM-1422)", () => {
       <WaypointDialog
         waypoint={{ ...planWaypoint, kind: "tack", user_moved: false }}
         onSave={onSave}
+        onConvert={() => undefined}
+        onDelete={() => undefined}
         onCancel={() => undefined}
       />,
     );
@@ -344,7 +362,15 @@ describe("WaypointDialog (SCRUM-1422)", () => {
   it("throws the draft away on Cancel and Escape", () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
-    render(<WaypointDialog waypoint={planWaypoint} onSave={onSave} onCancel={onCancel} />);
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={onSave}
+        onConvert={() => undefined}
+        onDelete={() => undefined}
+        onCancel={onCancel}
+      />,
+    );
 
     fireEvent.click(screen.getByLabelText("User moved waypoint"));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -353,6 +379,51 @@ describe("WaypointDialog (SCRUM-1422)", () => {
 
     fireEvent.keyDown(screen.getByTestId("waypoint-dialog"), { key: "Escape" });
     expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers Convert to Mark with its i note (SCRUM-1466)", () => {
+    const onConvert = vi.fn();
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={() => undefined}
+        onConvert={onConvert}
+        onDelete={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("convert-note")).toHaveTextContent(
+      /A waypoint is a point on the plan's track.*A mark is part of the course/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Convert to Mark" }));
+    expect(onConvert).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once to delete and keeps the waypoint on Keep (SCRUM-1468)", () => {
+    const onDelete = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={() => undefined}
+        onConvert={() => undefined}
+        onDelete={onDelete}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete U1" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByText("Delete U1 from the plan? This cannot be undone.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep U1" }));
+    expect(screen.queryByRole("button", { name: "Yes, delete U1" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete U1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete U1" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });
 
@@ -373,5 +444,46 @@ describe("MarkMoveAlert (SCRUM-1422)", () => {
     expect(onSaveAs).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("dialogs sit above the chart layers (SCRUM-1467)", () => {
+  it("renders the mark modal, waypoint dialog and alert outside the chart layer and keeps Delete clickable", () => {
+    const onDelete = vi.fn();
+    const { container } = render(
+      <div data-testid="chart-layer">
+        <MarkModal
+          frame="M01"
+          waypoint={{ name: "Peapod Rocks", latitude: 47.34, longitude: -122.51 }}
+          onSave={() => undefined}
+          onMove={() => undefined}
+          onDelete={onDelete}
+          onCancel={() => undefined}
+        />
+        <WaypointDialog
+          waypoint={planWaypoint}
+          onSave={() => undefined}
+          onConvert={() => undefined}
+          onDelete={() => undefined}
+          onCancel={() => undefined}
+        />
+        <MarkMoveAlert
+          onSave={() => undefined}
+          onSaveAs={() => undefined}
+          onCancel={() => undefined}
+        />
+      </div>,
+    );
+    const layer = screen.getByTestId("chart-layer");
+    for (const dialog of screen.getAllByRole("dialog")) {
+      expect(layer.contains(dialog)).toBe(false);
+    }
+    expect(layer.contains(screen.getByRole("alertdialog"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Delete M01" }));
+    const yes = screen.getByRole("button", { name: "Yes, delete M01" });
+    expect(yes).toBeEnabled();
+    fireEvent.click(yes);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(container.contains(screen.getByRole("dialog", { name: "Edit M01" }))).toBe(false);
   });
 });

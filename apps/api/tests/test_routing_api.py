@@ -105,12 +105,11 @@ def _course(
     client: TestClient,
     leg_id: int,
     *,
-    kind: str = "verified",
     marks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     response = client.post(
         f"/v1/legs/{leg_id}/courses",
-        json={"kind": kind, "marks": marks if marks is not None else [MARK_START, MARK_FINISH]},
+        json={"marks": marks if marks is not None else [MARK_START, MARK_FINISH]},
     )
     assert response.status_code == 201, response.text
     return dict(response.json())
@@ -205,7 +204,7 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     saved = response.json()
     route = saved["route"]
 
-    assert route["course_kind"] == "verified"
+    assert "course_kind" not in route
     legs = route["legs"]
     assert len(legs) == 1
     assert (legs[0]["from_waypoint"], legs[0]["to_waypoint"]) == ("M01", "M02")
@@ -394,21 +393,6 @@ def test_a_series_without_its_provenance_is_refused(client: TestClient) -> None:
     )
     assert response.status_code == 422
     assert "conditions_series must travel with conditions_source" in response.text
-
-
-def test_an_unconfirmed_course_cannot_be_routed(client: TestClient) -> None:
-    """A line drawn on marks nobody confirmed would look like a plan."""
-    leg_id = _leg(client)
-    boat = _boat(client)
-    polars = _polars(client, boat["id"])
-    course = _course(client, leg_id, kind="official")
-    response = _route(
-        client,
-        leg_id,
-        _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"]),
-    )
-    assert response.status_code == 409
-    assert "not confirmed" in response.text
 
 
 def test_a_course_with_one_mark_cannot_be_routed(client: TestClient) -> None:

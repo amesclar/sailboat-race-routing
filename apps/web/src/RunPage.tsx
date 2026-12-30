@@ -8,6 +8,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -33,6 +34,7 @@ import {
   DEFAULT_OVERLAYS,
   chartPrintable,
 } from "./chartSources";
+import { type ModelFacts, modelFactsOf } from "./modelFacts";
 import { type PlanInputs, freshPlanInputs } from "./planInputs";
 import { PlanBar } from "./PlanBar";
 import { PlanningBody } from "./PlanningBody";
@@ -92,6 +94,9 @@ export function RunPage({
   onPanelWidthClose = onCloseDrawer,
   onCamera = () => undefined,
   onTriage = () => undefined,
+  onModelFacts = () => undefined,
+  onPlanHour = () => undefined,
+  showGlyphs = false,
   placeFocus = null,
   children,
 }: {
@@ -134,6 +139,12 @@ export function RunPage({
    * the buttons and reads the latest facts when one is pressed.
    */
   onTriage?: (facts: RunFacts) => void;
+  /** The shown model's data time and refresh cadence for the footer (SCRUM-1457). */
+  onModelFacts?: (facts: ModelFacts | null) => void;
+  /** The plan's own start hour, or null when no plan is open (SCRUM-1464). */
+  onPlanHour?: (startsAt: string | null) => void;
+  /** Whether the chart draws the plan's weather glyphs; the shell owns the tick (SCRUM-1457). */
+  showGlyphs?: boolean;
   /**
    * The saved place the top bar's search picked (SCRUM-737): the chart flies to it and rings it. A
    * place pick outranks the check's focus, because the crew asked for it a moment ago.
@@ -307,7 +318,6 @@ export function RunPage({
     const model = conditions.models.find((candidate) => candidate.id === request.model);
     return freshPlanInputs({
       request,
-      courseKind: made.course_kind,
       marks: made.legs.length + 1,
       legName: leg?.name ?? null,
       boatName: boats.chosenBoat?.name ?? null,
@@ -541,6 +551,19 @@ export function RunPage({
   const glyphSource = conditions.report
     ? `${conditions.report.wind.source}; current from ${conditions.report.current.stations.join(", ")}`
     : "the conditions entered in the form";
+  const modelFacts = useMemo(
+    () => modelFactsOf(conditions.report, conditions.models, conditions.windModel),
+    [conditions.report, conditions.models, conditions.windModel],
+  );
+  useEffect(() => {
+    onModelFacts(modelFacts);
+  }, [onModelFacts, modelFacts]);
+  // The plan's own start hour: the shell moves the time bar there when a plan opens, and the Route
+  // check reads the series at this hour (SCRUM-1464).
+  const planHour = plan !== null ? (plannedWith?.starts_at ?? null) : null;
+  useEffect(() => {
+    onPlanHour(planHour);
+  }, [onPlanHour, planHour]);
 
   return (
     <>
@@ -566,6 +589,8 @@ export function RunPage({
         panelInset={drawerOpen ? shownPanelWidth : 0}
         panelOpen={drawerOpen}
         showSails={showSails}
+        showGlyphs={showGlyphs}
+        planHour={plannedWith?.starts_at ?? null}
       />
 
       {/*
