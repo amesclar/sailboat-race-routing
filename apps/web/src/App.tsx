@@ -73,6 +73,17 @@ export default function App() {
   const triage = useRef<RunFacts>({});
   // What the copied report's button says for the two seconds after a press.
   const [copied, setCopied] = useState<Copied>("idle");
+  // The pending reset of that notice (SCRUM-1471): cleared on unmount so it never sets state after
+  // the page is gone.
+  const copiedTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+      }
+    },
+    [],
+  );
   // The place the top bar's search picked: the chart flies to it and names it (SCRUM-737). Nothing
   // is saved: the bar looks a place up, and the library keeps only what a course captured
   // (SCRUM-954). The token is a count, so picking the same place twice is a fresh reason to move.
@@ -239,7 +250,13 @@ export default function App() {
     });
     void copyVersionBlock(block).then((ok) => {
       setCopied(ok ? "done" : "failed");
-      window.setTimeout(() => setCopied("idle"), COPIED_NOTICE_MS);
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+      }
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null;
+        setCopied("idle");
+      }, COPIED_NOTICE_MS);
     });
   };
 
