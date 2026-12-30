@@ -10,6 +10,11 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Route check reads the plan's hour, and the time bar moves to the plan start** (SCRUM-1464):
+  the Route check no longer reports `No data for: wind and current series.` from the map hour's
+  chart readout when the plan's own hour has the series. It still names the series when the plan
+  hour lacks them. When a plan opens (fresh, replanned or saved), the footer time bar rebases to
+  the plan's start hour with the first step pressed. The depth-gap line and rows are unchanged.
 - **Map screen layout follows the agreed mock-up** (SCRUM-1457, covering SCRUM-1121 and
   SCRUM-1183): the top bar reads **Route Planner** beside the app glyph; **Find a place** stays on
   the left; the map picker and the weather model picker sit centred with names only; **Plan Setup**

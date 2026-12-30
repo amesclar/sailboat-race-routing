@@ -2,7 +2,7 @@
 // pane. Each of those holds its own markup and no state; the choices here are the page's, and they
 // are what the bar and the footer act on (SCRUM-1002).
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CHART_STEPS, stepHour } from "./chartConditions";
 import { type ChartBaseId, type ChartOverlayId, DEFAULT_CHART } from "./chartSources";
@@ -51,6 +51,20 @@ export default function App() {
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
   const [shownStep, setShownStep] = useState(0);
+  // A plan moves the time bar to the plan's start (SCRUM-1464): the steps count from there, and
+  // the readout reads the plan's own hour until the crew steps away from it.
+  const [planStart, setPlanStart] = useState<string | null>(null);
+  const planStartRef = useRef<string | null>(null);
+  const onPlanHour = useCallback((startsAt: string | null) => {
+    if (planStartRef.current === startsAt) {
+      return;
+    }
+    planStartRef.current = startsAt;
+    setPlanStart(startsAt);
+    if (startsAt !== null) {
+      setShownStep(0);
+    }
+  }, []);
   // The chart's settled camera, for the copied triage block (SCRUM-1091, SCRUM-680); `null` until
   // the map has settled once, so the block leaves zoom and centre out rather than guessing a view.
   const [camera, setCamera] = useState<CameraFacts | null>(null);
@@ -72,7 +86,10 @@ export default function App() {
   // Goes up on every clear, so the search field drops the words that named a place the chart no
   // longer marks (SCRUM-1095).
   const [placeReset, setPlaceReset] = useState(0);
-  const shownAt = stepHour(openedAt, shownStep).toISOString();
+  const parsedPlanStart = planStart === null ? null : new Date(planStart);
+  const baseHour =
+    parsedPlanStart === null || Number.isNaN(parsedPlanStart.getTime()) ? openedAt : parsedPlanStart;
+  const shownAt = stepHour(baseHour, shownStep).toISOString();
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
   // baked stamp is the first value, and the fallback when the API cannot be asked.
@@ -286,13 +303,14 @@ export default function App() {
         shownAt={shownAt}
         // The readout says which step its hour comes from, and the hour it counts from (SCRUM-893).
         stepLabel={CHART_STEPS[shownStep].label}
-        openedHour={stepHour(openedAt, 0).toISOString()}
+        openedHour={stepHour(baseHour, 0).toISOString()}
         onCloseDrawer={() => setDrawerOpen(false)}
         onCamera={setCamera}
         onTriage={(next) => {
           triage.current = next;
         }}
         onModelFacts={setModelFacts}
+        onPlanHour={onPlanHour}
         showGlyphs={settings.weatherGlyphs}
         placeFocus={placeFocus}
       >

@@ -95,6 +95,7 @@ export function RunPage({
   onCamera = () => undefined,
   onTriage = () => undefined,
   onModelFacts = () => undefined,
+  onPlanHour = () => undefined,
   showGlyphs = false,
   placeFocus = null,
   children,
@@ -140,6 +141,8 @@ export function RunPage({
   onTriage?: (facts: RunFacts) => void;
   /** The shown model's data time and refresh cadence for the footer (SCRUM-1457). */
   onModelFacts?: (facts: ModelFacts | null) => void;
+  /** The plan's own start hour, or null when no plan is open (SCRUM-1464). */
+  onPlanHour?: (startsAt: string | null) => void;
   /** Whether the chart draws the plan's weather glyphs; the shell owns the tick (SCRUM-1457). */
   showGlyphs?: boolean;
   /**
@@ -556,6 +559,12 @@ export function RunPage({
   useEffect(() => {
     onModelFacts(modelFacts);
   }, [onModelFacts, modelFacts]);
+  // The plan's own start hour: the shell moves the time bar there when a plan opens, and the Route
+  // check reads the series at this hour (SCRUM-1464).
+  const planHour = plan !== null ? (plannedWith?.starts_at ?? null) : null;
+  useEffect(() => {
+    onPlanHour(planHour);
+  }, [onPlanHour, planHour]);
 
   return (
     <>
@@ -582,6 +591,7 @@ export function RunPage({
         panelOpen={drawerOpen}
         showSails={showSails}
         showGlyphs={showGlyphs}
+        planHour={plannedWith?.starts_at ?? null}
       />
 
       {/*

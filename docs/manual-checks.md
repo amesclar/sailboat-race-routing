@@ -2549,8 +2549,10 @@ course. For step 4, drag one mark well south of the recorded water, near 47.0 N,
    marker sits where the data stops, not at a waypoint. ✅ / ❌
 4. **The plan is still offered.** **Plan the route** still runs and returns a schedule; nothing about
    the gap blocks it. ✅ / ❌
-5. **A missing series is named.** With the wind or current series for the hour refused, the same
-   line adds `No data for: wind and current series.` ✅ / ❌
+5. **A missing series is named.** With the wind or current series for the plan's own hour
+   refused, the same line adds `No data for: wind and current series.` With the plan hour holding
+   data, no `No data for` line appears even when the map hour (Now) is offline. When a plan opens,
+   the time bar moves to the plan start (SCRUM-1464). ✅ / ❌
 6. **One live region, and it clears.** With a screen reader the sentence is read once when the check
    returns; delete the course and the line goes with the panel. ✅ / ❌
 

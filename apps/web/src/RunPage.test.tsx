@@ -440,7 +440,8 @@ describe("RunPage", () => {
         if (method === "GET" && url === "/api/v1/saved-plans/31") return { body: stored };
         return ROUTES(method, url, null);
       });
-      render(<RunPage planningOpen drawerOpen panelWidth={600} />);
+      const onPlanHour = vi.fn();
+      render(<RunPage planningOpen drawerOpen panelWidth={600} onPlanHour={onPlanHour} />);
 
       // Nothing has asked the chart to move: the plan that opens is what does.
       expect(traced().some((entry) => entry.event === "fit:request")).toBe(false);
@@ -450,6 +451,8 @@ describe("RunPage", () => {
       await waitFor(() => {
         expect(traced().some((entry) => entry.event === "fit:request")).toBe(true);
       });
+      // The plan's own start hour is reported so the time bar moves there (SCRUM-1464).
+      await waitFor(() => expect(onPlanHour).toHaveBeenCalledWith("2026-11-07T10:00:00Z"));
       // The fit inset follows the Plan Results panel's measured width (SCRUM-1350).
       const fit = traced().find((entry) => entry.event === "fit:request");
       expect(fit?.detail?.panelInset).toBe(600);
