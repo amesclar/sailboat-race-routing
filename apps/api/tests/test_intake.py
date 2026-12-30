@@ -429,7 +429,9 @@ def test_confirming_keeps_the_note_each_mark_carries(client: TestClient) -> None
         },
     ]
 
-    confirmed = client.post(f"/v1/courses/{imported['course']['id']}/confirm", json={"marks": marks})
+    confirmed = client.post(
+        f"/v1/courses/{imported['course']['id']}/confirm", json={"marks": marks}
+    )
     assert confirmed.status_code == 201, confirmed.text
     assert [mark["note"] for mark in confirmed.json()["marks"]] == [
         "tide rips here",
