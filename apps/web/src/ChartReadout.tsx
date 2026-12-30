@@ -66,6 +66,8 @@ export function ChartReadout({
   bearings = "degrees",
   onRetry,
   retrying = false,
+  panelOpen = false,
+  panelWidth = 0,
 }: {
   /** The four values for the hour shown, or none while the fetch is out or refused. */
   reading: ChartReading | null;
@@ -89,6 +91,9 @@ export function ChartReadout({
   onRetry?: () => void;
   /** Whether the page's retry for this hour is still out: the area says so while it runs (SCRUM-952). */
   retrying?: boolean;
+  /** The open Plan Results panel's width, so the card stays on the visible map (SCRUM-1457). */
+  panelOpen?: boolean;
+  panelWidth?: number;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const sources =
@@ -116,7 +121,8 @@ export function ChartReadout({
         ];
   return (
     <section
-      className="fixed top-[3.1rem] right-[0.9rem] z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.86rem] print:hidden"
+      className="fixed top-[3.4rem] z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.86rem] print:hidden"
+      style={{ right: panelOpen ? `calc(${panelWidth}px + 0.9rem)` : "0.9rem" }}
       aria-label="Chart conditions"
       data-testid="chart-readout"
     >

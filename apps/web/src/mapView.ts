@@ -39,17 +39,23 @@ export const FIT_OPTIONS: FitOptions = { padding: FIT_EDGE, maxZoom: 14, duratio
  * of a course fitted to the whole chart. The drawer's own width, in pixels, is added to the right
  * edge so every mark stays on show; no panel keeps the plain fit, padding on all four sides.
  */
-export function fitOptions(panelInset = 0): FitOptions {
-  if (panelInset <= 0) {
+/**
+ * Room kept for the page's chrome (SCRUM-1457): the top bar, the footer, the cards on the left and
+ * the cards or panel on the right. Missing sides keep the plain FIT_EDGE.
+ */
+export type FitRoom = Partial<{ top: number; bottom: number; left: number; right: number }>;
+
+export function fitOptions(panelInset = 0, room?: FitRoom): FitOptions {
+  if (panelInset <= 0 && room === undefined) {
     return FIT_OPTIONS;
   }
   return {
     ...FIT_OPTIONS,
     padding: {
-      top: FIT_EDGE,
-      bottom: FIT_EDGE,
-      left: FIT_EDGE,
-      right: FIT_EDGE + panelInset,
+      top: room?.top ?? FIT_EDGE,
+      bottom: room?.bottom ?? FIT_EDGE,
+      left: room?.left ?? FIT_EDGE,
+      right: (room?.right ?? FIT_EDGE) + panelInset,
     },
   };
 }
@@ -85,7 +91,7 @@ export interface CourseFitter {
    * Fit the chart to the whole course, now or as soon as the chart can take the move. A panel over
    * the chart's right edge leaves its width, in pixels, to keep clear (SCRUM-1039).
    */
-  fit(course: Waypoint[], panelInset?: number): void;
+  fit(course: Waypoint[], panelInset?: number, room?: FitRoom): void;
 }
 
 /**
@@ -107,12 +113,12 @@ export function courseFitter(map: FitTarget): CourseFitter {
   };
 
   return {
-    fit(course, panelInset = 0) {
+    fit(course, panelInset = 0, room) {
       const bounds = courseBounds(course);
       if (bounds === null) {
         return;
       }
-      const options = fitOptions(panelInset);
+      const options = fitOptions(panelInset, room);
       if (map.isReady()) {
         map.fitBounds(bounds, options);
         return;

@@ -4745,3 +4745,34 @@ Covered by `apps/web/src/versionInfo.test.ts`, `apps/web/src/App.test.tsx`,
    **Expected:** the row stays on one line with no clipping and no wrap; every control is still reachable and its title shows. ✅ / ❌
 
 Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from the accessible name, row order, the dialog and the schedule toggle. The wrap at tablet width is eyes only.
+
+## SCRUM-1457 — Map screen layout, pickers, footer facts and chart framing
+
+**Goal:** The Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer
+model facts, and a fit that keeps marks and track clear of the floating cards.
+
+**Initial app state:** open the run page at 1440 × 900 with a course and a plan (Saved plans →
+open a plan).
+
+1. **Top bar.** The left reads the app glyph and **Route Planner**, then **Find a place**. The
+   centre holds the map picker (folded-paper icon, map name) and the weather model picker (layers
+   icon, model name), names only. On the right, **Plan Setup** shows the clipboard icon and word,
+   **Plan Results** the sailboat with three rising bars. Narrow the window to 520 px: the pickers
+   wrap to the second row and **Plan Setup** becomes the clipboard icon only. ✅ / ❌
+2. **Settings → Map layers.** Open the gear: **Weather overlay** lists Wind, Current and Waves;
+   **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and **Weather glyphs** are tick
+   boxes with Depth and Seamarks on at first run; the soundings note sits under them. Toggle Depth:
+   the chart credit gains or loses `Bathymetry © CHS NONNA`, and the old top-left chart box is
+   gone. ✅ / ❌
+3. **Footer facts.** With a fetched conditions report, the footer shows `Data as of HH:MM TZ ·
+   Refresh info: every N h (next HH:MM TZ)` left of the version. A report without a model run
+   time shows no facts. ✅ / ❌
+4. **Chart framing.** Choose a course, finish a plan, open a saved plan and open Plan Results:
+   every mark and the plan track fit inside the visible chart left of the panel and clear of the
+   top bar, footer, Route check card, Conditions readout and timeline. Pan the chart by hand and
+   wait: the view stays where it was moved. ✅ / ❌
+5. **Cards at narrow widths.** At 1440 × 900, 1024 px and 520 px, the Conditions readout, Route
+   check card, chart credit, map controls and Replan bar (when edits are pending) stay inside the
+   window, do not cover each other and stay reachable with Plan Results open. ✅ / ❌
+6. **States still work.** Click a track line to add a waypoint, open a mark or waypoint dialog,
+   convert a waypoint to a mark and delete a waypoint: all behave as before. ✅ / ❌

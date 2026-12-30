@@ -24,10 +24,20 @@ export function MapMoving({ frame }: { frame: string | null }) {
   );
 }
 
-export function ChartCredit({ credits }: { credits: string }) {
+export function ChartCredit({
+  credits,
+  panelOpen = false,
+  panelWidth = 0,
+}: {
+  credits: string;
+  /** The open Plan Results panel's width, so the credit stays on the visible map (SCRUM-1457). */
+  panelOpen?: boolean;
+  panelWidth?: number;
+}) {
   return (
     <p
-      className="absolute right-[0.9rem] bottom-[3.6rem] z-[1] m-0 max-w-[45vw] rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.75rem] text-muted"
+      className="absolute bottom-[2.8rem] z-[1] m-0 max-w-[min(45vw,calc(100vw-1.8rem))] rounded-lg border border-hairline bg-chart-list px-[0.6rem] py-[0.35rem] text-[0.75rem] text-muted"
+      style={{ right: panelOpen ? `calc(${panelWidth}px + 0.9rem)` : "0.9rem" }}
       data-testid="chart-attribution"
     >
       {credits}

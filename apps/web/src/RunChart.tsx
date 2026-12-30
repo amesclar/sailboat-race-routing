@@ -55,6 +55,7 @@ export function RunChart({
   panelInset,
   panelOpen,
   showSails,
+  showGlyphs = false,
 }: {
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
@@ -89,8 +90,20 @@ export function RunChart({
   panelOpen: boolean;
   /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
   showSails: boolean;
+  /** Whether the chart draws the plan's weather glyphs; set in Settings (SCRUM-1457). */
+  showGlyphs?: boolean;
 }) {
   const marks = course.course;
+  const validationShown =
+    marks.length > 0 &&
+    (planState.validation !== null || planState.checkFailure !== null || planState.checking);
+  // Room the floating cards and bars leave for the fit (SCRUM-1457).
+  const fitRoom = {
+    top: 72,
+    bottom: plan !== null ? 160 : 64,
+    left: validationShown ? 380 : 24,
+    right: 340,
+  };
   // The mark a drag just moved, while the course-change alert is open (SCRUM-1422): the mark has
   // already followed the pointer, and Cancel puts it back where it was.
   const [markMoved, setMarkMoved] = useState<{
@@ -153,12 +166,15 @@ export function RunChart({
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
           fitToken={course.fitToken}
+          fitRoom={fitRoom}
+          planFitToken={plan === null ? null : plan}
           panelInset={panelInset}
           panelOpen={panelOpen}
           boat={planState.boat}
           ribbon={planState.ribbon}
           captureRef={capture}
           showSails={showSails}
+          showGlyphs={showGlyphs}
           sailChanges={planState.printChanges}
           waypoints={planState.waypoints}
           pendingWaypoints={planState.pendingWaypoints}
@@ -245,6 +261,8 @@ export function RunChart({
           bearings={bearings}
           retrying={readout.chartTrying}
           onRetry={readout.retry}
+          panelOpen={panelOpen}
+          panelWidth={panelInset}
         />
       ) : null}
 
@@ -252,8 +270,7 @@ export function RunChart({
         The route check's findings, beside the chart they mark (SCRUM-659). The list selects a
         finding and centres it; the list and the markers read one order, `findingsOf`.
       */}
-      {marks.length === 0 ||
-      (planState.validation === null && planState.checkFailure === null && !planState.checking) ? null : (
+      {marks.length === 0 || !validationShown ? null : (
         <ValidationPanel
           report={planState.validation}
           // The findings name the marks with no side; the page holds the course, so it names the
@@ -308,6 +325,8 @@ export function RunChart({
           pending={planState.pendingWaypoints.length}
           replanning={planState.replanning}
           onReplan={() => void planState.replan()}
+          panelOpen={panelOpen}
+          panelWidth={panelInset}
         />
       ) : null}
 
@@ -357,12 +376,17 @@ export function ReplanBar({
   pending,
   replanning,
   onReplan,
+  panelOpen = false,
+  panelWidth = 0,
 }: {
   /** How many waypoints differ from the plan on screen: added, moved or unlocked since it was made. */
   pending: number;
   /** True while the replan request is out. */
   replanning: boolean;
   onReplan: () => void;
+  /** The open drawer's width, so the bar sits at the centre of the visible chart (SCRUM-1457). */
+  panelOpen?: boolean;
+  panelWidth?: number;
 }) {
   // No pending edits means no bar (SCRUM-1458): the page does not render it, and this guard keeps
   // a direct caller from drawing a zero-pending bar.
@@ -375,7 +399,8 @@ export function ReplanBar({
       : `${pending} waypoint edits are pending until you press Replan.`;
   return (
     <div
-      className="fixed top-[3.6rem] left-1/2 z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
+      className="fixed top-[3.6rem] z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
+      style={{ left: panelOpen ? `calc((100% - ${panelWidth}px) / 2)` : "50%" }}
       role="group"
       aria-label="Replan"
       data-testid="replan-bar"

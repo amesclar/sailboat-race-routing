@@ -131,7 +131,7 @@ The screens:
 - **Settings** keeps the crew's display preferences (units, bearings) in the browser, not in the
   database. The bearings choice changes how a direction reads on the chart readout and in the
   schedule, on screen and on paper; it changes no stored or computed value (SCRUM-1272).
-- **Local settings** holds what the browser keeps beside those: on the Map, the weather overlay
+- **Local settings** holds what the browser keeps beside those: on the Map, the weather overlay, the Depth and Seamark layer choices (both on by default) and the Weather glyphs tick (SCRUM-1457),
   pick (Wind, Current or Waves; it does not change the chart yet) and the crew-location banner
   dismissal; in Settings, units and bearings.
 

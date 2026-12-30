@@ -10,6 +10,18 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Map screen layout follows the agreed mock-up** (SCRUM-1457, covering SCRUM-1121 and
+  SCRUM-1183): the top bar reads **Route Planner** beside the app glyph; **Find a place** stays on
+  the left; the map picker and the weather model picker sit centred with names only; **Plan Setup**
+  is the clipboard icon and word (icon only at 520 px) and **Plan Results** keeps the sailboat and
+  rising bars. **Weather overlay**, **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and
+  **Weather glyphs** moved from the bar and the old top-left chart box into **Settings → Map
+  layers**, with Depth and Seamarks on by default and a two-sentence soundings note. The footer
+  shows the shown model's facts (`Data as of … · Refresh info: every … h (next …)`) left of the
+  version. The chart fits the marks and the plan's track with room for the top bar, footer, open
+  Plan Results panel and the floating cards; readout, credit, zoom column and Replan bar stay on
+  the visible map and the cards reflow at narrow widths.
+
 - **Plan Results opens narrower and its resize grip is easier to grab** (SCRUM-1456): the default
   desktop width is `min(39rem, 50% of the window)` (624 px at 1440 px, 540 px at 1080 px); the
   minimum, maximum, narrow layout, close rule and saved widths are unchanged. The left-edge drag

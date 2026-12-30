@@ -5,15 +5,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import { CHART_STEPS, stepHour } from "./chartConditions";
-import {
-  type ChartBaseId,
-  type ChartOverlayId,
-  DEFAULT_CHART,
-  DEFAULT_OVERLAYS,
-} from "./chartSources";
+import { type ChartBaseId, type ChartOverlayId, DEFAULT_CHART } from "./chartSources";
 import { FeedbackLayer } from "./FeedbackPanes";
 import { type Copied, FooterBar } from "./FooterBar";
 import { clock } from "./format";
+import type { ModelFacts } from "./modelFacts";
 import type { PlaceLookup } from "./places";
 import { placeLookupLine } from "./places";
 import { PolarView } from "./PolarView";
@@ -46,10 +42,11 @@ export default function App() {
   // What the chart is drawn on (SCRUM-698): a coastal race opens on the NOAA paper chart with the
   // seamarks over it, and the picker offers the rest of the table.
   const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
-  const [overlays, setOverlays] = useState<readonly ChartOverlayId[]>(DEFAULT_OVERLAYS);
-  // The one weather layer the chart shows (SCRUM-709): chosen here and kept across a reload, so the
-  // bar has one overlay control instead of a Wind/Currents pair.
+  // The one weather layer the chart shows (SCRUM-709): chosen in Settings and kept across a
+  // reload. Depth and Seamarks live in the same settings record (SCRUM-1457).
   const [weatherLayer, setWeatherLayer] = useState<WeatherLayerId>(loadWeatherLayer);
+  // The shown model's data time and refresh cadence, reported by the run page (SCRUM-1457).
+  const [modelFacts, setModelFacts] = useState<ModelFacts | null>(null);
   // The time bar's step (SCRUM-738): the hour the chart and its readout are asked about. The clock
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
@@ -166,11 +163,16 @@ export default function App() {
     }
     showResults();
   };
+  const overlays = settings.overlays;
   // The overlays are one row per entry in the table, so the next overlay is a row, not a control.
+  // They live in Settings with the Weather glyphs tick (SCRUM-1457).
   const toggleOverlay = (id: ChartOverlayId) => {
-    setOverlays((current) =>
-      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
-    );
+    choose({
+      ...settings,
+      overlays: overlays.includes(id)
+        ? overlays.filter((other) => other !== id)
+        : [...overlays, id],
+    });
   };
 
   const pickPlace = (place: PlaceLookup) =>
@@ -256,13 +258,6 @@ export default function App() {
         googleEnabled={googleEnabled}
         chart={chart}
         onChart={setChart}
-        overlays={overlays}
-        onToggleOverlay={toggleOverlay}
-        weatherLayer={weatherLayer}
-        onWeatherLayer={(next) => {
-          setWeatherLayer(next);
-          saveWeatherLayer(next);
-        }}
         onOpenPlanning={openPlanning}
         planningOpen={planningOpen}
         drawerOpen={drawerOpen}
@@ -297,6 +292,8 @@ export default function App() {
         onTriage={(next) => {
           triage.current = next;
         }}
+        onModelFacts={setModelFacts}
+        showGlyphs={settings.weatherGlyphs}
         placeFocus={placeFocus}
       >
         <PolarView units={settings.units} insideCard />
@@ -309,6 +306,7 @@ export default function App() {
         build={build}
         copied={copied}
         onCopy={copyVersionInfo}
+        modelFacts={modelFacts}
       />
 
       <FeedbackLayer
@@ -338,6 +336,15 @@ export default function App() {
           settings={settings}
           onChange={choose}
           onClose={() => setShowSettings(false)}
+          weatherLayer={weatherLayer}
+          onWeatherLayer={(next) => {
+            setWeatherLayer(next);
+            saveWeatherLayer(next);
+          }}
+          overlays={overlays}
+          onToggleOverlay={toggleOverlay}
+          showGlyphs={settings.weatherGlyphs}
+          onShowGlyphs={(show) => choose({ ...settings, weatherGlyphs: show })}
         />
       ) : null}
       </div>

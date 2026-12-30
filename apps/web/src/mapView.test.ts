@@ -155,6 +155,17 @@ describe("fitting the chart to a course", () => {
     expect(map.fits[0].options.padding).toEqual({ top: 48, bottom: 48, left: 48, right: 348 });
   });
 
+  it("keeps room for the top bar, footer, cards and panel together (SCRUM-1457)", () => {
+    const map = standIn(true);
+    courseFitter(map.target).fit(COURSE, 400, { top: 72, bottom: 160, left: 380, right: 340 });
+    expect(map.fits[0].options.padding).toEqual({
+      top: 72,
+      bottom: 160,
+      left: 380,
+      right: 740,
+    });
+  });
+
   it("asks nothing of a chart for an empty course", () => {
     const map = standIn(false);
     courseFitter(map.target).fit([]);
