@@ -124,12 +124,13 @@ export function RunDrawer({
           tabIndex={0}
           title="Drag to change the panel width"
           data-testid="panel-resize-handle"
-          className="fixed top-[3.05rem] bottom-[3.05rem] z-[4] flex w-2 cursor-col-resize items-center justify-center border-x border-hairline bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden"
+          aria-description="Drag or use the arrow keys to change the width"
+          className="fixed top-[3.05rem] bottom-[3.05rem] z-[4] flex w-4 cursor-col-resize items-center justify-center bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:w-6 print:hidden"
           style={{ right: Math.max(0, width - 8) }}
           onMouseDown={onResizeStart}
           onKeyDown={onResizeKey}
         >
-          <span aria-hidden="true" className="h-8 border-x border-muted" />
+          <span aria-hidden="true" className="h-10 w-[2px] rounded-full bg-muted" />
         </div>
       ) : null}
       {!open && showHandle ? (
