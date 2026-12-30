@@ -414,7 +414,6 @@ def test_an_unknown_leg_is_a_404(client: TestClient) -> None:
     assert _validation(client, 999, 1).status_code == 404
 
 
-
 def test_a_route_with_one_position_is_refused_before_the_check_runs(client: TestClient) -> None:
     """One point has no segment to check, and the contract says so at the edge."""
     leg = _leg(client)
@@ -528,7 +527,6 @@ def test_a_route_too_long_to_plot_is_refused_with_the_count(client: TestClient) 
 
     assert response.status_code == 422, response.text
     assert f"at most {MAX_ROUTE_POINTS} points" in response.json()["detail"]
-
 
 
 class _Uncovered:

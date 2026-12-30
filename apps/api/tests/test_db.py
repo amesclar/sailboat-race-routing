@@ -71,6 +71,7 @@ def test_a_committed_value_is_still_readable_without_a_refresh() -> None:
     with db.session_scope(factory) as session:
         assert session.scalars(select(BoatProfile)).one().name == "Margaret II"
 
+
 def test_remove_course_kind_migrates_an_old_courses_table() -> None:
     """SCRUM-1454: an old store with courses.kind NOT NULL keeps its rows without the column."""
     engine = create_engine("sqlite://")

@@ -582,6 +582,7 @@ def test_a_source_without_a_retrieval_time_prints_none() -> None:
 
     assert source.conditions_retrieved_at is None
 
+
 def test_an_old_saved_plan_with_course_provenance_opens_without_confirmation_text() -> None:
     """SCRUM-1454: old course kind fields in a saved plan are ignored, with no warning or text."""
     plan = evaluate(

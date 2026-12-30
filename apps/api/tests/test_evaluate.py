@@ -112,9 +112,7 @@ def test_a_flagged_leg_owns_the_warning_that_names_it() -> None:
         ("Upwind mark", 48.07, -122.04),
         ("Reach mark", 48.07, -121.9),
     )
-    plan = evaluate(
-        course, POLAR, _conditions(wind_from=0.0), starts_at=START
-    )
+    plan = evaluate(course, POLAR, _conditions(wind_from=0.0), starts_at=START)
     assert [leg.index for leg in plan.legs if leg.warnings] == [1]
     owned = plan.legs[0].warnings
     assert len(owned) == 1
@@ -126,9 +124,7 @@ def test_a_flagged_leg_owns_the_warning_that_names_it() -> None:
 
 def test_a_clean_plan_leaves_every_leg_unwarned() -> None:
     """A beam reach inside the polar carries nothing, on the leg or on the plan."""
-    plan = evaluate(
-        EAST_COURSE, POLAR, _conditions(wind_from=0.0), starts_at=START
-    )
+    plan = evaluate(EAST_COURSE, POLAR, _conditions(wind_from=0.0), starts_at=START)
     assert plan.warnings == ()
     assert [leg.warnings for leg in plan.legs] == [()]
 
@@ -473,7 +469,6 @@ def test_a_rule_that_cannot_match_is_refused() -> None:
     for arguments, message in cases:
         with pytest.raises(ValueError, match=message):
             SailRule(*arguments)
-
 
 
 def test_a_leg_past_the_downwind_edge_names_the_edge_it_used() -> None:

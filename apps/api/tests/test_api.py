@@ -843,7 +843,6 @@ def test_a_leg_is_planned_from_a_course_polar_and_two_vectors(client: TestClient
     assert not any("confirmed" in warning for warning in plan["warnings"])
 
 
-
 def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
     """The run page puts a warning beside its leg, so the JSON leg owns the sentence too."""
     boat = _boat(client)
@@ -1438,9 +1437,7 @@ def test_the_gpx_refuses_a_course_past_the_documented_limit(client: TestClient) 
         }
         for index in range(MAX_GPX_WAYPOINTS + 1)
     ]
-    course = client.post(
-        f"/v1/legs/{leg['id']}/courses", json={"marks": marks}
-    ).json()
+    course = client.post(f"/v1/legs/{leg['id']}/courses", json={"marks": marks}).json()
     body = _plan_body(course["id"], boat["id"], polars["id"])
 
     refused = client.post(f"/v1/legs/{leg['id']}/plans/gpx", json=body)
