@@ -12,7 +12,6 @@ const INPUTS = freshPlanInputs({
     starts_at: "2026-11-07T15:00:00Z",
     change_margin: 0.02,
   },
-  courseKind: "verified",
   marks: 3,
   legName: "Day one",
   boatName: "J/120 - Generic",
@@ -58,7 +57,7 @@ describe("PlanInputsBlock", () => {
     expect(list).not.toHaveTextContent("Route along the water");
     expect(list).toHaveTextContent("J/120 generic · generic polar");
     expect(list).toHaveTextContent("Source: class seed");
-    expect(list).toHaveTextContent("Day one · verified course · 3 marks");
+    expect(list).toHaveTextContent("Day one · 3 marks");
     expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
     expect(list).toHaveTextContent("entered by hand for this plan.");
 

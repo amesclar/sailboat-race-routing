@@ -7,7 +7,6 @@ const IMPORTED = {
   course: {
     id: 21,
     leg_id: 5,
-    kind: "official",
     version: 1,
     marks: [],
   },
@@ -42,7 +41,6 @@ const EXTRACTED = {
 const CONFIRMED = {
   id: 22,
   leg_id: 5,
-  kind: "verified",
   version: 2,
   marks: [],
 };

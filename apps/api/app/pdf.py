@@ -75,7 +75,6 @@ class PlanSource:
     boat_name: str
     boat_dimensions: str
     course_name: str
-    course_kind: str
     course_version: int
     polar_name: str
     polar_source: str
@@ -353,8 +352,7 @@ def _summary(
         ("Boat", f"{_escape(source.boat_name)} — {_escape(source.boat_dimensions)}"),
         (
             "Course",
-            f"{_escape(source.course_name)} ({_escape(source.course_kind)}, "
-            f"version {source.course_version})",
+            f"{_escape(source.course_name)} (version {source.course_version})",
         ),
         (
             "Polar",
@@ -516,16 +514,10 @@ def _sources(plan: Plan, source: PlanSource, labels: Sequence[str]) -> list[str]
     rounded = [
         f"{label} to {side}" for label, side in zip(labels, source.rounding, strict=False) if side
     ]
-    course_note = (
-        " Confirmed by the crew on the map."
-        if plan.course_kind == "verified"
-        else " The crew has not confirmed this course: the plan follows a track nobody verified."
-    )
     return [
         f"Polar: {source.polar_name}, source: {polar_source_text(source.polar_source)} "
         f"(confidence: {confidence}) — {measurement}.",
-        f"Course: {source.course_name}, {source.course_kind} course, version "
-        f"{source.course_version}.{course_note}"
+        f"Course: {source.course_name}, version {source.course_version}."
         + (
             f" Rounding: {'; '.join(rounded)}."
             if rounded

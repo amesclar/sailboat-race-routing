@@ -63,7 +63,6 @@ def _rig(client: TestClient) -> dict[str, Any]:
     course = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             # Water, not the island the first draft named: the plan now reads the land grid, and
             # a course drawn over San Juan Island is a gap (SCRUM-1107).
             "marks": [
@@ -140,7 +139,7 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
     assert inputs["pins"]["boat"]["name"] == "Margaret II"
     assert inputs["pins"]["boat"]["version"] == 1
     assert inputs["pins"]["polars"]["name"] == rig["polars"]["name"]
-    assert inputs["pins"]["course"]["kind"] == "verified"
+    assert "kind" not in inputs["pins"]["course"]
     assert [mark["name"] for mark in inputs["marks"]] == ["Start", "Peapod Rocks"]
     assert inputs["marks"][1]["rounding"] == "starboard"
     # The mark's note is frozen with the plan's course (SCRUM-758).
@@ -306,7 +305,6 @@ def test_a_plan_for_another_legs_course_is_refused(client: TestClient) -> None:
     other = client.post(
         f"/v1/legs/{rig['event']['legs'][1]['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
                 {"name": "Finish", "latitude": 48.6, "longitude": -122.8, "position": 1},
@@ -333,7 +331,7 @@ PINNED_INPUTS: dict[str, Any] = {
             "source": "ORC 2026 certificate PDF",
             "confidence": "measured",
         },
-        "course": {"kind": "verified", "version": 3},
+        "course": {"version": 3},
     },
     "starts_at": "2026-11-07T10:00:00+00:00",
     "conditions": {
@@ -410,7 +408,6 @@ def test_a_plan_document_round_trips_a_mid_leg_sail_change() -> None:
         PolarTable.from_points(generic_j120()),
         series,
         starts_at=start,
-        course_kind="verified",
     )
     assert plan.legs[0].sail_changes
 
@@ -428,7 +425,6 @@ def test_a_plan_document_round_trips_a_mid_leg_sail_change() -> None:
 def test_a_plan_document_round_trips_a_routed_line() -> None:
     """A routed leg keeps its solved line, not only the two marks its chord would join."""
     plan = Plan(
-        course_kind="verified",
         legs=(
             PlannedLeg(
                 index=1,
@@ -480,7 +476,6 @@ def test_a_plan_document_round_trips_tacks_and_gybes_and_an_old_plan_has_none() 
     start = datetime(2026, 11, 7, 10, 0, tzinfo=UTC)
     mark_time = datetime(2026, 11, 7, 10, 1, tzinfo=UTC)
     plan = Plan(
-        course_kind="verified",
         legs=(
             PlannedLeg(
                 index=1,
@@ -586,3 +581,36 @@ def test_a_source_without_a_retrieval_time_prints_none() -> None:
     )
 
     assert source.conditions_retrieved_at is None
+
+def test_an_old_saved_plan_with_course_provenance_opens_without_confirmation_text() -> None:
+    """SCRUM-1454: old course kind fields in a saved plan are ignored, with no warning or text."""
+    plan = evaluate(
+        (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8)),
+        PolarTable.from_points(generic_j120()),
+        Conditions(
+            wind_from_deg=124.0,
+            wind_knots=12.0,
+            current_set_deg=15.0,
+            current_drift_knots=0.5,
+        ),
+        starts_at=datetime(2026, 11, 7, 10, 0, tzinfo=UTC),
+    )
+    document = plan_document(plan)
+    assert "course_kind" not in document
+    document["course_kind"] = "official"
+    document["warnings"] = [
+        "the course is official, not verified by the crew; this plan follows a track nobody "
+        "has confirmed"
+    ]
+    # Pydantic ignores the old document field instead of requiring it.
+    assert SavedPlanDocument.model_validate(document).legs
+    read = plan_from_document(document)
+    assert read.legs
+    assert not hasattr(read, "course_kind")
+    old_inputs = {
+        **PINNED_INPUTS,
+        "pins": {**PINNED_INPUTS["pins"], "course": {"kind": "official", "version": 3}},
+    }
+    source = sheet_source(old_inputs, generated_at=MOMENT)
+    assert source.course_version == 3
+    assert not hasattr(source, "course_kind")

@@ -11,7 +11,6 @@ function stored(id: number, overrides: Partial<Course> = {}): Course {
   return {
     id,
     leg_id: 5,
-    kind: "verified",
     version: 1,
     source_quote: null,
     created_at: "2026-12-07T10:00:00Z",
@@ -46,7 +45,7 @@ function mockApi(handler: Handler) {
 
 const LISTED: Handler = (method, url) => {
   if (method === "GET" && url === "/api/v1/legs/5/courses") {
-    return { body: [stored(11), stored(12, { kind: "official", source_quote: "SI 7.1" })] };
+    return { body: [stored(11), stored(12, { source_quote: "SI 7.1" })] };
   }
   if (method === "DELETE" && url === "/api/v1/courses/11") return { status: 204 };
   if (method === "DELETE" && url === "/api/v1/courses/12") {

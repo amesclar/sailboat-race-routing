@@ -67,7 +67,6 @@ def route(
     sail_factor: float = 1.0,
     land: LandGrid | None = None,
     depth: DepthGrid | None = None,
-    course_kind: str = "verified",
     conditions_note: str | None = None,
     rules: Sequence[SailRule] | None = None,
     in_force: SailRule | None = None,
@@ -453,11 +452,6 @@ def route(
     points = route_points(selected)
 
     warnings: list[str] = []
-    if course_kind != "verified":
-        warnings.append(
-            f"the course is {course_kind}, not verified by the crew; this route follows a track "
-            "nobody has confirmed"
-        )
     warnings.append(field.describe())
     warnings.append(
         f"the route is the fastest path found on a {cell_nm:g} NM grid at {heading_step_deg:g}° "
@@ -509,7 +503,6 @@ def route(
         warnings.append(conditions_note)
 
     return Route(
-        course_kind=course_kind,
         field=field.describe(),
         points=tuple(points),
         distance_nm=round(_path_nm(points), 4),

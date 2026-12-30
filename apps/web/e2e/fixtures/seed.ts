@@ -62,7 +62,6 @@ export async function seedCourse(request: APIRequestContext): Promise<Seed> {
     await checked(
       await request.post(`${API}/legs/${legId}/courses`, {
         data: {
-          kind: "verified",
           marks: SEED_MARKS.map((mark, position) => ({ ...mark, position })),
         },
       }),

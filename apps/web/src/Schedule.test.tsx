@@ -9,10 +9,9 @@ import { Schedule } from "./Schedule";
 const LEG_WARNING =
   "leg 2 (Peapod Rocks -> Finish): no polar data at 37° TWA in 12.0 kn — a boat cannot hold 37° TWA, so this leg needs a tack as drawn";
 const COURSE_WARNING =
-  "the course is official, not verified by the crew; this plan follows a track nobody has confirmed";
+  "the route is the fastest path found on a 0.25 NM grid at 10° heading steps; a finer grid is a different, more expensive answer";
 
 const PLAN: Plan = {
-  course_kind: "official",
   distance_nm: 15.52,
   duration_seconds: 7182,
   arrived_at: "2026-11-07T17:59:42Z",

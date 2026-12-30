@@ -33,7 +33,6 @@ from app.schemas import PlanLegOut
 def plan_document(plan: Plan) -> dict[str, Any]:
     """The schedule as JSON: every leg's numbers, and the line a routed leg was sailed along."""
     return {
-        "course_kind": plan.course_kind,
         "legs": [
             {
                 **PlanLegOut.model_validate(leg).model_dump(mode="json"),
@@ -172,7 +171,6 @@ def _depth_plans_from_document(document: dict[str, Any] | None) -> DepthPlans:
 def plan_from_document(document: dict[str, Any]) -> Plan:
     """The schedule a saved plan holds, rebuilt as the type the exports render."""
     return Plan(
-        course_kind=str(document["course_kind"]),
         legs=tuple(_leg_from(leg) for leg in document["legs"]),
         distance_nm=float(document["distance_nm"]),
         duration_seconds=float(document["duration_seconds"]),
@@ -290,7 +288,6 @@ def sheet_source(inputs: dict[str, Any], *, generated_at: datetime) -> PlanSourc
         boat_name=str(boat["name"]),
         boat_dimensions=str(inputs["boat_dimensions"]),
         course_name=str(inputs["course_name"]),
-        course_kind=str(course["kind"]),
         course_version=int(course["version"]),
         polar_name=str(polars["name"]),
         polar_source=str(polars["source"]),
@@ -335,7 +332,6 @@ def summary(saved: SavedPlan) -> dict[str, Any]:
         "name": saved.name,
         "created_at": saved.created_at,
         "starts_at": datetime.fromisoformat(inputs["request"]["starts_at"]),
-        "course_kind": str(document["course_kind"]),
         "legs": len(document["legs"]),
         "distance_nm": float(document["distance_nm"]),
         "duration_seconds": float(document["duration_seconds"]),

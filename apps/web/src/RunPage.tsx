@@ -318,7 +318,6 @@ export function RunPage({
     const model = conditions.models.find((candidate) => candidate.id === request.model);
     return freshPlanInputs({
       request,
-      courseKind: made.course_kind,
       marks: made.legs.length + 1,
       legName: leg?.name ?? null,
       boatName: boats.chosenBoat?.name ?? null,

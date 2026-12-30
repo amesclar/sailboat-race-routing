@@ -9,7 +9,6 @@ import { timelineOf } from "./timeline";
 import { sampleCourse } from "./waypoints";
 
 const PLAN: Plan = {
-  course_kind: "verified",
   distance_nm: 12.4,
   duration_seconds: 4600,
   arrived_at: "2026-11-07T11:16:40Z",

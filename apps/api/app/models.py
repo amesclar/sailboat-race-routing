@@ -229,17 +229,16 @@ class Leg(Base):
 
 
 class Course(Base):
-    """A leg's course, kept twice over: as the documents publish it and as the crew verified it.
+    """A leg's course: the marks the crew imported or placed on the map.
 
-    The optimised route is a third object and lives elsewhere; a run never overwrites either of
-    these. `updated_at` is the audit trail: the source documents themselves are never mutated.
+    The optimised route is another object and lives elsewhere; a run never overwrites the
+    course. `updated_at` is the audit trail: the source documents themselves are never mutated.
     """
 
     __tablename__ = "courses"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     leg_id: Mapped[int] = mapped_column(ForeignKey("legs.id"))
-    kind: Mapped[str] = mapped_column(String(20))
     source_quote: Mapped[str | None] = mapped_column(String(480), default=None)
     version: Mapped[int] = mapped_column(default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -524,7 +523,6 @@ def snapshot(
         },
         "course": {
             "id": course.id,
-            "kind": course.kind,
             "version": course.version,
             "marks": [
                 {

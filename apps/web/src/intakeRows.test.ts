@@ -4,7 +4,7 @@ import type { CourseImport } from "./api";
 import { type Row, placed, placedRows, rowsFrom } from "./intakeRows";
 
 const IMPORTED: CourseImport = {
-  course: { id: 21, leg_id: 5, kind: "official", version: 1, marks: [] },
+  course: { id: 21, leg_id: 5, version: 1, marks: [] },
   marks: [
     {
       name: "Start",

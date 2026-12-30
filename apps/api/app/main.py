@@ -36,6 +36,7 @@ from app.upgrade import (
     add_mark_role,
     add_missing_columns,
     move_polars_to_hulls,
+    remove_course_kind,
     rewrite_estimated_sources,
 )
 from app.validation_api import router as validation_router
@@ -111,6 +112,8 @@ def create_app(
     add_boat_tuning_and_type_link(engine)
     # The mark's role (SCRUM-1420): existing marks read as `round`; a fresh store has the column.
     add_mark_role(engine)
+    # Course provenance is gone (SCRUM-1454): an old store drops the `kind` column.
+    remove_course_kind(engine)
     application.state.session_factory = build_session_factory(engine)
     # The hulls this build holds a table for start as generic boats, so a fresh store offers a
     # boat to plan with (SCRUM-947). A hull the store already has is left alone.

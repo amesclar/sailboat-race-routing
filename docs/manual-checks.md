@@ -560,8 +560,8 @@ printed.
 
 1. **Import it once.** Expect 20 markers, fitted into the view, and "Read 20 marks from the route."
    in the modal. Nothing floats in the chart's lower left (SCRUM-812).
-2. **Import the same file again.** Expect the question "This leg already holds this course: verified
-   course · 20 marks · v1 stored …", and then:
+2. **Import the same file again.** Expect the question "This leg already holds this course: 20
+   marks · v1 · stored …", and then:
    - **Use the stored course** — the question goes, the marks stay, and nothing new appears in
      Available courses;
    - **Import it again** — a second row does appear, with the same marks.
@@ -1954,9 +1954,9 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 `./dev data load san-juan-offshore`; the load prints the path or files to choose in the page. A terminal in the
 repository root for the route call in step 2.
 
-**Initial app state:** open the run page on 5173; press **Import a GPX course** and choose `san-juan-offshore.gpx` (answer **Replace them** if asked); open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), choose a boat with its polar and set a start, so the course is verified and **Plan the route** is offered. Leave **Plan Setup** open.
+**Initial app state:** open the run page on 5173; press **Import a GPX course** and choose `san-juan-offshore.gpx` (answer **Replace them** if asked); open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), choose a boat with its polar and set a start, so **Plan the route** is offered. Leave **Plan Setup** open.
 
-1. **A routed plan answers.** Plan a verified course with **Plan the route**. It no longer says
+1. **A routed plan answers.** Plan a stored course with **Plan the route**. It no longer says
    `the frontier did not reach ... in 2700 steps of 5 s`: the route takes the shortest step its
    0.1 NM grid can record, so the frontier moves.
 2. **A step that cannot move is refused by name.** A route posted with `step_seconds: 5` on a polar

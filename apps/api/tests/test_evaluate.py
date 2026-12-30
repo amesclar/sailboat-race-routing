@@ -113,7 +113,7 @@ def test_a_flagged_leg_owns_the_warning_that_names_it() -> None:
         ("Reach mark", 48.07, -121.9),
     )
     plan = evaluate(
-        course, POLAR, _conditions(wind_from=0.0), starts_at=START, course_kind="verified"
+        course, POLAR, _conditions(wind_from=0.0), starts_at=START
     )
     assert [leg.index for leg in plan.legs if leg.warnings] == [1]
     owned = plan.legs[0].warnings
@@ -127,7 +127,7 @@ def test_a_flagged_leg_owns_the_warning_that_names_it() -> None:
 def test_a_clean_plan_leaves_every_leg_unwarned() -> None:
     """A beam reach inside the polar carries nothing, on the leg or on the plan."""
     plan = evaluate(
-        EAST_COURSE, POLAR, _conditions(wind_from=0.0), starts_at=START, course_kind="verified"
+        EAST_COURSE, POLAR, _conditions(wind_from=0.0), starts_at=START
     )
     assert plan.warnings == ()
     assert [leg.warnings for leg in plan.legs] == [()]
@@ -475,16 +475,6 @@ def test_a_rule_that_cannot_match_is_refused() -> None:
             SailRule(*arguments)
 
 
-def test_an_unverified_course_warns_but_plans() -> None:
-    """Planning from the published course is allowed; pretending it was verified is not."""
-    plan = evaluate(TWO_LEG_COURSE, POLAR, _conditions(), starts_at=START, course_kind="official")
-    assert plan.course_kind == "official"
-    assert any("not verified by the crew" in warning for warning in plan.warnings)
-    verified = evaluate(
-        TWO_LEG_COURSE, POLAR, _conditions(), starts_at=START, course_kind="verified"
-    )
-    assert not any("not verified" in warning for warning in verified.warnings)
-
 
 def test_a_leg_past_the_downwind_edge_names_the_edge_it_used() -> None:
     """157° is past the seed's 150°: still sailable, but the speed is the edge's, and it says so."""
@@ -562,7 +552,7 @@ def _building_series() -> ConditionsSeries:
 
 def test_a_leg_longer_than_a_model_hour_reads_a_different_wind_at_each_end() -> None:
     """The boat reads the hours either side of its own moment, so the far end reads more wind."""
-    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
+    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START)
     leg = plan.legs[0]
     assert leg.tws_knots == pytest.approx(8.0)
     assert leg.end_tws_knots is not None
@@ -590,7 +580,7 @@ def _backing_series() -> ConditionsSeries:
 
 def test_a_leg_whose_wind_backs_changes_sail_inside_the_leg_and_names_the_point() -> None:
     """The sail is assessed at every step: a beam reach that backs to a run earns the kite."""
-    plan = evaluate(NORTH_COURSE, POLAR, _backing_series(), starts_at=START, course_kind="verified")
+    plan = evaluate(NORTH_COURSE, POLAR, _backing_series(), starts_at=START)
     leg = plan.legs[0]
     assert leg.sail == "Main + Genoa 2"
     # The wind sweeps through the table, so the leg changes twice: to the big headsail, then to
@@ -633,7 +623,6 @@ def test_a_wind_no_rule_covers_keeps_the_sail_in_force() -> None:
         _building_series(),
         rules,
         starts_at=START,
-        course_kind="verified",
     )
     assert plan.legs[0].sail == "Main + Genoa 3"
     assert plan.legs[0].sail_changes == ()
@@ -651,7 +640,7 @@ def test_a_steady_wind_keeps_one_sail_to_the_mark() -> None:
             CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
         ),
     )
-    plan = evaluate(NORTH_COURSE, POLAR, steady, starts_at=START, course_kind="verified")
+    plan = evaluate(NORTH_COURSE, POLAR, steady, starts_at=START)
     assert plan.legs[0].sail_changes == ()
     assert not any("changes to" in warning for warning in plan.legs[0].warnings)
 
@@ -668,7 +657,6 @@ def test_a_change_inside_the_margin_is_refused_and_the_plan_says_so() -> None:
         _backing_series(),
         rules,
         starts_at=START,
-        course_kind="verified",
     )
     leg = plan.legs[0]
     assert leg.sail == "Main + Genoa 3"
@@ -681,7 +669,7 @@ def test_a_change_inside_the_margin_is_refused_and_the_plan_says_so() -> None:
 
 def test_the_arrival_follows_the_wind_that_builds_along_the_leg() -> None:
     """A building wind is sailed, not averaged at the gun: the leg is quicker than 8 kn would be."""
-    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START, course_kind="verified")
+    plan = evaluate(LONG_COURSE, POLAR, _building_series(), starts_at=START)
     steady = evaluate(LONG_COURSE, POLAR, _conditions(wind_from=90.0, wind=8.0), starts_at=START)
     assert plan.duration_seconds < steady.duration_seconds
     assert plan.legs[0].ground_speed_knots > steady.legs[0].ground_speed_knots
@@ -727,7 +715,7 @@ def test_the_boat_past_the_end_of_the_series_is_told_the_forecast_is_short() -> 
             CurrentSample(at=START + timedelta(hours=1), set_deg=0.0, drift_knots=0.0),
         ),
     )
-    plan = evaluate(LONG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
+    plan = evaluate(LONG_COURSE, POLAR, series, starts_at=START)
     leg = plan.legs[0]
     assert any("forecast is short" in warning for warning in leg.warnings)
     assert any("held rather than extrapolated" in warning for warning in leg.warnings)
@@ -763,7 +751,6 @@ def test_an_export_refuses_a_plan_with_a_gap_and_names_it() -> None:
     from app.plans_api import refuse_a_gap
 
     plan = Plan(
-        course_kind="verified",
         legs=(),
         distance_nm=0.0,
         duration_seconds=0.0,
@@ -785,7 +772,6 @@ def test_an_export_of_a_sailable_plan_is_not_refused() -> None:
     from app.plans_api import refuse_a_gap
 
     plan = Plan(
-        course_kind="verified",
         legs=(),
         distance_nm=0.0,
         duration_seconds=0.0,
@@ -801,7 +787,7 @@ def test_a_leg_past_the_end_of_the_series_is_flagged_and_held() -> None:
         (WindSample(at=START, from_deg=0.0, knots=12.0),),
         (CurrentSample(at=START, set_deg=0.0, drift_knots=0.0),),
     )
-    plan = evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START, course_kind="verified")
+    plan = evaluate(TWO_LEG_COURSE, POLAR, series, starts_at=START)
     # One posted hour is short for a leg of any length: the boat leaves it on the first step.
     assert any("forecast is short" in warning for warning in plan.legs[0].warnings)
     assert any("outside the posted series" in warning for warning in plan.legs[1].warnings)

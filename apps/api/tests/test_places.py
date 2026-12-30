@@ -1,5 +1,5 @@
 """Typed chart positions, the place library, and the confirmation gate that keeps a mark from
-disappearing between the import and the verified course."""
+disappearing between the import and the confirmed course."""
 
 from __future__ import annotations
 

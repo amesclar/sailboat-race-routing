@@ -8,7 +8,7 @@ Two questions a crew asks before a file goes to the plotter, answered separately
     on the chart it is about, so the screen can put a marker where the problem is instead of a
     sentence in a box.
   - **What does the route look like as a file?** `/legs/<leg>/routes/gpx` renders the route, not the
-    course: the plan's own `/plans/gpx` stays the official course the SI published.
+    course: the plan's own `/plans/gpx` stays the course the crew imported.
 
 **Both refuse an unconfirmed course with 409**, the same way planning and exporting do. A route
 that has not been checked against a course nobody confirmed is a guess with a chart position on it.
@@ -169,17 +169,10 @@ def _finding_out(finding: Finding, positions: list[Position], labels: list[str])
     )
 
 
-def _verified_course(session: Session, leg_id: int, course_id: int) -> Course:
-    """The course, refused 404 when it is unknown and 409 when the crew has not confirmed it."""
+def _checked_course(session: Session, leg_id: int, course_id: int) -> Course:
+    """The leg's course, refused 404 when it is unknown or belongs to another leg."""
     leg = leg_or_404(session, leg_id)
-    course = course_for_leg(session, course_id, leg)
-    if course.kind != "verified":
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"course {course.id} is {course.kind}, not confirmed; place its marks on the map and "
-            "confirm it before checking a route against it",
-        )
-    return course
+    return course_for_leg(session, course_id, leg)
 
 
 def _obstacles() -> ObstacleSet | None:
@@ -272,7 +265,7 @@ def validate_route(leg_id: int, payload: ValidationIn, session: SessionDep) -> V
     Nothing is stored: the check is a pure function of the course, the polygons and the route, so
     the same inputs give the same findings, and a saved verdict could only go stale.
     """
-    course = _verified_course(session, leg_id, payload.course_id)
+    course = _checked_course(session, leg_id, payload.course_id)
     obstacles = _obstacles()
     positions = _positions(payload.positions)
     labels = waypoint_labels([str(at) for at in range(len(positions))])
@@ -323,7 +316,7 @@ def export_route_gpx(leg_id: int, payload: RouteGpxIn, session: SessionDep) -> R
     The document is validated against the vendored schema before it is returned, so the file a
     plotter receives is one that passed the same check the tests make.
     """
-    course = _verified_course(session, leg_id, payload.course_id)
+    course = _checked_course(session, leg_id, payload.course_id)
     marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
     try:
         document = route_gpx_document(

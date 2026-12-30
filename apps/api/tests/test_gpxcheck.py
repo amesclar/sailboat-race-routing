@@ -47,7 +47,6 @@ def _plan() -> Plan:
     """A one-leg plan, which is all the schema needs to see a whole document."""
     legs = (_leg(1),)
     return Plan(
-        course_kind="verified",
         legs=legs,
         distance_nm=7.29,
         duration_seconds=3000.0,

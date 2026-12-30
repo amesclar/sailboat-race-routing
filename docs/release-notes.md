@@ -10,6 +10,13 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Course provenance (official/verified) is removed end to end** (SCRUM-1454): the API no longer
+  stores or returns a course `kind` or plan/route `course_kind`, and no course is refused with 409
+  for not being confirmed—every stored course can be planned, routed, validated and exported. The
+  "not verified by the crew" warnings, the PDF confirmation lines and `(verified)`/`(official)`
+  export/print wording are gone. Saved plans stop writing the fields and still open old documents
+  without confirmation text. A startup migration drops `courses.kind` from existing SQLite stores.
+  Fixtures, mockups, docs and tests updated.
 - **Plan Setup course rows are compact and carry no Official/Verified label** (SCRUM-1455): each
   row shows one summary line (`4 marks · 9.4 nm · v1 · stored 2026-12-29`), then the source line
   or `Placed on the map`. Mark notes are one inline comma-separated list (`M01: start, M02: no

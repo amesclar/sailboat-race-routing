@@ -91,7 +91,6 @@ export function useCourse({ leg, act }: { leg: Leg | null; act: Act }) {
       return;
     }
     const stored = await postJson<Course>(`/api/v1/legs/${leg.id}/courses`, {
-      kind: "verified",
       // The file is the provenance: a stored course says where its marks came from.
       source_quote: `Imported from ${fileName}`.slice(0, 480),
       marks: toMarks(combined).map((mark, position) => ({

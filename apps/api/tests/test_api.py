@@ -154,11 +154,10 @@ def _event(client: TestClient) -> dict[str, Any]:
     return dict(response.json())
 
 
-def _course(client: TestClient, leg_id: int, kind: str = "verified") -> dict[str, Any]:
+def _course(client: TestClient, leg_id: int) -> dict[str, Any]:
     response = client.post(
         f"/v1/legs/{leg_id}/courses",
         json={
-            "kind": kind,
             "source_quote": "Leave Peapod Rocks to starboard",
             # Water, not the island the first draft named: the plan now reads the land grid, and
             # a course drawn over San Juan Island is a gap (SCRUM-1107).
@@ -386,7 +385,6 @@ def test_a_mark_note_is_stored_and_read_back_and_a_blank_one_is_dropped(
     course = client.post(
         f"/v1/legs/{leg_id}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {
                     "name": "Start",
@@ -415,7 +413,7 @@ def test_a_course_on_an_unknown_leg_is_a_404(client: TestClient) -> None:
     assert (
         client.post(
             "/v1/legs/999/courses",
-            json={"kind": "verified", "marks": [{"name": "X", "latitude": 1, "longitude": 2}]},
+            json={"marks": [{"name": "X", "latitude": 1, "longitude": 2}]},
         ).status_code
         == 404
     )
@@ -835,27 +833,15 @@ def test_a_leg_is_planned_from_a_course_polar_and_two_vectors(client: TestClient
     )
     assert response.status_code == 200, response.text
     plan = response.json()
-    assert plan["course_kind"] == "verified"
+    assert "course_kind" not in plan
+    assert "kind" not in course
     assert len(plan["legs"]) == 1
     leg_plan = plan["legs"][0]
     assert leg_plan["sail"]
     assert leg_plan["arrived_at"] > leg_plan["started_at"]
     assert plan["duration_seconds"] > 0
-    assert not any("not verified" in warning for warning in plan["warnings"])
+    assert not any("confirmed" in warning for warning in plan["warnings"])
 
-
-def test_an_unconfirmed_course_is_refused_until_the_crew_confirms_it(client: TestClient) -> None:
-    """The published course is not a routing input: confirmation is the gate (SCRUM-640)."""
-    boat = _boat(client)
-    leg = _event(client)["legs"][0]
-    course = _course(client, leg["id"], kind="official")
-    polars = _seeded(client, boat["id"])
-
-    response = client.post(
-        f"/v1/legs/{leg['id']}/plans", json=_plan_body(course["id"], boat["id"], polars["id"])
-    )
-    assert response.status_code == 409, response.text
-    assert "not confirmed" in response.json()["detail"]
 
 
 def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
@@ -989,7 +975,6 @@ def test_a_course_with_a_duplicate_mark_is_refused_by_name(client: TestClient) -
     course = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 48.5, "longitude": -122.9},
                 {"name": "Start again", "latitude": 48.5, "longitude": -122.9},
@@ -1169,7 +1154,6 @@ def test_a_flagged_leg_is_visible_in_both_files(client: TestClient) -> None:
     course = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "source_quote": "Leave the bank to port",
             "marks": [
                 # Water, not the island the first draft named (SCRUM-1107).
@@ -1204,7 +1188,6 @@ def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None
     posted = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "source_quote": "Leave the bank to port",
             "marks": [
                 {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
@@ -1294,7 +1277,6 @@ def test_a_course_past_the_job_size_is_a_422_naming_the_setting() -> None:
         posted = client.post(
             f"/v1/legs/{leg['id']}/courses",
             json={
-                "kind": "verified",
                 "source_quote": "Leave the bank to port",
                 "marks": [
                     {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
@@ -1405,7 +1387,6 @@ def test_the_printed_plan_shows_a_flagged_leg(client: TestClient) -> None:
     course = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             # Water, not the island the first draft named (SCRUM-1107).
             "marks": [
                 {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
@@ -1458,7 +1439,7 @@ def test_the_gpx_refuses_a_course_past_the_documented_limit(client: TestClient) 
         for index in range(MAX_GPX_WAYPOINTS + 1)
     ]
     course = client.post(
-        f"/v1/legs/{leg['id']}/courses", json={"kind": "verified", "marks": marks}
+        f"/v1/legs/{leg['id']}/courses", json={"marks": marks}
     ).json()
     body = _plan_body(course["id"], boat["id"], polars["id"])
 
@@ -1733,7 +1714,6 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
     course = weather_client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             # Water, not the island the first draft named (SCRUM-1107).
             "marks": [
                 {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
@@ -1820,7 +1800,6 @@ def test_a_plan_with_no_current_station_in_range_runs_with_zero_drift(
     response = no_current_client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {"name": "Finish", "latitude": 48.31, "longitude": -123.0, "position": 1},

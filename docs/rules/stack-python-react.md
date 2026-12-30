@@ -96,13 +96,12 @@ A course can also arrive through the SI/NOR contract (`POST /v1/legs/<leg>/cours
 document is checked strictly — an unknown version or key, a coordinate out of range, a mark more
 than 120 nm from the start line, a duplicate mark name, a division naming a course the document
 does not describe, or a signal course with no marks is refused with the field named. The imported
-course is stored as `official`, the document verbatim beside it in `course_intakes`, and each
-positioned mark keeps its quoted SI/NOR text in `mark_sources`. A mark the documents do not
-position is reported as unplaced rather than guessed, because a course can be imported before the
-crew has placed it. `POST /v1/courses/<id>/confirm` turns the crew's placed, named and rounded
-marks into a new `verified` version, which is the only kind a plan or export will use: an
-`official` course is refused with 409. The source document is never rewritten; the audit trail is
-the course version history.
+course is stored with the document verbatim beside it in `course_intakes`, and each positioned
+mark keeps its quoted SI/NOR text in `mark_sources`. A mark the documents do not position is
+reported as unplaced rather than guessed, because a course can be imported before the crew has
+placed it. `POST /v1/courses/<id>/confirm` records the crew's placed, named and rounded marks as a
+new version. There is no course provenance kind: every stored course is planable and exportable.
+The source document is never rewritten; the audit trail is the course version history.
 
 A second way in is the capped API path (`POST /v1/documents/extract`): `pypdf` reads the text layer
 of the NOR and the SI, a sha256 over the bytes caches the answer in `extraction_cache` so a race is
@@ -401,7 +400,7 @@ is SCRUM-659.
 dependency at the same pin (4.3.2), the GPX 1.1 schema is shipped at `app/gpx/gpx.xsd` with its
 provenance and checksum beside it, and `app/gpxcheck.py` validates both GPX documents before they
 are returned — a document that breaks the schema is a 422 naming the schema's own reason. The two
-files are now distinct: `/plans/gpx` on a leg is the official course and `/routes/gpx` is the
+files are now distinct: `/plans/gpx` on a leg is the stored course and `/routes/gpx` is the
 route through the solved points, and each says in its track description which one it is.
 
 ## Conditions
@@ -577,8 +576,8 @@ the credits are tested as data.
 schedule on screen and the GPX and CSV downloads all post that body, so a file cannot describe a
 different course from the table above it. The course is drawn mark by mark on the MapLibre canvas
 (click to add, drag to move, coordinates editable as numbers); every edit re-indexes `WP01..WPn` in
-`waypoints.ts`, under the same padding rule the server uses, and a plan posts a new `verified`
-course rather than mutating one — the audit trail is the version history.
+`waypoints.ts`, under the same padding rule the server uses, and a plan posts a new stored course
+rather than mutating one — the audit trail is the version history.
 
 The top bar's settings gear opens one dialog of display choices, kept in `localStorage` rather
 than on the server. It closes from inside itself too: **Done** at its foot and **×** in its corner,
@@ -662,8 +661,8 @@ as a note, and it links nowhere and fetches nothing.
 The SI/NOR pane (`IntakePanel`) is the other way a course arrives: the
 prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
 that named it, and a mark the document left blank reads "not placed" until the crew types a chart
-position and a rounding side. Nothing is routable before **Confirm course**, and the server refuses
-an `official` course with 409 regardless. The pane is not rendered in the planning modal since
+position and a rounding side. Every stored course is routable; **Confirm course** records the
+crew's placed marks as a new version. The pane is not rendered in the planning modal since
 SCRUM-892, which removed it while SI/NOR parsing is deferred; its module and tests stay. The pane
 repeats the checks the import returned; the seamark and chart cross-check is still missing its
 source, as the SI/NOR contract says.
