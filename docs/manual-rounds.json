@@ -114,7 +114,7 @@
   },
   {
    "key": "SCRUM-1247",
-   "title": "Manual test round for 0.2.6 — merged tickets since 0.2.5 and SCRUM-996 carried over",
+   "title": "Manual test round for 0.2.6 \u2014 merged tickets since 0.2.5 and SCRUM-996 carried over",
    "groups": [
     {
      "name": "Round 1 - carried over and the screens changed during 0.2.5",
@@ -235,10 +235,10 @@
   },
   {
    "key": "SCRUM-1436",
-   "title": "Manual test round for 0.2.7 — marks and waypoints, depth plans, route check and exports",
+   "title": "Manual test round for 0.2.7 \u2014 map screen, Plan Setup, Route check and Plan Results, marks and waypoints",
    "groups": [
     {
-     "name": "Marks on the chart",
+     "name": "Map screen and planning status",
      "items": [
       {
        "key": "SCRUM-1420",
@@ -246,14 +246,39 @@
        "why": "the saved plan carries mark roles, waypoints and depth plans, and the older model says so"
       },
       {
-       "key": "SCRUM-1423",
+       "key": "SCRUM-1457",
        "priority": "High",
-       "why": "red triangles, green squares, line marks, waypoint circles and the chart key"
+       "why": "Map screen layout: top bar, footer facts, Settings map layers, fit and cards at three widths"
+      },
+      {
+       "key": "SCRUM-1232",
+       "priority": "High",
+       "why": "Plan the route shows Planning the route\u2026 while the plan runs"
       }
      ]
     },
     {
-     "name": "Waypoints and the track",
+     "name": "Plan Setup and Route check",
+     "items": [
+      {
+       "key": "SCRUM-1455",
+       "priority": "High",
+       "why": "Plan Setup course rows are compact and no course has provenance or a confirmation gate"
+      },
+      {
+       "key": "SCRUM-1464",
+       "priority": "High",
+       "why": "Route check reads the plan hour and the time bar moves to the plan start"
+      },
+      {
+       "key": "SCRUM-1421",
+       "priority": "High",
+       "why": "finding rows name Mark, WP or Leg and Move waypoint acts on each"
+      }
+     ]
+    },
+    {
+     "name": "Marks and waypoints on the chart",
      "items": [
       {
        "key": "SCRUM-1418",
@@ -261,9 +286,14 @@
        "why": "the planner draws waypoints along the track and keeps marks as constraints"
       },
       {
+       "key": "SCRUM-1423",
+       "priority": "High",
+       "why": "red triangles, green squares, line marks, waypoint circles and the chart key"
+      },
+      {
        "key": "SCRUM-1422",
        "priority": "High",
-       "why": "track click, waypoint drag and right click, Replan and the mark move alert"
+       "why": "track click, waypoint drag and right click, Delete and Convert to Mark, dialogs above the drawer, Replan and the mark move alert"
       },
       {
        "key": "SCRUM-1430",
@@ -283,17 +313,22 @@
      ]
     },
     {
-     "name": "Route check, exports and print",
+     "name": "Plan Results, exports and print",
      "items": [
-      {
-       "key": "SCRUM-1421",
-       "priority": "High",
-       "why": "finding rows name Mark, WP or Leg and Move waypoint acts on each"
-      },
       {
        "key": "SCRUM-1424",
        "priority": "Medium",
        "why": "GPX, CSV and print show marks, waypoints and the alternate warning"
+      },
+      {
+       "key": "SCRUM-1456",
+       "priority": "Medium",
+       "why": "Plan Results opens narrower with an easier resize grip"
+      },
+      {
+       "key": "SCRUM-1098",
+       "priority": "Medium",
+       "why": "the off-sheet warning and Show all marks sit beside print (SCRUM-1463)"
       }
      ]
     },
