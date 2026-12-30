@@ -4753,6 +4753,8 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 **Goal:** The Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer
 model facts, and a fit that keeps marks and track clear of the floating cards.
 
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev up --recorded`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan.
+
 **Initial app state:** open the run page at 1440 × 900 with a course and a plan (Saved plans →
 open a plan).
 
