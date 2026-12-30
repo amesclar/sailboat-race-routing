@@ -10,6 +10,10 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Off-sheet warning and Show all marks stay pinned beside Export and Print** (SCRUM-1463): the
+  warning row moved from the scrolling schedule body into the pinned Plan Results action bar above
+  the export and print buttons, with the same sentence and button label. The print view and printed
+  sheet are unchanged.
 - **Route check reads the plan's hour, and the time bar moves to the plan start** (SCRUM-1464):
   the Route check no longer reports `No data for: wind and current series.` from the map hour's
   chart readout when the plan's own hour has the series. It still names the series when the plan
