@@ -10,6 +10,11 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Plan Results opens narrower and its resize grip is easier to grab** (SCRUM-1456): the default
+  desktop width is `min(39rem, 50% of the window)` (624 px at 1440 px, 540 px at 1080 px); the
+  minimum, maximum, narrow layout, close rule and saved widths are unchanged. The left-edge drag
+  handle keeps a slim visible grip line inside a 16 px hit area on desktop and a larger touch
+  target on coarse pointers, with drag, focus ring and arrow-key resize kept.
 - **The Replan bar hides when no waypoint edits are pending** (SCRUM-1458): with a plan and no
   waypoint edits, no bar is shown; it appears with the pending count and an enabled Replan button
   once an edit is pending and stays disabled while replanning.

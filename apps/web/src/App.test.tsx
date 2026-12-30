@@ -723,7 +723,7 @@ describe("App", () => {
     expect(drawer).toHaveAttribute("inert");
   });
 
-  it("opens Plan Results at 52 rem and keeps a dragged width across a reload (SCRUM-1350)", async () => {
+  it("opens Plan Results at 39 rem and keeps a dragged width across a reload (SCRUM-1350, SCRUM-1456)", async () => {
     const original = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
     try {
@@ -731,9 +731,9 @@ describe("App", () => {
       await screen.findByRole("group", { name: /weather layer/i });
       fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
       const drawer = screen.getByTestId("drawer");
-      expect(drawer).toHaveStyle({ width: "832px" });
+      expect(drawer).toHaveStyle({ width: "624px" });
 
-      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 608 });
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 816 });
       fireEvent.mouseMove(window, { clientX: 840 });
       fireEvent.mouseUp(window);
 
@@ -765,7 +765,7 @@ describe("App", () => {
       fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
       const drawer = screen.getByTestId("drawer");
 
-      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 608 });
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 816 });
       fireEvent.mouseMove(window, { clientX: 1040 });
       fireEvent.mouseUp(window);
 
@@ -776,7 +776,7 @@ describe("App", () => {
       fireEvent.click(reopen);
       expect(drawer).not.toHaveAttribute("inert");
       expect(screen.queryByTestId("panel-handle")).toBeNull();
-      expect(drawer).toHaveStyle({ width: "832px" });
+      expect(drawer).toHaveStyle({ width: "624px" });
     } finally {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,
