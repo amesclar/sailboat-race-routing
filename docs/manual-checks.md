@@ -4558,7 +4558,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 
 1. **The plan waits for Replan.**
    **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box). Close the schedule drawer with its **×** and read the bar under the chart.
-   **Expected:** the bar reads `No waypoint edits are pending.` and its **Replan** button is disabled. The track shows waypoint circles with ids.
+   **Expected:** no Replan bar is on screen while no waypoint edits are pending (SCRUM-1458). The track shows waypoint circles with ids.
 2. **A chart click adds a locked waypoint at once.**
    **Action:** Click the water or the **track line** away from a waypoint and any marker.
    **Expected:** a new waypoint circle appears with the next free `WPnn` id and a lock badge, ringed as pending. A click on a marker (mark, waypoint, sail-change star, finding or glyph) adds nothing, and with no plan a chart click adds no mark (SCRUM-1466). The bar reads `1 waypoint edit is pending until you press Replan.` and **Replan** is enabled. No alert or yes-or-no question appears, and the plan is not solved again until Replan is pressed.
@@ -4573,7 +4573,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
    **Expected:** Delete asks once with **Keep** and **Yes, delete**; Keep closes the question and keeps the waypoint. Confirming removes it from the chart and the pending bar counts the edit until **Replan**. A new chart click before Replan takes the next free WPnn (the deleted id stays reserved); after **Replan** the waypoint is gone from the chart, the Plan waypoints table and the exports.
 6. **Replan solves through the locked waypoint.**
    **Action:** Lock the waypoint again for the test, or drag it once more, then press **Replan**.
-   **Expected:** the plan solves again and the track passes through the moved waypoint; the bar reads `No waypoint edits are pending.`, **Replan** is disabled, and the waypoint keeps its id, place and lock badge.
+   **Expected:** the plan solves again and the track passes through the moved waypoint; with no edits pending the Replan bar goes away, and the waypoint keeps its id, place and lock badge.
 7. **Moving a mark asks first.**
    **Action:** Drag a **mark** a short distance.
    **Expected:** the alertdialog `Changing the course` reads `You are changing the course. Your changes will be lost unless you save.` with **Save**, **Save as** and **Cancel**. Press **Cancel**: the mark goes back to where it was. Drag it again and press **Save**: the plan is solved again for the changed course; **Save as** also saves the new plan.
