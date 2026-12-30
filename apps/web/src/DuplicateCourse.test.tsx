@@ -23,8 +23,9 @@ describe("DuplicateCourse", () => {
       <DuplicateCourse stored={STORED} onUse={() => undefined} onImportAgain={() => undefined} />,
     );
     expect(screen.getByRole("alert").textContent).toContain(
-      "official course · 2 marks · v2 stored 2026-12-04",
+      "2 marks · v2 · stored 2026-12-04",
     );
+    expect(screen.getByRole("alert").textContent).not.toMatch(/official course|verified course/i);
     unmount();
 
     render(
@@ -34,7 +35,7 @@ describe("DuplicateCourse", () => {
         onImportAgain={() => undefined}
       />,
     );
-    expect(screen.getByRole("alert").textContent).toContain("verified course · 1 mark · v1");
+    expect(screen.getByRole("alert").textContent).toContain("1 mark · v1");
   });
 
   it("offers the two answers the ticket names, and nothing else", () => {
@@ -44,7 +45,7 @@ describe("DuplicateCourse", () => {
 
     const question = screen.getByRole("alert");
     expect(question.textContent).toContain("This leg already holds this course");
-    expect(question.textContent).toContain("official course · 2 marks · v2 stored 2026-12-04");
+    expect(question.textContent).toContain("2 marks · v2 · stored 2026-12-04");
 
     fireEvent.click(screen.getByRole("button", { name: "Use the stored course" }));
     expect(onUse).toHaveBeenCalled();

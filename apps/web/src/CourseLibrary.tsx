@@ -14,13 +14,23 @@ import { DEFAULT_SETTINGS } from "./settings";
 import { type Units, formatDistance } from "./units";
 import { courseDistanceNm, labels, type Waypoint } from "./waypoints";
 
-/** A course as one line: what kind it is, how many marks, how long, its version and when stored. */
+/**
+ * A course as one summary line (SCRUM-1455): marks, length, version and stored date. The
+ * Official/Verified label is gone; the source line or "Placed on the map" sits below it.
+ */
 function label(course: Course, units: Units): string {
-  const kind = course.kind === "official" ? "Official course" : "Verified course";
   const marks = `${course.marks.length} mark${course.marks.length === 1 ? "" : "s"}`;
   const length = formatDistance(courseDistanceNm(course.marks as Waypoint[]), units.distance, 1);
   const stored = course.created_at === undefined ? "" : ` · stored ${course.created_at.slice(0, 10)}`;
-  return `${kind} · ${marks} · ${length} · v${course.version ?? 1}${stored}`;
+  return `${marks} · ${length} · v${course.version ?? 1}${stored}`;
+}
+
+/** How many mark notes show in the compact, two-line view before +N and Show all (SCRUM-1455). */
+const INLINE_NOTES = 4;
+
+/** Every mark as one inline item: its label and its note, or `no rounding` when it has none. */
+function markNote(mark: Course["marks"][number], index: number, total: number): string {
+  return `${labels(total)[index]}: ${mark.note?.trim() ? mark.note.trim() : "no rounding"}`;
 }
 
 export function CourseLibrary({
@@ -66,6 +76,8 @@ export function CourseLibrary({
   const [replacing, setReplacing] = useState<Course | null>(null);
   const [deleting, setDeleting] = useState<Course | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // The course whose full inline mark list is open (SCRUM-1455); every other row is capped.
+  const [notesOpen, setNotesOpen] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -156,14 +168,29 @@ export function CourseLibrary({
                   selected ? "border-accent" : "border-hairline"
                 }`}
               >
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 border-0 bg-transparent p-0 text-left font-[inherit] text-sm text-ink disabled:cursor-default disabled:opacity-50"
+                <div
+                  className={`flex min-w-0 flex-1 items-start gap-2 text-left font-[inherit] text-sm text-ink ${
+                    disabled ? "cursor-default opacity-50" : "cursor-pointer"
+                  }`}
                   role="checkbox"
+                  tabIndex={0}
                   aria-checked={selected}
-                  disabled={disabled}
+                  aria-disabled={disabled || undefined}
                   data-testid={`select-${course.id}`}
-                  onClick={() => choose(course)}
+                  onClick={() => {
+                    if (!disabled) {
+                      choose(course);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (disabled) {
+                      return;
+                    }
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      choose(course);
+                    }
+                  }}
                 >
                   {/* The checkbox the row carries: filled with a tick on the course in use, so
                       the choice reads at a glance and a second press is an obvious way back. */}
@@ -176,30 +203,52 @@ export function CourseLibrary({
                     ✓
                   </span>
                   <span className="min-w-0 flex-1" data-testid={`course-${course.id}`}>
-                    {label(course, units)}
-                    {course.source_quote ? (
-                      <span className="block text-muted">{course.source_quote}</span>
-                    ) : null}
-                    {/* The marks' own notes, each beside its frame (SCRUM-758): a stored course
-                        keeps the crew's words, and a crew choosing a course sees them here. */}
-                    {course.marks.map((mark, index) =>
-                      mark.note ? (
-                        <span
-                          key={index}
-                          className="block text-muted"
-                          data-testid={`course-note-${course.id}-${index}`}
-                        >
-                          {labels(course.marks.length)[index]}: {mark.note}
+                    <span className="block">
+                      {label(course, units)}
+                      {selected ? (
+                        <span className="ml-2 rounded-full border border-accent px-2 text-[0.7rem] text-accent">
+                          in use
                         </span>
-                      ) : null,
-                    )}
-                    {selected ? (
-                      <span className="ml-2 rounded-full border border-accent px-2 text-[0.7rem] text-accent">
-                        in use
-                      </span>
-                    ) : null}
+                      ) : null}
+                    </span>
+                    <span className="block text-muted" data-testid={`course-source-${course.id}`}>
+                      {course.source_quote?.trim() ? course.source_quote : "Placed on the map"}
+                    </span>
+                    {/* The marks as one comma-separated inline list, capped at two lines'
+                        worth by default (SCRUM-1455): +N names the marks not shown yet, and
+                        Show all reveals them; Show less folds the list again. */}
+                    {(() => {
+                      const open = notesOpen === course.id;
+                      const all = course.marks.map((mark, index) =>
+                        markNote(mark, index, course.marks.length),
+                      );
+                      const shown = open ? all : all.slice(0, INLINE_NOTES);
+                      const hidden = all.length - shown.length;
+                      return (
+                        <span className="block text-muted">
+                          <span data-testid={`course-marks-${course.id}`}>
+                            {shown.join(", ")}
+                            {hidden > 0 ? `, +${hidden}` : ""}
+                          </span>
+                          {all.length > INLINE_NOTES ? (
+                            <button
+                              type="button"
+                              className="ml-2 cursor-pointer rounded-[0.3rem] border border-hairline bg-transparent px-[0.4rem] py-0 font-[inherit] text-[0.72rem] text-accent hover:border-accent"
+                              aria-expanded={open}
+                              data-testid={`toggle-notes-${course.id}`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setNotesOpen(open ? null : course.id);
+                              }}
+                            >
+                              {open ? "Show less" : "Show all"}
+                            </button>
+                          ) : null}
+                        </span>
+                      );
+                    })()}
                   </span>
-                </button>
+                </div>
                 {replacing?.id === course.id ? (
                   <>
                     <span role="status" className="text-sm text-muted">
