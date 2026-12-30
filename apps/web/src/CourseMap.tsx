@@ -20,13 +20,12 @@ import {
 import { ChartOverlayNotice, ChartTilesNotice } from "./ChartTilesNotice";
 import { publishE2E } from "./e2eMap";
 import { MapControls } from "./MapControls";
-import { MapToggles } from "./MapToggles";
 import { ChartCredit, MapMoving, MapPicking } from "./MapNotices";
 import { MarkModalHost } from "./MarkModalHost";
 import { WaypointDialog } from "./MarkModal";
 import { flightTo, mapControlState } from "./mapCamera";
 import { trace } from "./mapTrace";
-import type { CourseFitter } from "./mapView";
+import type { CourseFitter, FitRoom } from "./mapView";
 import { mountCourseMap, requestGoogleTile, watchChartResize } from "./courseMount";
 import { placeMarkerElement, waypointElement } from "./courseMarkDom";
 import {
@@ -97,8 +96,9 @@ export function CourseMap({
   chart = DEFAULT_CHART,
   overlays = DEFAULT_OVERLAYS,
   legs = [],
-  glyphSource = "the plan's conditions",
   fitToken = 0,
+  fitRoom,
+  planFitToken = null,
   panelInset = 0,
   boat = null,
   ribbon = [],
@@ -114,17 +114,23 @@ export function CourseMap({
   onSelectFinding,
   focus = null,
   panelOpen = false,
+  showGlyphs = false,
 }: CourseMapProps &
   WaypointMapProps & {
     /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
     showSails?: boolean;
+    /** Whether the chart draws the plan's weather glyphs (SCRUM-1457): set in Settings. */
+    showGlyphs?: boolean;
+    /** Room the page's cards and bars leave for the fit (SCRUM-1457). */
+    fitRoom?: FitRoom;
+    /** Changes when a plan arrives or opens, so the chart fits the plan's track (SCRUM-1457). */
+    planFitToken?: unknown;
   }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   // The saved place the top bar's search picked, if any: one pill, replaced on each pick.
   const placeMarker = useRef<maplibregl.Marker | null>(null);
-  // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
-  const [showGlyphs, setShowGlyphs] = useState(false);
+  // The Weather glyphs tick lives in Settings (SCRUM-1457); the chart reads it as a prop.
   // The sail-change switch is held by the page (SCRUM-1351): the Plan Results panel draws its tick
   // box, and the chart reads the same value, on by default.
   // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
@@ -555,6 +561,20 @@ export function CourseMap({
   useEffect(() => {
     panelInsetNow.current = panelInset;
   }, [panelInset]);
+  const fitRoomNow = useRef(fitRoom);
+  useEffect(() => {
+    fitRoomNow.current = fitRoom;
+  }, [fitRoom]);
+
+  // The marks and the plan's routed track are one frame (SCRUM-1457).
+  const fitFrame = () => [
+    ...drawn.current,
+    ...trackNow.current.map((point) => ({
+      name: "",
+      latitude: point.latitude,
+      longitude: point.longitude,
+    })),
+  ];
 
   useEffect(() => {
     if (fitToken === 0) {
@@ -567,8 +587,30 @@ export function CourseMap({
       drawn: hasDrawn.current,
       panelInset: panelInsetNow.current,
     });
-    fitter.current?.fit(drawn.current, panelInsetNow.current);
+    fitter.current?.fit(fitFrame(), panelInsetNow.current, fitRoomNow.current);
+    // `fitFrame` reads the refs, and the token is the whole reason to fit.
   }, [fitToken]);
+
+  // A plan that arrives, opens from the saved list or is replanned gets a fit of its own, so the
+  // track and every mark stay clear of the cards (SCRUM-1457).
+  const lastPlanFit = useRef(planFitToken);
+  useEffect(() => {
+    if (planFitToken === null || planFitToken === lastPlanFit.current) {
+      lastPlanFit.current = planFitToken;
+      return;
+    }
+    lastPlanFit.current = planFitToken;
+    fitter.current?.fit(fitFrame(), panelInsetNow.current, fitRoomNow.current);
+  }, [planFitToken]);
+
+  // Opening Plan Results shrinks the visible map; the fit runs again with the panel's width.
+  const panelWasOpen = useRef(panelOpen);
+  useEffect(() => {
+    if (panelOpen && !panelWasOpen.current) {
+      fitter.current?.fit(fitFrame(), panelInsetNow.current, fitRoomNow.current);
+    }
+    panelWasOpen.current = panelOpen;
+  }, [panelOpen]);
 
   // The chart sits in a layer whose size follows the drawers, the panels and the window, and
   // MapLibre only listens to the last of those on its own (SCRUM-814).
@@ -590,13 +632,6 @@ export function CourseMap({
   // to force through a descendant selector is the height written here.
   return (
     <div className="flex h-full flex-col gap-2">
-      <MapToggles
-        showGlyphs={showGlyphs}
-        onShowGlyphs={setShowGlyphs}
-        hasSailChanges={sailChanges.length > 0 || hasSailWaypoints}
-        glyphs={glyphs}
-        glyphSource={glyphSource}
-      />
       <div
         className={
           picking
@@ -670,7 +705,11 @@ export function CourseMap({
           onCancel={() => setEditingWaypoint(null)}
         />
       )}
-      <ChartCredit credits={chartCredits(chart, overlays)} />
+      <ChartCredit
+        credits={chartCredits(chart, overlays)}
+        panelOpen={panelOpen}
+        panelWidth={panelInset}
+      />
       {/* No list of the marks floats over the chart (SCRUM-812), and the course panel no longer
           renders one either (SCRUM-819): the marks are on the chart, numbered, with a symbol that
           says what each one carries, and a click opens the one modal that edits a mark. */}

@@ -21,19 +21,29 @@ describe("settings", () => {
       units: { length: "m", speed: "kn", distance: "nm", depth: "m" },
       bearings: "degrees",
       panelWidth: null,
+      overlays: ["depth", "seamarks"],
+      weatherGlyphs: false,
     });
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
   it("keeps the choice a reload would read, with the version that shaped it", () => {
-    saveSettings({ units: PRESET_UNITS.imperial, bearings: "cardinal", panelWidth: 604 });
+    saveSettings({
+      units: PRESET_UNITS.imperial,
+      bearings: "cardinal",
+      panelWidth: 604,
+      overlays: ["seamarks"],
+      weatherGlyphs: true,
+    });
     expect(window.localStorage.getItem(KEY)).toBe(
-      '{"version":4,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604}',
+      '{"version":5,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604,"overlays":["seamarks"],"weatherGlyphs":true}',
     );
     expect(loadSettings()).toEqual({
       units: PRESET_UNITS.imperial,
       bearings: "cardinal",
       panelWidth: 604,
+      overlays: ["seamarks"],
+      weatherGlyphs: true,
     });
   });
 
@@ -46,6 +56,8 @@ describe("settings", () => {
       units: PRESET_UNITS.imperial,
       bearings: "degrees",
       panelWidth: null,
+      overlays: ["depth", "seamarks"],
+      weatherGlyphs: false,
     });
   });
 
@@ -104,7 +116,7 @@ describe("settings", () => {
       throw new Error("blocked");
     });
     expect(() =>
-      saveSettings({ units: PRESET_UNITS.imperial, bearings: "degrees", panelWidth: null }),
+      saveSettings({ ...DEFAULT_SETTINGS, units: PRESET_UNITS.imperial }),
     ).not.toThrow();
   });
 });

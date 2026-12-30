@@ -11,6 +11,7 @@
 // feet go with knots, not with the speed on a road sign.
 
 import { DEFAULT_BEARINGS, type Bearings } from "./bearings";
+import type { ChartOverlayId } from "./chartSources";
 import type { Units } from "./units";
 
 export type UnitPreset = "nautical" | "metric" | "imperial";
@@ -41,6 +42,10 @@ export type Settings = {
    * screen and leaves the chart usable.
    */
   panelWidth: number | null;
+  /** The depth and seamark layers drawn over the chart (SCRUM-1457); both start on. */
+  overlays: readonly ChartOverlayId[];
+  /** Whether the chart draws the plan's weather glyphs (SCRUM-1457); off until asked for. */
+  weatherGlyphs: boolean;
 };
 
 /** Today's rendering exactly: metres, knots, nautical miles, metres, and bearings in degrees. */
@@ -48,6 +53,8 @@ export const DEFAULT_SETTINGS: Settings = {
   units: PRESET_UNITS.nautical,
   bearings: DEFAULT_BEARINGS,
   panelWidth: null,
+  overlays: ["depth", "seamarks"],
+  weatherGlyphs: false,
 };
 
 /** One key, so a later setting joins the same object instead of a second key. */
@@ -55,10 +62,11 @@ const STORAGE_KEY = "sailboat-race-routing.settings";
 
 /**
  * Bumped when the stored shape changed: v1 was `{ units: "metric" | "imperial" }`, v2 added the
- * four-part units record, v3 added the bearings choice (SCRUM-874), and v4 adds the Plan Results
- * panel width (SCRUM-1350). A v3 record opens at the default panel width.
+ * four-part units record, v3 added the bearings choice (SCRUM-874), v4 adds the Plan Results
+ * panel width (SCRUM-1350), and v5 adds the chart's overlays and the Weather glyphs tick (SCRUM-1457).
+ * An older record opens at the default layers.
  */
-const STORAGE_VERSION = 4;
+const STORAGE_VERSION = 5;
 
 const PRESETS = Object.keys(PRESET_UNITS) as UnitPreset[];
 
@@ -93,27 +101,41 @@ function panelWidthOf(value: unknown): number | null {
     : null;
 }
 
+function overlaysOf(value: unknown): readonly ChartOverlayId[] {
+  if (!Array.isArray(value)) {
+    return DEFAULT_SETTINGS.overlays;
+  }
+  const valid = value.filter(
+    (entry): entry is ChartOverlayId => entry === "depth" || entry === "seamarks",
+  );
+  return valid.length > 0 || value.length === 0 ? valid : DEFAULT_SETTINGS.overlays;
+}
+
 function migrate(stored: {
   version?: unknown;
   units?: unknown;
   bearings?: unknown;
   panelWidth?: unknown;
+  overlays?: unknown;
+  weatherGlyphs?: unknown;
 }): Settings {
   const panelWidth = panelWidthOf(stored.panelWidth);
+  const overlays = overlaysOf(stored.overlays);
+  const weatherGlyphs = stored.weatherGlyphs === true;
   if (typeof stored.units === "object" && stored.units !== null) {
     const candidate = stored.units as Partial<Units>;
     const preset = PRESETS.find((name) => sameUnits(PRESET_UNITS[name], candidate));
     return preset
-      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth }
-      : { ...DEFAULT_SETTINGS, panelWidth };
+      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth, overlays, weatherGlyphs }
+      : { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs };
   }
   if (stored.units === "metric") {
-    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth };
+    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs };
   }
   if (stored.units === "imperial") {
-    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth };
+    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs };
   }
-  return { ...DEFAULT_SETTINGS, panelWidth };
+  return { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs };
 }
 
 /** The stored choice, or the nautical preset when there is none or it cannot be read. */
@@ -129,6 +151,8 @@ export function loadSettings(): Settings {
         units?: unknown;
         bearings?: unknown;
         panelWidth?: unknown;
+        overlays?: unknown;
+        weatherGlyphs?: unknown;
       },
     );
   } catch {
@@ -146,6 +170,8 @@ export function saveSettings(settings: Settings): void {
         units: settings.units,
         bearings: settings.bearings,
         panelWidth: settings.panelWidth,
+        overlays: settings.overlays,
+        weatherGlyphs: settings.weatherGlyphs,
       }),
     );
   } catch {

@@ -13,6 +13,7 @@ export function FooterBar({
   build,
   copied,
   onCopy,
+  modelFacts = null,
 }: {
   shownStep: number;
   onStep: (index: number) => void;
@@ -20,6 +21,8 @@ export function FooterBar({
   build: string;
   copied: Copied;
   onCopy: () => void;
+  /** The shown model's data time and refresh cadence (SCRUM-1457), left of the version. */
+  modelFacts?: { dataAsOf: string; refresh: string } | null;
 }) {
   return (
     <footer
@@ -46,11 +49,21 @@ export function FooterBar({
         Showing {shownStep === 0 ? "now" : CHART_STEPS[shownStep].label} — {clock(shownAt)} local, at
         the chart's centre.
       </p>
+      {/* The model facts (SCRUM-1457): the shown model's data time and refresh cadence, left of
+          the version. They clip from the right at narrow widths, so the version keeps the edge. */}
+      {modelFacts === null ? null : (
+        <span
+          className="ml-auto min-w-0 overflow-hidden text-[0.75rem] whitespace-nowrap text-muted"
+          data-testid="model-facts"
+        >
+          {modelFacts.dataAsOf} · {modelFacts.refresh}
+        </span>
+      )}
       {/* The version the crew copies into a report (SCRUM-680). It sits in the footer with the
           other page-wide facts, and says what it copied for the two seconds it is up. */}
       <button
         type="button"
-        className="ml-auto cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.55rem] py-1 font-mono text-[0.75rem] text-muted hover:border-accent hover:text-accent"
+        className={`${modelFacts === null ? "ml-auto " : "ml-0 shrink-0 "}cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.55rem] py-1 font-mono text-[0.75rem] text-muted hover:border-accent hover:text-accent`}
         title="Copy the version and the details a report needs"
         data-testid="copy-version"
         onClick={onCopy}

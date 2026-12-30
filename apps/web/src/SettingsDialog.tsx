@@ -8,6 +8,8 @@
 import { useEffect } from "react";
 
 import { BEARING_CHOICES } from "./bearings";
+import type { ChartOverlayId } from "./chartSources";
+import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLayer";
 import {
   type Settings,
   PRESET_LABELS,
@@ -22,10 +24,25 @@ export function SettingsDialog({
   settings,
   onChange,
   onClose,
+  weatherLayer,
+  onWeatherLayer,
+  overlays,
+  onToggleOverlay,
+  showGlyphs,
+  onShowGlyphs,
 }: {
   settings: Settings;
   onChange: (settings: Settings) => void;
   onClose: () => void;
+  /** The weather overlay the chart reads (SCRUM-1457): moved here from the top bar. */
+  weatherLayer: WeatherLayerId;
+  onWeatherLayer: (id: WeatherLayerId) => void;
+  /** Depth and Seamarks, on by default (SCRUM-1457). */
+  overlays: readonly ChartOverlayId[];
+  onToggleOverlay: (id: ChartOverlayId) => void;
+  /** The chart's Weather glyphs tick, moved here from the chart's top-left box (SCRUM-1457). */
+  showGlyphs: boolean;
+  onShowGlyphs: (show: boolean) => void;
 }) {
   // Escape is the key a dialog is expected to answer to, wherever the focus is inside it.
   useEffect(() => {
@@ -40,6 +57,7 @@ export function SettingsDialog({
 
   const chosen = presetOf(settings.units);
   const { length, speed, distance, depth } = settings.units;
+  const layer = weatherLayerOf(weatherLayer);
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-scrim p-6" data-testid="settings-backdrop" onClick={onClose}>
@@ -65,6 +83,64 @@ export function SettingsDialog({
             ×
           </button>
         </div>
+        <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
+          <legend className="px-[0.35rem] py-0 text-[0.85rem] text-muted">Map layers</legend>
+          <div className="flex items-center gap-2 text-sm">
+            <label htmlFor="settings-weather-overlay" className="text-muted">
+              Weather overlay
+            </label>
+            <select
+              id="settings-weather-overlay"
+              className="rounded-[0.4rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
+              aria-describedby="weather-overlay-note"
+              title={layer.notWired}
+              data-testid="weather-overlay"
+              value={weatherLayer}
+              onChange={(event) => onWeatherLayer(event.target.value as WeatherLayerId)}
+            >
+              {WEATHER_LAYERS.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p id="weather-overlay-note" className="m-0 text-xs text-muted" data-testid="weather-overlay-note">
+            {layer.notWired}
+          </p>
+          <label className="flex items-center gap-[0.45rem] text-sm">
+            <input
+              type="checkbox"
+              data-testid="overlay-depth"
+              checked={overlays.includes("depth")}
+              onChange={() => onToggleOverlay("depth")}
+            />
+            Depth (CHS bathymetry shading)
+          </label>
+          <label className="flex items-center gap-[0.45rem] text-sm">
+            <input
+              type="checkbox"
+              data-testid="overlay-seamarks"
+              checked={overlays.includes("seamarks")}
+              onChange={() => onToggleOverlay("seamarks")}
+            />
+            Seamarks (OpenSeaMap)
+          </label>
+          <label className="flex items-center gap-[0.45rem] text-sm">
+            <input
+              type="checkbox"
+              data-testid="toggle-weather-glyphs"
+              checked={showGlyphs}
+              onChange={(event) => onShowGlyphs(event.target.checked)}
+            />
+            Weather glyphs
+          </label>
+          <p className="m-0 text-xs text-muted" data-testid="map-layers-note">
+            Small numbers printed on the NOAA chart are the chart&apos;s own soundings and stay with
+            it. Depth adds the shaded CHS depth layer for the boat&apos;s draft; it does not remove
+            those numbers.
+          </p>
+        </fieldset>
         <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
           <legend className="px-[0.35rem] py-0 text-[0.85rem] text-muted">Units</legend>
           <p className="m-0 max-w-[60ch] text-sm text-muted">
