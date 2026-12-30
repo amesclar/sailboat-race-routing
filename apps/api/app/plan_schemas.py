@@ -227,7 +227,6 @@ class PlanOut(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    course_kind: str
     legs: list[PlanLegOut]
     distance_nm: float
     duration_seconds: float
@@ -262,7 +261,6 @@ class SavedPlanSummaryOut(BaseModel):
     name: str
     created_at: datetime
     starts_at: datetime
-    course_kind: str
     legs: int
     distance_nm: float
     duration_seconds: float
@@ -277,7 +275,6 @@ class SavedPlanLegOut(PlanLegOut):
 class SavedPlanDocument(BaseModel):
     """A saved plan's schedule, read back as it was written."""
 
-    course_kind: str
     legs: list[SavedPlanLegOut]
     distance_nm: float
     duration_seconds: float
@@ -420,7 +417,6 @@ class RouteLegOut(BaseModel):
 class RouteOut(BaseModel):
     """The route, its totals, and every reason not to trust it as an exact answer."""
 
-    course_kind: str
     field: str
     legs: list[RouteLegOut]
     distance_nm: float

@@ -1,5 +1,5 @@
-// The working map: the chart under it, the drawn track as a line, one draggable marker per mark, and
-// a click on the water to append a mark. The interaction is the point of the ticket: jsdom has no
+// The working map: the chart under it, the drawn track as a line, one draggable marker per mark,
+// and a chart click to add a plan waypoint when a plan exists. The interaction is the point: jsdom has no
 // WebGL, so click, drag and delete are checked by a person in a browser, while the editor beside it
 // performs the same three edits from numbers, and those *are* tested.
 
@@ -20,13 +20,12 @@ import {
 import { ChartOverlayNotice, ChartTilesNotice } from "./ChartTilesNotice";
 import { publishE2E } from "./e2eMap";
 import { MapControls } from "./MapControls";
-import { MapToggles } from "./MapToggles";
 import { ChartCredit, MapMoving, MapPicking } from "./MapNotices";
 import { MarkModalHost } from "./MarkModalHost";
 import { WaypointDialog } from "./MarkModal";
 import { flightTo, mapControlState } from "./mapCamera";
 import { trace } from "./mapTrace";
-import type { CourseFitter } from "./mapView";
+import type { CourseFitter, FitRoom } from "./mapView";
 import { mountCourseMap, requestGoogleTile, watchChartResize } from "./courseMount";
 import { placeMarkerElement, waypointElement } from "./courseMarkDom";
 import {
@@ -46,13 +45,7 @@ import {
 import { planGlyphs } from "./weatherGlyphs";
 import { findingForMark } from "./validation";
 import type { Boat } from "./timeline";
-import {
-  TRACK_CLICK_TOLERANCE_PX,
-  distanceToPolylinePx,
-  labels,
-  type PlanWaypoint,
-  type Position,
-} from "./waypoints";
+import { labels, type PlanWaypoint, type Position } from "./waypoints";
 import { leaderElement, waypointOffsets } from "./markerLayout";
 import type { SailChange } from "./printing";
 import type { CourseMapProps } from "./courseMapProps";
@@ -69,8 +62,12 @@ type WaypointMapProps = {
   onWaypointDrag?: (ids: string[], dLatitude: number, dLongitude: number) => void;
   /** The waypoint dialog's checkbox: true locks it as a hard point, false releases the lock. */
   onWaypointLock?: (id: string, userMoved: boolean) => void;
-  /** A click within a few pixels of the planned track line: add a locked waypoint here. */
-  onTrackClick?: (latitude: number, longitude: number) => void;
+  /** A click on the chart with a plan on screen: add a locked waypoint here (SCRUM-1466). */
+  onChartClick?: (latitude: number, longitude: number) => void;
+  /** Convert this waypoint into a course mark (SCRUM-1466). */
+  onConvertWaypoint?: (waypoint: PlanWaypoint) => void;
+  /** Remove this waypoint from the plan draft (SCRUM-1468). */
+  onDeleteWaypoint?: (waypoint: PlanWaypoint) => void;
   /** A Move waypoint on a mark finding (SCRUM-1421): select the mark and move it on the next click. */
   moveMark?: { index: number; token: number } | null;
   /** A Move waypoint on a waypoint or leg finding (SCRUM-1421): select this waypoint on the chart. */
@@ -81,11 +78,12 @@ export function CourseMap({
   pendingWaypoints = NO_PENDING,
   onWaypointDrag,
   onWaypointLock,
-  onTrackClick,
+  onChartClick,
+  onConvertWaypoint,
+  onDeleteWaypoint,
   moveMark = null,
   chosenWaypoint = null,
   course,
-  onAdd,
   onMove,
   onEdit,
   onDelete,
@@ -98,8 +96,9 @@ export function CourseMap({
   chart = DEFAULT_CHART,
   overlays = DEFAULT_OVERLAYS,
   legs = [],
-  glyphSource = "the plan's conditions",
   fitToken = 0,
+  fitRoom,
+  planFitToken = null,
   panelInset = 0,
   boat = null,
   ribbon = [],
@@ -115,17 +114,23 @@ export function CourseMap({
   onSelectFinding,
   focus = null,
   panelOpen = false,
+  showGlyphs = false,
 }: CourseMapProps &
   WaypointMapProps & {
     /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
     showSails?: boolean;
+    /** Whether the chart draws the plan's weather glyphs (SCRUM-1457): set in Settings. */
+    showGlyphs?: boolean;
+    /** Room the page's cards and bars leave for the fit (SCRUM-1457). */
+    fitRoom?: FitRoom;
+    /** Changes when a plan arrives or opens, so the chart fits the plan's track (SCRUM-1457). */
+    planFitToken?: unknown;
   }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   // The saved place the top bar's search picked, if any: one pill, replaced on each pick.
   const placeMarker = useRef<maplibregl.Marker | null>(null);
-  // Off until the crew asks for it: the chart and the marks stay the first thing on the water.
-  const [showGlyphs, setShowGlyphs] = useState(false);
+  // The Weather glyphs tick lives in Settings (SCRUM-1457); the chart reads it as a prop.
   // The sail-change switch is held by the page (SCRUM-1351): the Plan Results panel draws its tick
   // box, and the chart reads the same value, on by default.
   // Whether the map has finished its first load, tiles and all (SCRUM-890). The line over the water
@@ -167,7 +172,7 @@ export function CourseMap({
   const visibleSailChanges = hasSailWaypoints ? NO_SAIL_CHANGES : sailChanges;
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.
-  const add = useRef(onAdd);
+  const add = useRef<(latitude: number, longitude: number) => void>(() => undefined);
   const move = useRef(onMove);
   const edit = useRef(onEdit);
   const drop = useRef(onDelete);
@@ -178,7 +183,9 @@ export function CourseMap({
   const pick = useRef(onPick);
   const dragWaypointsAt = useRef(onWaypointDrag);
   const lockWaypointAt = useRef(onWaypointLock);
-  const trackClickAt = useRef(onTrackClick);
+  const chartClickAt = useRef(onChartClick);
+  const convertWaypointAt = useRef(onConvertWaypoint);
+  const deleteWaypointAt = useRef(onDeleteWaypoint);
   const placing = useRef(picking);
   // The waypoint the dialog edits, and the waypoints selected for a multi-drag (SCRUM-1422).
   const [editingWaypoint, setEditingWaypoint] = useState<string | null>(null);
@@ -222,22 +229,12 @@ export function CourseMap({
   const frames = labels(course.length);
 
   useEffect(() => {
-    // A click on the planned track line adds a locked waypoint; a click on the water still adds a
-    // mark. The hit test is in screen pixels, so "on the line" means what the crew sees.
+    // A click on the chart adds a plan waypoint when a plan exists (SCRUM-1466): one locked user
+    // waypoint with the next free WPnn, whether the click is on the track line or on the water.
+    // With no plan there is nothing to add it to, and a bare click no longer adds a course mark;
+    // marks come from GPX import, Convert to Mark and the course editor.
     add.current = (latitude: number, longitude: number) => {
-      const instance = map.current;
-      const onTrack = trackClickAt.current;
-      if (instance !== null && onTrack && trackNow.current.length >= 2) {
-        const point = instance.project([longitude, latitude]);
-        const line = trackNow.current.map((position) =>
-          instance.project([position.longitude, position.latitude]),
-        );
-        if (distanceToPolylinePx(point, line) <= TRACK_CLICK_TOLERANCE_PX) {
-          onTrack(latitude, longitude);
-          return;
-        }
-      }
-      onAdd(latitude, longitude);
+      chartClickAt.current?.(latitude, longitude);
     };
     move.current = onMove;
     edit.current = onEdit;
@@ -247,7 +244,9 @@ export function CourseMap({
     pick.current = onPick;
     dragWaypointsAt.current = onWaypointDrag;
     lockWaypointAt.current = onWaypointLock;
-    trackClickAt.current = onTrackClick;
+    chartClickAt.current = onChartClick;
+    convertWaypointAt.current = onConvertWaypoint;
+    deleteWaypointAt.current = onDeleteWaypoint;
     placing.current = picking;
     movingIndex.current = moving;
     drawn.current = course;
@@ -509,9 +508,13 @@ export function CourseMap({
   useEffect(() => {
     const instance = map.current;
     if (instance) {
-      updateCourseLine(instance, course, track, findings);
+      // The style has loaded once the `style.load` handler drew it; a chart whose tiles still stream
+      // reports `isStyleLoaded()` false, so a plan that arrives then still draws its track and legs
+      // (SCRUM-1465).
+      const ready = hasDrawn.current || instance.isStyleLoaded() === true;
+      updateCourseLine(instance, course, track, findings, ready);
       // The plan's legs carry their own three states (SCRUM-1107), so a new plan redraws them.
-      drawLegStates(instance, course, legs);
+      drawLegStates(instance, course, legs, ready);
     }
   }, [course, track, findings, legs]);
 
@@ -558,6 +561,20 @@ export function CourseMap({
   useEffect(() => {
     panelInsetNow.current = panelInset;
   }, [panelInset]);
+  const fitRoomNow = useRef(fitRoom);
+  useEffect(() => {
+    fitRoomNow.current = fitRoom;
+  }, [fitRoom]);
+
+  // The marks and the plan's routed track are one frame (SCRUM-1457).
+  const fitFrame = () => [
+    ...drawn.current,
+    ...trackNow.current.map((point) => ({
+      name: "",
+      latitude: point.latitude,
+      longitude: point.longitude,
+    })),
+  ];
 
   useEffect(() => {
     if (fitToken === 0) {
@@ -570,8 +587,30 @@ export function CourseMap({
       drawn: hasDrawn.current,
       panelInset: panelInsetNow.current,
     });
-    fitter.current?.fit(drawn.current, panelInsetNow.current);
+    fitter.current?.fit(fitFrame(), panelInsetNow.current, fitRoomNow.current);
+    // `fitFrame` reads the refs, and the token is the whole reason to fit.
   }, [fitToken]);
+
+  // A plan that arrives, opens from the saved list or is replanned gets a fit of its own, so the
+  // track and every mark stay clear of the cards (SCRUM-1457).
+  const lastPlanFit = useRef(planFitToken);
+  useEffect(() => {
+    if (planFitToken === null || planFitToken === lastPlanFit.current) {
+      lastPlanFit.current = planFitToken;
+      return;
+    }
+    lastPlanFit.current = planFitToken;
+    fitter.current?.fit(fitFrame(), panelInsetNow.current, fitRoomNow.current);
+  }, [planFitToken]);
+
+  // Opening Plan Results shrinks the visible map; the fit runs again with the panel's width.
+  const panelWasOpen = useRef(panelOpen);
+  useEffect(() => {
+    if (panelOpen && !panelWasOpen.current) {
+      fitter.current?.fit(fitFrame(), panelInsetNow.current, fitRoomNow.current);
+    }
+    panelWasOpen.current = panelOpen;
+  }, [panelOpen]);
 
   // The chart sits in a layer whose size follows the drawers, the panels and the window, and
   // MapLibre only listens to the last of those on its own (SCRUM-814).
@@ -593,13 +632,6 @@ export function CourseMap({
   // to force through a descendant selector is the height written here.
   return (
     <div className="flex h-full flex-col gap-2">
-      <MapToggles
-        showGlyphs={showGlyphs}
-        onShowGlyphs={setShowGlyphs}
-        hasSailChanges={sailChanges.length > 0 || hasSailWaypoints}
-        glyphs={glyphs}
-        glyphSource={glyphSource}
-      />
       <div
         className={
           picking
@@ -662,10 +694,22 @@ export function CourseMap({
             lockWaypointAt.current?.(editedWaypoint.id, moved);
             setEditingWaypoint(null);
           }}
+          onConvert={() => {
+            convertWaypointAt.current?.(editedWaypoint);
+            setEditingWaypoint(null);
+          }}
+          onDelete={() => {
+            deleteWaypointAt.current?.(editedWaypoint);
+            setEditingWaypoint(null);
+          }}
           onCancel={() => setEditingWaypoint(null)}
         />
       )}
-      <ChartCredit credits={chartCredits(chart, overlays)} />
+      <ChartCredit
+        credits={chartCredits(chart, overlays)}
+        panelOpen={panelOpen}
+        panelWidth={panelInset}
+      />
       {/* No list of the marks floats over the chart (SCRUM-812), and the course panel no longer
           renders one either (SCRUM-819): the marks are on the chart, numbered, with a symbol that
           says what each one carries, and a click opens the one modal that edits a mark. */}

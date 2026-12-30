@@ -49,7 +49,6 @@ def _leg(
 def _plan(*legs: PlannedLeg, warnings: tuple[str, ...] = ()) -> Plan:
     """A plan built from the given legs, with totals that follow from them."""
     return Plan(
-        course_kind="verified",
         legs=legs,
         distance_nm=sum(leg.distance_nm for leg in legs),
         duration_seconds=(legs[-1].arrived_at - legs[0].started_at).total_seconds(),
@@ -64,7 +63,6 @@ def _source(**overrides: object) -> PlanSource:
         boat_name="Margaret II",
         boat_dimensions="LOA 12.09 m, beam 3.65 m, draft 2.13 m",
         course_name="Day one",
-        course_kind="verified",
         course_version=3,
         polar_name="J/120 generic",
         polar_source="WindRegatta class page, imported 2026-12-05",
@@ -195,20 +193,16 @@ def test_every_waypoint_label_in_the_plan_is_on_the_sheet() -> None:
         assert leg.to_waypoint in text
 
 
-def test_an_unverified_course_says_the_crew_has_not_confirmed_it() -> None:
-    """`official` is not a promise the track was checked; the sheet carries that, not a footnote."""
+def test_the_course_line_carries_no_provenance_or_confirmation_text() -> None:
+    """The sheet names the course and version, with no official/verified wording (SCRUM-1454)."""
     plan = _plan(_leg(1), _leg(2))
-    official = Plan(
-        course_kind="official",
-        legs=plan.legs,
-        distance_nm=plan.distance_nm,
-        duration_seconds=plan.duration_seconds,
-        arrived_at=plan.arrived_at,
-        warnings=("the course is official, not verified by the crew",),
-    )
-    text = _text(pdf_document(official, MARKS, _source(course_kind="official", rounding=())))
+    text = _text(pdf_document(plan, MARKS, _source(rounding=())))
 
-    assert "has not confirmed this course" in text
+    assert "Course: Day one, version 3." in text
+    assert "Confirmed by the crew" not in text
+    assert "has not confirmed this course" not in text
+    assert "(verified)" not in text
+    assert "(official)" not in text
     assert "No rounding instruction" in text
 
 

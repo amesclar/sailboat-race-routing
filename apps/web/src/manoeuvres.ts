@@ -55,6 +55,7 @@ const MANOEUVRE_MARK_CLASS =
 export function manoeuvreMarkElement(mark: Manoeuvre): HTMLElement {
   const style = MANOEUVRE_STYLE[mark.kind];
   const element = document.createElement("div");
+  element.dataset.mapMarker = "1";
   element.className = `${MANOEUVRE_MARK_CLASS} ${style.shape}`;
   element.dataset.manoeuvre = mark.kind;
   element.textContent = style.letter;

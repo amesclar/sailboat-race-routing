@@ -65,7 +65,7 @@ export function CrewLocation({
   }, [askOnLoad]);
 
   return (
-    <div className="pointer-events-none absolute bottom-[3.2rem] left-[0.9rem] z-[2] flex max-w-[min(24rem,calc(100%-1.8rem))] flex-col items-start gap-[0.4rem]">
+    <div className="pointer-events-none absolute top-[3.4rem] left-[0.9rem] z-[2] flex max-w-[min(24rem,calc(100%-1.8rem))] flex-col items-start gap-[0.4rem]">
       <button
         type="button"
         className="pointer-events-auto cursor-pointer rounded-[0.4rem] border border-hairline bg-panel/95 px-[0.55rem] py-1 font-[inherit] text-[0.78rem] text-ink shadow-lg hover:border-accent hover:text-accent"

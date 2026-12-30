@@ -64,7 +64,6 @@ def _leg(index: int, *, outside: bool = False) -> PlannedLeg:
 def _plan(*legs: PlannedLeg, warnings: tuple[str, ...] = ()) -> Plan:
     """A plan built from the given legs, with totals that follow from them."""
     return Plan(
-        course_kind="verified",
         legs=legs,
         distance_nm=sum(leg.distance_nm for leg in legs),
         duration_seconds=(legs[-1].arrived_at - legs[0].started_at).total_seconds(),
@@ -344,9 +343,7 @@ def test_the_finish_label_stays_on_the_finish_mark_not_the_extension() -> None:
         )
     )
     points = root.findall(f".//{{{GPX_NAMESPACE}}}trkpt")
-    names = [
-        point.findtext(f"{{{GPX_NAMESPACE}}}name") for point in points
-    ]
+    names = [point.findtext(f"{{{GPX_NAMESPACE}}}name") for point in points]
     assert "M03" in names
     assert names[-1] is None
     finish_index = names.index("M03")

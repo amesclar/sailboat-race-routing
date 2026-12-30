@@ -48,9 +48,9 @@ def _with_note(stored: Mark, note: str | None) -> None:
     "/legs/{leg_id}/courses", response_model=CourseOut, status_code=status.HTTP_201_CREATED
 )
 def create_course(leg_id: int, payload: CourseIn, session: SessionDep) -> Course:
-    """Add a course to a leg: the published one, or the one the crew confirmed on the map."""
+    """Add a course to a leg: the marks the crew imported or placed on the map."""
     leg = leg_or_404(session, leg_id)
-    course = Course(kind=payload.kind, source_quote=payload.source_quote)
+    course = Course(source_quote=payload.source_quote)
     for mark in payload.marks:
         stored = Mark(
             name=mark.name,
@@ -75,15 +75,15 @@ def create_course(leg_id: int, payload: CourseIn, session: SessionDep) -> Course
 def import_course(leg_id: int, payload: SiNorImport, session: SessionDep) -> CourseImportOut:
     """Import one course from the SI/NOR contract, refusing anything that cannot be trusted.
 
-    The published course is stored as `official` and the document verbatim beside it; a plan may
-    not use it until `confirm` has turned the crew's placed marks into a `verified` course.
+    The imported course keeps the document verbatim beside it; `confirm` records the crew's own
+    placed marks as a new version.
     """
     leg = leg_or_404(session, leg_id)
     try:
         checked = draft(payload.document, payload.course_id)
     except IntakeRefusal as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    course = Course(kind="official", source_quote=checked.course.description or None)
+    course = Course(source_quote=checked.course.description or None)
     for mark in checked.marks:
         stored = Mark(
             name=mark.name,
@@ -143,7 +143,7 @@ def _intake_named(session: Session, course_id: int) -> dict[str, tuple[str, str]
     "/courses/{course_id}/confirm", response_model=CourseOut, status_code=status.HTTP_201_CREATED
 )
 def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep) -> Course:
-    """Turn an imported course into the crew's verified one, with every mark placed and rounded.
+    """Record the crew's placed marks as a new version of the course, with every mark rounded.
 
     The confirmed course is a new version, never an edit of the import: the audit trail is the
     version history, and the source document stays as it was received.
@@ -151,11 +151,6 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
     course = session.get(Course, course_id)
     if course is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"course {course_id} not found")
-    if course.kind != "official":
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"course {course.id} is already {course.kind}; only an imported course is confirmed",
-        )
     named = _intake_named(session, course.id)
     seen: set[str] = set()
     places: dict[int, Place] = {}
@@ -216,9 +211,7 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
             + ", ".join(sorted(missing)),
         )
 
-    confirmed = Course(
-        kind="verified", source_quote=course.source_quote, version=course.version + 1
-    )
+    confirmed = Course(source_quote=course.source_quote, version=course.version + 1)
     links: list[tuple[Mark, Place, bool]] = []
     for position, mark in enumerate(payload.marks):
         stored = Mark(
@@ -264,7 +257,7 @@ def confirm_course(course_id: int, payload: CourseConfirmIn, session: SessionDep
 
 @router.get("/legs/{leg_id}/courses", response_model=list[CourseOut])
 def list_courses(leg_id: int, session: SessionDep) -> list[Course]:
-    """The courses of one leg, published and verified alike."""
+    """The stored courses of one leg, newest first by the list's own order."""
     leg = leg_or_404(session, leg_id)
     return list(leg.courses)
 

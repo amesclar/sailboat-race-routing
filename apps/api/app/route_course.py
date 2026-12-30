@@ -83,9 +83,8 @@ class RoutedLeg:
 
 @dataclass(frozen=True)
 class RoutedCourse:
-    """A confirmed course solved mark to mark: one route per leg, and the sails each leg flew."""
+    """A course solved mark to mark: one route per leg, and the sails each leg flew."""
 
-    course_kind: str
     field: str
     legs: tuple[RoutedLeg, ...]
     distance_nm: float
@@ -126,7 +125,6 @@ def route_course(
     roles: Sequence[str] = (),
     hard_waypoints: Sequence[HardWaypoint] = (),
     strict_depth: bool = False,
-    course_kind: str = "verified",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
 ) -> RoutedCourse:
@@ -356,7 +354,6 @@ def route_course(
             # finish stays a mark.
             seg_points.append(_past_finish(seg_points))
         result = Route(
-            course_kind=course_kind,
             field=last_field,
             points=tuple(seg_points),
             distance_nm=round(total_distance, 4),
@@ -497,11 +494,6 @@ def route_course(
         cursor = result.arrived_at
 
     warnings: list[str] = []
-    if course_kind != "verified":
-        warnings.append(
-            f"the course is {course_kind}, not verified by the crew; this route follows a track "
-            "nobody has confirmed"
-        )
     warnings.append(field.describe())
     warnings.append(
         f"the route is solved leg by leg between {len(marks)} marks, each leg on a {cell_nm:g} NM "
@@ -520,7 +512,6 @@ def route_course(
         warnings.append(conditions_note)
 
     plan = Plan(
-        course_kind=course_kind,
         legs=tuple(planned),
         distance_nm=round(sum(leg.distance_nm for leg in planned), 4),
         duration_seconds=round((cursor - starts_at).total_seconds(), 3),
@@ -529,7 +520,6 @@ def route_course(
         waypoints=build_waypoints(marks, events),
     )
     return RoutedCourse(
-        course_kind=course_kind,
         field=field.describe(),
         legs=tuple(legs),
         distance_nm=plan.distance_nm,
@@ -592,7 +582,6 @@ def route_plan(
     roles: Sequence[str] = (),
     hard_waypoints: Sequence[HardWaypoint] = (),
     strict_depth: bool = False,
-    course_kind: str = "verified",
     conditions_note: str | None = None,
     inventory: Sequence[str] | None = None,
 ) -> Plan:
@@ -619,7 +608,6 @@ def route_plan(
         roles=roles,
         hard_waypoints=hard_waypoints,
         strict_depth=strict_depth,
-        course_kind=course_kind,
         conditions_note=conditions_note,
         inventory=inventory,
     ).plan

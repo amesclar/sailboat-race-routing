@@ -17,6 +17,8 @@ Three conversions live here, each one safe to run on every boot:
   their frozen copy.
 - A mark's `role` (SCRUM-1420) is added to a database made before it, with `round` for the marks
   already there.
+- A course's `kind` column (SCRUM-1454) is removed from a database made before it; existing
+  `official` and `verified` rows become normal courses.
 
 A migration tool arrives with the change that needs more than that; this file is the one place a
 startup conversion lives until it does.
@@ -374,6 +376,24 @@ def add_mark_role(engine: Engine) -> list[str]:
             )
         added.append("marks.role")
     return added
+
+
+def remove_course_kind(engine: Engine) -> list[str]:
+    """Drop the obsolete course `kind` column from a store made before SCRUM-1454.
+
+    The column was NOT NULL, so every old row carries `official` or `verified`; dropping it turns
+    all of them into normal user courses. Safe on every boot and on a fresh store, which has no
+    such column.
+    """
+    inspector = inspect(engine)
+    if "courses" not in set(inspector.get_table_names()):
+        return []
+    present = {column["name"] for column in inspector.get_columns("courses")}
+    if "kind" not in present:
+        return []
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE courses DROP COLUMN kind"))
+    return ["courses.kind"]
 
 
 def add_boat_tuning_and_type_link(engine: Engine) -> list[str]:

@@ -330,7 +330,6 @@ def export_plan_pdf(
         boat_name=planning.boat.name,
         boat_dimensions=dimensions(planning.boat),
         course_name=planning.leg.name,
-        course_kind=planning.course.kind,
         course_version=planning.course.version,
         polar_name=planning.polars.name,
         polar_source=planning.polars.source,

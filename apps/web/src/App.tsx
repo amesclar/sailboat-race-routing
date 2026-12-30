@@ -2,18 +2,14 @@
 // pane. Each of those holds its own markup and no state; the choices here are the page's, and they
 // are what the bar and the footer act on (SCRUM-1002).
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CHART_STEPS, stepHour } from "./chartConditions";
-import {
-  type ChartBaseId,
-  type ChartOverlayId,
-  DEFAULT_CHART,
-  DEFAULT_OVERLAYS,
-} from "./chartSources";
+import { type ChartBaseId, type ChartOverlayId, DEFAULT_CHART } from "./chartSources";
 import { FeedbackLayer } from "./FeedbackPanes";
 import { type Copied, FooterBar } from "./FooterBar";
 import { clock } from "./format";
+import type { ModelFacts } from "./modelFacts";
 import type { PlaceLookup } from "./places";
 import { placeLookupLine } from "./places";
 import { PolarView } from "./PolarView";
@@ -46,14 +42,29 @@ export default function App() {
   // What the chart is drawn on (SCRUM-698): a coastal race opens on the NOAA paper chart with the
   // seamarks over it, and the picker offers the rest of the table.
   const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
-  const [overlays, setOverlays] = useState<readonly ChartOverlayId[]>(DEFAULT_OVERLAYS);
-  // The one weather layer the chart shows (SCRUM-709): chosen here and kept across a reload, so the
-  // bar has one overlay control instead of a Wind/Currents pair.
+  // The one weather layer the chart shows (SCRUM-709): chosen in Settings and kept across a
+  // reload. Depth and Seamarks live in the same settings record (SCRUM-1457).
   const [weatherLayer, setWeatherLayer] = useState<WeatherLayerId>(loadWeatherLayer);
+  // The shown model's data time and refresh cadence, reported by the run page (SCRUM-1457).
+  const [modelFacts, setModelFacts] = useState<ModelFacts | null>(null);
   // The time bar's step (SCRUM-738): the hour the chart and its readout are asked about. The clock
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
   const [shownStep, setShownStep] = useState(0);
+  // A plan moves the time bar to the plan's start (SCRUM-1464): the steps count from there, and
+  // the readout reads the plan's own hour until the crew steps away from it.
+  const [planStart, setPlanStart] = useState<string | null>(null);
+  const planStartRef = useRef<string | null>(null);
+  const onPlanHour = useCallback((startsAt: string | null) => {
+    if (planStartRef.current === startsAt) {
+      return;
+    }
+    planStartRef.current = startsAt;
+    setPlanStart(startsAt);
+    if (startsAt !== null) {
+      setShownStep(0);
+    }
+  }, []);
   // The chart's settled camera, for the copied triage block (SCRUM-1091, SCRUM-680); `null` until
   // the map has settled once, so the block leaves zoom and centre out rather than guessing a view.
   const [camera, setCamera] = useState<CameraFacts | null>(null);
@@ -62,6 +73,17 @@ export default function App() {
   const triage = useRef<RunFacts>({});
   // What the copied report's button says for the two seconds after a press.
   const [copied, setCopied] = useState<Copied>("idle");
+  // The pending reset of that notice (SCRUM-1471): cleared on unmount so it never sets state after
+  // the page is gone.
+  const copiedTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+      }
+    },
+    [],
+  );
   // The place the top bar's search picked: the chart flies to it and names it (SCRUM-737). Nothing
   // is saved: the bar looks a place up, and the library keeps only what a course captured
   // (SCRUM-954). The token is a count, so picking the same place twice is a fresh reason to move.
@@ -75,7 +97,10 @@ export default function App() {
   // Goes up on every clear, so the search field drops the words that named a place the chart no
   // longer marks (SCRUM-1095).
   const [placeReset, setPlaceReset] = useState(0);
-  const shownAt = stepHour(openedAt, shownStep).toISOString();
+  const parsedPlanStart = planStart === null ? null : new Date(planStart);
+  const baseHour =
+    parsedPlanStart === null || Number.isNaN(parsedPlanStart.getTime()) ? openedAt : parsedPlanStart;
+  const shownAt = stepHour(baseHour, shownStep).toISOString();
   // The page and `/health` name one build: the API reads the repository when it is asked, so a
   // refresh after a pull names the code being served even when this bundle was built before it. The
   // baked stamp is the first value, and the fallback when the API cannot be asked.
@@ -166,11 +191,16 @@ export default function App() {
     }
     showResults();
   };
+  const overlays = settings.overlays;
   // The overlays are one row per entry in the table, so the next overlay is a row, not a control.
+  // They live in Settings with the Weather glyphs tick (SCRUM-1457).
   const toggleOverlay = (id: ChartOverlayId) => {
-    setOverlays((current) =>
-      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
-    );
+    choose({
+      ...settings,
+      overlays: overlays.includes(id)
+        ? overlays.filter((other) => other !== id)
+        : [...overlays, id],
+    });
   };
 
   const pickPlace = (place: PlaceLookup) =>
@@ -220,7 +250,13 @@ export default function App() {
     });
     void copyVersionBlock(block).then((ok) => {
       setCopied(ok ? "done" : "failed");
-      window.setTimeout(() => setCopied("idle"), COPIED_NOTICE_MS);
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+      }
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null;
+        setCopied("idle");
+      }, COPIED_NOTICE_MS);
     });
   };
 
@@ -256,13 +292,6 @@ export default function App() {
         googleEnabled={googleEnabled}
         chart={chart}
         onChart={setChart}
-        overlays={overlays}
-        onToggleOverlay={toggleOverlay}
-        weatherLayer={weatherLayer}
-        onWeatherLayer={(next) => {
-          setWeatherLayer(next);
-          saveWeatherLayer(next);
-        }}
         onOpenPlanning={openPlanning}
         planningOpen={planningOpen}
         drawerOpen={drawerOpen}
@@ -291,12 +320,15 @@ export default function App() {
         shownAt={shownAt}
         // The readout says which step its hour comes from, and the hour it counts from (SCRUM-893).
         stepLabel={CHART_STEPS[shownStep].label}
-        openedHour={stepHour(openedAt, 0).toISOString()}
+        openedHour={stepHour(baseHour, 0).toISOString()}
         onCloseDrawer={() => setDrawerOpen(false)}
         onCamera={setCamera}
         onTriage={(next) => {
           triage.current = next;
         }}
+        onModelFacts={setModelFacts}
+        onPlanHour={onPlanHour}
+        showGlyphs={settings.weatherGlyphs}
         placeFocus={placeFocus}
       >
         <PolarView units={settings.units} insideCard />
@@ -309,6 +341,7 @@ export default function App() {
         build={build}
         copied={copied}
         onCopy={copyVersionInfo}
+        modelFacts={modelFacts}
       />
 
       <FeedbackLayer
@@ -338,6 +371,15 @@ export default function App() {
           settings={settings}
           onChange={choose}
           onClose={() => setShowSettings(false)}
+          weatherLayer={weatherLayer}
+          onWeatherLayer={(next) => {
+            setWeatherLayer(next);
+            saveWeatherLayer(next);
+          }}
+          overlays={overlays}
+          onToggleOverlay={toggleOverlay}
+          showGlyphs={settings.weatherGlyphs}
+          onShowGlyphs={(show) => choose({ ...settings, weatherGlyphs: show })}
         />
       ) : null}
       </div>

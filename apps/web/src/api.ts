@@ -78,7 +78,6 @@ export type StoredMark = Mark & {
 export type Course = {
   id: number;
   leg_id: number;
-  kind: string;
   version?: number;
   /** Where it came from, in the words of whoever stored it: an upload names its file. */
   source_quote?: string | null;
@@ -361,7 +360,6 @@ export type PlanGap = {
 };
 
 export type Plan = {
-  course_kind: string;
   legs: PlannedLeg[];
   distance_nm: number;
   duration_seconds: number;
@@ -378,7 +376,6 @@ export type SavedPlanSummary = {
   name: string;
   created_at: string;
   starts_at: string;
-  course_kind: string;
   legs: number;
   distance_nm: number;
   duration_seconds: number;
@@ -426,7 +423,7 @@ export type SavedPlanInputs = {
   pins: {
     boat: { name: string };
     polars: { name: string; source: string; confidence: Confidence };
-    course: { kind: string; version: number };
+    course: { version: number };
   };
 };
 

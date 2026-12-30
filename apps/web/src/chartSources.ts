@@ -206,7 +206,7 @@ export const CHART_OVERLAYS: readonly ChartOverlayRow[] = [
   },
 ];
 
-export const DEFAULT_OVERLAYS: readonly ChartOverlayId[] = ["seamarks"];
+export const DEFAULT_OVERLAYS: readonly ChartOverlayId[] = ["depth", "seamarks"];
 
 /** Failed overlay tile requests before the chart says the overlay is not answering (SCRUM-1393). */
 export const OVERLAY_FAILURES_BEFORE_NOTICE = 3;
@@ -253,7 +253,7 @@ export function overlayNotice(id: ChartOverlayId): string {
   const row = overlayRow(id);
   return (
     `The ${row.label} overlay is not answering. The base chart still shows. ` +
-    `Turn ${row.label} off in the chart picker, or try again later.`
+    `Turn ${row.label} off in Settings, or try again later.`
   );
 }
 

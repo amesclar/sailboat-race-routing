@@ -17,6 +17,7 @@ import { PlanInputsBlock } from "./PlanInputsBlock";
 import type { PlanInputs } from "./planInputs";
 import { PANEL_MIN_WIDTH } from "./planPanel";
 import type { ExportFormat } from "./Schedule";
+import { offSheetSentence } from "./printing";
 import { PlanActions, Schedule } from "./Schedule";
 import { SavedPlans } from "./SavedPlans";
 import type { Units } from "./units";
@@ -124,12 +125,13 @@ export function RunDrawer({
           tabIndex={0}
           title="Drag to change the panel width"
           data-testid="panel-resize-handle"
-          className="fixed top-[3.05rem] bottom-[3.05rem] z-[4] flex w-2 cursor-col-resize items-center justify-center border-x border-hairline bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden"
+          aria-description="Drag or use the arrow keys to change the width"
+          className="fixed top-[3.05rem] bottom-[3.05rem] z-[4] flex w-4 cursor-col-resize items-center justify-center bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:w-6 print:hidden"
           style={{ right: Math.max(0, width - 8) }}
           onMouseDown={onResizeStart}
           onKeyDown={onResizeKey}
         >
-          <span aria-hidden="true" className="h-8 border-x border-muted" />
+          <span aria-hidden="true" className="h-10 w-[2px] rounded-full bg-muted" />
         </div>
       ) : null}
       {!open && showHandle ? (
@@ -212,8 +214,6 @@ export function RunDrawer({
               onExport={onExport}
               onPrint={onPrint}
               printsMap={printable}
-              offSheet={offSheet}
-              onShowAll={onShowAll}
               actions={false}
             />
           </>
@@ -263,12 +263,38 @@ export function RunDrawer({
         </div>
 
         {/* The action bar stays pinned at the bottom while the panel scrolls (SCRUM-1352), and
-            shows only while the plan fits the current inputs (SCRUM-1353). */}
+            shows only while the plan fits the current inputs (SCRUM-1353). The off-sheet warning
+            and Show all marks sit here beside export and print (SCRUM-1463): warning text left,
+            button right. */}
         {plan !== null && !changed ? (
           <div
-            className="flex shrink-0 flex-wrap items-center gap-3 border-t border-hairline bg-chart-drawer px-[1.1rem] py-3"
+            className="flex shrink-0 flex-col gap-2 border-t border-hairline bg-chart-drawer px-[1.1rem] py-3"
             data-testid="drawer-actions"
           >
+            {offSheet !== null && offSheet.off > 0 ? (
+              <div
+                className="flex flex-wrap items-center gap-3"
+                data-testid="off-sheet-row"
+              >
+                <p
+                  className="m-0 min-w-[12rem] flex-1 rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
+                  role="status"
+                  data-testid="print-off-sheet"
+                >
+                  {offSheetSentence(offSheet.off, offSheet.total)}
+                </p>
+                {onShowAll ? (
+                  <button
+                    className="shrink-0 cursor-pointer whitespace-nowrap rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent"
+                    type="button"
+                    data-testid="show-all-marks"
+                    onClick={onShowAll}
+                  >
+                    Show all marks
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             <PlanActions
               onExport={onExport}
               exporting={busy}

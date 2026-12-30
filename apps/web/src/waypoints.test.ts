@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  TRACK_CLICK_TOLERANCE_PX,
   addTrackWaypoint,
   addWaypoint,
   courseBounds,
   courseDistanceNm,
   depthPlansOf,
   distanceNm,
-  distanceToPolylinePx,
   dragWaypoints,
   hardWaypointsFor,
   labels,
@@ -363,6 +361,8 @@ describe("user waypoints and replan", () => {
     expect(nextUserWaypointId([])).toBe("WP01");
     expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "WP02" })])).toBe("WP03");
     expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "WP05" })])).toBe("WP06");
+    // A deleted user waypoint keeps its id until Replan (SCRUM-1468).
+    expect(nextUserWaypointId([waypoint({ id: "WP01" })], ["WP03"])).toBe("WP04");
   });
 
   it("adds a locked user waypoint on the track at five decimals", () => {
@@ -378,6 +378,7 @@ describe("user waypoints and replan", () => {
       user_moved: true,
     });
     expect(before).toHaveLength(1);
+    expect(addTrackWaypoint(before, 47.281234, -122.441234, ["WP03"])[1].id).toBe("WP04");
   });
 
   it("drags and locks the selected waypoints only", () => {
@@ -411,6 +412,7 @@ describe("user waypoints and replan", () => {
     expect(pendingWaypointIds(base, setWaypointUserMoved(base, "WP02", false))).toEqual([
       "WP02",
     ]);
+    expect(pendingWaypointIds(base, [base[0]])).toEqual(["WP02"]);
   });
 
   it("sends the locked waypoints in track order, not in the plan's order", () => {
@@ -444,21 +446,5 @@ describe("user waypoints and replan", () => {
     const middle = progressAlongTrack(track, { latitude: 47.0, longitude: -121.95 });
     expect(middle).toBeGreaterThan(2);
     expect(middle).toBeLessThan(5);
-  });
-});
-
-describe("track-line hit test", () => {
-  it("measures the shortest pixel distance to the line", () => {
-    const line = [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-    ];
-    expect(distanceToPolylinePx({ x: 5, y: 3 }, line)).toBeCloseTo(3);
-    expect(distanceToPolylinePx({ x: 10, y: 5 }, line)).toBeCloseTo(0);
-    expect(distanceToPolylinePx({ x: 50, y: 0 }, line)).toBeCloseTo(40);
-    expect(distanceToPolylinePx({ x: 0, y: 0 }, [])).toBe(Number.POSITIVE_INFINITY);
-    expect(distanceToPolylinePx({ x: 3, y: 4 }, [{ x: 0, y: 0 }])).toBeCloseTo(5);
-    expect(TRACK_CLICK_TOLERANCE_PX).toBe(10);
   });
 });

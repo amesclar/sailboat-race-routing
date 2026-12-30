@@ -264,7 +264,7 @@ describe("overlay failures (SCRUM-1393)", () => {
     const line = overlayNotice("depth");
     expect(line).toBe(
       "The Depth overlay is not answering. The base chart still shows. " +
-        "Turn Depth off in the chart picker, or try again later.",
+        "Turn Depth off in Settings, or try again later.",
     );
     expect(overlayNotice("seamarks")).toContain("The Seamarks overlay is not answering.");
   });

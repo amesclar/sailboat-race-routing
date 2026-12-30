@@ -7,15 +7,14 @@
 
 import type { Course } from "./api";
 
-/** How the stored course is named in the question: kind, size, version and when it was stored. */
+/** How the stored course is named in the question (SCRUM-1455): marks, version and stored date. */
 function describeStored(course: Course): string {
-  const kind = course.kind === "official" ? "official course" : "verified course";
   const marks = `${course.marks.length} mark${course.marks.length === 1 ? "" : "s"}`;
   const stored =
     course.created_at === undefined
       ? ""
-      : ` stored ${course.created_at.slice(0, 10)}`;
-  return `${kind} · ${marks} · v${course.version ?? 1}${stored}`;
+      : ` · stored ${course.created_at.slice(0, 10)}`;
+  return `${marks} · v${course.version ?? 1}${stored}`;
 }
 
 export function DuplicateCourse({

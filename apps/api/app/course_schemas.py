@@ -53,9 +53,8 @@ class MarkOut(MarkIn):
 
 
 class CourseIn(BaseModel):
-    """A course for one leg: the published one, or the one the crew verified."""
+    """A course for one leg: its marks, and where the crew got them when a file names it."""
 
-    kind: Literal["official", "verified"]
     source_quote: str | None = Field(default=None, max_length=480)
     marks: list[MarkIn] = Field(min_length=1)
 
@@ -67,7 +66,6 @@ class CourseOut(BaseModel):
 
     id: int
     leg_id: int
-    kind: str
     source_quote: str | None
     version: int
     created_at: datetime

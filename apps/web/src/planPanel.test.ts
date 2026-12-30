@@ -10,13 +10,14 @@ import {
   panelWidthFor,
 } from "./planPanel";
 
-describe("Plan Results panel width (SCRUM-1350)", () => {
-  it("opens at 52 rem or 66% of the window, whichever is smaller", () => {
-    expect(defaultPanelWidth(1440)).toBe(832);
-    expect(defaultPanelWidth(1200)).toBe(792);
-    expect(defaultPanelWidth(900)).toBe(594);
-    expect(panelWidthFor(1440, null)).toBe(832);
-    expect(panelWidthFor(1200, null)).toBe(792);
+describe("Plan Results panel width (SCRUM-1350, SCRUM-1456)", () => {
+  it("opens at 39 rem or 50% of the window, whichever is smaller", () => {
+    expect(defaultPanelWidth(1440)).toBe(624);
+    expect(defaultPanelWidth(1080)).toBe(540);
+    expect(defaultPanelWidth(1200)).toBe(600);
+    expect(defaultPanelWidth(900)).toBe(450);
+    expect(panelWidthFor(1440, null)).toBe(624);
+    expect(panelWidthFor(1200, null)).toBe(600);
   });
 
   it("fills the width below 900 px", () => {
@@ -31,8 +32,8 @@ describe("Plan Results panel width (SCRUM-1350)", () => {
     expect(panelWidthFor(1440, 100)).toBe(PANEL_MIN_WIDTH);
     expect(panelWidthFor(1440, 4000)).toBe(maxPanelWidth(1440));
     expect(clampPanelWidth(1200, 2000)).toBe(920);
-    expect(panelWidthFor(1440, Number.NaN)).toBe(832);
-    expect(panelWidthFor(1440, 0)).toBe(832);
+    expect(panelWidthFor(1440, Number.NaN)).toBe(624);
+    expect(panelWidthFor(1440, 0)).toBe(624);
   });
 
   it("closes when dragged narrower than a third of the desktop window", () => {

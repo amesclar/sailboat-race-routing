@@ -85,6 +85,58 @@ describe("the chart draws no course-mark line (SCRUM-1423)", () => {
 
     expect(sources.get("course")?.data).toEqual({ type: "FeatureCollection", features: [] });
   });
+
+  it("adds the track source and layer when a plan arrives after the chart loaded (SCRUM-1465)", () => {
+    const { instance, layers, sources } = chart();
+
+    updateCourseLine(instance, [], [first, second], []);
+
+    expect(layers).toContain("course-line");
+    expect(sources.get("course")?.data).toEqual(lineFeature([first, second]));
+  });
+
+  it("puts the late track below the plan states and the route check findings (SCRUM-1465)", () => {
+    const sources = new Map<string, { data: unknown; setData: (data: unknown) => void }>();
+    const added: { id: string; before: string | undefined }[] = [];
+    const instance = {
+      getSource: (id: string) => sources.get(id),
+      addSource: (id: string, spec: { data: unknown }) => {
+        sources.set(id, { data: spec.data, setData: () => undefined });
+      },
+      getLayer: (id: string) =>
+        id === "plan-legs-planned" || id === "validation-warning-line" ? { id } : undefined,
+      addLayer: (layer: { id: string }, before?: string) => {
+        added.push({ id: layer.id, before });
+      },
+      isStyleLoaded: () => true,
+    } as unknown as maplibregl.Map;
+
+    updateCourseLine(instance, [], [first, second], []);
+
+    expect(added[0]).toEqual({ id: "course-line", before: "validation-warning-line" });
+  });
+
+  it("waits for the style before adding the track (SCRUM-1465)", () => {
+    const sources = new Map<string, { data: unknown; setData: (data: unknown) => void }>();
+    const layers: string[] = [];
+    const instance = {
+      getSource: (id: string) => sources.get(id),
+      addSource: (id: string, spec: { data: unknown }) => {
+        sources.set(id, { data: spec.data, setData: () => undefined });
+      },
+      addLayer: (layer: { id: string }) => {
+        layers.push(layer.id);
+      },
+      getLayer: () => undefined,
+      isStyleLoaded: () => false,
+    } as unknown as maplibregl.Map;
+
+    updateCourseLine(instance, [], [first, second], []);
+    expect(sources.has("course")).toBe(false);
+
+    drawCourse(instance, [first, second], true);
+    expect(layers).toEqual(["course-line"]);
+  });
 });
 
 describe("drawLegStates", () => {
@@ -122,6 +174,23 @@ describe("drawLegStates", () => {
     const { instance, made } = chart(true);
 
     drawLegStates(instance, [], []);
+
+    expect(made).toEqual(LEG_STATES.map((state) => `plan-legs-${state}`));
+  });
+
+  it("draws the legs when a plan arrives while the chart still streams tiles (SCRUM-1465)", () => {
+    const made: string[] = [];
+    const instance = {
+      isStyleLoaded: () => false,
+      getSource: () => undefined,
+      getLayer: () => undefined,
+      addSource: (id: string) => {
+        made.push(id);
+      },
+      addLayer: () => undefined,
+    } as unknown as maplibregl.Map;
+
+    drawLegStates(instance, [], [], true);
 
     expect(made).toEqual(LEG_STATES.map((state) => `plan-legs-${state}`));
   });

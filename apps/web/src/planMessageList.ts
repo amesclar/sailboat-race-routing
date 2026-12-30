@@ -17,8 +17,8 @@ export const MESSAGE_GROUPS: readonly { level: PlanMessageLevel; title: string }
   { level: "note", title: "Notes" },
 ];
 
-/** A plan that cannot be trusted as drawn: a gap, or a course the crew has not verified. */
-const ERROR_MARKS = ["is a gap:", "not verified by the crew", "These legs are estimated."];
+/** A plan that cannot be trusted as drawn: a gap or estimated legs. */
+const ERROR_MARKS = ["is a gap:", "These legs are estimated."];
 
 /** A plan whose numbers may be wrong or incomplete. */
 const WARNING_MARKS = [

@@ -1,7 +1,6 @@
 // The SI/NOR verification workspace: paste the prompt and the JSON a chat returned, see every mark
-// beside the words that named it, place what the documents left blank, and confirm. Until Confirm,
-// the imported course is `official` and the server refuses to plan from it; this panel is where the
-// crew's placed, rounded marks become the `verified` course the schedule uses.
+// beside the words that named it, place what the documents left blank, and confirm. Every stored
+// course is planable; this panel is where the crew's placed, rounded marks become a new version.
 
 import { useEffect, useRef, useState } from "react";
 

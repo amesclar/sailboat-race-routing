@@ -39,17 +39,23 @@ export const FIT_OPTIONS: FitOptions = { padding: FIT_EDGE, maxZoom: 14, duratio
  * of a course fitted to the whole chart. The drawer's own width, in pixels, is added to the right
  * edge so every mark stays on show; no panel keeps the plain fit, padding on all four sides.
  */
-export function fitOptions(panelInset = 0): FitOptions {
-  if (panelInset <= 0) {
+/**
+ * Room kept for the page's chrome (SCRUM-1457): the top bar, the footer, the cards on the left and
+ * the cards or panel on the right. Missing sides keep the plain FIT_EDGE.
+ */
+export type FitRoom = Partial<{ top: number; bottom: number; left: number; right: number }>;
+
+export function fitOptions(panelInset = 0, room?: FitRoom): FitOptions {
+  if (panelInset <= 0 && room === undefined) {
     return FIT_OPTIONS;
   }
   return {
     ...FIT_OPTIONS,
     padding: {
-      top: FIT_EDGE,
-      bottom: FIT_EDGE,
-      left: FIT_EDGE,
-      right: FIT_EDGE + panelInset,
+      top: room?.top ?? FIT_EDGE,
+      bottom: room?.bottom ?? FIT_EDGE,
+      left: room?.left ?? FIT_EDGE,
+      right: (room?.right ?? FIT_EDGE) + panelInset,
     },
   };
 }
@@ -64,15 +70,20 @@ export interface FitTarget {
 }
 
 /**
- * True when a click arrived from a mark's own element (SCRUM-824).
+ * True when a click arrived from any chart marker's own element (SCRUM-824, SCRUM-1466).
  *
  * MapLibre builds its `click` from the canvas, but a browser can report the marker's element as the
  * target of the same gesture — and when a marker is dragged, its own click and the map's can both
- * arrive. The mark carries its index in `data-mark-index`, so the water handler tells the two apart
- * by what was hit rather than by how many milliseconds ago the mark was clicked.
+ * arrive. Marks, waypoints, sail-change stars, findings, glyphs and the boat all carry
+ * `data-map-marker` (MapLibre also adds the `maplibregl-marker` class), so the water handler tells
+ * the two apart by what was hit: a click on any marker adds no waypoint and no mark.
  */
 export function isMarkClick(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("[data-mark-index]") !== null;
+  return (
+    target instanceof Element &&
+    target.closest("[data-map-marker], [data-mark-index], [data-finding-index], .maplibregl-marker") !==
+      null
+  );
 }
 
 export interface CourseFitter {
@@ -80,7 +91,7 @@ export interface CourseFitter {
    * Fit the chart to the whole course, now or as soon as the chart can take the move. A panel over
    * the chart's right edge leaves its width, in pixels, to keep clear (SCRUM-1039).
    */
-  fit(course: Waypoint[], panelInset?: number): void;
+  fit(course: Waypoint[], panelInset?: number, room?: FitRoom): void;
 }
 
 /**
@@ -102,12 +113,12 @@ export function courseFitter(map: FitTarget): CourseFitter {
   };
 
   return {
-    fit(course, panelInset = 0) {
+    fit(course, panelInset = 0, room) {
       const bounds = courseBounds(course);
       if (bounds === null) {
         return;
       }
-      const options = fitOptions(panelInset);
+      const options = fitOptions(panelInset, room);
       if (map.isReady()) {
         map.fitBounds(bounds, options);
         return;

@@ -9,6 +9,7 @@
 // itself is not.
 
 import { type KeyboardEvent, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { markSymbol } from "./markSymbol";
 import { SymbolKey } from "./SymbolKey";
@@ -161,8 +162,10 @@ export function MarkModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[3] flex items-center justify-center bg-scrim p-4">
+  // Portalled to the body so the dialog sits above the Plan Results drawer and every floating card
+  // (SCRUM-1467); inside the chart layer its z-index cannot rise above the drawer.
+  return createPortal(
+    <div className="fixed inset-0 z-[50] flex items-center justify-center bg-scrim p-4">
       <section
         role="dialog"
         aria-modal="true"
@@ -334,7 +337,8 @@ export function MarkModal({
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -345,14 +349,21 @@ export function MarkModal({
 export function WaypointDialog({
   waypoint,
   onSave,
+  onConvert,
+  onDelete,
   onCancel,
 }: {
   waypoint: PlanWaypoint;
   /** The checkbox as saved: checked is a hard point the next Replan must pass through. */
   onSave: (userMoved: boolean) => void;
+  /** Turn this waypoint into a course mark (SCRUM-1466). */
+  onConvert: () => void;
+  /** Remove this waypoint from the plan draft (SCRUM-1468). */
+  onDelete: () => void;
   onCancel: () => void;
 }) {
   const [moved, setMoved] = useState(waypoint.user_moved);
+  const [confirming, setConfirming] = useState(false);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
@@ -361,8 +372,8 @@ export function WaypointDialog({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[3] flex items-center justify-center bg-scrim p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[50] flex items-center justify-center bg-scrim p-4">
       <section
         role="dialog"
         aria-modal="true"
@@ -387,24 +398,80 @@ export function WaypointDialog({
           Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner
           may move.
         </p>
-        <div className="flex justify-end gap-2 border-t border-hairline pt-3">
-          <button
-            type="button"
-            className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
-            onClick={onCancel}
+        <p className="m-0 flex gap-[0.4rem] text-[0.74rem] text-muted" data-testid="convert-note">
+          <span
+            aria-hidden="true"
+            className="inline-grid h-[1.05rem] w-[1.05rem] shrink-0 place-items-center rounded-full bg-accent text-[0.68rem] font-bold text-sea"
           >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="cursor-pointer rounded-[0.35rem] border border-accent bg-accent px-[0.9rem] py-[0.35rem] font-[inherit] font-bold text-sea"
-            onClick={() => onSave(moved)}
-          >
-            Save
-          </button>
+            i
+          </span>
+          <span>
+            A waypoint is a point on the plan's track: moving it does not change the course. A mark
+            is part of the course: converting adds this point to the course as a mark, and the plan
+            must be solved again.
+          </span>
+        </p>
+        {confirming ? (
+          <div className="flex flex-col gap-2 rounded-[0.5rem] border border-alert-edge bg-alert-bg p-3">
+            <p className="m-0 text-[0.82rem] text-alert-ink">
+              Delete {waypoint.id} from the plan? This cannot be undone.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+                onClick={() => setConfirming(false)}
+              >
+                Keep {waypoint.id}
+              </button>
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.35rem] border border-alert-edge bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-alert-ink"
+                onClick={onDelete}
+              >
+                Yes, delete {waypoint.id}
+              </button>
+            </div>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+              onClick={onConvert}
+            >
+              Convert to Mark
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-alert-edge bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-alert-ink disabled:cursor-default disabled:opacity-40"
+              disabled={confirming}
+              onClick={() => setConfirming(true)}
+            >
+              Delete {waypoint.id}
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-accent bg-accent px-[0.9rem] py-[0.35rem] font-[inherit] font-bold text-sea"
+              onClick={() => onSave(moved)}
+            >
+              Save
+            </button>
+          </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -421,8 +488,8 @@ export function MarkMoveAlert({
   onSaveAs: () => void;
   onCancel: () => void;
 }) {
-  return (
-    <div className="fixed inset-0 z-[4] flex items-center justify-center bg-scrim p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim p-4">
       <section
         role="alertdialog"
         aria-modal="true"
@@ -462,6 +529,7 @@ export function MarkMoveAlert({
           </button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

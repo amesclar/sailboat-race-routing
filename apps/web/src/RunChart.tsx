@@ -15,17 +15,18 @@ import { MarkMoveAlert } from "./MarkModal";
 import { CrewLocation } from "./CrewLocation";
 import type { ChartBaseId, ChartOverlayId } from "./chartSources";
 import type { Units } from "./units";
-import type { useChartReadout } from "./useChartReadout";
+import { useChartReadout } from "./useChartReadout";
 import type { useCourse } from "./useCourse";
 import type { usePlan } from "./usePlan";
 import type { CameraFacts } from "./versionInfo";
-import { moveTarget } from "./validation";
+import { checkMissingLine, moveTarget } from "./validation";
 import {
   addWaypoint,
   labels,
   markIndexIn,
   moveWaypoint,
   removeWaypoint,
+  type PlanWaypoint,
   type Waypoint,
 } from "./waypoints";
 
@@ -54,6 +55,8 @@ export function RunChart({
   panelInset,
   panelOpen,
   showSails,
+  showGlyphs = false,
+  planHour = null,
 }: {
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
@@ -88,8 +91,35 @@ export function RunChart({
   panelOpen: boolean;
   /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
   showSails: boolean;
+  /** Whether the chart draws the plan's weather glyphs; set in Settings (SCRUM-1457). */
+  showGlyphs?: boolean;
+  /** The plan's own start hour (SCRUM-1464): the Route check reads the series at this hour, not the map hour. */
+  planHour?: string | null;
 }) {
   const marks = course.course;
+  // A plan exists: the Route check names missing wind/current only when the plan's own hour lacks
+  // them (SCRUM-1464); with no plan the map hour is the only hour there is.
+  const planReadout = useChartReadout({
+    shownAt: planHour ?? undefined,
+    course: marks,
+    enabled: plan !== null && planHour !== null,
+  });
+  const checkMissing = checkMissingLine(
+    plan !== null,
+    planHour,
+    planReadout.chartError,
+    readout.chartError,
+  );
+  const validationShown =
+    marks.length > 0 &&
+    (planState.validation !== null || planState.checkFailure !== null || planState.checking);
+  // Room the floating cards and bars leave for the fit (SCRUM-1457).
+  const fitRoom = {
+    top: 72,
+    bottom: plan !== null ? 160 : 64,
+    left: validationShown ? 380 : 24,
+    right: 340,
+  };
   // The mark a drag just moved, while the course-change alert is open (SCRUM-1422): the mark has
   // already followed the pointer, and Cancel puts it back where it was.
   const [markMoved, setMarkMoved] = useState<{
@@ -100,6 +130,12 @@ export function RunChart({
   // leg finding selects its waypoint. The token makes a second press on the same row act again.
   const [markMove, setMarkMove] = useState<{ index: number; token: number } | null>(null);
   const [chosenWaypoint, setChosenWaypoint] = useState<{ id: string; token: number } | null>(null);
+  // A waypoint converted to a mark (SCRUM-1466): the course changed, so the same alert as a mark
+  // move asks before the plan is lost; Cancel restores the mark and the waypoint.
+  const [converted, setConverted] = useState<{
+    mark: Waypoint;
+    waypoint: PlanWaypoint;
+  } | null>(null);
   const pickFinding = (finding: Parameters<typeof moveTarget>[0], move: boolean) => {
     const target = moveTarget(finding, marks, planState.waypoints);
     if (target === null) {
@@ -146,18 +182,32 @@ export function RunChart({
           legs={plan?.legs ?? NO_LEGS}
           glyphSource={glyphSource}
           fitToken={course.fitToken}
+          fitRoom={fitRoom}
+          planFitToken={plan === null ? null : plan}
           panelInset={panelInset}
           panelOpen={panelOpen}
           boat={planState.boat}
           ribbon={planState.ribbon}
           captureRef={capture}
           showSails={showSails}
+          showGlyphs={showGlyphs}
           sailChanges={planState.printChanges}
           waypoints={planState.waypoints}
           pendingWaypoints={planState.pendingWaypoints}
           onWaypointDrag={planState.dragWaypoints}
           onWaypointLock={planState.setWaypointLock}
-          onTrackClick={plan !== null ? planState.addTrackWaypoint : undefined}
+          onChartClick={plan !== null ? planState.addTrackWaypoint : undefined}
+          onConvertWaypoint={(waypoint) => {
+            const mark: Waypoint = {
+              name: `Mark ${marks.length + 1}`,
+              latitude: Number(waypoint.latitude.toFixed(5)),
+              longitude: Number(waypoint.longitude.toFixed(5)),
+            };
+            course.changeCourse(addWaypoint(marks, mark));
+            planState.removeWaypoint(waypoint.id);
+            setConverted({ mark, waypoint });
+          }}
+          onDeleteWaypoint={(waypoint) => planState.removeWaypoint(waypoint.id)}
           moveMark={markMove}
           chosenWaypoint={chosenWaypoint}
           onOffView={onOffView}
@@ -173,15 +223,6 @@ export function RunChart({
           onEditMark={course.setEditingMark}
           onEdit={(index, change) => course.changeCourse(moveWaypoint(marks, index, change))}
           onDelete={(index) => course.changeCourse(removeWaypoint(marks, index))}
-          onAdd={(latitude, longitude) =>
-            course.changeCourse(
-              addWaypoint(marks, {
-                name: `Mark ${marks.length + 1}`,
-                latitude: Number(latitude.toFixed(5)),
-                longitude: Number(longitude.toFixed(5)),
-              }),
-            )
-          }
           onMove={(index, latitude, longitude) => {
             const from = marks[index];
             setMarkMove(null);
@@ -236,6 +277,8 @@ export function RunChart({
           bearings={bearings}
           retrying={readout.chartTrying}
           onRetry={readout.retry}
+          panelOpen={panelOpen}
+          panelWidth={panelInset}
         />
       ) : null}
 
@@ -243,8 +286,7 @@ export function RunChart({
         The route check's findings, beside the chart they mark (SCRUM-659). The list selects a
         finding and centres it; the list and the markers read one order, `findingsOf`.
       */}
-      {marks.length === 0 ||
-      (planState.validation === null && planState.checkFailure === null && !planState.checking) ? null : (
+      {marks.length === 0 || !validationShown ? null : (
         <ValidationPanel
           report={planState.validation}
           // The findings name the marks with no side; the page holds the course, so it names the
@@ -257,7 +299,7 @@ export function RunChart({
           error={planState.checkFailure}
           // The check holds no wind or current series (SCRUM-944); the page does, so it names the
           // ones it could not read for this hour rather than letting the plan read as complete.
-          missing={readout.chartError === null ? [] : ["wind and current series"]}
+          missing={checkMissing}
           busy={planState.checking}
           blocked={planState.checkBlocker}
           stale={planState.checkStale}
@@ -292,12 +334,34 @@ export function RunChart({
       ) : null}
 
       {/* Waypoint edits wait for the crew's Replan press (SCRUM-1422): nothing asks the planner
-          until then, and the pending waypoints are ringed on the chart. */}
-      {plan !== null ? (
+          until then, and the pending waypoints are ringed on the chart. With no edits pending the
+          bar is not on screen at all (SCRUM-1458). */}
+      {plan !== null && planState.pendingWaypoints.length > 0 ? (
         <ReplanBar
           pending={planState.pendingWaypoints.length}
           replanning={planState.replanning}
           onReplan={() => void planState.replan()}
+          panelOpen={panelOpen}
+          panelWidth={panelInset}
+        />
+      ) : null}
+
+      {converted !== null ? (
+        <MarkMoveAlert
+          onSave={() => {
+            setConverted(null);
+            void planState.planLeg();
+          }}
+          onSaveAs={() => {
+            setConverted(null);
+            void planState.planLeg(true);
+          }}
+          onCancel={() => {
+            const { waypoint } = converted;
+            setConverted(null);
+            course.changeCourse(removeWaypoint(course.course, course.course.length - 1));
+            planState.restoreWaypoint(waypoint);
+          }}
         />
       ) : null}
 
@@ -328,22 +392,31 @@ export function ReplanBar({
   pending,
   replanning,
   onReplan,
+  panelOpen = false,
+  panelWidth = 0,
 }: {
   /** How many waypoints differ from the plan on screen: added, moved or unlocked since it was made. */
   pending: number;
   /** True while the replan request is out. */
   replanning: boolean;
   onReplan: () => void;
+  /** The open drawer's width, so the bar sits at the centre of the visible chart (SCRUM-1457). */
+  panelOpen?: boolean;
+  panelWidth?: number;
 }) {
+  // No pending edits means no bar (SCRUM-1458): the page does not render it, and this guard keeps
+  // a direct caller from drawing a zero-pending bar.
+  if (pending === 0) {
+    return null;
+  }
   const line =
-    pending === 0
-      ? "No waypoint edits are pending."
-      : pending === 1
-        ? "1 waypoint edit is pending until you press Replan."
-        : `${pending} waypoint edits are pending until you press Replan.`;
+    pending === 1
+      ? "1 waypoint edit is pending until you press Replan."
+      : `${pending} waypoint edits are pending until you press Replan.`;
   return (
     <div
-      className="fixed top-[3.6rem] left-1/2 z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
+      className="fixed top-[3.6rem] z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
+      style={{ left: panelOpen ? `calc((100% - ${panelWidth}px) / 2)` : "50%" }}
       role="group"
       aria-label="Replan"
       data-testid="replan-bar"
@@ -353,7 +426,7 @@ export function ReplanBar({
         type="button"
         className="shrink-0 cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
         data-testid="replan-plan"
-        disabled={pending === 0 || replanning}
+        disabled={replanning}
         onClick={onReplan}
       >
         Replan

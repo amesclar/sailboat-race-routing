@@ -73,7 +73,6 @@ def _plan(seconds: float) -> Plan:
         arrived_at=end,
     )
     return Plan(
-        course_kind="verified",
         legs=(leg,),
         distance_nm=1.0,
         duration_seconds=seconds,
@@ -329,7 +328,6 @@ def test_a_routed_plan_over_unknown_depth_shows_the_alternate_only(client: TestC
     course = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 48.3, "longitude": -123.05, "position": 0},
                 {"name": "Finish", "latitude": 48.35, "longitude": -123.0, "position": 1},

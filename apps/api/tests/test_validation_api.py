@@ -68,12 +68,11 @@ def _leg(client: TestClient) -> dict[str, Any]:
     return leg
 
 
-def _course(client: TestClient, leg_id: int, kind: str = "verified") -> dict[str, Any]:
+def _course(client: TestClient, leg_id: int) -> dict[str, Any]:
     """A course whose second mark must be left to starboard, and whose first has no stated side."""
     response = client.post(
         f"/v1/legs/{leg_id}/courses",
         json={
-            "kind": kind,
             "source_quote": "Leave Peapod Rocks to starboard",
             "marks": [
                 {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
@@ -282,7 +281,6 @@ def test_the_review_line_names_a_mark_by_its_number(
     response = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {"name": "Start", "latitude": 48.5, "longitude": -122.9, "position": 0},
                 {
@@ -318,7 +316,6 @@ def test_marks_with_no_side_cost_no_warning(
     response = client.post(
         f"/v1/legs/{leg['id']}/courses",
         json={
-            "kind": "verified",
             "marks": [
                 {
                     "name": "North mark",
@@ -415,17 +412,6 @@ def test_an_unusable_polygon_file_is_a_503_naming_the_field(
 def test_an_unknown_leg_is_a_404(client: TestClient) -> None:
     """The route checks the leg before anything else, like every other route under /v1."""
     assert _validation(client, 999, 1).status_code == 404
-
-
-def test_an_unconfirmed_course_is_a_409(client: TestClient) -> None:
-    """A route checked against a course nobody confirmed is a guess with a chart position."""
-    leg = _leg(client)
-    course = _course(client, leg["id"], kind="official")
-
-    response = _validation(client, leg["id"], course["id"])
-
-    assert response.status_code == 409, response.text
-    assert "not confirmed" in response.json()["detail"]
 
 
 def test_a_route_with_one_position_is_refused_before_the_check_runs(client: TestClient) -> None:
@@ -541,19 +527,6 @@ def test_a_route_too_long_to_plot_is_refused_with_the_count(client: TestClient) 
 
     assert response.status_code == 422, response.text
     assert f"at most {MAX_ROUTE_POINTS} points" in response.json()["detail"]
-
-
-def test_the_route_export_refuses_an_unconfirmed_course(client: TestClient) -> None:
-    """The same 409 as planning: nothing goes to a plotter off an unconfirmed course."""
-    leg = _leg(client)
-    course = _course(client, leg["id"], kind="official")
-
-    response = client.post(
-        f"/v1/legs/{leg['id']}/routes/gpx",
-        json={"course_id": course["id"], "positions": CLEAR_OF_EVERYTHING},
-    )
-
-    assert response.status_code == 409, response.text
 
 
 class _Uncovered:

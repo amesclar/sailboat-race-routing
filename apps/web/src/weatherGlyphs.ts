@@ -158,9 +158,9 @@ export function glyphSvg(glyph: WeatherGlyph): string {
 export function glyphElement(glyph: WeatherGlyph): HTMLDivElement {
   const element = document.createElement("div");
   element.className = "weather-glyph";
-  // A glyph is information over the chart, not another thing to click: marks are still placed
-  // through the map's own click handler underneath it.
-  element.style.pointerEvents = "none";
+  // A glyph is a chart marker: a click on it does not fall through to the chart and add a
+  // waypoint (SCRUM-1466).
+  element.dataset.mapMarker = "1";
   element.innerHTML = glyphSvg(glyph);
   element.setAttribute(
     "aria-label",

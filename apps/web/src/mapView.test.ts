@@ -18,6 +18,27 @@ describe("a click tells the mark from the water (SCRUM-824)", () => {
     expect(isMarkClick(new EventTarget())).toBe(false);
     mark.remove();
   });
+
+  it("knows every chart marker, including waypoints, stars, findings and glyphs (SCRUM-1466)", () => {
+    const marker = document.createElement("div");
+    marker.dataset.mapMarker = "1";
+    const star = document.createElement("span");
+    star.textContent = "★";
+    marker.append(star);
+    document.body.append(marker);
+
+    expect(isMarkClick(star)).toBe(true);
+
+    const plain = document.createElement("div");
+    plain.className = "maplibregl-marker";
+    const glyph = document.createElement("span");
+    plain.append(glyph);
+    document.body.append(plain);
+
+    expect(isMarkClick(glyph)).toBe(true);
+    marker.remove();
+    plain.remove();
+  });
 });
 
 const COURSE: Waypoint[] = [
@@ -132,6 +153,17 @@ describe("fitting the chart to a course", () => {
     map.styleLoads();
     expect(map.fits).toHaveLength(1);
     expect(map.fits[0].options.padding).toEqual({ top: 48, bottom: 48, left: 48, right: 348 });
+  });
+
+  it("keeps room for the top bar, footer, cards and panel together (SCRUM-1457)", () => {
+    const map = standIn(true);
+    courseFitter(map.target).fit(COURSE, 400, { top: 72, bottom: 160, left: 380, right: 340 });
+    expect(map.fits[0].options.padding).toEqual({
+      top: 72,
+      bottom: 160,
+      left: 380,
+      right: 740,
+    });
   });
 
   it("asks nothing of a chart for an empty course", () => {

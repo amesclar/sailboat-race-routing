@@ -335,10 +335,13 @@ export type HardWaypoint = { id: string; latitude: number; longitude: number };
  * highest number on screen plus one. The user waypoint keeps that id across moves and replans, and
  * the planner makes its generated waypoints skip any id a user waypoint holds.
  */
-export function nextUserWaypointId(waypoints: readonly PlanWaypoint[]): string {
+export function nextUserWaypointId(
+  waypoints: readonly PlanWaypoint[],
+  reserved: readonly string[] = [],
+): string {
   let highest = 0;
-  for (const waypoint of waypoints) {
-    const named = /^WP(\d+)$/.exec(waypoint.id);
+  for (const id of [...waypoints.map((waypoint) => waypoint.id), ...reserved]) {
+    const named = /^WP(\d+)$/.exec(id);
     if (named !== null) {
       highest = Math.max(highest, Number(named[1]));
     }
@@ -346,18 +349,19 @@ export function nextUserWaypointId(waypoints: readonly PlanWaypoint[]): string {
   return `WP${String(highest + 1).padStart(2, "0")}`;
 }
 
-/** A locked, user-moved waypoint where the user clicked the track line (SCRUM-1422). */
+/** A locked, user-moved waypoint where the user clicked the chart (SCRUM-1422, SCRUM-1466). */
 export function addTrackWaypoint(
   waypoints: readonly PlanWaypoint[],
   latitude: number,
   longitude: number,
+  reserved: readonly string[] = [],
 ): PlanWaypoint[] {
   const order =
     waypoints.length === 0 ? 0 : Math.max(...waypoints.map((waypoint) => waypoint.order)) + 1;
   return [
     ...waypoints,
     {
-      id: nextUserWaypointId(waypoints),
+      id: nextUserWaypointId(waypoints, reserved),
       latitude: Number(latitude.toFixed(5)),
       longitude: Number(longitude.toFixed(5)),
       kind: "user",
@@ -422,6 +426,13 @@ export function pendingWaypointIds(
       pending.push(waypoint.id);
     }
   }
+  // A waypoint removed from the draft is a pending edit too (SCRUM-1468).
+  const remaining = new Set(working.map((waypoint) => waypoint.id));
+  for (const waypoint of planWaypoints) {
+    if (!remaining.has(waypoint.id)) {
+      pending.push(waypoint.id);
+    }
+  }
   return pending;
 }
 
@@ -478,39 +489,6 @@ export function hardWaypointsFor(
           .map((entry) => entry.waypoint)
       : [...locked].sort((left, right) => left.order - right.order);
   return ordered.map(({ id, latitude, longitude }) => ({ id, latitude, longitude }));
-}
-
-/** How close a click must be to the track line to count as a click on it, in screen pixels. */
-export const TRACK_CLICK_TOLERANCE_PX = 10;
-
-/** The shortest screen distance from a point to a polyline, in pixels; infinity for no line. */
-export function distanceToPolylinePx(
-  point: { x: number; y: number },
-  line: readonly { x: number; y: number }[],
-): number {
-  if (line.length === 0) {
-    return Number.POSITIVE_INFINITY;
-  }
-  if (line.length === 1) {
-    return Math.hypot(point.x - line[0].x, point.y - line[0].y);
-  }
-  let best = Number.POSITIVE_INFINITY;
-  for (let index = 1; index < line.length; index += 1) {
-    const a = line[index - 1];
-    const b = line[index];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const lengthSquared = dx * dx + dy * dy;
-    const share =
-      lengthSquared === 0
-        ? 0
-        : Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared));
-    const distance = Math.hypot(point.x - (a.x + share * dx), point.y - (a.y + share * dy));
-    if (distance < best) {
-      best = distance;
-    }
-  }
-  return best;
 }
 
 /**
