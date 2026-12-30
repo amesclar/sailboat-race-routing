@@ -1389,6 +1389,87 @@ describe("RunPage", () => {
     expect(onPlanned).toHaveBeenCalledTimes(1);
   });
 
+  it("shows Planning the route… while the plan runs and clears it on success (SCRUM-1232)", async () => {
+    let release = () => {};
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (method === "POST" && url === "/api/v1/legs/5/plans") {
+          await wait;
+        }
+        const { status = 200, body = null } = ROUTES(method, url, null);
+        return {
+          ok: status < 400,
+          status,
+          json: async () => body,
+          blob: async () => new Blob(),
+        } as Response;
+      }),
+    );
+    const onPlanned = vi.fn();
+    render(<RunPage planningOpen drawerOpen onPlanned={onPlanned} />);
+
+    await drawSampleCourse();
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
+
+    const status = await screen.findByTestId("plan-busy");
+    expect(status).toHaveTextContent(/^Planning the route…$/);
+    expect(status).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("plan-leg")).toBeDisabled();
+    expect(onPlanned).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
+
+    act(() => release());
+    await screen.findByTestId("schedule");
+    expect(screen.queryByTestId("plan-busy")).not.toBeInTheDocument();
+    expect(onPlanned).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears Planning the route… when the plan is refused and shows the error (SCRUM-1232)", async () => {
+    let release = () => {};
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (method === "POST" && url === "/api/v1/legs/5/plans") {
+          await wait;
+          return {
+            ok: false,
+            status: 422,
+            json: async () => ({ detail: "the plan was refused" }),
+            blob: async () => new Blob(),
+          } as Response;
+        }
+        const { status = 200, body = null } = ROUTES(method, url, null);
+        return {
+          ok: status < 400,
+          status,
+          json: async () => body,
+          blob: async () => new Blob(),
+        } as Response;
+      }),
+    );
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawSampleCourse();
+    fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
+    expect(await screen.findByTestId("plan-busy")).toBeInTheDocument();
+
+    act(() => release());
+    expect(await screen.findByRole("alert")).toHaveTextContent(/the plan was refused/i);
+    expect(screen.queryByTestId("plan-busy")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
+  });
+
   it("posts the course as verified marks in drawn order, then plans it", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);

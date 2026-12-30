@@ -10,6 +10,9 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Plan the route shows a working status while the plan runs** (SCRUM-1232): the Plan Setup bar
+  says `Planning the route…` as an announced status, keeps the button disabled, and clears on
+  success or failure; the modal closes and the schedule opens only when the plan answer arrives.
 - **Mark and waypoint dialogs open above the Plan Results drawer** (SCRUM-1467): the mark modal,
   waypoint dialog and course-change alert render at the top layer above the drawer, floating cards
   and time bar, so Delete and Cancel stay visible and clickable with the drawer open.
