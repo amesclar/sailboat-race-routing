@@ -67,6 +67,8 @@ type WaypointMapProps = {
   onChartClick?: (latitude: number, longitude: number) => void;
   /** Convert this waypoint into a course mark (SCRUM-1466). */
   onConvertWaypoint?: (waypoint: PlanWaypoint) => void;
+  /** Remove this waypoint from the plan draft (SCRUM-1468). */
+  onDeleteWaypoint?: (waypoint: PlanWaypoint) => void;
   /** A Move waypoint on a mark finding (SCRUM-1421): select the mark and move it on the next click. */
   moveMark?: { index: number; token: number } | null;
   /** A Move waypoint on a waypoint or leg finding (SCRUM-1421): select this waypoint on the chart. */
@@ -79,6 +81,7 @@ export function CourseMap({
   onWaypointLock,
   onChartClick,
   onConvertWaypoint,
+  onDeleteWaypoint,
   moveMark = null,
   chosenWaypoint = null,
   course,
@@ -176,6 +179,7 @@ export function CourseMap({
   const lockWaypointAt = useRef(onWaypointLock);
   const chartClickAt = useRef(onChartClick);
   const convertWaypointAt = useRef(onConvertWaypoint);
+  const deleteWaypointAt = useRef(onDeleteWaypoint);
   const placing = useRef(picking);
   // The waypoint the dialog edits, and the waypoints selected for a multi-drag (SCRUM-1422).
   const [editingWaypoint, setEditingWaypoint] = useState<string | null>(null);
@@ -236,6 +240,7 @@ export function CourseMap({
     lockWaypointAt.current = onWaypointLock;
     chartClickAt.current = onChartClick;
     convertWaypointAt.current = onConvertWaypoint;
+    deleteWaypointAt.current = onDeleteWaypoint;
     placing.current = picking;
     movingIndex.current = moving;
     drawn.current = course;
@@ -656,6 +661,10 @@ export function CourseMap({
           }}
           onConvert={() => {
             convertWaypointAt.current?.(editedWaypoint);
+            setEditingWaypoint(null);
+          }}
+          onDelete={() => {
+            deleteWaypointAt.current?.(editedWaypoint);
             setEditingWaypoint(null);
           }}
           onCancel={() => setEditingWaypoint(null)}

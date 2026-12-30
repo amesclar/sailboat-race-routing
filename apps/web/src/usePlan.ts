@@ -163,6 +163,12 @@ export function usePlan({
     plan: Plan | null;
     waypoints: PlanWaypoint[];
   } | null>(null);
+  // User waypoint ids deleted from the draft (SCRUM-1468): a deleted id stays reserved for the next
+  // user waypoint until the next Replan replaces the plan.
+  const [removedDraft, setRemovedDraft] = useState<{ plan: Plan | null; ids: string[] } | null>(
+    null,
+  );
+  const removedIds = removedDraft !== null && removedDraft.plan === plan ? removedDraft.ids : [];
   const [replanning, setReplanning] = useState(false);
   const baseWaypoints = useMemo(() => planWaypoints(plan), [plan]);
   const waypoints =
@@ -394,19 +400,26 @@ export function usePlan({
   const moveWaypointSelection = (ids: readonly string[], dLatitude: number, dLongitude: number) =>
     keepDraft(dragWaypoints(waypoints, ids, dLatitude, dLongitude));
   const addWaypointOnTrack = (latitude: number, longitude: number) =>
-    keepDraft(addTrackWaypoint(waypoints, latitude, longitude));
+    keepDraft(addTrackWaypoint(waypoints, latitude, longitude, removedIds));
   const lockWaypoint = (id: string, userMoved: boolean) =>
     keepDraft(setWaypointUserMoved(waypoints, id, userMoved));
   // A waypoint converted to a mark leaves the draft until the conversion is saved or cancelled
   // (SCRUM-1466); Cancel puts it back in track order.
-  const removeWaypointFromDraft = (id: string) =>
+  const removeWaypointFromDraft = (id: string) => {
     keepDraft(waypoints.filter((waypoint) => waypoint.id !== id));
-  const restoreWaypointToDraft = (restored: PlanWaypoint) =>
+    if (!removedIds.includes(id)) {
+      setRemovedDraft({ plan, ids: [...removedIds, id] });
+    }
+  };
+  const restoreWaypointToDraft = (restored: PlanWaypoint) => {
     keepDraft(
       [...waypoints.filter((waypoint) => waypoint.id !== restored.id), restored].sort(
         (left, right) => left.order - right.order,
       ),
     );
+    const ids = removedIds.filter((id) => id !== restored.id);
+    setRemovedDraft(ids.length === 0 ? null : { plan, ids });
+  };
   const replan = () =>
     act(async () => {
       if (leg === null || plannedWith === null) {
