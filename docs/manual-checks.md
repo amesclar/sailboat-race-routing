@@ -4757,8 +4757,8 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 **Initial app state:** open the run page on 5173 at 1440 × 900, press **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
 
 1. **Top bar.** ✅ / ❌
-   **Action:** Read the top bar. Then narrow the window to 520 px and read the bar again.
-   **Expected:** the left reads the app glyph on a white tile and **Route Planner**, then **Find a place**. The centre holds the map picker (folded-paper icon, map name such as `NOAA nautical`) and the weather model picker (layers icon, model name), names only, with no Model or Chart label. On the right, **Plan Setup** shows the clipboard icon and word, **Plan Results** the sailboat with three rising bars. At 520 px the two pickers wrap to the second row in the same order and **Plan Setup** becomes the clipboard icon only.
+   **Action:** Read the top bar. Then narrow the window to 768 px and read the bar again.
+   **Expected:** the left reads the app glyph (two cyan pins joined by a dashed route, on the dark tile that matches the bar) and **Route Planner**, then **Find a place**. The centre holds the map picker (folded-paper icon, map name such as `NOAA nautical`) and the weather model picker (layers icon, model name), names only, with no Model or Chart label. On the right, **Plan Setup** shows the clipboard icon and word, **Plan Results** the sailboat with three rising bars. As the window narrows, the right-hand controls first move to a second row; narrower again, the two pickers move to their own row below the top bar in the same order and the right-hand controls return to the top bar. **Plan Setup** keeps its word at every width the planner shows. Below 768 px the page shows the phone notice instead of the planner.
 2. **Settings → Map layers.** ✅ / ❌
    **Action:** Open the gear, read the **Map layers** group, toggle **Depth**, then find **Weather glyphs**.
    **Expected:** **Weather overlay** lists Wind, Current and Waves; **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and **Weather glyphs** are tick boxes with Depth and Seamarks on at first run; the soundings and depth note sits under them. Toggle Depth: the chart credit gains or loses `Bathymetry © CHS NONNA`. The old chart top-left toggle panel is gone.
@@ -4769,7 +4769,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
    **Action:** Open the saved plan, then open **Plan Results**. Pan the chart by hand and wait.
    **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline. The view you moved by hand stays where it was moved until the next explicit fit.
 5. **Cards at narrow widths.** ✅ / ❌
-   **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 520 px wide; make one waypoint edit so the Replan bar shows.
+   **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 768 px wide; make one waypoint edit so the Replan bar shows.
    **Expected:** the Conditions readout, Route check card, chart credit, map controls and time bar stay inside the window, do not cover each other or the plan and marks, and stay reachable with Plan Results open. The Replan bar fits with them.
 6. **States still work.** ✅ / ❌
    **Action:** Click a track line to add a waypoint, open a mark and a waypoint dialog, convert a waypoint to a mark and delete a waypoint.
