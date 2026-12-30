@@ -330,3 +330,18 @@ export function segmentsByLevel(
   }
   return { blocking, warning };
 }
+
+/**
+ * The Route check's page-level missing series line (SCRUM-944, SCRUM-1464). With a plan on screen
+ * the check reads the plan's own hour; the map hour's error is never reported as missing route-check
+ * data. With no plan the map hour is the only hour there is.
+ */
+export function checkMissingLine(
+  hasPlan: boolean,
+  planHour: string | null,
+  planError: string | null,
+  mapError: string | null,
+): string[] {
+  const error = hasPlan && planHour !== null ? planError : mapError;
+  return error === null ? [] : ["wind and current series"];
+}

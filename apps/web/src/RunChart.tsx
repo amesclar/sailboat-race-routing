@@ -15,11 +15,11 @@ import { MarkMoveAlert } from "./MarkModal";
 import { CrewLocation } from "./CrewLocation";
 import type { ChartBaseId, ChartOverlayId } from "./chartSources";
 import type { Units } from "./units";
-import type { useChartReadout } from "./useChartReadout";
+import { useChartReadout } from "./useChartReadout";
 import type { useCourse } from "./useCourse";
 import type { usePlan } from "./usePlan";
 import type { CameraFacts } from "./versionInfo";
-import { moveTarget } from "./validation";
+import { checkMissingLine, moveTarget } from "./validation";
 import {
   addWaypoint,
   labels,
@@ -56,6 +56,7 @@ export function RunChart({
   panelOpen,
   showSails,
   showGlyphs = false,
+  planHour = null,
 }: {
   chart: ChartBaseId;
   overlays: readonly ChartOverlayId[];
@@ -92,8 +93,23 @@ export function RunChart({
   showSails: boolean;
   /** Whether the chart draws the plan's weather glyphs; set in Settings (SCRUM-1457). */
   showGlyphs?: boolean;
+  /** The plan's own start hour (SCRUM-1464): the Route check reads the series at this hour, not the map hour. */
+  planHour?: string | null;
 }) {
   const marks = course.course;
+  // A plan exists: the Route check names missing wind/current only when the plan's own hour lacks
+  // them (SCRUM-1464); with no plan the map hour is the only hour there is.
+  const planReadout = useChartReadout({
+    shownAt: planHour ?? undefined,
+    course: marks,
+    enabled: plan !== null && planHour !== null,
+  });
+  const checkMissing = checkMissingLine(
+    plan !== null,
+    planHour,
+    planReadout.chartError,
+    readout.chartError,
+  );
   const validationShown =
     marks.length > 0 &&
     (planState.validation !== null || planState.checkFailure !== null || planState.checking);
@@ -283,7 +299,7 @@ export function RunChart({
           error={planState.checkFailure}
           // The check holds no wind or current series (SCRUM-944); the page does, so it names the
           // ones it could not read for this hour rather than letting the plan read as complete.
-          missing={readout.chartError === null ? [] : ["wind and current series"]}
+          missing={checkMissing}
           busy={planState.checking}
           blocked={planState.checkBlocker}
           stale={planState.checkStale}

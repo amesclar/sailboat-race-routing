@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReplanBar } from "./RunChart";
+import { checkMissingLine } from "./validation";
 
 describe("ReplanBar (SCRUM-1422, SCRUM-1458)", () => {
   it("shows no Replan bar when no waypoint edits are pending", () => {
@@ -35,5 +36,23 @@ describe("ReplanBar (SCRUM-1422, SCRUM-1458)", () => {
   it("disables Replan while the request is out", () => {
     render(<ReplanBar pending={2} replanning onReplan={() => undefined} />);
     expect(screen.getByRole("button", { name: "Replan" })).toBeDisabled();
+  });
+});
+
+describe("Route check missing series (SCRUM-1464)", () => {
+  it("does not report the map hour's failure when the plan hour has data", () => {
+    expect(checkMissingLine(true, "2026-11-07T10:00:00Z", null, "no data at Now")).toEqual([]);
+  });
+
+  it("still names wind and current when the plan hour lacks the series", () => {
+    expect(checkMissingLine(true, "2026-11-07T10:00:00Z", "no series", null)).toEqual([
+      "wind and current series",
+    ]);
+  });
+
+  it("reads the map hour when no plan is open", () => {
+    expect(checkMissingLine(false, null, null, "no series")).toEqual([
+      "wind and current series",
+    ]);
   });
 });
