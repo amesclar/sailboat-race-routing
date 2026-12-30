@@ -10,6 +10,10 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **The waypoint dialog deletes a waypoint** (SCRUM-1468): **Delete `WPnn`** asks once with Keep
+  and Yes, delete. Delete removes the waypoint from the plan draft and adds the change to the
+  pending edits until Replan; the id stays reserved for the next user waypoint until that Replan,
+  and after Replan the waypoint is gone from the chart, the Plan waypoints table and the exports.
 - **A chart click adds a waypoint, not a mark** (SCRUM-1466): with a plan on screen, a click on
   the water or the track line adds one locked user waypoint with the next free `WPnn`, and the
   course marks do not change. A click on any marker (mark, waypoint, sail-change star, finding,

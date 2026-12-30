@@ -346,6 +346,7 @@ export function WaypointDialog({
   waypoint,
   onSave,
   onConvert,
+  onDelete,
   onCancel,
 }: {
   waypoint: PlanWaypoint;
@@ -353,9 +354,12 @@ export function WaypointDialog({
   onSave: (userMoved: boolean) => void;
   /** Turn this waypoint into a course mark (SCRUM-1466). */
   onConvert: () => void;
+  /** Remove this waypoint from the plan draft (SCRUM-1468). */
+  onDelete: () => void;
   onCancel: () => void;
 }) {
   const [moved, setMoved] = useState(waypoint.user_moved);
+  const [confirming, setConfirming] = useState(false);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
@@ -403,14 +407,47 @@ export function WaypointDialog({
             must be solved again.
           </span>
         </p>
+        {confirming ? (
+          <div className="flex flex-col gap-2 rounded-[0.5rem] border border-alert-edge bg-alert-bg p-3">
+            <p className="m-0 text-[0.82rem] text-alert-ink">
+              Delete {waypoint.id} from the plan? This cannot be undone.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+                onClick={() => setConfirming(false)}
+              >
+                Keep {waypoint.id}
+              </button>
+              <button
+                type="button"
+                className="cursor-pointer rounded-[0.35rem] border border-alert-edge bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-alert-ink"
+                onClick={onDelete}
+              >
+                Yes, delete {waypoint.id}
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-          <button
-            type="button"
-            className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
-            onClick={onConvert}
-          >
-            Convert to Mark
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+              onClick={onConvert}
+            >
+              Convert to Mark
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-alert-edge bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-alert-ink disabled:cursor-default disabled:opacity-40"
+              disabled={confirming}
+              onClick={() => setConfirming(true)}
+            >
+              Delete {waypoint.id}
+            </button>
+          </div>
           <div className="flex gap-2">
             <button
               type="button"

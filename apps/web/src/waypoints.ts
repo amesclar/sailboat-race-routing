@@ -335,10 +335,13 @@ export type HardWaypoint = { id: string; latitude: number; longitude: number };
  * highest number on screen plus one. The user waypoint keeps that id across moves and replans, and
  * the planner makes its generated waypoints skip any id a user waypoint holds.
  */
-export function nextUserWaypointId(waypoints: readonly PlanWaypoint[]): string {
+export function nextUserWaypointId(
+  waypoints: readonly PlanWaypoint[],
+  reserved: readonly string[] = [],
+): string {
   let highest = 0;
-  for (const waypoint of waypoints) {
-    const named = /^WP(\d+)$/.exec(waypoint.id);
+  for (const id of [...waypoints.map((waypoint) => waypoint.id), ...reserved]) {
+    const named = /^WP(\d+)$/.exec(id);
     if (named !== null) {
       highest = Math.max(highest, Number(named[1]));
     }
@@ -346,18 +349,19 @@ export function nextUserWaypointId(waypoints: readonly PlanWaypoint[]): string {
   return `WP${String(highest + 1).padStart(2, "0")}`;
 }
 
-/** A locked, user-moved waypoint where the user clicked the track line (SCRUM-1422). */
+/** A locked, user-moved waypoint where the user clicked the chart (SCRUM-1422, SCRUM-1466). */
 export function addTrackWaypoint(
   waypoints: readonly PlanWaypoint[],
   latitude: number,
   longitude: number,
+  reserved: readonly string[] = [],
 ): PlanWaypoint[] {
   const order =
     waypoints.length === 0 ? 0 : Math.max(...waypoints.map((waypoint) => waypoint.order)) + 1;
   return [
     ...waypoints,
     {
-      id: nextUserWaypointId(waypoints),
+      id: nextUserWaypointId(waypoints, reserved),
       latitude: Number(latitude.toFixed(5)),
       longitude: Number(longitude.toFixed(5)),
       kind: "user",
@@ -419,6 +423,13 @@ export function pendingWaypointIds(
       original.longitude !== waypoint.longitude ||
       original.user_moved !== waypoint.user_moved
     ) {
+      pending.push(waypoint.id);
+    }
+  }
+  // A waypoint removed from the draft is a pending edit too (SCRUM-1468).
+  const remaining = new Set(working.map((waypoint) => waypoint.id));
+  for (const waypoint of planWaypoints) {
+    if (!remaining.has(waypoint.id)) {
       pending.push(waypoint.id);
     }
   }

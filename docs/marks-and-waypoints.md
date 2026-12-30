@@ -109,6 +109,11 @@ The redesign makes two objects:
   course mark (`Mnn`, added in course order), leaves the waypoint draft, and the same **Changing
   the course** alert as a mark move asks before the plan is lost: Save or Save as solves the plan
   again; Cancel restores the mark and the waypoint.
+- **Delete waypoint:** the waypoint dialog has **Delete `WPnn`** with a confirm question (SCRUM-1468).
+  Delete removes the waypoint from the plan draft and adds the change to the pending edits, as a
+  waypoint drag does; Cancel keeps it. The deleted id stays reserved for the next user waypoint
+  until the next Replan, and after Replan the waypoint is gone from the chart, the Plan waypoints
+  table and the exports.
 - **Changing waypoints never starts a replan.** A chart click and a waypoint drag change the plan
   only and wait for the user to press **Replan** (section 5).
 - **Not waypoints:** course marks and log lines. They are constraints, not track points.

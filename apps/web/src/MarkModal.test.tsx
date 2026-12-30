@@ -311,6 +311,7 @@ describe("WaypointDialog (SCRUM-1422)", () => {
         waypoint={planWaypoint}
         onSave={() => undefined}
         onConvert={() => undefined}
+        onDelete={() => undefined}
         onCancel={() => undefined}
       />,
     );
@@ -328,6 +329,7 @@ describe("WaypointDialog (SCRUM-1422)", () => {
         waypoint={planWaypoint}
         onSave={onSave}
         onConvert={() => undefined}
+        onDelete={() => undefined}
         onCancel={onCancel}
       />,
     );
@@ -346,6 +348,7 @@ describe("WaypointDialog (SCRUM-1422)", () => {
         waypoint={{ ...planWaypoint, kind: "tack", user_moved: false }}
         onSave={onSave}
         onConvert={() => undefined}
+        onDelete={() => undefined}
         onCancel={() => undefined}
       />,
     );
@@ -364,6 +367,7 @@ describe("WaypointDialog (SCRUM-1422)", () => {
         waypoint={planWaypoint}
         onSave={onSave}
         onConvert={() => undefined}
+        onDelete={() => undefined}
         onCancel={onCancel}
       />,
     );
@@ -384,6 +388,7 @@ describe("WaypointDialog (SCRUM-1422)", () => {
         waypoint={planWaypoint}
         onSave={() => undefined}
         onConvert={onConvert}
+        onDelete={() => undefined}
         onCancel={() => undefined}
       />,
     );
@@ -393,6 +398,32 @@ describe("WaypointDialog (SCRUM-1422)", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Convert to Mark" }));
     expect(onConvert).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once to delete and keeps the waypoint on Keep (SCRUM-1468)", () => {
+    const onDelete = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={() => undefined}
+        onConvert={() => undefined}
+        onDelete={onDelete}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete U1" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByText("Delete U1 from the plan? This cannot be undone.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep U1" }));
+    expect(screen.queryByRole("button", { name: "Yes, delete U1" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete U1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete U1" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });
 

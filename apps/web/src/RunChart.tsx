@@ -175,6 +175,7 @@ export function RunChart({
             planState.removeWaypoint(waypoint.id);
             setConverted({ mark, waypoint });
           }}
+          onDeleteWaypoint={(waypoint) => planState.removeWaypoint(waypoint.id)}
           moveMark={markMove}
           chosenWaypoint={chosenWaypoint}
           onOffView={onOffView}

@@ -361,6 +361,8 @@ describe("user waypoints and replan", () => {
     expect(nextUserWaypointId([])).toBe("WP01");
     expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "WP02" })])).toBe("WP03");
     expect(nextUserWaypointId([waypoint({ id: "WP01" }), waypoint({ id: "WP05" })])).toBe("WP06");
+    // A deleted user waypoint keeps its id until Replan (SCRUM-1468).
+    expect(nextUserWaypointId([waypoint({ id: "WP01" })], ["WP03"])).toBe("WP04");
   });
 
   it("adds a locked user waypoint on the track at five decimals", () => {
@@ -376,6 +378,7 @@ describe("user waypoints and replan", () => {
       user_moved: true,
     });
     expect(before).toHaveLength(1);
+    expect(addTrackWaypoint(before, 47.281234, -122.441234, ["WP03"])[1].id).toBe("WP04");
   });
 
   it("drags and locks the selected waypoints only", () => {
@@ -409,6 +412,7 @@ describe("user waypoints and replan", () => {
     expect(pendingWaypointIds(base, setWaypointUserMoved(base, "WP02", false))).toEqual([
       "WP02",
     ]);
+    expect(pendingWaypointIds(base, [base[0]])).toEqual(["WP02"]);
   });
 
   it("sends the locked waypoints in track order, not in the plan's order", () => {

@@ -4568,13 +4568,16 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 4. **A right click edits the lock.**
    **Action:** Right-click the waypoint. Read the dialog, press **Cancel**, open it again, uncheck `User moved waypoint`, and press **Save**.
    **Expected:** the dialog is headed `WPnn · Waypoint`, the checkbox `User moved waypoint` is checked, the note reads `Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner may move.`, and **Convert to Mark** sits beside an i note that a waypoint is a point on the plan's track while a mark is part of the course. Cancel and Escape keep the lock; Save removes the lock badge and adds the waypoint to the pending edits.
-5. **Replan solves through the locked waypoint.**
+5. **Delete a user waypoint (SCRUM-1468).**
+   **Action:** Add a user waypoint on the chart, right-click it, press **Delete WPnn**, then **Keep WPnn** in the confirm block. Open it again, press **Delete WPnn**, then **Yes, delete WPnn**.
+   **Expected:** Delete asks once with **Keep** and **Yes, delete**; Keep closes the question and keeps the waypoint. Confirming removes it from the chart and the pending bar counts the edit until **Replan**. A new chart click before Replan takes the next free WPnn (the deleted id stays reserved); after **Replan** the waypoint is gone from the chart, the Plan waypoints table and the exports.
+6. **Replan solves through the locked waypoint.**
    **Action:** Lock the waypoint again for the test, or drag it once more, then press **Replan**.
    **Expected:** the plan solves again and the track passes through the moved waypoint; the bar reads `No waypoint edits are pending.`, **Replan** is disabled, and the waypoint keeps its id, place and lock badge.
-6. **Moving a mark asks first.**
+7. **Moving a mark asks first.**
    **Action:** Drag a **mark** a short distance.
    **Expected:** the alertdialog `Changing the course` reads `You are changing the course. Your changes will be lost unless you save.` with **Save**, **Save as** and **Cancel**. Press **Cancel**: the mark goes back to where it was. Drag it again and press **Save**: the plan is solved again for the changed course; **Save as** also saves the new plan.
-7. **Convert a waypoint to a mark (SCRUM-1466).**
+8. **Convert a waypoint to a mark (SCRUM-1466).**
    **Action:** Right-click a user waypoint, press **Convert to Mark**, read the alertdialog, and press **Cancel**. Then repeat and press **Save**.
    **Expected:** the point becomes the next course mark `Mnn` in course order, and the `Changing the course` alert asks before the plan is lost. **Cancel** restores the mark and the waypoint; **Save** solves the plan again for the course with the new mark.
 
