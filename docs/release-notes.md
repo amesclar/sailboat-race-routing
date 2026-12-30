@@ -10,6 +10,9 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **The Replan bar hides when no waypoint edits are pending** (SCRUM-1458): with a plan and no
+  waypoint edits, no bar is shown; it appears with the pending count and an enabled Replan button
+  once an edit is pending and stays disabled while replanning.
 - **Plan the route shows a working status while the plan runs** (SCRUM-1232): the Plan Setup bar
   says `Planning the route…` as an announced status, keeps the button disabled, and clears on
   success or failure; the modal closes and the schedule opens only when the plan answer arrives.

@@ -301,8 +301,9 @@ export function RunChart({
       ) : null}
 
       {/* Waypoint edits wait for the crew's Replan press (SCRUM-1422): nothing asks the planner
-          until then, and the pending waypoints are ringed on the chart. */}
-      {plan !== null ? (
+          until then, and the pending waypoints are ringed on the chart. With no edits pending the
+          bar is not on screen at all (SCRUM-1458). */}
+      {plan !== null && planState.pendingWaypoints.length > 0 ? (
         <ReplanBar
           pending={planState.pendingWaypoints.length}
           replanning={planState.replanning}
@@ -363,12 +364,15 @@ export function ReplanBar({
   replanning: boolean;
   onReplan: () => void;
 }) {
+  // No pending edits means no bar (SCRUM-1458): the page does not render it, and this guard keeps
+  // a direct caller from drawing a zero-pending bar.
+  if (pending === 0) {
+    return null;
+  }
   const line =
-    pending === 0
-      ? "No waypoint edits are pending."
-      : pending === 1
-        ? "1 waypoint edit is pending until you press Replan."
-        : `${pending} waypoint edits are pending until you press Replan.`;
+    pending === 1
+      ? "1 waypoint edit is pending until you press Replan."
+      : `${pending} waypoint edits are pending until you press Replan.`;
   return (
     <div
       className="fixed top-[3.6rem] left-1/2 z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
@@ -381,7 +385,7 @@ export function ReplanBar({
         type="button"
         className="shrink-0 cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
         data-testid="replan-plan"
-        disabled={pending === 0 || replanning}
+        disabled={replanning}
         onClick={onReplan}
       >
         Replan
