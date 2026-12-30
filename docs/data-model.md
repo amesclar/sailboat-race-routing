@@ -115,14 +115,14 @@ The screens:
   Open Waters Seamap style, Esri and Google satellite; Google through the session route), with the
   Seamarks and Depth (CHS NONNA) overlays. It draws the live chart conditions readout and the
   weather overlay pick; the pick is kept in the browser and does not change the chart yet (SCRUM-1269).
-  It draws the course and its marks as page state, which become a verified stored course when Check
-  or Plan stores them; the plan on screen (a fresh or an opened saved plan: marks from
+  It draws the course and its marks as page state, which become a stored course when Check or
+  Plan stores them; the plan on screen (a fresh or an opened saved plan: marks from
   `saved.inputs`, routed track, leg-state lines, weather glyphs, sail-change chips, boat cursor and
   timeline); the route-check findings and markers; and the searched place pill, which a clear
   control removes. A searched place comes from place lookup and is not stored.
 - **Route check** lists its findings from the course and the chart data. **Check** stores the drawn
-  marks as a verified course through `POST /api/v1/legs/{id}/courses` when no stored course is
-  chosen, then posts `POST /api/v1/legs/{id}/validation`. Chart edits are page state until Check
+  marks as a course through `POST /api/v1/legs/{id}/courses` when no stored course is chosen, then
+  posts `POST /api/v1/legs/{id}/validation`. Chart edits are page state until Check
   or Plan stores them.
 - **Print** reads a saved plan and captures the live chart canvas into the printed picture. It
   writes nothing.
@@ -242,8 +242,8 @@ erDiagram
     LEG ||--o{ SAVED_PLAN : "has"
 ```
 
-- **The spine is Event → Leg → Course → Mark.** A leg has courses (the published and the
-  verified copy), runs and saved plans. A saved plan or a run freezes the inputs it was computed
+- **The spine is Event → Leg → Course → Mark.** A leg has courses (every stored course is a
+  user course; there is no official/verified kind), runs and saved plans. A saved plan or a run freezes the inputs it was computed
   from, so a later edit to a boat, a polar table or a course never rewrites it.
 - **One polar table per hull.** A hull (`BoatType`) holds the table, and every boat of that hull
   reads it. A table uploaded from a boat that differs from its hull's makes the boat its own hull,

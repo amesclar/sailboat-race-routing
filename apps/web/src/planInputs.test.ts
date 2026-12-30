@@ -49,7 +49,7 @@ const SAVED: SavedPlanInputs = {
   pins: {
     boat: { name: "Margaret II" },
     polars: { name: "ORC certificate", source: "ORC", confidence: "measured" },
-    course: { kind: "imported", version: 4 },
+    course: { version: 4 },
   },
 };
 
@@ -63,7 +63,7 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Boat").detail).toBe("LOA 12.09 m, beam 3.65 m, draft 2.13 m");
     expect(row(inputs, "Polar table").value).toBe("ORC certificate · measured polar");
     expect(row(inputs, "Polar table").detail).toBe("Source: ORC");
-    expect(row(inputs, "Course").value).toBe("Day one · imported course · version 4 · 3 marks");
+    expect(row(inputs, "Course").value).toBe("Day one · version 4 · 3 marks");
     expect(row(inputs, "Start").value).toMatch(/Sat 7 Nov 2026 06:30/);
     expect(row(inputs, "Start").detail).toBe("America/Los_Angeles");
     expect(row(inputs, "Weather model").value).toBe("ncep_gfs_seamless");
@@ -75,7 +75,6 @@ describe("the plan inputs", () => {
   it("reads a fresh plan from the request it posted and the picks that made it", () => {
     const inputs = freshPlanInputs({
       request: { ...REQUEST, model: "ncep_gfs_seamless" },
-      courseKind: "verified",
       marks: 6,
       legName: "Leg 1",
       boatName: "J/120 - Generic",
@@ -98,7 +97,7 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Polar table").detail).toBe(
       "Source: WindRegatta class page · loaded Dec 5",
     );
-    expect(row(inputs, "Course").value).toBe("Leg 1 · verified course · version 3 · 6 marks");
+    expect(row(inputs, "Course").value).toBe("Leg 1 · version 3 · 6 marks");
     expect(row(inputs, "Start").value).toMatch(/Sat 7 Nov 2026 07:00/);
     expect(row(inputs, "Weather model").value).toBe("NOAA GFS (0.11°) via Open-Meteo");
     expect(row(inputs, "Sail-change margin").value).toBe("2%");
@@ -109,7 +108,6 @@ describe("the plan inputs", () => {
   it("names the automatic model chain when the request names no model", () => {
     const inputs = freshPlanInputs({
       request: REQUEST,
-      courseKind: "verified",
       marks: 2,
       legName: null,
       boatName: null,
@@ -138,7 +136,7 @@ describe("the plan inputs", () => {
       pins: {
         boat: { name: "Margaret II" },
         polars: { name: "ORC certificate", source: "", confidence: "estimated" },
-        course: { kind: "", version: 1 },
+        course: { version: 1 },
       },
     };
     const inputs = savedPlanInputs(old);
@@ -157,7 +155,7 @@ describe("the plan inputs", () => {
       pins: {
         boat: { name: "" },
         polars: { name: "", source: "", confidence: "generic" },
-        course: { kind: "", version: 1 },
+        course: { version: 1 },
       },
       starts_at: "",
       request: { ...REQUEST, starts_at: "" },

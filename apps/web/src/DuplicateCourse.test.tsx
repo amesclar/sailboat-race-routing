@@ -7,7 +7,6 @@ import { DuplicateCourse } from "./DuplicateCourse";
 const STORED: Course = {
   id: 11,
   leg_id: 5,
-  kind: "official",
   version: 2,
   source_quote: "Imported from round-whidbey-2026-navionics-rte.gpx",
   created_at: "2026-12-04T09:15:00Z",
@@ -30,7 +29,7 @@ describe("DuplicateCourse", () => {
 
     render(
       <DuplicateCourse
-        stored={{ ...STORED, kind: "verified", version: 1, created_at: undefined, marks: [STORED.marks[0]] }}
+        stored={{ ...STORED, version: 1, created_at: undefined, marks: [STORED.marks[0]] }}
         onUse={() => undefined}
         onImportAgain={() => undefined}
       />,

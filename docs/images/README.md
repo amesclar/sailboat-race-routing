@@ -25,7 +25,7 @@ All three share one build, one browser and one course:
 | Viewport | 1440 × 900 at 1× device pixel ratio, 100 % zoom, no devtools, the cursor off the canvas |
 | URL | <http://localhost:8080/>, the production-shaped stack (`compose.yaml`, the same shape `./dev stack` builds) |
 | Chart | NOAA ENC tiles fetched over the internet, Seamarks on, Depth off |
-| Course | `apps/web/src/fixtures/gpx/small-clean-course.gpx` — five marks over 3.4 nm, invented for SCRUM-926 — imported in **Plan Setup**, stored and in use (`Verified course · 5 marks · 3.4 nm · v1 · Imported from small-clean-course.gpx`) |
+| Course | `apps/web/src/fixtures/gpx/small-clean-course.gpx` — five marks over 3.4 nm, invented for SCRUM-926 — imported in **Plan Setup**, stored and in use (`5 marks · 3.4 nm · v1 · stored …` with source `Imported from small-clean-course.gpx`) |
 | Boat | `J/120 - Generic` with the generic seed polar, `generic polar · J/120 class table`, not verified |
 | Start | 7 November 2026, 10:00, on the offline recording (`CONDITIONS_RECORDINGS` set): the recorded conditions for 2026-11-07. The plan reads the archived NOAA HRRR series (3 km) through Open-Meteo; tide at Friday Harbor 1.61 m |
 | Route | `Plan the route` (the plan always routes over the water): the route check found no blocking findings and no warnings (it notes `No data for: wind and current series.`), and the plan solved the route leg by leg between the five marks, each leg on a 0.1 NM grid at 15° heading steps |

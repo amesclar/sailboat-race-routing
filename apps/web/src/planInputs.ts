@@ -33,7 +33,6 @@ export type PlanInputs = {
 /** What the page knows about a fresh plan when the plan comes back. */
 export type FreshPlanInputs = {
   request: PlanRequest;
-  courseKind: string;
   marks: number;
   legName: string | null;
   boatName: string | null;
@@ -124,7 +123,6 @@ function assemble({
   polarConfidence,
   polarSourceLine,
   courseName,
-  courseKind,
   courseVersion,
   marks,
   startsAt,
@@ -141,7 +139,6 @@ function assemble({
   polarConfidence: Confidence | null;
   polarSourceLine: string;
   courseName: string | null | undefined;
-  courseKind: string | null | undefined;
   courseVersion: number | null;
   marks: number | null;
   startsAt: string | null | undefined;
@@ -154,10 +151,6 @@ function assemble({
   const polar = textOr(polarName);
   const confidence = polarConfidence === null ? null : CONFIDENCE_NOTE[polarConfidence];
   const courseParts = [textOr(courseName)];
-  const kindText = (courseKind ?? "").trim();
-  if (kindText !== "") {
-    courseParts.push(`${kindText} course`);
-  }
   if (courseVersion !== null) {
     courseParts.push(`version ${courseVersion}`);
   }
@@ -204,7 +197,6 @@ export function savedPlanInputs(inputs: SavedPlanInputs): PlanInputs {
     polarConfidence: pins?.polars?.confidence ?? null,
     polarSourceLine: polarDetail(pins?.polars?.source),
     courseName: inputs.course_name,
-    courseKind: pins?.course?.kind,
     courseVersion: pins?.course?.version ?? null,
     marks: Array.isArray(inputs.marks) ? inputs.marks.length : null,
     startsAt: inputs.starts_at || inputs.request.starts_at,
@@ -231,7 +223,6 @@ export function freshPlanInputs(fresh: FreshPlanInputs): PlanInputs {
     polarConfidence: fresh.polarConfidence,
     polarSourceLine: polarDetail(fresh.polarSource, fresh.polarImportedAt),
     courseName: fresh.legName,
-    courseKind: fresh.courseKind,
     courseVersion: fresh.courseVersion ?? null,
     marks: fresh.marks,
     startsAt: fresh.request.starts_at,

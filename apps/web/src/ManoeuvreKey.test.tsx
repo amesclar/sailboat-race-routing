@@ -30,7 +30,6 @@ function leg(index: number, manoeuvres?: Manoeuvre[]): PlannedLeg {
 
 function plan(legs: PlannedLeg[]): Plan {
   return {
-    course_kind: "verified",
     distance_nm: 6,
     duration_seconds: 3600,
     arrived_at: "2026-11-07T17:00:00Z",

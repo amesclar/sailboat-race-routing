@@ -17,7 +17,6 @@
   "type": "J/120"
  },
  "course": {
-  "kind": "verified",
   "source_quote": "fixtures/data/courses/offshore-no-current-course.gpx",
   "marks": [
    {

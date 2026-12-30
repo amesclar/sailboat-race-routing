@@ -202,12 +202,11 @@ export function usePlan({
       }
       setCoverageNotice(null);
       // A course chosen from the leg's list needs no copy: the plan names it. Anything else is the
-      // crew's own marks, stored as a verified course first.
+      // crew's own marks, stored as a course first.
       let chosenId = courseId;
       if (chosenId === null) {
         // Marks are sent with their index: the drawn order is the order they are sailed in.
         const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
-          kind: "verified",
           marks: toMarks(course).map((mark, position) => ({
             ...mark,
             position,
@@ -368,7 +367,6 @@ export function usePlan({
         if (chosenId === null) {
           // Marks are sent with their index: the drawn order is the order they are sailed in.
           const saved = await postJson<{ id: number }>(`/api/v1/legs/${leg.id}/courses`, {
-            kind: "verified",
             marks: toMarks(course).map((mark, position) => ({
               ...mark,
               position,

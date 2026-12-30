@@ -5,10 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import create_engine, inspect, select, text
 
 from app import db
 from app.models import Base, BoatProfile
+from app.upgrade import remove_course_kind
 
 
 def test_database_url_defaults_to_the_local_data_file(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -69,3 +70,29 @@ def test_a_committed_value_is_still_readable_without_a_refresh() -> None:
         session.add(profile)
     with db.session_scope(factory) as session:
         assert session.scalars(select(BoatProfile)).one().name == "Margaret II"
+
+def test_remove_course_kind_migrates_an_old_courses_table() -> None:
+    """SCRUM-1454: an old store with courses.kind NOT NULL keeps its rows without the column."""
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE TABLE courses (id INTEGER PRIMARY KEY, leg_id INTEGER NOT NULL, "
+                "kind VARCHAR(20) NOT NULL, source_quote VARCHAR(480), version INTEGER NOT NULL)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO courses (id, leg_id, kind, source_quote, version) "
+                "VALUES (1, 5, 'official', 'SI', 1), (2, 5, 'verified', NULL, 2)"
+            )
+        )
+
+    assert remove_course_kind(engine) == ["courses.kind"]
+    assert remove_course_kind(engine) == []
+    columns = {column["name"] for column in inspect(engine).get_columns("courses")}
+    assert "kind" not in columns
+    with engine.connect() as connection:
+        rows = list(connection.execute(text("SELECT id, leg_id, version FROM courses ORDER BY id")))
+    assert [tuple(row) for row in rows] == [(1, 5, 1), (2, 5, 2)]
+    assert remove_course_kind(create_engine("sqlite://")) == []

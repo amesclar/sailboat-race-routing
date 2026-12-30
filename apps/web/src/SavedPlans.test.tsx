@@ -28,7 +28,6 @@ function summary(id: number, overrides: Partial<SavedPlanSummary> = {}): SavedPl
     name: `Plan ${id}`,
     created_at: "2026-12-07T10:00:00Z",
     starts_at: "2026-11-07T10:00:00Z",
-    course_kind: "verified",
     legs: 1,
     distance_nm: 6.2,
     duration_seconds: 3750,
@@ -45,7 +44,6 @@ function saved(id: number, name = `Plan ${id}`): SavedPlan {
     name,
     created_at: "2026-12-07T10:00:00Z",
     plan: {
-      course_kind: "verified",
       legs: [
         {
           index: 1,
@@ -98,7 +96,7 @@ function saved(id: number, name = `Plan ${id}`): SavedPlan {
       pins: {
         boat: { name: "Margaret II" },
         polars: { name: "ORC certificate", source: "ORC", confidence: "measured" },
-        course: { kind: "verified", version: 1 },
+        course: { version: 1 },
       },
     },
   };

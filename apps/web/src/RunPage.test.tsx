@@ -294,7 +294,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -339,7 +338,6 @@ describe("RunPage", () => {
               {
                 id: 21,
                 leg_id: 5,
-                kind: "verified",
                 marks: [
                   { id: 1, name: "Start", latitude: 48.5, longitude: -122.9, position: 0 },
                   { id: 2, name: "Finish", latitude: 48.6, longitude: -122.8, position: 1 },
@@ -413,7 +411,7 @@ describe("RunPage", () => {
           pins: {
             boat: { name: "J/120" },
             polars: { name: "J/120 generic", source: "class seed", confidence: "generic" },
-            course: { kind: "verified", version: 1 },
+            course: { version: 1 },
           },
         },
       };
@@ -427,7 +425,6 @@ describe("RunPage", () => {
                 name: "Sunday plan",
                 created_at: "2026-12-07T10:00:00Z",
                 starts_at: "2026-11-07T10:00:00Z",
-                course_kind: "verified",
                 legs: 1,
                 distance_nm: 12.4,
                 duration_seconds: 4600,
@@ -477,7 +474,7 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("J/120");
     expect(list).toHaveTextContent("J/120 generic · generic polar");
     expect(list).toHaveTextContent("Source: class seed");
-    expect(list).toHaveTextContent("Day one · verified course · 3 marks");
+    expect(list).toHaveTextContent("Day one · 3 marks");
     expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
     expect(list).toHaveTextContent("Sail-change margin");
     expect(list).toHaveTextContent("2%");
@@ -542,7 +539,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T14:30:00Z",
-              course_kind: "verified",
               legs: 2,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -572,7 +568,7 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("LOA 12.09 m, beam 3.65 m, draft 2.13 m");
     expect(list).toHaveTextContent("ORC certificate · measured polar");
     expect(list).toHaveTextContent("Source: ORC");
-    expect(list).toHaveTextContent("Sunday course · imported course · version 4 · 4 marks");
+    expect(list).toHaveTextContent("Sunday course · version 4 · 4 marks");
     expect(list).toHaveTextContent("Sat 7 Nov 2026 06:30");
     expect(list).toHaveTextContent("America/Los_Angeles");
     expect(list).toHaveTextContent("ncep_gfs_seamless");
@@ -672,7 +668,7 @@ describe("RunPage", () => {
     const { posted } = mockApi((method, url, body) => {
       if (method === "POST" && url === "/api/v1/legs/5/courses") {
         stored += 1;
-        return { status: 201, body: { id: 10 + stored, leg_id: 5, kind: "verified", marks: [] } };
+        return { status: 201, body: { id: 10 + stored, leg_id: 5, marks: [] } };
       }
       if (method === "POST" && url === "/api/v1/legs/5/validation") {
         const id = (body as { course_id: number }).course_id;
@@ -1001,7 +997,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -1041,7 +1036,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -1088,7 +1082,6 @@ describe("RunPage", () => {
               name: "Sunday plan",
               created_at: "2026-12-07T10:00:00Z",
               starts_at: "2026-11-07T10:00:00Z",
-              course_kind: "verified",
               legs: 1,
               distance_nm: 12.4,
               duration_seconds: 4600,
@@ -1292,7 +1285,6 @@ describe("RunPage", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",
@@ -1325,7 +1317,6 @@ describe("RunPage", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",
@@ -1473,15 +1464,15 @@ describe("RunPage", () => {
     expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
   });
 
-  it("posts the course as verified marks in drawn order, then plans it", async () => {
+  it("posts the course marks in drawn order, then plans it", async () => {
     const { posted } = mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
 
     const course = posted.find((call) => call.url === "/api/v1/legs/5/courses");
-    const body = course?.body as { kind: string; marks: { name: string; position: number }[] };
-    expect(body.kind).toBe("verified");
+    const body = course?.body as { marks: { name: string; position: number }[] };
+    expect("kind" in body).toBe(false);
     expect(body.marks.map((mark) => mark.name)).toEqual(["Start", "Peapod Rocks", "Finish"]);
     expect(body.marks.map((mark) => mark.position)).toEqual([0, 1, 2]);
 
@@ -1637,7 +1628,6 @@ describe("RunPage", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",
@@ -2099,11 +2089,10 @@ it("shows why there are no waves when the grid cell is land", async () => {
       expect(posted.some((call) => call.url === "/api/v1/legs/5/courses")).toBe(true),
     );
     const stored = posted.find((call) => call.url === "/api/v1/legs/5/courses")?.body as {
-      kind: string;
       source_quote: string;
       marks: { name: string; note: string | null }[];
     };
-    expect(stored.kind).toBe("verified");
+    expect("kind" in stored).toBe(false);
     expect(stored.source_quote).toBe("Imported from round-whidbey.gpx");
     expect(stored.marks.map((mark) => mark.name)).toEqual(["Start", "Finish"]);
     // The file's note is stored with its mark, and a mark with no note sends null (SCRUM-758).
@@ -2172,7 +2161,6 @@ it("shows why there are no waves when the grid cell is land", async () => {
     const STORED = {
       id: 11,
       leg_id: 5,
-      kind: "official",
       version: 1,
       source_quote: "Imported from round-whidbey-2026-navionics-rte.gpx",
       created_at: "2026-12-04T09:15:00Z",
@@ -2257,8 +2245,8 @@ it("shows why there are no waves when the grid cell is land", async () => {
       fireEvent.click(screen.getByRole("button", { name: "Import it again" }));
 
       await waitFor(() => expect(storedPosts(posted)).toHaveLength(1));
-      const body = storedPosts(posted)[0]?.body as { marks: unknown[]; kind: string };
-      expect(body.kind).toBe("verified");
+      const body = storedPosts(posted)[0]?.body as { marks: unknown[] };
+      expect("kind" in body).toBe(false);
       expect(body.marks).toHaveLength(20);
     });
 
@@ -2728,7 +2716,6 @@ describe("Plan Setup folds (SCRUM-1364)", () => {
     const stored = {
       id: 11,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: "Course A",
       created_at: "2026-12-07T10:00:00Z",

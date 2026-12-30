@@ -83,7 +83,6 @@ describe("CourseCard", () => {
     const stored = {
       id: 21,
       leg_id: 5,
-      kind: "verified",
       version: 1,
       source_quote: null,
       created_at: "2026-12-07T10:00:00Z",

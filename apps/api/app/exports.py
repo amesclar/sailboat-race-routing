@@ -15,10 +15,11 @@ Everything a reader formats goes through `format_time` and `format_number`, for 
 CSV row whose time differs by a second from the schedule on screen is a bug nobody notices until
 the race.
 
-**Two GPX files, two meanings** (SCRUM-605). `gpx_document` is the official course: waypoints on the
-marks in order, plus the track the schedule was walked along. `route_gpx_document` is the route the
-planner chose: a track through the solved points, with the marks still shown and named where the
-route passes them. A plotter shows both, and the file a person loads has to be the one they meant.
+**Two GPX files, two meanings** (SCRUM-605). `gpx_document` is the stored course: waypoints
+on the marks in order, plus the track the schedule was walked along. `route_gpx_document` is
+the route the planner chose: a track through the solved points, with the marks still shown and
+named where the route passes them. A plotter shows both, and the file a person loads has to be
+the one they meant.
 """
 
 from __future__ import annotations
@@ -365,7 +366,7 @@ def route_gpx_document(
     """The optimised route as GPX 1.1: one track through the points that were solved for.
 
     This is deliberately **not** the plan's file. `gpx_document` writes the course the SI published
-    as `M01..Mnn` waypoints along the marks, which is the official route; this writes the line the
+    as `M01..Mnn` waypoints along the marks, which is the stored course; this writes the line the
     planner chose, and names a track point `M03` only where the route actually passes the third
     mark. Two files that look alike but mean different things is exactly the confusion the two
     routes exist to prevent, so each says in its track description which one it is.
@@ -546,7 +547,7 @@ def _track_description(
     # one the planner found, and a fixed track's legs are chords between the marks.
     track = "the line the planner found" if plan.legs[0].points else "the marks joined straight"
     return (
-        f"boat: {boat_name}; course: {course_name} ({plan.course_kind}); track: {track}; "
+        f"boat: {boat_name}; course: {course_name}; track: {track}; "
         f"sail-change margin: {format_number(change_margin * 100, 1)}%; "
         f"{tuning_line(tuning)}; "
         f"warnings: {warnings}; {NOT_A_NAVIGATION_INSTRUCTION}"

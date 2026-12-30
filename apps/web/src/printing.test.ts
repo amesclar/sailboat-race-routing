@@ -66,7 +66,6 @@ describe("the print when a mark is off the chart (SCRUM-1098, SCRUM-1332)", () =
 });
 
 const PLAN = {
-  course_kind: "verified",
   distance_nm: 12.4,
   duration_seconds: 4600,
   arrived_at: "2026-11-07T11:16:40Z",

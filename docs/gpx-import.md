@@ -155,8 +155,8 @@ Island to port, a note keeps Kellett Ledge to starboard, a note naming both side
 raises the warning for WP04, and the finish carries a plain note. A press only downloads the file;
 it stores no course on the leg.
 
-An import is stored, not only drawn: the file becomes a **Verified course** on the leg with
-`Imported from <file name>` as its provenance, so it appears in the planning modal's **Available
+An import is stored, not only drawn: the file becomes a stored course on the leg with
+`Imported from <file name>` as its source line, so it appears in the planning modal's **Available
 courses** list and can be chosen again, planned by its id, or deleted (SCRUM-766). Choosing a stored
 course replaces the marks on screen, and the list asks first when the chart holds marks nobody has
 stored. Deleting refuses with the plan's name when a saved run still pins the course. An import stays one course edit, so SCRUM-743's undo covers it when that lands.
