@@ -4582,6 +4582,9 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 8. **Convert a waypoint to a mark (SCRUM-1466).**
    **Action:** Right-click a user waypoint, press **Convert to Mark**, read the alertdialog, and press **Cancel**. Then repeat and press **Save**.
    **Expected:** the point becomes the next course mark `Mnn` in course order, and the `Changing the course` alert asks before the plan is lost. **Cancel** restores the mark and the waypoint; **Save** solves the plan again for the course with the new mark.
+9. **Dialogs open above the Plan Results drawer (SCRUM-1467).**
+   **Action:** Open **Plan Results** so the drawer covers the right side of the chart. Right-click a waypoint (or a mark) on the chart with the drawer still open, and use **Cancel** and then **Delete** (or **Convert to Mark**) in the dialog.
+   **Expected:** the dialog sits fully above the drawer and the floating cards, and every control in it (including Delete) is visible and clickable without closing the drawer. Cancel leaves the drawer open; the chart brings the dialog forward again when another waypoint is right-clicked.
 
 Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, `apps/web/src/RunChart.test.tsx` and `apps/web/src/usePlan.test.tsx`.
 
@@ -4780,3 +4783,83 @@ open a plan).
    window, do not cover each other and stay reachable with Plan Results open. ✅ / ❌
 6. **States still work.** Click a track line to add a waypoint, open a mark or waypoint dialog,
    convert a waypoint to a mark and delete a waypoint: all behave as before. ✅ / ❌
+
+
+## SCRUM-1232 — Plan the route shows a working status while the plan runs
+
+**Goal:** Show that Plan the route says it is working while the plan runs, and that the status clears on success and on failure.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-offshore`; the load command prints the path to choose in the page.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Open DevTools on the **Network** tab. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The status shows while the plan runs.** ✅ / ❌
+   **Action:** Import `san-juan-offshore.gpx` with **Import a GPX course** (answer **Replace them** if asked). In DevTools, throttle the network to **Slow 3G** (or block `POST /v1/legs/*/plans`), then press **Plan the route**.
+   **Expected:** the bar shows `Planning the route…` beside the plan controls, announced as a status message; the **Plan the route** button is disabled; Plan Setup stays open while the request waits.
+2. **Success clears the status and opens the schedule.** ✅ / ❌
+   **Action:** Return the network to normal and press **Plan the route**; if the request was blocked, remove the block in DevTools and press **Plan the route** again.
+   **Expected:** `Planning the route…` disappears, Plan Setup closes and the schedule opens in the Plan Results drawer for the new plan; the **Plan the route** button is enabled again for the next run.
+3. **A refusal clears the status and names the error.** ✅ / ❌
+   **Action:** Block `POST /v1/legs/*/plans` in DevTools, press **Plan the route**, and wait for the request to fail.
+   **Expected:** `Planning the route…` disappears, the refusal or error message shows, Plan Setup stays open and **Plan the route** is enabled again.
+
+## SCRUM-1455 — Plan Setup course rows and no course provenance
+
+**Goal:** Show that course rows are compact with no Official or Verified labels, long note lists stay reachable, and no course needs a confirmation gate.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-offshore`; the load command prints the path to choose in the page.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The row is one summary line.** ✅ / ❌
+   **Action:** Import `san-juan-offshore.gpx` with **Import a GPX course** (answer **Replace them** if asked) and read its row in **Available courses**.
+   **Expected:** the row reads `4 marks · <distance> nm · v1 · stored <date>` with its source line `Imported from san-juan-offshore.gpx`. No `Official course` or `Verified course` label appears anywhere in Plan Setup.
+2. **Mark notes are one inline list.** ✅ / ❌
+   **Action:** Read the mark notes under the row. Then open a course whose notes are long (for example `small-rounding-course.gpx`), or import a course with several notes, and look at the list.
+   **Expected:** notes read as one comma-separated list (for example `M01: start, M02: no rounding, M03: finish`), not one stacked line per mark. The default view is at most two lines; when more notes are hidden the row ends with `+N` and **Show all**. **Show all** shows the full list and **Show less** folds it back.
+3. **No confirmation gate.** ✅ / ❌
+   **Action:** Press **Plan the route** for the course without any confirmation step. Then press **Duplicate** on the course row.
+   **Expected:** the plan runs without an official or verified confirmation gate; the duplicate question names marks, version and stored date, with no Official or Verified wording.
+4. **An old saved plan opens clean.** ✅ / ❌
+   **Action:** Run `./dev data load san-juan-1025-plan` in the terminal, open **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
+   **Expected:** the plan opens with its schedule and no confirmation warning or `(official)` or `(verified)` text on screen, in the print view, in exports or in the PDF.
+
+## SCRUM-1456 — Plan Results opens narrower with an easier resize grip
+
+**Goal:** Show that Plan Results leaves more chart visible by default, that its left-edge grip is easy to grab, and that its width limits still hold.
+
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
+
+**Initial app state:** open the run page on 5173 in a desktop window at 1440 × 900, press **Plan Results** in the top bar, press **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
+
+1. **The default width leaves half the chart.** ✅ / ❌
+   **Action:** Read the drawer width at 1440 × 900, then resize the window to 1080 px wide with the drawer open.
+   **Expected:** the drawer is about 624 px at 1440 px and about 540 px at 1080 px: `min(39rem, 50% of the window)`. The chart and its marks stay visible in the space left of the drawer.
+2. **The grip is easy to grab.** ✅ / ❌
+   **Action:** Move the pointer near the left edge of the drawer, up to about 8 px into the border, and drag left and right. Then focus the grip and press the arrow keys.
+   **Expected:** the pointer shows the resize cursor over the wider grip area (at least 16 px wide on desktop, larger on touch) while the visible grip line stays slim. Drag resizes the drawer. Arrow keys resize it too and the focus ring is visible.
+3. **The limits are unchanged.** ✅ / ❌
+   **Action:** Drag the drawer as narrow as it goes, then as wide as it goes; narrow the window below 900 px; drag the drawer narrower than a third of the window, then open it again from the top bar.
+   **Expected:** the drawer stops at 280 px wide and leaves at least 280 px of chart; below 900 px it takes the full width; it refuses to close below one third of the window; the width you dragged to is remembered next time the drawer opens; the default is only used when no width was saved.
+
+## SCRUM-1464 — Route check reads the plan hour and the time bar moves to the plan start
+
+**Goal:** Show that Route check reports missing wind or current from the plan's own hour, not the map hour, and that opening a plan moves the time bar to its start.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-offshore`; the load command prints the path to choose in the page.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 10:00. The chart holds no course yet; step 1 loads and imports it.
+
+1. **The map hour is not the plan hour.** ✅ / ❌
+   **Action:** Import `san-juan-offshore.gpx` with **Import a GPX course** (answer **Replace them** if asked), keep the map's time bar at **Now** (outside the recorded 7–8 November weekend), and read the **Route check** card after **Check** or a plan.
+   **Expected:** the Route check card has no `No data for: wind and current series.` line when the plan's own hour has wind and current. The chart's Conditions card may still say its own hour is offline, with its **Retry the wind** action, as before.
+2. **Opening a plan moves the time bar to the plan start.** ✅ / ❌
+   **Action:** Press **Plan the route** and wait for the schedule drawer to open.
+   **Expected:** the time bar moves to the plan's start hour (7 November 2026, 10:00), and the Conditions readout shows the wind and current for that hour.
+3. **A gap at the plan hour is still named.** ✅ / ❌
+   **Action:** Open **Plan Setup**, set **Start** to 9 November 2026, 10:00 (outside the recorded weekend), press **Plan the route**, and read the **Route check** card.
+   **Expected:** the Route check card names the missing series: `No data for: wind and current series.`
+4. **Depth gaps keep their own line.** ✅ / ❌
+   **Action:** Run the depth-gap flow in SCRUM-944 steps 1–4.
+   **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows behave as SCRUM-944 says.
+
