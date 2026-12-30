@@ -3954,10 +3954,7 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 **Goal:** Show that Print warns when a mark is off the sheet and Show all marks brings it back.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`, so the saved plan's 7 November start can be planned again. The version
-check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
-page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
-the saved plan, and stops if the plan is already there. A fresh seeded store with its three boats.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
 **Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar. Press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
@@ -4753,37 +4750,30 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 
 ## SCRUM-1457 — Map screen layout, pickers, footer facts and chart framing
 
-**Goal:** The Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer
-model facts, and a fit that keeps marks and track clear of the floating cards.
+**Goal:** Show that the Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer model facts, and a fit that keeps marks and track clear of the floating cards.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev up --recorded`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
-**Initial app state:** open the run page at 1440 × 900 with a course and a plan (Saved plans →
-open a plan).
+**Initial app state:** open the run page on 5173 at 1440 × 900, press **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
 
-1. **Top bar.** The left reads the app glyph and **Route Planner**, then **Find a place**. The
-   centre holds the map picker (folded-paper icon, map name) and the weather model picker (layers
-   icon, model name), names only. On the right, **Plan Setup** shows the clipboard icon and word,
-   **Plan Results** the sailboat with three rising bars. Narrow the window to 520 px: the pickers
-   wrap to the second row and **Plan Setup** becomes the clipboard icon only. ✅ / ❌
-2. **Settings → Map layers.** Open the gear: **Weather overlay** lists Wind, Current and Waves;
-   **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and **Weather glyphs** are tick
-   boxes with Depth and Seamarks on at first run; the soundings note sits under them. Toggle Depth:
-   the chart credit gains or loses `Bathymetry © CHS NONNA`, and the old top-left chart box is
-   gone. ✅ / ❌
-3. **Footer facts.** With a fetched conditions report, the footer shows `Data as of HH:MM TZ ·
-   Refresh info: every N h (next HH:MM TZ)` left of the version. A report without a model run
-   time shows no facts. ✅ / ❌
-4. **Chart framing.** Choose a course, finish a plan, open a saved plan and open Plan Results:
-   every mark and the plan track fit inside the visible chart left of the panel and clear of the
-   top bar, footer, Route check card, Conditions readout and timeline. Pan the chart by hand and
-   wait: the view stays where it was moved. ✅ / ❌
-5. **Cards at narrow widths.** At 1440 × 900, 1024 px and 520 px, the Conditions readout, Route
-   check card, chart credit, map controls and Replan bar (when edits are pending) stay inside the
-   window, do not cover each other and stay reachable with Plan Results open. ✅ / ❌
-6. **States still work.** Click a track line to add a waypoint, open a mark or waypoint dialog,
-   convert a waypoint to a mark and delete a waypoint: all behave as before. ✅ / ❌
-
+1. **Top bar.** ✅ / ❌
+   **Action:** Read the top bar. Then narrow the window to 520 px and read the bar again.
+   **Expected:** the left reads the app glyph on a white tile and **Route Planner**, then **Find a place**. The centre holds the map picker (folded-paper icon, map name such as `NOAA nautical`) and the weather model picker (layers icon, model name), names only, with no Model or Chart label. On the right, **Plan Setup** shows the clipboard icon and word, **Plan Results** the sailboat with three rising bars. At 520 px the two pickers wrap to the second row in the same order and **Plan Setup** becomes the clipboard icon only.
+2. **Settings → Map layers.** ✅ / ❌
+   **Action:** Open the gear, read the **Map layers** group, toggle **Depth**, then find **Weather glyphs**.
+   **Expected:** **Weather overlay** lists Wind, Current and Waves; **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and **Weather glyphs** are tick boxes with Depth and Seamarks on at first run; the soundings and depth note sits under them. Toggle Depth: the chart credit gains or loses `Bathymetry © CHS NONNA`. The old chart top-left toggle panel is gone.
+3. **Footer facts.** ✅ / ❌
+   **Action:** Look at the footer left of the version, and switch the weather model in the top bar.
+   **Expected:** with a fetched conditions report the footer shows `Data as of HH:MM TZ · Refresh info: every N h (next HH:MM TZ)` left of the version, following the chosen model. A recorded or archived model shows the recording date; a report without a model run time shows no facts; the page does not auto-refresh.
+4. **Chart framing.** ✅ / ❌
+   **Action:** Open the saved plan, then open **Plan Results**. Pan the chart by hand and wait.
+   **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline. The view you moved by hand stays where it was moved until the next explicit fit.
+5. **Cards at narrow widths.** ✅ / ❌
+   **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 520 px wide; make one waypoint edit so the Replan bar shows.
+   **Expected:** the Conditions readout, Route check card, chart credit, map controls and time bar stay inside the window, do not cover each other or the plan and marks, and stay reachable with Plan Results open. The Replan bar fits with them.
+6. **States still work.** ✅ / ❌
+   **Action:** Click a track line to add a waypoint, open a mark and a waypoint dialog, convert a waypoint to a mark and delete a waypoint.
+   **Expected:** the track-line click adds a locked waypoint; each dialog opens fully above the drawer and cards and every control in it works with Plan Results open; a converted waypoint becomes a course mark and a deleted one leaves the plan after Replan.
 
 ## SCRUM-1232 — Plan the route shows a working status while the plan runs
 
@@ -4860,6 +4850,6 @@ open a plan).
    **Action:** Open **Plan Setup**, set **Start** to 9 November 2026, 10:00 (outside the recorded weekend), press **Plan the route**, and read the **Route check** card.
    **Expected:** the Route check card names the missing series: `No data for: wind and current series.`
 4. **Depth gaps keep their own line.** ✅ / ❌
-   **Action:** Run the depth-gap flow in SCRUM-944 steps 1–4.
-   **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows behave as SCRUM-944 says.
+   **Action:** Open **Plan Setup**, drag one mark south of the recorded water near 47.0 N, 122.5 W, and press **Check**; read the **Route check** card.
+   **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows appear as before, with the plan still offered.
 
