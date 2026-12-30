@@ -509,9 +509,13 @@ export function CourseMap({
   useEffect(() => {
     const instance = map.current;
     if (instance) {
-      updateCourseLine(instance, course, track, findings);
+      // The style has loaded once the `style.load` handler drew it; a chart whose tiles still stream
+      // reports `isStyleLoaded()` false, so a plan that arrives then still draws its track and legs
+      // (SCRUM-1465).
+      const ready = hasDrawn.current || instance.isStyleLoaded() === true;
+      updateCourseLine(instance, course, track, findings, ready);
       // The plan's legs carry their own three states (SCRUM-1107), so a new plan redraws them.
-      drawLegStates(instance, course, legs);
+      drawLegStates(instance, course, legs, ready);
     }
   }, [course, track, findings, legs]);
 
