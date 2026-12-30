@@ -1,0 +1,55 @@
+# 0.2.7 key 1 step 1 — findings, decisions and open items
+
+- **Recorded:** 2026-12-30, by the agent from the 0.2.7 manual round chat on
+  [SCRUM-1434](https://nehes.atlassian.net/browse/SCRUM-1434) (step 1 of section SCRUM-1420).
+- **Round:** 0.2.7, master test ticket
+  [SCRUM-1436](https://nehes.atlassian.net/browse/SCRUM-1436), build `0.2.6-3b407ab` on
+  `testing/0.2.7`. Key 1 is SCRUM-1434 (section SCRUM-1420).
+- **Status:** working note for the round. Tester step 1 result: ⚠️. No follow-up ticket is opened
+  yet; this page holds the agreed triage until the tester proceeds to step 2.
+
+## Step 1 result on the build
+
+**Held:** 3 legs for 4 marks (`M01 → M02`, `M02 → M03`, `M03 → M04`), mark names beneath each leg;
+plan waypoints are `WP01` (start behind the start line) and `WP02`/`WP03` (sail changes at South
+and East), no waypoint at Finish, no leg or mark uses `WP`; marks show `Mnn` symbols and waypoints
+show `WPnn` circles on the chart; no plan-model note above the plan; **Show inputs** lists no Route
+line.
+
+**Did not hold:** leg 2 shows TWA 8.8° in 6.5 kn of wind — about 9° off the bow — and the plan
+shows no tack. This is a planner finding (see topic 2). The finish mark sits at the top of the
+chart behind the **Conditions** card (SCRUM-1457 framing, key 2).
+
+**Step wording fixes agreed (for `docs/manual-checks.md`, section SCRUM-1420):** say that waypoints
+are the circles with `WPnn` ids and marks are the `Mnn` symbols; make the tack/gybe wording
+conditional; read positions from the **Export CSV**, **Export GPX** or the **Plan waypoints** table
+in the print; run the **Show inputs** check before closing the drawer; say "no mark uses `WP` or
+`W`". Screenshot attached to SCRUM-1434 (Plan Results after **Plan the route**,
+`san-juan-offshore`, 1440 × 900).
+
+## Topics and decisions
+
+| # | Topic | Decision | Where it goes |
+| --- | --- | --- | --- |
+| 1 | Marks vs waypoints: what the test shows | The test shows sailing a course, not sailing point to point. A **mark** is a course constraint (rounded on a side, or a start, finish or log line); a **waypoint** is a point on the plan's track. On this course the marks are `M01`..`M04` and the waypoints are `WP01`..`WP03`; the plan's `WP02`/`WP03` are sail changes, not marks. Step 1 wording is fixed so the two terms cannot be swapped; the chart was right. | `docs/manual-checks.md` SCRUM-1420 step 1 wording fix |
+| 2 | Tack and gybe on leg 2 | Real planner finding. The `J/120 - Generic` polar covers TWA 52° to 150°; at TWA 8.8° the table has no data. The router prices a heading inside the upwind edge at the edge speed (`route_geometry._ground_vector` → `PolarTable.speed`), so the search can point straight into the wind at the 52° speed and never tack. Reproduced on the recorded `san-juan-offshore` data: leg 2 starts at 3.9° TWA, track points go down to 2.75° TWA, manoeuvres are empty and no "needs a tack" warning is raised on a routed leg. A boat cannot hold 8.8° TWA: the router must refuse headings below the polar's smallest TWA (or tack), so tacks and gybe waypoints appear. | Follow-up ticket (not opened yet), Router MVP, Relates SCRUM-1418 and SCRUM-1417; owner to choose 0.2.7 (testing branch, `freeze-exception`) or 0.2.8. SCRUM-1418 step 1 expects `Tacks 0, Gybes 0` and changes if the router is fixed. |
+| 3 | "No leg or mark uses WP" | Wording fix: a mark never uses `WP` or `W`. | SCRUM-1420 step 1 wording fix |
+| 4 | Exact positions | Accepted: read positions from the GPX, CSV or the printed **Plan waypoints** table, not from hard-coded latitude and longitude. | SCRUM-1420 step 1 wording fix |
+| 5 | Finish | Finish is the mark `M04`, with no waypoint. The finish mark hidden under the **Conditions** card is a chart framing check in key 2 (SCRUM-1457). | Key 2 (SCRUM-1472) |
+| 6 | Show inputs | Accepted: check **Show inputs** before closing the drawer. | SCRUM-1420 step 1 wording fix |
+| 7 | Design decisions for the owner (items 1, 5, 6, 7 of the tester's notes) | Open; the owner decides. Start the discussion with a short review sheet in the `0.2.7-dev` chat: one numbered question per item, the tester's observation, a recommended answer and the cost. Record the answers in a review page beside `docs/map-screen-review-questions.md` and in `docs/plans/decisions-0-2-7.md`. Do not open tickets on these items while the questions are open. | `0.2.7-dev` chat; review page; decision log |
+| 8 | Plan Results layout and copy (tester's items 2, 3, 4, 8–14) | Agreed as one follow-up UX ticket: plan provenance under **Plan basis** or an expandable; **Locate me** in the top bar beside **Search a place**; track point to point and a course that needs a tack; expandable legend for all symbols (marks, waypoints, sail changes, broken or estimated track); one-line schedule warning with **More**; drop mark names from the **Leg** column; warning blocks as expandables or an algorithm section; sticky table header; **Close** beside **Print plan**; bottom button group **Export / Print**, **Save**, **Close**. Not opened yet. | Follow-up UX ticket (pending tester go-ahead) |
+| 9 | Plan Setup icon and text order (item 15) | Settled on 2026-12-28 in the Map screen review: **Plan Setup** is the clipboard icon then the word `Plan Setup`; at 520 px the icon only. **Plan Results** is the icon only. The build matches the agreed order. | Closed; `docs/map-screen-review-questions.md` |
+| 10 | Map picker (item 16) | Closed: the weather model picker is disabled on purpose (`MODEL_NOT_WIRED`); the map picker chooses the chart source. | Closed |
+| 11 | Step 1 mark and comment | Tester marks step 1 ⚠️ and adds the step comment supplied in chat. Do not reload the steps into SCRUM-1434: `./dev steps` replaces the description and loses the tester's marks. The wording fixes live in `docs/manual-checks.md` for the next round and the comment records them for this ticket. | SCRUM-1434 description and comment |
+
+## Open items
+
+| Item | Owner | Next step |
+| --- | --- | --- |
+| Router upwind edge: a heading inside the polar's smallest TWA is priced at the edge speed, so upwind legs show no tacks | Agent / `0.2.7-dev` | Open the follow-up ticket with the reproduction in topic 2 after the tester agrees; owner picks 0.2.7 (needs `freeze-exception` on `testing/0.2.7`) or 0.2.8. |
+| SCRUM-1420 step 1 wording fixes | Agent | Edit `docs/manual-checks.md` (section SCRUM-1420), PR to `develop`; check with `./dev preflight --round SCRUM-1436`. Do not merge into `testing/0.2.7` during the round. |
+| Plan Results layout and copy follow-up ticket | Agent | Open one UX ticket for topic 8 after the tester proceeds; link `Relates` to SCRUM-1434. |
+| Owner design questions 1, 5, 6, 7 | Tester / agent | Prepare the review sheet for the `0.2.7-dev` chat; record owner answers in the decision log. |
+| SCRUM-1418 step 1 expectation `Tacks 0, Gybes 0` | Agent | Update that expected result, and any test that pins the routed `san-juan-offshore` waypoints, when the router upwind-edge fix lands. |
+| Key 2 (SCRUM-1472, section SCRUM-1457) chart framing | Tester | Check that the finish mark and the track end are visible with the **Conditions** card open. |
