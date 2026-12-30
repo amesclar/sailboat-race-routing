@@ -343,9 +343,7 @@ def test_the_finish_label_stays_on_the_finish_mark_not_the_extension() -> None:
         )
     )
     points = root.findall(f".//{{{GPX_NAMESPACE}}}trkpt")
-    names = [
-        point.findtext(f"{{{GPX_NAMESPACE}}}name") for point in points
-    ]
+    names = [point.findtext(f"{{{GPX_NAMESPACE}}}name") for point in points]
     assert "M03" in names
     assert names[-1] is None
     finish_index = names.index("M03")

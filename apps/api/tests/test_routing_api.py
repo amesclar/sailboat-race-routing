@@ -395,7 +395,6 @@ def test_a_series_without_its_provenance_is_refused(client: TestClient) -> None:
     assert "conditions_series must travel with conditions_source" in response.text
 
 
-
 def test_a_course_with_one_mark_cannot_be_routed(client: TestClient) -> None:
     """A route needs two ends; a signal course with one mark has one."""
     leg_id = _leg(client)

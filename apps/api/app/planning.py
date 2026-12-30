@@ -613,9 +613,7 @@ def plan_for(
             plan = replace(
                 plan,
                 warnings=(fallback, *plan.warnings),
-                legs=tuple(
-                    replace(leg, warnings=(fallback, *leg.warnings)) for leg in plan.legs
-                ),
+                legs=tuple(replace(leg, warnings=(fallback, *leg.warnings)) for leg in plan.legs),
             )
         plan = replace(plan, depth_plans=depth_plans)
         # SCRUM-1368: a fetched plan with no current station covering the course runs with zero
