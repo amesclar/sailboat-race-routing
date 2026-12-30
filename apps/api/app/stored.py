@@ -175,7 +175,13 @@ def plan_from_document(document: dict[str, Any]) -> Plan:
         distance_nm=float(document["distance_nm"]),
         duration_seconds=float(document["duration_seconds"]),
         arrived_at=datetime.fromisoformat(document["arrived_at"]),
-        warnings=tuple(str(warning) for warning in document["warnings"]),
+        # Old saved plans may carry the removed course-provenance warning (SCRUM-1454): it is
+        # dropped on read so the warning, sheet and export show no confirmation text.
+        warnings=tuple(
+            str(warning)
+            for warning in document["warnings"]
+            if "not verified by the crew" not in str(warning)
+        ),
         # A plan saved before SCRUM-1105 holds no gaps, and reads back as one that can be sailed.
         gaps=tuple(
             Gap(

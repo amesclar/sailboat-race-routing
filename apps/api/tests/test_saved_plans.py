@@ -607,6 +607,7 @@ def test_an_old_saved_plan_with_course_provenance_opens_without_confirmation_tex
     read = plan_from_document(document)
     assert read.legs
     assert not hasattr(read, "course_kind")
+    assert read.warnings == ()
     old_inputs = {
         **PINNED_INPUTS,
         "pins": {**PINNED_INPUTS["pins"], "course": {"kind": "official", "version": 3}},
