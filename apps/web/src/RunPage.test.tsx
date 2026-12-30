@@ -2213,7 +2213,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
 
       await pick();
       const question = await screen.findByLabelText("This course is already stored");
-      expect(question.textContent).toContain("official course · 20 marks · v1");
+      expect(question.textContent).toContain("20 marks · v1");
 
       // Nothing was written while the question was open.
       expect(storedPosts(posted)).toHaveLength(0);

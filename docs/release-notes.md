@@ -10,6 +10,11 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **Plan Setup course rows are compact and carry no Official/Verified label** (SCRUM-1455): each
+  row shows one summary line (`4 marks · 9.4 nm · v1 · stored 2026-12-29`), then the source line
+  or `Placed on the map`. Mark notes are one inline comma-separated list (`M01: start, M02: no
+  rounding, …`), capped at two lines' worth with `+N` and **Show all** / **Show less**. The
+  duplicate-course question uses the same neutral wording.
 - **Off-sheet warning and Show all marks stay pinned beside Export and Print** (SCRUM-1463): the
   warning row moved from the scrolling schedule body into the pinned Plan Results action bar above
   the export and print buttons, with the same sentence and button label. The print view and printed
