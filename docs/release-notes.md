@@ -10,6 +10,13 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
 
 ## Fixes
 
+- **A chart click adds a waypoint, not a mark** (SCRUM-1466): with a plan on screen, a click on
+  the water or the track line adds one locked user waypoint with the next free `WPnn`, and the
+  course marks do not change. A click on any marker (mark, waypoint, sail-change star, finding,
+  glyph, boat) adds nothing. With no plan, a bare chart click adds no mark; marks come from GPX
+  import, the course editor or **Convert to Mark**. The waypoint dialog has **Convert to Mark**
+  with an i note; the point becomes the next course mark `Mnn` in course order, and the
+  course-change alert asks before the plan is lost.
 - **Sail changes are recorded at the leg they change on** (SCRUM-1460): a leg that starts on a new
   sail records the change once at its start, on the leg that uses it; the finish has no waypoint.
 - **Mark and waypoint ids are readable at 100% zoom** (SCRUM-1461): mark and waypoint labels draw

@@ -280,9 +280,8 @@ chart has at least two marks.
    **Action:** Print the plan.
    **Expected:** neither the zoom column nor the compass appears on the printed sheet.
 4. **The rest of the map.**
-   **Action:** Click open water to add a mark, drag a marker, and look at the conditions readout at the
-   top right.
-   **Expected:** each click on open water adds one mark, and a drag moves the marker. The conditions
+   **Action:** Drag a marker, and look at the conditions readout at the top right.
+   **Expected:** a drag moves the marker, and a click on open water adds no mark (marks come from a GPX course or Convert to Mark). The conditions
    readout below the toolbar is fully visible; neither the zoom column nor the compass covers it.
 
 The button states and the compass's visibility are covered by `mapCamera.test.ts` and
@@ -501,7 +500,7 @@ already loaded, the saved plan is still on the same leg.
    the boat, so the trend along the leg is visible at a glance.
 7. **Network.** In the open Network tab, drag: no request appears. The bar reads the plan
    (`docs/plan-timeline.md`), and a scrub must never fetch.
-8. **The chart still edits.** A marker still drags, and a click on open water still adds a mark —
+8. **The chart still edits.** A marker still drags, and a click on open water adds no mark —
    the bar covers only the lower left.
 
 What the eyes settle here is the arrow's rotation, the ribbon's faintness and the bar's place over the
@@ -590,7 +589,7 @@ printed.
    course back from Available courses: Keep to port still shows. That is the path that had been
    silently nulled.
 
-Open, and not this page's to report: a click outside the modal is swallowed rather than adding a mark
+Open, and not this page's to report: a click outside the modal is swallowed rather than adding a waypoint
 (the scrim is over the canvas, which is what closed SCRUM-825).
 
 ## SCRUM-1022 — the waypoint modal's Delete, Keep and Move
@@ -812,7 +811,7 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
    reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
    it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
    right and asks once.
-3. **The hint.** Under the two buttons, one line: "Click the water to add a mark." The line under
+3. **The hint.** Under the two buttons, one line: "Import a GPX course to add marks. With a plan, click the water to add a waypoint." The line under
    **Available courses** carries the count and the length of the course on the chart.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
@@ -895,7 +894,7 @@ chart; no plan is needed.
    reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
    it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
    right and asks once.
-3. **The hint.** Under the two buttons, one line: "Click the water to add a mark." The line under
+3. **The hint.** Under the two buttons, one line: "Import a GPX course to add marks. With a plan, click the water to add a waypoint." The line under
    **Available courses** carries the count and the length of the course on the chart.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
@@ -1400,7 +1399,7 @@ of it: run it once at 1280×800 and once at 1772×1700.
    the bar, not pinned. Drag the mark back inside: the notice goes.
 4. **The sentence stays with the button.** Clear the start time: the line that says what is missing
    is in the bar under the ticks, not left behind in the scroll.
-5. **The hint.** Under **Import a GPX course**, one line: "Click the water to add a mark." It no
+5. **The hint.** Under **Import a GPX course**, one line: "Import a GPX course to add marks. With a plan, click the water to add a waypoint." It no
    longer mentions clicking a mark to edit it.
 
 What the eyes settle is the position of the bar and the scroll. That the bar is outside the scrolling
@@ -3055,8 +3054,7 @@ version mismatch is a stop test and goes to triage.
 checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. Make a course whose marks
-lie near Wasp Passage and near Deception Pass: click the water to add marks and drag them into
-place, or import a course and move its marks. Choose a boat whose draft is on file
+lie near Wasp Passage and near Deception Pass: import a course and move its marks into place. Choose a boat whose draft is on file
 (`J/120 - Generic`) and set the start to 7 November 2026, so **Plan the route** is live.
 
 1. **The field names its stations.** Plan the route, then open the schedule (the drawer on the
@@ -4561,21 +4559,24 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 1. **The plan waits for Replan.**
    **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box). Close the schedule drawer with its **×** and read the bar under the chart.
    **Expected:** the bar reads `No waypoint edits are pending.` and its **Replan** button is disabled. The track shows waypoint circles with ids.
-2. **A track click adds a locked waypoint at once.**
-   **Action:** Click the **track line** away from a waypoint.
-   **Expected:** a new waypoint circle appears with the next free `WPnn` id and a lock badge, ringed as pending. The bar reads `1 waypoint edit is pending until you press Replan.` and **Replan** is enabled. No alert or yes-or-no question appears, and the plan is not solved again until Replan is pressed.
+2. **A chart click adds a locked waypoint at once.**
+   **Action:** Click the water or the **track line** away from a waypoint and any marker.
+   **Expected:** a new waypoint circle appears with the next free `WPnn` id and a lock badge, ringed as pending. A click on a marker (mark, waypoint, sail-change star, finding or glyph) adds nothing, and with no plan a chart click adds no mark (SCRUM-1466). The bar reads `1 waypoint edit is pending until you press Replan.` and **Replan** is enabled. No alert or yes-or-no question appears, and the plan is not solved again until Replan is pressed.
 3. **A drag moves and locks the waypoint.**
    **Action:** Drag that **waypoint** circle a short distance.
    **Expected:** it follows the pointer, stays where it is dropped with the lock badge, and its pending ring stays. The bar names how many waypoint edits are pending; the mark move alert does not appear.
 4. **A right click edits the lock.**
    **Action:** Right-click the waypoint. Read the dialog, press **Cancel**, open it again, uncheck `User moved waypoint`, and press **Save**.
-   **Expected:** the dialog is headed `WPnn · Waypoint`, the checkbox `User moved waypoint` is checked, and the note reads `Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner may move.` Cancel and Escape keep the lock; Save removes the lock badge and adds the waypoint to the pending edits.
+   **Expected:** the dialog is headed `WPnn · Waypoint`, the checkbox `User moved waypoint` is checked, the note reads `Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner may move.`, and **Convert to Mark** sits beside an i note that a waypoint is a point on the plan's track while a mark is part of the course. Cancel and Escape keep the lock; Save removes the lock badge and adds the waypoint to the pending edits.
 5. **Replan solves through the locked waypoint.**
    **Action:** Lock the waypoint again for the test, or drag it once more, then press **Replan**.
    **Expected:** the plan solves again and the track passes through the moved waypoint; the bar reads `No waypoint edits are pending.`, **Replan** is disabled, and the waypoint keeps its id, place and lock badge.
 6. **Moving a mark asks first.**
    **Action:** Drag a **mark** a short distance.
    **Expected:** the alertdialog `Changing the course` reads `You are changing the course. Your changes will be lost unless you save.` with **Save**, **Save as** and **Cancel**. Press **Cancel**: the mark goes back to where it was. Drag it again and press **Save**: the plan is solved again for the changed course; **Save as** also saves the new plan.
+7. **Convert a waypoint to a mark (SCRUM-1466).**
+   **Action:** Right-click a user waypoint, press **Convert to Mark**, read the alertdialog, and press **Cancel**. Then repeat and press **Save**.
+   **Expected:** the point becomes the next course mark `Mnn` in course order, and the `Changing the course` alert asks before the plan is lost. **Cancel** restores the mark and the waypoint; **Save** solves the plan again for the course with the new mark.
 
 Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, `apps/web/src/RunChart.test.tsx` and `apps/web/src/usePlan.test.tsx`.
 
@@ -4588,7 +4589,7 @@ Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **Two clicks take the next two ids.**
-   **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route** (the plan always routes over the water; there is no Route along the water box), close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the track line twice, away from the existing circles.
+   **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route** (the plan always routes over the water; there is no Route along the water box), close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the water twice, away from the existing circles and markers.
    **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked, no two waypoint circles show the same id, and no mark uses `WP` or `W` (marks stay `Mnn`).
 2. **The id stays through drag, unlock and Replan.**
    **Action:** Drag the first new waypoint, right-click it, uncheck `User moved waypoint`, press **Save**, then press **Replan**.

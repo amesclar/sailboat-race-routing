@@ -480,39 +480,6 @@ export function hardWaypointsFor(
   return ordered.map(({ id, latitude, longitude }) => ({ id, latitude, longitude }));
 }
 
-/** How close a click must be to the track line to count as a click on it, in screen pixels. */
-export const TRACK_CLICK_TOLERANCE_PX = 10;
-
-/** The shortest screen distance from a point to a polyline, in pixels; infinity for no line. */
-export function distanceToPolylinePx(
-  point: { x: number; y: number },
-  line: readonly { x: number; y: number }[],
-): number {
-  if (line.length === 0) {
-    return Number.POSITIVE_INFINITY;
-  }
-  if (line.length === 1) {
-    return Math.hypot(point.x - line[0].x, point.y - line[0].y);
-  }
-  let best = Number.POSITIVE_INFINITY;
-  for (let index = 1; index < line.length; index += 1) {
-    const a = line[index - 1];
-    const b = line[index];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const lengthSquared = dx * dx + dy * dy;
-    const share =
-      lengthSquared === 0
-        ? 0
-        : Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared));
-    const distance = Math.hypot(point.x - (a.x + share * dx), point.y - (a.y + share * dy));
-    if (distance < best) {
-      best = distance;
-    }
-  }
-  return best;
-}
-
 /**
  * The box the drawn course covers, so the chart can be fitted to it (SCRUM-754). It is measured from
  * the course the page holds, not from the file an import came out of: a de-duplicated import fits

@@ -93,10 +93,10 @@ describe("glyphSvg", () => {
     expect(svg).not.toContain("L32 9");
   });
 
-  it("builds a marker that never swallows the map's own clicks", () => {
+  it("builds a chart marker whose click does not fall through to add a waypoint (SCRUM-1466)", () => {
     const element = glyphElement(planGlyphs(COURSE, [leg()])[0]);
 
     expect(element.getAttribute("aria-label")).toContain("12 kn of wind from 210°");
-    expect(element.style.pointerEvents).toBe("none");
+    expect(element.dataset.mapMarker).toBe("1");
   });
 });

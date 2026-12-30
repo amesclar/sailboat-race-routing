@@ -64,15 +64,20 @@ export interface FitTarget {
 }
 
 /**
- * True when a click arrived from a mark's own element (SCRUM-824).
+ * True when a click arrived from any chart marker's own element (SCRUM-824, SCRUM-1466).
  *
  * MapLibre builds its `click` from the canvas, but a browser can report the marker's element as the
  * target of the same gesture — and when a marker is dragged, its own click and the map's can both
- * arrive. The mark carries its index in `data-mark-index`, so the water handler tells the two apart
- * by what was hit rather than by how many milliseconds ago the mark was clicked.
+ * arrive. Marks, waypoints, sail-change stars, findings, glyphs and the boat all carry
+ * `data-map-marker` (MapLibre also adds the `maplibregl-marker` class), so the water handler tells
+ * the two apart by what was hit: a click on any marker adds no waypoint and no mark.
  */
 export function isMarkClick(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("[data-mark-index]") !== null;
+  return (
+    target instanceof Element &&
+    target.closest("[data-map-marker], [data-mark-index], [data-finding-index], .maplibregl-marker") !==
+      null
+  );
 }
 
 export interface CourseFitter {

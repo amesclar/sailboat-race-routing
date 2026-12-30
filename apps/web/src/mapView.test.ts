@@ -18,6 +18,27 @@ describe("a click tells the mark from the water (SCRUM-824)", () => {
     expect(isMarkClick(new EventTarget())).toBe(false);
     mark.remove();
   });
+
+  it("knows every chart marker, including waypoints, stars, findings and glyphs (SCRUM-1466)", () => {
+    const marker = document.createElement("div");
+    marker.dataset.mapMarker = "1";
+    const star = document.createElement("span");
+    star.textContent = "★";
+    marker.append(star);
+    document.body.append(marker);
+
+    expect(isMarkClick(star)).toBe(true);
+
+    const plain = document.createElement("div");
+    plain.className = "maplibregl-marker";
+    const glyph = document.createElement("span");
+    plain.append(glyph);
+    document.body.append(plain);
+
+    expect(isMarkClick(glyph)).toBe(true);
+    marker.remove();
+    plain.remove();
+  });
 });
 
 const COURSE: Waypoint[] = [

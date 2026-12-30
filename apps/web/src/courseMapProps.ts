@@ -14,7 +14,6 @@ import type { PlanWaypoint, Position, Waypoint } from "./waypoints";
 export type CourseMapProps = {
 
   course: Waypoint[];
-  onAdd: (latitude: number, longitude: number) => void;
   onMove: (index: number, latitude: number, longitude: number) => void;
   /** Any change the popover makes to the selected mark (SCRUM-745). */
   onEdit: (index: number, change: Partial<Waypoint>) => void;

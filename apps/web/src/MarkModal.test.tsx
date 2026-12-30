@@ -306,7 +306,14 @@ const planWaypoint: PlanWaypoint = {
 
 describe("WaypointDialog (SCRUM-1422)", () => {
   it("shows the User moved waypoint checkbox checked for a locked waypoint", () => {
-    render(<WaypointDialog waypoint={planWaypoint} onSave={() => undefined} onCancel={() => undefined} />);
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={() => undefined}
+        onConvert={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole("dialog", { name: "Waypoint U1" })).toBeInTheDocument();
     const box = screen.getByLabelText("User moved waypoint") as HTMLInputElement;
@@ -316,7 +323,14 @@ describe("WaypointDialog (SCRUM-1422)", () => {
   it("saves the checkbox as unchecked, releasing the lock", () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
-    render(<WaypointDialog waypoint={planWaypoint} onSave={onSave} onCancel={onCancel} />);
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={onSave}
+        onConvert={() => undefined}
+        onCancel={onCancel}
+      />,
+    );
 
     fireEvent.click(screen.getByLabelText("User moved waypoint"));
     expect(onSave).not.toHaveBeenCalled();
@@ -331,6 +345,7 @@ describe("WaypointDialog (SCRUM-1422)", () => {
       <WaypointDialog
         waypoint={{ ...planWaypoint, kind: "tack", user_moved: false }}
         onSave={onSave}
+        onConvert={() => undefined}
         onCancel={() => undefined}
       />,
     );
@@ -344,7 +359,14 @@ describe("WaypointDialog (SCRUM-1422)", () => {
   it("throws the draft away on Cancel and Escape", () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
-    render(<WaypointDialog waypoint={planWaypoint} onSave={onSave} onCancel={onCancel} />);
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={onSave}
+        onConvert={() => undefined}
+        onCancel={onCancel}
+      />,
+    );
 
     fireEvent.click(screen.getByLabelText("User moved waypoint"));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -353,6 +375,24 @@ describe("WaypointDialog (SCRUM-1422)", () => {
 
     fireEvent.keyDown(screen.getByTestId("waypoint-dialog"), { key: "Escape" });
     expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers Convert to Mark with its i note (SCRUM-1466)", () => {
+    const onConvert = vi.fn();
+    render(
+      <WaypointDialog
+        waypoint={planWaypoint}
+        onSave={() => undefined}
+        onConvert={onConvert}
+        onCancel={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("convert-note")).toHaveTextContent(
+      /A waypoint is a point on the plan's track.*A mark is part of the course/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Convert to Mark" }));
+    expect(onConvert).toHaveBeenCalledTimes(1);
   });
 });
 

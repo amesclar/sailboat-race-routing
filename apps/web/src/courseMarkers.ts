@@ -294,6 +294,7 @@ export function useBoatMarker({
     if (current.current === null) {
       const element = document.createElement("div");
       element.className = "flex flex-col items-center";
+      element.dataset.mapMarker = "1";
       element.dataset.boatCursor = "1";
       const arrow = document.createElement("span");
       arrow.className =

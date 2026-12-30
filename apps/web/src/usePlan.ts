@@ -397,6 +397,16 @@ export function usePlan({
     keepDraft(addTrackWaypoint(waypoints, latitude, longitude));
   const lockWaypoint = (id: string, userMoved: boolean) =>
     keepDraft(setWaypointUserMoved(waypoints, id, userMoved));
+  // A waypoint converted to a mark leaves the draft until the conversion is saved or cancelled
+  // (SCRUM-1466); Cancel puts it back in track order.
+  const removeWaypointFromDraft = (id: string) =>
+    keepDraft(waypoints.filter((waypoint) => waypoint.id !== id));
+  const restoreWaypointToDraft = (restored: PlanWaypoint) =>
+    keepDraft(
+      [...waypoints.filter((waypoint) => waypoint.id !== restored.id), restored].sort(
+        (left, right) => left.order - right.order,
+      ),
+    );
   const replan = () =>
     act(async () => {
       if (leg === null || plannedWith === null) {
@@ -425,6 +435,8 @@ export function usePlan({
     dragWaypoints: moveWaypointSelection,
     addTrackWaypoint: addWaypointOnTrack,
     setWaypointLock: lockWaypoint,
+    removeWaypoint: removeWaypointFromDraft,
+    restoreWaypoint: restoreWaypointToDraft,
     replan,
     checked,
     validation,

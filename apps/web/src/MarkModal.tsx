@@ -345,11 +345,14 @@ export function MarkModal({
 export function WaypointDialog({
   waypoint,
   onSave,
+  onConvert,
   onCancel,
 }: {
   waypoint: PlanWaypoint;
   /** The checkbox as saved: checked is a hard point the next Replan must pass through. */
   onSave: (userMoved: boolean) => void;
+  /** Turn this waypoint into a course mark (SCRUM-1466). */
+  onConvert: () => void;
   onCancel: () => void;
 }) {
   const [moved, setMoved] = useState(waypoint.user_moved);
@@ -387,21 +390,43 @@ export function WaypointDialog({
           Unchecked, the lock goes and the next Replan treats this as a free waypoint the planner
           may move.
         </p>
-        <div className="flex justify-end gap-2 border-t border-hairline pt-3">
+        <p className="m-0 flex gap-[0.4rem] text-[0.74rem] text-muted" data-testid="convert-note">
+          <span
+            aria-hidden="true"
+            className="inline-grid h-[1.05rem] w-[1.05rem] shrink-0 place-items-center rounded-full bg-accent text-[0.68rem] font-bold text-sea"
+          >
+            i
+          </span>
+          <span>
+            A waypoint is a point on the plan's track: moving it does not change the course. A mark
+            is part of the course: converting adds this point to the course as a mark, and the plan
+            must be solved again.
+          </span>
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
           <button
             type="button"
             className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
-            onClick={onCancel}
+            onClick={onConvert}
           >
-            Cancel
+            Convert to Mark
           </button>
-          <button
-            type="button"
-            className="cursor-pointer rounded-[0.35rem] border border-accent bg-accent px-[0.9rem] py-[0.35rem] font-[inherit] font-bold text-sea"
-            onClick={() => onSave(moved)}
-          >
-            Save
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-hairline bg-transparent px-[0.7rem] py-[0.35rem] font-[inherit] text-ink"
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.35rem] border border-accent bg-accent px-[0.9rem] py-[0.35rem] font-[inherit] font-bold text-sea"
+              onClick={() => onSave(moved)}
+            >
+              Save
+            </button>
+          </div>
         </div>
       </section>
     </div>

@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  TRACK_CLICK_TOLERANCE_PX,
   addTrackWaypoint,
   addWaypoint,
   courseBounds,
   courseDistanceNm,
   depthPlansOf,
   distanceNm,
-  distanceToPolylinePx,
   dragWaypoints,
   hardWaypointsFor,
   labels,
@@ -444,21 +442,5 @@ describe("user waypoints and replan", () => {
     const middle = progressAlongTrack(track, { latitude: 47.0, longitude: -121.95 });
     expect(middle).toBeGreaterThan(2);
     expect(middle).toBeLessThan(5);
-  });
-});
-
-describe("track-line hit test", () => {
-  it("measures the shortest pixel distance to the line", () => {
-    const line = [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-    ];
-    expect(distanceToPolylinePx({ x: 5, y: 3 }, line)).toBeCloseTo(3);
-    expect(distanceToPolylinePx({ x: 10, y: 5 }, line)).toBeCloseTo(0);
-    expect(distanceToPolylinePx({ x: 50, y: 0 }, line)).toBeCloseTo(40);
-    expect(distanceToPolylinePx({ x: 0, y: 0 }, [])).toBe(Number.POSITIVE_INFINITY);
-    expect(distanceToPolylinePx({ x: 3, y: 4 }, [{ x: 0, y: 0 }])).toBeCloseTo(5);
-    expect(TRACK_CLICK_TOLERANCE_PX).toBe(10);
   });
 });
