@@ -30,6 +30,7 @@ export function SettingsDialog({
   onToggleOverlay,
   showGlyphs,
   onShowGlyphs,
+  weatherModelLabel,
 }: {
   settings: Settings;
   onChange: (settings: Settings) => void;
@@ -43,6 +44,8 @@ export function SettingsDialog({
   /** The chart's Weather glyphs tick, moved here from the chart's top-left box (SCRUM-1457). */
   showGlyphs: boolean;
   onShowGlyphs: (show: boolean) => void;
+  /** The weather grid model in force, for the source line (SCRUM-1489); empty before the list loads. */
+  weatherModelLabel: string;
 }) {
   // Escape is the key a dialog is expected to answer to, wherever the focus is inside it.
   useEffect(() => {
@@ -135,6 +138,9 @@ export function SettingsDialog({
             />
             Weather glyphs
           </label>
+          <p className="m-0 text-xs text-muted" data-testid="weather-source">
+            Weather grid source: {weatherModelLabel === "" ? "planner default" : weatherModelLabel}.
+          </p>
           <p className="m-0 text-xs text-muted" data-testid="map-layers-note">
             Small numbers printed on the NOAA chart are the chart&apos;s own soundings and stay with
             it. Depth adds the shaded CHS depth layer for the boat&apos;s draft; it does not remove

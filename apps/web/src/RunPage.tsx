@@ -96,6 +96,7 @@ export function RunPage({
   onTriage = () => undefined,
   onModelFacts = () => undefined,
   onPlanHour = () => undefined,
+  onSavedModel = () => undefined,
   showGlyphs = false,
   placeFocus = null,
   children,
@@ -143,6 +144,11 @@ export function RunPage({
   onModelFacts?: (facts: ModelFacts | null) => void;
   /** The plan's own start hour, or null when no plan is open (SCRUM-1464). */
   onPlanHour?: (startsAt: string | null) => void;
+  /**
+   * The saved plan's own weather model while one is open (SCRUM-1489), or null when none is. An
+   * empty string is the planner's default model.
+   */
+  onSavedModel?: (model: string | null) => void;
   /** Whether the chart draws the plan's weather glyphs; the shell owns the tick (SCRUM-1457). */
   showGlyphs?: boolean;
   /**
@@ -564,6 +570,10 @@ export function RunPage({
   useEffect(() => {
     onPlanHour(planHour);
   }, [onPlanHour, planHour]);
+  const savedModel = openSavedId !== null ? (plannedWith?.model ?? "") : null;
+  useEffect(() => {
+    onSavedModel(savedModel);
+  }, [onSavedModel, savedModel]);
 
   return (
     <>

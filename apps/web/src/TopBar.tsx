@@ -5,21 +5,19 @@
 // The layout follows the agreed Map screen mock-up (SCRUM-1457): app glyph and Route Planner on the
 // left, the map picker and the weather model picker centred with names only, and Plan Setup, Plan
 // Results, Feedback and Settings on the right. Overlay, Depth, Seamarks and Weather glyphs moved to
-// Settings.
+// Settings. The model picker lists the weather grid's models and is locked to the saved plan's own
+// model while one is open (SCRUM-1489).
 
 import type { RefObject } from "react";
 
+import type { ForecastModel } from "./api";
 import { type ChartBaseId, chartBases } from "./chartSources";
 import { FeedbackIcon, GearIcon, PlanSetupIcon, ResultsIcon } from "./FeedbackPanes";
 import type { PlaceLookup } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 
-/**
- * Said, not hidden: a control that does nothing names why. The model picker in the bar follows the
- * plan's start card; this one is still somebody else's work.
- */
-const MODEL_NOT_WIRED =
-  "The weather model is chosen on the start card; this picker does not change it yet";
+/** Why the model picker does not change a saved plan's weather (SCRUM-1489). */
+const MODEL_LOCKED = "This saved plan keeps its own weather model; close the plan to change it";
 
 /** The app's own mark (SCRUM-1457): two cyan pins joined by a dashed route, on a white tile. */
 function AppGlyph() {
@@ -150,6 +148,10 @@ export function TopBar({
   googleEnabled,
   chart,
   onChart,
+  models,
+  model,
+  modelLocked,
+  onModel,
   onOpenPlanning,
   planningOpen,
   drawerOpen,
@@ -171,6 +173,12 @@ export function TopBar({
   googleEnabled: boolean;
   chart: ChartBaseId;
   onChart: (id: ChartBaseId) => void;
+  /** The models the weather grid accepts, and the one the selector shows (SCRUM-1489). */
+  models: ForecastModel[];
+  model: string;
+  /** True while a saved plan is open: the plan's own model stays in force. */
+  modelLocked: boolean;
+  onModel: (id: string) => void;
   onOpenPlanning: () => void;
   planningOpen: boolean;
   drawerOpen: boolean;
@@ -235,16 +243,30 @@ export function TopBar({
             ))}
           </select>
         </label>
-        <label className={PICKER_CLASS} title={MODEL_NOT_WIRED}>
+        <label className={PICKER_CLASS} title={modelLocked ? MODEL_LOCKED : "Weather model: the grid and its forecast hours"}>
           <ModelPickerIcon />
           <select
-            className="border-0 bg-transparent px-[0.15rem] py-0 font-[inherit] text-[0.8rem] text-ink disabled:cursor-default disabled:text-muted"
+            className="cursor-pointer border-0 bg-transparent px-[0.15rem] py-0 font-[inherit] text-[0.8rem] text-ink disabled:cursor-default disabled:text-muted"
             aria-label="Model"
-            title={MODEL_NOT_WIRED}
-            defaultValue="best_match"
-            disabled
+            data-testid="weather-model"
+            title={modelLocked ? MODEL_LOCKED : "Weather model: the grid and its forecast hours"}
+            value={models.length === 0 && model === "" ? "" : model}
+            disabled={modelLocked || models.length === 0}
+            onChange={(event) => {
+              if (!modelLocked) {
+                onModel(event.target.value);
+              }
+            }}
           >
-            <option value="best_match">Open-Meteo (Best Match)</option>
+            {models.length === 0 ? (
+              <option value="">Weather models unavailable</option>
+            ) : (
+              models.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))
+            )}
           </select>
         </label>
       </div>
