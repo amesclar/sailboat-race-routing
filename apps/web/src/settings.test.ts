@@ -23,6 +23,7 @@ describe("settings", () => {
       panelWidth: null,
       overlays: ["depth", "seamarks"],
       weatherGlyphs: false,
+      weatherModel: null,
     });
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
@@ -34,9 +35,10 @@ describe("settings", () => {
       panelWidth: 604,
       overlays: ["seamarks"],
       weatherGlyphs: true,
+      weatherModel: "gfs_seamless",
     });
     expect(window.localStorage.getItem(KEY)).toBe(
-      '{"version":5,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604,"overlays":["seamarks"],"weatherGlyphs":true}',
+      '{"version":6,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604,"overlays":["seamarks"],"weatherGlyphs":true,"weatherModel":"gfs_seamless"}',
     );
     expect(loadSettings()).toEqual({
       units: PRESET_UNITS.imperial,
@@ -44,6 +46,7 @@ describe("settings", () => {
       panelWidth: 604,
       overlays: ["seamarks"],
       weatherGlyphs: true,
+      weatherModel: "gfs_seamless",
     });
   });
 
@@ -58,6 +61,7 @@ describe("settings", () => {
       panelWidth: null,
       overlays: ["depth", "seamarks"],
       weatherGlyphs: false,
+      weatherModel: null,
     });
   });
 

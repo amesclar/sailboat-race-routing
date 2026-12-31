@@ -407,6 +407,7 @@ describe("RunPage", () => {
               current_drift_knots: 0.58,
             },
             change_margin: 0.02,
+            model: "gfs",
           },
           pins: {
             boat: { name: "J/120" },
@@ -438,7 +439,16 @@ describe("RunPage", () => {
         return ROUTES(method, url, null);
       });
       const onPlanHour = vi.fn();
-      render(<RunPage planningOpen drawerOpen panelWidth={600} onPlanHour={onPlanHour} />);
+      const onSavedModel = vi.fn();
+      render(
+        <RunPage
+          planningOpen
+          drawerOpen
+          panelWidth={600}
+          onPlanHour={onPlanHour}
+          onSavedModel={onSavedModel}
+        />,
+      );
 
       // Nothing has asked the chart to move: the plan that opens is what does.
       expect(traced().some((entry) => entry.event === "fit:request")).toBe(false);
@@ -450,6 +460,8 @@ describe("RunPage", () => {
       });
       // The plan's own start hour is reported so the time bar moves there (SCRUM-1464).
       await waitFor(() => expect(onPlanHour).toHaveBeenCalledWith("2026-11-07T10:00:00Z"));
+      // The saved plan's own weather model is reported so the top bar shows it (SCRUM-1489).
+      await waitFor(() => expect(onSavedModel).toHaveBeenLastCalledWith("gfs"));
       // The fit inset follows the Plan Results panel's measured width (SCRUM-1350).
       const fit = traced().find((entry) => entry.event === "fit:request");
       expect(fit?.detail?.panelInset).toBe(600);

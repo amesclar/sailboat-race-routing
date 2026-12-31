@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { type ForecastModel, request } from "./api";
 import { CHART_STEPS, stepHour } from "./chartConditions";
 import { type ChartBaseId, type ChartOverlayId, DEFAULT_CHART } from "./chartSources";
 import { FeedbackLayer } from "./FeedbackPanes";
@@ -21,6 +22,7 @@ import { APP_VERSION, unnamedBuild } from "./version";
 import { type CameraFacts, copyVersionBlock, type RunFacts, versionBlock } from "./versionInfo";
 import { probeFeedback } from "./vendor/feedback/api.ts";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
+import { chosenWeatherModel, weatherModelLabel } from "./weatherGrid";
 import { type WeatherLayerId, loadWeatherLayer, saveWeatherLayer } from "./weatherLayer";
 
 /** How long the footer's version button says what it copied (SCRUM-680). */
@@ -47,6 +49,26 @@ export default function App() {
   const [weatherLayer, setWeatherLayer] = useState<WeatherLayerId>(loadWeatherLayer);
   // The shown model's data time and refresh cadence, reported by the run page (SCRUM-1457).
   const [modelFacts, setModelFacts] = useState<ModelFacts | null>(null);
+  // The weather grid's models, read once for the top bar selector (SCRUM-1489), and the saved
+  // plan's own model while one is open (null when none is; "" is the planner's default).
+  const [forecastModels, setForecastModels] = useState<ForecastModel[]>([]);
+  const [savedModel, setSavedModel] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    request<ForecastModel[]>("/api/v1/forecast-models")
+      .then((body) => {
+        if (live) {
+          setForecastModels(body);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const liveWeatherModel = chosenWeatherModel(forecastModels, settings.weatherModel);
+  const shownWeatherModel =
+    savedModel === null ? liveWeatherModel : chosenWeatherModel(forecastModels, savedModel);
   // The time bar's step (SCRUM-738): the hour the chart and its readout are asked about. The clock
   // is read once, so every step is measured from the same hour instead of from each click.
   const [openedAt] = useState(() => new Date());
@@ -292,6 +314,10 @@ export default function App() {
         googleEnabled={googleEnabled}
         chart={chart}
         onChart={setChart}
+        models={forecastModels}
+        model={shownWeatherModel}
+        modelLocked={savedModel !== null}
+        onModel={(id) => choose({ ...settings, weatherModel: id })}
         onOpenPlanning={openPlanning}
         planningOpen={planningOpen}
         drawerOpen={drawerOpen}
@@ -328,6 +354,7 @@ export default function App() {
         }}
         onModelFacts={setModelFacts}
         onPlanHour={onPlanHour}
+        onSavedModel={setSavedModel}
         showGlyphs={settings.weatherGlyphs}
         placeFocus={placeFocus}
       >
@@ -380,6 +407,9 @@ export default function App() {
           onToggleOverlay={toggleOverlay}
           showGlyphs={settings.weatherGlyphs}
           onShowGlyphs={(show) => choose({ ...settings, weatherGlyphs: show })}
+          weatherModelLabel={
+            shownWeatherModel === "" ? "" : weatherModelLabel(forecastModels, shownWeatherModel)
+          }
         />
       ) : null}
       </div>

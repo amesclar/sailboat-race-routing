@@ -46,6 +46,11 @@ export type Settings = {
   overlays: readonly ChartOverlayId[];
   /** Whether the chart draws the plan's weather glyphs (SCRUM-1457); off until asked for. */
   weatherGlyphs: boolean;
+  /**
+   * The weather grid model the crew chose in the top bar (SCRUM-1489); null is the planner's own
+   * first model (best match). Kept in the browser, and not used while a saved plan is open.
+   */
+  weatherModel: string | null;
 };
 
 /** Today's rendering exactly: metres, knots, nautical miles, metres, and bearings in degrees. */
@@ -55,6 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
   panelWidth: null,
   overlays: ["depth", "seamarks"],
   weatherGlyphs: false,
+  weatherModel: null,
 };
 
 /** One key, so a later setting joins the same object instead of a second key. */
@@ -63,10 +69,10 @@ const STORAGE_KEY = "sailboat-race-routing.settings";
 /**
  * Bumped when the stored shape changed: v1 was `{ units: "metric" | "imperial" }`, v2 added the
  * four-part units record, v3 added the bearings choice (SCRUM-874), v4 adds the Plan Results
- * panel width (SCRUM-1350), and v5 adds the chart's overlays and the Weather glyphs tick (SCRUM-1457).
- * An older record opens at the default layers.
+ * panel width (SCRUM-1350), v5 adds the chart's overlays and the Weather glyphs tick (SCRUM-1457),
+ * and v6 adds the weather grid model choice (SCRUM-1489). An older record opens at the defaults.
  */
-const STORAGE_VERSION = 5;
+const STORAGE_VERSION = 6;
 
 const PRESETS = Object.keys(PRESET_UNITS) as UnitPreset[];
 
@@ -101,6 +107,10 @@ function panelWidthOf(value: unknown): number | null {
     : null;
 }
 
+function weatherModelOf(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
 function overlaysOf(value: unknown): readonly ChartOverlayId[] {
   if (!Array.isArray(value)) {
     return DEFAULT_SETTINGS.overlays;
@@ -118,24 +128,26 @@ function migrate(stored: {
   panelWidth?: unknown;
   overlays?: unknown;
   weatherGlyphs?: unknown;
+  weatherModel?: unknown;
 }): Settings {
   const panelWidth = panelWidthOf(stored.panelWidth);
   const overlays = overlaysOf(stored.overlays);
   const weatherGlyphs = stored.weatherGlyphs === true;
+  const weatherModel = weatherModelOf(stored.weatherModel);
   if (typeof stored.units === "object" && stored.units !== null) {
     const candidate = stored.units as Partial<Units>;
     const preset = PRESETS.find((name) => sameUnits(PRESET_UNITS[name], candidate));
     return preset
-      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth, overlays, weatherGlyphs }
-      : { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs };
+      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth, overlays, weatherGlyphs, weatherModel }
+      : { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
   }
   if (stored.units === "metric") {
-    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs };
+    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
   }
   if (stored.units === "imperial") {
-    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs };
+    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
   }
-  return { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs };
+  return { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
 }
 
 /** The stored choice, or the nautical preset when there is none or it cannot be read. */
@@ -153,6 +165,7 @@ export function loadSettings(): Settings {
         panelWidth?: unknown;
         overlays?: unknown;
         weatherGlyphs?: unknown;
+        weatherModel?: unknown;
       },
     );
   } catch {
@@ -172,6 +185,7 @@ export function saveSettings(settings: Settings): void {
         panelWidth: settings.panelWidth,
         overlays: settings.overlays,
         weatherGlyphs: settings.weatherGlyphs,
+        weatherModel: settings.weatherModel,
       }),
     );
   } catch {

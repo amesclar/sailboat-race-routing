@@ -73,6 +73,27 @@ async function openPlanning() {
   return screen.findByTestId("section-race");
 }
 
+const WEATHER_MODELS = [
+  {
+    id: "hrrr",
+    label: "HRRR (3 km)",
+    resolution_km: 3,
+    area: "US",
+    update_hours: 1,
+    forecast_horizon_hours: 48,
+    archive_starts_on: "2020-01-01",
+  },
+  {
+    id: "gfs",
+    label: "GFS (13 km)",
+    resolution_km: 13,
+    area: "Global",
+    update_hours: 6,
+    forecast_horizon_hours: 240,
+    archive_starts_on: "2020-01-01",
+  },
+];
+
 describe("App", () => {
   it("greets the crew with the NOAA paper chart and its credit (SCRUM-698)", async () => {
     render(<App />);
@@ -543,7 +564,7 @@ describe("App", () => {
       "lengths ft, speeds kn, distances nm, depths ft",
     );
     expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
-      '{"version":5,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null,"overlays":["depth","seamarks"],"weatherGlyphs":false}',
+      '{"version":6,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null,"overlays":["depth","seamarks"],"weatherGlyphs":false,"weatherModel":null}',
     );
 
     // How a direction reads is the same dialog's second choice (SCRUM-874), kept beside the units.
@@ -1001,5 +1022,43 @@ describe("App", () => {
     fireEvent.click(screen.getByTestId("open-settings"));
     fireEvent.click(screen.getByTestId("settings-backdrop"));
     expect(screen.queryByRole("dialog", { name: /settings/i })).toBeNull();
+  });
+
+  it("enables the top bar weather model selector and remembers the choice (SCRUM-1489)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.startsWith("/api/v1/weather-model") || url.includes("/forecast-models")
+          ? WEATHER_MODELS
+          : url.startsWith("/api/v1/conditions")
+            ? RECORDED_CONDITIONS
+            : [];
+        return { ok: true, status: 200, json: async () => body } as Response;
+      }),
+    );
+    const first = render(<App />);
+    const picker = (await screen.findByTestId("weather-model")) as HTMLSelectElement;
+    expect(picker).toBeEnabled();
+    // The list opens on the planner's first model (best match).
+    await waitFor(() => expect(picker.value).toBe("hrrr"));
+    expect(within(picker).getByRole("option", { name: "GFS (13 km)" })).toBeInTheDocument();
+    expect(picker.textContent).toContain("HRRR (3 km)");
+
+    fireEvent.change(picker, { target: { value: "gfs" } });
+    expect(picker.value).toBe("gfs");
+    expect(window.localStorage.getItem("sailboat-race-routing.settings")).toContain(
+      '"weatherModel":"gfs"',
+    );
+    // The Settings source line names the chosen model.
+    fireEvent.click(screen.getByTestId("open-settings"));
+    expect(screen.getByTestId("weather-source").textContent).toContain("GFS (13 km)");
+    fireEvent.click(screen.getByTestId("settings-close"));
+
+    // A reload keeps the choice from the browser.
+    first.unmount();
+    render(<App />);
+    const again = (await screen.findByTestId("weather-model")) as HTMLSelectElement;
+    await waitFor(() => expect(again.value).toBe("gfs"));
   });
 });
