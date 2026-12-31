@@ -772,6 +772,42 @@ describe("App", () => {
     }
   });
 
+  it("keeps at least 560 px of chart on narrow desktop windows and as the window narrows (SCRUM-1501)", async () => {
+    const original = window.innerWidth;
+    const setWidth = (value: number) =>
+      Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value });
+    try {
+      setWidth(1024);
+      const first = render(<App />);
+      await screen.findByRole("group", { name: /map and weather model/i });
+      fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
+      expect(screen.getByTestId("drawer")).toHaveStyle({ width: "464px" });
+
+      // The window narrowing caps the open panel so the chart keeps 560 px.
+      setWidth(900);
+      fireEvent(window, new Event("resize"));
+      expect(screen.getByTestId("drawer")).toHaveStyle({ width: "340px" });
+
+      // A remembered width is capped the same way when the window narrows back.
+      first.unmount();
+      window.localStorage.setItem(
+        "sailboat-race-routing.settings",
+        JSON.stringify({ panelWidth: 600 }),
+      );
+      setWidth(1440);
+      render(<App />);
+      await screen.findByRole("group", { name: /map and weather model/i });
+      fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
+      expect(screen.getByTestId("drawer")).toHaveStyle({ width: "600px" });
+      setWidth(1024);
+      fireEvent(window, new Event("resize"));
+      expect(screen.getByTestId("drawer")).toHaveStyle({ width: "464px" });
+    } finally {
+      window.localStorage.clear();
+      setWidth(original);
+    }
+  });
+
   it("closes Plan Results below 280 px and reopens from the edge handle (SCRUM-1350, SCRUM-1499)", async () => {
     const original = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
