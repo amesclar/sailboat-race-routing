@@ -475,21 +475,21 @@ Wind/Currents pair. `weatherLayer.ts` holds the three layers, the choice kept in
 line, read from `aria-describedby` and shown as a tooltip, naming no ticket key. The control is the
 page's only weather-layer switch. The way into feedback is wind-map's mark — a message square with
 lines, one inline SVG beside the gear, so the bar needs no image file or icon font (SCRUM-948). The
-button's name is `Feedback` and its title says the report carries this build; the glyph is
+button's name and title are `Send feedback`; the glyph is
 `aria-hidden`, so a screen reader reads the name and never the shape. The feedback button sits
 beside the gear and, like the gear, is pinned above the **Plan Setup** modal while it is open, so
 the modal's backdrop does not swallow the press (SCRUM-1242).
 
 **The top bar's controls share one style** (SCRUM-1270). The right-hand row holds, in order, **Plan
-Setup**, **Plan Results**, **Feedback** and **Settings**, all 32 px high with the same border and
+Setup**, **Plan Results**, **Send feedback** and **Settings**, all 32 px high with the same border and
 radius. **Plan Setup** is one button with the words, a vertical divider and a clipboard icon
 (`PlanSetupIcon`); **Plan Results** carries a sailboat beside three rising solid bars
-(`ResultsIcon`), with no wave; **Feedback** keeps its message square and **Settings** its gear. Each
+(`ResultsIcon`), with no wave; **Send feedback** keeps its message square and **Settings** its gear. Each
 icon is an inline SVG beside `FeedbackIcon` and `GearIcon` in `FeedbackPanes.tsx`, 18 px on a 24
 viewBox, stroke 1.6, `currentColor`, and `aria-hidden`, so a screen reader reads the button's name
 and never the shape. Every button has a title that names what it opens: Plan Setup the race, course,
-boat, polar and start; Plan Results the plan, the schedule and the saved plans; Feedback the report
-with this build; Settings units, bearings and display choices.
+boat, polar and start; Plan Results the schedule and saved plans; Send feedback the action;
+Settings units, bearings and display choices.
 
 **The place search looks any place up; the model selector is still a placeholder.** The search
 (`PlaceSearch.tsx`, over the helpers in `places.ts`) asks `GET /v1/place-lookup` as the crew types —

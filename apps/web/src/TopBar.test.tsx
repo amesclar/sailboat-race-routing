@@ -58,6 +58,18 @@ function bar(overrides: Partial<Parameters<typeof TopBar>[0]> = {}) {
   return onModel;
 }
 
+describe("TopBar hover text (SCRUM-1493)", () => {
+  it("names what Plan Results holds and what the feedback press does", () => {
+    bar();
+    const results = screen.getByRole("button", { name: "Plan Results" });
+    expect(results).toHaveAttribute("title", "Plan Results: the schedule and saved plans");
+    expect(results).toHaveAccessibleName("Plan Results");
+    const feedback = screen.getByRole("button", { name: "Send feedback" });
+    expect(feedback).toHaveAttribute("title", "Send feedback");
+    expect(feedback).toHaveAccessibleName("Send feedback");
+  });
+});
+
 describe("TopBar weather model (SCRUM-1489)", () => {
   it("lists the models and reports a change", () => {
     const onModel = bar();

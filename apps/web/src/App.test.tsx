@@ -165,13 +165,13 @@ describe("App", () => {
     // (SCRUM-1020): the reporter files from the link, and the bar names no build.
     expect(within(screen.getByRole("banner")).queryByTestId("app-version")).toBeNull();
     expect(screen.getByTestId("copy-version")).toHaveTextContent(`v${APP_VERSION}`);
-    const link = within(screen.getByRole("banner")).getByRole("button", { name: /^feedback$/i });
+    const link = within(screen.getByRole("banner")).getByRole("button", { name: "Send feedback" });
     expect(link).toHaveAttribute("aria-haspopup", "dialog");
     expect(link).toHaveAttribute("aria-expanded", "false");
     // The control is wind-map's mark, not a word (SCRUM-948). The name and the title still tell a
     // reader what a press does, and the glyph stays out of the name.
-    expect(link).toHaveAttribute("aria-label", "Feedback");
-    expect(link).toHaveAttribute("title", "Send feedback: the report carries this build");
+    expect(link).toHaveAttribute("aria-label", "Send feedback");
+    expect(link).toHaveAttribute("title", "Send feedback");
     expect(link.textContent).toBe("");
     const mark = link.querySelector("svg");
     expect(mark).not.toBeNull();
@@ -225,7 +225,7 @@ describe("App", () => {
     // The link is the trigger (SCRUM-863): one control, and the report names the build the footer
     // carries (SCRUM-1020).
     const trigger = await screen.findByTestId("feedback-link");
-    expect(trigger).toHaveAccessibleName("Feedback");
+    expect(trigger).toHaveAccessibleName("Send feedback");
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     fireEvent.click(trigger);
     const dialog = screen.getByTestId("feedback-dialog");
@@ -643,7 +643,7 @@ describe("App", () => {
     expect(within(row).getAllByRole("button")).toEqual([
       within(row).getByRole("button", { name: "Plan Setup" }),
       within(row).getByRole("button", { name: "Plan Results" }),
-      within(row).getByRole("button", { name: "Feedback" }),
+      within(row).getByRole("button", { name: "Send feedback" }),
       within(row).getByRole("button", { name: "Settings" }),
     ]);
 
@@ -662,10 +662,7 @@ describe("App", () => {
 
     const results = within(row).getByRole("button", { name: "Plan Results" });
     expect(results).toHaveAccessibleName("Plan Results");
-    expect(results).toHaveAttribute(
-      "title",
-      "Plan Results: the plan, the schedule and the saved plans",
-    );
+    expect(results).toHaveAttribute("title", "Plan Results: the schedule and saved plans");
     expect(results).toHaveAttribute("aria-expanded", "false");
     expect(results).toHaveAttribute("aria-controls", "route-panels");
     expect(results).toHaveAttribute("data-testid", "toggle-drawer");
@@ -684,8 +681,9 @@ describe("App", () => {
     expect(resultsIcon?.querySelectorAll("path")).toHaveLength(1);
     expect(resultsIcon?.querySelector("path")).toHaveAttribute("fill", "none");
 
-    const feedback = within(row).getByRole("button", { name: "Feedback" });
-    expect(feedback).toHaveAttribute("title", "Send feedback: the report carries this build");
+    const feedback = within(row).getByRole("button", { name: "Send feedback" });
+    expect(feedback).toHaveAttribute("title", "Send feedback");
+    expect(feedback).toHaveAccessibleName("Send feedback");
     expect(feedback.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 
     const settings = within(row).getByRole("button", { name: "Settings" });

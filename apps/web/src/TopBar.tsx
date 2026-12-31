@@ -104,10 +104,10 @@ export function FeedbackButton({
       type="button"
       ref={buttonRef}
       className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
-      aria-label="Feedback"
+      aria-label="Send feedback"
       aria-haspopup="dialog"
       aria-expanded={open}
-      title="Send feedback: the report carries this build"
+      title="Send feedback"
       data-testid="feedback-link"
       onClick={onOpen}
     >
@@ -302,7 +302,7 @@ export function TopBar({
           type="button"
           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[0.45rem] border border-hairline bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
           aria-label="Plan Results"
-          title="Plan Results: the plan, the schedule and the saved plans"
+          title="Plan Results: the schedule and saved plans"
           aria-expanded={drawerOpen}
           aria-controls="route-panels"
           data-testid="toggle-drawer"
