@@ -240,6 +240,11 @@ marks in the same order and positions with the names `Start`, `Peapod Rocks` and
 bounds above (`apps/web/src/waypoints.test.ts`), and the control's two modes
 (`apps/web/src/gpx.test.ts`, `apps/web/src/GpxImport.test.tsx`).
 
+For the newer export choices and the saved-plan import flow, see
+[gpx-export-import.md](gpx-export-import.md) (SCRUM-1481): it fixes the `wpt` / `trk` shapes for the
+four download entries, the versioned plan payload for a saved plan export, and the Upload GPX choices
+for waypoints, sailed track data and a saved plan.
+
 ## Open
 
 - **A second real organiser file.** Only one real export exists here, and it has no elevation or
