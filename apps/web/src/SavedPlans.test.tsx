@@ -232,6 +232,58 @@ describe("SavedPlans", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
+  it("keeps the delete question and its buttons in their own row below the plan text (SCRUM-1486)", async () => {
+    mockApi((method, url) =>
+      method === "GET" && url === "/api/v1/legs/5/plans/saved"
+        ? { body: [summary(11, { name: "Sunday plan" })] }
+        : { status: 404, body: { detail: "no route" } },
+    );
+    show();
+
+    fireEvent.click(await screen.findByTestId("delete-11"));
+    const row = screen.getByTestId("saved-plan-row-11");
+    const confirm = screen.getByTestId("delete-confirm-11");
+    const planText = screen.getByTestId("saved-plan-11");
+    // The question is a separate row from the plan name and details, not inside their flex row.
+    expect(row.children).toHaveLength(2);
+    expect(confirm.contains(planText)).toBe(false);
+    expect(planText.parentElement?.contains(confirm)).toBe(false);
+    expect(confirm).toHaveClass("flex-wrap");
+    expect(confirm.textContent).toContain("Delete this plan? It cannot be brought back.");
+    expect(confirm.contains(screen.getByTestId("delete-save"))).toBe(true);
+    expect(confirm.textContent).toContain("Cancel");
+
+    // Cancel closes the question and leaves the plan in place.
+    fireEvent.click(screen.getByTestId("delete-cancel"));
+    expect(screen.queryByTestId("delete-confirm-11")).toBeNull();
+    expect(screen.getByTestId("saved-plan-11")).toBeInTheDocument();
+  });
+
+  it("does not save a second copy when Save this plan is pressed twice (SCRUM-1486)", async () => {
+    const calls = mockApi((method, url) => {
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") return { body: [] };
+      if (method === "POST" && url === "/api/v1/legs/5/plans/saved") {
+        return { status: 201, body: saved(13, "Saturday") };
+      }
+      return { status: 404, body: { detail: "no route" } };
+    });
+    show();
+
+    const button = (await screen.findByTestId("save-plan")) as HTMLButtonElement;
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === "POST")).toHaveLength(1),
+    );
+    // The same plan and name are already saved: no second copy.
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+
+    // A new name is a new save, so the button comes back.
+    fireEvent.change(screen.getByTestId("saved-plan-name"), { target: { value: "Saturday 2" } });
+    expect(button.disabled).toBe(false);
+  });
+
   it("uses the agreed sentence for saved plans (SCRUM-1352)", async () => {
     mockApi((method, url) =>
       method === "GET" && url === "/api/v1/legs/5/plans/saved"

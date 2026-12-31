@@ -59,6 +59,9 @@ export function SavedPlans({
   const [renameText, setRenameText] = useState("");
   const [deleting, setDeleting] = useState<SavedPlanSummary | null>(null);
   const [busy, setBusy] = useState(false);
+  // The request and name of the last save (SCRUM-1486): a second press with no change makes no
+  // second copy, and a new plan or a new name enables the button again.
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
 
   const read = useCallback(async () => {
     try {
@@ -78,17 +81,24 @@ export function SavedPlans({
     })();
   }, [read, refreshToken]);
 
+  // What the button would save right now; the same text saved twice is one plan.
+  const signature =
+    planRequest === null ? null : JSON.stringify({ request: planRequest, name: name.trim() });
+  const alreadySaved = signature !== null && signature === savedSignature;
+
   const save = () =>
     void (async () => {
-      if (planRequest === null) {
+      if (planRequest === null || alreadySaved) {
         return;
       }
+      const savedText = signature;
       setBusy(true);
       try {
         const saved = await postJson<SavedPlan>(`/api/v1/legs/${legId}/plans/saved`, {
           name: name.trim() || null,
           request: planRequest,
         });
+        setSavedSignature(savedText);
         setName("");
         await read();
         // The crew just saved it, so it is the plan they are looking at.
@@ -180,7 +190,8 @@ export function SavedPlans({
         <button
           type="button"
           className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-          disabled={disabled || busy || planRequest === null}
+          disabled={disabled || busy || planRequest === null || alreadySaved}
+          title={alreadySaved ? "This plan is already saved" : undefined}
           data-testid="save-plan"
           onClick={save}
         >
@@ -204,8 +215,12 @@ export function SavedPlans({
           {rows.map((row) => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center gap-3 rounded-[0.5rem] border border-hairline px-3 py-2"
+              className="flex flex-col gap-2 rounded-[0.5rem] border border-hairline px-3 py-2"
+              data-testid={`saved-plan-row-${row.id}`}
             >
+              {/* The plan name and details keep the full row width (SCRUM-1486); the controls, and
+                  the delete question, sit in their own rows below them. */}
+              <div className="flex flex-wrap items-center gap-3">
               <span className="min-w-0 flex-1 text-sm" data-testid={`saved-plan-${row.id}`}>
                 <span className="block font-medium">{row.name}</span>
                 <span className="block text-muted">{label(row, units)}</span>
@@ -242,28 +257,7 @@ export function SavedPlans({
                     Cancel
                   </button>
                 </>
-              ) : deleting?.id === row.id ? (
-                <>
-                  <span role="status" className="text-sm text-muted">
-                    Delete this plan? It cannot be brought back.
-                  </span>
-                  <button
-                    type="button"
-                    className="cursor-pointer rounded-[0.4rem] border border-alert-edge bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-alert-ink"
-                    data-testid="delete-save"
-                    onClick={() => forget(row)}
-                  >
-                    Delete it
-                  </button>
-                  <button
-                    type="button"
-                    className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted"
-                    onClick={() => setDeleting(null)}
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
+              ) : deleting?.id === row.id ? null : (
                 <>
                   <button
                     type="button"
@@ -301,6 +295,33 @@ export function SavedPlans({
                   </button>
                 </>
               )}
+              </div>
+              {deleting?.id === row.id ? (
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  data-testid={`delete-confirm-${row.id}`}
+                >
+                  <span role="status" className="mr-auto text-sm text-muted">
+                    Delete this plan? It cannot be brought back.
+                  </span>
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-[0.4rem] border border-alert-edge bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-alert-ink"
+                    data-testid="delete-save"
+                    onClick={() => forget(row)}
+                  >
+                    Delete it
+                  </button>
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-muted"
+                    data-testid="delete-cancel"
+                    onClick={() => setDeleting(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
