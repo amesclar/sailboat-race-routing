@@ -291,7 +291,7 @@ def test_a_route_run_stores_waypoints_and_depth_plans_and_the_hard_waypoints(
         "max_steps": 200,
         "hard_waypoints": waypoints,
     }
-    client.app.state.conditions = fixed_weather(
+    client.app.state.conditions = fixed_weather(  # type: ignore[attr-defined]
         wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
     )
     response = client.post(f"/v1/legs/{rig['leg']['id']}/routes", json=payload)

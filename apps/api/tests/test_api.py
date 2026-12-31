@@ -850,7 +850,7 @@ def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
     # Sailing the posted course straight into the wind puts its one leg inside the seed's upwind
     # edge, so the leg is flagged and there is nobody else to put the sentence on.
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    client.app.state.conditions = fixed_weather(
+    client.app.state.conditions = fixed_weather(  # type: ignore[attr-defined]
         wind_from_deg=34.0, wind_knots=12.0, current_set_deg=0.0, current_drift_knots=0.5
     )
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
@@ -868,7 +868,7 @@ def test_a_clean_leg_carries_no_warning(client: TestClient) -> None:
     polars = _seeded(client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
     # 124° of wind over a 34° leg is a 90° beam reach: inside the table, nothing to warn about.
-    client.app.state.conditions = fixed_weather(
+    client.app.state.conditions = fixed_weather(  # type: ignore[attr-defined]
         wind_from_deg=124.0, wind_knots=12.0, current_set_deg=0.0, current_drift_knots=0.5
     )
 
@@ -1225,7 +1225,7 @@ def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None
     assert reach.status_code == 201, reach.text
     body = _plan_body(course["id"], boat["id"], reach.json()["id"])
     body["route"] = True
-    client.app.state.conditions = fixed_weather(
+    client.app.state.conditions = fixed_weather(  # type: ignore[attr-defined]
         wind_from_deg=270.0, wind_knots=6.0, current_set_deg=90.0, current_drift_knots=0.1
     )
 
