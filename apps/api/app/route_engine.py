@@ -34,9 +34,11 @@ from app.route_geometry import (
     DEFAULT_MAX_STEPS,
     DEFAULT_MAX_TURN_DEG,
     DEFAULT_STEP_SECONDS,
+    FINISH_ARRIVAL_SLACK_NM,
     MAX_ABSOLUTE_LATITUDE,
     MAX_HORIZON_SECONDS,
     MIN_GROUND_SPEED_KNOTS,
+    TWA_EDGE_EPS_DEG,
     LatLon,
     Route,
     VectorField,
@@ -200,10 +202,13 @@ def route(
     ]
     frontier: list[int] = [0]
     # The start's own cell is reached at the gun: nothing there can be reached earlier.
-    reached: dict[tuple[int, int], datetime] = {(0, 0): starts_at}
+    reached: dict[tuple[int, int, int], datetime] = {
+        (0, 0, _tack_side(opening, opening_reading.wind_from_deg)): starts_at
+    }
     candidates = 0
     dominated = 0
     refused = 0
+    polar_refused = 0
     land_refused = 0
     land_at: LatLon | None = None
     shallow_refused = 0
@@ -248,13 +253,19 @@ def route(
                         "reaching the finish; the candidate cap is the job budget, and a bigger "
                         "one is a different question"
                     )
+                twa = _twa(heading, reading.wind_from_deg)
+                # A heading inside the polar's own edge cannot be held (SCRUM-1479): the table
+                # would clamp it to the edge speed and let the search sail straight into the
+                # wind. Refuse it so an upwind leg tacks and a downwind leg gybes instead.
+                if twa < polar.twa[0] - TWA_EDGE_EPS_DEG or twa > polar.twa[-1] + TWA_EDGE_EPS_DEG:
+                    polar_refused += 1
+                    continue
                 east, north = _ground_vector(heading, polar, reading, factor)
                 ground = math.hypot(east, north)
                 if ground < MIN_GROUND_SPEED_KNOTS:
                     refused += 1
                     continue
                 advance = ground * step_seconds / 3600.0
-                twa = _twa(heading, reading.wind_from_deg)
                 # A turn that crosses the wind's axis costs the boat its tack/gybe time at the
                 # next point (SCRUM-1207). The first heading from the start mark is not a turn.
                 penalty_seconds = 0.0
@@ -273,12 +284,22 @@ def route(
                 remaining_here = distance_nm(
                     (here.latitude, here.longitude), (finish_lat, finish_lon)
                 )
-                if offset == 0 and remaining_here <= advance:
-                    # The mark is reachable inside this step and this heading points at it: the last
-                    # leg is that straight line, so the arrival is exact and never overshoots it.
-                    # The finish itself is not sampled — a mark on the shoreline sits in a cell the
-                    # grid calls land, and refusing it would refuse the race's own finish — but the
-                    # water between here and it is, so the last hop cannot cut a point either.
+                closing = ground
+                if offset != 0:
+                    # A heading other than the direct one closes on the mark at the part of its
+                    # ground vector that points at it. On an upwind finish the direct heading is
+                    # refused, so the boat crosses the line on a legal tack instead
+                    # (SCRUM-1479).
+                    toward_rad = math.radians(towards)
+                    closing = east * math.sin(toward_rad) + north * math.cos(toward_rad)
+                slack = FINISH_ARRIVAL_SLACK_NM if offset == 0 else 0.0
+                if remaining_here <= advance + slack and closing >= MIN_GROUND_SPEED_KNOTS:
+                    # The mark is reachable inside this step: the last leg is a straight line to
+                    # it, so the arrival is exact and never overshoots. For a heading other than
+                    # the direct one, the time is the distance left over the closing speed. The
+                    # finish itself is not sampled — a mark on the shoreline sits in a cell the
+                    # grid calls land, and refusing it would refuse the race's own finish — but
+                    # the water between here and it is, so the last hop cannot cut a point either.
                     hit = (
                         None
                         if land is None
@@ -311,7 +332,8 @@ def route(
                                 shallow_at = shallow_at or shallow
                             continue
                     arrived = round_to_second(
-                        moment + timedelta(seconds=remaining_here / ground * 3600 + penalty_seconds)
+                        moment
+                        + timedelta(seconds=remaining_here / closing * 3600 + penalty_seconds)
                     )
                     if best_at is None or arrived < best_at:
                         best_at, best = (
@@ -348,7 +370,12 @@ def route(
                     outside_range=outside,
                     sail=sail,
                 )
-                key = _cell(latitude, longitude, start_lat, start_lon, cell_nm)
+                # A boat on the other tack in the same cell is not dominated by this one: it
+                # points differently and can hold a course this one cannot (SCRUM-1479).
+                key = (
+                    *_cell(latitude, longitude, start_lat, start_lon, cell_nm),
+                    _tack_side(heading, reading.wind_from_deg),
+                )
                 record = reached.get(key)
                 if record is not None and next_arrival >= record:
                     # Another position reaches this cell no later, and a boat behind at the same
@@ -399,6 +426,10 @@ def route(
 
     if arrival is None or finish_at is None:
         blocked = f"{refused} candidates could not make ground"
+        if polar_refused:
+            blocked += (
+                f", {polar_refused} sat inside the polar's {polar.twa[0]:g}–{polar.twa[-1]:g}° edge"
+            )
         if land is not None and land_refused:
             blocked += f", {land_refused} ran into land on the {land.source}"
         if depth is not None and (shallow_refused or dry_refused):
@@ -468,6 +499,12 @@ def route(
             depth_unchecked=depth_unchecked,
         )
     )
+    if polar_refused:
+        warnings.append(
+            f"{polar_refused} candidate headings sat inside the polar's {polar.twa[0]:g}–"
+            f"{polar.twa[-1]:g}° edge and were refused: the boat cannot hold them, so the route "
+            "tacks or gybes instead"
+        )
     if outside_count:
         warnings.append(
             f"{outside_count} of {candidates} candidate readings sat outside the polar's grid and "
@@ -515,3 +552,9 @@ def route(
         sails=tuple(sails),
         sail_changes=tuple(changes),
     )
+
+
+def _tack_side(heading_deg: float, wind_from_deg: float) -> int:
+    """Which side of the wind a heading is on: 0 for starboard, 1 for port (SCRUM-1479)."""
+    delta = ((heading_deg - wind_from_deg + 180.0) % 360.0) - 180.0
+    return 0 if delta >= 0 else 1

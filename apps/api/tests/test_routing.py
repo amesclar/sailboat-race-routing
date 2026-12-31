@@ -440,9 +440,11 @@ def test_a_conditions_note_travels_with_the_route() -> None:
     assert any("NM grid at" in warning for warning in result.warnings)
 
 
-def test_readings_outside_the_polar_are_counted_and_labelled() -> None:
-    """A heading off the table keeps the edge speed and is counted, not hidden."""
-    # Wind from the north and a heading north is 0° TWA: inside the cone, outside this polar.
+def test_headings_inside_the_polar_edge_are_refused_and_counted() -> None:
+    """A heading below or above the table's TWA edge cannot be held and is refused (SCRUM-1479)."""
+    # Wind from the north and a heading north is 0° TWA: inside the cone, outside this polar's
+    # 45° upwind edge. The beam reach to the east is inside the table; the search refuses the
+    # headings it cannot hold and says how many.
     result = route(
         START,
         FINISH,
@@ -452,8 +454,16 @@ def test_readings_outside_the_polar_are_counted_and_labelled() -> None:
         max_turn_deg=90.0,
         heading_step_deg=15.0,
     )
-    # The count is over the candidates the step evaluated, not over the points the route kept: the
-    # line found here is a beam reach and every point on it is inside the table.
+    assert any("inside the polar's 45–180° edge and were refused" in w for w in result.warnings)
+    assert all(point.twa_deg >= FLAT.twa[0] - 1e-9 for point in result.points[1:])
+
+
+def test_readings_outside_the_wind_speed_range_keep_the_edge_speed_and_are_counted() -> None:
+    """A wind speed off the table keeps the edge speed and is counted, not hidden."""
+    strong = Conditions(
+        wind_from_deg=0.0, wind_knots=30.0, current_set_deg=90.0, current_drift_knots=0.0
+    )
+    result = route(START, FINISH, FLAT, HeldField(strong), starts_at=START_AT)
     assert any("outside the polar's grid" in warning for warning in result.warnings)
     assert candidates_sentence(result.warnings) > 0
 
@@ -925,9 +935,12 @@ def test_a_mark_left_to_starboard_passes_it_the_other_way() -> None:
 
 def test_the_route_check_agrees_with_the_rounded_route() -> None:
     """Acceptance: the route and the check agree about every constrained mark's side."""
+    # The second leg is a reach at 53° TWA rather than a dead beat: a mark rounded just before an
+    # upwind leg has to be weathered on a board the router finds (SCRUM-1479).
+    bend = [START, MIDDLE, ("North-east", 48.02, -121.935)]
     for side in ("port", "starboard"):
         result = route_course(
-            BENT,
+            bend,
             FLAT,
             HeldField(CALM),
             DEFAULT_RULES,
@@ -939,7 +952,7 @@ def test_the_route_check_agrees_with_the_rounded_route() -> None:
         ]
         marks = tuple(
             RoundMark(name=name, position=(latitude, longitude), rounding=given)
-            for (name, latitude, longitude), given in zip(BENT, [None, side, None], strict=True)
+            for (name, latitude, longitude), given in zip(bend, [None, side, None], strict=True)
         )
         validation = check(positions, obstacles=None, marks=marks)
 
@@ -1097,6 +1110,24 @@ REACH_AND_BEAT = (
     SailRule("Kite", 59.0, 180.0, 0.0, 30.0, 1.3),
 )
 
+# A reach at the start turning to a beat at the finish, both inside the flat polar's 45–180° edge.
+TURNING_BEAT = ProbeField(
+    probes=(
+        WindProbe(
+            latitude=START[1],
+            longitude=START[2],
+            samples=(WindSample(at=START_AT, from_deg=0.0, knots=10.0),),
+        ),
+        WindProbe(
+            latitude=FINISH[1],
+            longitude=FINISH[2],
+            samples=(WindSample(at=START_AT, from_deg=45.0, knots=10.0),),
+        ),
+    ),
+    places=FakePlaces({}),
+    held=CALM,
+)
+
 
 def test_a_step_reads_the_wind_of_the_place_it_is_in() -> None:
     """Acceptance: the readings change along the line because the line moves through them."""
@@ -1119,7 +1150,7 @@ def test_the_sail_is_chosen_at_each_step_inside_a_leg() -> None:
         START,
         FINISH,
         FLAT,
-        TURNING,
+        TURNING_BEAT,
         starts_at=START_AT,
         max_turn_deg=0.0,
         rules=REACH_AND_BEAT,
@@ -1142,7 +1173,7 @@ def test_the_sail_in_force_is_the_one_the_change_penalty_is_measured_against() -
         START,
         FINISH,
         FLAT,
-        TURNING,
+        TURNING_BEAT,
         starts_at=START_AT,
         max_turn_deg=0.0,
         rules=REACH_AND_BEAT,
@@ -1387,12 +1418,14 @@ def test_tack_gybe_penalty_is_validated_in_seconds() -> None:
 
 def test_a_routed_plan_carries_the_penalty_warning_and_extra_time() -> None:
     """A routed plan shows the penalty in its arrival and warning (SCRUM-1207)."""
+    # Due north into a northerly on a polar with no 0° column: the leg is sailed by tacking
+    # (SCRUM-1479), so every tack on the line is charged.
     marks = [START, ("F", 48.0 + 0.1 / 60.0, -122.0)]
 
     def plan(penalty: int) -> RoutedCourse:
         return route_course(
             marks,
-            TACKING_POLAR,
+            J120,
             NORTH_WIND,
             DEFAULT_RULES,
             starts_at=START_AT,
@@ -1407,7 +1440,83 @@ def test_a_routed_plan_carries_the_penalty_warning_and_extra_time() -> None:
     plain = plan(0)
     charged = plan(60)
 
-    assert charged.arrived_at == plain.arrived_at + timedelta(seconds=60)
+    tacks = sum(1 for item in plain.plan.legs[0].manoeuvres if item.kind == "tack")
+    assert tacks >= 1
+    assert charged.arrived_at == plain.arrived_at + timedelta(seconds=60 * tacks)
+    plural = "" if tacks == 1 else "s"
     assert _penalty_warning(charged.legs[0].warnings) == (
-        "1 tack charged the tack/gybe time of 60 s each, 60 s added to the route"
+        f"{tacks} tack{plural} charged the tack/gybe time of 60 s each, "
+        f"{60 * tacks} s added to the route"
     )
+
+
+def test_an_upwind_leg_tacks_inside_the_polar_edge() -> None:
+    """A dead beat is sailed by tacking; no track point after the start sits inside the edge
+    (SCRUM-1479)."""
+    marks = [START, ("North", 48.03, -122.0)]
+    result = route_course(
+        marks,
+        J120,
+        HeldField(Conditions(0.0, 10.0, 90.0, 0.0)),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+    )
+
+    leg = result.plan.legs[0]
+    tacks = [item for item in leg.manoeuvres if item.kind == "tack"]
+    assert len(tacks) >= 1
+    assert not any(item.kind == "gybe" for item in leg.manoeuvres)
+    angles = [point.twa_deg for point in leg.points[1:]]
+    assert all(angle is not None and J120.twa[0] - 1e-6 <= angle for angle in angles)
+    assert all(angle is not None and angle <= J120.twa[-1] + 1e-6 for angle in angles)
+    kind_waypoints = [waypoint for waypoint in result.plan.waypoints if waypoint.kind == "tack"]
+    assert len(kind_waypoints) == len(tacks)
+    track = {(point.latitude, point.longitude) for point in leg.points}
+    assert all((waypoint.latitude, waypoint.longitude) in track for waypoint in kind_waypoints)
+    assert not any("needs a tack" in warning for warning in leg.warnings)
+    assert any("were refused" in warning for warning in leg.warnings)
+
+
+def test_a_dead_run_gybes_inside_the_polar_edge() -> None:
+    """A dead run is sailed by gybing instead of sailing straight downwind (SCRUM-1479)."""
+    marks = [START, ("South", 47.97, -122.0)]
+    result = route_course(
+        marks,
+        J120,
+        HeldField(Conditions(0.0, 10.0, 90.0, 0.0)),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+    )
+
+    leg = result.plan.legs[0]
+    assert any(item.kind == "gybe" for item in leg.manoeuvres)
+    angles = [point.twa_deg for point in leg.points[1:]]
+    assert all(angle is not None and angle <= J120.twa[-1] + 1e-6 for angle in angles)
+    assert any(waypoint.kind == "gybe" for waypoint in result.plan.waypoints)
+
+
+def test_a_beat_the_current_beats_is_refused_by_the_horizon_not_by_the_step() -> None:
+    """A board that makes no ground against the current is searched and runs out of horizon
+    (SCRUM-1479)."""
+    marks = [START, ("North", 48.03, -122.0)]
+    with pytest.raises(ValueError, match="did not reach"):
+        route_course(
+            marks,
+            J120,
+            HeldField(Conditions(0.0, 10.0, 180.0, 6.0)),
+            DEFAULT_RULES,
+            starts_at=START_AT,
+            max_steps=20,
+        )
+
+
+def test_a_beam_reach_in_a_current_as_fast_as_the_boat_still_steps_by_the_boat() -> None:
+    """A current that cancels the slowest heading leaves the boat's own speed to size the step."""
+    result = route_course(
+        [START, FINISH],
+        FLAT,
+        HeldField(Conditions(0.0, 10.0, 90.0, 6.0)),
+        DEFAULT_RULES,
+        starts_at=START_AT,
+    )
+    assert result.plan.legs[0].distance_nm > 1.8

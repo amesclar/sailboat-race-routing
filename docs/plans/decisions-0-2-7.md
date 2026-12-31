@@ -33,6 +33,7 @@
 | 17 | **Course marks and sailed waypoints contract (SCRUM-1417).** The owner agreed the design and the split on 2026-12-28. The contract is [marks-and-waypoints.md](../marks-and-waypoints.md), merged in PR #553 as `b939176`. T1 to T7 are created: SCRUM-1420 (T1, 5), SCRUM-1418 (T2, 8), SCRUM-1419 (T3, 5), SCRUM-1423 (T4, 5), SCRUM-1422 (T5, 5), SCRUM-1421 (T6, 5), SCRUM-1424 (T7, 5) = 38 points. Router MVP holds T1, T2, T3, T6, T7; UX MVP holds T4, T5; no Platform MVP ticket. T8 (GPX sailed-track import) moves to 0.2.8 and is noted on SCRUM-1417. Plan import is SCRUM-1426 (Router MVP, 5 points, `MVP +1`, 0.2.8 candidate). Helper hand-off is in [helper-handoff.md](../helper-handoff.md); the estimate sweep is SCRUM-1425 (1 point). | 2026-12-28 | SCRUM-1417; [marks-and-waypoints.md](../marks-and-waypoints.md), this page |
 | 18 | **Round names, numbered lists and master Readiness check.** The round phases are round open, round close and cut; the time before round open is the pre-round. Drop freeze wording in chat and docs except the `docs/freeze.json` file name, the `freeze-exception` label and the guard. Every ticket description numbers its steps and Scope items, and a reference reads `SCRUM-XXXX step N`; test steps in `docs/manual-checks.md` stay numbered. The master test ticket carries a Readiness check block (data and step pre-flight, data work and the build), and the master and key test tickets open at round open or earlier so data work and pre-flight run in parallel. The 0.2.7 master is SCRUM-1436 with 14 key test tickets; SCRUM-1371 and SCRUM-1415 are mt data work, ready before the round opens. The end-of-iteration sequence and chat roles are in `docs/iteration-checklist.md`. | 2026-12-28 | SCRUM-1436, SCRUM-1444; [iteration-checklist.md](../iteration-checklist.md), [agents rule](../rules/local-agents.md), [release rule](../rules/local-release.md) |
 | 19 | **Key 1 step 1 design answers (SCRUM-1434).** The owner answered the tester's items 1, 5, 6 and 7 on 30 December 2026. Item 1: keep the marks-and-waypoints model, no waypoint at each mark; draw a small rounding curve around each rounded mark on its rounding side, symbol above the line (SCRUM-1485, UX MVP, 0.2.8, 2 points). Item 5: when the Route check has no findings, show one compact line `Route check · No blocking findings` and open the full card on a finding, a warning or a click; the UX agent reminds the owner to decide this when reviewing the Route check card on SCRUM-1399, and the implementation ticket comes from that review. Item 6: keep the Conditions card as one line at rest, expand on request and remember the choice; no Conditions review ticket existed, so SCRUM-1483 (UX MVP, 0.2.8, 3 points) opens the screen review with the collapse default to consider and a check that the card does not cover the finish mark. Item 7: Show inputs adds the crew times (tack/gybe, sail change), the sails on board and boat performance values (draft, hull, class table) to the open list and the frozen saved-plan snapshot (SCRUM-1484, UX MVP, 0.2.8, 3 points, own ticket). SCRUM-1479 (router upwind edge) is a 0.2.7 fix with `freeze-exception` and a cherry-pick to `testing/0.2.7`. Answers: [key1-step1-review-answers-0-2-7.md](../key1-step1-review-answers-0-2-7.md). 0.2.8 has 33 open points at 30 December 2026; the order is agreed at the cut. | 2026-12-30 | SCRUM-1434, SCRUM-1483, SCRUM-1484, SCRUM-1485, SCRUM-1399, SCRUM-1479; [key1-step1-review-answers-0-2-7.md](../key1-step1-review-answers-0-2-7.md), [0-2-7-key1-step1.md](0-2-7-key1-step1.md) |
+| 20 | **0.2.7 execution order and 0.2.8 follow-up answers (owner, 2026-12-31).** Implement SCRUM-1479 now with no cherry-pick at this time: the round tests continue on the current `testing/0.2.7` build and the next steps are considered after a few more keys. Then run the 0.2.8 tickets in order: SCRUM-1488, SCRUM-1490, SCRUM-1489, SCRUM-1486, SCRUM-1487, SCRUM-1480, then SCRUM-1269 when SCRUM-1488 merges. SCRUM-1487: the planning-model note on an older saved plan is an inline note at the top of Plan Results, not a modal. The develop CI reds (pillow CVE, tools tests) stay open; the owner expects the pillow fix soon. | 2026-12-31 | SCRUM-1479, SCRUM-1488, SCRUM-1490, SCRUM-1489, SCRUM-1486, SCRUM-1487, SCRUM-1480, SCRUM-1269 |
 
 ## Open issues
 
@@ -52,7 +53,7 @@
 | UX mock-up reviews | At least the top three screens need an owner review and produce 0.2.8 tickets. | Owner and `0.2.7-ux` | Continue in the agreed order. |
 | Helper chats for T4, T5, T7 | Agreed 2026-12-28: `0.2.7-other` takes T4 (SCRUM-1423) and T7 (SCRUM-1424); `0.2.7-ux` takes T5 (SCRUM-1422). Messages are in [helper-handoff.md](../helper-handoff.md). | Agent and owner | Post the ready note when T1 (and T3) merge. |
 | Estimate backfill and round-close check | SCRUM-1425 sets 1 point on the seven unpointed 0.2.6 tickets. The round-close estimate check goes in `.rules/local/planning.md` with SCRUM-1413. No metrics report change (owner, 2026-12-28). | Agent | Run SCRUM-1425 and add the rule line in SCRUM-1413. |
-| SCRUM-1479 router upwind edge fix version | Owner confirmed 2026-12-30: fix in 0.2.7 as the round's one blocker code fix, with a feature branch to `develop`, the `freeze-exception` label, and a cherry-pick to `testing/0.2.7` after the owner agrees. `docs/freeze.json` and SCRUM-1436 record the commit. | Agent | Start when the owner says `implement SCRUM-1479`. |
+| SCRUM-1479 router upwind edge fix | Implemented on 2026-12-31 in a feature branch to `develop` (SCRUM-1479). The owner said no cherry-pick at this time: the round continues on the current `testing/0.2.7` build. | Owner | Decide the cherry-pick after a few more keys. |
 
 ## Key 1 step 1 design answers — agreed 2026-12-30 (SCRUM-1434)
 
@@ -81,6 +82,26 @@ none gets a 0.2.7 freeze exception.
   `testing/0.2.7`; key 2 (SCRUM-1457) records the finish-mark cover on the current build (the code
   change is 0.2.8); the owner removed the archived 0.2.5 from SCRUM-1095; 0.2.8 has 33 open
   points.
+
+## 0.2.7 execution order — owner instructions 2026-12-31
+
+The owner gave the work order in the `0.2.7-dev` chat on 31 December 2026.
+
+- **SCRUM-1479:** implement now. No cherry-pick to `testing/0.2.7` at this time; testing continues on
+  the current test branch and next steps are considered after a few more key tests.
+- **Then, in order:** SCRUM-1488 (API weather grid, 5 points; blocks SCRUM-1269), SCRUM-1490 (Plan
+  Results rows, 3 points), SCRUM-1489 (model picker, 3 points), SCRUM-1486 (Saved plans, 3 points),
+  SCRUM-1487 (planning-model note, 2 points), SCRUM-1480 (Plan Results layout and copy, 5 points),
+  then SCRUM-1269 (8 points) when SCRUM-1488 merges. SCRUM-1490 and SCRUM-1480 run one after the
+  other because they touch the same table.
+- **SCRUM-1487 design answer:** an inline note at the top of Plan Results, not a modal.
+- **SCRUM-1479 fix, as built:** the router refuses a heading inside the polar's TWA edge (below the
+  smallest angle or above the largest) and counts the refusals in the leg warnings; a leg whose
+  course lies inside the edge is stepped at the ground the boat makes good on one board at the edge
+  angle; a cell keeps a boat on each tack apart in the dominance table; a mark is reached when the
+  step lands a hand's width past it, and a finish may be crossed on any legal board that is closing
+  on it. On the recorded `san-juan-offshore` course leg 2 tacks 24 times inside the 52° edge with
+  tack waypoints and `Tacks 24 · Gybes 0`; the `needs a tack` warning stays with the walked plan.
 
 ## Course marks and waypoints — agreed 2026-12-28 (SCRUM-1417)
 

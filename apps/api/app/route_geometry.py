@@ -83,6 +83,15 @@ MAX_HORIZON_SECONDS = 48 * 3600.0
 # the heading cannot make ground. A candidate that cannot move is refused, not priced at zero.
 MIN_GROUND_SPEED_KNOTS = 0.05
 
+# Angles this close to a polar's TWA edge are on the edge: floating-point noise in a bearing must
+# not turn a legal board along the edge into a refused heading (SCRUM-1479).
+TWA_EDGE_EPS_DEG = 1e-6
+
+# How far past one step a mark may sit and still count as reached on the direct heading: the flat
+# step and the great-circle distance differ by a few centimetres over a cell, and without the slack
+# the boat would land a hand's width past the mark and sail back to it (SCRUM-1479).
+FINISH_ARRIVAL_SLACK_NM = 1e-3
+
 # The map's own limit: the planar step below multiplies longitude by cos(latitude), and that factor
 # reaches zero at the pole. No race is sailed there, so a start outside this band is refused rather
 # than silently distorted.

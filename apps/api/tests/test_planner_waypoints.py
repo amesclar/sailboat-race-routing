@@ -48,15 +48,15 @@ REACH_AND_BEAT = (
 
 
 def _wind_turning() -> SeriesField:
-    """A series whose wind turns from north to east in ten minutes: the sail changes."""
+    """A series whose wind turns from north to 40° in five minutes: the sail changes."""
     series = conditions_series(
         [
             WindSample(at=START_AT, from_deg=0.0, knots=10.0),
-            WindSample(at=START_AT + timedelta(minutes=10), from_deg=90.0, knots=10.0),
+            WindSample(at=START_AT + timedelta(minutes=5), from_deg=40.0, knots=10.0),
         ],
         [
             CurrentSample(at=START_AT, set_deg=90.0, drift_knots=0.0),
-            CurrentSample(at=START_AT + timedelta(minutes=10), set_deg=90.0, drift_knots=0.0),
+            CurrentSample(at=START_AT + timedelta(minutes=5), set_deg=90.0, drift_knots=0.0),
         ],
     )
     return SeriesField(series)
@@ -294,7 +294,7 @@ def test_roles_must_match_the_marks() -> None:
 def test_a_leg_that_starts_on_a_new_sail_records_it_at_its_start_only() -> None:
     """A leg start change is one waypoint and one row at the mark; finish gets none (SCRUM-1460)."""
     conditions = Conditions(
-        wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
+        wind_from_deg=305.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
     )
     plan = route_course(
         [START, MIDDLE, ("Finish", 48.02, -121.975)],
