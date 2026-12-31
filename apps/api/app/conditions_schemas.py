@@ -8,11 +8,11 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 
 class ConditionsIn(BaseModel):
-    """One wind vector and one current vector as a person enters them.
+    """One wind vector and one current vector the server read for a plan.
 
     `wind_from_deg` is where the wind blows from, the way a forecast gives it; `current_set_deg`
     is where the water sets towards. Both are degrees true.
@@ -91,27 +91,6 @@ class TideSampleOut(BaseModel):
     at: datetime
     height_m: float
     datum: str
-
-
-class ConditionsSeriesIn(BaseModel):
-    """The fetched hourly series a plan samples at each leg's start time.
-
-    Both lists are required when the block is sent: a plan that says it walked a series but has only
-    one of the two would silently fall back to the typed vector for the other. Times must carry a
-    timezone, because the evaluator compares them with the leg times.
-    """
-
-    wind: list[WindSampleOut] = Field(min_length=1)
-    current: list[CurrentSampleOut] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _times_carry_a_zone(self) -> ConditionsSeriesIn:
-        """Refuse a naive timestamp before it reaches an interpolation that cannot compare it."""
-        moments = [sample.at for sample in self.wind] + [sample.at for sample in self.current]
-        for at in moments:
-            if at.tzinfo is None or at.utcoffset() is None:
-                raise ValueError("series times must carry a timezone; times are compared in UTC")
-        return self
 
 
 class ProvenanceOut(BaseModel):

@@ -29,12 +29,18 @@ from app.plan_schemas import SavedPlanDocument
 from app.stored import plan_document, plan_from_document
 from app.upgrade import add_mark_role
 from tests.boat_helpers import boat_type_id
-from tests.support import upload_generic_polar
+from tests.support import fixed_weather, upload_generic_polar
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=124.0, wind_knots=12.0, current_set_deg=15.0, current_drift_knots=0.5
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -87,12 +93,6 @@ def _body(rig: dict[str, Any]) -> dict[str, Any]:
         "boat_id": rig["boat"]["id"],
         "polar_set_id": rig["polars"]["id"],
         "starts_at": "2026-11-07T10:00:00Z",
-        "conditions": {
-            "wind_from_deg": 124.0,
-            "wind_knots": 12.0,
-            "current_set_deg": 15.0,
-            "current_drift_knots": 0.5,
-        },
     }
 
 
@@ -284,12 +284,6 @@ def test_a_route_run_stores_waypoints_and_depth_plans_and_the_hard_waypoints(
         "boat_id": rig["boat"]["id"],
         "polar_set_id": rig["polars"]["id"],
         "starts_at": "2026-11-07T16:00:00Z",
-        "conditions": {
-            "wind_from_deg": 0.0,
-            "wind_knots": 10.0,
-            "current_set_deg": 90.0,
-            "current_drift_knots": 0.0,
-        },
         "step_seconds": 120.0,
         "heading_step_deg": 15.0,
         "max_turn_deg": 60.0,
@@ -297,6 +291,9 @@ def test_a_route_run_stores_waypoints_and_depth_plans_and_the_hard_waypoints(
         "max_steps": 200,
         "hard_waypoints": waypoints,
     }
+    client.app.state.conditions = fixed_weather(
+        wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
+    )
     response = client.post(f"/v1/legs/{rig['leg']['id']}/routes", json=payload)
 
     assert response.status_code == 201, response.text

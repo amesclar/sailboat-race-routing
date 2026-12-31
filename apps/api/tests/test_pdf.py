@@ -228,7 +228,7 @@ def test_a_seeded_or_estimated_polar_is_not_a_measurement() -> None:
     """The generic seed is loud about what it is, on paper as on screen."""
     text = _text(pdf_document(_plan(_leg(1), _leg(2)), MARKS, _source()))
     assert "NOT a measurement" in text
-    assert "entered by hand" in text
+    assert "not recorded for this plan" in text
     assert "WindRegatta class page" in text
 
 

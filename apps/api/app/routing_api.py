@@ -22,29 +22,31 @@ since.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 
 from app import depth_mask, land_mask
 from app.boat_tuning import Tuning, resolve_tuning
 from app.boat_types import draft_of
+from app.conditions_schemas import ConditionsIn, ConditionsSourceIn
 from app.config import get_settings
 from app.dependencies import (
     SessionDep,
     boat_or_404,
-    conditions_for,
     conditions_note,
     course_for_leg,
     leg_or_404,
     polars_for_boat,
 )
-from app.evaluate import Conditions, DepthPlan, DepthPlans, TrackPoint, default_rules_for
+from app.evaluate import DepthPlan, DepthPlans, TrackPoint, default_rules_for
 from app.exports import format_time
 from app.models import Run, snapshot
 from app.plan_waypoints import HardWaypoint
+from app.planning import sampled_conditions
 from app.polars import PolarTable
-from app.routing import HeldField, RoutedCourse, SeriesField, route_course
+from app.routing import PlaceField, RoutedCourse, route_course
 from app.schemas import RouteIn, RouteLegOut, RouteOut, RoutePointOut, RouteRunOut
 from app.stored import depth_plans_document, waypoints_document
+from app.weather import ConditionsSeries
 
 router = APIRouter(prefix="/v1", tags=["routing"])
 
@@ -162,17 +164,23 @@ def _route_pins(result: RoutedCourse, inputs: dict[str, object]) -> dict[str, ob
     }
 
 
-def _route_inputs(payload: RouteIn, tuning: Tuning) -> dict[str, object]:
+def _route_inputs(
+    payload: RouteIn,
+    tuning: Tuning,
+    reading: ConditionsIn,
+    series: ConditionsSeries,
+    source: ConditionsSourceIn,
+) -> dict[str, object]:
     """The numbers a route was searched with, so the saved run can be planned again as it was.
 
-    The result describes what the search found; this is what it was given. A posted series is
+    The result describes what the search found; this is what it was given. The fetched series is
     pinned hour by hour rather than by its provenance alone, because fetching it again for a replay
     would answer from a forecast that has moved since the run was saved. The tuning block is the
     effective set: the boat's own values with any request override applied (SCRUM-1206).
     """
     inputs: dict[str, object] = {
         "starts_at": format_time(payload.starts_at),
-        "conditions": payload.conditions.model_dump(mode="json"),
+        "conditions": reading.model_dump(mode="json"),
         "step_seconds": payload.step_seconds,
         "heading_step_deg": payload.heading_step_deg,
         "max_turn_deg": payload.max_turn_deg,
@@ -180,12 +188,10 @@ def _route_inputs(payload: RouteIn, tuning: Tuning) -> dict[str, object]:
         "max_steps": payload.max_steps,
         "change_margin": tuning.change_margin,
         "tuning": tuning.as_dict(),
-    }
-    if payload.conditions_series is not None:
-        inputs["conditions_series"] = {
+        "conditions_series": {
             "wind": [
                 {"at": format_time(sample.at), "from_deg": sample.from_deg, "knots": sample.knots}
-                for sample in payload.conditions_series.wind
+                for sample in series.wind
             ],
             "current": [
                 {
@@ -193,11 +199,11 @@ def _route_inputs(payload: RouteIn, tuning: Tuning) -> dict[str, object]:
                     "set_deg": sample.set_deg,
                     "drift_knots": sample.drift_knots,
                 }
-                for sample in payload.conditions_series.current
+                for sample in series.current
             ],
-        }
-    if payload.conditions_source is not None:
-        inputs["conditions_source"] = payload.conditions_source.model_dump(mode="json")
+        },
+        "conditions_source": source.model_dump(mode="json"),
+    }
     if payload.hard_waypoints is not None:
         inputs["hard_waypoints"] = [
             waypoint.model_dump(mode="json") for waypoint in payload.hard_waypoints
@@ -210,7 +216,7 @@ def _route_inputs(payload: RouteIn, tuning: Tuning) -> dict[str, object]:
     response_model=RouteRunOut,
     status_code=status.HTTP_201_CREATED,
 )
-def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut:
+def route_leg(leg_id: int, payload: RouteIn, request: Request, session: SessionDep) -> RouteRunOut:
     """Route a confirmed course mark to mark, and save the answer as a run.
 
     Every refusal is the one the plan routes give, in the same words: an unknown leg, a boat or
@@ -232,11 +238,12 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
     table = PolarTable.from_points(
         (point.twa_deg, point.tws_knots, point.speed_knots) for point in polars.points
     )
-    posted = payload.conditions_series
-    block = conditions_for(payload.conditions, posted)
-    field = HeldField(block) if isinstance(block, Conditions) else SeriesField(block)
     draft_m = draft_of(session, boat)
     try:
+        series, reading, source, places, _ = sampled_conditions(
+            payload, marks, request.app.state.conditions, draft_m
+        )
+        field = PlaceField(series, places)
         tuning = resolve_tuning(
             boat,
             adjustment_factor=payload.adjustment_factor,
@@ -286,7 +293,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
                 )
                 for waypoint in payload.hard_waypoints or ()
             ),
-            conditions_note=conditions_note(payload.conditions_source, posted is not None),
+            conditions_note=conditions_note(source),
             inventory=sails_on_board,
         )
     except ValueError as error:
@@ -298,7 +305,7 @@ def route_leg(leg_id: int, payload: RouteIn, session: SessionDep) -> RouteRunOut
         leg=leg,
         pins={
             **snapshot(boat=boat, polars=polars, course=course, tuning=tuning.as_dict()),
-            "route": _route_pins(result, _route_inputs(payload, tuning)),
+            "route": _route_pins(result, _route_inputs(payload, tuning, reading, series, source)),
         },
     )
     session.add(run)

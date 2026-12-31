@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.weather import ConditionsService, RecordedSource
-from tests.support import upload_generic_polar
+from tests.support import fixed_weather, upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 
@@ -33,7 +33,13 @@ MARK_FINISH = {"name": "Finish", "latitude": 47.6, "longitude": -122.42, "positi
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=0.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -125,7 +131,6 @@ def _payload(
         "boat_id": boat_id,
         "polar_set_id": polars_id,
         "starts_at": START_AT,
-        "conditions": dict(CONDITIONS),
         "step_seconds": 120.0,
         "heading_step_deg": 15.0,
         "max_turn_deg": 60.0,
@@ -216,7 +221,7 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert legs[0]["points"][-1]["longitude"] == pytest.approx(-122.42)
     assert route["duration_seconds"] > 0
     assert route["arrived_at"].endswith("Z")
-    assert any("one reading held over the whole course" in warning for warning in route["warnings"])
+    assert any("held over the whole course" in warning for warning in route["warnings"])
     assert route["candidates"] >= route["steps"]
 
     run = client.get(f"/v1/runs/{saved['run_id']}")
@@ -229,7 +234,12 @@ def test_a_route_is_returned_and_saved_as_a_run(client: TestClient) -> None:
     assert pins["route"]["arrived_at"] == route["arrived_at"]
     inputs = pins["route"]["inputs"]
     assert inputs["starts_at"] == START_AT
-    assert inputs["conditions"] == CONDITIONS
+    assert inputs["conditions"] == {
+        "wind_from_deg": 0.0,
+        "wind_knots": 10.0,
+        "current_set_deg": 0.0,
+        "current_drift_knots": 0.0,
+    }
     assert inputs["cell_nm"] == 0.1
     assert inputs["max_steps"] == 200
     assert inputs["change_margin"] == 0.02
@@ -303,82 +313,41 @@ def test_a_three_mark_course_is_solved_mark_to_mark_with_a_sail_per_leg(
 
 
 def test_a_fetched_series_routes_on_the_field_it_describes(client: TestClient) -> None:
-    """A posted series with its provenance is walked in time and the route carries the note."""
+    """The route reads its series from the weather service and carries the source note."""
     leg_id, boat, polars, course = _setup(client)
     response = _route(
         client,
         leg_id,
-        _payload(
-            course_id=course["id"],
-            boat_id=boat["id"],
-            polars_id=polars["id"],
-            conditions_series={
-                "wind": [
-                    {"at": START_AT, "from_deg": 0.0, "knots": 10.0},
-                    {"at": "2026-11-07T18:00:00Z", "from_deg": 0.0, "knots": 14.0},
-                ],
-                "current": [
-                    {"at": START_AT, "set_deg": 90.0, "drift_knots": 0.0},
-                    {"at": "2026-11-07T18:00:00Z", "set_deg": 90.0, "drift_knots": 0.0},
-                ],
-            },
-            conditions_source={
-                "source": "Open-Meteo HRRR",
-                "mode": "forecast",
-                "retrieved_at": START_AT,
-                "resolution_km": 3.0,
-            },
-        ),
+        _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"]),
     )
     assert response.status_code == 201, response.text
     route = response.json()["route"]
     assert "forecast series" in route["field"]
-    assert any(warning.startswith("conditions: Open-Meteo HRRR") for warning in route["warnings"])
+    assert any(warning.startswith("conditions: ") for warning in route["warnings"])
 
 
-def test_a_posted_series_is_pinned_hour_by_hour(client: TestClient) -> None:
+def test_a_fetched_series_is_pinned_hour_by_hour(client: TestClient) -> None:
     """A replay must not fetch the forecast again: the run carries the hours it read."""
     leg_id, boat, polars, course = _setup(client)
     response = _route(
         client,
         leg_id,
-        _payload(
-            course_id=course["id"],
-            boat_id=boat["id"],
-            polars_id=polars["id"],
-            conditions_series={
-                "wind": [
-                    {"at": START_AT, "from_deg": 0.0, "knots": 10.0},
-                    {"at": "2026-11-07T18:00:00Z", "from_deg": 0.0, "knots": 14.0},
-                ],
-                "current": [
-                    {"at": START_AT, "set_deg": 90.0, "drift_knots": 0.0},
-                    {"at": "2026-11-07T18:00:00Z", "set_deg": 90.0, "drift_knots": 0.0},
-                ],
-            },
-            conditions_source={
-                "source": "Open-Meteo HRRR",
-                "mode": "forecast",
-                "retrieved_at": START_AT,
-                "resolution_km": 3.0,
-            },
-        ),
+        _payload(course_id=course["id"], boat_id=boat["id"], polars_id=polars["id"]),
     )
     assert response.status_code == 201, response.text
     run = client.get(f"/v1/runs/{response.json()['run_id']}")
     inputs = run.json()["pins"]["route"]["inputs"]
     assert inputs["starts_at"] == START_AT
-    assert inputs["conditions_series"]["wind"] == [
-        {"at": START_AT, "from_deg": 0.0, "knots": 10.0},
-        {"at": "2026-11-07T18:00:00Z", "from_deg": 0.0, "knots": 14.0},
-    ]
-    assert inputs["conditions_series"]["current"][1]["drift_knots"] == 0.0
-    assert inputs["conditions_source"]["source"] == "Open-Meteo HRRR"
-    assert inputs["conditions_source"]["retrieved_at"] == START_AT
+    wind = inputs["conditions_series"]["wind"]
+    assert {"at": START_AT, "from_deg": 0.0, "knots": 10.0} in wind
+    assert len(wind) > 1
+    assert inputs["conditions_series"]["current"][0]["drift_knots"] == 0.0
+    assert "HRRR" in inputs["conditions_source"]["source"]
+    assert inputs["conditions_source"]["retrieved_at"]
 
 
-def test_a_series_without_its_provenance_is_refused(client: TestClient) -> None:
-    """The screen would mislabel it as typed, so it never reaches the router."""
+def test_posted_weather_is_refused_at_the_schema_boundary(client: TestClient) -> None:
+    """A route request cannot post wind or a series; the server fetches them (SCRUM-1495)."""
     leg_id, boat, polars, course = _setup(client)
     response = _route(
         client,
@@ -387,14 +356,16 @@ def test_a_series_without_its_provenance_is_refused(client: TestClient) -> None:
             course_id=course["id"],
             boat_id=boat["id"],
             polars_id=polars["id"],
-            conditions_series={
-                "wind": [{"at": START_AT, "from_deg": 0.0, "knots": 10.0}],
-                "current": [{"at": START_AT, "set_deg": 90.0, "drift_knots": 0.0}],
+            conditions={
+                "wind_from_deg": 0.0,
+                "wind_knots": 10.0,
+                "current_set_deg": 90.0,
+                "current_drift_knots": 0.0,
             },
         ),
     )
     assert response.status_code == 422
-    assert "conditions_series must travel with conditions_source" in response.text
+    assert "a request cannot post its own weather" in response.text
 
 
 def test_a_course_with_one_mark_cannot_be_routed(client: TestClient) -> None:
@@ -500,52 +471,55 @@ def test_a_routed_plan_steps_far_enough_to_leave_a_grid_cell(client: TestClient)
     assert len(response.json()["legs"][0]["points"]) > 2
 
 
-def test_a_routed_plan_on_a_slow_leg_carries_its_line(client: TestClient) -> None:
+def test_a_routed_plan_on_a_slow_leg_carries_its_line() -> None:
     """A leg sailed below the polar's fastest cell needs a longer step, not a 422 (SCRUM-1080).
 
     Stepped at the polar's fastest cell, every arrival lands in a cell the frontier already claimed,
     so the search ends with nothing to expand.
     """
-    leg_id = _leg(client)
-    boat = _boat(client)
-    slow = client.post(
-        f"/v1/boats/{boat['id']}/polar-sets",
-        json={
-            "name": "Light-air table",
-            "source": "invented for this test, not a measurement",
-            "confidence": "generic",
-            "points": [
-                {"twa_deg": 45.0, "tws_knots": 20.0, "speed_knots": 10.0},
-                {"twa_deg": 90.0, "tws_knots": 20.0, "speed_knots": 10.0},
-                {"twa_deg": 180.0, "tws_knots": 20.0, "speed_knots": 4.0},
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=0.0, wind_knots=20.0, current_set_deg=90.0, current_drift_knots=0.0
+        ),
+    )
+    with TestClient(application) as client:
+        leg_id = _leg(client)
+        boat = _boat(client)
+        slow = client.post(
+            f"/v1/boats/{boat['id']}/polar-sets",
+            json={
+                "name": "Light-air table",
+                "source": "invented for this test, not a measurement",
+                "confidence": "generic",
+                "points": [
+                    {"twa_deg": 45.0, "tws_knots": 20.0, "speed_knots": 10.0},
+                    {"twa_deg": 90.0, "tws_knots": 20.0, "speed_knots": 10.0},
+                    {"twa_deg": 180.0, "tws_knots": 20.0, "speed_knots": 4.0},
+                ],
+            },
+        )
+        assert slow.status_code == 201, slow.text
+        course = _course(
+            client,
+            leg_id,
+            marks=[
+                {"name": "Start", "latitude": 47.6, "longitude": -122.45, "position": 0},
+                {"name": "Finish", "latitude": 47.55, "longitude": -122.45, "position": 1},
             ],
-        },
-    )
-    assert slow.status_code == 201, slow.text
-    course = _course(
-        client,
-        leg_id,
-        marks=[
-            {"name": "Start", "latitude": 47.6, "longitude": -122.45, "position": 0},
-            {"name": "Finish", "latitude": 47.55, "longitude": -122.45, "position": 1},
-        ],
-    )
-    body = _payload(
-        course_id=course["id"],
-        boat_id=boat["id"],
-        polars_id=slow.json()["id"],
-        route=True,
-        conditions={
-            "wind_from_deg": 0.0,
-            "wind_knots": 20.0,
-            "current_set_deg": 90.0,
-            "current_drift_knots": 0.0,
-        },
-    )
-    body.pop("step_seconds", None)
-    response = client.post(f"/v1/legs/{leg_id}/plans", json=body)
-    assert response.status_code == 200, response.text
-    assert len(response.json()["legs"][0]["points"]) > 2
+        )
+        body = _payload(
+            course_id=course["id"],
+            boat_id=boat["id"],
+            polars_id=slow.json()["id"],
+            route=True,
+        )
+        body.pop("step_seconds", None)
+        response = client.post(f"/v1/legs/{leg_id}/plans", json=body)
+        assert response.status_code == 200, response.text
+        assert len(response.json()["legs"][0]["points"]) > 2
+    application.state.session_factory.kw["bind"].dispose()
 
 
 def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
@@ -571,69 +545,73 @@ def test_a_routed_plan_carries_the_line_it_solved(client: TestClient) -> None:
     assert chorded.json()["legs"][0]["points"] == points
 
 
-def test_a_route_run_uses_the_boats_tack_gybe_time_and_an_override_wins(client: TestClient) -> None:
+def test_a_route_run_uses_the_boats_tack_gybe_time_and_an_override_wins() -> None:
     """The effective tack/gybe time enters the route and the run keeps it (SCRUM-1207)."""
-    leg_id = _leg(client)
-    boat = _boat(client)
-    polar = client.post(
-        f"/v1/boats/{boat['id']}/polar-sets",
-        json={
-            "name": "Upwind table",
-            "source": "invented for this test, not a measurement",
-            "confidence": "generic",
-            "points": [
-                {"twa_deg": 0.0, "tws_knots": 10.0, "speed_knots": 0.5},
-                {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 6.0},
-                {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 2.0},
-                {"twa_deg": 135.0, "tws_knots": 10.0, "speed_knots": 2.0},
-                {"twa_deg": 180.0, "tws_knots": 10.0, "speed_knots": 0.5},
-            ],
-        },
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=270.0, wind_knots=10.0, current_set_deg=90.0, current_drift_knots=0.0
+        ),
     )
-    assert polar.status_code == 201, polar.text
-    course = _course(
-        client,
-        leg_id,
-        marks=[
-            {**MARK_START},
-            {
-                "name": "Finish",
-                "latitude": 47.6,
-                "longitude": -122.47,
-                "position": 1,
+    with TestClient(application) as client:
+        leg_id = _leg(client)
+        boat = _boat(client)
+        polar = client.post(
+            f"/v1/boats/{boat['id']}/polar-sets",
+            json={
+                "name": "Upwind table",
+                "source": "invented for this test, not a measurement",
+                "confidence": "generic",
+                "points": [
+                    {"twa_deg": 0.0, "tws_knots": 10.0, "speed_knots": 0.5},
+                    {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 6.0},
+                    {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 2.0},
+                    {"twa_deg": 135.0, "tws_knots": 10.0, "speed_knots": 2.0},
+                    {"twa_deg": 180.0, "tws_knots": 10.0, "speed_knots": 0.5},
+                ],
             },
-        ],
-    )
-    upwind = {
-        "wind_from_deg": 270.0,
-        "wind_knots": 10.0,
-        "current_set_deg": 90.0,
-        "current_drift_knots": 0.0,
-    }
-    base = _payload(
-        course_id=course["id"],
-        boat_id=boat["id"],
-        polars_id=polar.json()["id"],
-        conditions=upwind,
-        step_seconds=40.0,
-        heading_step_deg=45.0,
-        max_turn_deg=90.0,
-        cell_nm=0.05,
-        max_steps=500,
-    )
+        )
+        assert polar.status_code == 201, polar.text
+        course = _course(
+            client,
+            leg_id,
+            marks=[
+                {**MARK_START},
+                {
+                    "name": "Finish",
+                    "latitude": 47.6,
+                    "longitude": -122.47,
+                    "position": 1,
+                },
+            ],
+        )
+        base = _payload(
+            course_id=course["id"],
+            boat_id=boat["id"],
+            polars_id=polar.json()["id"],
+            step_seconds=40.0,
+            heading_step_deg=45.0,
+            max_turn_deg=90.0,
+            cell_nm=0.05,
+            max_steps=500,
+        )
 
-    plain = _route(client, leg_id, {**base, "tack_gybe_penalty_seconds": 0})
-    assert plain.status_code == 201, plain.text
-    charged = _route(client, leg_id, {**base, "tack_gybe_penalty_seconds": 120})
-    assert charged.status_code == 201, charged.text
+        plain = _route(client, leg_id, {**base, "tack_gybe_penalty_seconds": 0})
+        assert plain.status_code == 201, plain.text
+        charged = _route(client, leg_id, {**base, "tack_gybe_penalty_seconds": 120})
+        assert charged.status_code == 201, charged.text
 
-    plain_route = plain.json()["route"]
-    charged_route = charged.json()["route"]
-    assert charged_route["duration_seconds"] > plain_route["duration_seconds"]
-    assert any("tack/gybe time" in warning for warning in charged_route["legs"][0]["warnings"])
-    assert not any("tack/gybe time" in warning for warning in plain_route["legs"][0]["warnings"])
-    run = client.get(f"/v1/runs/{charged.json()['run_id']}").json()
-    assert run["pins"]["tuning"]["tack_gybe_penalty_seconds"] == 120
+        plain_route = plain.json()["route"]
+        charged_route = charged.json()["route"]
+        assert charged_route["duration_seconds"] > plain_route["duration_seconds"]
+        assert any("tack/gybe time" in warning for warning in charged_route["legs"][0]["warnings"])
+        assert not any(
+            "tack/gybe time" in warning for warning in plain_route["legs"][0]["warnings"]
+        )
+        run = client.get(f"/v1/runs/{charged.json()['run_id']}").json()
+        assert run["pins"]["tuning"]["tack_gybe_penalty_seconds"] == 120
+    application.state.session_factory.kw["bind"].dispose()
 
 
 def test_the_routed_san_juan_plan_puts_sail_changes_at_leg_starts(

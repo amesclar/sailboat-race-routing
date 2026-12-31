@@ -333,7 +333,7 @@ colours (SCRUM-942, SCRUM-955). The screen follows the mockup's three cards and 
 
 - **Note 9 is not a layout change.** The request body loses four fields and the API's conditions
   contract changes with it. Two things follow: the manual path goes, so a plan can no longer be made
-  from hand-entered numbers, and the tests that set those numbers change. Decide whether the boxes
+  from posted weather numbers, and the tests that set those numbers change. Decide whether the boxes
   return as an override inside the model choice ("Hand-entered") or stay gone.
 - **Note 13 needs a source.** A class search needs a table of class polars with a licence we can
   ship. Without one, the button opens a paste field. Decide before the implementation ticket.

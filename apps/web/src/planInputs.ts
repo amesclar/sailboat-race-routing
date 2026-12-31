@@ -47,7 +47,7 @@ export type FreshPlanInputs = {
   courseVersion?: number | null;
   /** The browser's zone: the zone the start date and time were entered in. */
   timeZone: string | null;
-  /** The fetched conditions sentence, or null when the wind and current were typed by hand. */
+  /** The fetched conditions sentence; null when the page has none yet. */
   conditionsNote: string | null;
 };
 
@@ -205,7 +205,7 @@ export function savedPlanInputs(inputs: SavedPlanInputs): PlanInputs {
     margin: marginText(inputs.change_margin),
     conditionsLine:
       source === null || source === undefined
-        ? "entered by hand for this plan."
+        ? "no source recorded for this plan."
         : `${source.source} (${source.mode})`,
   });
 }
@@ -236,7 +236,7 @@ export function freshPlanInputs(fresh: FreshPlanInputs): PlanInputs {
     margin: marginText(fresh.request.change_margin),
     conditionsLine:
       fresh.conditionsNote === null || fresh.conditionsNote.trim() === ""
-        ? "entered by hand for this plan."
+        ? "no source recorded for this plan."
         : fresh.conditionsNote,
   });
 }

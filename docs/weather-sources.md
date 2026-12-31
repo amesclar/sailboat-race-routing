@@ -101,8 +101,8 @@ HRRR's limit rather than quietly served by GFS. An id the planner does not ask i
 ids it knows.
 
 The choice is recorded, not re-derived. The wind provenance's `detail` says the crew chose the model,
-the plan body's `conditions_source.model` carries the id, and a saved plan and a routed run freeze
-that block in their inputs. Because the provenance line is also the plan's note, the choice reads the
+the plan's `conditions_source` block (the served plan and the saved-plan inputs) carries the id,
+and a saved plan and a routed run freeze that block in their inputs. Because the provenance line is also the plan's note, the choice reads the
 same in the plan JSON's warnings, the GPX track description and the printed sheet. With no `model`
 the block is exactly what it was before this ticket, so a plan made on the automatic chain is not
 relabelled.
@@ -178,14 +178,14 @@ cell stay distinguishable. The recorded response is kept in
 
 ## How the plan uses them
 
-The run page shows all four series, but the plan walks only two. Wind and current travel with the
-plan body as `conditions_series`, and the evaluator reads them at the boat's own place and time as it
-walks each leg (SCRUM-1103). It advances in steps; at each step it asks which model cell holds the
+The run page shows all four series, but the plan walks only two. The server fetches wind and current as `conditions_series`, and the evaluator reads them at the
+boat's own place and time as it walks each leg (SCRUM-1103, SCRUM-1495). A request that posts
+`conditions`, `conditions_source` or `conditions_series` is refused with a 422. It advances in steps; at each step it asks which model cell holds the
 boat and which two hours hold that moment, and the series interpolates between them — speed
 linearly, direction the short way round the compass, so 350° and 10° read as 0°. A leg longer than
 two model hours therefore reads a different wind at each end, and carries both: `tws_knots` and
 `wind_from_deg` at its start, `end_tws_knots` and `end_wind_from_deg` at its arrival. Past the last
-posted hour nothing is stood in as a zero, because a zero reads as calm: the leg warns that the
+fetched hour nothing is stood in as a zero, because a zero reads as calm: the leg warns that the
 forecast is short and the last hour is held instead.
 
 Space is an assumption worth naming. The series a plan walks is one point's series, so the nearest

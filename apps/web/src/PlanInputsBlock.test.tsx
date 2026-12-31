@@ -59,7 +59,7 @@ describe("PlanInputsBlock", () => {
     expect(list).toHaveTextContent("Source: class seed");
     expect(list).toHaveTextContent("Day one · 3 marks");
     expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
-    expect(list).toHaveTextContent("entered by hand for this plan.");
+    expect(list).toHaveTextContent("no source recorded for this plan.");
 
     fireEvent.click(toggle);
     expect(screen.queryByTestId("plan-inputs-list")).not.toBeInTheDocument();

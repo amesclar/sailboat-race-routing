@@ -45,6 +45,7 @@ from app.route_course import route_course
 from app.routing import HeldField
 from app.schemas import BoatTypeIn
 from app.upgrade import add_boat_tuning_and_type_link
+from tests.support import fixed_weather
 from tests.test_saved_plans import _body, _rig, _save
 
 POLAR = PolarTable.from_points(generic_j120())
@@ -63,7 +64,13 @@ CALM = Conditions(
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=124.0, wind_knots=12.0, current_set_deg=15.0, current_drift_knots=0.5
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()

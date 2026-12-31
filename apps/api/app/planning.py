@@ -22,7 +22,6 @@ from app.boat_types import draft_of
 from app.config import get_settings
 from app.dependencies import (
     boat_or_404,
-    conditions_for,
     conditions_note,
     course_for_leg,
     leg_or_404,
@@ -53,10 +52,7 @@ from app.polars import (
 )
 from app.route_wind import WindProbe, probe_points
 from app.routing import (
-    HeldField,
-    PlaceField,
     ProbeField,
-    SeriesField,
     VectorField,
     route_plan,
     shortest_step_seconds,
@@ -65,6 +61,7 @@ from app.schemas import (
     ConditionsIn,
     ConditionsSourceIn,
     PlanIn,
+    RouteIn,
 )
 from app.weather import (
     ConditionsError,
@@ -120,7 +117,7 @@ class _Planning(NamedTuple):
     # The reading at the gun and its provenance, whether the caller posted them or the API sampled
     # them (SCRUM-891): the sheet and a saved plan name the numbers the schedule used.
     conditions: ConditionsIn
-    source: ConditionsSourceIn | None
+    source: ConditionsSourceIn
     per_leg: bool
 
 
@@ -185,43 +182,35 @@ def _probe_readings(
 
 
 def plan_field(
-    conditions: Conditions | ConditionsSeries,
-    places: PlaceCurrent | None,
-    readings: ProbeReadings | None,
+    places: PlaceCurrent,
+    readings: ProbeReadings,
     held: ConditionsIn,
 ) -> VectorField:
-    """The field the routed plan reads: the probes when they answered, else what was posted.
+    """The field the routed plan reads: the probes around each leg and the current by place.
 
-    A plan that fetched its own conditions read them at the probes and at the current stations, so
-    both vary by place. A posted series has no probes to read, and holds the series or the typed
-    reading, in the words the route's own sentence uses (SCRUM-1082).
+    Every plan fetches its own conditions since SCRUM-1495, so the probes answer the wind ahead and
+    to the side and the stations answer the current at each leg (SCRUM-958, SCRUM-1082).
     """
-    if readings is not None and places is not None and readings.probes:
-        return ProbeField(
-            probes=readings.probes,
-            places=places,
-            held=Conditions(
-                wind_from_deg=held.wind_from_deg,
-                wind_knots=held.wind_knots,
-                current_set_deg=held.current_set_deg,
-                current_drift_knots=held.current_drift_knots,
-            ),
-            missing=readings.missing,
-        )
-    if isinstance(conditions, Conditions):
-        return HeldField(conditions)
-    if places is not None:
-        return PlaceField(conditions, places)
-    return SeriesField(conditions)
+    return ProbeField(
+        probes=readings.probes,
+        places=places,
+        held=Conditions(
+            wind_from_deg=held.wind_from_deg,
+            wind_knots=held.wind_knots,
+            current_set_deg=held.current_set_deg,
+            current_drift_knots=held.current_drift_knots,
+        ),
+        missing=readings.missing,
+    )
 
 
 def sampled_conditions(
-    payload: PlanIn,
+    payload: PlanIn | RouteIn,
     marks: list[tuple[str, float, float]],
     service: ConditionsService | None,
     draft_m: float | None = None,
-) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn, PlaceCurrent | None, ProbeReadings]:
-    """Read the wind and current the plan walks, when the request carried none (SCRUM-891).
+) -> tuple[ConditionsSeries, ConditionsIn, ConditionsSourceIn, PlaceCurrent, ProbeReadings]:
+    """Read the wind and current the plan and the route walk (SCRUM-891, SCRUM-1495).
 
     The window is sized from the course and asked at the first mark, which is where the boat is when
     the clock starts. Every mark travels with the request as a place the current must answer at, so
@@ -276,6 +265,7 @@ def sampled_conditions(
         model=payload.model,
     )
     readings = _probe_readings(service, marks, report.wind.samples, start, end, payload.model)
+    assert report.current.places is not None
     return series, reading, source, report.current.places, readings
 
 
@@ -486,15 +476,6 @@ def plan_for(
         else None
     )
     marks = [(mark.name, mark.latitude, mark.longitude) for mark in course.marks]
-    posted = payload.conditions_series
-    conditions: Conditions | ConditionsSeries
-    reading: ConditionsIn
-    source: ConditionsSourceIn | None
-    # The current as a field, when this plan fetched its own conditions (SCRUM-958), and the wind
-    # read at the probes around each leg (SCRUM-1082).
-    places: PlaceCurrent | None = None
-    readings: ProbeReadings | None = None
-    per_leg: bool
     # The draft the depth grids are read against comes from the boat type (SCRUM-1206).
     draft_m = draft_of(session, boat)
     try:
@@ -505,28 +486,19 @@ def plan_for(
             sail_change_penalty_seconds=payload.sail_change_penalty_seconds,
             tack_gybe_penalty_seconds=payload.tack_gybe_penalty_seconds,
         )
-        if payload.conditions is None and posted is None:
-            # No wind travelled with the request (SCRUM-891): the API reads the series itself, so
-            # the screen, the GPX, the CSV and the sheet all walk the hours one source answered.
-            # The current comes back as a field too, so each mark reads its own pass (SCRUM-958).
-            conditions, reading, source, places, readings = sampled_conditions(
-                payload, marks, service, draft_m
-            )
-            per_leg = True
-        else:
-            if payload.conditions is None:
-                raise ValueError("a conditions series needs the reading at the start with it")
-            # A posted series is walked leg by leg; without one the plan holds the start reading.
-            conditions = conditions_for(payload.conditions, posted)
-            reading = payload.conditions
-            source = payload.conditions_source
-            per_leg = posted is not None
+        # The API always reads the series itself since SCRUM-1495, so the screen, the GPX, the CSV
+        # and the sheet all walk the hours one source answered. The current comes back as a field
+        # too, so each mark reads its own pass (SCRUM-958).
+        conditions, reading, source, places, readings = sampled_conditions(
+            payload, marks, service, draft_m
+        )
+        per_leg = True
         # No plan is refused for a sail the boat does not carry (SCRUM-976). The table the caller
         # wrote down is taken as written and the class default is taken whole; the inventory says
         # which sails the boat has, and a leg that flies one it lacks says so in its warnings.
         sails_on_board = [sail.name for sail in boat.sails]
         rules = supplied if supplied is not None else default_rules_for(sails_on_board)
-        note = conditions_note(source, per_leg)
+        note = conditions_note(source)
         hard_waypoints = tuple(
             HardWaypoint(id=waypoint.id, latitude=waypoint.latitude, longitude=waypoint.longitude)
             for waypoint in payload.hard_waypoints or ()
@@ -556,7 +528,7 @@ def plan_for(
             return route_plan(
                 marks,
                 table,
-                plan_field(conditions, places, readings, reading),
+                plan_field(places, readings, reading),
                 rules,
                 starts_at=payload.starts_at,
                 step_seconds=step,
@@ -618,9 +590,8 @@ def plan_for(
         plan = replace(plan, depth_plans=depth_plans)
         # SCRUM-1368: a fetched plan with no current station covering the course runs with zero
         # drift and carries the warning; the depth sentence appears only outside the depth boxes.
-        current_missing = places is not None and (
-            not places.places
-            or any(places.at(lat, lon, payload.starts_at) is None for _, lat, lon in marks)
+        current_missing = not places.places or any(
+            places.at(lat, lon, payload.starts_at) is None for _, lat, lon in marks
         )
         if current_missing:
             plan = replace(plan, warnings=(no_current_warning(marks, grid), *plan.warnings))

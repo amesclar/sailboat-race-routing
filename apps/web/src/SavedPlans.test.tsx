@@ -12,12 +12,6 @@ const REQUEST: PlanRequest = {
   boat_id: 1,
   polar_set_id: 2,
   starts_at: "2026-11-07T10:00:00Z",
-  conditions: {
-    wind_from_deg: 124,
-    wind_knots: 12,
-    current_set_deg: 15,
-    current_drift_knots: 0.5,
-  },
   change_margin: 0.02,
 };
 

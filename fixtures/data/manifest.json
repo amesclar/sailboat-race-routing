@@ -207,7 +207,7 @@
     "SCRUM-1456",
     "SCRUM-1457"
    ],
-   "proves": "A saved routed plan on the four-mark offshore course, with a typed wind and current, so the schedule changes sail at two marks and every leg carries the line the router solved. The load makes the course and the plan, and stops if the plan is already saved."
+   "proves": "A saved routed plan on the four-mark offshore course, with its weather fetched from the recorded weekend of 7-8 November 2026, so the schedule changes sail at two marks and every leg carries the line the router solved. Load it on a stack started with ./dev up --recorded. The load makes the course and the plan, and stops if the plan is already saved."
   },
   {
    "id": "small-clean-course",

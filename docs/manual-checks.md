@@ -363,7 +363,7 @@ controls by `apps/web/src/mapCamera.test.ts` and `apps/web/src/MapControls.test.
 
 **Goal:** Show the suggestion notice in the words the page, the print and the files carry.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -384,7 +384,7 @@ breaks. Both wordings and why they differ are [navigation-notice.md](navigation-
 
 **Goal:** Show that the printed plan carries the chart picture, marks, sail chips and glyphs as the sheet describes.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -431,7 +431,7 @@ numbers and lists are covered by `apps/web/src/PlanPrint.test.tsx` and `apps/web
 
 **Goal:** Show that every distance on the page, the chart and the print is the same number.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -469,7 +469,7 @@ The eyes compare three views of one number; that the numbers come from one calcu
 
 **Goal:** Show that the time cursor moves the boat along the track and the reading line follows.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -957,7 +957,7 @@ are covered by `apps/api/tests/test_routing.py` and `apps/api/tests/test_routing
 
 **Goal:** Show that a plan saves, reopens, renames and deletes as the list says.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -992,7 +992,7 @@ Plan the sample course, then with the schedule open in the drawer:
 
 **Goal:** Show that a reopened saved plan shows the numbers it was saved with.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network for today's weather. The
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network for today's weather. The
 version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout
 and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the
 course and the saved plan, and stops if the plan is already there.
@@ -1043,8 +1043,7 @@ row already marked **in use** because that clears the choice. Press **Done** to 
 count the 6 marks (`WP01` to `WP06`) on the chart; **Done** keeps the entries, while **Cancel**
 restores the old state. Reopen Plan Setup, choose the boat and polar in **Boat and polar**, and set
 the start date and time in **Start**. On this course the Start card shows the red warning `no
-current-prediction station within 20 nm of 37.821, -122.448`, and its bottom line reads `Illustrative
-— hand-entered, with no source and no timestamp.` This is expected: the current-station table covers
+current-prediction station within 20 nm of 37.821, -122.448`, and its bottom line reads `No fetched conditions to show yet.` This is expected: the current-station table covers
 Puget Sound and the San Juan Islands, not San Francisco Bay, so no start date or time clears it. It
 does not block **Plan the route**: the route check runs first and its blocking findings stay on the
 chart, but they do not stop the plan (SCRUM-1284). Open DevTools on its **Network** tab.
@@ -1772,7 +1771,7 @@ Plan a route that crosses land more than once, then press `Check` at the chart's
 
 **Goal:** Show that the time cursor stops at the start and at the finish.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load makes the course and the plan on the running stack and
 prints the plan's label.
@@ -1836,7 +1835,7 @@ Open the page on the paper chart, then turn the connection off and reload.
 
 **Goal:** Show that the print button names the picture it can copy and the tables it always prints.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2120,7 +2119,7 @@ the page. Step 4 starts it again with `./dev up --recorded`.
 
 ## SCRUM-891 — the start card reads the weather, it does not type it
 
-**Goal:** Show that the start card reads the forecast and the plan has no typed wind.
+**Goal:** Show that the start card reads the forecast and the plan posts no wind.
 
 **System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
@@ -2133,7 +2132,7 @@ the page.
    copy. There is no wind field, no current field and no **Fetch wind and current** button. ✅ / ❌ / ⚠️
 2. **The line says what the hour holds.** Change the start time by an hour: within a moment the
    line under the model names the source, the hour, the wind and the current, without a press. ✅ / ❌ / ⚠️
-3. **The plan has no hand-entered wind.** Press **Plan the route**, and in the open Network tab read
+3. **The plan posts no wind.** Press **Plan the route**, and in the open Network tab read
    the POST to `/plans`: it carries `starts_at`, `change_margin` and the model when one is chosen, and
    no `conditions`, `conditions_source` or `conditions_series`. ✅ / ❌ / ⚠️
 4. **Every leg uses its own hour.** The schedule's rows name different wind as the boat sails on, and
@@ -2194,7 +2193,7 @@ agrees with the page footer and the checkout); a version mismatch is a stop test
 
 **Goal:** Show that sail-change chips on the chart match the schedule words and clear with their toggle.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2216,7 +2215,7 @@ plan is already there.
 
 **Goal:** Show that the chart's reasons name open work and the key is the legend.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2239,7 +2238,7 @@ are not drawn.
 
 **Goal:** Show that the drawer's bar and close button say the plan is kept.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). The version check passes (`./dev version`
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to
 triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the
 plan is already there.
@@ -2878,7 +2877,7 @@ Reload 5173, open **Plan Setup**, and choose `J/105 - No polar test` in **Boat a
 
 **Goal:** Show that the page passes the standing checks before a release cut.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network. The version check passes
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the command makes the course and the saved
 plan on the leg and prints the label to open under **Saved plans**.
@@ -2933,7 +2932,7 @@ drawer. Step 1 is run after a cold load with no course.
 
 **Goal:** Show that the chart fits a saved plan clear of the drawer and the fit is not a lock.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` needs the network. The version check passes
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` needs the network. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan,
 and stops if the plan is already there.
@@ -3225,7 +3224,7 @@ press **Plan the route**: **Plan Setup** closes and the schedule opens in the dr
 
 1. **No box, no red squares.** The schedule opens with no warning-coloured paragraph: no `Illustrative` box, no polar badge or margin sentence above the table, and no tinted panel with markers. The conditions sentence above the table is one plain sentence, with no box and no marker (SCRUM-1096). ✅ / ❌ / ⚠️
 2. **One plain line.** A muted line reads `Wind and current: <the source and the hour>, read at …`,
-   or `Wind and current: entered by hand for this plan.` when nothing was fetched. ✅ / ❌ / ⚠️
+   with no other fallback line. ✅ / ❌ / ⚠️
 3. **Where the rest is read.** Open **Plan Setup** again: the polar's name and source stand on the
    polar card, and the sail-change margin with its own sentence on the boat card. Press **Done** to
    close it again. ✅ / ❌ / ⚠️
@@ -3458,7 +3457,7 @@ map, which only a browser shows.
 
 **Goal:** Show that the zoom control clears the panels and no panel overlaps another.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there.
@@ -3511,7 +3510,7 @@ The eyes settle the pill, the ring and the bar's fit; the clear and the replacem
 
 **Goal:** Show that the time bar moves the boat and the schedule row agrees while the drawer keeps the hour.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there.
@@ -3540,7 +3539,7 @@ The eyes settle the marking and the fit; the leg the minute falls in and both st
 
 **Goal:** Show that a sail-change chip clears the line and the mark and the print keeps the chip.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version
 check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the
 page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and
 the saved plan, and stops if the plan is already there. A fresh seeded store with its three boats; no other set is
@@ -3565,7 +3564,7 @@ The eyes settle the gap and what the chip covers; the holder and the key's words
 
 **Goal:** Show that the plan test set loads once, puts the routed plan on the card and stops a second load.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the plan is already
 there. The store's first leg must be the one the page opens.
@@ -3617,7 +3616,7 @@ covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.tsx`.
 
 **Goal:** Show that a routed plan from the box stays in water and its line carries tacks upwind.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; git switch develop; git pull --ff-only; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan, and stops if the plan is already
 there.
@@ -3823,7 +3822,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
    **Expected:** the schedule shows a wind and a speed, and the leg's note says nothing about a short forecast.
 2. **The leg carries both ends.**
    **Action:** In the **Network** tab, right-click the plan request, pick **Copy**, then **Copy response**, paste it into a file, and run `./dev check SCRUM-1103.2 <file>`.
-   **Expected:** every line reads `PASS`, and the values it prints are the ones the response shows. The arrival reading matches the two posted hours either side of the arrival time.
+   **Expected:** every line reads `PASS`, and the values it prints are the ones the response shows. The arrival reading matches the two fetched hours either side of the arrival time.
 
 The arithmetic is under test in `apps/api/tests/test_evaluate.py`. What the eyes settle is that a
 plan on the recording reads quietly. The short-forecast note is not in the eye check: the recorded
@@ -3956,7 +3955,7 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 **Goal:** Show that Print warns when a mark is off the sheet and Show all marks brings it back.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
 **Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar; under **Saved plans** open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
@@ -4754,7 +4753,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 
 **Goal:** Show that the Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer weather facts, and a fit that keeps marks and track clear of the floating cards.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
 **Initial app state:** open the run page on 5173 at 1440 × 900, press **Plan Results**, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 
@@ -4821,7 +4820,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 
 **Goal:** Show that Plan Results leaves more chart visible by default, that its left-edge grip is easy to grab, and that its width limits still hold.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
 **Initial app state:** open the run page on 5173 in a desktop window at 1440 × 900, press **Plan Results** in the top bar, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 

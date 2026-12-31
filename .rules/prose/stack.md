@@ -342,14 +342,14 @@ Waves are the one series the plan never sees. The 0.25° cell over the San Juans
 every hour, which means land, not calm water; `parse_waves` refuses an all-zero series and the body
 carries `waves: null` with a warning. Printing that zero would be a claim no model made.
 
-`PlanIn.conditions_source` is the bridge to the sheet: when the run page fetched the series it sends
-the provenance along, the plan stores it, and the PDF prints the source, mode, resolution and
-retrieval time instead of the "entered by hand" sentence. `PlanIn.conditions_series` carries the
-fetched wind and current hours themselves, and `app/evaluate.py` samples both at each leg's start
-rather than holding one reading from the gun: a forecast that builds or backs between marks shows up
-in the schedule. A leg that starts outside the posted hours is flagged on its row, because the
-nearest hour is then held rather than interpolated. Edit one of the numbers and the page drops both
-the provenance and the series, because the vector is no longer the one that was fetched.
+`PlanIn` and `RouteIn` no longer accept weather (SCRUM-1495): the API always fetches the wind and
+current series itself, and a request that posts `conditions`, `conditions_source` or
+`conditions_series` is refused with a 422 at the schema boundary. The plan stores the fetched
+provenance and the PDF prints the source, mode, resolution and retrieval time; the series is pinned
+in the run inputs as `conditions_series` and `conditions_source`. `app/evaluate.py` samples both at
+each leg's start rather than holding one reading from the gun: a forecast that builds or backs
+between marks shows up in the schedule. A leg that starts outside the fetched hours is flagged on its
+row, because the nearest hour is then held rather than interpolated.
 
 The tide and the model waves are displayed, never planned with. `ConditionsPanel` on the run page
 shows the tide series at Friday Harbor above MLLW and the wave series with the reference-only
@@ -592,13 +592,12 @@ confirmed or routed. A mark captured this way is labelled `captured`, with its p
 or "precision unknown"; a capture below zoom 12 is flagged for review, and nothing captured here is
 presented as document-supplied.
 
-Two labels are not decoration. Every number derived from hand-entered wind and current carries
-"illustrative", and the polar's `generic`/`estimated` confidence travels from the polar panel onto
-the schedule, because an estimate is not a measurement. When conditions were fetched, the
-banner names the source and the schedule says the wind and current were sampled at each leg's
-start; the tide-and-waves panel beside the form shows what was fetched but not planned with, and a
-fetch that fails says why under the buttons that asked for it rather than only in the banner at the
-top of the modal (SCRUM-844). The
+Labels are not decoration. Every plan fetches its wind and current, so the banner names the source
+and the schedule says the wind and current were sampled at each leg's start (SCRUM-1495); the
+polar's `generic`/`estimated` confidence travels from the polar panel onto the schedule, because an
+estimate is not a measurement. The tide-and-waves panel beside the form shows what was fetched but
+not planned with, and a fetch that fails says why under the buttons that asked for it rather than
+only in the banner at the top of the modal (SCRUM-844). The
 sail-change margin is entered as a percentage and sent as a fraction; each leg's own `warnings`
 render directly beneath that leg, while `PlanOut.warnings` keeps the whole list, including the
 course-level one.

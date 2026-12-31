@@ -22,7 +22,7 @@ from app.planning import _chords_touch_unknown, _routed_depth_plans, _walked_dep
 from app.polars import PolarTable
 from app.routing import HeldField, route
 from tests.boat_helpers import boat_type_id
-from tests.support import upload_generic_polar
+from tests.support import fixed_weather, upload_generic_polar
 
 START_AT = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
 MARKS = [("Start", 48.0, -122.0), ("Finish", 48.0, -121.99)]
@@ -298,7 +298,13 @@ def test_a_routed_search_refuses_unknown_depth_when_strict() -> None:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=124.0, wind_knots=12.0, current_set_deg=15.0, current_drift_knots=0.5
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -340,12 +346,6 @@ def test_a_routed_plan_over_unknown_depth_shows_the_alternate_only(client: TestC
         "boat_id": boat["id"],
         "polar_set_id": polars["id"],
         "starts_at": "2026-11-07T10:00:00Z",
-        "conditions": {
-            "wind_from_deg": 124.0,
-            "wind_knots": 12.0,
-            "current_set_deg": 15.0,
-            "current_drift_knots": 0.5,
-        },
         "route": True,
         "step_seconds": 120.0,
     }

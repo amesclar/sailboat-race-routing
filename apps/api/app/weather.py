@@ -1,7 +1,8 @@
 """Wind, current and tide from free public sources, each value carrying its provenance.
 
-SCRUM-603. The planner used to take one hand-entered wind and one hand-entered current, and the
-printed plan had to admit there was no source behind them. This module fetches instead, and the
+SCRUM-603. The planner used to take one wind and one current from the request, and the printed plan
+had to admit there was no source behind them. This module fetches instead (SCRUM-1495 removed the
+request path entirely), and the
 rule it enforces everywhere is the one the sheet needs: **a number is never shown without where it
 came from, whether it is a forecast or an archive, how old the copy is, and what resolution the
 model behind it has.**

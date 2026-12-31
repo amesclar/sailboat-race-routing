@@ -20,7 +20,6 @@ from pypdf import PdfReader
 from weather_core.providers.open_meteo import QuotaExceededError
 
 from app.config import Settings
-from app.evaluate import Conditions
 from app.exports import CSV_COLUMNS, GPX_NAMESPACE, MAX_GPX_WAYPOINTS, format_time
 from app.gpxcheck import SCHEMA_PATH
 from app.main import create_app
@@ -34,29 +33,33 @@ from app.planning import (
     sampled_conditions,
 )
 from app.polars import SEED_TWA, SEED_TWS, generic_j120
-from app.routing import HeldField, PlaceField, ProbeField, SeriesField, WindProbe
+from app.routing import ProbeField, WindProbe
 from app.schemas import ConditionsIn, PlanIn
 from app.weather import (
     ConditionsError,
     ConditionsService,
-    CurrentSample,
     Mode,
     PlaceCurrent,
     Provenance,
     RecordedSource,
     Wind,
     WindSample,
-    conditions_series,
 )
 from tests.boat_helpers import add_boat, boat_type_id
-from tests.support import upload_generic_polar
+from tests.support import fixed_weather, upload_generic_polar
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "weather"
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=90.0, wind_knots=12.0, current_set_deg=0.0, current_drift_knots=0.5
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -809,12 +812,6 @@ def _plan_body(course_id: int, boat_id: int, polar_set_id: int) -> dict[str, Any
         "boat_id": boat_id,
         "polar_set_id": polar_set_id,
         "starts_at": "2026-11-07T16:00:00+00:00",
-        "conditions": {
-            "wind_from_deg": 90.0,
-            "wind_knots": 12.0,
-            "current_set_deg": 0.0,
-            "current_drift_knots": 0.5,
-        },
     }
 
 
@@ -853,7 +850,9 @@ def test_a_leg_carries_the_warning_that_is_about_it(client: TestClient) -> None:
     # Sailing the posted course straight into the wind puts its one leg inside the seed's upwind
     # edge, so the leg is flagged and there is nobody else to put the sentence on.
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body["conditions"] = {**body["conditions"], "wind_from_deg": 34.0}
+    client.app.state.conditions = fixed_weather(
+        wind_from_deg=34.0, wind_knots=12.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     flagged = plan["legs"][0]
     assert flagged["outside_range"] is True
@@ -869,7 +868,9 @@ def test_a_clean_leg_carries_no_warning(client: TestClient) -> None:
     polars = _seeded(client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
     # 124° of wind over a 34° leg is a 90° beam reach: inside the table, nothing to warn about.
-    body["conditions"] = {**body["conditions"], "wind_from_deg": 124.0}
+    client.app.state.conditions = fixed_weather(
+        wind_from_deg=124.0, wind_knots=12.0, current_set_deg=0.0, current_drift_knots=0.5
+    )
 
     plan = client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert plan["legs"][0]["outside_range"] is False
@@ -1224,12 +1225,9 @@ def test_a_routed_plan_is_the_plan_the_exports_print(client: TestClient) -> None
     assert reach.status_code == 201, reach.text
     body = _plan_body(course["id"], boat["id"], reach.json()["id"])
     body["route"] = True
-    body["conditions"] = {
-        "wind_from_deg": 270.0,
-        "wind_knots": 6.0,
-        "current_set_deg": 90.0,
-        "current_drift_knots": 0.1,
-    }
+    client.app.state.conditions = fixed_weather(
+        wind_from_deg=270.0, wind_knots=6.0, current_set_deg=90.0, current_drift_knots=0.1
+    )
 
     fallback = client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert fallback.status_code == 200, fallback.text
@@ -1372,7 +1370,7 @@ def test_the_printed_plan_names_its_course_polar_and_sources(client: TestClient)
     assert "Day one" in text
     assert "J/120 generic" in text
     assert "NOT a measurement" in text
-    assert "entered by hand" in text
+    assert "Source of the conditions: NOAA HRRR" in text
     assert "Sources and times" in text
     for waypoint in (plan["legs"][0]["from_waypoint"], plan["legs"][0]["to_waypoint"]):
         assert waypoint in text
@@ -1531,13 +1529,6 @@ def test_a_plan_carries_the_provenance_of_fetched_conditions_to_its_sheet(
     course = _course(weather_client, leg["id"])
     polars = _seeded(weather_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body["conditions_source"] = {
-        "source": "NOAA HRRR (3 km) via Open-Meteo",
-        "mode": "archived",
-        "retrieved_at": "2026-12-05T21:30:00Z",
-        "resolution_km": 3.0,
-        "detail": "an archived model forecast — a reconstruction, not an observation of the wind",
-    }
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert any(warning.startswith("conditions: NOAA HRRR") for warning in plan["warnings"])
@@ -1554,35 +1545,27 @@ def test_a_plan_carries_the_provenance_of_fetched_conditions_to_its_sheet(
     assert "Conditions: NOAA HRRR" in text
 
 
-def test_a_plan_names_the_models_data_date_when_the_source_gives_one(
+def test_a_plan_names_the_models_data_date_when_the_source_gives_one() -> None:
+    """The data date is the model's run, when a source publishes it (SCRUM-1106)."""
+    from app.dependencies import conditions_note
+    from app.schemas import ConditionsSourceIn
+
+    source = ConditionsSourceIn(
+        source="NOAA HRRR (3 km) via Open-Meteo",
+        mode="archived",
+        retrieved_at=datetime(2026, 12, 5, 21, 30, tzinfo=UTC),
+        model_run_at=datetime(2026, 12, 5, 18, 0, tzinfo=UTC),
+        resolution_km=3.0,
+    )
+    note = conditions_note(source)
+    assert "Its data date is 2026-12-05T18:00:00Z." in note
+    assert "gives no data date" not in note
+
+
+def test_a_plan_without_a_posted_source_still_names_the_fetched_one(
     weather_client: TestClient,
 ) -> None:
-    """The data date is the model's run, carried from the posted source to the plan (SCRUM-1106)."""
-    boat = _boat(weather_client)
-    leg = _event(weather_client)["legs"][0]
-    course = _course(weather_client, leg["id"])
-    polars = _seeded(weather_client, boat["id"])
-    body = _plan_body(course["id"], boat["id"], polars["id"])
-    body["conditions_source"] = {
-        "source": "NOAA HRRR (3 km) via Open-Meteo",
-        "mode": "archived",
-        "retrieved_at": "2026-12-05T21:30:00Z",
-        "model_run_at": "2026-12-05T18:00:00Z",
-        "resolution_km": 3.0,
-    }
-
-    plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
-    assert any("data date is 2026-12-05T18:00:00Z" in warning for warning in plan["warnings"])
-    assert not any("gives no data date" in warning for warning in plan["warnings"])
-
-    text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
-    assert "data date 2026-12-05T18:00:00Z" in text
-    assert "gives no data date" not in text
-
-
-def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(
-    weather_client: TestClient,
-) -> None:
+    """Every plan now fetches its weather, so the sheet always names the source."""
     boat = _boat(weather_client)
     leg = _event(weather_client)["legs"][0]
     course = _course(weather_client, leg["id"])
@@ -1590,9 +1573,10 @@ def test_a_plan_without_a_source_still_admits_the_conditions_were_typed(
     body = _plan_body(course["id"], boat["id"], polars["id"])
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
-    assert not any("retrieved" in warning for warning in plan["warnings"])
+    assert any(warning.startswith("conditions: NOAA HRRR") for warning in plan["warnings"])
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
-    assert "entered by hand" in text
+    assert "Source of the conditions: NOAA HRRR" in text
+    assert "entered by hand" not in text
 
 
 def test_the_forecast_model_list_says_what_each_model_covers_and_how_old_it_is(
@@ -1652,17 +1636,7 @@ def test_a_chosen_model_is_recorded_on_the_plan_its_files_and_its_saved_run(
     course = _course(weather_client, leg["id"])
     polars = _seeded(weather_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body["conditions_source"] = {
-        "source": "NOAA GFS (0.11°) via Open-Meteo",
-        "mode": "archived",
-        "retrieved_at": "2026-12-05T21:30:00Z",
-        "resolution_km": 13.0,
-        "detail": (
-            "an archived model forecast — a reconstruction, not an observation of the wind; the "
-            "crew chose this model rather than the planner's own chain"
-        ),
-        "model": "ncep_gfs_seamless",
-    }
+    body["model"] = "ncep_gfs_seamless"
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert any(
@@ -1703,8 +1677,8 @@ def test_the_conditions_endpoint_shows_waves_but_says_they_are_not_planned_with(
     assert any("shown for reference only" in warning for warning in body["warnings"])
 
 
-def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> None:
-    """The hours in the payload are read where each leg starts, and the sheet says so."""
+def test_a_plan_reads_the_fetched_series_leg_by_leg(weather_client: TestClient) -> None:
+    """The fetched series is read where each leg starts, and the sheet says so."""
     boat = _boat(weather_client)
     leg = _event(weather_client)["legs"][0]
     polars = _seeded(weather_client, boat["id"])
@@ -1720,59 +1694,17 @@ def test_a_plan_walks_a_posted_series_leg_by_leg(weather_client: TestClient) -> 
         },
     ).json()
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body["conditions_source"] = {
-        "source": "NOAA HRRR (3 km) via Open-Meteo",
-        "mode": "archived",
-        "retrieved_at": "2026-12-05T21:30:00Z",
-        "resolution_km": 3.0,
-    }
-    body["conditions_series"] = {
-        # An hour apart, so a half-hour leg still lands past the first sample: the point is that
-        # each leg reads its own moment (SCRUM-1103, SCRUM-1107).
-        "wind": [
-            {"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 8.0},
-            {"at": "2026-11-07T17:00:00Z", "from_deg": 90.0, "knots": 20.0},
-        ],
-        "current": [
-            {"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.2},
-            {"at": "2026-11-07T17:00:00Z", "set_deg": 90.0, "drift_knots": 0.8},
-        ],
-    }
 
     plan = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body).json()
     assert len(plan["legs"]) == 2
-    assert plan["legs"][0]["tws_knots"] == 8.0
-    assert plan["legs"][1]["tws_knots"] > 8.0
-    # The sampled direction and current travel with the leg, not only as TWS and TWA.
-    assert plan["legs"][0]["wind_from_deg"] == 90.0
-    assert plan["legs"][0]["current_set_deg"] == 0.0
-    assert plan["legs"][0]["current_drift_knots"] == 0.2
-    assert plan["legs"][1]["current_drift_knots"] > 0.2
     assert any("Each leg is sampled from the series" in warning for warning in plan["warnings"])
 
     text = _pdf_text(weather_client.post(f"/v1/legs/{leg['id']}/plans.pdf", json=body))
-    assert "read from that series at the boat's own place and time" in text
+    assert "Wind and current are read at the boat's own place and time" in text
 
 
-def test_a_plan_series_without_a_timezone_is_refused(weather_client: TestClient) -> None:
-    """A series time without a zone cannot be compared with a leg, so it is refused up front."""
-    boat = _boat(weather_client)
-    leg = _event(weather_client)["legs"][0]
-    course = _course(weather_client, leg["id"])
-    polars = _seeded(weather_client, boat["id"])
-    body = _plan_body(course["id"], boat["id"], polars["id"])
-    body["conditions_series"] = {
-        "wind": [{"at": "2026-11-07T16:00:00", "from_deg": 90.0, "knots": 8.0}],
-        "current": [{"at": "2026-11-07T16:00:00", "set_deg": 0.0, "drift_knots": 0.0}],
-    }
-
-    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
-    assert response.status_code == 422, response.text
-    assert "series times must carry a timezone" in response.text
-
-
-def test_a_plan_series_must_name_its_source(weather_client: TestClient) -> None:
-    """A series from nowhere would print as hand-entered, which is the gap this feature closes."""
+def test_a_request_posting_a_series_is_refused(weather_client: TestClient) -> None:
+    """A posted series is refused at the schema boundary; the server fetches the series."""
     boat = _boat(weather_client)
     leg = _event(weather_client)["legs"][0]
     course = _course(weather_client, leg["id"])
@@ -1780,12 +1712,51 @@ def test_a_plan_series_must_name_its_source(weather_client: TestClient) -> None:
     body = _plan_body(course["id"], boat["id"], polars["id"])
     body["conditions_series"] = {
         "wind": [{"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 8.0}],
-        "current": [{"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.5}],
+        "current": [{"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.0}],
     }
 
     response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 422, response.text
-    assert "must travel with conditions_source" in response.text
+    assert "a request cannot post its own weather" in response.text
+
+
+def test_a_request_posting_conditions_is_refused(weather_client: TestClient) -> None:
+    """A posted wind and current is refused at the schema boundary; there is no typed path."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions"] = {
+        "wind_from_deg": 90.0,
+        "wind_knots": 8.0,
+        "current_set_deg": 0.0,
+        "current_drift_knots": 0.0,
+    }
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "a request cannot post its own weather" in response.text
+
+
+def test_a_request_posting_a_source_without_weather_is_refused(
+    weather_client: TestClient,
+) -> None:
+    """A posted provenance alone is refused too, so no request pretends to name its weather."""
+    boat = _boat(weather_client)
+    leg = _event(weather_client)["legs"][0]
+    course = _course(weather_client, leg["id"])
+    polars = _seeded(weather_client, boat["id"])
+    body = _plan_body(course["id"], boat["id"], polars["id"])
+    body["conditions_source"] = {
+        "source": "NOAA HRRR (3 km) via Open-Meteo",
+        "mode": "archived",
+        "retrieved_at": "2026-12-05T21:30:00Z",
+    }
+
+    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
+    assert response.status_code == 422, response.text
+    assert "a request cannot post its own weather" in response.text
 
 
 def test_a_plan_with_no_current_station_in_range_runs_with_zero_drift(
@@ -1807,7 +1778,6 @@ def test_a_plan_with_no_current_station_in_range_runs_with_zero_drift(
     course = response.json()
     polars = _seeded(no_current_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body.pop("conditions")
 
     response = no_current_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 200, response.text
@@ -1853,14 +1823,13 @@ def test_a_plan_without_conditions_reads_the_series_itself(weather_client: TestC
     course = _course(weather_client, leg["id"])
     polars = _seeded(weather_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body.pop("conditions")
 
     response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 200, response.text
     plan = response.json()
     assert plan["distance_nm"] > 0
     assert any("conditions: NOAA HRRR" in warning for warning in plan["warnings"])
-    assert any("sampled from the series" in warning for warning in plan["warnings"])
+    assert any("Each leg is sampled from the series" in warning for warning in plan["warnings"])
 
     saved = weather_client.post(
         f"/v1/legs/{leg['id']}/plans/saved", json={"name": "Sampled", "request": body}
@@ -1880,7 +1849,6 @@ def test_a_plan_without_conditions_names_the_window_it_could_not_reach(
     course = _course(weather_client, leg["id"])
     polars = _seeded(weather_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body.pop("conditions")
     body["starts_at"] = "2026-12-09T16:00:00+00:00"
 
     response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
@@ -1973,13 +1941,8 @@ def _probe_wind(from_deg: float, knots: float) -> Wind:
     )
 
 
-def test_a_plan_reads_the_probes_it_fetched_and_holds_what_was_posted() -> None:
-    """The four fields a plan can hand the router, and which one each set of inputs gets."""
-    at = datetime(2026, 11, 7, 16, tzinfo=UTC)
-    series = conditions_series(
-        [WindSample(at=at, from_deg=90.0, knots=8.0)],
-        [CurrentSample(at=at, set_deg=0.0, drift_knots=0.5)],
-    )
+def test_a_plan_reads_the_probes_it_fetched_and_holds_the_first_reading() -> None:
+    """The plan field is the probes around each leg, with the first reading as its fallback."""
     held = ConditionsIn(
         wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
     )
@@ -1991,14 +1954,7 @@ def test_a_plan_reads_the_probes_it_fetched_and_holds_what_was_posted() -> None:
         missing=2,
     )
 
-    pressed = Conditions(
-        wind_from_deg=90.0, wind_knots=8.0, current_set_deg=0.0, current_drift_knots=0.5
-    )
-    assert isinstance(plan_field(pressed, None, None, held), HeldField)
-    assert isinstance(plan_field(series, empty, None, held), PlaceField)
-    assert isinstance(plan_field(series, None, None, held), SeriesField)
-
-    probes = plan_field(series, empty, readings, held)
+    probes = plan_field(empty, readings, held)
     assert isinstance(probes, ProbeField)
     assert probes.missing == 2
     assert probes.held.wind_knots == 8.0
@@ -2034,7 +1990,6 @@ def test_a_plan_whose_fetch_is_over_quota_is_refused_with_the_reset(
     course = _course(spent_client, leg["id"])
     polars = _seeded(spent_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body.pop("conditions")
 
     response = spent_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
     assert response.status_code == 503
@@ -2042,27 +1997,23 @@ def test_a_plan_whose_fetch_is_over_quota_is_refused_with_the_reset(
     assert "resets at" in response.json()["detail"]
 
 
-def test_a_series_without_the_reading_at_the_start_is_refused(weather_client: TestClient) -> None:
-    """The two posted forms stay consistent: a series is a series of readings, not a set alone."""
+def test_a_route_posting_conditions_is_refused(weather_client: TestClient) -> None:
+    """The route request refuses posted weather at the schema boundary too (SCRUM-1495)."""
     boat = _boat(weather_client)
     leg = _event(weather_client)["legs"][0]
     course = _course(weather_client, leg["id"])
     polars = _seeded(weather_client, boat["id"])
     body = _plan_body(course["id"], boat["id"], polars["id"])
-    body.pop("conditions")
-    body["conditions_series"] = {
-        "wind": [{"at": "2026-11-07T16:00:00Z", "from_deg": 90.0, "knots": 12.0}],
-        "current": [{"at": "2026-11-07T16:00:00Z", "set_deg": 0.0, "drift_knots": 0.4}],
-    }
-    body["conditions_source"] = {
-        "source": "NOAA HRRR (3 km) via Open-Meteo",
-        "mode": "archived",
-        "retrieved_at": "2026-12-05T21:30:00Z",
+    body["conditions"] = {
+        "wind_from_deg": 90.0,
+        "wind_knots": 8.0,
+        "current_set_deg": 0.0,
+        "current_drift_knots": 0.0,
     }
 
-    response = weather_client.post(f"/v1/legs/{leg['id']}/plans", json=body)
-    assert response.status_code == 422
-    assert "needs the reading at the start" in response.json()["detail"]
+    response = weather_client.post(f"/v1/legs/{leg['id']}/routes", json=body)
+    assert response.status_code == 422, response.text
+    assert "a request cannot post its own weather" in response.text
 
 
 def test_the_sample_polar_downloads_as_a_csv(client: TestClient) -> None:

@@ -122,7 +122,7 @@ export function ConditionsForm({
         </p>
       ) : (
         <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="conditions-provenance">
-          Illustrative — hand-entered, with no source and no timestamp.
+          No fetched conditions to show yet.
         </p>
       )}
     </form>

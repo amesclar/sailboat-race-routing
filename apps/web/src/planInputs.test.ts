@@ -122,7 +122,7 @@ describe("the plan inputs", () => {
 
     expect(row(inputs, "Weather model").value).toBe(AUTOMATIC_MODEL);
     expect(inputs.rows.map((entry) => entry.label)).not.toContain("Route");
-    expect(row(inputs, "Wind, current, waves").value).toBe("entered by hand for this plan.");
+    expect(row(inputs, "Wind, current, waves").value).toBe("no source recorded for this plan.");
     expect(inputs.summary).toContain("automatic model");
   });
 
@@ -146,7 +146,7 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Polar table").value).toBe("ORC certificate · estimate polar");
     expect(row(inputs, "Polar table").detail).toBe("Source: source not given");
     expect(row(inputs, "Course").value).toBe("Day one · version 1 · 3 marks");
-    expect(row(inputs, "Wind, current, waves").value).toBe("entered by hand for this plan.");
+    expect(row(inputs, "Wind, current, waves").value).toBe("no source recorded for this plan.");
     const bare: SavedPlanInputs = {
       ...old,
       course_name: "",
