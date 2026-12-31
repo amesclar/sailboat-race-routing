@@ -36,11 +36,16 @@ describe("Plan Results panel width (SCRUM-1350, SCRUM-1456)", () => {
     expect(panelWidthFor(1440, 0)).toBe(624);
   });
 
-  it("closes when dragged narrower than a third of the desktop window", () => {
+  it("closes below the smaller of a third of the window and 280 px (SCRUM-1499)", () => {
     expect(panelShouldClose(1440, 480)).toBe(false);
-    expect(panelShouldClose(1440, 479)).toBe(true);
-    expect(panelShouldClose(1024, 1024 / 3)).toBe(false);
-    expect(panelShouldClose(1024, 1024 / 3 - 1)).toBe(true);
+    expect(panelShouldClose(1440, 280)).toBe(false);
+    expect(panelShouldClose(1440, 279)).toBe(true);
+    expect(panelShouldClose(1024, 280)).toBe(false);
+    expect(panelShouldClose(1024, 279)).toBe(true);
+    // A wide window opens at 624 px, below one third of 1952 px but above 280 px, so it stays open.
+    expect(panelShouldClose(1952, 624)).toBe(false);
+    expect(panelShouldClose(1952, 400)).toBe(false);
+    expect(panelShouldClose(1952, 279)).toBe(true);
     // The narrow layout fills the window and keeps its own rules.
     expect(panelShouldClose(800, 200)).toBe(false);
   });

@@ -772,7 +772,7 @@ describe("App", () => {
     }
   });
 
-  it("closes Plan Results below a third of the window and reopens from the edge handle (SCRUM-1350)", async () => {
+  it("closes Plan Results below 280 px and reopens from the edge handle (SCRUM-1350, SCRUM-1499)", async () => {
     const original = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
     try {
@@ -781,8 +781,9 @@ describe("App", () => {
       fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
       const drawer = screen.getByTestId("drawer");
 
+      // Drag from 624 px to 276 px: below the 280 px close line.
       fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 816 });
-      fireEvent.mouseMove(window, { clientX: 1040 });
+      fireEvent.mouseMove(window, { clientX: 1164 });
       fireEvent.mouseUp(window);
 
       expect(drawer).toHaveAttribute("inert");
@@ -793,6 +794,42 @@ describe("App", () => {
       expect(drawer).not.toHaveAttribute("inert");
       expect(screen.queryByTestId("panel-handle")).toBeNull();
       expect(drawer).toHaveStyle({ width: "624px" });
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: original,
+      });
+    }
+  });
+
+  it("narrows Plan Results in steps at a wide window and closes it only below 280 px (SCRUM-1499)", async () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1952 });
+    try {
+      render(<App />);
+      await screen.findByRole("group", { name: /map and weather model/i });
+      fireEvent.click(screen.getByRole("button", { name: "Plan Results" }));
+      const drawer = screen.getByTestId("drawer");
+      // The opening width, 624 px, is below one third of 1952 px but stays open.
+      expect(drawer).toHaveStyle({ width: "624px" });
+
+      // ArrowRight narrows the panel in 16 px steps and keeps it open down to 280 px.
+      const handle = screen.getByTestId("panel-resize-handle");
+      fireEvent.keyDown(handle, { key: "ArrowRight" });
+      expect(drawer).toHaveStyle({ width: "608px" });
+      // The first narrower drag narrows the panel instead of closing it.
+      fireEvent.mouseDown(handle, { clientX: 1952 - 608 });
+      fireEvent.mouseMove(window, { clientX: 1952 - 400 });
+      fireEvent.mouseUp(window);
+      expect(drawer).toHaveStyle({ width: "400px" });
+      expect(drawer).not.toHaveAttribute("inert");
+
+      fireEvent.mouseDown(screen.getByTestId("panel-resize-handle"), { clientX: 1952 - 400 });
+      fireEvent.mouseMove(window, { clientX: 1952 - 276 });
+      fireEvent.mouseUp(window);
+      expect(drawer).toHaveAttribute("inert");
+      expect(screen.getByTestId("panel-handle")).toBeInTheDocument();
     } finally {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,
