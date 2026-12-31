@@ -18,9 +18,6 @@ from app.boat_types import (
     table_of,
 )
 from app.db import session_scope
-from app.evaluate import (
-    Conditions,
-)
 from app.exports import format_time
 from app.models import (
     BoatProfile,
@@ -32,15 +29,7 @@ from app.models import (
     SavedPlan,
 )
 from app.schemas import (
-    ConditionsIn,
-    ConditionsSeriesIn,
     ConditionsSourceIn,
-)
-from app.weather import (
-    ConditionsSeries,
-    CurrentSample,
-    WindSample,
-    conditions_series,
 )
 
 
@@ -126,13 +115,15 @@ def polars_for_boat(session: Session, polar_set_id: int, boat: BoatProfile) -> P
     return polars
 
 
-def conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) -> str | None:
-    """One sentence naming a plan's fetched conditions, or nothing when they were typed."""
-    if source is None:
-        return None
+def conditions_note(source: ConditionsSourceIn) -> str:
+    """One sentence naming a plan's fetched conditions.
+
+    Every plan now fetches its weather, so the sentence always names the source, its mode, the
+    retrieval time and the data date, and says each leg is sampled from the series at its own
+    start time (SCRUM-1495).
+    """
     resolution = f", {source.resolution_km:g} km" if source.resolution_km else ""
     detail = f" {source.detail}" if source.detail else ""
-    sampling = " Each leg is sampled from the series at its own start time." if per_leg else ""
     # The data date is the model's own run or data time, not when we asked (SCRUM-1106). When the
     # source publishes neither, the plan says so instead of passing the retrieval time off as one.
     data_date = (
@@ -142,27 +133,6 @@ def conditions_note(source: ConditionsSourceIn | None, per_leg: bool = False) ->
     )
     return (
         f"conditions: {source.source} ({source.mode}{resolution}), retrieved "
-        f"{format_time(source.retrieved_at)}.{data_date}{detail}{sampling}"
-    )
-
-
-def conditions_for(
-    conditions: ConditionsIn, posted: ConditionsSeriesIn | None
-) -> Conditions | ConditionsSeries:
-    """One typed vector, or the posted series rebuilt into the type the evaluator and router walk.
-
-    The plan and the route both take their conditions this way, so a series the client fetched
-    cannot be sampled one way on the schedule and another way on the line beside it.
-    """
-    if posted is None:
-        return Conditions(**conditions.model_dump())
-    return conditions_series(
-        [
-            WindSample(at=sample.at, from_deg=sample.from_deg, knots=sample.knots)
-            for sample in posted.wind
-        ],
-        [
-            CurrentSample(at=sample.at, set_deg=sample.set_deg, drift_knots=sample.drift_knots)
-            for sample in posted.current
-        ],
+        f"{format_time(source.retrieved_at)}.{data_date}{detail} "
+        "Each leg is sampled from the series at its own start time."
     )

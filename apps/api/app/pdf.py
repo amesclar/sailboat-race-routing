@@ -559,7 +559,7 @@ def _conditions_note(source: PlanSource) -> str:
     """The paragraph that says where the weather came from, or that nobody knows."""
     if source.conditions_source is None or source.conditions_retrieved_at is None:
         return (
-            "<b>Source of the conditions: entered by hand for this plan.</b> There is no forecast "
+            "<b>Source of the conditions: not recorded for this plan.</b> There is no forecast "
             "or observation behind them and no timestamp but the plan's own, so treat every speed "
             "and arrival below as illustrative."
         )
@@ -593,7 +593,7 @@ def _printed_data_date(source: PlanSource) -> str:
 def _source_of_conditions(source: PlanSource) -> str:
     """The same fact in one line, for the closing sources block."""
     if source.conditions_source is None or source.conditions_retrieved_at is None:
-        return "Conditions: entered by hand for this plan; no source and no observation timestamp."
+        return "Conditions: not recorded for this plan; no source and no observation timestamp."
     sampling = ", sampled at the boat's place and time" if source.conditions_per_leg else ""
     return (
         f"Conditions: {source.conditions_source} ({source.conditions_mode}), retrieved "

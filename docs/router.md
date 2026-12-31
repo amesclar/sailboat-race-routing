@@ -265,8 +265,10 @@ and 6 NM dead ahead — and the points are deduplicated, so a mark two legs shar
 probes are fetched before the search, one wind series each, and the first is answered by the series
 the plan already read at its start mark, so a search never makes an upstream call. Each step reads
 the nearest two probes and blends them as vectors, the rule the current stations already use.
-`ProbeField` is the field behind that. `HeldField` is still one reading over the whole course and
-`SeriesField` still samples a series in time but not in place, which is what a posted body reads.
+`ProbeField` is the field behind that (SCRUM-1495: every plan and route fetches its own weather, so
+there is no posted body). `HeldField` is one reading over the whole course and `SeriesField` samples
+a series in time but not in place; both stay in the router for direct callers and tests, not for a
+plan request.
 `PlaceField` keeps the current by place (SCRUM-958): the CO-OPS prediction stations within 20 nm of
 each step, at the bin nearest the boat's draft, with the series' current held and counted where no
 station reaches. A probe the source cannot answer is left out and counted rather than refusing the

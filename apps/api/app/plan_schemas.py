@@ -7,8 +7,6 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.conditions_schemas import ConditionsIn, ConditionsSeriesIn, ConditionsSourceIn
-
 
 class SailRuleIn(BaseModel):
     """One band of the crossover table: a sail, the angles and winds it is for, and its factor."""
@@ -65,15 +63,29 @@ def _unique_hard_waypoints(waypoints: list[HardWaypointIn] | None) -> None:
         seen.add(waypoint.id)
 
 
+_POSTED_WEATHER = ("conditions", "conditions_source", "conditions_series")
+
+
+def _refuse_posted_weather(data: object) -> object:
+    """Refuse a request that posts weather: planning reads the series from the model itself."""
+    if isinstance(data, dict) and any(data.get(key) is not None for key in _POSTED_WEATHER):
+        raise ValueError(
+            "conditions: a request cannot post its own weather; the server fetches the wind and "
+            "current series from the model. Remove conditions, conditions_source and "
+            "conditions_series from the request."
+        )
+    return data
+
+
 class PlanIn(BaseModel):
     """A leg to plan from a posted course, one polar and the conditions it is walked with.
 
-    `conditions` is the vector at the start, when the caller has one; left out, the API reads the
-    series itself at the start and along the route (SCRUM-891), asking `model` when it is named and
-    its own chain otherwise. `conditions_series`, when sent, is the fetched wind and current the
-    plan samples at each leg's start instead of holding that one reading. `crossover` is optional:
-    left out, the evaluator's starting table is used and the plan says so through the sails it
-    names. `starts_at` must carry a timezone — every time in the plan follows from it.
+    The API always reads the wind and current series itself at the start and along the route,
+    asking `model` when it is named and its own chain otherwise (SCRUM-891, SCRUM-1495). A request
+    that posts weather is refused at the schema boundary: there is no hand-entered path.
+    `crossover` is optional: left out, the evaluator's starting table is used and the plan says
+    so through the sails it names. `starts_at` must carry a timezone — every time in the plan
+    follows from it.
     `hard_waypoints` is optional (SCRUM-1420): the waypoints the plan must pass through.
     """
 
@@ -81,11 +93,8 @@ class PlanIn(BaseModel):
     boat_id: int
     polar_set_id: int
     starts_at: datetime
-    conditions: ConditionsIn | None = None
     # The wind model to ask. Left out, the planner asks HRRR and then GFS, as the readout does.
     model: str | None = None
-    conditions_source: ConditionsSourceIn | None = None
-    conditions_series: ConditionsSeriesIn | None = None
     crossover: list[SailRuleIn] | None = Field(default=None, min_length=1)
     # The waypoints the plan must pass through (SCRUM-1420); left out, the planner is free.
     hard_waypoints: list[HardWaypointIn] | None = None
@@ -99,11 +108,14 @@ class PlanIn(BaseModel):
     # A plan always routes over the water (SCRUM-1465). A stored or older client body may still
     # carry a `route` flag; it is ignored, so `route: false` has no effect.
 
+    @model_validator(mode="before")
+    @classmethod
+    def _refuse_posted_weather(cls, data: object) -> object:
+        """A request cannot post weather: the server fetches the wind and current series itself."""
+        return _refuse_posted_weather(data)
+
     @model_validator(mode="after")
-    def _series_needs_a_source(self) -> PlanIn:
-        """A series with no provenance is the hand-entered case the sheet must not mislabel."""
-        if self.conditions_series is not None and self.conditions_source is None:
-            raise ValueError("conditions_series must travel with conditions_source")
+    def _unique_waypoints(self) -> PlanIn:
         _unique_hard_waypoints(self.hard_waypoints)
         return self
 
@@ -334,22 +346,22 @@ class RunDocument(BaseModel):
 
 
 class RouteIn(BaseModel):
-    """A leg to route: a confirmed course, one polar, and the conditions to search in.
+    """A leg to route: a confirmed course, one polar, and the weather the server fetches.
 
-    `conditions` is the reading at the gun; `conditions_series`, when sent, is the fetched series
-    the router samples at each step instead. The search settings are the caller's because the grid
-    is the answer's resolution: a coarser cell is a faster answer to a different question, and the
-    route says which one it gave. `change_margin` is the crossover table's change penalty, so the
-    sail a leg is given cannot flap between two rules a hundredth of a knot apart.
+    The API reads the wind and current series itself and samples the router at each step
+    (SCRUM-1495); a request that posts weather is refused at the schema boundary. The search
+    settings are the caller's because the grid is the answer's resolution: a coarser cell is a
+    faster answer to a different question, and the route says which one it gave. `change_margin`
+    is the crossover table's change penalty, so the sail a leg is given cannot flap between two
+    rules a hundredth of a knot apart.
     """
 
     course_id: int
     boat_id: int
     polar_set_id: int
     starts_at: datetime
-    conditions: ConditionsIn
-    conditions_source: ConditionsSourceIn | None = None
-    conditions_series: ConditionsSeriesIn | None = None
+    # The wind model to ask. Left out, the router asks HRRR and then GFS.
+    model: str | None = None
     step_seconds: float = Field(default=120.0, gt=0, le=3600)
     heading_step_deg: float = Field(default=15.0, gt=0, le=90)
     max_turn_deg: float = Field(default=90.0, ge=0, le=180)
@@ -364,11 +376,14 @@ class RouteIn(BaseModel):
     tack_gybe_penalty_seconds: int | None = Field(default=None, ge=0, le=180)
     name: str | None = Field(default=None, max_length=120)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _refuse_posted_weather(cls, data: object) -> object:
+        """A request cannot post weather: the server fetches the wind and current series itself."""
+        return _refuse_posted_weather(data)
+
     @model_validator(mode="after")
-    def _series_needs_a_source(self) -> RouteIn:
-        """A series with no provenance is the hand-entered case the screen must not mislabel."""
-        if self.conditions_series is not None and self.conditions_source is None:
-            raise ValueError("conditions_series must travel with conditions_source")
+    def _unique_waypoints(self) -> RouteIn:
         _unique_hard_waypoints(self.hard_waypoints)
         return self
 

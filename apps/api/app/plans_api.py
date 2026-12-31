@@ -101,10 +101,10 @@ def refuse_a_gap(plan: Plan) -> None:
 
 @router.post("/legs/{leg_id}/plans", response_model=PlanOut)
 def plan_leg(leg_id: int, payload: PlanIn, request: Request, session: SessionDep) -> Plan:
-    """Plan one leg from a posted course and one wind and one current vector.
+    """Plan one leg from a posted course, one polar and the fetched wind and current series.
 
-    The vectors may be typed or sampled from a fetched series; `conditions_source` carries the
-    provenance back onto the sheet when they were fetched.
+    The server fetches the series itself (SCRUM-1495); `conditions_source` carries the provenance
+    back onto the sheet. A request that posts weather is refused at the schema boundary.
 
     Nothing is saved: the plan is a pure function of the course, the polar and the two vectors, so
     the same inputs give the same schedule. Saving arrives with the run page, which is where a

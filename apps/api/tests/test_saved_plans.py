@@ -28,12 +28,18 @@ from app.models import SavedPlan
 from app.plan_schemas import SavedPlanDocument
 from app.polars import PolarTable, generic_j120
 from app.stored import plan_document, plan_from_document, sheet_source
-from tests.support import upload_generic_polar
+from tests.support import fixed_weather, upload_generic_polar
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    application = create_app(Settings(environment="test"), url="sqlite:///:memory:")
+    application = create_app(
+        Settings(environment="test"),
+        url="sqlite:///:memory:",
+        conditions=fixed_weather(
+            wind_from_deg=124.0, wind_knots=12.0, current_set_deg=15.0, current_drift_knots=0.5
+        ),
+    )
     with TestClient(application) as client:
         yield client
     application.state.session_factory.kw["bind"].dispose()
@@ -89,12 +95,6 @@ def _body(rig: dict[str, Any]) -> dict[str, Any]:
         "boat_id": rig["boat"]["id"],
         "polar_set_id": rig["polars"]["id"],
         "starts_at": "2026-11-07T10:00:00Z",
-        "conditions": {
-            "wind_from_deg": 124.0,
-            "wind_knots": 12.0,
-            "current_set_deg": 15.0,
-            "current_drift_knots": 0.5,
-        },
     }
 
 
@@ -158,7 +158,9 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
     }
     assert inputs["planning_model_version"] == 4
     assert inputs["conditions"]["wind_from_deg"] == 124.0
-    assert inputs["conditions_source"] is None
+    assert inputs["conditions_source"]["source"] == "NOAA HRRR (3 km) via Open-Meteo"
+    assert inputs["conditions_source"]["mode"] == "archived"
+    assert inputs["conditions_source"]["retrieved_at"] == "2026-12-05T21:30:00Z"
     # The request itself is kept: it is what reopening the form and the audit read.
     assert inputs["request"]["starts_at"].startswith("2026-11-07T10:00:00")
     # The plan always routes now: no route flag is stored or needed (SCRUM-1465).

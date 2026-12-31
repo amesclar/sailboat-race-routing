@@ -24,7 +24,6 @@ from app.boat_schemas import (
 from app.conditions_schemas import (
     ConditionsIn,
     ConditionsOut,
-    ConditionsSeriesIn,
     ConditionsSourceIn,
     CurrentGridOut,
     CurrentGridPointOut,
@@ -103,7 +102,6 @@ __all__ = [
     "BoatTypeOut",
     "ConditionsIn",
     "ConditionsOut",
-    "ConditionsSeriesIn",
     "ConditionsSourceIn",
     "CourseIn",
     "CourseOut",
