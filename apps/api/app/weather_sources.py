@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -26,6 +26,7 @@ from app.weather_records import (
     COOPS_APPLICATION,
     FORECAST_HORIZON_DAYS,
     GFS,
+    GRID_REQUEST_MAX_POINTS,
     OPEN_METEO_ARCHIVE,
     OPEN_METEO_FORECAST,
     OPEN_METEO_MARINE,
@@ -56,6 +57,28 @@ class Source(Protocol):
 
     def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
         """The hourly wave payload for one point over one window."""
+
+    def wind_batch(
+        self,
+        model: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: Mode,
+    ) -> list[object | None]:
+        """One whole-day wind payload per point, aligned with `points`, None where empty."""
+
+    def waves_batch(
+        self, points: Sequence[tuple[float, float]], start: date, end: date
+    ) -> list[object | None]:
+        """One whole-day wave payload per point, aligned with `points`, None where empty."""
+
+
+# The offline recording holds one place, so a grid would be that one place repeated everywhere.
+RECORDING_GRID_REFUSAL = (
+    "the offline recording holds one weather place, so it cannot answer a weather grid; "
+    "the grid needs the live weather service, or a recording that covers several places"
+)
 
 
 @dataclass(frozen=True)
@@ -161,6 +184,23 @@ class RecordedSource:
             f"the offline recording has no waves at {latitude}, {longitude} over {start}–{end}; "
             f"it covers {self._covered()}"
         )
+
+    def wind_batch(
+        self,
+        model: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: Mode,
+    ) -> list[object | None]:
+        """Refused: a recording answers one place, and a grid would repeat it for every cell."""
+        raise ConditionsError(RECORDING_GRID_REFUSAL)
+
+    def waves_batch(
+        self, points: Sequence[tuple[float, float]], start: date, end: date
+    ) -> list[object | None]:
+        """Refused for the same reason as `wind_batch`."""
+        raise ConditionsError(RECORDING_GRID_REFUSAL)
 
 
 class Transport(Protocol):
@@ -304,6 +344,78 @@ class LiveSource:
             },
         )
 
+    def _locations(
+        self,
+        base: str,
+        params: dict[str, object],
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+    ) -> list[object | None]:
+        """One multi-coordinate request per chunk of at most 150 points, one at a time.
+
+        Open-Meteo charges one weighted call per location whatever the chunk holds, so chunking
+        costs no quota; it only keeps the URL inside the service's length limit (SCRUM-1189).
+        """
+        payloads: list[object | None] = []
+        for offset in range(0, len(points), GRID_REQUEST_MAX_POINTS):
+            chunk = points[offset : offset + GRID_REQUEST_MAX_POINTS]
+            reply = self.transport(
+                base,
+                {
+                    **params,
+                    "latitude": ",".join(f"{latitude:.6f}" for latitude, _ in chunk),
+                    "longitude": ",".join(f"{longitude:.6f}" for _, longitude in chunk),
+                    "start_date": start.isoformat(),
+                    "end_date": end.isoformat(),
+                    "timezone": "UTC",
+                },
+            )
+            items = reply if isinstance(reply, list) else [reply]
+            if len(items) != len(chunk):
+                raise ConditionsError(
+                    f"the weather service answered {len(items)} location(s) for a chunk of "
+                    f"{len(chunk)}, so the grid cannot be matched to its points"
+                )
+            payloads.extend(items)
+        return payloads
+
+    def wind_batch(
+        self,
+        model: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: Mode,
+    ) -> list[object | None]:
+        """Ask Open-Meteo for hourly wind at every point, one chunked request at a time."""
+        base = OPEN_METEO_ARCHIVE if mode == "archived" else OPEN_METEO_FORECAST
+        return self._locations(
+            base,
+            {
+                **forecast_params(model),
+                "hourly": "wind_speed_10m,wind_direction_10m",
+            },
+            points,
+            start,
+            end,
+        )
+
+    def waves_batch(
+        self, points: Sequence[tuple[float, float]], start: date, end: date
+    ) -> list[object | None]:
+        """Ask the marine API for hourly waves at every point, one chunked request at a time."""
+        return self._locations(
+            OPEN_METEO_MARINE,
+            {
+                "hourly": "wave_height,wave_period,wave_direction",
+                "models": WAVE_MODEL.id,
+            },
+            points,
+            start,
+            end,
+        )
+
 
 @dataclass(frozen=True)
 class CachedSource:
@@ -394,4 +506,80 @@ class CachedSource:
             end,
             "auto",
             lambda: self.source.waves(latitude, longitude, start, end),
+        )
+
+    def _load_batch(
+        self,
+        kind: str,
+        detail: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: str,
+        load: Callable[[Sequence[tuple[float, float]]], list[object | None]],
+    ) -> list[object | None]:
+        """One cache row per lattice point and UTC day; only the missing points are fetched.
+
+        A payload that is not a reading (None, a failed chunk) is not cached, so a passing
+        failure cannot keep a point empty for the next half hour.
+        """
+        entries = [
+            self.cache.entry(
+                kind=kind,
+                detail=detail,
+                latitude=latitude,
+                longitude=longitude,
+                start=start.isoformat(),
+                end=end.isoformat(),
+                mode=mode,
+            )
+            for latitude, longitude in points
+        ]
+        results: list[object | None] = [None] * len(points)
+        misses: list[int] = []
+        for index, entry in enumerate(entries):
+            cached = entry.get(self.clock())
+            if cached is not None:
+                results[index] = cached.payload
+            else:
+                misses.append(index)
+        if misses:
+            fetched = load([points[index] for index in misses])
+            for index, payload in zip(misses, fetched, strict=True):
+                results[index] = payload
+                if isinstance(payload, dict):
+                    entries[index].put(payload, self.clock())
+        return results
+
+    def wind_batch(
+        self,
+        model: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: Mode,
+    ) -> list[object | None]:
+        """Cached per lattice point, model and UTC day (SCRUM-1189)."""
+        return self._load_batch(
+            "wind-grid",
+            model,
+            points,
+            start,
+            end,
+            mode,
+            lambda chunk: self.source.wind_batch(model, chunk, start, end, mode),
+        )
+
+    def waves_batch(
+        self, points: Sequence[tuple[float, float]], start: date, end: date
+    ) -> list[object | None]:
+        """Cached per lattice point and UTC day, on its own kind beside the wind."""
+        return self._load_batch(
+            "wave-grid",
+            WAVE_MODEL.id,
+            points,
+            start,
+            end,
+            "auto",
+            lambda chunk: self.source.waves_batch(chunk, start, end),
         )

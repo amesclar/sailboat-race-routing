@@ -47,6 +47,7 @@ from app.weather import (
     LiveSource,
     PackageTransport,
     RecordedSource,
+    WeatherGridService,
 )
 from app.weather_cache import WeatherCache, default_cache_path
 from app.weather_usage import UpstreamUsage
@@ -138,6 +139,9 @@ def create_app(
     # the key, and a test needs to stand a different one in.
     application.state.settings = config
     application.state.conditions = conditions or ConditionsService(source)
+    # The weather grid reads the same conditions source, so its batch calls share the cache and
+    # the 30-minute lifetime the point answers use (SCRUM-1488).
+    application.state.grid = WeatherGridService(application.state.conditions)
     application.state.usage = usage
     # The paid path is built either way: unconfigured it refuses with 503 and a pointer at the
     # paste-in path, which is more useful than a route that is missing from the schema.

@@ -60,6 +60,7 @@ PATHS = [
     "/v1/saved-plans/{saved_id}/gpx",
     "/v1/saved-plans/{saved_id}/pdf",
     "/v1/water-coverage",
+    "/v1/weather-grid",
 ]
 
 MODELS = [
@@ -79,6 +80,8 @@ MODELS = [
     "CourseImportOut",
     "CourseIn",
     "CourseOut",
+    "CurrentGridOut",
+    "CurrentGridPointOut",
     "CurrentOut",
     "CurrentSampleOut",
     "DepthOut",
@@ -161,9 +164,14 @@ MODELS = [
     "ValidationOut",
     "WaterCoverageIn",
     "WaterCoverageOut",
+    "WaveGridOut",
+    "WaveGridPointOut",
     "WaveSampleOut",
     "WavesOut",
     "WaypointOut",
+    "WeatherGridOut",
+    "WindGridOut",
+    "WindGridPointOut",
     "WindOut",
     "WindSampleOut",
 ]

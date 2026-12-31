@@ -28,6 +28,19 @@ The same parsing path serves the live sources and the recordings committed under
 stack and the tests exercise the code a live request runs.
 """
 
+from app.weather_grid import (
+    CHART_HEIGHT_PX,
+    CHART_WIDTH_PX,
+    COURSE_MARGIN_NM,
+    GRID_MAX_STATIONS,
+    MAX_GRID_DIM,
+    WAVE_SPACING_PX,
+    WIND_SPACING_PX,
+    WeatherGrid,
+    WeatherGridService,
+    course_box,
+    lattice,
+)
 from app.weather_model import (
     Conditions,
     ConditionsSeries,
@@ -109,6 +122,8 @@ from app.weather_sources import (
 
 __all__ = [
     "ARCHIVE_START",
+    "CHART_HEIGHT_PX",
+    "CHART_WIDTH_PX",
     "COOPS",
     "COOPS_APPLICATION",
     "CURRENT_STATIONS",
@@ -117,12 +132,15 @@ __all__ = [
     "ConditionsError",
     "ConditionsSeries",
     "ConditionsService",
+    "COURSE_MARGIN_NM",
     "Current",
     "CurrentSample",
     "FORECAST_HORIZON_DAYS",
     "GFS",
+    "GRID_MAX_STATIONS",
     "HRRR",
     "LiveSource",
+    "MAX_GRID_DIM",
     "MAX_STATIONS",
     "MAX_WINDOW_DAYS",
     "Mode",
@@ -148,9 +166,13 @@ __all__ = [
     "TideSample",
     "Transport",
     "WAVE_MODEL",
+    "WAVE_SPACING_PX",
     "WIND_MODELS",
+    "WIND_SPACING_PX",
     "WaveSample",
     "Waves",
+    "WeatherGrid",
+    "WeatherGridService",
     "Wind",
     "WindSample",
     "_bracket",
@@ -171,6 +193,8 @@ __all__ = [
     "_wave_series",
     "_wind_at",
     "conditions_series",
+    "course_box",
+    "lattice",
     "parse_currents",
     "parse_tide",
     "parse_waves",
