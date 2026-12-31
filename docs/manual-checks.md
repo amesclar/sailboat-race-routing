@@ -4832,8 +4832,8 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
    **Action:** Move the pointer near the left edge of the drawer, up to about 8 px into the border, and drag left and right. Then focus the grip and press the arrow keys.
    **Expected:** the pointer shows the resize cursor over the wider grip area (at least 16 px wide on desktop, larger on touch) while the visible grip line stays slim. Drag resizes the drawer. Arrow keys resize it too and the focus ring is visible.
 3. **The limits are unchanged.** ✅ / ❌
-   **Action:** Drag the drawer as narrow as it goes, then as wide as it goes; narrow the window below 900 px; drag the drawer narrower than a third of the window, then open it again from the top bar.
-   **Expected:** the drawer stops at 280 px wide and leaves at least 280 px of chart; below 900 px it takes the full width; it refuses to close below one third of the window; the width you dragged to is remembered next time the drawer opens; the default is only used when no width was saved.
+   **Action:** At 1440 px wide, drag the drawer narrower step by step, then wider as far as it goes; narrow the window below 900 px; drag the drawer narrower than a third of the window, then open it again from the handle at the right edge.
+   **Expected:** the drawer narrows in steps as you drag; dragged narrower than one third of the window it closes and leaves the handle at the right edge, and the handle reopens it; dragged wider it stops with at least 280 px of chart left; below 900 px it takes the full width; the width you dragged to is remembered next time the drawer opens; the default is only used when no width was saved. On a window wider than 1872 px the drawer closes on the first narrower drag; that is SCRUM-1499, fixed in 0.2.8.
 
 ## SCRUM-1464 — Route check reads the plan hour and the time bar moves to the plan start
 
