@@ -4774,9 +4774,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 6. **Cards at narrow widths.** ✅ / ❌
    **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 768 px wide; drag one plan waypoint (a `WPnn` circle such as WP02 or WP04, not a course mark `Mnn`) a short distance so the Replan bar shows. A mark drag opens the `Changing the course` alert and is SCRUM-1422 step 7.
    **Expected:** the Conditions readout, Route check card, chart credit, map controls and time bar stay inside the window, do not cover each other or the plan and marks, and stay reachable with Plan Results open. The Replan bar reads `1 waypoint edit is pending until you press Replan.` with **Replan** enabled, and fits with them.
-7. **States still work.** ✅ / ❌
-   **Action:** Click a track line to add a waypoint, open a mark and a waypoint dialog, convert a waypoint to a mark and delete a waypoint.
-   **Expected:** the track-line click adds a locked waypoint; each dialog opens fully above the drawer and cards and every control in it works with Plan Results open; converting asks first in the `Changing the course` alert (SCRUM-1422 step 8): **Cancel** puts the waypoint back and **Save** makes it a course mark `Mnn` and solves the plan again; a deleted waypoint leaves the plan after **Replan**.
+Not repeated here: clicking the track line, the mark and waypoint dialogs, convert to mark and delete are key SCRUM-1438's checks (SCRUM-1422 steps 2, 4, 5, 7, 8 and 9); step 9 opens the dialogs above the Plan Results drawer.
 
 ## SCRUM-1232 — Plan the route shows a working status while the plan runs
 
