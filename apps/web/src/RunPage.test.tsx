@@ -464,9 +464,10 @@ describe("RunPage", () => {
       await waitFor(() => expect(onSavedModel).toHaveBeenLastCalledWith("gfs"));
       // A current saved plan carries no planning-model note (SCRUM-1487).
       expect(screen.queryByTestId("plan-model-note")).toBeNull();
-      // The fit inset follows the Plan Results panel's measured width (SCRUM-1350).
+      // The fit inset follows the Plan Results panel's measured width (SCRUM-1350); at a 1024 px
+      // window the 560 px chart minimum caps a 600 px remembered width to 464 px (SCRUM-1501).
       const fit = traced().find((entry) => entry.event === "fit:request");
-      expect(fit?.detail?.panelInset).toBe(600);
+      expect(fit?.detail?.panelInset).toBe(464);
     } finally {
       window.history.replaceState(null, "", "/");
       delete (window as unknown as { __mapTrace?: unknown }).__mapTrace;

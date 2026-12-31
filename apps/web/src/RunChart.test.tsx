@@ -1,7 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { ChartReadout } from "./ChartReadout";
+import {
+  READOUT_BELOW_REPLAN_TOP_REM,
+  READOUT_TOP_REM,
+  REPLAN_BAR_TOP_REM,
+} from "./chartConditions";
 import { ReplanBar } from "./RunChart";
+import { PRESET_UNITS } from "./settings";
 import { checkMissingLine } from "./validation";
 
 describe("ReplanBar (SCRUM-1422, SCRUM-1458)", () => {
@@ -36,6 +43,51 @@ describe("ReplanBar (SCRUM-1422, SCRUM-1458)", () => {
   it("disables Replan while the request is out", () => {
     render(<ReplanBar pending={2} replanning onReplan={() => undefined} />);
     expect(screen.getByRole("button", { name: "Replan" })).toBeDisabled();
+  });
+
+  // SCRUM-1500: the Replan bar takes the top row and the Conditions readout moves below it.
+  it("keeps the bar and the readout apart at 1440 px with Plan Results open", () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1440 });
+    try {
+      render(
+        <>
+          <ReplanBar pending={1} replanning={false} onReplan={() => undefined} panelOpen panelWidth={624} />
+          <ChartReadout
+            reading={null}
+            at="2026-11-07T10:00:00.000Z"
+            start="2026-11-07T10:00:00.000Z"
+            step="Now"
+            latitude={48.53}
+            longitude={-122.95}
+            place="Chart centre"
+            units={PRESET_UNITS.nautical}
+            panelOpen
+            panelWidth={624}
+            belowReplanBar
+          />
+        </>,
+      );
+      const bar = screen.getByTestId("replan-bar");
+      const readout = screen.getByTestId("chart-readout");
+      expect(bar).toHaveStyle({
+        top: `${REPLAN_BAR_TOP_REM * 16}px`,
+        left: "calc(50% - 312px)",
+      });
+      expect(readout).toHaveStyle({
+        top: `${READOUT_BELOW_REPLAN_TOP_REM * 16}px`,
+        right: "638.4px",
+      });
+      // The readout starts below the bar's row with room for its height and a gap.
+      expect(READOUT_TOP_REM).toBeLessThan(REPLAN_BAR_TOP_REM);
+      expect(READOUT_BELOW_REPLAN_TOP_REM - REPLAN_BAR_TOP_REM).toBeGreaterThanOrEqual(2.5);
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: original,
+      });
+    }
   });
 });
 
