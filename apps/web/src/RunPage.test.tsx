@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Plan } from "./api";
+import type { ModelFacts } from "./modelFacts";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
@@ -31,6 +32,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+/** Captures the weather facts the page reports for the footer (SCRUM-1496). */
+function FactsProbe() {
+  const [facts, setFacts] = useState<ModelFacts | null>(null);
+  return (
+    <>
+      <RunPage planningOpen drawerOpen onModelFacts={setFacts} />
+      <output data-testid="facts-probe">{facts?.line ?? ""}</output>
+    </>
+  );
+}
 
 /** The shell owns whether the modal is open, so a test can close and reopen it. */
 function ModalHarness() {
@@ -568,10 +580,16 @@ describe("RunPage", () => {
       if (method === "GET" && url === "/api/v1/saved-plans/31") return { body: stored };
       return ROUTES(method, url, null);
     });
-    render(<RunPage planningOpen drawerOpen />);
+    render(<FactsProbe />);
 
     fireEvent.click(await screen.findByTestId("open-31"));
     await screen.findByTestId("schedule");
+    // An opened saved plan reads its frozen conditions source, not the live report (SCRUM-1496).
+    await waitFor(() =>
+      expect(screen.getByTestId("facts-probe")).toHaveTextContent(
+        /^Wind model: NOAA HRRR · Last update: Not available · Retrieved: /,
+      ),
+    );
     // The planning-model note of an older saved plan sits inline at the top of the panel, above the
     // schedule (SCRUM-1487).
     const note = screen.getByTestId("plan-model-note");
@@ -1950,6 +1968,19 @@ it("says a failed reading inside the start card, not only at the top of the moda
   const form = screen.getByTestId("start-card");
   expect(await within(form).findByRole("alert")).toHaveTextContent(/try again in a minute/);
   expect(within(form).getAllByRole("alert")).toHaveLength(1);
+});
+
+it("reports the live weather facts from the fetched conditions report (SCRUM-1496)", async () => {
+  mockApi((method, url, body) => ROUTES(method, url, body));
+  render(<FactsProbe />);
+
+  await drawSampleCourse();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("facts-probe")).toHaveTextContent(
+      /^Wind model: NOAA HRRR \(3 km\) via Open-Meteo · Last update: Not available · Retrieved: /,
+    ),
+  );
 });
 
 it("shows the tide and the reference-only waves from the fetched report", async () => {

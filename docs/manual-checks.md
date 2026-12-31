@@ -4751,7 +4751,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 
 ## SCRUM-1457 — Map screen layout, pickers, footer facts and chart framing
 
-**Goal:** Show that the Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer model facts, and a fit that keeps marks and track clear of the floating cards.
+**Goal:** Show that the Map screen matches the agreed mock-up: top bar groups, Settings map layers, footer weather facts, and a fit that keeps marks and track clear of the floating cards.
 
 **System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
@@ -4763,9 +4763,9 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 2. **Settings → Map layers.** ✅ / ❌
    **Action:** Open the gear, read the **Map layers** group, toggle **Depth**, then find **Weather glyphs**.
    **Expected:** **Weather overlay** lists Wind, Current and Waves; **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and **Weather glyphs** are tick boxes with Depth and Seamarks on at first run; the soundings and depth note sits under them. Toggle Depth: the chart credit gains or loses `Bathymetry © CHS NONNA`. The old chart top-left toggle panel is gone.
-3. **Footer facts.** ✅ / ❌
-   **Action:** Look at the footer left of the version. Then open **Plan Setup**, open **Start**, choose a model in **Forecast model**, and close **Plan Setup**. The top bar model picker is disabled in this build; its title reads `The weather model is chosen on the start card; this picker does not change it yet`.
-   **Expected:** with a fetched conditions report the footer shows `Data as of HH:MM TZ · Refresh info: every N h (next HH:MM TZ)` left of the version, following the model chosen in **Forecast model** (`Automatic — HRRR, then GFS` at first). When the conditions request fails, the footer shows no facts. A recorded or archived model shows the recording date; a report without a model run time shows no facts; the page does not auto-refresh. A saved plan keeps its own model and numbers: changing **Forecast model** does not replan it.
+3. **Footer weather facts.** ✅ / ❌
+   **Action:** Look at the footer left of the version with the saved plan open. Then open **Plan Setup**, open **Start**, choose a model in **Forecast model**, plan a fresh route or replan to return to the live reading, and read the footer again. The top bar model picker is disabled in this build; its title reads `The weather model is chosen on the start card; this picker does not change it yet`.
+   **Expected:** a live reading with a fetched conditions report shows `Wind model: <model> · Last update: <date time or Not available> · Retrieved: <date time>` left of the version, following the model chosen in **Forecast model** (`Automatic — HRRR, then GFS` at first). With no model run time the line reads `Last update: Not available`. An opened saved plan shows its saved weather record only, not the live report; a saved plan with no source record shows `Weather source not recorded`; when the saved plan closes, the live line returns. When the conditions request fails, the footer shows no facts. The page does not auto-refresh and shows no next update because the provider publishes no next update time (SCRUM-1494). A saved plan keeps its own model and numbers: changing **Forecast model** does not replan it.
 4. **Chart framing on open.** ✅ / ❌
    **Action:** Open **Plan Results** (if it is closed), then under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`. Wait for the chart to settle. Do not pan yet.
    **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline.

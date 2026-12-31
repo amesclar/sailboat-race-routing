@@ -1,41 +1,40 @@
-// The footer's model facts (SCRUM-1457): the shown weather model's data time and refresh cadence.
-// The words follow the selected model; the page does not refresh itself. A model whose run time is
-// not published leaves the footer without facts rather than showing a guessed hour.
+// The footer's weather facts (SCRUM-1496, after the SCRUM-1494 spike): the wind model, its own
+// last update time when the record carries one, and when the copy was retrieved. A live report is
+// read from its wind provenance; an opened saved plan reads its frozen conditions source only, and
+// says so when the plan carries no source record.
 
-import type { ConditionsReport, ForecastModel } from "./api";
-import { clock } from "./format";
+import type { ConditionsReport, ConditionsSource } from "./api";
+import { dateTimeText } from "./format";
 
-export type ModelFacts = { dataAsOf: string; refresh: string };
+export const NO_WEATHER_SOURCE = "Weather source not recorded";
 
-function zoneName(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" }).formatToParts(date);
-  return parts.find((part) => part.type === "timeZoneName")?.value ?? "";
+export type ModelFacts = { line: string };
+
+function factsLine(
+  source: string,
+  runAt: string | null | undefined,
+  retrievedAt: string,
+): string {
+  const model = source.trim() === "" ? "Not available" : source.trim();
+  const update =
+    runAt === null || runAt === undefined || runAt.trim() === ""
+      ? "Not available"
+      : dateTimeText(runAt);
+  return `Wind model: ${model} · Last update: ${update} · Retrieved: ${dateTimeText(retrievedAt)}`;
 }
 
-export function modelFactsOf(
-  report: ConditionsReport | null,
-  models: readonly ForecastModel[],
-  windModel: string,
-): ModelFacts | null {
-  if (report === null) {
+/** The live reading's facts, or null when no conditions report has been fetched. */
+export function liveModelFacts(report: ConditionsReport | null | undefined): ModelFacts | null {
+  if (!report) {
     return null;
   }
-  const runAt = report.wind.model_run_at;
-  if (typeof runAt !== "string" || runAt === "") {
-    return null;
+  return { line: factsLine(report.wind.source, report.wind.model_run_at, report.wind.retrieved_at) };
+}
+
+/** An opened saved plan's facts, from its saved conditions source and nothing live. */
+export function savedModelFacts(source: ConditionsSource | null | undefined): ModelFacts {
+  if (!source) {
+    return { line: NO_WEATHER_SOURCE };
   }
-  const when = new Date(runAt);
-  if (Number.isNaN(when.getTime())) {
-    return null;
-  }
-  const dataAsOf = `Data as of ${clock(runAt)} ${zoneName(when)}`;
-  const model = models.find((candidate) => candidate.id === windModel);
-  if (model === undefined || !(model.update_hours > 0)) {
-    return { dataAsOf, refresh: "Refresh info: not stated" };
-  }
-  const next = new Date(when.getTime() + model.update_hours * 3_600_000);
-  return {
-    dataAsOf,
-    refresh: `Refresh info: every ${model.update_hours} h (next ${clock(next.toISOString())} ${zoneName(next)})`,
-  };
+  return { line: factsLine(source.source, source.model_run_at, source.retrieved_at) };
 }

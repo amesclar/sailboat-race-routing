@@ -66,3 +66,39 @@ describe("FooterBar saved plan line (SCRUM-1498)", () => {
     expect(screen.queryByTestId("plan-start-line")).toBeNull();
   });
 });
+
+describe("FooterBar weather facts (SCRUM-1496)", () => {
+  it("shows the weather facts line left of the version", () => {
+    render(
+      <FooterBar
+        shownStep={0}
+        onStep={() => undefined}
+        shownAt="2026-11-07T10:00:00.000Z"
+        build="0.2.7-test"
+        copied="idle"
+        onCopy={() => undefined}
+        modelFacts={{ line: "Wind model: NOAA HRRR · Last update: Not available · Retrieved: Sat 5 Dec 2026 13:30 UTC" }}
+      />,
+    );
+
+    expect(screen.getByTestId("model-facts")).toHaveTextContent(
+      "Wind model: NOAA HRRR · Last update: Not available · Retrieved: Sat 5 Dec 2026 13:30 UTC",
+    );
+  });
+
+  it("shows Weather source not recorded for a saved plan with no source", () => {
+    render(
+      <FooterBar
+        shownStep={0}
+        onStep={() => undefined}
+        shownAt="2026-11-07T10:00:00.000Z"
+        build="0.2.7-test"
+        copied="idle"
+        onCopy={() => undefined}
+        modelFacts={{ line: "Weather source not recorded" }}
+      />,
+    );
+
+    expect(screen.getByTestId("model-facts")).toHaveTextContent("Weather source not recorded");
+  });
+});
