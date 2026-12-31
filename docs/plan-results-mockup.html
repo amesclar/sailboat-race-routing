@@ -596,45 +596,58 @@
                 <table class="sched">
                   <thead>
                     <tr>
-                      <th>Leg <span class="i-icon" title="Opens the meanings of the leg states, the sail names and tack P/S">i</span><span class="bubble">3</span><span class="agreed tiny">Agreed</span></th>
-                      <th>Sail</th><th>Tack</th><th>SOG</th><th>TWS</th><th>TWA</th>
-                      <th>SOW</th><th>CUR</th><th>nm</th><th>ETA</th>
+                      <th>Point <span class="i-icon" title="Opens the meanings of the leg states, the sail names and tack P/S">i</span><span class="bubble">3</span><span class="agreed tiny">Agreed</span></th>
+                      <th>State</th><th>Sail</th><th>Tack (to next point)</th><th>SOG</th><th>TWS</th><th>TWA</th>
+                      <th>SOW</th><th>CUR</th><th>nm</th><th>Leg time</th><th>ETA</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td><span class="wp">M01</span> → <span class="wp">M02</span><span class="submark">Start → Point No Point</span></td>
-                      <td>J1</td><td>P</td><td>6.1</td><td>10.8</td><td>47</td>
-                      <td>5.9</td><td>0.4 E</td><td>2.40</td><td>07:24</td>
+                      <td><span class="wp">M01</span><span class="submark">Start</span></td>
+                      <td>Planned</td><td>J1</td><td>P</td><td>6.1</td><td>10.8</td><td>47</td>
+                      <td>5.9</td><td>0.4 E</td><td>2.40</td><td>24 min</td><td>07:00</td>
                     </tr>
                     <tr class="current">
-                      <td><span class="wp">M02</span> → <span class="wp">M03</span><span class="submark">Point No Point → Skunk Bay</span></td>
-                      <td>SM</td><td>S</td><td>6.1</td><td>11.2</td><td>145</td>
-                      <td>6.0</td><td>0.3 E</td><td>3.10</td><td>07:55</td>
+                      <td><span class="wp">WP02</span><span class="submark">M02 · Point No Point</span></td>
+                      <td>Planned</td><td>SM</td><td>S</td><td>6.1</td><td>11.2</td><td>145</td>
+                      <td>6.0</td><td>0.3 E</td><td>3.10</td><td>31 min</td><td>07:24</td>
                     </tr>
                     <tr class="change">
-                      <td colspan="10">Sail change to SM on leg M02→M03 — 1.8 nm, 24 min after M02, at 07:48.</td>
+                      <td><span class="wp">sc1</span><span class="submark">Sail change to SM</span></td>
+                      <td></td><td>SM</td><td></td><td>—</td><td>—</td><td>—</td>
+                      <td>—</td><td>—</td><td></td><td></td><td>07:48</td>
                     </tr>
                     <tr>
-                      <td><span class="wp">M03</span> → <span class="wp">M04</span><span class="submark">Skunk Bay → Mutiny Bay</span></td>
-                      <td>SM</td><td>S</td><td>6.9</td><td>12.1</td><td>132</td>
-                      <td>6.8</td><td>0.2 E</td><td>2.20</td><td>08:14</td>
+                      <td><span class="wp">WP03</span><span class="submark">User waypoint</span></td>
+                      <td></td><td>SM</td><td></td><td>—</td><td>—</td><td>—</td>
+                      <td>—</td><td>—</td><td></td><td></td><td>—</td>
                     </tr>
                     <tr>
-                      <td><span class="wp">M04</span> → <span class="wp">M05</span><span class="submark">Gap</span></td>
-                      <td>—</td><td>0.00</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                      <td><span class="wp">WP04</span><span class="submark">M03 · Skunk Bay</span></td>
+                      <td>Planned</td><td>SM</td><td>S</td><td>6.9</td><td>12.1</td><td>132</td>
+                      <td>6.8</td><td>0.2 E</td><td>2.20</td><td>26 min</td><td>07:55</td>
+                    </tr>
+                    <tr>
+                      <td><span class="wp">WP05</span><span class="submark">M04 · Mutiny Bay</span></td>
+                      <td>Gap</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                      <td>—</td><td>—</td><td>0.00</td><td>—</td><td>—</td>
                     </tr>
                     <tr class="est">
-                      <td><span class="wp">M05</span> → <span class="wp">M06</span><span class="submark">Estimated</span></td>
-                      <td>J2</td><td>P</td><td>6.2</td><td>13.0</td><td>44</td>
-                      <td>6.1</td><td>0.1 E</td><td>1.90</td><td>08:52</td>
+                      <td><span class="wp">WP06</span><span class="submark">M05 · Point Wilson</span></td>
+                      <td>Estimated</td><td>J2</td><td>P</td><td>6.2</td><td>13.0</td><td>44</td>
+                      <td>6.1</td><td>0.1 E</td><td>1.90</td><td>22 min</td><td>08:30</td>
+                    </tr>
+                    <tr>
+                      <td><span class="wp">WP07</span><span class="submark">M06 · Finish</span></td>
+                      <td></td><td>J2</td><td></td><td>—</td><td>12.8</td><td>—</td>
+                      <td>—</td><td>—</td><td></td><td></td><td>08:52</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
               <p class="reading">Reading at 07:24 — leg 2 of 5: M02 → M03.</p>
-              <p class="note small">Marks read M01..Mnn in course order; the plan's waypoints read WPnn in track order. The finish is a mark (Mnn), never a waypoint (SCRUM-1462).</p>
+              <p class="note small">One row per point (SCRUM-1490): each leg's start waypoint, the waypoints the track passes inside the leg, a row for each sail change (<code>sc1</code>, <code>sc2</code>) in its place, and the finish. The leg's facts — State, Tack (to next point), nm and Leg time for the leg to the next point — sit on the row where the leg starts. Sail, TWS, TWA, SOG, SOW and CUR are the plan's own values at that point, and ETA is the time the plan reaches it; a dash is a value the plan did not store, never an interpolated one. Marks read M01..Mnn in course order; the plan's waypoints read WPnn in track order. The finish is a mark (Mnn), never a waypoint (SCRUM-1462).</p>
             </div>
 
             <div class="actions">
@@ -656,19 +669,21 @@
           time order), chosen by the owner on 26 December 2026. Both row options are drawn side by
           side under part 5 for the record. The colour of the
           warning block and its place are the app's warning style; the block shows only when the plan
-          has a warning or an error. Column names: <b>Leg, Sail, Tack, SOG, TWS, TWA, SOW, CUR,
-          nm, ETA</b>. <b>Wind °</b> is gone. The table scrolls sideways with Leg pinned; the footer bar
-          stays, and the plan time slider is the fixed control at the lower left of the chart
-          (SCRUM-1024). No totals sentence under the table.
+          has a warning or an error. Column names: <b>Point, State, Sail, Tack (to next point), SOG,
+          TWS, TWA, SOW, CUR, nm, Leg time, ETA</b> (SCRUM-1355; rows and columns changed to points by
+          SCRUM-1490, owner decision of 30 December 2026 from the SCRUM-1472 step 2 review).
+          <b>Wind °</b> is gone. The table scrolls sideways with Point pinned; the footer bar stays,
+          and the plan time slider is the fixed control at the lower left of the chart (SCRUM-1024).
+          No totals sentence under the table.
         </p>
       </section>
 
       <section class="card" aria-label="Part 3, the info legend">
         <div>
-          <h1>The "i" legend beside Leg<span class="bubble wide">3-i</span><span class="agreed">Agreed — 24 Dec 2026 (owner)</span></h1>
+          <h1>The "i" legend beside Point<span class="bubble wide">3-i</span><span class="agreed">Agreed — 24 Dec 2026 (owner); heading renamed by SCRUM-1490</span></h1>
           <p class="summary">
             The plan state key is gone from the top of the panel. An <b>i</b> icon sits beside the
-            <b>Leg</b> heading. It opens the meanings of the leg states, the sail names and the tack
+            <b>Point</b> heading. It opens the meanings of the leg states, the sail names and the tack
             P/S label. The text below is a plain sentence list, with no coloured lines.
           </p>
         </div>

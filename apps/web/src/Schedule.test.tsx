@@ -234,11 +234,13 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-2")).toHaveTextContent("Mainsail");
   });
 
-  it("shows one row for a leg that keeps one sail (SCRUM-1122)", () => {
+  it("shows one point row for a leg that keeps one sail, plus the finish (SCRUM-1122, SCRUM-1490)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
     const rows = within(screen.getByTestId("leg-1")).getAllByRole("row");
-    expect(rows).toHaveLength(1);
+    // Leg 1 starts at WP01; no sail-change row. The finish row closes the last leg.
+    expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual(["leg-1-row-WP01"]);
+    expect(screen.getByTestId("leg-2-row-WP03")).toHaveTextContent("WP03");
     expect(screen.queryByTestId("leg-1-change-0")).toBeNull();
   });
 
@@ -259,13 +261,14 @@ describe("Schedule", () => {
 
     const rows = within(screen.getByTestId("leg-1")).getAllByRole("row");
     expect(rows).toHaveLength(2);
-    // The leg row still shows the sail the leg starts with.
+    // The leg-start row still shows the sail the leg starts with.
     expect(rows[0]).toHaveTextContent("Genoa 4");
-    // The change row sits right under it: sail, leg, distance, minutes after the leg start, clock.
+    // The change row sits right under it, as point sc1 with its own sail and arrival time.
     expect(rows[1]).toBe(screen.getByTestId("leg-1-change-0"));
-    expect(rows[1]).toHaveTextContent(
-      `Sail change to SM on leg WP01→WP02 — 1.8 nm, 24 min after WP01, at ${clock("2026-11-07T16:24:00Z")}.`,
-    );
+    expect(rows[1]).toHaveTextContent("sc1");
+    expect(rows[1]).toHaveTextContent("Sail change to SM");
+    expect(rows[1]).toHaveTextContent("SM");
+    expect(rows[1]).toHaveTextContent(clock("2026-11-07T16:24:00Z"));
   });
 
   it("orders several sail changes inside one leg by when they happen (SCRUM-1122)", () => {
@@ -285,15 +288,20 @@ describe("Schedule", () => {
 
     const rows = within(screen.getByTestId("leg-1")).getAllByRole("row");
     expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual([
-      null,
+      "leg-1-row-WP01",
       "leg-1-change-0",
       "leg-1-change-1",
+      "leg-1-row-WP02",
     ]);
+    expect(screen.getByTestId("leg-1-change-0")).toHaveTextContent("sc1");
+    expect(screen.getByTestId("leg-1-change-0")).toHaveTextContent("SM");
     expect(screen.getByTestId("leg-1-change-0")).toHaveTextContent(
-      `Sail change to SM on leg WP01→WP02 — 1.8 nm, 15 min after WP01, at ${clock("2026-11-07T16:15:00Z")}.`,
+      clock("2026-11-07T16:15:00Z"),
     );
+    expect(screen.getByTestId("leg-1-change-1")).toHaveTextContent("sc2");
+    expect(screen.getByTestId("leg-1-change-1")).toHaveTextContent("J2");
     expect(screen.getByTestId("leg-1-change-1")).toHaveTextContent(
-      `Sail change to J2 on leg WP01→WP02 — 4.2 nm, 1 h 0 min after WP01, at ${clock("2026-11-07T17:00:00Z")}.`,
+      clock("2026-11-07T17:00:00Z"),
     );
   });
 
@@ -314,16 +322,17 @@ describe("Schedule", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
     expect(screen.getAllByRole("columnheader").map((heading) => heading.textContent)).toEqual([
-      "Leg",
+      "Point",
       "State",
       "Sail",
-      "Tack",
+      "Tack (to next point)",
       "SOG kn",
       "TWS kn",
       "TWA °",
       "SOW kn",
       "CUR",
       "nm",
+      "Leg time",
       "ETA",
     ]);
   });
@@ -331,10 +340,11 @@ describe("Schedule", () => {
   it("reads SOG from the ground speed and SOW from the speed through the water (SCRUM-1355)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
-    const cells = within(screen.getByTestId("leg-1"))
+    const cells = within(screen.getByTestId("leg-1-row-WP01"))
       .getAllByRole("cell")
       .map((cell) => cell.textContent);
-    // Leg 1: ground speed 7.98 kn, boat speed through the water 7.56 kn.
+    // Leg 1 starts at WP01: ground speed 7.98 kn, boat speed through the water 7.56 kn, and the
+    // leg to the next point takes 54 min.
     expect(cells).toEqual([
       "Planned",
       "Genoa 4",
@@ -345,6 +355,7 @@ describe("Schedule", () => {
       "7.56",
       "014° 0.58 kn",
       "8.10",
+      "54 min",
       expect.stringMatching(/^\d{2}:\d{2}/),
     ]);
   });
@@ -359,14 +370,22 @@ describe("Schedule", () => {
     expect(screen.getByTestId("leg-1-tack")).toHaveTextContent("—");
   });
 
-  it("scrolls the table sideways inside a named region, with Leg as the row heading (SCRUM-1355)", () => {
+  it("scrolls the table sideways inside a named region, with Point as the row heading (SCRUM-1355, SCRUM-1490)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
 
     const region = screen.getByRole("region", { name: "Schedule table" });
     expect(within(region).getByRole("table")).toBeInTheDocument();
-    expect(within(region).getByRole("columnheader", { name: "Leg" })).toBeInTheDocument();
-    // Each leg's first cell stays a row heading so the pinned column keeps its meaning.
+    expect(within(region).getByRole("columnheader", { name: "Point" })).toBeInTheDocument();
+    // Each point's first cell stays a row heading so the pinned column keeps its meaning.
     expect(within(region).getByRole("rowheader", { name: /WP01/ })).toBeInTheDocument();
+    expect(within(region).getByRole("rowheader", { name: /M01 · Start/ })).toBeInTheDocument();
+  });
+
+  it("says the tack counts the leg from this point to the next point (SCRUM-1490)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+    expect(
+      screen.getByRole("columnheader", { name: "Tack (to next point)" }),
+    ).toBeInTheDocument();
   });
 
   it("reads wind and current in the chosen bearings and names the format (SCRUM-1272)", () => {
