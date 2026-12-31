@@ -25,6 +25,7 @@ export function PlanTimeline({
   onChange,
   report = null,
   units,
+  hideWeather = false,
 }: {
   plan: Plan;
   readings: readonly Reading[];
@@ -32,6 +33,9 @@ export function PlanTimeline({
   onChange: (seconds: number) => void;
   report?: ConditionsReport | null;
   units: Units;
+  /** True while a saved plan is open: the weather rows and note give way to the slider and its row
+   * (SCRUM-1498). */
+  hideWeather?: boolean;
 }) {
   const duration = Math.max(0, Math.round(plan.duration_seconds));
   // A slider steps on whole minutes, so it cannot land on a duration that is not one: 4600 s
@@ -109,6 +113,8 @@ export function PlanTimeline({
         </span>
       </div>
 
+      {hideWeather ? null : (
+        <>
       <dl className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem]">
         <div className="flex items-baseline gap-1">
           <dt className="text-muted">Wind</dt>
@@ -146,10 +152,13 @@ export function PlanTimeline({
         </div>
       </dl>
 
-      <p className="m-0 text-[0.68rem] text-muted">
-        The plan's own samples: a leg's readings hold from the mark it starts at to the mark it ends
-        at, and dragging fetches nothing. Waves come from the conditions fetch, at the start mark.
+      <p className="m-0 text-[0.68rem] text-muted" data-testid="cursor-note">
+        The card shows the wind and current the plan read at the start of the leg the boat is on; the
+        planner itself reads the weather along the track. Dragging fetches nothing. Waves come from
+        the conditions fetch, at the start mark.
       </p>
+        </>
+      )}
     </section>
   );
 }

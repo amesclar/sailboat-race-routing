@@ -40,6 +40,20 @@ export function weekdayDate(iso: string): string {
   return `${WEEKDAYS[at.getDay()]} ${at.getDate()} ${MONTHS[at.getMonth()]}`;
 }
 
+/**
+ * A saved plan's start hour as one plain line (SCRUM-1498): `Plan start 07:00 PST · Sat 7 Nov 2026`,
+ * in the reader's zone.
+ */
+export function planStartLine(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) {
+    return "";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" }).formatToParts(at);
+  const zone = parts.find((part) => part.type === "timeZoneName")?.value ?? "";
+  return `Plan start ${clock(iso)}${zone ? ` ${zone}` : ""} · ${weekdayDate(iso)} ${at.getFullYear()}`;
+}
+
 /** Duration as a person reads it: `1 h 59 min`, or `42 min` under the hour. */
 export function elapsed(seconds: number): string {
   const total = Math.round(seconds / 60);

@@ -634,6 +634,7 @@ export function RunPage({
         panelInset={drawerOpen ? shownPanelWidth : 0}
         panelOpen={drawerOpen}
         showSails={showSails}
+        savedPlan={savedOpen}
         weatherGrid={weatherGrid.grid}
         weatherLayers={weatherLayers}
         onBounds={setChartBox}

@@ -399,6 +399,7 @@ export default function App() {
         copied={copied}
         onCopy={copyVersionInfo}
         modelFacts={modelFacts}
+        savedPlanStart={savedModel !== null && planStart !== null ? planStart : null}
       />
 
       <FeedbackLayer
