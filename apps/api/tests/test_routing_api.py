@@ -94,6 +94,8 @@ def _polars(client: TestClient, boat_id: int) -> dict[str, Any]:
             "points": [
                 {"twa_deg": 45.0, "tws_knots": 10.0, "speed_knots": 6.1},
                 {"twa_deg": 90.0, "tws_knots": 10.0, "speed_knots": 7.4},
+                {"twa_deg": 135.0, "tws_knots": 10.0, "speed_knots": 5.6},
+                {"twa_deg": 180.0, "tws_knots": 10.0, "speed_knots": 4.0},
             ],
         },
     )
@@ -705,11 +707,28 @@ def test_the_routed_san_juan_plan_puts_sail_changes_at_leg_starts(
         "Main + Genoa 2",
     ]
     waypoints = plan["waypoints"]
-    assert [waypoint["kind"] for waypoint in waypoints] == ["start", "sail_change", "sail_change"]
+    kinds = [waypoint["kind"] for waypoint in waypoints]
+    assert kinds[0] == "start"
     # WP01 starts behind the start line: north-west of Start, away from South (SCRUM-1460).
     assert waypoints[0]["latitude"] > 48.455 and waypoints[0]["longitude"] < -123.06
-    assert (waypoints[1]["latitude"], waypoints[1]["longitude"]) == pytest.approx((48.42, -123.04))
-    assert (waypoints[2]["latitude"], waypoints[2]["longitude"]) == pytest.approx((48.42, -122.95))
+    changes = [waypoint for waypoint in waypoints if waypoint["kind"] == "sail_change"]
+    assert [(waypoint["latitude"], waypoint["longitude"]) for waypoint in changes] == [
+        pytest.approx((48.42, -123.04)),
+        pytest.approx((48.42, -122.95)),
+    ]
+    # Leg 2 is a beat: the router tacks up it instead of sailing inside the polar's 52° edge
+    # (SCRUM-1479). Every tack waypoint is a tack the leg records, on the leg's track.
+    leg2 = plan["legs"][1]
+    tacks = [waypoint for waypoint in waypoints if waypoint["kind"] == "tack"]
+    assert len(tacks) == sum(1 for item in leg2["manoeuvres"] if item["kind"] == "tack") >= 1
+    assert not any(waypoint["kind"] == "gybe" for waypoint in waypoints)
+    leg2_track = {
+        (round(point["latitude"], 6), round(point["longitude"], 6)) for point in leg2["points"]
+    }
+    assert all(
+        (round(waypoint["latitude"], 6), round(waypoint["longitude"], 6)) in leg2_track
+        for waypoint in tacks
+    )
     assert all(
         abs(waypoint["latitude"] - 48.48) > 1e-3 or abs(waypoint["longitude"] + 122.955) > 1e-3
         for waypoint in waypoints
@@ -725,4 +744,9 @@ def test_the_routed_san_juan_plan_puts_sail_changes_at_leg_starts(
         [("Main + Genoa 1", 0.0, 0.0)],
         [("Main + Genoa 2", 0.0, 0.0)],
     ]
-    assert not any(waypoint["kind"] in ("tack", "gybe") for waypoint in waypoints)
+    # No point after the start sails inside the polar's 52–150° edge.
+    assert all(
+        52.0 - 1e-6 <= point["twa_deg"] <= 150.0 + 1e-6
+        for leg in plan["legs"]
+        for point in leg["points"][1:]
+    )

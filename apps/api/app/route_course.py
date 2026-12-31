@@ -48,11 +48,13 @@ from app.route_geometry import (
     DEFAULT_MAX_TURN_DEG,
     DEFAULT_STEP_SECONDS,
     MAX_HORIZON_SECONDS,
+    TWA_EDGE_EPS_DEG,
     Rounding,
     Route,
     RoutePoint,
     VectorField,
     _twa,
+    shortest_step_seconds,
     step_for_speed,
 )
 
@@ -275,7 +277,27 @@ def route_course(
             # makes good (SCRUM-1080, SCRUM-1084).
             sailed_knots = polar.speed(seg_twa, here.wind_knots)[0] * sailing.factor
             slowest_knots = sailed_knots - here.current_drift_knots
-            if slowest_knots > 0:
+            if (
+                seg_twa < polar.twa[0] - TWA_EDGE_EPS_DEG
+                or seg_twa > polar.twa[-1] + TWA_EDGE_EPS_DEG
+            ):
+                # A leg whose bearing is inside the polar's edge is sailed by tacking or gybing
+                # at the edge angle (SCRUM-1479): size the step by the ground the boat makes
+                # good along the bearing on that board, not by the clamped straight-line speed,
+                # so one board leaves the grid cell it started in.
+                edge = polar.twa[0] if seg_twa < polar.twa[0] else polar.twa[-1]
+                board = math.cos(math.radians(min(edge, 180.0 - edge)))
+                made_good = polar.speed(edge, here.wind_knots)[0] * sailing.factor * board + (
+                    here.current_drift_knots
+                    * math.cos(math.radians(here.current_set_deg - seg_bearing))
+                )
+                if made_good > 0:
+                    wanted_step = max(
+                        step_for_speed(made_good), shortest_step_seconds(polar, cell_nm)
+                    )
+                else:
+                    wanted_step = step_for_speed(max(slowest_knots, sailed_knots, 0.1))
+            elif slowest_knots > 0:
                 wanted_step = step_for_speed(slowest_knots)
             elif sailed_knots > 0:
                 wanted_step = step_for_speed(sailed_knots)

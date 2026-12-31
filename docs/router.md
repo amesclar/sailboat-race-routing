@@ -95,9 +95,16 @@ lookup per step, which the walk was already making room for.
 - A horizon beyond 48 h (`step_seconds × max_steps`), a finish the frontier cannot reach within its
   step horizon, or more candidates than the job budget allows — each by name, so a bound is never
   exceeded silently and a search that gives up says which limit it hit.
-- Nothing is guessed about the water: a reading outside the polar's grid keeps the edge speed and is
-  counted in the warnings, a heading the current cancels outright is dropped rather than given a zero
-  speed, and the route says which field shape it was given.
+- A heading inside the polar's TWA edge is refused and counted in the warnings (SCRUM-1479): the
+  table would otherwise clamp it to the edge speed and let a boat sail straight into the wind, so an
+  upwind leg tacks and a downwind leg gybes, and a leg whose course lies inside the edge is stepped
+  at the ground the boat makes good on one board at the edge angle.
+- Nothing is guessed about the water: a wind speed outside the table's range keeps the edge speed
+  and is counted in the warnings, a heading the current cancels outright is dropped rather than
+  given a zero speed, and the route says which field shape it was given.
+- The grid keeps a boat on each tack apart: a position on the other tack in the same cell is not
+  dominated by an earlier arrival, because it can point where the first one cannot, and a mark
+  counts as reached when the step lands a hand's width past it, so a beat does not sail back to it.
 - A candidate whose step would enter a cell the land grid calls land: it is dropped before it joins
   the frontier, counted, and named with the grid and the first point in the warnings. A search with
   no water left says how many ran into land instead of reporting only the horizon.
