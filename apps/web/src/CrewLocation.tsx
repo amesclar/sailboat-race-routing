@@ -25,12 +25,17 @@ export function CrewLocation({
   const [asking, setAsking] = useState(false);
   const asked = useRef(false);
   const locate = useRef(onLocate);
+  const askOnLoadNow = useRef(askOnLoad);
 
-  const settle = (outcome: Awaited<ReturnType<typeof readFix>>) => {
+  const settle = (outcome: Awaited<ReturnType<typeof readFix>>, automatic = false) => {
     setAsking(false);
     if (outcome.kind === "position") {
       setNotice(null);
-      locate.current(outcome.fix);
+      // An automatic ask that answers after a course has appeared (SCRUM-1095) must not move the
+      // chart off the course: the course wins over the crew's position.
+      if (!automatic || askOnLoadNow.current) {
+        locate.current(outcome.fix);
+      }
       return;
     }
     setNotice(locateSentence(outcome.kind));
@@ -38,12 +43,16 @@ export function CrewLocation({
 
   const ask = () => {
     setAsking(true);
-    void readFix(navigator.geolocation).then(settle);
+    void readFix(navigator.geolocation).then((outcome) => settle(outcome));
   };
 
   useEffect(() => {
     locate.current = onLocate;
   }, [onLocate]);
+
+  useEffect(() => {
+    askOnLoadNow.current = askOnLoad;
+  }, [askOnLoad]);
 
   useEffect(() => {
     if (!askOnLoad || asked.current) {
@@ -60,7 +69,7 @@ export function CrewLocation({
     }
     // The first ask only, and its answer is the first thing to set state: a state change made here
     // would render the chart twice on open.
-    void readFix(navigator.geolocation).then(settle);
+    void readFix(navigator.geolocation).then((outcome) => settle(outcome, true));
     // `settle` is a fresh closure each render; the ask happens once, on the load this effect sees.
   }, [askOnLoad]);
 
