@@ -126,6 +126,9 @@ export function usePlan({
   // The inputs the plan on screen was made with (SCRUM-1262): captured with the plan, or copied
   // from a saved plan's frozen inputs when it opens. Never read from the page while it shows.
   const [planInputs, setPlanInputs] = useState<PlanInputs | null>(null);
+  // The planning-model note of an opened older saved plan (SCRUM-1487): shown inline at the top of
+  // Plan Results while that plan is on screen, cleared when a fresh plan replaces it or it closes.
+  const [modelNote, setModelNote] = useState<string | null>(null);
   // The page inputs at the moment the plan on screen was set or opened (SCRUM-1353): a later
   // change makes the panel say the plan no longer fits the current inputs.
   const [pageInputsAtPlan, setPageInputsAtPlan] = useState<PageInputs | null>(null);
@@ -248,6 +251,7 @@ export function usePlan({
       setPageInputsAtPlan(pageInputsNow(chosenId));
       // A fresh evaluation is not the saved plan that was on screen a moment ago.
       setOpenSavedId(null);
+      setModelNote(null);
       // Save as in the mark-move alert (SCRUM-1422): the solved plan is also kept as a new saved
       // plan, named by the server for its start, and becomes the saved plan on screen.
       if (saveAs) {
@@ -259,6 +263,7 @@ export function usePlan({
         setPlannedWith(saved.inputs.request);
         setPlanInputs(savedPlanInputs(saved.inputs));
         setOpenSavedId(saved.id);
+        setModelNote(null);
       }
       // The plan is the point of the modal: closing it reveals the schedule in the drawer.
       onPlanned();
@@ -290,6 +295,7 @@ export function usePlan({
     setPlanInputs(savedPlanInputs(saved.inputs));
     setPageInputsAtPlan(pageInputsNow(saved.inputs.request.course_id));
     setOpenSavedId(saved.id);
+    setModelNote(saved.model_note ?? null);
     showPlanCourse(
       saved.inputs.marks.map((mark) => ({
         name: mark.name,
@@ -434,6 +440,7 @@ export function usePlan({
         setPageInputsAtPlan(pageInputsNow(courseId));
         // A replan solves a new plan: it is not the saved plan that was on screen a moment ago.
         setOpenSavedId(null);
+        setModelNote(null);
       } finally {
         setReplanning(false);
       }
@@ -468,6 +475,7 @@ export function usePlan({
     ribbon,
     printChanges,
     planInputs,
+    modelNote,
     pageInputsAtPlan,
     planLeg,
     exportPlan,

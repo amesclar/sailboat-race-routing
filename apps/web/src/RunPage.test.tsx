@@ -462,6 +462,8 @@ describe("RunPage", () => {
       await waitFor(() => expect(onPlanHour).toHaveBeenCalledWith("2026-11-07T10:00:00Z"));
       // The saved plan's own weather model is reported so the top bar shows it (SCRUM-1489).
       await waitFor(() => expect(onSavedModel).toHaveBeenLastCalledWith("gfs"));
+      // A current saved plan carries no planning-model note (SCRUM-1487).
+      expect(screen.queryByTestId("plan-model-note")).toBeNull();
       // The fit inset follows the Plan Results panel's measured width (SCRUM-1350).
       const fit = traced().find((entry) => entry.event === "fit:request");
       expect(fit?.detail?.panelInset).toBe(600);
@@ -500,6 +502,8 @@ describe("RunPage", () => {
       name: "Sunday plan",
       created_at: "2026-12-07T10:00:00Z",
       plan: PLAN,
+      model_note:
+        "This plan was made with planning model version 1; the current model is version 4. Changed since then: boat and sail age adjustment. Plan the route again to use the current model.",
       inputs: {
         starts_at: "2026-11-07T14:30:00Z",
         conditions: {
@@ -567,6 +571,15 @@ describe("RunPage", () => {
 
     fireEvent.click(await screen.findByTestId("open-31"));
     await screen.findByTestId("schedule");
+    // The planning-model note of an older saved plan sits inline at the top of the panel, above the
+    // schedule (SCRUM-1487).
+    const note = screen.getByTestId("plan-model-note");
+    expect(note).toHaveTextContent("planning model version 1");
+    expect(note).toHaveTextContent("current model is version 4");
+    expect(note).toHaveTextContent("boat and sail age adjustment");
+    expect(
+      note.compareDocumentPosition(screen.getByTestId("schedule")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // The header line is built from the saved plan's own inputs, not the page's picks (SCRUM-1351).
     const header = screen.getByTestId("plan-inputs-summary");
     expect(header).toHaveTextContent(/Margaret II/);

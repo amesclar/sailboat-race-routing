@@ -693,6 +693,7 @@ export function RunPage({
           planState.waypoints.some((waypoint) => waypoint.kind === "sail_change")
         }
         openSavedId={openSavedId}
+        modelNote={planState.modelNote}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
         inputsChangedNote={inputsChangedNote}
