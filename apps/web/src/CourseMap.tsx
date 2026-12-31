@@ -538,13 +538,28 @@ export function CourseMap({
   // A row in the check's list flies the chart to its finding, and the top bar's search flies it to
   // a saved place. The token is what makes a second click on the same row a fresh reason to move,
   // as the import's fit token does (SCRUM-754). A place that carries a name is marked as well, so
-  // the crew sees the place and its precision, not only a moved view (SCRUM-737).
+  // the crew sees the place and its precision, not only a moved view (SCRUM-737). Clearing the
+  // place takes its marker off the chart and returns the chart to the view it had before the search
+  // (SCRUM-1095), so the course's marks come back on screen.
+  const viewBeforePlace = useRef<{ center: [number, number]; zoom: number } | null>(null);
   useEffect(() => {
     const instance = map.current;
     placeMarker.current?.remove();
     placeMarker.current = null;
-    if (!instance || focus === null) {
+    if (!instance) {
       return;
+    }
+    if (focus === null) {
+      const back = viewBeforePlace.current;
+      viewBeforePlace.current = null;
+      if (back !== null) {
+        instance.flyTo({ center: back.center, zoom: back.zoom });
+      }
+      return;
+    }
+    if (focus.label && viewBeforePlace.current === null) {
+      const center = instance.getCenter();
+      viewBeforePlace.current = { center: [center.lng, center.lat], zoom: instance.getZoom() };
     }
     instance.flyTo(
       flightTo({

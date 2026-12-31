@@ -58,4 +58,32 @@ describe("the crew's position on the chart", () => {
     fireEvent.click(screen.getByTestId("locate-crew"));
     await waitFor(() => expect(onLocate).toHaveBeenCalled());
   });
+
+  it("drops an automatic fix that arrives after a course has loaded (SCRUM-1095)", async () => {
+    window.localStorage.removeItem(LOCATE_DISMISSED_KEY);
+    const answers: PositionCallback[] = [];
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (success: PositionCallback) => {
+          if (answers.length === 0) {
+            answers.push(success);
+            return;
+          }
+          success({ coords: { latitude: 48.1, longitude: -122.7 } } as GeolocationPosition);
+        },
+      } as unknown as Geolocation,
+    });
+    const onLocate = vi.fn();
+    const { rerender } = render(<CrewLocation askOnLoad onLocate={onLocate} />);
+    // The course's marks arrive before the browser answers the automatic ask.
+    rerender(<CrewLocation askOnLoad={false} onLocate={onLocate} />);
+    answers[0]?.({ coords: { latitude: 48.1, longitude: -122.7 } } as GeolocationPosition);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onLocate).not.toHaveBeenCalled();
+
+    // The button still flies to the crew's position when the crew asks for it.
+    fireEvent.click(screen.getByTestId("locate-crew"));
+    await waitFor(() => expect(onLocate).toHaveBeenCalled());
+  });
 });
