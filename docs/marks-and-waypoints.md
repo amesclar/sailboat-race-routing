@@ -226,19 +226,21 @@ user-moved waypoint keeps its id across replans; the pending state on screen unt
 
 | Output | Marks | Waypoints | Track | Depth note |
 | --- | --- | --- | --- | --- |
-| GPX export | `wpt` only: every mark, its role and its side in the comment | named track points (`<name>` = kind and id) | one `<trk>`, the planned track | warning in the track description when the alternate is shown |
+| GPX download (SCRUM-1491): CSV, Marks for course, Waypoints for track, Marks and waypoints, Planned route | Marks for course writes `wpt` only: every mark, its role and its side in the comment; Marks and waypoints adds the waypoints track | Waypoints for track writes one `<trk>` whose points are the waypoints (`<name>` = kind and id), no `wpt`; Marks and waypoints adds the marks | Planned route is the server's plan GPX, with the planned track; the other three carry no planned track | warning in the planned-route track description when the alternate is shown |
 | CSV | a row per rounding mark, start, finish and log mark | a row per waypoint, with its kind | the leg samples as today | warning line when the alternate is shown |
 | PDF and print | rounding symbols, start, finish and log marks; the per-mark list stays for marks | waypoint symbols and the sail-change star | the planned track | warning printed when the alternate is shown |
 | Saved plan | the stored mark snapshot | the stored waypoint list, with the lock | the stored track | stored and shown on open, including the alternate warning |
 | GPX import (0.2.7) | `wpt` → course marks, with `role` and side from the name and comment; a `plan export` file is refused | none | none in 0.2.7 (sailed track import is T8, 0.2.8) | none |
 
-- **GPX export** follows the owner's rule: `wpt` = marks, `trk` = the sailed track. The plan's
-  track is the sailed track of the plan.
+- **GPX download** follows the owner's rule: `wpt` = marks, `trk` = the sailed track. The plan's
+  track is the sailed track of the plan. Files are named `<name>-<type>-<YYYY-MM-DD>.gpx` with type
+  `marks`, `waypoints`, `marks-waypoints` or `planned-route`; only Planned route carries the
+  `plan export` marker.
 - **Plan export marker (agreed 2026-12-28):** GPX export writes `plan export` in the GPX metadata
   `<metadata><desc>`. A GPX file with no marker is a course. A file with the marker is refused in
   0.2.7 with "This file is a saved plan export. Importing saved plans is not supported at this
   time." Importing a saved plan is a later ticket and may reshape this marker.
-- **GPX import (0.2.7):** imports course marks only. Reading a `trk` as the sailed track of the leg
+- **GPX upload (0.2.7):** **Upload GPX** is one pulldown whose list holds **Marks for course**. It uploads course marks only. A file that also holds tracks asks first, with Cancel and Upload; only marks are uploaded. Reading a `trk` as the sailed track of the leg
   is T8 and moves to 0.2.8 (noted on SCRUM-1417). The sailed track, when built, is stored on the
   leg (`sailed_track`: name, points, source file), drawn as a grey dashed line, not used by the
   planner, and not exported.

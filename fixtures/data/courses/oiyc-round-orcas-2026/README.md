@@ -99,7 +99,7 @@ the committee boat, dock flags and the buoy south of the OIYC dock move or are n
 ./dev data load round-orcas-2026-short-cw
 ```
 
-Then, on the run page, press **Import a GPX course**, choose the path the command printed, and answer
+Then, on the run page, press **Upload GPX**, then **Marks for course**, choose the path the command printed, and answer
 **Replace them with the file** when the chart already holds marks. A course read from the route says
 how many marks it read and how many took their rounding side from their note: 3 and 1 for every
 file.

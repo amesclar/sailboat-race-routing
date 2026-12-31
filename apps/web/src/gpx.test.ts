@@ -354,7 +354,7 @@ describe("a saved plan export (SCRUM-1424)", () => {
 
     expect(refusal(marked)).toBe(PLAN_EXPORT_REFUSAL);
     expect(PLAN_EXPORT_REFUSAL).toBe(
-      "This file is a saved plan export. Importing saved plans is not supported at this time.",
+      "This file is a saved plan export. Uploading saved plans is not supported at this time.",
     );
   });
 
@@ -421,7 +421,7 @@ describe("what is refused", () => {
     const huge = " ".repeat(MAX_GPX_BYTES + 1);
 
     expect(refusal(huge)).toBe(
-      "a GPX import carries at most 2 MB and this file is 2.0 MB",
+      "a GPX upload carries at most 2 MB and this file is 2.0 MB",
     );
   });
 

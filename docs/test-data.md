@@ -52,7 +52,7 @@ a tester was reading. `check` runs in `./dev verify`: a missing file fails the g
 the folder that the manifest does not name fails them too.
 
 A course is the one kind that is not posted. The page parses a GPX in the browser and the file never
-leaves it, so `load` prints only the full absolute path to choose in **Import a GPX course**. A polar
+leaves it, so `load` prints only the full absolute path to choose in **Upload GPX**, then **Marks for course**. A polar
 file set is named the same way: `load` prints its full absolute path to choose in **Import a polar**.
 
 ## What exists today
@@ -113,7 +113,7 @@ The four courses and the two polar files already existed as the import's own fix
 copying them, so there is still one copy of each.
 
 To use the course: start the stack with `./dev up --recorded`, run `./dev data load san-juan-offshore`
-to print only the full path to its GPX file, press **Import a GPX course** on the run page, choose that path,
+to print only the full path to its GPX file, press **Upload GPX**, then **Marks for course** on the run page, choose that path,
 add a J/120 (it carries the one seeded polar), start the plan on 7 November 2026 and plan.
 
 To use the plan instead, skip all four steps: `./dev data load san-juan-1025-plan` makes the course and

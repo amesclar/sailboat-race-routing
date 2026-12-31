@@ -7,6 +7,7 @@ import type { ModelFacts } from "./modelFacts";
 import { RECORDED_CONDITIONS } from "./conditionsFixture";
 import roundWhidbey from "./fixtures/gpx/round-whidbey-2026-navionics-rte.gpx?raw";
 import { parseCourseGpx } from "./gpx";
+import { fileDate } from "./gpxExport";
 import { PolarView } from "./PolarView";
 import { printFileName } from "./printing";
 import { RunPage } from "./RunPage";
@@ -325,8 +326,7 @@ describe("RunPage", () => {
     const actions = screen.getByTestId("drawer-actions");
     // The exports and the print button sit in the pinned bar, outside the scrolling body.
     expect(drawer).toContainElement(actions);
-    expect(actions).toContainElement(screen.getByTestId("export-gpx"));
-    expect(actions).toContainElement(screen.getByTestId("export-csv"));
+    expect(actions).toContainElement(screen.getByTestId("download-plan"));
     expect(actions).toContainElement(screen.getByTestId("print-plan"));
     expect(body).not.toContainElement(screen.getByTestId("print-plan"));
     // Saved plans is a section of the same scrolling panel, below the schedule.
@@ -1628,7 +1628,8 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
-    fireEvent.click(screen.getByRole("button", { name: "Export GPX" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Planned route" }));
 
     await waitFor(() =>
       expect(posted.some((call) => call.url === "/api/v1/legs/5/plans/gpx")).toBe(true),
@@ -1643,11 +1644,77 @@ describe("RunPage", () => {
     render(<RunPage planningOpen drawerOpen />);
 
     await drawAndPlan();
-    fireEvent.click(screen.getByTestId("export-csv"));
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByTestId("download-csv"));
 
     await waitFor(() =>
       expect(posted.some((call) => call.url === "/api/v1/legs/5/plans.csv")).toBe(true),
     );
+  });
+
+  it("downloads marks for a course in the page, with the information line when no mark names a side (SCRUM-1491)", async () => {
+    const { posted } = mockApi(ROUTES);
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:marks");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Marks for course" }));
+
+    const link = click.mock.instances.at(-1) as HTMLAnchorElement;
+    expect(link.download).toBe(`day-one-marks-${fileDate()}.gpx`);
+    const text = await (create.mock.calls.at(-1)?.[0] as Blob).text();
+    expect(text).toContain("<name>M01</name>");
+    expect(text).not.toContain("<trk>");
+    expect(screen.getByTestId("export-note")).toHaveTextContent(
+      "No mark names a rounding side. The file continues as marks with no side.",
+    );
+    expect(posted.some((call) => call.url.endsWith("/plans/gpx"))).toBe(false);
+  });
+
+  it("stops Waypoints for track with a short message when the plan has none (SCRUM-1491)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Waypoints for track" }));
+
+    expect(await screen.findByTestId("export-error")).toHaveTextContent(
+      "This plan has no waypoints on the screen. Nothing was downloaded.",
+    );
+  });
+
+  it("confirms Waypoints for track while marks are shown, then writes the waypoints only (SCRUM-1491)", async () => {
+    const withWaypoints = {
+      ...PLAN,
+      waypoints: [
+        { id: "WP02", latitude: 47.3, longitude: -122.5, kind: "tack", order: 2, user_moved: false },
+      ],
+    };
+    mockApi((method, url, body) =>
+      method === "POST" && url === "/api/v1/legs/5/plans"
+        ? { body: withWaypoints }
+        : ROUTES(method, url, body),
+    );
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:waypoints");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Waypoints for track" }));
+    expect(screen.getByTestId("download-confirm")).toHaveTextContent(
+      "Marks and waypoints currently shown. Only waypoints will be downloaded.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    const link = click.mock.instances.at(-1) as HTMLAnchorElement;
+    expect(link.download).toBe(`day-one-waypoints-${fileDate()}.gpx`);
+    const text = await (create.mock.calls.at(-1)?.[0] as Blob).text();
+    expect(text).toContain("<name>tack WP02</name>");
+    expect(text).not.toContain("<wpt");
   });
 
   // SCRUM-1382: a gap refuses the exports, and the server's sentence shows in the drawer.
@@ -1663,14 +1730,16 @@ describe("RunPage", () => {
 
     await drawAndPlan();
     const drawer = screen.getByTestId("drawer");
-    fireEvent.click(screen.getByTestId("export-gpx"));
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Planned route" }));
 
     expect(await within(drawer).findByTestId("export-error")).toHaveTextContent(refusal);
     expect(within(screen.getByTestId("plan-actions")).getByRole("alert")).toHaveTextContent(
       /No file is written/,
     );
 
-    fireEvent.click(screen.getByTestId("export-csv"));
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByTestId("download-csv"));
     await waitFor(() =>
       expect(within(drawer).getByTestId("export-error")).toHaveTextContent(refusal),
     );
@@ -1699,7 +1768,7 @@ describe("RunPage", () => {
 
     // The line under the list names GPX marks and the click for a waypoint (SCRUM-1466).
     expect(screen.getByTestId("mark-hint")).toHaveTextContent(
-      /^Import a GPX course to add marks\. With a plan, click the water to add a waypoint\.$/,
+      /^Upload a GPX course to add marks\. With a plan, click the water to add a waypoint\.$/,
     );
     // The note about the file sits in the row that chooses it.
     const note = screen.getByTestId("gpx-note");
@@ -2307,7 +2376,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
 
       await pick();
       await screen.findByLabelText("This course is already stored");
-      fireEvent.click(screen.getByRole("button", { name: "Import it again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Upload it again" }));
 
       await waitFor(() => expect(storedPosts(posted)).toHaveLength(1));
       const body = storedPosts(posted)[0]?.body as { marks: unknown[] };

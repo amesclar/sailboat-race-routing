@@ -250,13 +250,13 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to today and **Start time** a few hours ahead, press **Plan the route**. The window
 closes and the course and the plan are on the chart.
 
 The data command prints the path to choose; it does not put the course on the chart. On the run page,
-open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
+open **Plan Setup**, press **Upload GPX**, then **Marks for course**, and choose that path. Choose a boat with a polar
 and a start time, press **Plan the route**. The course now has five marks on the
 chart and the plan is on screen.
 
@@ -298,14 +298,14 @@ test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`;
 to choose in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**. The window
 closes and the twelve marks and the route line are on the chart. Leave the **Weather glyphs** box
 for step 5.
 
 The data command prints the path to choose; it does not put the course on the chart. On the run page,
-open **Plan Setup**, press **Import a GPX course**, and choose that path. Choose a boat with a polar
+open **Plan Setup**, press **Upload GPX**, then **Marks for course**, and choose that path. Choose a boat with a polar
 and a start time, press **Plan the route**. The twelve marks and the plan are now
 on screen.
 
@@ -518,7 +518,7 @@ checkout and the page is a stop test and goes to triage. Then run `./dev data lo
 command prints the GPX path to choose in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00, press **Plan the route**. Press the **Plan Results** button at the top bar's right to show the schedule drawer.
 Open DevTools on its **Network** tab.
@@ -565,7 +565,7 @@ printed.
    marks · v1 · stored …", and then:
    - **Use the stored course** — the question goes, the marks stay, and nothing new appears in
      Available courses;
-   - **Import it again** — a second row does appear, with the same marks.
+   - **Upload it again** — a second row does appear, with the same marks.
 3. **Click a marker.** Expect a ring around it and a modal over the chart: Name, Latitude,
    Longitude, Course routing constraint, Comments, Move, Delete, Cancel, Save.
    - **edit, then Cancel**: nothing changes, and the marker's tooltip still carries the old name;
@@ -603,7 +603,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar** and
 set **Start date** to today and **Start time** a few hours ahead so **Plan the leg** is live. Press
 **Done** to close **Plan Setup**, so the five marks are on the chart ready to edit.
@@ -634,7 +634,7 @@ Course: `Imported from small-clean-course.gpx`: `./dev data load small-clean-cou
 (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the course
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the course
 command printed (answer **Replace them** if asked), then close **Plan Setup**. Keep the
 **Schedule** drawer closed and wait for the conditions readout at the chart's top right to show its
 four rows. No plan is needed. Open DevTools on its **Network** tab.
@@ -700,7 +700,7 @@ Course: `Imported from small-clean-course.gpx`: `./dev data load small-clean-cou
 (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the course
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the course
 command printed (answer **Replace them** if asked), then close **Plan Setup**. Keep the
 **Schedule** drawer closed and wait for the conditions readout at the chart's top right to show its
 four rows. No plan is needed. Open DevTools on its **Network** tab.
@@ -736,7 +736,7 @@ version check passes (`./dev version` agrees with the page footer and the checko
 and goes to triage.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the course
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the course
 command printed (answer **Replace them** if asked), then close **Plan Setup**. Keep the
 **Schedule** drawer closed and wait for the alert at the chart's top right. No plan is needed. Open
 DevTools on its **Network** tab.
@@ -761,7 +761,7 @@ mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173. Open DevTools on its **Network** tab and keep it
 open, so it records the requests. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the course command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the course command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to 7 November 2026 and **Start time** to 10:00. The page requests `/api/v1/conditions`
 only when the course, the start or the model changes, not when **Plan the route** is pressed. If the
@@ -799,7 +799,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Leave **Plan Setup** open with the course on the
 chart; no plan is needed.
 
@@ -812,7 +812,7 @@ Open **Plan Setup** with the chart on screen; none of this needs a plan.
    reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
    it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
    right and asks once.
-3. **The hint.** Under the two buttons, one line: "Import a GPX course to add marks. With a plan, click the water to add a waypoint." The line under
+3. **The hint.** Under the two buttons, one line: "Upload a GPX course to add marks. With a plan, click the water to add a waypoint." The line under
    **Available courses** carries the count and the length of the course on the chart.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
@@ -835,7 +835,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set
 **Start date** to today and **Start time** a few hours ahead, press **Plan the route**. Press the **Plan Results** button at the top bar's right to show the schedule drawer with
 its **Saved plans** card. Open DevTools on its **Network** tab.
@@ -882,7 +882,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Leave **Plan Setup** open with the course on the
 chart; no plan is needed.
 
@@ -895,7 +895,7 @@ chart; no plan is needed.
    reads its kind, its marks, its length and its version. Click a row: the whole row is the control,
    it takes the accent edge and a check, and the chart fits that course. **Delete** sits at the row's
    right and asks once.
-3. **The hint.** Under the two buttons, one line: "Import a GPX course to add marks. With a plan, click the water to add a waypoint." The line under
+3. **The hint.** Under the two buttons, one line: "Upload a GPX course to add marks. With a plan, click the water to add a waypoint." The line under
    **Available courses** carries the count and the length of the course on the chart.
 4. **A file replaces the marks.** With marks drawn, import a `.gpx`: the modal asks "Replace the N
    marks on the chart?". **Keep them** leaves everything as it was; **Replace them** puts the file's
@@ -918,7 +918,7 @@ page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-S
 prints the GPX path to choose in the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course** and choose the path the data command
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose the path the data command
 printed, answering **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar** and set
 **Start date** to today and **Start time** a few hours ahead, so **Plan the route** is live; press
 **Done** to close **Plan Setup**. No plan has been made yet. Open DevTools on its **Network** tab.
@@ -1032,9 +1032,9 @@ a stop test and goes to triage. Then run `./dev data load small-rounding-course`
 to choose in the page.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and save the race if the
-**Race** card shows it unsaved. Under **Available courses**, press **Import a GPX course** and choose
+**Race** card shows it unsaved. Under **Available courses**, press **Upload GPX**, then **Marks for course** and choose
 the path the data command printed; if the page asks "Replace the N marks on the chart?", press
-**Replace them**. The status line beside **Import a GPX course** reads `Read 6 marks from the route.`
+**Replace them**. The status line beside **Upload GPX**, then **Marks for course** reads `Read 6 marks from the route.`
 — it is not a dialog. In **Available courses**, the new row `Imported from small-rounding-course.gpx`
 is selected and marked **in use**; if it is not marked **in use**, click it once, and do not click a
 row already marked **in use** because that clears the choice. Press **Done** to close Plan Setup and
@@ -1107,7 +1107,7 @@ a stop test and goes to triage. Then run `./dev data load small-rounding-course`
 to choose in the page.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and save the race if the
-**Race** card shows it unsaved. Under **Available courses**, press **Import a GPX course** and choose
+**Race** card shows it unsaved. Under **Available courses**, press **Upload GPX**, then **Marks for course** and choose
 the path the data command printed; if the page asks "Replace the N marks on the chart?", press
 **Replace them**. Press **Done** to close Plan Setup, then reopen it, choose the boat and polar in
 **Boat and polar**, and set the start date and time in **Start** (the Start card shows the red
@@ -1176,7 +1176,7 @@ in the page.
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. If the **Race** card
 shows and no race is saved, press **Save the race** in it, below **Boat and polar** (the defaults
-are fine); the **Available courses** list then appears. Press **Import a GPX course**, choose the
+are fine); the **Available courses** list then appears. Press **Upload GPX**, then **Marks for course**, choose the
 path the data command printed, answer **Replace them** if asked, and wait for the marks. Press
 **Done** so the course is on the chart. No plan is needed. Press the **Feedback** link at the right
 of the top bar to open the panel.
@@ -1204,7 +1204,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 
 **Initial app state:** Open the run page on 5173. On a fresh store there is no race and the store
 seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in the
-**Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+**Race** card below **Boat and polar** (the defaults are fine), press **Upload GPX**, then **Marks for course**,
 choose the printed file, and wait for the marks. If the race and course are already on the chart,
 skip that setup. If **Plan Setup** is still open, press **Done**.
 
@@ -1223,7 +1223,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and leave the chart on screen
-with **Import a GPX course** offered.
+with **Upload GPX**, then **Marks for course** offered.
 
 Nothing floats there any more. The import's own message and the numbered markers are the whole story;
 a mark's name belongs to its modal now.
@@ -1237,7 +1237,7 @@ page footer and the checkout); a mismatch between the checkout and the page is a
 run `./dev data load small-rounding-course`; the load prints the path or files to choose in the page. Keep a terminal
 in the repository root for the depth request the steps name.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 printed path (answer **Replace them** if asked), open **Plan Setup**, choose `J/120 - Generic` in
 **Boat and polar**, leave **Start** at today's date and 10:00, press **Plan the route**.
 
@@ -1265,9 +1265,9 @@ triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints 
 import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and leave the chart on screen
-with **Import a GPX course** offered.
+with **Upload GPX**, then **Marks for course** offered.
 
-Run `./dev up`, open `http://localhost:5173/`, open **Plan Setup**, then **Import a GPX course**
+Run `./dev up`, open `http://localhost:5173/`, open **Plan Setup**, then **Upload GPX**, then **Marks for course**
 → `apps/web/src/fixtures/gpx/2026-RTC-NOR-SI-course-day1.gpx`, with **replace them with the file**.
 The chart fits the course.
 
@@ -1304,7 +1304,7 @@ restarts the stack live with `./dev up` (needs the network) as the step says. Co
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`. The version check passes (`./dev version`
 agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the path the course command printed, answering **Replace them** if asked, press **Save the race** in the **Race** card, choose `J/120 -
 Generic` in **Boat and polar**, and set **Start** to 7 November 2026, 10:00. Leave **Plan Setup**
 open on the **Start** card with the course on the chart.
@@ -1348,7 +1348,7 @@ the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in
 **Boat and polar**, set **Start** to today's date, 10:00, and leave **Plan Setup** open with the
-chart on screen. Import the course on the chart with **Import a GPX course** when step 1 starts.
+chart on screen. Import the course on the chart with **Upload GPX**, then **Marks for course** when step 1 starts.
 
 `small-rounding-course.gpx` from `apps/web/src/fixtures/gpx` is the course to use when the 20-mark
 Round Whidbey course is too slow: six marks, 4.79 nm, all in water the depth grid records, with its
@@ -1383,7 +1383,7 @@ a stop test and goes to triage. Then run `./dev data load small-rounding-course`
 the page to import.
 
 **Initial app state:** Open the run page on 5173 at 1280×800 (run the section again at 1772×1700).
-Press **Plan Setup**, press **Import a GPX course** and choose the path the load command printed
+Press **Plan Setup**, press **Upload GPX**, then **Marks for course** and choose the path the load command printed
 (answer **Replace them** if asked), press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set **Start**
 to today and a few hours ahead. Leave **Plan Setup** open with the course on the chart and the modal
 scrolled to the top.
@@ -1400,7 +1400,7 @@ of it: run it once at 1280×800 and once at 1772×1700.
    the bar, not pinned. Drag the mark back inside: the notice goes.
 4. **The sentence stays with the button.** Clear the start time: the line that says what is missing
    is in the bar under the ticks, not left behind in the scroll.
-5. **The hint.** Under **Import a GPX course**, one line: "Import a GPX course to add marks. With a plan, click the water to add a waypoint." It no
+5. **The hint.** Under **Upload GPX**, then **Marks for course**, one line: "Upload a GPX course to add marks. With a plan, click the water to add a waypoint." It no
    longer mentions clicking a mark to edit it.
 
 What the eyes settle is the position of the bar and the scroll. That the bar is outside the scrolling
@@ -1417,7 +1417,7 @@ the page to import.
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in
 **Boat and polar**, and set **Start** to today's date, 10:00. Import the course on the chart with
-**Import a GPX course** when step 1 starts, and leave **Plan Setup** open.
+**Upload GPX**, then **Marks for course** when step 1 starts, and leave **Plan Setup** open.
 
 Use `small-rounding-course.gpx` (SCRUM-916): six marks, and its second leg is drawn straight across
 Alcatraz. Start with a boat and a polar, so the leg can be planned.
@@ -1442,7 +1442,7 @@ check passes (`./dev version` agrees with the page footer and the checkout); a m
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
 and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 
@@ -1473,7 +1473,7 @@ check passes (`./dev version` agrees with the page footer and the checkout); a m
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
 and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 Leave the chart at its default view.
@@ -1501,7 +1501,7 @@ check passes (`./dev version` agrees with the page footer and the checkout); a m
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
 and polar**, set **Start** to today's date, 10:00, press **Plan the route**.
 Leave the chart at its default view.
@@ -1528,7 +1528,7 @@ covered by `apps/web/src/markSymbol.test.ts`.
 test and goes to triage. Then run `./dev data load san-juan-offshore`; the load prints the course path for the page to
 import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
 and polar**, set **Start** to 7 November 2026, 10:00, press **Plan the route**. Press the **Plan Results** button in the top bar to open the schedule drawer.
 
@@ -1559,7 +1559,7 @@ that the upwind band names the biggest headsail carried is covered by
 **System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. Start with a fresh store: `./dev down -v; ./dev up --recorded`; no network needed. The version check passes (`./dev version` agrees with the page footer
 and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose `Imported from san-juan-offshore.gpx` (answer **Replace them** if asked), and leave
 **Plan Setup** open with the course on the chart.
 
@@ -1623,7 +1623,7 @@ really keeps, which no test can hold.
 repository root for the curl request in step 1. The version check passes (`./dev version` agrees with the page footer
 and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose `Imported from san-juan-offshore.gpx` (answer **Replace them** if asked), press **Save the race** in the **Race** card, choose `J/120 -
 Generic` in **Boat and polar**, and set **Start** to 7 November 2026, 10:00. Leave **Plan Setup**
 open with the course on the chart.
@@ -1646,7 +1646,7 @@ service really gives.
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 printed path (answer **Replace them** if asked). Close any modal so the chart is on screen and the
 right end of the footer shows the build.
 
@@ -1674,7 +1674,7 @@ check passes (`./dev version` agrees with the page footer and the checkout); a m
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 printed path (answer **Replace them** if asked), and leave the chart at its default view with a
 pointer free to hover a mark.
 
@@ -1699,7 +1699,7 @@ commented mark.
 test and goes to triage. Then run `./dev data load san-juan-offshore`; the load prints the course path for the page to
 import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
 and polar**, set **Start** to an hour that gives a leg a long warning, press **Plan the route**.
 Press the **Plan Results** button in the top bar to open the schedule drawer,
@@ -1726,7 +1726,7 @@ check passes (`./dev version` agrees with the page footer and the checkout); a m
 page is a stop test and goes to triage. Then run `./dev data load 2026-RTC-NOR-SI-course-day1`; the load prints the
 course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat
 and polar**, set **Start** to today's date, 10:00, press **Plan the route**. The plan is on the chart and the export row holds **Print**.
 
@@ -1749,7 +1749,7 @@ check passes (`./dev version` agrees with the page footer and the checkout); a m
 page is a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the
 course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173, open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the printed path (answer **Replace them** if asked), and create a race in the **Race**
 card if the leg has none. Press **Done**, and keep the
 `Route check` panel at the chart's upper left on screen.
@@ -1797,7 +1797,7 @@ drag the time slider to its far right end.
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the course path for the page to import.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 printed path (answer **Replace them** if asked), then click a mark so its modal opens over the
 chart.
 
@@ -1818,7 +1818,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 `./dev data load small-clean-course`; the load prints the path or files to choose in the page. The chart tiles come
 from NOAA over the internet.
 
-**Initial app state:** open the run page on 5173; in the chart picker choose **NOAA**, open DevTools on its **Network** tab, and import `small-clean-course.gpx` with **Import a GPX course** (answer **Replace them** if asked) for step 3; step 4 needs no course on the chart. Leave the chart on the paper chart for step 1.
+**Initial app state:** open the run page on 5173; in the chart picker choose **NOAA**, open DevTools on its **Network** tab, and import `small-clean-course.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked) for step 3; step 4 needs no course on the chart. Leave the chart on the paper chart for step 1.
 
 Open the page on the paper chart, then turn the connection off and reload.
 
@@ -1858,7 +1858,7 @@ Plan a leg, then open the schedule drawer.
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the path or files to choose in the page.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), then press **Import a GPX course** and choose `small-clean-course.gpx` so **Available courses** holds one stored course. Leave **Plan Setup** open.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), then press **Upload GPX**, then **Marks for course** and choose `small-clean-course.gpx` so **Available courses** holds one stored course. Leave **Plan Setup** open.
 
 Import a course the leg already holds, then delete that stored course from **Available courses**.
 
@@ -1904,7 +1904,7 @@ Open the page on a cold load, then open Plan Setup with a saved race.
    chart, the legend and the empty-state sentence, nothing that claims to read conditions.
 2. **The button is absent, not grey.** With no course, no boat or no start time there is no
    `Plan the route` button; one line names what is missing, and it changes as you set each input.
-3. **One press does both.** Import the land-crossing course (press **Import a GPX course** and choose
+3. **One press does both.** Import the land-crossing course (press **Upload GPX**, then **Marks for course** and choose
    the path the load command printed, answering **Replace them** if asked), choose `J/120 - Generic` in
    **Boat and polar**, set **Start** to today and a few hours ahead, and press `Plan the route`: the
    check runs first and the findings appear. No schedule and no plan draw. The button is not a separate
@@ -1955,7 +1955,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 `./dev data load san-juan-offshore`; the load prints the path or files to choose in the page. A terminal in the
 repository root for the route call in step 2.
 
-**Initial app state:** open the run page on 5173; press **Import a GPX course** and choose `san-juan-offshore.gpx` (answer **Replace them** if asked); open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), choose a boat with its polar and set a start, so **Plan the route** is offered. Leave **Plan Setup** open.
+**Initial app state:** open the run page on 5173; press **Upload GPX**, then **Marks for course** and choose `san-juan-offshore.gpx` (answer **Replace them** if asked); open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), choose a boat with its polar and set a start, so **Plan the route** is offered. Leave **Plan Setup** open.
 
 1. **A routed plan answers.** Plan a stored course with **Plan the route**. It no longer says
    `the frontier did not reach ... in 2700 steps of 5 s`: the route takes the shortest step its
@@ -1974,7 +1974,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 `./dev data load small-land-crossing-course`; the load prints the path or files to choose in the page.
 
 **Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card
-(name it, set its date and leg, press **Save the race**) so **Import a GPX course** is offered, choose
+(name it, set its date and leg, press **Save the race**) so **Upload GPX**, then **Marks for course** is offered, choose
 `J/120 - Generic` in **Boat and polar**, and set **Start** to today and a few hours ahead. Leave
 **Plan Setup** open with no course on the chart; steps 1 and 2 import the two files.
 
@@ -2029,7 +2029,7 @@ Step 3 proves the SCRUM-1368 retest on `small-rounding-course`: the check names 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **Outside the depth boxes the notice adds the depth sentence.**
-   **Action:** Run `./dev data load offshore-no-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, and read the bar under the chart.
+   **Action:** Run `./dev data load offshore-no-current-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, and read the bar under the chart.
    **Expected:** the Plan Setup bar shows the notice `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan will use wind and wave data only. Water depth data is not available for this area, so shallow water is not warned.` and no plan opens.
 2. **The saved plan keeps the warning, the depth sentence and zero drift.**
    **Action:** Run `./dev data load offshore-no-current-plan`, open **Saved plans**, and open `offshore-no-current-plan — zero drift outside the depth boxes`.
@@ -2062,7 +2062,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 `Imported from small-clean-course.gpx`, `./dev data load small-clean-course`. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Import a GPX course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), and press **Done** so the course is on the chart.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Upload GPX**, then **Marks for course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), and press **Done** so the course is on the chart.
 
 1. **A stack on recordings says what it holds.** With `CONDITIONS_RECORDINGS` set, ask for an hour
    outside the recorded days. The alert is one sentence — `the offline recording covers
@@ -2080,7 +2080,7 @@ that step is read from the SCRUM-937 section. The ticks and the start card still
 footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load small-clean-course`; the load prints the path or files to choose in the page.
 
-**Initial app state:** open the run page on 5173; press **Import a GPX course** and choose `small-clean-course.gpx`; open **Plan Setup**, save a race in the Race card, choose a boat and a start, and drag one mark onto the shore; press **Plan the route** so the check reports a blocking finding, then press **Done** so the list and the red leg are on screen.
+**Initial app state:** open the run page on 5173; press **Upload GPX**, then **Marks for course** and choose `small-clean-course.gpx`; open **Plan Setup**, save a race in the Race card, choose a boat and a start, and drag one mark onto the shore; press **Plan the route** so the check reports a blocking finding, then press **Done** so the list and the red leg are on screen.
 
 1. **The zoom picks the mark.** Click the finding's row. The chart flies to it, the row is marked,
    and the mark the row names is ringed. ✅ / ❌
@@ -2104,7 +2104,7 @@ footer and the checkout); a mismatch between the checkout and the page is a stop
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. Step 4 starts it again with `./dev up --recorded`.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Import a GPX course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), so the course is on the chart.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Upload GPX**, then **Marks for course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), so the course is on the chart.
 
 1. **Live is the default.** `./dev up` asks Open-Meteo with no flag, and `./dev up --recorded` prints
    `dev: recorded weather — the API reads the committed weekend, 7-8 November 2026` (SCRUM-974).
@@ -2125,7 +2125,7 @@ the page. Step 4 starts it again with `./dev up --recorded`.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Import a GPX course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), choose a boat in **Boat and polar**, and set a start date and time in **Start**. Leave **Plan Setup** open. Open DevTools on its **Network** tab.
+**Initial app state:** open the run page on 5173; open **Plan Setup**, save a race in the Race card (name it, set its date and leg, press **Save the race**), press **Upload GPX**, then **Marks for course** and choose `small-clean-course.gpx` (answer **Replace them** if asked), choose a boat in **Boat and polar**, and set a start date and time in **Start**. Leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
 1. **No number boxes.** The Start card holds the forecast model, the date, the time and two lines of
    copy. There is no wind field, no current field and no **Fetch wind and current** button. ✅ / ❌
@@ -2349,7 +2349,7 @@ footer and the checkout); a version mismatch is a stop test and goes to triage.
    choose **Block**: a notice names the refusal and says the chart opens on Puget Sound. **Got it**
    closes it, and a reload does not ask again. ✅ / ❌
 3. **A course wins.** Clear the page's site data (or open a fresh browser profile), import the
-   course with **Import a GPX course** (the path the course command printed) and reload: the chart
+   course with **Upload GPX**, then **Marks for course** (the path the course command printed) and reload: the chart
    fits the course and no prompt appears, because there is nothing to ask. ✅ / ❌
 4. **Slow is said, not hung.** In the browser's site settings, allow location and throttle the
    network (or set the browser to delay the position answer): after eight seconds the notice says
@@ -2385,7 +2385,7 @@ agrees with the page footer and the checkout); a version mismatch is a stop test
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. The readout needs a course, not only a plan.
 
-**Initial app state:** Open the run page on 5173. Press **Import a GPX course** and choose the path the load command
+**Initial app state:** Open the run page on 5173. Press **Upload GPX**, then **Marks for course** and choose the path the load command
 printed (answer **Replace them** if asked). Leave the course on the chart with no plan. Open DevTools
 on its **Network** tab.
 
@@ -2537,7 +2537,7 @@ polar**.
 checkout); a version mismatch is a stop test and goes to triage.
 
 **Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Save the race** in the **Race** card, import a course with two or more marks inside the
-recorded depth boxes with **Import a GPX course** (choose the path the course command printed), choose
+recorded depth boxes with **Upload GPX**, then **Marks for course** (choose the path the course command printed), choose
 a boat with a polar, and set a start on 7–8 November 2026. Leave **Plan Setup** open on the confirmed
 course. For step 4, drag one mark well south of the recorded water, near 47.0 N, 122.5 W.
 
@@ -2590,7 +2590,7 @@ DevTools on its **Network** tab.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** Open the run page on 5173 and press **Import a GPX course**; choose the path the load command
+**Initial app state:** Open the run page on 5173 and press **Upload GPX**, then **Marks for course**; choose the path the load command
 printed (answer **Replace them** if asked), so a course is on the chart. A build that can file a
 report is not needed: the control opens either pane.
 
@@ -2609,7 +2609,7 @@ report is not needed: the control opens either pane.
 refused. Course: `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`. The version check passes
 (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173 and press **Import a GPX course**; choose the path the course command
+**Initial app state:** Open the run page on 5173 and press **Upload GPX**, then **Marks for course**; choose the path the course command
 printed (answer **Replace them** if asked), so a course is on the chart. Open **Plan Setup** and
 choose a boat with a polar. Leave the start unset; step 1 sets it.
 
@@ -2639,7 +2639,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 the page.
 
 **Initial app state:** Open the run page on 5173 in a window shorter than the modal's content, with a saved race and a
-course on the chart (press **Import a GPX course** and choose the path the load command printed;
+course on the chart (press **Upload GPX**, then **Marks for course** and choose the path the load command printed;
 answer **Replace them** if asked). Leave **Plan Setup** closed.
 
 1. **The first visit starts at the top.** Open **Plan Setup**: the heading sits at the top of
@@ -2663,9 +2663,9 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 the page.
 
 **Initial app state:** Open the run page on 5173. Press **Plan Setup** and, if the **Race** card
-shows, press **Save the race**. Press **Import a GPX course**, choose the path the load command
-printed (answer **Replace them** if asked), then press **Import a GPX course** again with the same
-file and choose **Import it again**, so the leg holds two stored courses. Open **Plan Setup** with
+shows, press **Save the race**. Press **Upload GPX**, then **Marks for course**, choose the path the load command
+printed (answer **Replace them** if asked), then press **Upload GPX**, then **Marks for course** again with the same
+file and choose **Upload it again**, so the leg holds two stored courses. Open **Plan Setup** with
 the course list on screen and the chart behind it.
 
 1. **The row carries a checkbox.** Each row has a small square at its left. The chosen row's square
@@ -2755,7 +2755,7 @@ triage. Then run `./dev data load polar-sample`, and the clean course `Imported 
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. A fresh store has no race,
 so first press **Save the race** in the **Race** card below **Boat and polar** (the defaults are
-fine); the **Available courses** list then appears. Press **Import a GPX course**, choose the file
+fine); the **Available courses** list then appears. Press **Upload GPX**, then **Marks for course**, choose the file
 that `./dev data load small-clean-course` printed (`apps/web/src/fixtures/gpx/small-clean-course.gpx`),
 and wait for the marks to show on the chart: the new row
 `Imported from small-clean-course.gpx` is in **Available courses** and is chosen. Choose
@@ -2765,7 +2765,7 @@ sets**, `J/120 class table` is shown and chosen, with the import form closed.
 
 1. **The course is on the chart, and the link is on the polar card.** A fresh store has no race, so
    first press **Save the race** in the **Race** card below **Boat and polar** (the defaults are
-   fine); the **Available courses** list then appears. Press **Import a GPX course**, choose the file
+   fine); the **Available courses** list then appears. Press **Upload GPX**, then **Marks for course**, choose the file
    that `./dev data load small-clean-course` printed
    (`apps/web/src/fixtures/gpx/small-clean-course.gpx`), and wait for the marks to show on the
    chart: the new row `Imported from small-clean-course.gpx` is in **Available courses** and is
@@ -2812,7 +2812,7 @@ label, the tick and **Plan the route** to follow the upload.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** Open the run page on 5173 and press **Import a GPX course**; choose the path the load command
+**Initial app state:** Open the run page on 5173 and press **Upload GPX**, then **Marks for course**; choose the path the load command
 printed (answer **Replace them** if asked), so a saved race and the course are on the chart. Open
 **Plan Setup** on a desktop window.
 
@@ -2834,7 +2834,7 @@ printed (answer **Replace them** if asked), so a saved race and the course are o
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** Open the run page on 5173 and press **Import a GPX course**; choose the path the load command
+**Initial app state:** Open the run page on 5173 and press **Upload GPX**, then **Marks for course**; choose the path the load command
 printed (answer **Replace them** if asked), so a course is on the chart. Open **Plan Setup** on a
 desktop window and choose a boat whose type ships no table in **Boat and polar**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
@@ -2842,7 +2842,7 @@ desktop window and choose a boat whose type ships no table in **Boat and polar**
 
 Run the command before step 1: it prints the path of the clean course file. A fresh store has no
 race and seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in
-the **Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+the **Race** card below **Boat and polar** (the defaults are fine), press **Upload GPX**, then **Marks for course**,
 choose the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar**; it
 has the `J/120 class table`.
 
@@ -3005,7 +3005,7 @@ Pass on the run page at 5173.
 choose in the page. The version check passes (`./dev version` agrees with the page footer and the checkout); a version
 mismatch is a stop test and goes to triage.
 
-**Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Import a GPX course**
+**Initial app state:** Open the run page on 5173. Open **Plan Setup**, press **Upload GPX**, then **Marks for course**
 and choose the path the course command printed (answer **Replace them** if asked), press **Save the race** in the **Race** card, choose
 `J/120 - Generic` in **Boat and polar**, and press **Done** so **Plan Setup** is closed and the
 conditions readout sits at the chart's top right. No plan is needed until step 2. Open DevTools on
@@ -3090,7 +3090,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev data load small-clean-course`. The upload is `polar-sample.csv`: `./dev data load polar-sample`; the command
 prints the file path to choose in the boat's polar view.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 course the set names (answer **Replace them** if asked), then open **Plan Setup** and set the start
 in **Start** to 7 November 2026, 10:00.
 
@@ -3120,7 +3120,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev data load san-juan-offshore`. The upload is `polar-sample.csv`: `./dev data load polar-sample`; the command
 prints the file path to choose in the boat's polar view.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 course the set names (answer **Replace them** if asked), then open **Plan Setup** and set the start
 in **Start** to 7 November 2026, 10:00.
 
@@ -3152,7 +3152,7 @@ in **Start** to 7 November 2026, 10:00.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 course the set names (answer **Replace them** if asked), then open **Plan Setup**, press **Save the race** in the **Race** card, choose
 `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to today and a time a few
 hours ahead. Leave the plan unmade.
@@ -3190,7 +3190,7 @@ in the page.
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup** on a desktop window. A
 fresh store has no race: press **Save the race** in the **Race** card below **Boat and polar** (the
-defaults are fine), press **Import a GPX course**, choose the path the load command printed, and
+defaults are fine), press **Upload GPX**, then **Marks for course**, choose the path the load command printed, and
 wait for the marks. The row `Imported from small-clean-course.gpx` is in **Available courses** and
 is chosen. The boat form follows the unit in **Settings**: a fresh browser opens on Nautical (`m`);
 a browser that saved Imperial reads `ft`. A fresh store does not reset **Settings**.
@@ -3217,7 +3217,7 @@ page footer and the checkout); a version mismatch is a stop test and goes to tri
 
 **Initial app state:** Open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card, then open **Boat and polar**.
 choose `J/120 - Generic`, which reads the `J/120 class table`. In **Available courses**, press
-**Import a GPX course**, choose the path the course command printed, and answer **Replace them with
+**Upload GPX**, then **Marks for course**, choose the path the course command printed, and answer **Replace them with
 the file** when the chart already holds marks. In **Start**, set the start to 7 November 2026 and
 press **Plan the route**: **Plan Setup** closes and the schedule opens in the drawer.
 
@@ -3244,7 +3244,7 @@ weather, which needs the network. The course is `Imported from san-juan-offshore
 
 **Initial app state:** Open the run page on 5173. Open **Plan Setup**. On a fresh store the **Race**
 card shows below **Boat and polar**: press **Save the race** in it (the defaults are fine). Press
-**Import a GPX course** and choose the path the course command printed (answer **Replace them** if
+**Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if
 asked), choose `J/120 - Generic` in **Boat and polar**, and press **Done** so **Plan Setup** is
 closed and the conditions readout at the chart's top right shows its four rows. No plan is needed
 until step 2.
@@ -3289,7 +3289,7 @@ test and goes to triage. Then run `./dev data load small-clean-course`; the load
 the page.
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press
-**Import a GPX course** and choose the course the set names (answer **Replace them** if asked),
+**Upload GPX**, then **Marks for course** and choose the course the set names (answer **Replace them** if asked),
 press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set a start in **Start**. Leave **Plan Setup**
 open.
 
@@ -3312,7 +3312,7 @@ The two copies are one constant; `apps/web/src/PolarView.test.tsx` and
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 course the set names (answer **Replace them** if asked), then open **Plan Setup**, press **Save the race** in the **Race** card. In
 **Boat and polar**, press **Add boat**, name the boat, choose a hull nobody stored a table for (e.g.
 `J/105`), and press **Save the boat** so the new boat is chosen. In **Start**, set the start to
@@ -3342,7 +3342,7 @@ the page. Create a boat whose type holds no polar table through the API:
 `curl -s -X POST http://localhost:8000/v1/boats -H 'content-type: application/json' -d '{"name":"No polar test","type":"J/105"}'`.
 
 **Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race**
-card. Press **Import a GPX course** and choose the course the set names (answer **Replace them** if asked). In
+card. Press **Upload GPX**, then **Marks for course** and choose the course the set names (answer **Replace them** if asked). In
 **Boat and polar**, choose `J/120 - Generic`; in **Start**, set a start date and time. Press **Plan the route**. In
 **Saved plans**, in the **Plan name** field, type `Round 1092` and press **Save this plan**; the row `Round 1092` is in
 the list and marked `on screen`. In **Boat and polar**, choose `J/105 - No polar test`. Press **Done** to close
@@ -3397,8 +3397,7 @@ triage. Then run `./dev data load polar-sample`. The course is `Imported from sm
 `./dev data load small-clean-course`; the command prints the file path to choose in the boat's polar view. The polar
 command prints the file path to import in the boat's polar view, and the course command prints the GPX path to import.
 
-**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Import a GPX
-course** and choose the path the course command printed (answer **Replace them** if asked), so the
+**Initial app state:** Open the run page on 5173 and open **Plan Setup**. Press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked), so the
 marks are on the chart. Press **Save the race** in the **Race** card. In **Boat and polar**, choose a boat whose type carries a table (`J/120 -
 Generic`), and set a start in **Start** to today and a time a few hours ahead. No plan is needed.
 
@@ -3434,7 +3433,7 @@ headers. The version check passes (`./dev version` agrees with the page footer a
 the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load
 prints the course path for the page to import.
 
-**Initial app state:** Open the page at 8080, press **Import a GPX course** and choose the course
+**Initial app state:** Open the page at 8080, press **Upload GPX**, then **Marks for course** and choose the course
 the set names (answer **Replace them** if asked), then open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic`
 in **Boat and polar**, set a start, and press **Plan the route**: the schedule opens in the drawer.
 Close the drawer with its **×** to see the plan drawn on the chart.
@@ -3489,7 +3488,7 @@ The eyes settle where the group sits; the drawer's width and the group's two off
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page.
 
-**Initial app state:** Open the run page on 5173, press **Import a GPX course** and choose the
+**Initial app state:** Open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the
 course the set names (answer **Replace them** if asked), so the course is on the chart. The
 **Location search** field is in the top bar.
 
@@ -3592,7 +3591,7 @@ there. The store's first leg must be the one the page opens.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked), then open **Plan Setup** and press **Save the race** in the **Race** card. The boat card offers **Add boat**.
+**Initial app state:** open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the file the load command printed (answer **Replace them** if asked), then open **Plan Setup** and press **Save the race** in the **Race** card. The boat card offers **Add boat**.
 
 1. **The field suggests the table's names.** Press **Add boat** and put the cursor in **Sail
    inventory**: the browser offers `Mainsail`, `Genoa 1` to `Genoa 4`, `Spinnaker light`,
@@ -3650,7 +3649,7 @@ Course: `Imported from small-clean-course.gpx`: `./dev data load small-clean-cou
 three boats; the polar load command prints the file to import in the boat's polar view and the course command prints
 the GPX path to import.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set **Start** to today and a time a few hours ahead so **Plan the route** is live. The boat card offers **Add boat** and the polar view offers **Import**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
+**Initial app state:** open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked). Open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set **Start** to today and a time a few hours ahead so **Plan the route** is live. The boat card offers **Add boat** and the polar view offers **Import**. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch is a stop test and goes to triage.
 
 >>> SCRUM-1030 — the sail names the plan can choose
 
@@ -3692,7 +3691,7 @@ are covered by `apps/web/src/sailNames.test.ts` and `apps/web/src/RunPage.test.t
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run
 `./dev data load san-juan-offshore`; the load prints the path or files to choose in the page.
 
-**Initial app state:** open the run page on 5173, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The chart draws the four-mark offshore course, and the `Route check` panel sits at the chart's upper left. Open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026; leave it open for step 4.
+**Initial app state:** open the run page on 5173, press **Upload GPX**, then **Marks for course** and choose the file the load command printed (answer **Replace them** if asked). The chart draws the four-mark offshore course, and the `Route check` panel sits at the chart's upper left. Open **Plan Setup**, press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026; leave it open for step 4.
 
 1. **The marks are deep enough.** The four marks round Cattle Point all sit in water 18 m deep or
    more, and the depth notice under the chart names no gap under a mark.
@@ -3715,15 +3714,15 @@ the load prints the path or files to choose in the page.
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Do not import a course yet; step 1 imports the first one.
 
 1. **The Saturday course, full.**
-   **Action:** In **Import a GPX course**, choose the path the load command printed.
+   **Action:** In **Upload GPX**, then **Marks for course**, choose the path the load command printed.
    **Expected:** the modal reads 12 marks, nine of them stating a rounding side, and the finish off Mosquito Pass. On the chart the nine starboard roundings are green squares, the start and finish are flag lines labelled Start and Finish, the Iceberg Point log is a thin dashed line with a clock, and no line joins the marks.
 2. **The Saturday course, short.**
-   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
+   **Action:** Run `./dev data paths day-1-short` and import the path it prints (`day-1-short.gpx`) in **Upload GPX**, then **Marks for course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** nine marks, seven of them green squares kept to starboard, and the finish on the Iceberg Point line at 122 53.656 W. Its marks are the long course's first eight.
 3. **The Sunday pair.**
-   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
+   **Action:** Run `./dev data paths day-2-long` and import the path it prints (`day-2-long.gpx`) in **Upload GPX**, then **Marks for course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** 14 marks, eleven of them green squares kept to starboard, the Patos Lighthouse line and the finish at the Lydia Shoal buoy.
-   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Import a GPX course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
+   **Action:** Run `./dev data paths day-2-short` and import `day-2-short.gpx` in **Upload GPX**, then **Marks for course**. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**.
    **Expected:** seven marks, five of them green squares kept to starboard, finishing on the Patos Lighthouse line.
 4. **A plan runs on the weekend.**
    **Action:** For each course, click its row in **Available courses** so it is marked **in use**, set a start on 7 November 2026 in **Start**, and press **Plan the route**.
@@ -3747,7 +3746,7 @@ sets and `./dev data paths <id>` prints each path. A fresh seeded store with its
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 imports the first course.
 
 1. **The import.**
-   **Action:** Press **Import a GPX course** and choose the path the load command printed. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the status line, then close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
+   **Action:** Press **Upload GPX**, then **Marks for course** and choose the path the load command printed. If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. Read the status line, then close **Plan Setup** with **Done** at its foot (or the **×** at its top right) to see the chart.
    **Expected:** the status line reads `Read 7 marks from the route. 4 marks took their rounding side from their note`, and the whole course is visible on the chart. All seven marks are on the chart: `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy) are **P** diamonds. `WP01` (Start - Deception Pass), `WP05` (Scatchet Head line) and `WP07` (Finish - Oak Harbor line) are neutral circles. No mark shows **S**.
 2. **The four buoys are roundings.**
    **Action:** On the chart, look at `WP02` (Partridge Point buoy), `WP03` (Double Bluff buoy), `WP04` (Scatchet Head buoy) and `WP06` (Possession Point buoy). Open one.
@@ -3783,7 +3782,7 @@ the eyes settle that the chart draws what the file says.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The boat card offers **Add boat**.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the file the load command printed (answer **Replace them** if asked). The boat card offers **Add boat**.
 
 1. **The names are in the pick.**
    **Action:** Press **Add boat** and scroll to the foot of the form. Under **Sail inventory**, open the pick **The sails the plan can choose**.
@@ -3815,7 +3814,7 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
 1. **A plan inside the recording reads quietly.**
    **Action:** Press **Plan the route**.
@@ -3839,7 +3838,7 @@ refuses that plan before the walk. The note's wording and the held last hour are
 the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
 `Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 09:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
 1. **A change inside a leg is in the plan.**
    **Action:** Press **Plan the route** with that start. Look at the rows under a leg where the wind turns.
@@ -3909,7 +3908,7 @@ passes (`./dev version` agrees with the page footer and the checkout); a mismatc
 a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to
 choose in the page.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gaps.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open. Step 1 makes the gaps.
 
 
 1. **The plan routes round the obstacles.**
@@ -3940,7 +3939,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev up --recorded`; no data load is needed. Course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). **Boat and polar**: choose `J/120 - Generic`. **Start date**: 7 November 2026. Press **Plan the route**: the schedule opens in the drawer.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked). **Boat and polar**: choose `J/120 - Generic`. **Start date**: 7 November 2026. Press **Plan the route**: the schedule opens in the drawer.
 
 1. **The schedule warning is plain.**
    **Action:** Look at the area above the table in the open schedule.
@@ -3985,7 +3984,7 @@ paper is the eye check above.
 test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in
 the page. A fresh seeded store with its three boats.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup** with the chart visible behind it. Press **Save the race** in the **Race** card, press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). The chosen boat is `J/120 - Generic` with its `J/120 class table`.
+**Initial app state:** open the run page on 5173 and open **Plan Setup** with the chart visible behind it. Press **Save the race** in the **Race** card, press **Upload GPX**, then **Marks for course** and choose the file the load command printed (answer **Replace them** if asked). The chosen boat is `J/120 - Generic` with its `J/120 class table`.
 
 1. **ol plus Enter picks the single match.**
    **Action:** Clear the **Boat** field and type `ol`.
@@ -4026,7 +4025,7 @@ passes (`./dev version` agrees with the page footer and the checkout); a mismatc
 a stop test and goes to triage. Then run `./dev data load small-land-crossing-course`; the load prints the path or files to
 choose in the page.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the file the load command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. Leave **Plan Setup** open.
 
 
 The old unknown-depth gap cases are gone on this course: it lies inside the Admiralty Inlet and Puget Sound depth box, so the depth is checked and the zero-drift warning carries no depth sentence. Only the shallow-water and land gaps remain.
@@ -4094,7 +4093,7 @@ triage. Then run `./dev data load polar-sample`, and the clean course `Imported 
 
 **Initial app state:** Open the run page on 5173 and open DevTools on its **Network** tab. Press **Plan Setup**; if the **Race** card shows
 and no race is saved, press **Save the race** in it, below **Boat and polar** (the defaults are
-fine). Press **Import a GPX course**, choose the path the clean-course command printed, answer
+fine). Press **Upload GPX**, then **Marks for course**, choose the path the clean-course command printed, answer
 **Replace them** if asked, and wait for the marks. Press **Done**. No plan is needed.
 
 1. **No reload after the first upload.**
@@ -4193,7 +4192,7 @@ in the page.
 
 **Initial app state:** Open the run page on 5173. On a fresh store there is no race and the store
 seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in the
-**Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**,
+**Race** card below **Boat and polar** (the defaults are fine), press **Upload GPX**, then **Marks for course**,
 choose the printed file, and wait for the marks. If the race and course are already on the chart,
 skip that setup. If **Plan Setup** is still open, press **Done**. Then press the speech-bubble icon
 at the right of the top bar to open **Feedback**.
@@ -4419,10 +4418,10 @@ README check under `fixtures/data/courses/ayc-center-strait-series-2026`,
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. The chart holds no course yet.
 
 1. **Download the sample.**
-   **Action:** Press **Download sample GPX** beside **Import a GPX course**.
+   **Action:** Press **Download sample GPX** beside **Upload GPX**, then **Marks for course**.
    **Expected:** The browser saves `sample-gpx-course.gpx`. The chart does not change and no course is stored.
 2. **Import the sample.**
-   **Action:** Press **Import a GPX course** and choose the saved file or `apps/web/src/fixtures/gpx/sample-gpx-course.gpx`.
+   **Action:** Press **Upload GPX**, then **Marks for course** and choose the saved file or `apps/web/src/fixtures/gpx/sample-gpx-course.gpx`.
    **Expected:** The chart shows 5 marks from Start - Lydia Shoal to Finish - Mosquito Pass, with no line joining the marks. James Island is a red triangle kept to port and Kellett Ledge a green square kept to starboard. Colville Island is a neutral circle with an amber comment dot and raises the both-sides warning; the start and the finish are flag lines labelled Start and Finish. No mark shows a P or S letter.
 
 The fixture, its checksum and the note rules are covered by `apps/web/src/gpx.test.ts` and
@@ -4461,7 +4460,7 @@ the checkout); a mismatch between the checkout and the page is a stop test and g
 `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Load the course:
 `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`.
 
-**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Import a GPX course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, and press **Plan the route**: the schedule opens in the drawer.
 
 1. **The counts sit beside the schedule.**
    **Action:** Read the `Waypoints and sail changes on the chart` key above the schedule.
@@ -4491,8 +4490,8 @@ water is the eye check above.
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **A new plan carries waypoints and depth plans.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box, SCRUM-1465).
-   **Expected:** the schedule opens with a leg for each pair of marks (`M01`..`Mnn`, for example `M01 → M02`) — 3 legs for 4 marks, not one row per arbitrary pair — and the mark names beneath each leg. Marks are the `Mnn` symbols in course order and plan waypoints are the `WPnn` circles in track order; no mark uses `WP` or `W`. The plan waypoints are the start plus the tacks, gybes or sail changes the plan made (not one per mark). If the plan makes no tack or gybe on a leg, that leg has no tack or gybe waypoint; do not fail the step for a missing turn. Check the count, kind, order and relative position; read exact positions from the **Export CSV**, **Export GPX** or the **Plan waypoints** table in the print, not from hard-coded latitude and longitude. The finish is a mark (`Mnn`) and has no waypoint; the track ends 0.05 nm past the finish mark on the finish line. With the drawer still open, open **Show inputs** and check that it lists no Route line. Close the drawer with its **×**: the chart shows the mark symbols with `Mnn` frames, the track on every leg with small waypoint circles with `WPnn` ids, and no plan-model note above the plan.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box, SCRUM-1465).
+   **Expected:** the schedule opens with a leg for each pair of marks (`M01`..`Mnn`, for example `M01 → M02`) — 3 legs for 4 marks, not one row per arbitrary pair — and the mark names beneath each leg. Marks are the `Mnn` symbols in course order and plan waypoints are the `WPnn` circles in track order; no mark uses `WP` or `W`. The plan waypoints are the start plus the tacks, gybes or sail changes the plan made (not one per mark). If the plan makes no tack or gybe on a leg, that leg has no tack or gybe waypoint; do not fail the step for a missing turn. Check the count, kind, order and relative position; read exact positions from the **CSV** or **Planned route** in the **Download** pulldown or the **Plan waypoints** table in the print, not from hard-coded latitude and longitude. The finish is a mark (`Mnn`) and has no waypoint; the track ends 0.05 nm past the finish mark on the finish line. With the drawer still open, open **Show inputs** and check that it lists no Route line. Close the drawer with its **×**: the chart shows the mark symbols with `Mnn` frames, the track on every leg with small waypoint circles with `WPnn` ids, and no plan-model note above the plan.
 2. **A saved plan keeps them.**
    **Action:** Open **Plan Results** and press **Save this plan** in the **Saved plans** card. Reload the page in the browser. Read the panel, then open the saved plan from the **Saved plans** list.
    **Expected:** after the reload the chart shows no plan and the panel reads `No plan yet. Plan the route from Plan Setup: the schedule, its warnings and the exports and print appear here, and nothing is saved until then.` with the saved plan listed under **Saved plans**. Opening the saved plan brings back the schedule and the track from the saved copy: no planning-model note, the same waypoint circles with `WPnn` ids, the same legs and the same depth-plan state as before it was saved. The plan's row in **Saved plans** shows the `on screen` badge.
@@ -4511,7 +4510,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_pla
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The Round the County marks read by shape.**
-   **Action:** Run `./dev data load day-1-long`, press **Import a GPX course**, choose the path the load printed, answer **Replace them** if asked, and close **Plan Setup** with **Done**.
+   **Action:** Run `./dev data load day-1-long`, press **Upload GPX**, then **Marks for course**, choose the path the load printed, answer **Replace them** if asked, and close **Plan Setup** with **Done**.
    **Expected:** the chart shows 12 marks and no line joins them, each with its frame `M01`..`M12` in course order. The nine starboard roundings are green squares, the start is a flag line labelled Start with `M01`, the finish is a checkered flag line labelled Finish with `M12`, and Iceberg Point is a thin dashed log line with a clock and its `Mnn`. Every mark with a comment carries an amber dot badge, and no mark shows a P or S letter or a `WP` id.
 2. **The mark dialog names the symbols behind Legend.**
    **Action:** On the chart, right-click a green square mark. In the mark modal, read the **Legend** line under the header and above **Name**, press **Legend** to open it, then press **Legend** again to close it. Change its side to `Keep to port` and press **Save**.
@@ -4537,7 +4536,7 @@ Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`,
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The track runs round to round through waypoints.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box, SCRUM-1465). Close the schedule drawer with its **×**.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box, SCRUM-1465). Close the schedule drawer with its **×**.
    **Expected:** the marks are not joined to one another by straight course lines; one track line connects the plan's waypoint circles on every leg, including legs between marks, and ends 0.05 nm past the finish mark on the finish line. Straight lines show only when the router cannot route, with a leg warning. Mark and waypoint ids read at 100% zoom; a waypoint at the start mark is offset below the mark with a leader line, so neither symbol hides the other (SCRUM-1461). The first circle sits behind the start line, every leg runs from one circle to the next, and the mark symbols remain at the marks, separate from the waypoints. On this 4-mark course the plan's waypoints are WP01 start behind the start line, WP02 sail change at South, the tack waypoints in track order up leg 2 (one for each tack the plan made, on the leg's track; their count matches `Tacks n · Gybes 0` with Gybes 0), and a sail change waypoint at East; no waypoint sits at Finish. Leg 2 is a beat, so the track tacks inside the polar's 52° upwind edge and never sails straight into the wind (SCRUM-1479).
 2. **The schedule names waypoints and marks.**
    **Action:** Open the schedule drawer and read the Leg column and the legs where the sail changes.
@@ -4557,7 +4556,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The plan waits for Replan.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box). Close the schedule drawer with its **×** and read the bar under the chart.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), and press **Plan the route** (the plan always routes over the water; there is no Route along the water box). Close the schedule drawer with its **×** and read the bar under the chart.
    **Expected:** no Replan bar is on screen while no waypoint edits are pending (SCRUM-1458). The track shows waypoint circles with ids.
 2. **A chart click adds a locked waypoint at once.**
    **Action:** Click the water or the **track line** away from a waypoint and any marker.
@@ -4595,7 +4594,7 @@ Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **Two clicks take the next two ids.**
-   **Action:** Run `./dev data load small-clean-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route** (the plan always routes over the water; there is no Route along the water box), close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the water twice, away from the existing circles and markers.
+   **Action:** Run `./dev data load small-clean-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route** (the plan always routes over the water; there is no Route along the water box), close the drawer with its **×**, and read the highest `WPnn` id on the chart. Then click the water twice, away from the existing circles and markers.
    **Expected:** the first new waypoint takes the next free `WPnn` (the highest number on screen plus one) and the second takes the number after it. Both are locked, no two waypoint circles show the same id, and no mark uses `WP` or `W` (marks stay `Mnn`).
 2. **The id stays through drag, unlock and Replan.**
    **Action:** Drag the first new waypoint, right-click it, uncheck `User moved waypoint`, press **Save**, then press **Replan**.
@@ -4615,7 +4614,7 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The baseline is shown by default.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, and read the area above the schedule table.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, and read the area above the schedule table.
    **Expected:** no depth-plan message, no **Show alternate plan** button, no **Baseline | Alternate** toggle and no alternate depth warning appear; the plan is the baseline in known-depth water.
 2. **Unknown depth is a warning row, not a blocker.**
    **Action:** Open **Plan Setup**, run `./dev data load northern-century-2026`, import the path the load prints (answer **Replace them** if asked), set a start on 5 September 2026, close **Plan Setup** with **Done**, and press **Check** in the Route check panel.
@@ -4635,7 +4634,7 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The row names the leg first.**
-   **Action:** Run `./dev data load small-land-crossing-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
+   **Action:** Run `./dev data load small-land-crossing-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
    **Expected:** each finding row starts with the object in bold, such as `Leg 1` for the shallow-water finding and `Leg 2` for the land finding, before the level marker, code and message. Every row has a **Move waypoint** button.
 2. **Move waypoint on a leg selects its nearest waypoint.**
    **Action:** Press **Move waypoint** on the `Leg 1` row, look at the chart, drag the selected waypoint circle, then press **Replan**.
@@ -4655,10 +4654,10 @@ Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.tes
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The GPX export separates marks and track.**
-   **Action:** Run `./dev data load san-juan-offshore`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the drawer with its **×**, drag one waypoint, press **Replan**, open the schedule drawer, and press **Download GPX**. Open the downloaded file in a text editor.
+   **Action:** Run `./dev data load san-juan-offshore`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the drawer with its **×**, drag one waypoint, press **Replan**, open the schedule drawer, and press **Download GPX**. Open the downloaded file in a text editor.
    **Expected:** the metadata description is `plan export`. Each mark is a `wpt` with its name and a comment `role: <role>; side: <side or none>`. The track is one `trk` whose track points are named `<kind> <id>` for the waypoints: start, tacks, gybes, sail changes and the locked user waypoint. Marks are not written as track points, and no waypoint is written as a `wpt`.
 2. **A plan export is not imported as a course.**
-   **Action:** Return to **Plan Setup**, press **Import a GPX course**, and choose the GPX file just downloaded.
+   **Action:** Return to **Plan Setup**, press **Upload GPX**, then **Marks for course**, and choose the GPX file just downloaded.
    **Expected:** the import is refused with `This file is a saved plan export. Importing saved plans is not supported at this time.` The course on the chart does not change.
 3. **The CSV has object rows and the depth warning when shown.**
    **Action:** Press **Download CSV** and read its header and first rows. With a plan whose alternate is shown, download the CSV again.
@@ -4681,7 +4680,7 @@ Covered by `apps/api/tests/test_exports.py`, `apps/api/tests/test_pdf.py`, `apps
    **Action:** Run `./dev data load current-beats-boat-polar`, open the boat's polar view, choose **Import**, pick `current-beats-boat-polar.csv`, press **Save polar**, and confirm the row `current-beats-boat-polar` is selected in **Polar sets**.
    **Expected:** the row `current-beats-boat-polar` appears with generic confidence and is the chosen table; its cells show 1.00 kn through the water at 6, 10 and 14 kn of wind.
 2. **The current beats the boat and the plan names the gap.**
-   **Action:** Run `./dev data load deception-pass-current-course`, press **Import a GPX course**, choose the path the load printed (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat and polar**, set the **Start** date to 7 November 2026 and the **Start time** to 07:00, and press **Plan the route**.
+   **Action:** Run `./dev data load deception-pass-current-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), choose `J/120 - Generic` in **Boat and polar**, set the **Start** date to 7 November 2026 and the **Start time** to 07:00, and press **Plan the route**.
    **Expected:** the plan returns without a hang or crash with a **Gap** leg whose warning begins `leg N (` and reads `is a gap: the boat makes` followed by about 1.00 kn through the water `against` a negative current of about 2.5 to 4.8 kn; the legs after the gap read **Estimated** and the estimated-legs warning is shown. The other leg is **Planned** and shows the ground speed with the current.
 
 Covered by `apps/api/tests/test_evaluate.py` for the current gap and by `scripts/tests/test_testdata.py` for the set in the manifest.
@@ -4694,7 +4693,7 @@ Covered by `apps/api/tests/test_evaluate.py` for the current gap and by `scripts
 
 **Initial app state:** Open the run page on 5173. On a fresh store there is no race and the store
 seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in the
-**Race** card below **Boat and polar** (the defaults are fine), press **Import a GPX course**, choose
+**Race** card below **Boat and polar** (the defaults are fine), press **Upload GPX**, then **Marks for course**, choose
 the printed file, and wait for the marks. Choose `J/120 - Generic` in **Boat and polar**, set the
 start in **Start** to 7 November 2026, press **Plan the route**, then press **Done**.
 
@@ -4786,7 +4785,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Open DevTools on the **Network** tab. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The status shows while the plan runs.** ✅ / ❌
-   **Action:** Import `san-juan-offshore.gpx` with **Import a GPX course** (answer **Replace them** if asked). In DevTools, throttle the network to **Slow 3G** (or block `POST /v1/legs/*/plans`), then press **Plan the route**.
+   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked). In DevTools, throttle the network to **Slow 3G** (or block `POST /v1/legs/*/plans`), then press **Plan the route**.
    **Expected:** the bar shows `Planning the route…` beside the plan controls, announced as a status message; the **Plan the route** button is disabled; Plan Setup stays open while the request waits.
 2. **Success clears the status and opens the schedule.** ✅ / ❌
    **Action:** Return the network to normal and press **Plan the route**; if the request was blocked, remove the block in DevTools and press **Plan the route** again.
@@ -4804,7 +4803,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The row is one summary line.** ✅ / ❌
-   **Action:** Import `san-juan-offshore.gpx` with **Import a GPX course** (answer **Replace them** if asked) and read its row in **Available courses**.
+   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked) and read its row in **Available courses**.
    **Expected:** the row reads `4 marks · <distance> nm · v1 · stored <date>` with its source line `Imported from san-juan-offshore.gpx`. No `Official course` or `Verified course` label appears anywhere in Plan Setup.
 2. **Mark notes are one inline list.** ✅ / ❌
    **Action:** Read the mark notes under the row. Then open a course whose notes are long (for example `small-rounding-course.gpx`), or import a course with several notes, and look at the list.
@@ -4843,7 +4842,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 10:00. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The map hour is not the plan hour.** ✅ / ❌
-   **Action:** Import `san-juan-offshore.gpx` with **Import a GPX course** (answer **Replace them** if asked), keep the map's time bar at **Now** (outside the recorded 7–8 November weekend), and read the **Route check** card after **Check** or a plan.
+   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked), keep the map's time bar at **Now** (outside the recorded 7–8 November weekend), and read the **Route check** card after **Check** or a plan.
    **Expected:** the Route check card has no `No data for: wind and current series.` line when the plan's own hour has wind and current. The chart's Conditions card may still say its own hour is offline, with its **Retry the wind** action, as before.
 2. **Opening a plan moves the time bar to the plan start.** ✅ / ❌
    **Action:** Press **Plan the route** and wait for the schedule drawer to open.

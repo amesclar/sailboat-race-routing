@@ -43,7 +43,23 @@ export const PLAN_EXPORT_MARKER = "plan export";
 
 /** The exact refusal for a saved plan export in 0.2.7 (SCRUM-1424). */
 export const PLAN_EXPORT_REFUSAL =
-  "This file is a saved plan export. Importing saved plans is not supported at this time.";
+  "This file is a saved plan export. Uploading saved plans is not supported at this time.";
+
+/** Which of the two objects a GPX file holds (SCRUM-1491): marks and/or track points. */
+export type GpxContents = { marks: boolean; tracks: boolean };
+
+/** Read what a file holds before an upload asks about the ignored part (SCRUM-1491). */
+export function gpxContents(text: string): GpxContents {
+  const parsed = new DOMParser().parseFromString(text, "application/xml");
+  const root = parsed.documentElement;
+  if (parsed.getElementsByTagName("parsererror")[0] || !root || root.localName !== "gpx") {
+    return { marks: false, tracks: false };
+  }
+  const marks =
+    children(root, "wpt").length > 0 ||
+    descendants(root, "rte").some((route) => children(route, "rtept").length > 0);
+  return { marks, tracks: descendants(root, "trkpt").length > 0 };
+}
 
 /**
  * How a note names the side to leave a mark on (SCRUM-895): a phrase, because a note is prose.
@@ -182,7 +198,7 @@ export function parseCourseGpx(text: string): ImportedCourse {
   const bytes = byteLength(text);
   if (bytes > MAX_GPX_BYTES) {
     throw new GpxImportError(
-      `a GPX import carries at most ${MAX_GPX_BYTES / 1024 / 1024} MB and this file is ` +
+      `a GPX upload carries at most ${MAX_GPX_BYTES / 1024 / 1024} MB and this file is ` +
         `${(bytes / 1024 / 1024).toFixed(1)} MB`,
     );
   }

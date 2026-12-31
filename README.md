@@ -10,7 +10,7 @@ time-based sail plan, and GPX plus a printable plan for the cockpit.
 the plan's clock and the Schedule drawer, `v0.2.5-b3c4a7b`. The three pictures and how to retake
 them are in [docs/images/](docs/images/README.md).*
 
-![Plan Setup on a confirmed course: the available courses list, Import a GPX course, the boat field and polar, and Plan the route](docs/images/route-planner.png)
+![Plan Setup on a confirmed course: the available courses list, Upload GPX, then Marks for course, the boat field and polar, and Plan the route](docs/images/route-planner.png)
 
 *Plan Setup on a confirmed course, `v0.2.5-b3c4a7b`.*
 
@@ -58,9 +58,9 @@ weather models are also too coarse to see a pass, and no route has been compared
   a polar import at once, with no reload (SCRUM-1211).
 - **The course** from the Notice of Race and the Sailing Instructions — **delivered**, with the
   mandatory human check: every documented mark is placed on the chart or written down with a reason,
-  and nothing routes before **Confirm course**. A course also arrives as a file: **Import a GPX
-  course** reads an organiser's track or route in the page, replacing the marks or adding to them,
-  and the same gate applies ([docs/gpx-import.md](docs/gpx-import.md), SCRUM-736). Every course
+  and nothing routes before **Confirm course**. A course also arrives as a file: **Upload GPX**, then
+  **Marks for course**, reads an organiser's track or route in the page, replacing the marks or
+  adding to them, and the same gate applies ([docs/gpx-import.md](docs/gpx-import.md), SCRUM-736). Every course
   stored for the leg is listed in that modal, with **Select** and **Delete** beside each one
   (SCRUM-766). The chartplotter and seamark cross-check still lack their source (SCRUM-658).
 - **Conditions**: wind, current and tide from free public sources, each value carrying its source,
@@ -131,8 +131,12 @@ weather models are also too coarse to see a pass, and no route has been compared
   boat changed, with Saved plans still reachable and no action bar. A boat with no polar shows the
   no-polar sentence and no action bar. The heading Plan Results and the close control stay in each
   state.
-- **The Plan Results print choice** — **delivered** (SCRUM-1354): the pinned action bar keeps
-  **Export GPX** and **Export CSV** as their own buttons and has one main **Print plan… ▾** button.
+- **The Plan Results print choice** — **delivered** (SCRUM-1354): the pinned action bar has one
+  **Download ▾** pulldown (CSV, Marks for course, Waypoints for track, Marks and waypoints, Planned
+  route; SCRUM-1491) and one main **Print plan… ▾** button. The GPX files are named
+  `<name>-<type>-<YYYY-MM-DD>.gpx`; a download that takes one object while marks and waypoints are
+  both on screen asks first, with Cancel and Download. **Upload GPX** is one pulldown with **Marks
+  for course**, and asks before it uploads marks only from a file that also holds tracks.
   The button opens a choice popup with two cards, each with a small picture above its name: **Plan
   summary (PDF)** for the server-made A4 plan and **Print this screen** for the browser print of the
   open page. When the chart licence does not let the page copy its picture, the second card reads
@@ -143,8 +147,8 @@ weather models are also too coarse to see a pass, and no route has been compared
   sections: Race, Available courses, Boat and polar, and Start. Each folded section shows a one-line
   summary and opens when its row or its bar tick is pressed; more than one section can stay open,
   and the arrival opens the first missing piece. With no race, only Race shows and the bar reads
-  "Race is needed to plan the course. Please save the race."; a saved race opens Available courses,
-  with **Upload GPX**, the no-courses sentence when the leg holds none, and a course row that folds
+  "Race is needed to plan the course. Please save the race.";   a saved race opens Available courses,
+  with the **Upload GPX** pulldown, the no-courses sentence when the leg holds none, and a course row that folds
   to its name, mark count and distance. Boat and polar holds the four folds Boats, Boat types,
   Polars and Boat links, one at a time, with a boat of a type without a polar showing "Boat needs
   polar to plan course. Please assign a polar." in Boats and the bar. Start holds conditions and the

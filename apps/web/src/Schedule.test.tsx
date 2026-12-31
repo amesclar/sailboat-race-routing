@@ -485,7 +485,7 @@ describe("Schedule", () => {
     expect(screen.queryByTestId("plan-warning-block")).toBeNull();
   });
 
-  it("keeps the button order and the two export callbacks (SCRUM-1354)", () => {
+  it("offers one Download pulldown with the five choices and calls back for each (SCRUM-1491)", () => {
     const onExport = vi.fn();
     render(
       <Schedule
@@ -498,14 +498,67 @@ describe("Schedule", () => {
 
     const buttons = within(screen.getByTestId("plan-actions")).getAllByRole("button");
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      "Export GPX",
-      "Export CSV",
+      "Download ▾",
       "Print plan… ▾",
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Export GPX" }));
-    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
-    expect(onExport).toHaveBeenNthCalledWith(1, "gpx");
-    expect(onExport).toHaveBeenNthCalledWith(2, "csv");
+    const trigger = screen.getByRole("button", { name: "Download ▾" });
+    fireEvent.click(trigger);
+    const items = within(screen.getByRole("menu", { name: "Download choices" })).getAllByRole(
+      "menuitem",
+    );
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      "CSV",
+      "Marks for course",
+      "Waypoints for track",
+      "Marks and waypoints",
+      "Planned route",
+    ]);
+    fireEvent.click(items[0] as HTMLElement);
+    expect(onExport).toHaveBeenNthCalledWith(1, "csv");
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Planned route" }));
+    expect(onExport).toHaveBeenNthCalledWith(2, "planned-route");
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Waypoints for track" }));
+    expect(onExport).toHaveBeenNthCalledWith(3, "waypoints");
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Marks and waypoints" }));
+    expect(onExport).toHaveBeenNthCalledWith(4, "marks-waypoints");
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Marks for course" }));
+    expect(onExport).toHaveBeenNthCalledWith(5, "marks");
+  });
+
+  it("asks before a one-object download while both marks and waypoints are shown (SCRUM-1491)", () => {
+    const onExport = vi.fn();
+    render(
+      <Schedule
+        plan={PLAN}
+        units={DEFAULT_SETTINGS.units}
+        onExport={onExport}
+        markCount={3}
+        waypointCount={2}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Marks for course" }));
+    const confirm = screen.getByTestId("download-confirm");
+    expect(confirm).toHaveTextContent(
+      "Marks and waypoints currently shown. Only marks will be downloaded.",
+    );
+    expect(onExport).not.toHaveBeenCalled();
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("download-confirm")).toBeNull();
+    expect(onExport).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Download ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Waypoints for track" }));
+    expect(screen.getByTestId("download-confirm")).toHaveTextContent(
+      "Marks and waypoints currently shown. Only waypoints will be downloaded.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(onExport).toHaveBeenCalledWith("waypoints");
   });
 
   it("opens the print choice with two cards, each with a picture and a name, and runs the chosen callback (SCRUM-1354)", () => {

@@ -21,7 +21,7 @@ version of this page did not read the screenshots, and it answered the wrong que
 | 2 | *Import GPX file for course constraints* | The introduction should say what the file gives | Add "The marks take their course constraint and comments from the file when it has them." | copy |
 | 3 | *Available courses: make this a scrollable list with delete next to each row and row selectable* | A list that scrolls, a row that selects, a delete per row | A capped-height list with its own scrollbar; the whole row is the select control (radio behaviour), the selected row shows a check, Delete sits at the row's right and asks once. Selecting a row fits the chart to it (SCRUM-861). | small |
 | 4 | *Remove this* (the **Course** panel) | The panel under the list | Remove it. It repeats what the chart shows and holds **Add mark**. The count and the length move to the list's header line, the hint "click the water to add a mark" becomes one line under the list. Tests that press **Add mark** go with it. | small |
-| 5 | *Move this button below Available courses list* | **Start from the sample course** | It moves under the list, beside **Import a GPX course**. | small |
+| 5 | *Move this button below Available courses list* | **Start from the sample course** | It moves under the list, beside **Upload GPX**, then **Marks for course**. | small |
 | 6 | *Not sure what this means or how it's used* (the "With the marks on screen" choice) | The import's conflict choice is unclear | Remove the always-visible choice. Importing replaces the marks, and when marks exist the import asks once: "Replace the 4 marks on the chart?" — so the answer is asked at the moment it matters. | small |
 | 7 | *Selection list with type-ahead selection* | The boat select | A filter input above the existing option list; typing narrows it, arrows move, Enter picks. No new endpoint. | small |
 | 8 | *Remove this section — SI/NOR import not supported at this time* | The SI/NOR pane | Remove the pane from the modal and keep its module and tests for the ticket that returns it. The copy in note 1 moves with it. | small |
@@ -52,7 +52,7 @@ One column, four parts, in the order the notes put them:
 
 1. **Available courses** — the heading, then the scrolling list: each row names the course with its
    marks and its length ("20 marks · 24.6 nm"), selects on a click, and deletes at its right. Under
-   the list, **Import a GPX course**, then one line: "Click the water to add a mark." No **Course**
+   the list, **Upload GPX**, then **Marks for course**, then one line: "Click the water to add a mark." No **Course**
    panel, no **Add mark**, no leg label in the heading, and no **Start from this course**: the row is
    the choice and the button only repeated it (SCRUM-975).
 2. **Boat and polar** — one row of three: the boat field with its type-ahead, **Import a table**,
@@ -87,7 +87,7 @@ record of SCRUM-856 and SCRUM-882; this section gives the current order.
    (its label follows SCRUM-1118). With a race it is one compact summary row,
    `<race name> · <date> · <leg name>`, with **Change** to expand the form again. Start date and
    Start time stay in the **Start** card; the Race Date is the event date. SCRUM-1218 builds this.
-2. **Available courses** — the scrolling list, its rows and **Import a GPX course**, as above.
+2. **Available courses** — the scrolling list, its rows and **Upload GPX**, then **Marks for course**, as above.
 3. **Boat and polar** — as above.
 4. **Start** — start date, start time and the model line, as above.
 5. **The bar** — the three ticks, **Plan the route** and the depth notice, as above.
@@ -256,7 +256,7 @@ narrow 520 px width, and every part carries a tag: **agreed** (settled in the SC
 ## What SCRUM-892 built
 
 The modal is one column. **Available courses** first: a scrolling list whose whole row selects and
-whose rows carry their marks and length and **Import a GPX course** under it, and one line about
+whose rows carry their marks and length and **Upload GPX**, then **Marks for course** under it, and one line about
 clicking the water. **Start from this course** left in SCRUM-975: the ticked row is the choice. Then **Boat and polar**: the boat field with its
 filter and **Import a table** and **Search by class** on one row, the polar's label and source as a
 strip, the line about the curve, and the sail-change margin. Then **Start**: the date, the time and

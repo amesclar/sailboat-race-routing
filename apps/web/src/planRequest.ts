@@ -5,8 +5,10 @@
 
 import { download, downloadGet, type PlanRequest } from "./api";
 import { changeMargin, startsAt, type ConditionInputs } from "./conditions";
-import type { ExportFormat } from "./Schedule";
 import type { HardWaypoint } from "./waypoints";
+
+/** The server-rendered files: CSV, the planned-route GPX and the print PDF. */
+export type ServerFormat = "gpx" | "csv" | "pdf";
 
 /** The page's own values that become a plan request. */
 export type PlanRequestInputs = {
@@ -61,19 +63,19 @@ export function replanRequest(
 }
 
 /** GPX is a sub-path of the plan; the CSV and the PDF hang off it as an extension. */
-export function planExportPath(legId: number, format: ExportFormat): string {
+export function planExportPath(legId: number, format: ServerFormat): string {
   return format === "gpx"
     ? `/api/v1/legs/${legId}/plans/gpx`
     : `/api/v1/legs/${legId}/plans.${format}`;
 }
 
 /** The name a fresh plan's file is saved under, from the leg's name. */
-export function planFileName(legName: string, format: ExportFormat): string {
+export function planFileName(legName: string, format: ServerFormat): string {
   return `plan-${legName.replace(/\s+/g, "-").toLowerCase()}.${format}`;
 }
 
 /** The name a saved plan's file is saved under. */
-export function savedPlanFileName(savedId: number, format: ExportFormat): string {
+export function savedPlanFileName(savedId: number, format: ServerFormat): string {
   return `saved-plan-${savedId}.${format}`;
 }
 
@@ -81,18 +83,20 @@ export function savedPlanFileName(savedId: number, format: ExportFormat): string
 export async function savePlanExport(
   leg: { id: number; name: string },
   request: PlanRequest,
-  format: ExportFormat,
+  format: ServerFormat,
+  fileName?: string,
 ): Promise<void> {
-  await download(planExportPath(leg.id, format), request, planFileName(leg.name, format));
+  await download(planExportPath(leg.id, format), request, fileName ?? planFileName(leg.name, format));
 }
 
 /** Save a saved plan's export: it renders the numbers it froze, so it takes no body. */
 export async function saveSavedPlanExport(
   savedId: number,
-  format: ExportFormat,
+  format: ServerFormat,
+  fileName?: string,
 ): Promise<void> {
   await downloadGet(
     `/api/v1/saved-plans/${savedId}/${format}`,
-    savedPlanFileName(savedId, format),
+    fileName ?? savedPlanFileName(savedId, format),
   );
 }

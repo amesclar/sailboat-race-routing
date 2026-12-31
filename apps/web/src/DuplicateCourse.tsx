@@ -1,8 +1,8 @@
-// An import that reads the course the leg already holds asks first (SCRUM-788).
+// An upload that reads the course the leg already holds asks first (SCRUM-788).
 //
 // Re-uploading the same SI/NOR is the common case — the file is already on disk and nobody remembers
-// importing it — and storing it again leaves two identical rows in the leg's list, one of which the
-// planner may pin. So the import stops here with the stored course named, and the crew either takes
+// uploading it — and storing it again leaves two identical rows in the leg's list, one of which the
+// planner may pin. So the upload stops here with the stored course named, and the crew either takes
 // that one (storing nothing) or says the file should be stored as a separate course.
 
 import type { Course } from "./api";
@@ -25,7 +25,7 @@ export function DuplicateCourse({
   stored: Course;
   /** Take the stored course: no second row, and its marks are the ones on screen. */
   onUse: () => void;
-  /** Store the file anyway, as an import always did. */
+  /** Store the file anyway, as an upload always did. */
   onImportAgain: () => void;
 }) {
   return (
@@ -36,7 +36,7 @@ export function DuplicateCourse({
     >
       <p className="m-0 max-w-[70ch] text-alert-ink">
         This leg already holds this course: <strong>{describeStored(stored)}</strong>. Use it, or
-        import the file as a second course.
+        upload the file as a second course.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -51,7 +51,7 @@ export function DuplicateCourse({
           className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-ink"
           onClick={onImportAgain}
         >
-          Import it again
+          Upload it again
         </button>
       </div>
     </section>

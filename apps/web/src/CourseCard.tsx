@@ -127,7 +127,7 @@ export function CourseCard({
         ) : null}
       </div>
       <p className="m-0 max-w-[70ch] text-sm text-muted" data-testid="mark-hint">
-        Import a GPX course to add marks. With a plan, click the water to add a waypoint.
+        Upload a GPX course to add marks. With a plan, click the water to add a waypoint.
       </p>
       <CourseQuestions course={course} />
     </>

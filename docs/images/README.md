@@ -8,7 +8,7 @@ and a one-line caption.
 | File | What it shows | Size |
 | --- | --- | --- |
 | [planned-route.png](planned-route.png) | a planned course on the chart: the solved route and its sail changes, the route check with no blocking findings, the plan's clock and the Schedule drawer with its legs | 141 KB |
-| [route-planner.png](route-planner.png) | Plan Setup on a confirmed course: the available courses list, Import a GPX course, the boat field and polar, and the readiness bar with Plan the route | 100 KB |
+| [route-planner.png](route-planner.png) | Plan Setup on a confirmed course: the available courses list, Upload GPX, then Marks for course, the boat field and polar, and the readiness bar with Plan the route | 100 KB |
 | [landing-page.png](landing-page.png) | the run page on load, the NOAA chart of Puget Sound at its start centre, the top bar with the stamp, the chart picker and the legend | 146 KB |
 
 Each file is a palette PNG, 1440 px wide, under 400 KB, and the three together are under 1 MB.
@@ -43,7 +43,7 @@ refuses, so a later round that cannot find one drops the picture and the caption
 2. Open <http://localhost:8080/> at 1440 × 900 and dismiss the position notice with **Got it**.
    Take picture 3 (`landing-page.png`) on a fresh store, with the cursor off the canvas.
 3. Open **Plan Setup**. In **Race** enter `2026 Round Whidbey`, 7 November 2026 and `Leg 1`, and
-   press **Save the race**. Press **Import a GPX course** and choose
+   press **Save the race**. Press **Upload GPX**, then **Marks for course** and choose
    `apps/web/src/fixtures/gpx/small-clean-course.gpx`; the course stores and comes in use. In
    **Start** set 7 November 2026 and 10:00.
 4. Press **Plan the route**. Confirm the **Route check** reads **No blocking findings** with no

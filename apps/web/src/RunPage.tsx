@@ -209,6 +209,8 @@ export function RunPage({
   // The refusal of an export, shown beside the export buttons in the Plan Results drawer
   // (SCRUM-1382): the Plan Setup modal carries the page's other refusals.
   const [exportError, setExportError] = useState<string | null>(null);
+  // An information line under a download, such as marks with no rounding side (SCRUM-1491).
+  const [exportNote, setExportNote] = useState<string | null>(null);
 
   const [plan, setPlan] = useState<Plan | null>(null);
   // Whether the chart draws the plan's sail-change chips (SCRUM-1351): the Plan Results panel holds
@@ -719,9 +721,12 @@ export function RunPage({
         busy={busy}
         onExport={(format) => {
           setExportError(null);
-          void planState.exportPlan(format, setExportError);
+          void planState.exportPlan(format, setExportError, setExportNote);
         }}
         exportError={exportError}
+        exportNote={exportNote}
+        markCount={course.course.length}
+        waypointCount={planState.waypoints.length}
         onPrint={print.printPlan}
         printable={chartPrintable(chart).printable}
         legId={leg?.id ?? null}

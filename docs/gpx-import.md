@@ -133,7 +133,7 @@ rather than through it ([router.md](router.md)), so a "leave to port" in the fil
 
 ## What the import does (SCRUM-736)
 
-**Import a GPX course** sits under **Available courses** in the planning modal, and before any boat,
+**Upload GPX**, then **Marks for course** sits under **Available courses** in the planning modal, and before any boat,
 polar or race exists (SCRUM-767): the course is page state, so
 a crew imports the SI/NOR first and plans it once the race and the polar are there. It takes a
 `.gpx` file from disk. The file's marks replace the marks on the chart; when some are already
@@ -148,7 +148,7 @@ is SCRUM-758. A stored course keeps each mark's note (`MarkNote`, carried in `Ma
 so an import keeps its notes, a chosen stored course brings them back, and a new import over the
 chart replaces them with the new file's notes.
 
-**Download sample GPX** sits beside **Import a GPX course** in the course card (SCRUM-1201) and
+**Download sample GPX** sits beside **Upload GPX**, then **Marks for course** in the course card (SCRUM-1201) and
 saves `sample-gpx-course.gpx`, the five-mark fixture in `apps/web/src/fixtures/gpx/`, without asking
 the server. Each mark shows one rule of section 7: a plain comment sets no side, a note leaves James
 Island to port, a note keeps Kellett Ledge to starboard, a note naming both sides sets no side and
