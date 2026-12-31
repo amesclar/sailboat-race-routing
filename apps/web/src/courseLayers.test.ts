@@ -6,6 +6,7 @@ import {
   drawCourse,
   drawLegStates,
   lineFeature,
+  trackOfCourse,
   trailOf,
   updateCourseLine,
 } from "./courseLayers";
@@ -37,7 +38,22 @@ describe("trailOf", () => {
   });
 });
 
-describe("the chart draws no course-mark line (SCRUM-1423)", () => {
+describe("trackOfCourse (SCRUM-1480)", () => {
+  it("draws the course point to point when the plan has no routed points", () => {
+    expect(trackOfCourse([first, second], [])).toEqual([first, second]);
+    expect(trackOfCourse([first, second], [{ points: [] }])).toEqual([first, second]);
+  });
+
+  it("draws the routed track through its tacks and gybes when the plan has points", () => {
+    const tack = { latitude: 48.55, longitude: -122.95 };
+    const finish = { latitude: 48.6, longitude: -122.8 };
+    expect(
+      trackOfCourse([first, finish], [{ points: [{ latitude: first.latitude, longitude: first.longitude }, tack, finish] }]),
+    ).toEqual([first, tack, finish]);
+  });
+});
+
+describe("the chart draws no course-mark line when there is nothing to connect (SCRUM-1423)", () => {
   const chart = () => {
     const sources = new Map<string, { data: unknown; setData: (data: unknown) => void }>();
     const layers: string[] = [];

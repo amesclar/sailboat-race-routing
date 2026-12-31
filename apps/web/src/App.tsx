@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type ForecastModel, request } from "./api";
 import { CHART_STEPS, stepHour } from "./chartConditions";
+import { CrewLocation } from "./CrewLocation";
 import { type ChartBaseId, type ChartOverlayId, DEFAULT_CHART } from "./chartSources";
 import { FeedbackLayer } from "./FeedbackPanes";
 import { type Copied, FooterBar } from "./FooterBar";
@@ -119,6 +120,9 @@ export default function App() {
   // Goes up on every clear, so the search field drops the words that named a place the chart no
   // longer marks (SCRUM-1095).
   const [placeReset, setPlaceReset] = useState(0);
+  // How many marks the chart's course holds, so Locate me asks on load only with no course
+  // (SCRUM-1480).
+  const [markCount, setMarkCount] = useState(0);
   const parsedPlanStart = planStart === null ? null : new Date(planStart);
   const baseHour =
     parsedPlanStart === null || Number.isNaN(parsedPlanStart.getTime()) ? openedAt : parsedPlanStart;
@@ -305,6 +309,20 @@ export default function App() {
         onFeedback={openFeedback}
         feedbackLinkRef={feedbackLink}
         onPickPlace={pickPlace}
+        locate={
+          <CrewLocation
+            askOnLoad={markCount === 0}
+            onLocate={(fix) =>
+              setPlaceFocus({
+                latitude: fix.latitude,
+                longitude: fix.longitude,
+                label: "Your position",
+                detail: "Locate me",
+                token: placeReset + markCount + Date.now(),
+              })
+            }
+          />
+        }
         placeName={placeFocus?.label ?? null}
         placeReset={placeReset}
         onClearPlace={() => {
@@ -355,6 +373,7 @@ export default function App() {
         onModelFacts={setModelFacts}
         onPlanHour={onPlanHour}
         onSavedModel={setSavedModel}
+        onMarks={setMarkCount}
         showGlyphs={settings.weatherGlyphs}
         placeFocus={placeFocus}
       >

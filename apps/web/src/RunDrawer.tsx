@@ -8,11 +8,11 @@
 // for the current inputs and no polar; each keeps the heading, the close control and Saved plans,
 // and shows no action bar.
 
-import type { KeyboardEvent, MouseEvent } from "react";
+import { type KeyboardEvent, type MouseEvent, useState } from "react";
 
 import type { Plan, PlanRequest, SavedPlan } from "./api";
 import type { Bearings } from "./bearings";
-import { ManoeuvreKey } from "./ManoeuvreKey";
+import { MapLegend } from "./MapLegend";
 import { PlanInputsBlock } from "./PlanInputsBlock";
 import type { PlanInputs } from "./planInputs";
 import { PANEL_MIN_WIDTH } from "./planPanel";
@@ -21,10 +21,6 @@ import { offSheetSentence } from "./printing";
 import { PlanActions, Schedule } from "./Schedule";
 import { SavedPlans } from "./SavedPlans";
 import type { Units } from "./units";
-
-/** The sentence under the panel header (SCRUM-1312 part 2, SCRUM-1351). */
-const PLAN_USAGE_SENTENCE =
-  "This plan is based on user entered data that has not been validated and should not be used for navigation.";
 
 export function RunDrawer({
   open,
@@ -59,6 +55,7 @@ export function RunDrawer({
   inputsChangedNote = null,
   offSheet = null,
   onShowAll,
+  weatherSource = null,
 }: {
   /** Whether the drawer is on screen; hidden, it is inert and keeps the plan. */
   open: boolean;
@@ -113,7 +110,11 @@ export function RunDrawer({
   offSheet?: { off: number; total: number } | null;
   /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
   onShowAll?: () => void;
+  /** Where the weather glyphs' numbers came from, for the one legend (SCRUM-1480). */
+  weatherSource?: string | null;
 }) {
+  // The bottom bar's Save button asks the Saved plans card to save the plan on screen (SCRUM-1480).
+  const [saveToken, setSaveToken] = useState(0);
   // The plan no longer fits the page's inputs (SCRUM-1353): the sentence takes the plan's place.
   const changed = plan !== null && inputsChangedNote !== null;
   return (
@@ -214,11 +215,8 @@ export function RunDrawer({
                 </span>
               </div>
             ) : null}
-            <p className="m-0 text-[0.8rem] text-muted" data-testid="plan-usage">
-              {PLAN_USAGE_SENTENCE}
-            </p>
-            {/* The counts and the two marks of the track's tacks and gybes (SCRUM-1124). */}
-            <ManoeuvreKey plan={plan} />
+            {/* One expandable legend for every symbol the chart draws (SCRUM-1480). */}
+            <MapLegend plan={plan} weatherSource={weatherSource} />
             <Schedule
               plan={plan}
               units={units}
@@ -272,6 +270,7 @@ export function RunDrawer({
             units={units}
             disabled={busy}
             onOpen={onOpenSaved}
+            saveToken={saveToken}
           />
         )}
         </div>
@@ -315,6 +314,8 @@ export function RunDrawer({
               exportError={exportError}
               onPrint={onPrint}
               printsMap={printable}
+              onSave={() => setSaveToken((count) => count + 1)}
+              onClose={onClose}
             />
           </div>
         ) : null}

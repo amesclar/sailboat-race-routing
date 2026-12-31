@@ -1537,12 +1537,15 @@ describe("RunPage", () => {
     expect(header).toHaveTextContent(/^Puget Sound race, Day one — Planned with /);
     expect(header).toHaveTextContent(/J\/120/);
     expect(header).toContainElement(screen.getByTestId("plan-inputs-toggle"));
+    // The usage sentence lives under the plan's basis (SCRUM-1480): hidden until Show inputs opens.
+    expect(within(drawer).queryByTestId("plan-usage")).toBeNull();
+    fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
     expect(within(drawer).getByTestId("plan-usage")).toHaveTextContent(
       "This plan is based on user entered data that has not been validated and should not be used for navigation.",
     );
-    // The old key is gone from the panel; the i legend beside Leg replaces it (SCRUM-1351).
-    expect(screen.queryByTestId("plan-state-key")).toBeNull();
-    expect(within(drawer).getByTestId("leg-legend-toggle")).toBeInTheDocument();
+    // One expandable legend for every symbol on the chart (SCRUM-1480); no separate Leg legend.
+    expect(screen.queryByTestId("leg-legend-toggle")).toBeNull();
+    expect(within(drawer).getByTestId("map-legend")).toBeInTheDocument();
   });
 
   it("moves the separate weather provenance line into Show inputs (SCRUM-1351)", async () => {

@@ -12,7 +12,6 @@ import { PlanTimeline } from "./PlanTimeline";
 import { ValidationPanel } from "./ValidationPanel";
 import { CourseMap } from "./CourseMap";
 import { MarkMoveAlert } from "./MarkModal";
-import { CrewLocation } from "./CrewLocation";
 import type { ChartBaseId, ChartOverlayId } from "./chartSources";
 import type { Units } from "./units";
 import { useChartReadout } from "./useChartReadout";
@@ -243,18 +242,6 @@ export function RunChart({
           selectedFinding={planState.selectedFinding}
           onSelectFinding={planState.setSelectedFinding}
           focus={placeFocus ?? planState.focusPoint}
-        />
-        {/* The crew's own position, when the browser will say (SCRUM-739): a course still sets the
-            first view, so the ask happens only on a page that opened with no course. */}
-        <CrewLocation
-          askOnLoad={marks.length === 0}
-          onLocate={(fix) =>
-            planState.setFocusPoint((previous) => ({
-              latitude: fix.latitude,
-              longitude: fix.longitude,
-              token: (previous?.token ?? 0) + 1,
-            }))
-          }
         />
       </div>
 

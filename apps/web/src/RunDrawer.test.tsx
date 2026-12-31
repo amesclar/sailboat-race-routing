@@ -1,15 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { RunDrawer } from "./RunDrawer";
 import { PLAN } from "./runTestKit";
 import { DEFAULT_SETTINGS } from "./settings";
 
-function renderDrawer(offSheet: { off: number; total: number } | null, onShowAll = vi.fn()) {
+function renderDrawer(
+  offSheet: { off: number; total: number } | null,
+  onShowAll = vi.fn(),
+  onClose = vi.fn(),
+) {
   const utils = render(
     <RunDrawer
       open
-      onClose={() => undefined}
+      onClose={onClose}
       width={600}
       narrow={false}
       onResizeStart={() => undefined}
@@ -28,7 +32,7 @@ function renderDrawer(offSheet: { off: number; total: number } | null, onShowAll
       onShowAll={onShowAll}
     />,
   );
-  return { ...utils, onShowAll };
+  return { ...utils, onShowAll, onClose };
 }
 
 describe("RunDrawer off-sheet warning (SCRUM-1463)", () => {
@@ -57,5 +61,28 @@ describe("RunDrawer off-sheet warning (SCRUM-1463)", () => {
     expect(screen.queryByTestId("off-sheet-row")).toBeNull();
     expect(screen.queryByTestId("print-off-sheet")).toBeNull();
     expect(screen.queryByRole("button", { name: "Show all marks" })).toBeNull();
+  });
+
+  it("keeps Export / Print, Save and Close in the pinned bottom group (SCRUM-1480)", () => {
+    const { onClose } = renderDrawer(null);
+    const actions = screen.getByTestId("drawer-actions");
+    expect(within(actions).getByTestId("print-plan")).toBeInTheDocument();
+    expect(within(actions).getByTestId("save-plan-action")).toHaveTextContent("Save");
+    expect(within(actions).getByTestId("close-results")).toHaveTextContent("Close");
+    // The group reads Export / Print, Save, Close.
+    const buttons = within(within(actions).getByTestId("plan-actions"))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("data-testid"));
+    expect(buttons.indexOf("save-plan-action")).toBeGreaterThan(buttons.indexOf("print-plan"));
+    expect(buttons.indexOf("close-results")).toBeGreaterThan(buttons.indexOf("save-plan-action"));
+    fireEvent.click(within(actions).getByTestId("close-results"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows one expandable legend in place of the separate manoeuvre card (SCRUM-1480)", () => {
+    renderDrawer(null);
+    const drawer = screen.getByTestId("drawer-body");
+    expect(within(drawer).getByTestId("map-legend")).toBeInTheDocument();
+    expect(within(drawer).queryByTestId("manoeuvre-key")).toBeNull();
   });
 });

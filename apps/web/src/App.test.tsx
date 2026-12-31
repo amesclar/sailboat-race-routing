@@ -813,6 +813,8 @@ describe("App", () => {
     expect(screen.queryByTestId("chart-readout")).toBeNull();
     expect(screen.queryByTestId("route-check")).toBeNull();
     expect(screen.queryByRole("dialog", { name: /plan setup/i })).toBeNull();
+    // Locate me sits in the top bar beside the place search (SCRUM-1480).
+    expect(within(screen.getByRole("banner")).getByTestId("locate-crew")).toBeInTheDocument();
     expect(screen.getByTestId("drawer")).toHaveAttribute("inert");
     expect(screen.getByLabelText(/^model$/i)).toBeDisabled();
     expect(screen.getByTestId("open-planning")).toHaveAttribute("aria-expanded", "false");

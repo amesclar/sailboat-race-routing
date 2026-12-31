@@ -8,7 +8,7 @@
 // Settings. The model picker lists the weather grid's models and is locked to the saved plan's own
 // model while one is open (SCRUM-1489).
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { ForecastModel } from "./api";
 import { type ChartBaseId, chartBases } from "./chartSources";
@@ -142,6 +142,7 @@ export function TopBar({
   onFeedback,
   feedbackLinkRef,
   onPickPlace,
+  locate,
   placeName,
   placeReset,
   onClearPlace,
@@ -163,6 +164,8 @@ export function TopBar({
   onFeedback: () => void;
   feedbackLinkRef: RefObject<HTMLButtonElement | null>;
   onPickPlace: (place: PlaceLookup) => void;
+  /** Locate me, beside the place search (SCRUM-1480). */
+  locate?: ReactNode;
   /** The place the search picked, while the chart still marks it (SCRUM-1023), or null. */
   placeName: string | null;
   /** Goes up when the clear control is pressed: the search field is remounted on it, so the words
@@ -198,6 +201,7 @@ export function TopBar({
         {/* Any place, looked up by name as the crew types (SCRUM-954). A picked place is what the
             chart flies to; nothing is stored, and the bar keeps no library of its own. */}
         <PlaceSearch key={placeReset} onPick={onPickPlace} />
+        {locate}
         {/* A found place leaves a label on the chart, and nothing used to clear it (SCRUM-1023). */}
         {placeName === null ? null : (
           <button

@@ -97,6 +97,7 @@ export function RunPage({
   onModelFacts = () => undefined,
   onPlanHour = () => undefined,
   onSavedModel = () => undefined,
+  onMarks = () => undefined,
   showGlyphs = false,
   placeFocus = null,
   children,
@@ -149,6 +150,9 @@ export function RunPage({
    * empty string is the planner's default model.
    */
   onSavedModel?: (model: string | null) => void;
+  /** How many marks the course on the chart holds: the top bar asks for the crew position only
+   * while there is no course (SCRUM-1480). */
+  onMarks?: (count: number) => void;
   /** Whether the chart draws the plan's weather glyphs; the shell owns the tick (SCRUM-1457). */
   showGlyphs?: boolean;
   /**
@@ -570,6 +574,10 @@ export function RunPage({
   useEffect(() => {
     onPlanHour(planHour);
   }, [onPlanHour, planHour]);
+  const markCount = course.course.length;
+  useEffect(() => {
+    onMarks(markCount);
+  }, [onMarks, markCount]);
   const savedModel = openSavedId !== null ? (plannedWith?.model ?? "") : null;
   useEffect(() => {
     onSavedModel(savedModel);
@@ -694,6 +702,7 @@ export function RunPage({
         }
         openSavedId={openSavedId}
         modelNote={planState.modelNote}
+        weatherSource={glyphSource}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
         inputsChangedNote={inputsChangedNote}

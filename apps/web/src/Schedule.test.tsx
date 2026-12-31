@@ -115,7 +115,9 @@ describe("Schedule", () => {
     );
 
     // Nothing slices the sentence before the layout sees it: the wrap is the layout's job.
-    expect(within(screen.getByTestId("leg-1")).getByRole("note").textContent).toBe(long);
+    const note = within(screen.getByTestId("leg-1")).getByRole("note");
+    expect(note.tagName).toBe("DETAILS");
+    expect(note.textContent).toContain(long);
   });
 
   it("follows the page's time bar to the leg the boat is on (SCRUM-1024)", () => {
@@ -442,31 +444,17 @@ describe("Schedule", () => {
     expect(screen.queryByText(/speed gain/i)).toBeNull();
   });
 
-  it("opens and closes the i legend beside the Leg heading (SCRUM-1351)", () => {
+  it("has no separate legend of its own; one expandable legend lives in the panel (SCRUM-1480)", () => {
     render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
-
+    expect(screen.queryByTestId("leg-legend-toggle")).toBeNull();
     expect(screen.queryByTestId("leg-legend")).toBeNull();
-    const toggle = screen.getByTestId("leg-legend-toggle");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(toggle);
+  });
 
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const legend = screen.getByTestId("leg-legend");
-    expect(legend).toHaveTextContent("Leg states");
-    expect(legend).toHaveTextContent(/Planned — the leg is sailed along the line on the chart/);
-    expect(legend).toHaveTextContent(/Gap — the water refused the leg; it adds no time/);
-    expect(legend).toHaveTextContent(/Estimated — a leg after a gap; its time is an estimate/);
-    expect(legend).toHaveTextContent("Sail names");
-    expect(legend).toHaveTextContent(/J1–J4 — Genoa 1 \(largest\) to Genoa 4 \(smallest\)/);
-    expect(legend).toHaveTextContent(/SL — spinnaker light/);
-    expect(legend).toHaveTextContent(/SM — spinnaker medium/);
-    expect(legend).toHaveTextContent(/SH — spinnaker heavy/);
-    expect(legend).toHaveTextContent(/P — the wind comes from the left side of the course/);
-    expect(legend).toHaveTextContent(/S — the wind comes from the right side/);
-    expect(legend).toHaveTextContent(/the plan stores no tack or gybe point/);
-
-    fireEvent.click(toggle);
-    expect(screen.queryByTestId("leg-legend")).toBeNull();
+  it("keeps the table header sticky while the rows scroll (SCRUM-1480)", () => {
+    render(<Schedule plan={PLAN} units={DEFAULT_SETTINGS.units} onExport={() => undefined} />);
+    const thead = screen.getByTestId("schedule").querySelector("thead");
+    expect(thead?.className).toContain("sticky");
+    expect(thead?.className).toContain("top-0");
   });
 
   it("has no totals sentence under the table (SCRUM-1355)", () => {
