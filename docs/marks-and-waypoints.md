@@ -240,6 +240,9 @@ user-moved waypoint keeps its id across replans; the pending state on screen unt
 | Saved plan | the stored mark snapshot | the stored waypoint list, with the lock | the stored track | stored and shown on open, including the alternate warning |
 | GPX import (0.2.7) | `wpt` → course marks, with `role` and side from the name and comment; a `plan export` file is refused | none | none in 0.2.7 (sailed track import is T8, 0.2.8) | none |
 
+- **GPX granularity (SCRUM-1481):** [gpx-export-import.md](gpx-export-import.md) records the final
+  shape and user flow for every export and import intent, including the versioned saved-plan payload
+  and the child tickets (SCRUM-1492, SCRUM-1504, SCRUM-1505, SCRUM-1426).
 - **GPX download** follows the owner's rule: `wpt` = marks, `trk` = the sailed track. The plan's
   track is the sailed track of the plan. Files are named `<name>-<type>-<YYYY-MM-DD>.gpx` with type
   `marks`, `waypoints`, `marks-waypoints` or `planned-route`; only Planned route carries the
