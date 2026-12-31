@@ -52,6 +52,7 @@ export function RunDrawer({
   onShowSails,
   hasSailChanges,
   openSavedId,
+  modelNote = null,
   onOpenSaved,
   atSeconds = null,
   noPolar = null,
@@ -99,6 +100,8 @@ export function RunDrawer({
   /** Whether the plan names a sail change; the tick box shows only then (SCRUM-840). */
   hasSailChanges?: boolean;
   openSavedId: number | null;
+  /** The planning-model note of an opened older saved plan (SCRUM-1487), or null. */
+  modelNote?: string | null;
   onOpenSaved: (saved: SavedPlan) => void;
   /** The minute the page's time bar names, so the schedule follows it (SCRUM-1024). */
   atSeconds?: number | null;
@@ -179,6 +182,17 @@ export function RunDrawer({
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[1.1rem] pt-4 pb-6"
           data-testid="drawer-body"
         >
+        {/* An older saved plan says what changed in the planning model, inline at the top of the
+            panel and above the schedule (SCRUM-1487); no modal blocks the plan. */}
+        {plan !== null && modelNote !== null ? (
+          <p
+            role="note"
+            className="m-0 max-w-[60ch] rounded-[0.6rem] border border-warn-edge bg-warn-bg px-[0.7rem] py-[0.5rem] text-sm text-warn-ink"
+            data-testid="plan-model-note"
+          >
+            {modelNote}
+          </p>
+        ) : null}
         {plan !== null && !changed ? (
           <>
             {/* The Sail changes tick box moved here from the chart's top-left box (SCRUM-1351): it
