@@ -65,6 +65,11 @@ export function PlanInputsBlock({
               </div>
             ))}
           </dl>
+          {/* The usage sentence now lives under the plan's basis (SCRUM-1480). */}
+          <p className="m-0 mt-2 text-[0.75rem] text-muted" data-testid="plan-usage">
+            This plan is based on user entered data that has not been validated and should not be
+            used for navigation.
+          </p>
         </div>
       ) : null}
     </div>

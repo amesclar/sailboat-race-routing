@@ -242,6 +242,32 @@ export function drawLegStates(
 }
 
 /** The course line and its findings, redrawn when the page's marks, track or findings change. */
+/** One planned leg's routed points, as the API returns them. */
+export type RoutedLeg = {
+  points?: readonly { latitude: number; longitude: number }[] | null;
+};
+
+/**
+ * The track the chart draws (SCRUM-1480): the plan's routed points when it has them, which run
+ * through every tack and gybe; otherwise the course point to point from mark to mark, so a course
+ * with no route drawn still shows its track.
+ */
+export function trackOfCourse(
+  course: readonly { latitude: number; longitude: number }[],
+  legs: readonly RoutedLeg[],
+): { latitude: number; longitude: number }[] {
+  const routed = legs.flatMap((leg) =>
+    (leg.points ?? []).map((point) => ({
+      latitude: point.latitude,
+      longitude: point.longitude,
+    })),
+  );
+  if (routed.length >= 2) {
+    return routed;
+  }
+  return course.map((mark) => ({ latitude: mark.latitude, longitude: mark.longitude }));
+}
+
 export function updateCourseLine(
   instance: maplibregl.Map,
   course: Waypoint[],

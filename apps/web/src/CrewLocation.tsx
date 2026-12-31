@@ -8,8 +8,8 @@ import {
 } from "./geolocation";
 
 /**
- * Where the crew is, on the chart (SCRUM-739): **Locate me** asks the browser and the page flies
- * there. On a page that opens with no course the ask happens by itself, once; a refusal, a missing
+ * Where the crew is (SCRUM-739, SCRUM-1480): **Locate me** sits in the top bar beside the place
+ * search, asks the browser and the page flies the chart there. On a page that opens with no course the ask happens by itself, once; a refusal, a missing
  * position or a slow browser says so in a notice instead of leaving the chart on the wrong water.
  * The notice is dismissible, and a dismissal is remembered, so the prompt does not come back.
  */
@@ -65,10 +65,10 @@ export function CrewLocation({
   }, [askOnLoad]);
 
   return (
-    <div className="pointer-events-none absolute top-[3.4rem] left-[0.9rem] z-[2] flex max-w-[min(24rem,calc(100%-1.8rem))] flex-col items-start gap-[0.4rem]">
+    <div className="relative flex items-center gap-[0.4rem]" data-testid="crew-location">
       <button
         type="button"
-        className="pointer-events-auto cursor-pointer rounded-[0.4rem] border border-hairline bg-panel/95 px-[0.55rem] py-1 font-[inherit] text-[0.78rem] text-ink shadow-lg hover:border-accent hover:text-accent"
+        className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.45rem] py-[0.25rem] font-[inherit] text-[0.78rem] text-ink hover:border-accent hover:text-accent"
         data-testid="locate-crew"
         title="Centre the chart on your position"
         onClick={ask}
@@ -78,7 +78,7 @@ export function CrewLocation({
       {notice === null ? null : (
         <p
           role="status"
-          className="pointer-events-auto m-0 flex items-start gap-[0.5rem] rounded-[0.4rem] border border-hairline bg-panel/95 px-[0.55rem] py-[0.4rem] text-[0.75rem] text-ink shadow-lg"
+          className="absolute top-[calc(100%+0.3rem)] left-0 z-[5] m-0 flex w-[min(24rem,80vw)] items-start gap-[0.5rem] rounded-[0.4rem] border border-hairline bg-panel px-[0.55rem] py-[0.4rem] text-[0.75rem] text-ink shadow-lg"
           data-testid="location-notice"
         >
           <span>{notice}</span>

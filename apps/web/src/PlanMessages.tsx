@@ -1,7 +1,7 @@
 // The plan's messages above the schedule (SCRUM-1384). "Please review WP02 — the rounding side does
 // not match the chart." and "these legs are estimated" used to sit apart or share one amber block. The
 // owner asked for one warning block above the table when a plan raises a warning or an error, a
-// message list of owner's warnings, and a More link when the text runs past two wrapped lines. The
+// message list of owner's warnings, and a More link when the text runs past one line (SCRUM-1480). The
 // More link opens one window that groups the messages: Errors, Warnings, Notes.
 
 import { useEffect, useRef, useState } from "react";
@@ -71,7 +71,7 @@ export function PlanMessages({ warnings }: { warnings: readonly string[] }) {
         aria-label="Plan warnings"
         data-testid="plan-warning-block"
       >
-        <div ref={preview} className="line-clamp-2" data-testid="plan-warning-preview">
+        <div ref={preview} className="line-clamp-1" data-testid="plan-warning-preview">
           {messages.map((message) => (
             <p key={message.text} className="m-0">
               {message.text}

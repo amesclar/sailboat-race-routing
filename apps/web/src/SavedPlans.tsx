@@ -4,7 +4,7 @@
 // schedule and its exports render that copy, so a polar edited or a course renamed afterwards cannot
 // rewrite a plan somebody kept. Deleting asks first, because the plan is the only copy.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   type PlanRequest,
@@ -37,6 +37,7 @@ export function SavedPlans({
   units,
   disabled = false,
   refreshToken = 0,
+  saveToken = 0,
   onOpen,
 }: {
   legId: number;
@@ -48,6 +49,8 @@ export function SavedPlans({
   disabled?: boolean;
   /** Bumped by the page after a plan is saved elsewhere, so the list reads itself again. */
   refreshToken?: number;
+  /** Bumped by the bottom bar's Save button (SCRUM-1480), so Save sits beside Export and Print. */
+  saveToken?: number;
   onOpen: (saved: SavedPlan) => void;
 }) {
   const [rows, setRows] = useState<SavedPlanSummary[]>([]);
@@ -62,6 +65,7 @@ export function SavedPlans({
   // The request and name of the last save (SCRUM-1486): a second press with no change makes no
   // second copy, and a new plan or a new name enables the button again.
   const [savedSignature, setSavedSignature] = useState<string | null>(null);
+  const lastSaveToken = useRef(saveToken);
 
   const read = useCallback(async () => {
     try {
@@ -109,6 +113,17 @@ export function SavedPlans({
         setBusy(false);
       }
     })();
+
+  // The bottom bar's Save button asks this card to save the plan on screen (SCRUM-1480).
+  useEffect(() => {
+    if (saveToken === lastSaveToken.current) {
+      return;
+    }
+    lastSaveToken.current = saveToken;
+    save();
+    // `save` reads the current plan and name each render; the token is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveToken]);
 
   const open = (row: SavedPlanSummary) =>
     void (async () => {

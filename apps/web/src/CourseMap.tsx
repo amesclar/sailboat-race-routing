@@ -39,6 +39,7 @@ import {
   RIBBON_SOURCE,
   drawLegStates,
   drawRibbon,
+  trackOfCourse,
   trailOf,
   updateCourseLine,
 } from "./courseLayers";
@@ -148,17 +149,9 @@ export function CourseMap({
   // owns, reported to React below, so a wheel or a pinch moves them too.
   const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
-  // The plan's track is its routed points only (SCRUM-1423): no line connects the course marks.
-  const track = useMemo(
-    () =>
-      legs.flatMap((leg) =>
-        (leg.points ?? []).map((point) => ({
-          latitude: point.latitude,
-          longitude: point.longitude,
-        })),
-      ),
-    [legs],
-  );
+  // The track is the plan's routed points when it has them (through every tack and gybe), else
+  // the course point to point from mark to mark (SCRUM-1480).
+  const track = useMemo(() => trackOfCourse(course, legs), [course, legs]);
   // A plan waypoint of kind sail_change is the star symbol; the old leg chips stand in only when
   // the plan response carries no waypoints yet.
   const hasSailWaypoints = waypoints.some((waypoint) => waypoint.kind === "sail_change");

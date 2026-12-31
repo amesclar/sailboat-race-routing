@@ -82,6 +82,8 @@ export function PlanActions({
   exportError = null,
   onPrint,
   printsMap = true,
+  onSave,
+  onClose,
 }: {
   onExport: (format: ExportFormat) => void;
   exporting?: boolean;
@@ -89,6 +91,10 @@ export function PlanActions({
   exportError?: string | null;
   onPrint?: () => void;
   printsMap?: boolean;
+  /** Save the plan on screen (SCRUM-1480); absent when the action bar is not in the panel. */
+  onSave?: () => void;
+  /** Close Plan Results (SCRUM-1480); sits beside Print plan in the pinned bottom group. */
+  onClose?: () => void;
 }) {
   // The print choice popup (SCRUM-1354): two cards, one for the server PDF and one for the
   // browser print of this screen. Focus moves to the first card on open, the arrow keys move
@@ -253,6 +259,27 @@ export function PlanActions({
           ) : null}
         </>
       ) : null}
+      {onSave ? (
+        <button
+          className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
+          type="button"
+          disabled={exporting}
+          data-testid="save-plan-action"
+          onClick={onSave}
+        >
+          Save
+        </button>
+      ) : null}
+      {onClose ? (
+        <button
+          className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-ink hover:border-accent hover:text-accent"
+          type="button"
+          data-testid="close-results"
+          onClick={onClose}
+        >
+          Close
+        </button>
+      ) : null}
       {exportError === null ? null : (
         <p
           className="m-0 basis-full rounded-[0.6rem] border border-alert-edge bg-alert-bg px-3 py-2 text-[0.8rem] text-alert-ink"
@@ -345,9 +372,6 @@ export function Schedule({
   // The heading names the format the column reads in, so a card or a sheet is never ambiguous.
   const currentHeading =
     bearings === "degrees" ? "CUR" : bearings === "cardinal" ? "CUR (cardinal)" : "CUR (barb)";
-  // The "i" legend beside the Leg heading (SCRUM-1351): the meanings of the leg states, the sail
-  // names and the tack P/S label open above the table, and close on the next press.
-  const [legendOpen, setLegendOpen] = useState(false);
   const rows = scheduleRows(plan);
   const rowsByLeg = new Map<number, ScheduleRow[]>();
   for (const row of rows) {
@@ -433,53 +457,20 @@ export function Schedule({
         </div>
       ) : null}
       {showingAlternate && depth.alternate !== null && depth.alternate.warning ? (
-        <p
-          className="m-0 rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
+        <details
+          className="rounded-[0.6rem] border border-warn-edge bg-warn-bg px-3 py-2 text-[0.8rem] text-warn-ink"
           role="note"
           data-testid="alternate-warning"
         >
-          {ALTERNATE_WARNING}
-        </p>
+          <summary className="cursor-pointer font-semibold">Alternate plan warning</summary>
+          <p className="m-0 mt-1">{ALTERNATE_WARNING}</p>
+        </details>
       ) : null}
 
       {/* The plan messages block (SCRUM-1351, SCRUM-1312 part 2, SCRUM-1384): shown only when the
           plan raises a warning or an error, above the schedule table. Long text folds behind More;
           the per-leg warnings keep their row under the leg they belong to. */}
       <PlanMessages warnings={course} />
-
-      {legendOpen ? (
-        <div
-          id="leg-legend"
-          className="flex flex-col gap-[0.35rem] rounded-[0.6rem] border border-hairline bg-panel px-3 py-2 text-[0.75rem] print:hidden"
-          role="region"
-          aria-label="Leg states, sail names and tack"
-          data-testid="leg-legend"
-        >
-          <h4 className="m-0 text-[0.8rem] font-bold">Leg states</h4>
-          <p className="m-0 text-muted">
-            <b className="font-semibold text-ink">Planned</b> — the leg is sailed along the line on
-            the chart. <b className="font-semibold text-ink">Gap</b> — the water refused the leg; it
-            adds no time. <b className="font-semibold text-ink">Estimated</b> — a leg after a gap;
-            its time is an estimate.
-          </p>
-          <h4 className="m-0 text-[0.8rem] font-bold">Sail names</h4>
-          <p className="m-0 text-muted">
-            <b className="font-semibold text-ink">J1–J4</b> — Genoa 1 (largest) to Genoa 4
-            (smallest). <b className="font-semibold text-ink">SL</b> — spinnaker light.{" "}
-            <b className="font-semibold text-ink">SM</b> — spinnaker medium.{" "}
-            <b className="font-semibold text-ink">SH</b> — spinnaker heavy.
-          </p>
-          <h4 className="m-0 text-[0.8rem] font-bold">{TACK_HEADING}</h4>
-          <p className="m-0 text-muted">
-            <b className="font-semibold text-ink">P</b> — the wind comes from the left side of the
-            course. <b className="font-semibold text-ink">S</b> — the wind comes from the right
-            side. On a downwind leg, P/S names the wind side; some crews call it a gybe. Tack is a
-            display calculation from the wind direction and the leg course; the plan stores no tack
-            or gybe point. It is the tack of the leg from this point to the next point, so it sits
-            on the row where that leg starts.
-          </p>
-        </div>
-      ) : null}
 
       {/* The table scrolls sideways and the Point column stays in view (SCRUM-1355, SCRUM-1490):
           one row per point — each leg's start waypoint, the waypoints inside the leg, a row for each
@@ -494,20 +485,10 @@ export function Schedule({
         tabIndex={0}
       >
         <table className="w-full border-collapse text-[0.85rem] tabular-nums">
-          <thead>
+          <thead className="sticky top-0 z-[2] bg-panel">
             <tr>
-              <th scope="col" aria-label="Point" className="sticky left-0 z-[1] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">
+              <th scope="col" aria-label="Point" className="sticky left-0 z-[2] border-b border-hairline bg-panel px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">
                 Point
-                <button
-                  type="button"
-                  className="ml-[0.2rem] inline-flex h-[0.95rem] w-[0.95rem] cursor-pointer items-center justify-center rounded-full border border-muted bg-transparent p-0 align-middle text-ink before:text-[0.65rem] before:leading-none before:font-bold before:content-['i'] print:hidden"
-                  aria-expanded={legendOpen}
-                  aria-controls="leg-legend"
-                  aria-label="What the leg states, sail names and tack mean"
-                  title="Opens the meanings of the leg states, the sail names and tack P/S"
-                  data-testid="leg-legend-toggle"
-                  onClick={() => setLegendOpen((value) => !value)}
-                />
               </th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">State</th>
               <th scope="col" className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top text-xs font-medium uppercase tracking-[0.04em] text-muted">Sail</th>
@@ -625,8 +606,16 @@ export function Schedule({
                 <tr key={warning}>
                   <td colSpan={12} className="border-b border-hairline px-[0.4rem] py-[0.35rem] text-left align-top pt-0">
                     {/* A leg's warning is a sentence, not a column: it wraps in its own row rather
-                        than running off the drawer's edge (SCRUM-862). */}
-                    <p role="note" className="m-0 mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] break-words whitespace-normal text-warn-ink">{warning}</p>
+                        than running off the drawer's edge (SCRUM-862); it folds behind a summary
+                        (SCRUM-1480). */}
+                    <details
+                      role="note"
+                      className="mb-[0.35rem] border-l-[3px] border-warn-edge bg-warn-bg px-[0.6rem] py-[0.4rem] text-[0.78rem] break-words whitespace-normal text-warn-ink"
+                      data-testid={`leg-warning-${leg.index}`}
+                    >
+                      <summary className="cursor-pointer">Leg {leg.index} warning</summary>
+                      <p className="m-0 mt-1">{warning}</p>
+                    </details>
                   </td>
                 </tr>
               ))}

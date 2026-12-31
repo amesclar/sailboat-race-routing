@@ -284,6 +284,27 @@ describe("SavedPlans", () => {
     expect(button.disabled).toBe(false);
   });
 
+  it("saves the plan on screen when the bottom bar's Save button asks (SCRUM-1480)", async () => {
+    const calls = mockApi((method, url) => {
+      if (method === "GET" && url === "/api/v1/legs/5/plans/saved") return { body: [] };
+      if (method === "POST" && url === "/api/v1/legs/5/plans/saved") {
+        return { status: 201, body: saved(13) };
+      }
+      return { status: 404, body: { detail: "no route" } };
+    });
+    const { rerender } = render(
+      <SavedPlans legId={5} planRequest={REQUEST} openId={null} units={DEFAULT_SETTINGS.units} saveToken={0} onOpen={() => undefined} />,
+    );
+    await screen.findByText(/No plans saved for this leg yet/);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    rerender(
+      <SavedPlans legId={5} planRequest={REQUEST} openId={null} units={DEFAULT_SETTINGS.units} saveToken={1} onOpen={() => undefined} />,
+    );
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(1));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ name: null, request: REQUEST });
+  });
+
   it("uses the agreed sentence for saved plans (SCRUM-1352)", async () => {
     mockApi((method, url) =>
       method === "GET" && url === "/api/v1/legs/5/plans/saved"
