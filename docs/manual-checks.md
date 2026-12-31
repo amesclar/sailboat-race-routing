@@ -2595,8 +2595,8 @@ report is not needed: the control opens either pane.
 
 1. **The bar carries a mark.** The top bar's right-hand row shows a message square with lines beside
    the gear, and no **Feedback** word. It sits in a square button the same size as the gear. ✅ / ❌
-2. **The name stays.** Hover it: the tooltip says `Send feedback: the report carries this build`.
-   With a screen reader the button reads **Feedback**, not the shape. ✅ / ❌
+2. **The name stays.** Hover it: the tooltip says `Send feedback`.
+   With a screen reader the button reads **Send feedback**, not the shape. ✅ / ❌
 3. **A press opens the pane.** Click it, or Tab to it and press Enter: the feedback pane opens. ✅ / ❌
 4. **Close returns the focus.** Close the pane (or press Escape): the focus is back on the mark. ✅ / ❌
 
@@ -4738,10 +4738,10 @@ Covered by `apps/web/src/versionInfo.test.ts`, `apps/web/src/App.test.tsx`,
    **Expected:** the title reads `Plan Setup: the race, course, boat, polar and start`; the press opens the Plan Setup modal; Escape returns the focus to the button. ✅ / ❌
 3. **Plan Results.**
    **Action:** Hover the Plan Results button, then press it.
-   **Expected:** the title reads `Plan Results: the plan, the schedule and the saved plans`; the icon is a sailboat beside three rising solid bars, with no wave; the press opens the schedule drawer and `aria-expanded` turns true. ✅ / ❌
+   **Expected:** the title reads `Plan Results: the schedule and saved plans`; the accessible name stays `Plan Results`; the icon is a sailboat beside three rising solid bars, with no wave; the press opens the schedule drawer and `aria-expanded` turns true. ✅ / ❌
 4. **Feedback and Settings.**
    **Action:** Hover the Feedback and Settings buttons.
-   **Expected:** Feedback keeps the message square and `Send feedback: the report carries this build`; Settings keeps the gear and its title reads `Settings: units, bearings and display choices`. ✅ / ❌
+   **Expected:** Feedback keeps the message square, its hover text and spoken name are `Send feedback`; Settings keeps the gear and its title reads `Settings: units, bearings and display choices`. ✅ / ❌
 5. **Tablet width.**
    **Action:** Narrow the window to tablet width (for example 1024 px and 900 px) and look at the row beside the place search, the overlay picker, the model selector, the chart picker and the overlay checkboxes.
    **Expected:** the row stays on one line with no clipping and no wrap; every control is still reachable and its title shows. ✅ / ❌
