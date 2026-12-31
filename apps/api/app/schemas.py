@@ -45,13 +45,10 @@ from app.conditions_schemas import (
     WindSampleOut,
 )
 from app.course_schemas import (
-    CourseConfirmIn,
-    CourseImportOut,
     CourseIn,
     CourseOut,
     EventIn,
     EventOut,
-    ImportedMarkOut,
     LegIn,
     LegOut,
     MarkIn,
@@ -60,7 +57,6 @@ from app.course_schemas import (
     PlaceLookupOut,
     PlaceOut,
     PlacePatch,
-    UnplaceableIn,
 )
 from app.plan_schemas import (
     DepthPlanOut,
@@ -109,8 +105,6 @@ __all__ = [
     "ConditionsOut",
     "ConditionsSeriesIn",
     "ConditionsSourceIn",
-    "CourseConfirmIn",
-    "CourseImportOut",
     "CourseIn",
     "CourseOut",
     "CurrentGridOut",
@@ -123,7 +117,6 @@ __all__ = [
     "EventOut",
     "ForecastModelOut",
     "HardWaypointIn",
-    "ImportedMarkOut",
     "LegIn",
     "LegOut",
     "ManoeuvreOut",
@@ -166,7 +159,6 @@ __all__ = [
     "SavedTrackPointOut",
     "TideOut",
     "TideSampleOut",
-    "UnplaceableIn",
     "WaveGridOut",
     "WaveGridPointOut",
     "WaveSampleOut",

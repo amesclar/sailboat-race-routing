@@ -90,9 +90,9 @@ What each aggregate holds:
   goes to `DEPTH_OVERLAY_DIR` and is merged on read. The Map draws live tile services instead; its
   Depth overlay is CHS NONNA, not the recorded depth grid the draft check uses.
 - **Place library** — places a mark can be captured from, with the crew's own positions, stored
-  through `GET/POST /api/v1/places`. No screen reads or writes it today: the SI/NOR intake panel
-  with `PlaceCapture` is kept out of the modal (SCRUM-892, note 8; module and tests only), and the
-  Map's mark modal has no capture control. Its tables stay in the model, with no screen arrow.
+  through `GET/POST /api/v1/places`. No screen reads or writes it today: the SI/NOR intake panel was
+  removed by SCRUM-1344, and the Map's mark modal has no capture control. Its tables stay in the
+  model, with no screen arrow.
 - **Saved plan** — the results (the schedule: per-leg wind, current, boat and ground speed, sail,
   times, warnings, sail changes, routed track points, gaps and totals; the planner's waypoints; and
   the baseline and alternate depth plans) plus the frozen inputs (boat, polar table, course, start,
@@ -254,7 +254,7 @@ erDiagram
   and a table's speeds can be replaced by id (SCRUM-1363).
 - **A boat names its hull by `type`**, a string matched to `BoatType.name`; it is not a foreign
   key. The sails are each boat's own.
-- **A Mark keeps its provenance.** `MarkSource` holds the quoted SI or NOR text, `MarkNote` the
+- **A Mark keeps its provenance.** `MarkSource` holds quoted mark text, `MarkNote` the
   crew's own words about the mark (SCRUM-758: a GPX comment, "leave to port", "tide rips here";
   trimmed, 480 characters at most, and part of `MarkIn`/`MarkOut`), `MarkPlace` the
   library place it was captured from and whether this race overrides it, `CourseUnplaceable` a

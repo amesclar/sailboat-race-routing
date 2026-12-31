@@ -2199,8 +2199,7 @@ it("shows why there are no waves when the grid cell is land", async () => {
   // (gpx.ts) and deleting down to one is the map's modal (SCRUM-819), which jsdom cannot drive. The
   // guard itself is checked in the browser pass (`docs/manual-checks.md`).
 
-  // The SI/NOR flow that lived in this modal is out of it (SCRUM-892, note 8): the pane and its
-  // tests stay in IntakePanel.test.tsx for the ticket that returns the feature.
+  // The SI/NOR flow that lived in this modal was removed in SCRUM-1344.
 
   it("stores an uploaded GPX as a course and plans with it, rather than storing a copy", async () => {
     const gpx = [

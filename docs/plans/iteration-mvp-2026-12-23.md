@@ -98,7 +98,7 @@ out of this discussion are in `.rules/local/planning.md` and `.rules/local/relea
 
 ### 9. `docs/README.md` and SI/NOR
 
-- Remove the rows and pages for `si-nor-intake.md` and `reference-round-the-county-2026.md`, and
+- Remove the rows and pages for the SI/NOR intake contract and the Round the County reference, and
   update the references in the other files. This is not a full docs review.
 - A follow-up ticket removes the SI/NOR app code and the references to the removed pages.
 

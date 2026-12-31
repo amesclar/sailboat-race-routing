@@ -1,21 +1,16 @@
-"""Typed chart positions, the place library, and the confirmation gate that keeps a mark from
-disappearing between the import and the confirmed course."""
+"""Typed chart positions and the place library."""
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.coordinates import CoordinateRefusal, Position, parse_position
 from app.main import create_app
-from app.models import Course, Place
 from app.places import (
     needs_review,
     normalise_aliases,
@@ -23,9 +18,7 @@ from app.places import (
     short_code,
     unique_code,
 )
-from tests.support import upload_generic_polar
 
-FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "intake" / "winter-vashon-2026.json"
 VENUE = "Southern Sound Series"
 
 
@@ -337,207 +330,3 @@ def test_a_correction_that_names_nothing_leaves_the_place_alone(client: TestClie
     assert body["zoom"] == 14
     assert body["kind"] == saved["kind"]
     assert body["captured_by"] == "crew"
-
-
-# --- the gate: a documented mark cannot quietly disappear --------------------------------------
-
-
-def _import_fixture(client: TestClient, leg_id: int) -> dict[str, Any]:
-    document = json.loads(FIXTURE.read_text())
-    response = client.post(f"/v1/legs/{leg_id}/courses/import", json={"document": document})
-    assert response.status_code == 201, response.text
-    imported: dict[str, Any] = response.json()
-    return imported
-
-
-def _confirm(
-    client: TestClient,
-    course_id: int,
-    *,
-    marks: list[dict[str, Any]] | None = None,
-    unplaceable: list[dict[str, Any]] | None = None,
-) -> httpx.Response:
-    payload: dict[str, Any] = {
-        "marks": marks
-        if marks is not None
-        else [
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {
-                "name": "Allen Shoal limiting mark",
-                "latitude": 47.4,
-                "longitude": -122.5,
-                "rounding": "starboard",
-            },
-        ],
-        "unplaceable": unplaceable or [],
-    }
-    response: httpx.Response = client.post(f"/v1/courses/{course_id}/confirm", json=payload)
-    return response
-
-
-def test_a_documented_mark_left_out_is_refused_by_name(client: TestClient) -> None:
-    leg_id = _leg(client)
-    course_id = _import_fixture(client, leg_id)["course"]["id"]
-    response = _confirm(
-        client,
-        course_id,
-        marks=[
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {"name": "Finish", "latitude": 47.29, "longitude": -122.43, "rounding": "none"},
-        ],
-    )
-    assert response.status_code == 422, response.text
-    assert "Allen Shoal limiting mark" in response.json()["detail"]
-    assert "neither placed nor declared unplaceable" in response.json()["detail"]
-
-
-def test_a_documented_mark_can_be_declared_unplaceable_with_a_reason(client: TestClient) -> None:
-    leg_id = _leg(client)
-    course_id = _import_fixture(client, leg_id)["course"]["id"]
-    response = _confirm(
-        client,
-        course_id,
-        marks=[
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {"name": "Finish", "latitude": 47.29, "longitude": -122.43, "rounding": "none"},
-        ],
-        unplaceable=[
-            {
-                "name": "Allen Shoal limiting mark",
-                "reason": "the mark is laid on the day; the SI gives no position or symbol",
-            }
-        ],
-    )
-    assert response.status_code == 201, response.text
-    assert [mark["name"] for mark in response.json()["marks"]] == ["Start", "Finish"]
-
-
-def test_an_unplaceable_entry_must_name_a_documented_mark_and_say_why(client: TestClient) -> None:
-    leg_id = _leg(client)
-    course_id = _import_fixture(client, leg_id)["course"]["id"]
-    unknown = _confirm(
-        client, course_id, unplaceable=[{"name": "Buoy nine", "reason": "could not find it"}]
-    )
-    assert unknown.status_code == 422, unknown.text
-    assert "is not a mark this document names" in unknown.json()["detail"]
-
-    blank = _confirm(
-        client,
-        course_id,
-        marks=[
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {"name": "Finish", "latitude": 47.29, "longitude": -122.43, "rounding": "none"},
-        ],
-        unplaceable=[{"name": "Allen Shoal limiting mark", "reason": " "}],
-    )
-    assert blank.status_code == 422, blank.text
-    assert "say why" in blank.json()["detail"]
-
-    both = _confirm(
-        client,
-        course_id,
-        unplaceable=[
-            {"name": "Allen Shoal limiting mark", "reason": "could not find it on the chart"}
-        ],
-    )
-    assert both.status_code == 422, both.text
-    assert "is also placed" in both.json()["detail"]
-
-
-def _links(client: TestClient, course_id: int) -> list[tuple[int, bool]]:
-    """The (place id, override) pairs a confirmed course recorded."""
-    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
-        course = session.get(Course, course_id)
-        assert course is not None
-        links = [mark.place_link for mark in course.marks]
-        return [(link.place_id, link.override) for link in links if link is not None]
-
-
-def test_a_placed_mark_records_the_library_place_and_whether_this_race_moved_it(
-    client: TestClient,
-) -> None:
-    leg_id = _leg(client)
-    place = _place(client, position="47 24.0 N 122 30.0 W")
-    course_id = _import_fixture(client, leg_id)["course"]["id"]
-
-    moved = _confirm(
-        client,
-        course_id,
-        marks=[
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {
-                "name": "Allen Shoal limiting mark",
-                "latitude": 47.41,
-                "longitude": -122.5,
-                "rounding": "starboard",
-                "place_id": place["id"],
-            },
-        ],
-    )
-    assert moved.status_code == 201, moved.text
-    verified = moved.json()
-    assert _links(client, verified["id"]) == [(place["id"], True)]
-
-    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
-        library = session.get(Place, place["id"])
-        assert library is not None
-        assert library.latitude == pytest.approx(47.4), "the library keeps its own position"
-
-    boat = __import__("tests.boat_helpers", fromlist=["add_boat"]).add_boat(client, "Margaret II")
-    polar = upload_generic_polar(client, boat["id"])
-    run = client.post(
-        "/v1/runs",
-        json={
-            "name": "Winter Vashon",
-            "leg_id": leg_id,
-            "boat_id": boat["id"],
-            "polar_set_id": polar["id"],
-            "course_id": verified["id"],
-        },
-    )
-    assert run.status_code == 201, run.text
-    pinned = [mark["place"] for mark in run.json()["pins"]["course"]["marks"]]
-    assert pinned == [None, "ALLENSHO"]
-
-
-def test_a_mark_that_sits_exactly_on_its_place_is_not_an_override(client: TestClient) -> None:
-    leg_id = _leg(client)
-    place = _place(client, position="47 24.0 N 122 30.0 W")
-    course_id = _import_fixture(client, leg_id)["course"]["id"]
-    confirmed = _confirm(
-        client,
-        course_id,
-        marks=[
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {
-                "name": "Allen Shoal limiting mark",
-                "latitude": place["latitude"],
-                "longitude": place["longitude"],
-                "rounding": "starboard",
-                "place_id": place["id"],
-            },
-        ],
-    )
-    assert confirmed.status_code == 201, confirmed.text
-    assert _links(client, confirmed.json()["id"]) == [(place["id"], False)]
-
-
-def test_a_place_named_by_a_mark_must_exist(client: TestClient) -> None:
-    leg_id = _leg(client)
-    course_id = _import_fixture(client, leg_id)["course"]["id"]
-    response = _confirm(
-        client,
-        course_id,
-        marks=[
-            {"name": "Start", "latitude": 47.2805, "longitude": -122.4415, "rounding": "port"},
-            {
-                "name": "Allen Shoal limiting mark",
-                "latitude": 47.4,
-                "longitude": -122.5,
-                "rounding": "starboard",
-                "place_id": 999,
-            },
-        ],
-    )
-    assert response.status_code == 404, response.text
-    assert "place 999 not found" in response.json()["detail"]

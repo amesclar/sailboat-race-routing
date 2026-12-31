@@ -1,51 +1,15 @@
-"""The settings read from the environment: the extraction provider and its two caps."""
+"""The settings read from the environment."""
 
 from __future__ import annotations
 
 import pytest
 
-from app.config import (
-    DEFAULT_MAX_OUTPUT_TOKENS,
-    DEFAULT_MAX_RUN_TOKENS,
-    DEFAULT_MONTH_TOKENS,
-    Settings,
-    get_settings,
-)
-
-
-def test_the_provider_settings_come_from_the_environment(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("EXTRACTION_API_KEY", "secret-key")
-    monkeypatch.setenv("EXTRACTION_API_URL", "https://provider.test/v1/chat")
-    monkeypatch.setenv("EXTRACTION_MODEL", "small-model")
-
-    settings = get_settings()
-
-    assert settings.extraction_api_key == "secret-key"
-    assert settings.extraction_api_url == "https://provider.test/v1/chat"
-    assert settings.extraction_model == "small-model"
-    assert settings.extraction_configured is True
-
-
-def test_an_empty_provider_setting_is_absent_rather_than_blank(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A compose file that passes an unset variable through leaves it empty, not configured."""
-    monkeypatch.setenv("EXTRACTION_API_KEY", "")
-    monkeypatch.setenv("EXTRACTION_API_URL", "")
-    monkeypatch.setenv("EXTRACTION_MODEL", "")
-
-    settings = get_settings()
-
-    assert settings.extraction_api_key is None
-    assert settings.extraction_configured is False
+from app.config import Settings, get_settings
 
 
 def test_the_chart_directory_defaults_to_the_bundled_extracts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The image carries a recording, so a deployment with no setting still has a shoreline."""
     monkeypatch.delenv("CHART_DIR", raising=False)
     settings = get_settings()
     assert settings.chart_dir is None
@@ -68,35 +32,6 @@ def test_the_depth_grid_defaults_to_the_bundled_copy(monkeypatch: pytest.MonkeyP
     assert named.depth_mask_file == "/srv/depth.bin.z"
 
 
-def test_the_caps_have_defaults_and_can_be_raised(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in (
-        "EXTRACTION_MAX_RUN_TOKENS",
-        "EXTRACTION_MONTH_TOKENS",
-        "EXTRACTION_MAX_OUTPUT_TOKENS",
-    ):
-        monkeypatch.delenv(name, raising=False)
-    defaults = get_settings()
-    assert defaults.extraction_max_run_tokens == DEFAULT_MAX_RUN_TOKENS
-    assert defaults.extraction_month_tokens == DEFAULT_MONTH_TOKENS
-    assert defaults.extraction_max_output_tokens == DEFAULT_MAX_OUTPUT_TOKENS
-
-    monkeypatch.setenv("EXTRACTION_MAX_RUN_TOKENS", "12000")
-    monkeypatch.setenv("EXTRACTION_MONTH_TOKENS", "90000")
-    monkeypatch.setenv("EXTRACTION_MAX_OUTPUT_TOKENS", "1500")
-    raised = get_settings()
-    assert raised.extraction_max_run_tokens == 12_000
-    assert raised.extraction_month_tokens == 90_000
-    assert raised.extraction_max_output_tokens == 1_500
-
-
-def test_a_cap_that_is_not_a_number_is_refused_by_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("EXTRACTION_MONTH_TOKENS", "lots")
-    with pytest.raises(ValueError, match="EXTRACTION_MONTH_TOKENS"):
-        get_settings()
-
-
 def test_a_google_key_is_what_makes_the_satellite_row_drawable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -106,11 +41,19 @@ def test_a_google_key_is_what_makes_the_satellite_row_drawable(
     assert Settings(google_maps_key="k").google_satellite_enabled is True
 
 
+def test_a_cap_that_is_not_a_number_is_refused_by_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PLAN_RUNS_PER_DAY", "lots")
+    with pytest.raises(ValueError, match="PLAN_RUNS_PER_DAY"):
+        get_settings()
+
+
 def test_a_cap_of_zero_is_refused_rather_than_disabling_the_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("EXTRACTION_MAX_RUN_TOKENS", "0")
-    with pytest.raises(ValueError, match="EXTRACTION_MAX_RUN_TOKENS"):
+    monkeypatch.setenv("PLAN_REQUESTS_PER_MINUTE", "0")
+    with pytest.raises(ValueError, match="PLAN_REQUESTS_PER_MINUTE"):
         get_settings()
 
 
@@ -130,10 +73,11 @@ def test_the_web_bundle_and_the_conditions_source_come_from_the_environment(
 def test_an_unset_web_bundle_and_conditions_source_are_absent_rather_than_blank(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("WEB_DIST", "")
-    monkeypatch.delenv("CONDITIONS_RECORDINGS", raising=False)
+    for name in ("WEB_DIST", "CONDITIONS_RECORDINGS"):
+        monkeypatch.delenv(name, raising=False)
 
     settings = get_settings()
 
     assert settings.web_dist is None
+    assert settings.conditions_recordings is None
     assert settings.conditions_source == "live"

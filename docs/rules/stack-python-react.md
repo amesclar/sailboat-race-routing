@@ -92,27 +92,10 @@ courses, and runs — which are created from a boat, a polar set and a course, l
 deleted, exported as a document and imported back. Every route runs in one transaction, and a
 payload naming a polar set or course the boat or leg does not own is refused with 409.
 
-A course can also arrive through the SI/NOR contract (`POST /v1/legs/<leg>/courses/import`): the
-document is checked strictly — an unknown version or key, a coordinate out of range, a mark more
-than 120 nm from the start line, a duplicate mark name, a division naming a course the document
-does not describe, or a signal course with no marks is refused with the field named. The imported
-course is stored as `official`, the document verbatim beside it in `course_intakes`, and each
-positioned mark keeps its quoted SI/NOR text in `mark_sources`. A mark the documents do not
-position is reported as unplaced rather than guessed, because a course can be imported before the
-crew has placed it. `POST /v1/courses/<id>/confirm` turns the crew's placed, named and rounded
-marks into a new `verified` version, which is the only kind a plan or export will use: an
-`official` course is refused with 409. The source document is never rewritten; the audit trail is
-the course version history.
-
-A second way in is the capped API path (`POST /v1/documents/extract`): `pypdf` reads the text layer
-of the NOR and the SI, a sha256 over the bytes caches the answer in `extraction_cache` so a race is
-paid for once, and one provider call returns the same `SiNorDocument` the paste-in path produces. The
-route creates no course, so both paths meet at the importer and the confirmation gate. Two caps
-refuse before the call — `EXTRACTION_MAX_RUN_TOKENS` for one document and `EXTRACTION_MONTH_TOKENS`
-per UTC month, each summed from what the recorded calls cost — and each refusal names the cap and
-the paste-in path that still works. The key comes from `EXTRACTION_API_KEY` alone; `/health` reports
-whether it is configured and no route returns it. `docs/paid-extraction.md` carries the settings, the
-cost per race and the one thing not verified: no live provider call has been made from the tests.
+The SI/NOR import and paid PDF extraction routes were removed by SCRUM-1344 (`intake.py`,
+`extract.py`, `extract_api.py`). Courses arrive as GPX marks or from the course form; the
+`course_intakes`, `mark_sources`, `course_unplaceable` and `extraction_cache` tables stay in the
+schema as shipped tables are never dropped.
 
 A polar is a grid of boatspeed by true wind angle and true wind speed. `app/polars.py` reads one
 out of a CSV file or an Excel workbook (`openpyxl`, the only import outside the standard library),
@@ -659,14 +642,8 @@ polar data comes from a table the crew uploads — a shared file, a class table,
 the app reads no table from another site. It is a button with `aria-expanded`, so the note is read
 as a note, and it links nowhere and fetches nothing.
 
-The SI/NOR pane (`IntakePanel`) is the other way a course arrives: the
-prompt and the JSON a chat returned are pasted in, every mark is listed beside the SI/NOR sentence
-that named it, and a mark the document left blank reads "not placed" until the crew types a chart
-position and a rounding side. Nothing is routable before **Confirm course**, and the server refuses
-an `official` course with 409 regardless. The pane is not rendered in the planning modal since
-SCRUM-892, which removed it while SI/NOR parsing is deferred; its module and tests stay. The pane
-repeats the checks the import returned; the seamark and chart cross-check is still missing its
-source, as the SI/NOR contract says.
+The SI/NOR pane (`IntakePanel`) and its prompt were removed by SCRUM-1344. The mark dialog and
+**Upload GPX** are the ways a course arrives.
 
 A name the documents never locate becomes a coordinate through the place library. `POST /v1/places`
 stores one captured position — name, a short ASCII code for the GPX waypoint, latitude and

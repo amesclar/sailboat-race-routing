@@ -2,8 +2,7 @@
 
 The skeleton serves a health endpoint and the domain API: boats and their inventory, polar sets,
 events with legs, courses, the runs pinned to them, the wind, current and tide for a point and
-window, the capped extraction path that turns a race's PDFs into the same SI/NOR document a chat
-would return, and the isochrone route between the first and last mark of a confirmed course.
+window, and the isochrone route between the first and last mark of a course.
 
 One container can also serve the page. A Cloud Run service gets one port, so `WEB_DIST` makes this
 process answer `/` and `/api` as nginx does in the composed stack; unset, it answers only its own
@@ -24,8 +23,6 @@ from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, database_url
 from app.depth_api import router as depth_router
 from app.depth_recording import DepthRecorder
-from app.extract import ExtractionService
-from app.extract_api import router as extraction_router
 from app.limits import PlanLimiter, TileLimiter, WorkLimiter
 from app.models import Base
 from app.routing_api import router as routing_router
@@ -91,7 +88,6 @@ def create_app(
     settings: Settings | None = None,
     url: str | None = None,
     conditions: ConditionsService | None = None,
-    extraction: ExtractionService | None = None,
 ) -> FastAPI:
     """Build the application. Tests pass their own settings, database and services."""
     config = settings or get_settings()
@@ -143,11 +139,6 @@ def create_app(
     # the 30-minute lifetime the point answers use (SCRUM-1488).
     application.state.grid = WeatherGridService(application.state.conditions)
     application.state.usage = usage
-    # The paid path is built either way: unconfigured it refuses with 503 and a pointer at the
-    # paste-in path, which is more useful than a route that is missing from the schema.
-    application.state.extraction = extraction or ExtractionService(
-        application.state.session_factory, config
-    )
     # Where a box recorded from the page is kept (SCRUM-917). A deployment that names no directory
     # takes no recording and says so; the jobs live in this process, and the boxes on its disk.
     application.state.depth_recorder = DepthRecorder(config.depth_overlay_dir)
@@ -159,9 +150,9 @@ def create_app(
         per_day=config.plan_runs_per_day,
         max_marks=config.plan_max_marks,
     )
-    # The gate on every route that creates work (SCRUM-667): the plan, its three exports, the route,
-    # the validation and the paid extraction path, all counted by path so a route added later is
-    # counted too, and the request-body cap checked before the body is read.
+    # The gate on every route that creates work (SCRUM-667): the plan, its three exports, the route
+    # and the validation, all counted by path so a route added later is counted too, and the
+    # request-body cap checked before the body is read.
     application.add_middleware(
         WorkLimiter,
         limiter=application.state.limiter,
@@ -204,7 +195,6 @@ def create_app(
                 if depth_mask.available_all(config.depth_mask_file, config.depth_overlay_dir)
                 else "missing"
             ),
-            "extraction": "configured" if config.extraction_configured else "not configured",
         }
         missing: list[str] = []
         if config.conditions_recordings and not Path(config.conditions_recordings).is_dir():
@@ -222,7 +212,6 @@ def create_app(
             # Asked for on every request: a dev server that outlives a merge then names the code
             # it is serving, not the commit it started on.
             "version": version.build_stamp(),
-            "extraction": data_sources["extraction"],
             # The page reads this to offer the Google satellite row (SCRUM-822): a key is the only
             # thing that can open its session, and the row says so when there is none.
             "google_satellite_enabled": config.google_satellite_enabled,
@@ -237,7 +226,6 @@ def create_app(
 
     routers = (
         router,
-        extraction_router,
         routing_router,
         validation_router,
         chart_router,

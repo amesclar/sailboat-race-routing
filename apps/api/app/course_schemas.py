@@ -72,24 +72,6 @@ class CourseOut(BaseModel):
     marks: list[MarkOut]
 
 
-class UnplaceableIn(BaseModel):
-    """A mark the documents name that the crew could not find on the chart, and why."""
-
-    name: str = Field(min_length=1, max_length=120)
-    reason: str = Field(min_length=1, max_length=480)
-
-
-class CourseConfirmIn(BaseModel):
-    """The crew's confirmed marks: every one placed and rounded, or declared unplaceable.
-
-    The server checks the two lists together against the marks the imported document names, so a
-    mark cannot disappear between the import and the confirmation.
-    """
-
-    marks: list[MarkIn] = Field(min_length=2)
-    unplaceable: list[UnplaceableIn] = Field(default_factory=list)
-
-
 class PlaceIn(BaseModel):
     """A chart position the crew captured, typed as the chart prints it.
 
@@ -179,25 +161,6 @@ class PlaceLookupOut(BaseModel):
     country: str
     latitude: float
     longitude: float
-
-
-class ImportedMarkOut(BaseModel):
-    """One mark the document names, placed or not, with the words that named it."""
-
-    name: str
-    latitude: float | None
-    longitude: float | None
-    rounding: Literal["port", "starboard", "none"] | None
-    source_quote: str
-
-
-class CourseImportOut(BaseModel):
-    """An imported course: every mark it names, what could not be placed, and what to check."""
-
-    course: CourseOut
-    marks: list[ImportedMarkOut]
-    unplaced: list[str]
-    checks: list[str]
 
 
 class LegIn(BaseModel):
