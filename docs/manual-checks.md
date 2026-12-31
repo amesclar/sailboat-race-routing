@@ -4765,13 +4765,16 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 3. **Footer facts.** ✅ / ❌
    **Action:** Look at the footer left of the version. Then open **Plan Setup**, open **Start**, choose a model in **Forecast model**, and close **Plan Setup**. The top bar model picker is disabled in this build; its title reads `The weather model is chosen on the start card; this picker does not change it yet`.
    **Expected:** with a fetched conditions report the footer shows `Data as of HH:MM TZ · Refresh info: every N h (next HH:MM TZ)` left of the version, following the model chosen in **Forecast model** (`Automatic — HRRR, then GFS` at first). When the conditions request fails, the footer shows no facts. A recorded or archived model shows the recording date; a report without a model run time shows no facts; the page does not auto-refresh. A saved plan keeps its own model and numbers: changing **Forecast model** does not replan it.
-4. **Chart framing.** ✅ / ❌
-   **Action:** Open **Plan Results** (if it is closed), then under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`. Keep Plan Results open, pan the chart by hand and wait.
-   **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline. The view you moved by hand stays where it was moved until the next explicit fit.
-5. **Cards at narrow widths.** ✅ / ❌
+4. **Chart framing on open.** ✅ / ❌
+   **Action:** Open **Plan Results** (if it is closed), then under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`. Wait for the chart to settle. Do not pan yet.
+   **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline.
+5. **A hand pan is kept.** ✅ / ❌
+   **Action:** Pan the chart by hand until at least one mark leaves the view, and wait. Then press **Show all marks** beside the print warning (open **Plan Results** if it is closed).
+   **Expected:** the view you moved by hand stays where it was moved; the chart does not snap back. **Show all marks** fits every mark and the plan track back inside the chart left of the open panel.
+6. **Cards at narrow widths.** ✅ / ❌
    **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 768 px wide; make one waypoint edit so the Replan bar shows.
    **Expected:** the Conditions readout, Route check card, chart credit, map controls and time bar stay inside the window, do not cover each other or the plan and marks, and stay reachable with Plan Results open. The Replan bar fits with them.
-6. **States still work.** ✅ / ❌
+7. **States still work.** ✅ / ❌
    **Action:** Click a track line to add a waypoint, open a mark and a waypoint dialog, convert a waypoint to a mark and delete a waypoint.
    **Expected:** the track-line click adds a locked waypoint; each dialog opens fully above the drawer and cards and every control in it works with Plan Results open; a converted waypoint becomes a course mark and a deleted one leaves the plan after Replan.
 
