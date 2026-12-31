@@ -23,8 +23,12 @@ import { APP_VERSION, unnamedBuild } from "./version";
 import { type CameraFacts, copyVersionBlock, type RunFacts, versionBlock } from "./versionInfo";
 import { probeFeedback } from "./vendor/feedback/api.ts";
 import { isPhoneViewport, watchPhoneViewport } from "./viewport";
-import { chosenWeatherModel, weatherModelLabel } from "./weatherGrid";
-import { type WeatherLayerId, loadWeatherLayer, saveWeatherLayer } from "./weatherLayer";
+import {
+  type WeatherLayerId,
+  chosenWeatherModel,
+  weatherLayersLabel,
+  weatherModelLabel,
+} from "./weatherGrid";
 
 /** How long the footer's version button says what it copied (SCRUM-680). */
 const COPIED_NOTICE_MS = 2000;
@@ -45,9 +49,8 @@ export default function App() {
   // What the chart is drawn on (SCRUM-698): a coastal race opens on the NOAA paper chart with the
   // seamarks over it, and the picker offers the rest of the table.
   const [chart, setChart] = useState<ChartBaseId>(DEFAULT_CHART);
-  // The one weather layer the chart shows (SCRUM-709): chosen in Settings and kept across a
-  // reload. Depth and Seamarks live in the same settings record (SCRUM-1457).
-  const [weatherLayer, setWeatherLayer] = useState<WeatherLayerId>(loadWeatherLayer);
+  // The weather grid layers the chart shows (SCRUM-1269): Wind, Current and Waves, chosen in
+  // Settings and kept across a reload. Depth and Seamarks live in the same settings record.
   // The shown model's data time and refresh cadence, reported by the run page (SCRUM-1457).
   const [modelFacts, setModelFacts] = useState<ModelFacts | null>(null);
   // The weather grid's models, read once for the top bar selector (SCRUM-1489), and the saved
@@ -218,14 +221,21 @@ export default function App() {
     showResults();
   };
   const overlays = settings.overlays;
+  const weatherLayers = settings.weatherLayers;
   // The overlays are one row per entry in the table, so the next overlay is a row, not a control.
-  // They live in Settings with the Weather glyphs tick (SCRUM-1457).
+  // They live in Settings with the weather layer ticks (SCRUM-1457, SCRUM-1269).
   const toggleOverlay = (id: ChartOverlayId) => {
     choose({
       ...settings,
       overlays: overlays.includes(id)
         ? overlays.filter((other) => other !== id)
         : [...overlays, id],
+    });
+  };
+  const toggleWeatherLayer = (id: WeatherLayerId) => {
+    choose({
+      ...settings,
+      weatherLayers: { ...weatherLayers, [id]: !weatherLayers[id] },
     });
   };
 
@@ -269,7 +279,7 @@ export default function App() {
         latitude: camera?.latitude,
         longitude: camera?.longitude,
         base: chart,
-        overlay: weatherLayer,
+        overlay: weatherLayersLabel(weatherLayers),
         step: CHART_STEPS[shownStep].label,
         hour: clock(shownAt),
       },
@@ -374,7 +384,8 @@ export default function App() {
         onPlanHour={onPlanHour}
         onSavedModel={setSavedModel}
         onMarks={setMarkCount}
-        showGlyphs={settings.weatherGlyphs}
+        weatherModel={shownWeatherModel}
+        weatherLayers={weatherLayers}
         placeFocus={placeFocus}
       >
         <PolarView units={settings.units} insideCard />
@@ -417,15 +428,10 @@ export default function App() {
           settings={settings}
           onChange={choose}
           onClose={() => setShowSettings(false)}
-          weatherLayer={weatherLayer}
-          onWeatherLayer={(next) => {
-            setWeatherLayer(next);
-            saveWeatherLayer(next);
-          }}
           overlays={overlays}
           onToggleOverlay={toggleOverlay}
-          showGlyphs={settings.weatherGlyphs}
-          onShowGlyphs={(show) => choose({ ...settings, weatherGlyphs: show })}
+          weatherLayers={weatherLayers}
+          onToggleWeatherLayer={toggleWeatherLayer}
           weatherModelLabel={
             shownWeatherModel === "" ? "" : weatherModelLabel(forecastModels, shownWeatherModel)
           }

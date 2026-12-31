@@ -1,6 +1,6 @@
 // One expandable legend for everything the chart draws (SCRUM-1480): marks, waypoints and sail
-// changes, the track in its planned, gap and estimated states, and the weather glyphs. It opens
-// from the Plan Results panel and stays closed until asked for.
+// changes, and the track in its planned, gap and estimated states. It opens from the Plan Results
+// panel and stays closed until asked for. The weather grid legend lives in Settings (SCRUM-1269).
 
 import type { Plan } from "./api";
 import { LOCK_BADGE_CLASS, SAIL_STAR_CLASS, WAYPOINT_CIRCLE_CLASS } from "./markStyle";
@@ -31,14 +31,7 @@ function SailChangeGlyph({ id }: { id: string }) {
   );
 }
 
-export function MapLegend({
-  plan,
-  weatherSource = null,
-}: {
-  plan: Plan;
-  /** Where the plan's weather came from, named under the weather glyphs, when known. */
-  weatherSource?: string | null;
-}) {
+export function MapLegend({ plan }: { plan: Plan }) {
   const counts = manoeuvreCounts(planManoeuvres(plan.legs));
   return (
     <details
@@ -99,26 +92,6 @@ export function MapLegend({
               <span className="text-muted">— dashed track after a gap; its time is an estimate.</span>
             </li>
           </ul>
-        </section>
-        <section aria-label="Weather glyphs">
-          <h3 className="m-0 text-[0.78rem] font-bold">Weather glyphs</h3>
-          <ul className="m-0 flex list-none flex-col gap-[0.2rem] p-0">
-            <li>
-              <span className="font-semibold">Wind barb</span>{" "}
-              <span className="text-muted">— wind speed and direction, coloured by speed.</span>
-            </li>
-            <li>
-              <span className="font-semibold">Current chevron</span>{" "}
-              <span className="text-muted">— current set and drift.</span>
-            </li>
-            <li>
-              <span className="font-semibold">Wave arrow</span>{" "}
-              <span className="text-muted">— wave height and direction.</span>
-            </li>
-          </ul>
-          {weatherSource === null ? null : (
-            <p className="m-0 text-[0.7rem] text-muted">Wind and current: {weatherSource}.</p>
-          )}
         </section>
       </div>
     </details>

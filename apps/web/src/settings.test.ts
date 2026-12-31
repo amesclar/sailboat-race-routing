@@ -22,7 +22,7 @@ describe("settings", () => {
       bearings: "degrees",
       panelWidth: null,
       overlays: ["depth", "seamarks"],
-      weatherGlyphs: false,
+      weatherLayers: { wind: true, current: true, waves: true },
       weatherModel: null,
     });
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
@@ -34,18 +34,18 @@ describe("settings", () => {
       bearings: "cardinal",
       panelWidth: 604,
       overlays: ["seamarks"],
-      weatherGlyphs: true,
+      weatherLayers: { wind: true, current: false, waves: true },
       weatherModel: "gfs_seamless",
     });
     expect(window.localStorage.getItem(KEY)).toBe(
-      '{"version":6,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604,"overlays":["seamarks"],"weatherGlyphs":true,"weatherModel":"gfs_seamless"}',
+      '{"version":7,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"cardinal","panelWidth":604,"overlays":["seamarks"],"weatherLayers":{"wind":true,"current":false,"waves":true},"weatherModel":"gfs_seamless"}',
     );
     expect(loadSettings()).toEqual({
       units: PRESET_UNITS.imperial,
       bearings: "cardinal",
       panelWidth: 604,
       overlays: ["seamarks"],
-      weatherGlyphs: true,
+      weatherLayers: { wind: true, current: false, waves: true },
       weatherModel: "gfs_seamless",
     });
   });
@@ -60,9 +60,20 @@ describe("settings", () => {
       bearings: "degrees",
       panelWidth: null,
       overlays: ["depth", "seamarks"],
-      weatherGlyphs: false,
+      weatherLayers: { wind: true, current: true, waves: true },
       weatherModel: null,
     });
+  });
+
+  it("opens a v6 record with Wind, Current and Waves all on", () => {
+    window.localStorage.setItem(
+      KEY,
+      '{"version":6,"units":{"length":"m","speed":"kn","distance":"nm","depth":"m"},"bearings":"degrees","panelWidth":null,"overlays":["depth","seamarks"],"weatherGlyphs":false,"weatherModel":"gfs"}',
+    );
+    const settings = loadSettings();
+    expect(settings.weatherLayers).toEqual({ wind: true, current: true, waves: true });
+    expect(settings.weatherModel).toBe("gfs");
+    expect(settings).not.toHaveProperty("weatherGlyphs");
   });
 
   it("falls back to degrees for a bearings value it does not know", () => {

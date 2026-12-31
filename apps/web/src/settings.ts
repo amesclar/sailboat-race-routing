@@ -13,6 +13,7 @@
 import { DEFAULT_BEARINGS, type Bearings } from "./bearings";
 import type { ChartOverlayId } from "./chartSources";
 import type { Units } from "./units";
+import { DEFAULT_WEATHER_LAYERS, type WeatherLayers } from "./weatherGrid";
 
 export type UnitPreset = "nautical" | "metric" | "imperial";
 
@@ -44,8 +45,11 @@ export type Settings = {
   panelWidth: number | null;
   /** The depth and seamark layers drawn over the chart (SCRUM-1457); both start on. */
   overlays: readonly ChartOverlayId[];
-  /** Whether the chart draws the plan's weather glyphs (SCRUM-1457); off until asked for. */
-  weatherGlyphs: boolean;
+  /**
+   * The weather grid layers the chart draws (SCRUM-1269): Wind, Current and Waves. All three
+   * start on; the choice is kept in the browser.
+   */
+  weatherLayers: WeatherLayers;
   /**
    * The weather grid model the crew chose in the top bar (SCRUM-1489); null is the planner's own
    * first model (best match). Kept in the browser, and not used while a saved plan is open.
@@ -59,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bearings: DEFAULT_BEARINGS,
   panelWidth: null,
   overlays: ["depth", "seamarks"],
-  weatherGlyphs: false,
+  weatherLayers: DEFAULT_WEATHER_LAYERS,
   weatherModel: null,
 };
 
@@ -70,9 +74,11 @@ const STORAGE_KEY = "sailboat-race-routing.settings";
  * Bumped when the stored shape changed: v1 was `{ units: "metric" | "imperial" }`, v2 added the
  * four-part units record, v3 added the bearings choice (SCRUM-874), v4 adds the Plan Results
  * panel width (SCRUM-1350), v5 adds the chart's overlays and the Weather glyphs tick (SCRUM-1457),
- * and v6 adds the weather grid model choice (SCRUM-1489). An older record opens at the defaults.
+ * v6 added the weather grid model choice (SCRUM-1489), and v7 replaces the Weather glyphs tick
+ * with the Wind, Current and Waves layer ticks (SCRUM-1269). An older record opens at the
+ * defaults for the fields it does not carry.
  */
-const STORAGE_VERSION = 6;
+const STORAGE_VERSION = 7;
 
 const PRESETS = Object.keys(PRESET_UNITS) as UnitPreset[];
 
@@ -111,6 +117,21 @@ function weatherModelOf(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
+function weatherLayersOf(value: unknown): WeatherLayers {
+  if (typeof value !== "object" || value === null) {
+    return DEFAULT_WEATHER_LAYERS;
+  }
+  const candidate = value as Partial<Record<keyof WeatherLayers, unknown>>;
+  if (
+    typeof candidate.wind !== "boolean" ||
+    typeof candidate.current !== "boolean" ||
+    typeof candidate.waves !== "boolean"
+  ) {
+    return DEFAULT_WEATHER_LAYERS;
+  }
+  return { wind: candidate.wind, current: candidate.current, waves: candidate.waves };
+}
+
 function overlaysOf(value: unknown): readonly ChartOverlayId[] {
   if (!Array.isArray(value)) {
     return DEFAULT_SETTINGS.overlays;
@@ -127,27 +148,27 @@ function migrate(stored: {
   bearings?: unknown;
   panelWidth?: unknown;
   overlays?: unknown;
-  weatherGlyphs?: unknown;
+  weatherLayers?: unknown;
   weatherModel?: unknown;
 }): Settings {
   const panelWidth = panelWidthOf(stored.panelWidth);
   const overlays = overlaysOf(stored.overlays);
-  const weatherGlyphs = stored.weatherGlyphs === true;
+  const weatherLayers = weatherLayersOf(stored.weatherLayers);
   const weatherModel = weatherModelOf(stored.weatherModel);
   if (typeof stored.units === "object" && stored.units !== null) {
     const candidate = stored.units as Partial<Units>;
     const preset = PRESETS.find((name) => sameUnits(PRESET_UNITS[name], candidate));
     return preset
-      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth, overlays, weatherGlyphs, weatherModel }
-      : { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
+      ? { units: PRESET_UNITS[preset], bearings: bearingsOf(stored.bearings), panelWidth, overlays, weatherLayers, weatherModel }
+      : { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherLayers, weatherModel };
   }
   if (stored.units === "metric") {
-    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
+    return { units: PRESET_UNITS.nautical, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherLayers, weatherModel };
   }
   if (stored.units === "imperial") {
-    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
+    return { units: PRESET_UNITS.imperial, bearings: DEFAULT_BEARINGS, panelWidth, overlays, weatherLayers, weatherModel };
   }
-  return { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherGlyphs, weatherModel };
+  return { ...DEFAULT_SETTINGS, panelWidth, overlays, weatherLayers, weatherModel };
 }
 
 /** The stored choice, or the nautical preset when there is none or it cannot be read. */
@@ -164,7 +185,7 @@ export function loadSettings(): Settings {
         bearings?: unknown;
         panelWidth?: unknown;
         overlays?: unknown;
-        weatherGlyphs?: unknown;
+        weatherLayers?: unknown;
         weatherModel?: unknown;
       },
     );
@@ -184,7 +205,7 @@ export function saveSettings(settings: Settings): void {
         bearings: settings.bearings,
         panelWidth: settings.panelWidth,
         overlays: settings.overlays,
-        weatherGlyphs: settings.weatherGlyphs,
+        weatherLayers: settings.weatherLayers,
         weatherModel: settings.weatherModel,
       }),
     );
